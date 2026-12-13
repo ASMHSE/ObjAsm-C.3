@@ -21,7 +21,7 @@
   "Projects":[
     {
       "FileName":".\\AsmDevEnv.adeprj",
-      "Expanded":false
+      "Expanded":true
     },
     {
       "FileName":".\\AdditionalTests.adeprj",

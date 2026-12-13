@@ -106,6 +106,14 @@ DIK_LSHIFT      equ   2Ah
 DIK_RSHIFT      equ   36h
 DIK_LCONTROL    equ   1Dh
 DIK_RCONTROL    equ   9Dh
+DIK_NUMPAD7     equ   47h                               ;Keypad, the same with NumLock on or off
+DIK_NUMPAD9     equ   49h
+DIK_NUMPAD5     equ   4Ch
+DIK_NUMPAD0     equ   52h
+DIK_DECIMAL     equ   53h
+DIK_ADD         equ   4Eh
+DIK_SUBTRACT    equ   4Ah
+DIK_NUMPADENTER equ   9Ch
 
 ; --------------------------------------------------------------------------------------------------
 ;Game data
@@ -3267,6 +3275,9 @@ Method Application.RenderText, uses xbx xdi xsi
     OCall xsi.TextCentered, xbx, sdY, $OfsCStr("M: mouse steering     N: sound     P: pause     F11: full screen     Esc: quit"), TEXT_DIM
     mov eax, sdLine
     add sdY, eax
+    OCall xsi.TextCentered, xbx, sdY, $OfsCStr("Keypad: 8 4 6 2 steer   7/9 roll   +/- throttle   0 lasers   . torpedo   5 afterburner"), TEXT_DIM
+    mov eax, sdLine
+    add sdY, eax
     OCall xsi.TextCentered, xbx, sdY, $OfsCStr("Pad: sticks fly   RT lasers   A torpedo   LT afterburner   X/Y target"), TEXT_DIM
     mov eax, sdLine
     shl eax, 1
@@ -3605,13 +3616,13 @@ Method Application.OnKeyDown, uses xsi, wParam:WPARAM, lParam:LPARAM
   .elseif eax >= "1" && eax <= "6"
     sub eax, "1"
     invoke SetDifficulty, eax, [xsi].hWnd
-  .elseif eax == VK_LEFT && dGameState != GS_PLAY
+  .elseif (eax == VK_LEFT || eax == VK_NUMPAD4) && dGameState != GS_PLAY
     mov eax, dDifficulty
     .if eax > 0
       dec eax
       invoke SetDifficulty, eax, [xsi].hWnd
     .endif
-  .elseif eax == VK_RIGHT && dGameState != GS_PLAY
+  .elseif (eax == VK_RIGHT || eax == VK_NUMPAD6) && dGameState != GS_PLAY
     mov eax, dDifficulty
     inc eax
     invoke SetDifficulty, eax, [xsi].hWnd
@@ -3806,17 +3817,28 @@ Method Application.ReadInput, uses xbx xdi xsi
     KEYAXIS r4InRoll, DIK_A, DIK_D
     KEYAXIS r4InRoll, DIK_Q, DIK_E
     KEYAXIS r4InThrottle, DIK_W, DIK_S
-    .if BYTE ptr [xdi + DIK_SPACE] & 80h
+    ;Numeric keypad (scan codes, so NumLock doesn't matter): 8 4 6 2 steer, 7 9 roll,
+    ;+ - throttle, 0 lasers, . or Enter torpedo, 5 afterburner
+    KEYAXIS r4InYaw, DIK_NUMPAD6, DIK_NUMPAD4
+    KEYAXIS r4InPitch, DIK_NUMPAD2, DIK_NUMPAD8
+    KEYAXIS r4InRoll, DIK_NUMPAD7, DIK_NUMPAD9
+    KEYAXIS r4InThrottle, DIK_ADD, DIK_SUBTRACT
+    mov al, BYTE ptr [xdi + DIK_SPACE]
+    or al, BYTE ptr [xdi + DIK_NUMPAD0]
+    .if al & 80h
       mov bInFire, TRUE
     .endif
     mov al, BYTE ptr [xdi + DIK_F]
     or al, BYTE ptr [xdi + DIK_LCONTROL]
     or al, BYTE ptr [xdi + DIK_RCONTROL]
+    or al, BYTE ptr [xdi + DIK_DECIMAL]
+    or al, BYTE ptr [xdi + DIK_NUMPADENTER]
     .if al & 80h
       mov bInTorpedo, TRUE
     .endif
     mov al, BYTE ptr [xdi + DIK_LSHIFT]
     or al, BYTE ptr [xdi + DIK_RSHIFT]
+    or al, BYTE ptr [xdi + DIK_NUMPAD5]
     .if al & 80h
       mov bInBoost, TRUE
     .endif

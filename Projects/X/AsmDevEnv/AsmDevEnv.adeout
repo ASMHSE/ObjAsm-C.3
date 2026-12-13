@@ -14,7 +14,7 @@
 > BuildInfo is processing ADE_Shared.inc ...
 > Inc2RC is converting ADE_Shared.inc ...
 > Compiling ADE.rc resources ... (RC 10.0.10011.16384)
-> Assembling ADE.asm project ... (UASM v2.60)
+> Assembling ADE.asm project ... (UASM v2.62)
 > Linking object modules to EXE-file ... (Linker 14.44.35230.0)
-= Build and run succeeded   Warnings: 0   Time: 45 s
+= Build and run succeeded   Warnings: 0   Time: 32 s
 
