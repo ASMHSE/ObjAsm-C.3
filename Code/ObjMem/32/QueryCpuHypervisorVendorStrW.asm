@@ -9,7 +9,6 @@
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
 
 ; --------------------------------------------------------------------------------------------------

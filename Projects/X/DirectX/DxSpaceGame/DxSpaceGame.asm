@@ -2064,8 +2064,9 @@ UpdatePlayer proc uses xbx xdi r4Dt:REAL4
     xorps xmm2, xmm2
     comiss xmm1, xmm2
     .if !CARRY? && !ZERO?
-      addss xmm0, $CReal4(75.0)
-      movss r4Goal, xmm0
+      ;Afterburner: always the same top speed, 2 x the full throttle speed, whatever the
+      ;throttle is; after it the speed eases back to the throttle speed (Approach below)
+      m2m r4Goal, $CReal4(200.0), eax
       movss xmm0, r4Dt
       mulss xmm0, $CReal4(0.3)
       subss xmm1, xmm0
