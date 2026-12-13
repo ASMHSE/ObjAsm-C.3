@@ -396,6 +396,10 @@ r4InYaw         REAL4   0.0                             ;-1 .. +1
 r4InPitch       REAL4   0.0
 r4InRoll        REAL4   0.0
 r4InThrottle    REAL4   0.0                             ;Change per second
+r4KeyYaw        REAL4   0.0                             ;Keyboard steering ramps -1 .. +1 (KeyRamp)
+r4KeyPitch      REAL4   0.0
+r4KeyRoll       REAL4   0.0
+r4KeyDt         REAL4   0.0                             ;Time step for KeyRamp, set by Move
 bInFire         DWORD   FALSE
 bInTorpedo      DWORD   FALSE
 bInBoost        DWORD   FALSE
@@ -1910,6 +1914,10 @@ ResetWorld proc uses xbx xdi
   m2m vCamUp.y, $CReal4(1.0), eax
   mov vCamUp.z, 0
   mov dTarget, -1
+  xor eax, eax
+  mov r4KeyYaw, eax                                     ;No steering left over from the last game
+  mov r4KeyPitch, eax
+  mov r4KeyRoll, eax
   m2m r4Throttle, $CReal4(0.45), eax
   m2m r4Boost, $CReal4(1.0), eax
   mov r4MouseX, 0
@@ -3458,6 +3466,7 @@ Method Application.Move, uses xsi, r4Delta:REAL4
   movss r4Dt, xmm0
   OCall pPad::XInputPad.Read, r4Dt
   mov bPadActive, eax
+  m2m r4KeyDt, r4Dt, eax
   OCall xsi.ReadInput
   .if [xsi].bPaused == FALSE
     invoke UpdateGame, r4Dt
@@ -3688,6 +3697,65 @@ Method Application.PostPass, uses xbx xdi xsi, pPS:POINTER, pTarget:POINTER, \
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  KeyRamp
+; Purpose:    Keyboard steering: a held key ramps the axis up to full in 0.4 s, so a short tap
+;             only nudges the ship; a released key eases it back to 0 in about 0.17 s, so the
+;             turn doesn't stop dead or drift on. The opposite key starts again from 0.
+; Arguments:  Arg1: -> REAL4 ramp state -1 .. +1.
+;             Arg2: Key target, -1, 0 or +1 (more keys may add up, it is clamped).
+;             Arg3: Time step [s].
+; Return:     xmm0 = Axis value s * (0.3 + 0.7 |s|) (soft start).
+
+KeyRamp proc pState:POINTER, r4Target:REAL4, r4Step:REAL4
+  mov xax, pState
+  movss xmm0, REAL4 ptr [xax]
+  movss xmm1, r4Target
+  minss xmm1, $CReal4(1.0)
+  maxss xmm1, $CReal4(-1.0)
+  xorps xmm3, xmm3
+  comiss xmm1, xmm3
+  .if ZERO?
+    ;Released: back to 0
+    movss xmm2, r4Step
+    mulss xmm2, $CReal4(6.0)                            ;Back to 0 in 0.17 s
+    comiss xmm0, xmm3
+    .if !CARRY?
+      subss xmm0, xmm2
+      maxss xmm0, xmm3
+    .else
+      addss xmm0, xmm2
+      minss xmm0, xmm3
+    .endif
+  .else
+    ;Held: a reversal starts from 0, then ramp up to the target
+    movss xmm2, xmm0
+    mulss xmm2, xmm1
+    comiss xmm2, xmm3
+    .if CARRY?
+      xorps xmm0, xmm0
+    .endif
+    movss xmm2, xmm1
+    mulss xmm2, r4Step
+    mulss xmm2, $CReal4(2.5)                            ;Full in 0.4 s
+    addss xmm0, xmm2
+    minss xmm0, $CReal4(1.0)
+    maxss xmm0, $CReal4(-1.0)
+  .endif
+  movss REAL4 ptr [xax], xmm0
+  ;Soft start: s * (0.3 + 0.7 |s|)
+  movss xmm1, xmm0
+  comiss xmm0, xmm3
+  .if CARRY?
+    xorps xmm1, xmm1
+    subss xmm1, xmm0
+  .endif
+  mulss xmm1, $CReal4(0.7)
+  addss xmm1, $CReal4(0.3)
+  mulss xmm0, xmm1
+  ret
+KeyRamp endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.ReadInput
 ; Purpose:    Read keyboard, mouse and game controller with DirectInput into the input variables.
 ; Arguments:  None.
@@ -3695,6 +3763,7 @@ MethodEnd
 
 Method Application.ReadInput, uses xbx xdi xsi
   local r4Value:REAL4, dIndex:DWORD, dPressed:DWORD
+  local r4KYaw:REAL4, r4KPitch:REAL4, r4KRoll:REAL4
 
   SetObject xsi
   xor eax, eax
@@ -3798,7 +3867,11 @@ Method Application.ReadInput, uses xbx xdi xsi
   .endif
   OCall xbx::DirectInput8.GetState
 
-  ;Keyboard
+  ;Keyboard: the steering keys go through KeyRamp (ramp-up and damping)
+  xor eax, eax
+  mov r4KYaw, eax
+  mov r4KPitch, eax
+  mov r4KRoll, eax
   OCall xbx::DirectInput8.GetDevice, [xbx].$Obj(DirectInput8).dSysKeyboard
   .if xax != NULL
     lea xdi, [xax].DI_DEVICE.State
@@ -3812,16 +3885,16 @@ Method Application.ReadInput, uses xbx xdi xsi
       .endif
       movss Var, xmm0
     endm
-    KEYAXIS r4InYaw, DIK_RIGHT, DIK_LEFT
-    KEYAXIS r4InPitch, DIK_DOWN, DIK_UP
-    KEYAXIS r4InRoll, DIK_A, DIK_D
-    KEYAXIS r4InRoll, DIK_Q, DIK_E
+    KEYAXIS r4KYaw, DIK_RIGHT, DIK_LEFT
+    KEYAXIS r4KPitch, DIK_DOWN, DIK_UP
+    KEYAXIS r4KRoll, DIK_A, DIK_D
+    KEYAXIS r4KRoll, DIK_Q, DIK_E
     KEYAXIS r4InThrottle, DIK_W, DIK_S
     ;Numeric keypad (scan codes, so NumLock doesn't matter): 8 4 6 2 steer, 7 9 roll,
     ;+ - throttle, 0 lasers, . or Enter torpedo, 5 afterburner
-    KEYAXIS r4InYaw, DIK_NUMPAD6, DIK_NUMPAD4
-    KEYAXIS r4InPitch, DIK_NUMPAD2, DIK_NUMPAD8
-    KEYAXIS r4InRoll, DIK_NUMPAD7, DIK_NUMPAD9
+    KEYAXIS r4KYaw, DIK_NUMPAD6, DIK_NUMPAD4
+    KEYAXIS r4KPitch, DIK_NUMPAD2, DIK_NUMPAD8
+    KEYAXIS r4KRoll, DIK_NUMPAD7, DIK_NUMPAD9
     KEYAXIS r4InThrottle, DIK_ADD, DIK_SUBTRACT
     mov al, BYTE ptr [xdi + DIK_SPACE]
     or al, BYTE ptr [xdi + DIK_NUMPAD0]
@@ -3843,6 +3916,15 @@ Method Application.ReadInput, uses xbx xdi xsi
       mov bInBoost, TRUE
     .endif
   .endif
+  invoke KeyRamp, offset r4KeyYaw, r4KYaw, r4KeyDt
+  addss xmm0, r4InYaw
+  movss r4InYaw, xmm0
+  invoke KeyRamp, offset r4KeyPitch, r4KPitch, r4KeyDt
+  addss xmm0, r4InPitch
+  movss r4InPitch, xmm0
+  invoke KeyRamp, offset r4KeyRoll, r4KRoll, r4KeyDt
+  addss xmm0, r4InRoll
+  movss r4InRoll, xmm0
 
   ;Mouse: the movement shifts a virtual stick that springs back slowly; wheel = throttle
   OCall xbx::DirectInput8.GetDevice, [xbx].$Obj(DirectInput8).dSysMouse
