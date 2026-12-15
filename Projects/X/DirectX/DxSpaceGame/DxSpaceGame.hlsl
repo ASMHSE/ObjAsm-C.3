@@ -304,7 +304,9 @@ struct MESH_IN
 {
   float3 Pos : POSITION;
   float4 Col : COLOR;                                   // rgb = albedo, a = gloss (< 2),
-};                                                      // emissive (2..10), engine (>= 10)
+                                                        // emissive (2..10), engine (>= 10)
+  float3 Nrm : NORMAL;                                  // Smoothed normal (stream 1)
+};
 
 struct MESH_OUT
 {
@@ -312,6 +314,7 @@ struct MESH_OUT
   float3 WPos : POSITION;
   float3 LPos : TEXCOORD0;                              // Position in the object space
   float4 Col  : COLOR;
+  float3 WNrm : TEXCOORD1;                              // Smoothed normal in the world space
 };
 
 MESH_OUT vs_mesh(MESH_IN In)
@@ -331,6 +334,7 @@ MESH_OUT vs_mesh(MESH_IN In)
   Out.WPos = w.xyz;
   Out.LPos = p;
   Out.Col  = Col;
+  Out.WNrm = mul(float4(In.Nrm, 0.0), World).xyz;
   return Out;
 }
 
@@ -354,6 +358,27 @@ float PanelLines(float3 p)
   return l * saturate(1.5 - max(fw.x, fw.z) * 6.0);    // Fade out when the lines get too dense
 }
 
+// Asteroid surface: the unit sphere direction n displaced like in vs_mesh
+float3 RockPoint(float3 n)
+{
+  n = normalize(n);
+  return n * (0.55 + 0.75 * Fbm(n * 1.8 + Tint.a * 17.0));
+}
+
+// Smooth normal of an asteroid from the displacement function itself (object space), so the
+// triangles of the mesh don't show; the small scale bumps of the noise give the rock detail
+float3 RockNormal(float3 LPos)
+{
+  float3 n  = normalize(LPos);
+  float3 t1 = normalize(cross(n, abs(n.y) < 0.9 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0)));
+  float3 t2 = cross(n, t1);
+  float3 p0 = RockPoint(n);
+  float3 No = normalize(cross(RockPoint(n + t1 * 0.02) - p0, RockPoint(n + t2 * 0.02) - p0));
+  if (dot(No, n) < 0.0)
+    No = -No;
+  return normalize(mul(float4(No, 0.0), World).xyz);
+}
+
 float4 ps_mesh(MESH_OUT In) : SV_TARGET
 {
   if (In.Col.a >= 10.0)                                 // Engine exhaust: glows with the throttle
@@ -364,11 +389,18 @@ float4 ps_mesh(MESH_OUT In) : SV_TARGET
   if (In.Col.a >= 2.0)                                  // Lights
     return float4(In.Col.rgb * In.Col.a * (0.85 + 0.15 * sin(EyePos.w * 6.0)), 1.0);
 
-  // Flat shading: the normal of the triangle from the derivatives of the position
+  // The normal of the triangle from the derivatives of the position, turned to the viewer
   float3 V = normalize(EyePos.xyz - In.WPos);
   float3 N = normalize(cross(ddy(In.WPos), ddx(In.WPos)));
   if (dot(N, V) < 0.0)
     N = -N;
+  if (Tint.a > 0.0)                                     // Asteroids: smooth
+    N = RockNormal(In.LPos);
+  else                                                  // Ships: smoothed vertex normal, on the
+  {                                                     //   visible side of the triangle
+    float3 S = normalize(In.WNrm);
+    N = dot(S, N) < 0.0 ? -S : S;
+  }
   float3 Albedo = In.Col.rgb;
   float  Gloss  = In.Col.a;
   if (Tint.a == 0.0)                                    // Ships: panels, grime, reflections

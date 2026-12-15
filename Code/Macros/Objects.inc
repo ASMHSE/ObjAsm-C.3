@@ -26,6 +26,7 @@
 ;               - Review fixes: ExitMethod, stack guard, TCall/ACall of dynamic methods (32-bit),
 ;                 InterfaceAbstract prefix, inherited static events, argument pushing, Kill/Destroy,
 ;                 $MethodAddr, ICall, register casting, error flag handling and more.
+;               - ICall: 32-bit __thiscall COM methods (<Ifc>_<Mtd>_ThisCall defined) get "this" in ecx.
 ; ==================================================================================================
 
 OBJASM_VERSION textequ <C.2>                            ;ObjAsm product version (not this file version)
@@ -3688,11 +3689,23 @@ ICall macro Expression:req, Args:vararg
       $$DeclaredParamCount = $$ArgCount                 ;;Does include the instance pointer
 
       if TARGET_BITNESS eq 32
-        $$StackCorr = $PushMethodArgs32(%$$ArgCount - 1, Args)
-        $$IName textequ $GetInstance32(%??InsExpr, edx)
-        push $$IName
-        mov edx, [$$IName]                              ;;Make indirection
-        call (??ImpIfc ptr [edx]).??MtdExpr
+        %ifdef @CatStr(%??ImpIfc, %??MtdExpr, <_ThisCall>)
+          ;;__thiscall (COM_MTD_THIS): the declaration has no instance pointer, all arguments are
+          ;;pushed, "this" is passed in ecx and the callee removes the arguments.
+          $$StackCorr = $PushMethodArgs32(%$$ArgCount, Args)
+          $$IName textequ $GetInstance32(%??InsExpr, ecx)
+          ifdifi $$IName, <ecx>
+            mov ecx, $$IName
+          endif
+          mov edx, [ecx]                                ;;Make indirection
+          call (??ImpIfc ptr [edx]).??MtdExpr
+        else
+          $$StackCorr = $PushMethodArgs32(%$$ArgCount - 1, Args)
+          $$IName textequ $GetInstance32(%??InsExpr, edx)
+          push $$IName
+          mov edx, [$$IName]                            ;;Make indirection
+          call (??ImpIfc ptr [edx]).??MtdExpr
+        endif
       else
         $$ProcType CatStr <TYPE_>, ??ImpIfc, ??MtdExpr
         GetInstance64 ??InsExpr

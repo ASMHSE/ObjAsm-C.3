@@ -232,7 +232,7 @@ CStr szOutputLocation,        "OutputLocation"
 OUTLOC_TEMP         equ   0                             ;%TEMP%\ADE_Output.adeout
 OUTLOC_SOLUTION     equ   1                             ;<Solution>.adeout next to the .adesln
 OUTLOC_PROJECT      equ   2                             ;<Project>.adeout next to the .adeprj
-CStr szPercieved,             "Percieved"
+CStr szPerceived,             "Perceived"
 CStr szSlnMgrColors,          "SlnMgrColors"
 CStr szSlnMgrWidth,           "SlnMgrWidth"
 CStr szSlnMgrAlign,           "SlnMgrAlign"

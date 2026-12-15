@@ -397,7 +397,7 @@ Method Application.ConfigLoad, uses xbx xdi xsi
                                          EFF_UTF8 or (1 shl (EFF_ALLOWED_SHIFT + EFF_UTF8))
   .endif
   ;Load perceived text type
-  invoke IniReadMStr, addr pItem, addr szFileTypes, addr szPercieved, NULL, pFullFileName
+  invoke IniReadMStr, addr pItem, addr szFileTypes, addr szPerceived, NULL, pFullFileName
   invoke GetFileTypeArgs, pItem
   mov [xsi].FileTypes.PerceivedTextType.dFileFormat, ebx
   mov [xsi].FileTypes.PerceivedTextType.dContentType, edi

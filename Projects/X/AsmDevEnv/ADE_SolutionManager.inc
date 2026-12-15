@@ -2581,7 +2581,7 @@ ApvMatch proc uses xbx pPath:PSTRING, pDir:PSTRING
   .endif
   mov xcx, pPath
   movzx eax, CHR ptr [xcx + sizeof(CHR)*xbx]            ;Next character: end of a folder name?
-  .if eax == 0 || eax == "\" || eax == '"' || eax == " "
+  .if eax == 0 || eax == "\" || eax == '"'              ;Not " ": "D:\ObjAsm - C.2" is another folder
     mov eax, ebx
   .else
     xor eax, eax

@@ -137,7 +137,7 @@ SupSolutionItems label SETUPITEM
 
 SupFileTypeItems label SETUPITEM
   SetupItem SIK_FTLIST,    1301, szSupFileTypes, szSupFT, 1
-  SetupItem SIK_EDIT,      1302, szSupFileTypes, szPercieved
+  SetupItem SIK_EDIT,      1302, szSupFileTypes, szPerceived
   SetupItemEnd
 
 SupEditorItems label SETUPITEM

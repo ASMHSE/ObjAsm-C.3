@@ -190,7 +190,9 @@ def kestrel():
         if f == 0:
             return blue
         return white
-    s.loft(secs, HULL2, fmat, nose=(0, -0.03, 4.55), tail=(0, 0.06, -2.45), tailmat=dark)
+    # Flat end plate in the plane of the last ring: one normal for the whole cap, so the flat
+    # shading of the game shows no triangles there (a pointed or sunken tail shows every one)
+    s.loft(secs, HULL2, fmat, nose=(0, -0.03, 4.55), tail=(0, 0.06, -2.6), tailmat=grey)
     # Markings on the last loft: formation light strips, side number block, belly landing light
     s.decal(5, 3, 0.35, 0.65, 0.05, 0.95, light)
     s.decal(6, 3, 0.35, 0.65, 0.05, 0.60, light)
@@ -198,6 +200,9 @@ def kestrel():
     s.decal(1, 6, 0.0, 0.8, 0.30, 0.70, amber)
     for seg in (4, 5, 6, 7):                              # Access panels on the belly
         s.decal(seg, 5, 0.15, 0.85, 0.15, 0.85, dark, 0.008)
+    # Recessed dark panel on the end plate with an APU exhaust in the middle
+    s.plate([(u[0] * 0.44 * 0.72, 0.06 + u[1] * 0.28 * 0.72, -2.612) for u in HULL2], dark)
+    s.tube(0, 0.04, -2.612, -2.70, 0.075, 0.065, metal, sides=8, capmat=dark, mirror=False)
 
     # Canopy with two frame ribs and a blue spine behind it
     csecs = [(2.15, 0, 0.30, 0.16, 0.08), (1.75, 0, 0.40, 0.26, 0.17), (1.62, 0, 0.42, 0.28, 0.19),

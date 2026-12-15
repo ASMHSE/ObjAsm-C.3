@@ -289,8 +289,8 @@ MAX_MESH_VERTS  equ   8192
 STARS           equ   3000
 DUST            equ   700
 
-ROCK_SEGMENTS   equ   20
-ROCK_SIDES      equ   12
+ROCK_SEGMENTS   equ   32                                ;Finer, the rocks are smooth shaded
+ROCK_SIDES      equ   20
 ROCK_VERTICES   equ   (ROCK_SEGMENTS + 1)*(ROCK_SIDES + 1)
 ROCK_INDICES    equ   ROCK_SEGMENTS*ROCK_SIDES*6
 ROCK_FIELD      equ   600                               ;Half size of the cube around the player
@@ -308,12 +308,17 @@ TEXT_RED        equ   0FFFF5040h
 .const
 szPosition  CHRA  "POSITION", 0
 szColor     CHRA  "COLOR", 0
+szNormalSem CHRA  "NORMAL", 0
+r4CosSmooth REAL4 0.6428                                  ;cos(SMOOTH_ANGLE = 50 degrees)
+r4Tiny      REAL4 1.0e-20
 szTexCoord  CHRA  "TEXCOORD", 0
 MeshLayout  D3D11_INPUT_ELEMENT_DESC \
               {offset szPosition, 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, MVERTEX.Pos, \
                D3D11_INPUT_PER_VERTEX_DATA, 0}, \
               {offset szColor, 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, MVERTEX.Col, \
-               D3D11_INPUT_PER_VERTEX_DATA, 0}
+               D3D11_INPUT_PER_VERTEX_DATA, 0}, \
+              {offset szNormalSem, 0, DXGI_FORMAT_R32G32B32_FLOAT, 1, 0, \
+               D3D11_INPUT_PER_VERTEX_DATA, 0}          ;Stream 1: smoothed normals (DXVECTOR3)
 SpriteLayout D3D11_INPUT_ELEMENT_DESC \
               {offset szTexCoord, 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, SPRITE.vA, \
                D3D11_INPUT_PER_INSTANCE_DATA, 1}, \
@@ -460,6 +465,9 @@ Particles       PARTICLE    MAX_PARTICLES dup(<>)
 Rocks           ROCK        MAX_ROCKS dup(<>)
 Sprites         SPRITE      MAX_SPRITES dup(<>)
 MeshVertices    MVERTEX     MAX_MESH_VERTS dup(<>)
+MeshNormals     DXVECTOR3   MAX_MESH_VERTS dup(<>)      ;Smoothed vertex normals of the ships
+FaceArea        DXVECTOR3   MAX_MESH_VERTS/3 + 1 dup(<>)
+FaceUnit        DXVECTOR3   MAX_MESH_VERTS/3 + 1 dup(<>)
 szIniPath       CHR         MAX_PATH dup(?)
 RockVertices    MVERTEX     ROCK_VERTICES dup(<>)
 RockIndices     WORD        ROCK_INDICES dup(?)
@@ -514,6 +522,7 @@ Object Application,, D3D11App
   DefineVariable    pMeshLayout,    POINTER,    NULL    ;ID3D11InputLayout
   DefineVariable    pSpriteLayout,  POINTER,    NULL
   DefineVariable    pShipVB,        POINTER,    NULL    ;ID3D11Buffer
+  DefineVariable    pShipNB,        POINTER,    NULL    ;ID3D11Buffer, smoothed normals
   DefineVariable    pRockVB,        POINTER,    NULL
   DefineVariable    pRockIB,        POINTER,    NULL
   DefineVariable    pSpriteVB,      POINTER,    NULL    ;Dynamic
@@ -953,6 +962,207 @@ BuildRockMesh proc uses xbx xdi
 BuildRockMesh endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  SmoothNormals
+; Purpose:    Smooth vertex normals of a triangle list (MVERTEX, 3 vertices per triangle): the
+;             normals of all triangles that share the position of a vertex and meet its own
+;             triangle at less than SMOOTH_ANGLE are added, weighted by their area. Sharper edges
+;             stay sharp. The winding of the triangles doesn't matter (the shader turns the normal
+;             to the visible side of the triangle).
+; Arguments:  Arg1: -> MVERTEX array.
+;             Arg2: Number of vertices.
+;             Arg3: -> DXVECTOR3 output array, one normal per vertex.
+; Return:     Nothing.
+
+CORNER_MATCH macro Corner:req
+  local @@Skip
+  ucomiss xmm3, [xbx + Corner*sizeof MVERTEX].MVERTEX.Pos.x
+  jne @@Skip
+  ucomiss xmm4, [xbx + Corner*sizeof MVERTEX].MVERTEX.Pos.y
+  jne @@Skip
+  ucomiss xmm5, [xbx + Corner*sizeof MVERTEX].MVERTEX.Pos.z
+  je @@Hit
+@@Skip:
+endm
+
+SmoothNormals proc uses xbx xdi xsi pVerts:POINTER, dCount:DWORD, pNormals:POINTER
+  local dTris:DWORD, dLeft:DWORD, dCorner:DWORD, pOut:POINTER
+  local r4Bx:REAL4, r4By:REAL4, r4Bz:REAL4, r4Ax:REAL4, r4Ay:REAL4, r4Az:REAL4
+
+  mov eax, dCount
+  xor edx, edx
+  mov ecx, 3
+  div ecx
+  mov dTris, eax
+  .if eax == 0
+    ret
+  .endif
+
+  ;Normal of each triangle: FaceArea = cross product (length = 2 * area), FaceUnit = unit length
+  mov xsi, pVerts
+  lea xdi, FaceArea
+  lea xbx, FaceUnit
+  mov ecx, dTris
+  .repeat
+    movss xmm0, [xsi + 2*sizeof MVERTEX].MVERTEX.Pos.x
+    subss xmm0, [xsi].MVERTEX.Pos.x
+    movss r4Bx, xmm0
+    movss xmm0, [xsi + 2*sizeof MVERTEX].MVERTEX.Pos.y
+    subss xmm0, [xsi].MVERTEX.Pos.y
+    movss r4By, xmm0
+    movss xmm0, [xsi + 2*sizeof MVERTEX].MVERTEX.Pos.z
+    subss xmm0, [xsi].MVERTEX.Pos.z
+    movss r4Bz, xmm0
+    movss xmm0, [xsi + sizeof MVERTEX].MVERTEX.Pos.x
+    subss xmm0, [xsi].MVERTEX.Pos.x
+    movss xmm1, [xsi + sizeof MVERTEX].MVERTEX.Pos.y
+    subss xmm1, [xsi].MVERTEX.Pos.y
+    movss xmm2, [xsi + sizeof MVERTEX].MVERTEX.Pos.z
+    subss xmm2, [xsi].MVERTEX.Pos.z
+    movss xmm3, xmm1                                    ;x = a.y*b.z - a.z*b.y
+    mulss xmm3, r4Bz
+    movss xmm4, xmm2
+    mulss xmm4, r4By
+    subss xmm3, xmm4
+    movss [xdi].DXVECTOR3.x, xmm3
+    movss xmm3, xmm2                                    ;y = a.z*b.x - a.x*b.z
+    mulss xmm3, r4Bx
+    movss xmm4, xmm0
+    mulss xmm4, r4Bz
+    subss xmm3, xmm4
+    movss [xdi].DXVECTOR3.y, xmm3
+    movss xmm3, xmm0                                    ;z = a.x*b.y - a.y*b.x
+    mulss xmm3, r4By
+    movss xmm4, xmm1
+    mulss xmm4, r4Bx
+    subss xmm3, xmm4
+    movss [xdi].DXVECTOR3.z, xmm3
+    movss xmm0, [xdi].DXVECTOR3.x
+    mulss xmm0, xmm0
+    movss xmm1, [xdi].DXVECTOR3.y
+    mulss xmm1, xmm1
+    addss xmm0, xmm1
+    movss xmm1, [xdi].DXVECTOR3.z
+    mulss xmm1, xmm1
+    addss xmm0, xmm1
+    sqrtss xmm0, xmm0
+    maxss xmm0, r4Tiny
+    movss xmm1, [xdi].DXVECTOR3.x
+    divss xmm1, xmm0
+    movss [xbx].DXVECTOR3.x, xmm1
+    movss xmm1, [xdi].DXVECTOR3.y
+    divss xmm1, xmm0
+    movss [xbx].DXVECTOR3.y, xmm1
+    movss xmm1, [xdi].DXVECTOR3.z
+    divss xmm1, xmm0
+    movss [xbx].DXVECTOR3.z, xmm1
+    add xsi, 3*sizeof MVERTEX
+    add xdi, sizeof DXVECTOR3
+    add xbx, sizeof DXVECTOR3
+    dec ecx
+  .until ZERO?
+
+  ;Normal of each vertex
+  mov xsi, pVerts                                       ;xsi -> vertex
+  lea xdi, FaceUnit                                     ;xdi -> unit normal of its triangle
+  m2m pOut, pNormals, xax
+  mov dCorner, 0
+  m2m dLeft, dCount, eax
+  .repeat
+    xorps xmm0, xmm0
+    movss r4Ax, xmm0
+    movss r4Ay, xmm0
+    movss r4Az, xmm0
+    movss xmm3, [xsi].MVERTEX.Pos.x
+    movss xmm4, [xsi].MVERTEX.Pos.y
+    movss xmm5, [xsi].MVERTEX.Pos.z
+    mov xbx, pVerts                                     ;xbx -> other triangle
+    lea xdx, FaceUnit
+    lea xax, FaceArea
+    mov ecx, dTris
+@@Tri:
+    CORNER_MATCH 0
+    CORNER_MATCH 1
+    CORNER_MATCH 2
+    jmp @@Next
+@@Hit:
+    movss xmm0, [xdi].DXVECTOR3.x                       ;d = cos of the angle between them
+    mulss xmm0, [xdx].DXVECTOR3.x
+    movss xmm1, [xdi].DXVECTOR3.y
+    mulss xmm1, [xdx].DXVECTOR3.y
+    addss xmm0, xmm1
+    movss xmm1, [xdi].DXVECTOR3.z
+    mulss xmm1, [xdx].DXVECTOR3.z
+    addss xmm0, xmm1
+    movss xmm1, xmm0                                    ;|d|
+    xorps xmm2, xmm2
+    subss xmm2, xmm0
+    maxss xmm1, xmm2
+    comiss xmm1, r4CosSmooth
+    jb @@Next
+    xorps xmm2, xmm2
+    comiss xmm0, xmm2
+    movss xmm0, r4Ax
+    movss xmm1, r4Ay
+    movss xmm2, r4Az
+    jb @@Neg                                            ;Opposite winding
+    addss xmm0, [xax].DXVECTOR3.x
+    addss xmm1, [xax].DXVECTOR3.y
+    addss xmm2, [xax].DXVECTOR3.z
+    jmp @@Sum
+@@Neg:
+    subss xmm0, [xax].DXVECTOR3.x
+    subss xmm1, [xax].DXVECTOR3.y
+    subss xmm2, [xax].DXVECTOR3.z
+@@Sum:
+    movss r4Ax, xmm0
+    movss r4Ay, xmm1
+    movss r4Az, xmm2
+@@Next:
+    add xbx, 3*sizeof MVERTEX
+    add xdx, sizeof DXVECTOR3
+    add xax, sizeof DXVECTOR3
+    dec ecx
+    jnz @@Tri
+
+    mov xcx, pOut
+    movss xmm0, r4Ax
+    mulss xmm0, xmm0
+    movss xmm1, r4Ay
+    mulss xmm1, xmm1
+    addss xmm0, xmm1
+    movss xmm1, r4Az
+    mulss xmm1, xmm1
+    addss xmm0, xmm1
+    sqrtss xmm0, xmm0
+    comiss xmm0, r4Tiny
+    .if CARRY?                                          ;Degenerate: own triangle
+      m2m [xcx].DXVECTOR3.x, [xdi].DXVECTOR3.x, eax
+      m2m [xcx].DXVECTOR3.y, [xdi].DXVECTOR3.y, eax
+      m2m [xcx].DXVECTOR3.z, [xdi].DXVECTOR3.z, eax
+    .else
+      movss xmm1, r4Ax
+      divss xmm1, xmm0
+      movss [xcx].DXVECTOR3.x, xmm1
+      movss xmm1, r4Ay
+      divss xmm1, xmm0
+      movss [xcx].DXVECTOR3.y, xmm1
+      movss xmm1, r4Az
+      divss xmm1, xmm0
+      movss [xcx].DXVECTOR3.z, xmm1
+    .endif
+    add pOut, sizeof DXVECTOR3
+    add xsi, sizeof MVERTEX
+    inc dCorner
+    .if dCorner == 3
+      mov dCorner, 0
+      add xdi, sizeof DXVECTOR3
+    .endif
+    dec dLeft
+  .until ZERO?
+  ret
+SmoothNormals endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  BuildMeshes
 ; Purpose:    Load the models of all ship types into MeshVertices.
 ; Arguments:  None.
@@ -970,13 +1180,21 @@ LOAD_SHIP macro ShipType:req, FileName:req, ResName:req
   .endif
   lea xcx, ShipTypes
   mov [xcx + ShipType*sizeof SHIP_TYPE].SHIP_TYPE.dCount, eax
+  mov dLoaded, eax
+  mov eax, dTotal
+  imul eax, sizeof DXVECTOR3
+  lea xcx, MeshNormals
+  add xax, xcx
+  mov pNrm, xax
+  invoke SmoothNormals, xdi, dLoaded, pNrm
+  mov eax, dLoaded
   add dTotal, eax
   imul eax, sizeof MVERTEX
   add xdi, xax
 endm
 
 BuildMeshes proc uses xdi
-  local dTotal:DWORD, dRoom:DWORD
+  local dTotal:DWORD, dRoom:DWORD, dLoaded:DWORD, pNrm:POINTER
 
   lea xdi, MeshVertices
   mov dTotal, 0
@@ -3149,6 +3367,15 @@ Method Application.CreateScene, uses xbx xdi xsi
   OCall xbx::Direct3D11.CreateBuffer, D3D11_BIND_VERTEX_BUFFER, dSize, offset MeshVertices, \
                                       D3D11_USAGE_IMMUTABLE, addr [xsi].pShipVB
   CHECK_HR
+  mov eax, dSize
+  xor edx, edx
+  mov ecx, sizeof MVERTEX
+  div ecx
+  imul eax, sizeof DXVECTOR3
+  mov dSize, eax
+  OCall xbx::Direct3D11.CreateBuffer, D3D11_BIND_VERTEX_BUFFER, dSize, offset MeshNormals, \
+                                      D3D11_USAGE_IMMUTABLE, addr [xsi].pShipNB
+  CHECK_HR
   invoke BuildRockMesh
   OCall xbx::Direct3D11.CreateBuffer, D3D11_BIND_VERTEX_BUFFER, sizeof RockVertices, \
                                       offset RockVertices, D3D11_USAGE_IMMUTABLE, \
@@ -4047,6 +4274,7 @@ Method Application.ReleaseScene, uses xsi
   SAFE_RELEASE_AND_NULLIFY [xsi].pRockIB
   SAFE_RELEASE_AND_NULLIFY [xsi].pRockVB
   SAFE_RELEASE_AND_NULLIFY [xsi].pShipVB
+  SAFE_RELEASE_AND_NULLIFY [xsi].pShipNB
   SAFE_RELEASE_AND_NULLIFY [xsi].pSpriteLayout
   SAFE_RELEASE_AND_NULLIFY [xsi].pMeshLayout
   SAFE_RELEASE_AND_NULLIFY [xsi].pPSFinal
@@ -4087,6 +4315,7 @@ MethodEnd
 
 Method Application.Render, uses xbx xdi xsi
   local pContext:POINTER, Mapped:D3D11_MAPPED_SUBRESOURCE, r4Clear[4]:REAL4, dStride:DWORD
+  local dStrideN:DWORD
   local dOffset:DWORD, dShip:DWORD, mRot:DXMATRIX, mPart:DXMATRIX, r4StepX:REAL4, r4StepY:REAL4
   local vColor:DXVECTOR3, vTail:DXVECTOR3, r4Size:REAL4, r4T:REAL4, SRVs[2]:POINTER
   local dCount:DWORD, dFirst:DWORD
@@ -4261,6 +4490,9 @@ Method Application.Render, uses xbx xdi xsi
   mov dOffset, 0
   ICall pContext::ID3D11DeviceContext.IASetVertexBuffers, 0, 1, addr [xsi].pShipVB, \
                                                           addr dStride, addr dOffset
+  mov dStrideN, sizeof DXVECTOR3
+  ICall pContext::ID3D11DeviceContext.IASetVertexBuffers, 1, 1, addr [xsi].pShipNB, \
+                                                          addr dStrideN, addr dOffset
   lea xdi, Ships
   mov dShip, 0
   .while dShip < MAX_SHIPS
@@ -4284,6 +4516,9 @@ Method Application.Render, uses xbx xdi xsi
     inc dShip
   .endw
   ICall pContext::ID3D11DeviceContext.IASetVertexBuffers, 0, 1, addr [xsi].pRockVB, \
+                                                          addr dStride, addr dOffset
+  ;Stream 1 of the rocks: their positions (unit sphere), the pixel shader computes the normal
+  ICall pContext::ID3D11DeviceContext.IASetVertexBuffers, 1, 1, addr [xsi].pRockVB, \
                                                           addr dStride, addr dOffset
   ICall pContext::ID3D11DeviceContext.IASetIndexBuffer, [xsi].pRockIB, DXGI_FORMAT_R16_UINT, 0
   lea xdi, Rocks
