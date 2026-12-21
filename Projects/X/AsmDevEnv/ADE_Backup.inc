@@ -166,6 +166,11 @@ Method Application.OnTimer, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   ANNOTATION use:lParam
 
   SetObject xsi
+  .if wParam == IDT_HCFRAMES                            ;High contrast frames (ADE_Contrast.inc)
+    invoke AppHighContrastFrames, xsi
+    xor eax, eax
+    ExitMethod
+  .endif
   .if wParam != IDT_BACKUP
     xor eax, eax
     ExitMethod

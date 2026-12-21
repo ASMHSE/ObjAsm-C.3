@@ -46,6 +46,8 @@ PREVIEWINFO struct
   hBtnPrev          HWND      ?
   hBtnNext          HWND      ?
   hBtnClose         HWND      ?
+  dZoom             DWORD     ?                         ;Zoom by touch [%], <= 100 = whole page
+  Scroll            POINT     <>                        ;Zoomed: page offset [px], -1 = centered
 PREVIEWINFO ends
 PPREVIEWINFO typedef ptr PREVIEWINFO
 
@@ -53,21 +55,6 @@ PPREVIEWINFO typedef ptr PREVIEWINFO
 dPrvClassReady      DWORD     FALSE
 
 .code
-
-; --------------------------------------------------------------------------------------------------
-; Procedure:  PrnZero
-; Purpose:    Zero a memory block.
-; Arguments:  Arg1: -> Memory.
-;             Arg2: Byte count.
-; Return:     Nothing.
-
-PrnZero proc uses xdi pMem:POINTER, dBytes:DWORD
-  mov xdi, pMem
-  mov ecx, dBytes
-  xor eax, eax
-  rep stosb
-  ret
-PrnZero endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  PrnSelLines
@@ -116,7 +103,7 @@ PrnJobInit proc uses xbx xdi xsi pJob:POINTER, pEditor:POINTER, hDC:HDC, dSelOnl
   local hPrvFont:HFONT, dValue:DWORD, pFace:PSTRING
 
   mov xdi, pJob
-  invoke PrnZero, xdi, sizeof(PRINTJOB)
+  invoke MemZero, xdi, sizeof(PRINTJOB)
   mov xsi, pEditor
   mov [xdi].PRINTJOB.pEditor, xsi
   mov xbx, [xsi].$Obj(Editor).pOwner
@@ -190,7 +177,7 @@ PrnJobInit proc uses xbx xdi xsi pJob:POINTER, pEditor:POINTER, hDC:HDC, dSelOnl
   mov [xdi].PRINTJOB.BodyRect.bottom, ecx
 
   ;Fonts: editor font face, Application.dPrintFontSize
-  invoke PrnZero, addr LogFnt, sizeof(LOGFONT)
+  invoke MemZero, addr LogFnt, sizeof(LOGFONT)
   mov xcx, [xsi].$Obj(Editor).pResources
   .if xcx != NULL
     lea xax, [xcx].$Obj(EditorResources).EditorTextRegular.LogFont.lfFaceName
@@ -440,7 +427,7 @@ PrnGetDefaults proc uses xbx pApp:POINTER
     mov eax, TRUE
     ret
   .endif
-  invoke PrnZero, addr PrtDlg, sizeof(PRINTDLG)
+  invoke MemZero, addr PrtDlg, sizeof(PRINTDLG)
   mov PrtDlg.lStructSize, sizeof(PRINTDLG)
   mov PrtDlg.Flags, PD_RETURNDEFAULT
   invoke PrintDlg, addr PrtDlg
@@ -499,7 +486,7 @@ PrnPrinterSetup proc uses xbx pApp:POINTER
   local PrtDlg:PRINTDLG
 
   mov xbx, pApp
-  invoke PrnZero, addr PrtDlg, sizeof(PRINTDLG)
+  invoke MemZero, addr PrtDlg, sizeof(PRINTDLG)
   mov PrtDlg.lStructSize, sizeof(PRINTDLG)
   m2m PrtDlg.hwndOwner, [xbx].$Obj(Application).hWnd, xax
   m2m PrtDlg.hDevMode, [xbx].$Obj(Application).hDevMode, xax
@@ -626,6 +613,42 @@ PrnPreviewKey proc uses xbx pInfo:PPREVIEWINFO, dKey:DWORD
 PrnPreviewKey endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  PrnPreviewPlace
+; Purpose:    Position of the page on one axis: centered if it fits, otherwise moved by the scroll
+;             offset, which is limited (and set to the middle if it is -1).
+; Arguments:  Arg1: Available size [px].
+;             Arg2: Page size [px].
+;             Arg3: Offset of the available area [px].
+;             Arg4: -> Scroll offset (SDWORD).
+; Return:     eax = Page position [px].
+
+PrnPreviewPlace proc dAvail:DWORD, dSize:DWORD, dOffset:DWORD, pScroll:POINTER
+  mov eax, dAvail
+  .if SDWORD ptr eax >= SDWORD ptr dSize
+    sub eax, dSize
+    shr eax, 1
+    add eax, dOffset
+  .else
+    mov ecx, dSize
+    sub ecx, eax                                        ;ecx = Largest offset
+    mov xdx, pScroll
+    mov eax, [xdx]
+    .if eax == -1
+      mov eax, ecx
+      shr eax, 1
+    .elseif SDWORD ptr eax < 0
+      xor eax, eax
+    .elseif SDWORD ptr eax > SDWORD ptr ecx
+      mov eax, ecx
+    .endif
+    mov [xdx], eax
+    neg eax
+    add eax, dOffset
+  .endif
+  ret
+PrnPreviewPlace endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  PrnPreviewPaint
 ; Purpose:    Draw the preview (double buffered): gray background, page with shadow, content.
 ; Arguments:  Arg1: -> PREVIEWINFO.
@@ -668,17 +691,18 @@ PrnPreviewPaint proc uses xbx xdi xsi pInfo:PPREVIEWINFO, hDC:HDC
       invoke MulDiv, dAvailX, [xbx].PREVIEWINFO.Job.PageSize.y, [xbx].PREVIEWINFO.Job.PageSize.x
       mov dPageY, eax
     .endif
-    ;Centered below the button bar
-    mov eax, dWidth
-    sub eax, dPageX
-    shr eax, 1
+    ;Zoom by touch (ADE_Touch.inc): larger than the whole page, moved by Scroll
+    .if [xbx].PREVIEWINFO.dZoom > 100
+      mov dPageX, $32($invoke(MulDiv, dPageX, [xbx].PREVIEWINFO.dZoom, 100))
+      mov dPageY, $32($invoke(MulDiv, dPageY, [xbx].PREVIEWINFO.dZoom, 100))
+    .endif
+    ;Centered below the button bar (or moved, if larger)
+    invoke PrnPreviewPlace, dWidth, dPageX, 0, addr [xbx].PREVIEWINFO.Scroll.x
     mov PageRect.left, eax
     add eax, dPageX
     mov PageRect.right, eax
-    mov eax, dAvailY
-    sub eax, dPageY
-    shr eax, 1
-    add eax, PRV_TOOLBAR_HEIGHT + PRV_BORDER
+    invoke PrnPreviewPlace, dAvailY, dPageY, PRV_TOOLBAR_HEIGHT + PRV_BORDER, \
+                            addr [xbx].PREVIEWINFO.Scroll.y
     mov PageRect.top, eax
     add eax, dPageY
     mov PageRect.bottom, eax
@@ -798,6 +822,14 @@ PrnPreviewProc proc uses xbx xdi hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LP
     invoke PrnPreviewKey, xbx, DWORD ptr wParam
     xor eax, eax
 
+  .elseif eax == WM_GESTURE || eax == WM_GESTURENOTIFY || eax == WM_LBUTTONDBLCLK
+    invoke TouchPreviewMsg, xbx, hWnd, uMsg, wParam, lParam  ;ADE_Touch.inc
+    .if eax == FALSE
+      invoke DefWindowProc, hWnd, uMsg, wParam, lParam
+    .else
+      xor eax, eax
+    .endif
+
   .elseif eax == WM_MOUSEWHEEL
     mov eax, DWORD ptr wParam
     sar eax, 16
@@ -845,7 +877,7 @@ PrnPreview proc uses xbx xdi xsi pEditor:POINTER
     invoke MessageBeep, MB_ICONWARNING                  ;No printer installed
     ret
   .endif
-  invoke PrnZero, addr Info, sizeof(PREVIEWINFO)
+  invoke MemZero, addr Info, sizeof(PREVIEWINFO)
   invoke PrnJobInit, addr Info.Job, xsi, hIC, FALSE
   mov edi, eax
   invoke DeleteDC, hIC
@@ -856,9 +888,9 @@ PrnPreview proc uses xbx xdi xsi pEditor:POINTER
 
   ;Window class
   .if dPrvClassReady == FALSE
-    invoke PrnZero, addr WC, sizeof(WNDCLASSEX)
+    invoke MemZero, addr WC, sizeof(WNDCLASSEX)
     mov WC.cbSize, sizeof(WNDCLASSEX)
-    mov WC.style, CS_HREDRAW or CS_VREDRAW
+    mov WC.style, CS_HREDRAW or CS_VREDRAW or CS_DBLCLKS          ;Double tap (ADE_Touch.inc)
     mov xax, offset PrnPreviewProc
     mov WC.lpfnWndProc, xax
     m2m WC.hInstance, hInstance, xax

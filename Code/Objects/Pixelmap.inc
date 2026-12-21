@@ -88,7 +88,7 @@ Object Pixelmap, PixelmapID, Streamable
   VirtualMethod   GetVirtualPixel,      REAL4, REAL4
   RedefineMethod  Init,                 POINTER, DWORD, DWORD
   VirtualMethod   InitGammaTables,      REAL4                         ;Gamma value
-  RedefineMethod  Load,                 $ObjPtr(Stream), POINTER      ;-> Stream, -> Owner
+  RedefineMethod  Load,                 $ObjPtr(Stream), PDESER_INFO  ;-> Stream, -> DESER_INFO
   VirtualMethod   LoadBmp,              POINTER, HDC, HBITMAP
   VirtualMethod   LoadFileA,            PSTRINGA
   VirtualMethod   LoadFileW,            PSTRINGW
@@ -1544,13 +1544,18 @@ MethodEnd
 ; Method:     Pixelmap.Load
 ; Purpose:    Load the Pixelmap from a stream object.
 ; Arguments:  Arg1: -> Stream object.
-;             Arg2: -> Owner object.
+;             Arg2: -> DESER_INFO.
 ; Return:     Nothing.
+; Note:       The owner is restored by Streamable.Load from the DESER_INFO lookup table.
 
-Method Pixelmap.Load, uses xsi, pStream:$ObjPtr(Stream), pOwner:POINTER
+Method Pixelmap.Load, uses xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
   SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object
   OCall pStream::Stream.BinRead, addr [xsi].dWidth, 2*sizeof(DWORD)
-  OCall xsi.Init, pOwner, [xsi].dWidth, [xsi].dHeight
+  .if [xsi].dWidth == 0 || [xsi].dHeight == 0
+    ExitMethod                                          ;Empty Pixelmap was stored
+  .endif
+  OCall xsi.Init, [xsi].pOwner, [xsi].dWidth, [xsi].dHeight
   .if [xsi].hDIBSection != 0
     OCall pStream::Stream.BinRead, [xsi].pPixels, [xsi].BmpInfo.BITMAPINFO.bmiHeader.biSizeImage
   .else
@@ -2406,6 +2411,7 @@ MethodEnd
 
 Method Pixelmap.Store, uses xsi, pStream:$ObjPtr(Stream)
   SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object
   .if [xsi].hDIBSection != 0
     lea xax, [xsi].dWidth
     OCall pStream::Stream.BinWrite, xax, 2 * sizeof(DWORD)  ;dWidth, dHeight

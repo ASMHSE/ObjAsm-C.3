@@ -22,7 +22,7 @@ RenderMacroCall proc uses xsi pMacroName:PSTRINGA, dMacroFlags:DWORD, bWriteLF:D
   local pToken:PTOKEN, pType:PSTRINGA, pName:PSTRINGA, bAddSpace:DWORD
   local dPtrCount:DWORD, dParenthesesCount:DWORD, bSkipTheRest:DWORd, pCurrToken:PTOKEN
   local dTypeCSpec:DWORD, dScanStep:DWORD, pArgStack:POINTER, cTransBuffer[128]:CHRA
-  local pStr:PSTRINGA, PrevOutStat:STMOUT_STAT, bComMtd:DWORD
+  local pStr:PSTRINGA, PrevOutStat:STMOUT_STAT, bComMtd:DWORD, pMtdMacro:PSTRINGA
 
   mov bComMtd, FALSE
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("RenderMacroCall")
@@ -65,8 +65,21 @@ RenderMacroCall proc uses xsi pMacroName:PSTRINGA, dMacroFlags:DWORD, bWriteLF:D
     .endif
   .endif
 
+  ;Classic interface methods: STDMETHODV and STDMETHODV_ are __cdecl
+  c2m pMtdMacro, $OfsCStrA("COM_MTD_STD"), xax
+  .if [xbx].$Obj(IncFile).bComMode == COM_MODE_CLASSIC
+    invoke CxxMethodMacro, pMacroName
+    .if eax == PTQ_CDECL
+      c2m pMtdMacro, $OfsCStrA("COM_MTD_CDECL"), xax
+      or dMacroFlags, MCF_HAS_PARAMS or MCF_SKIP_BRACES or MCF_COPY_LINE or MCF_PARAMS_FOLLOW
+    .endif
+  .endif
+
   ;Classic interface declaration: DECLARE_INTERFACE(_IID)(_) => COM_INTERFACE_BEG
-  .ifBitSet dMacroFlags, MCF_WRITE_END_MACRO
+  ;Depending on the list in use, MCF_WRITE_END_MACRO or MCF_STRUCT_BEG is set.
+  mov eax, dMacroFlags
+  and eax, MCF_WRITE_END_MACRO or MCF_STRUCT_BEG
+  .if eax != 0
     mov xax, pMacroName
     .if $DoesStringMatchA?([xax], <DECLARE_INTERFACE>)
       jmp @ComInterface
@@ -143,7 +156,7 @@ RenderMacroCall proc uses xsi pMacroName:PSTRINGA, dMacroFlags:DWORD, bWriteLF:D
         .if pName != NULL
           invoke TranslateReservedWord, pName, addr cTransBuffer
           mov pStr, xax
-          OCall xbx::IncFile.StmWriteF, $OfsCStrA("COM_MTD_STD %hs"), pStr
+          OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs %hs"), pMtdMacro, pStr
           invoke IL_MethodBegin, pStr                   ;-f interface list
           mov bComMtd, TRUE
         .endif
@@ -275,6 +288,10 @@ RenderMacroCall proc uses xsi pMacroName:PSTRINGA, dMacroFlags:DWORD, bWriteLF:D
             invoke SkipBraces, '[', ']'
             test xax, xax
             jz @Exit
+            .continue
+          .endif
+          .if CHRA ptr [xax] == '.'                     ;"..."
+            c2m pType, $OfsCStrA("vararg"), xax
             .continue
           .endif
           .if CHRA ptr [xax] == "="

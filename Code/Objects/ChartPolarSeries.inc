@@ -5,6 +5,8 @@
 ; Purpose:    ObjAsm support of ChartPolarSeries objects.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - DPI awareness: Setup sizes are scaled by ChartXYSeries.DpiSync before drawing.
 ; ==================================================================================================
 
 
@@ -29,6 +31,7 @@ Method ChartPolarSeries.Draw, uses xbx xdi xsi, hDC:HDC
 
   SetObject xsi
   ExitMethod .if [xsi].dDataCount == 0
+  OCall xsi.DpiSync                                     ;Setup sizes => pixels of the current DPI
   mov xcx, [xsi].pOwner
   mov xdi, [xcx].$Obj(Collection).pOwner                ;xdi -> ChartPolarWnd
   assume xdi:$ObjPtr(ChartPolarWnd)
@@ -40,10 +43,10 @@ Method ChartPolarSeries.Draw, uses xbx xdi xsi, hDC:HDC
   ;Clip drawing to the plot circle
   mov hPrevRgn, $invoke(CreateRectRgn, 0, 0, 0, 0)      ;GetClipRgn needs an existing region
   mov dHadClipRgn, $32($invoke(GetClipRgn, hDC, hPrevRgn))
-  mov eax, [xdi].PlotRect.right
-  mov ecx, [xdi].PlotRect.bottom
-  add eax, 2                                            ;Cover the pixels of the border ring
-  add ecx, 2
+  ChtDpiScale 2, xdi                                    ;Cover the pixels of the border ring
+  mov ecx, eax
+  add eax, [xdi].PlotRect.right
+  add ecx, [xdi].PlotRect.bottom
   mov sdRight, eax
   mov sdBottom, ecx
   mov hRgn, $invoke(CreateEllipticRgn, [xdi].PlotRect.left, [xdi].PlotRect.top, sdRight, sdBottom)
@@ -127,12 +130,8 @@ Method ChartPolarSeries.Draw, uses xbx xdi xsi, hDC:HDC
               invoke GdipSetSmoothingMode, pGraphics, CHT_GDIP_SMOOTHING_AA
             .endif
             invoke GdipSetClipHrgn, pGraphics, hRgn, CHT_GDIP_COMBINE_REPLACE
-            .if [xsi].Setup.dLineWidth <= 1
-              fld cChtAaThinWidth                       ;Same width as ChartXYSeries
-            .else
-              fild [xsi].Setup.dLineWidth
-            .endif
-            fstp fPenWidth
+            invoke ChtAaPenWidth, [xsi].Setup.dLineWidth, [xdi].dDpi  ;Same width as ChartXYSeries
+            mov DWORD ptr fPenWidth, eax
             mov eax, dLineColor
             bswap eax
             shr eax, 8
@@ -169,7 +168,7 @@ Method ChartPolarSeries.Draw, uses xbx xdi xsi, hDC:HDC
             invoke GdipDeleteGraphics, pGraphics
           .endif
         .else
-          invoke CreatePen, [xsi].Setup.dLineStyle, [xsi].Setup.dLineWidth, dLineColor
+          invoke ChtCreatePen, [xsi].Setup.dLineStyle, [xsi].dPxLineWidth, dLineColor
           mov hPrvPen, $invoke(SelectObject, hDC, xax)
           invoke Polyline, hDC, [xsi].pDecBuffer, dPoints
           invoke DeleteObject, $invoke(SelectObject, hDC, hPrvPen)
@@ -184,7 +183,7 @@ Method ChartPolarSeries.Draw, uses xbx xdi xsi, hDC:HDC
     .ifBitSet [xdi].dFlags, CHT_WND_COLOR
       mov eax, [xsi].Setup.MarkerBorderColor
     .endif
-    invoke CreatePen, PS_SOLID, [xsi].Setup.dMarkerBorderWidth, eax
+    invoke CreatePen, PS_SOLID, [xsi].dPxMarkerBorderWidth, eax
     mov hPrvPen, $invoke(SelectObject, hDC, xax)
     mov eax, $RGB(255,255,255)
     .ifBitSet [xdi].dFlags, CHT_WND_COLOR
@@ -229,17 +228,17 @@ Method ChartPolarSeries.Draw, uses xbx xdi xsi, hDC:HDC
         MemAlloc sizeof(ChartInfoArea)
         .if xax != NULL
           mov xbx, xax
-          mov edx, [xsi].Setup.dMarkerSize
+          mov edx, [xsi].dPxMarkerSize
           mov ecx, PntI.x
           shr edx, 1
           sub ecx, edx
           mov [xbx].ChartInfoArea.Rect.left, ecx
-          add ecx, [xsi].Setup.dMarkerSize
+          add ecx, [xsi].dPxMarkerSize
           mov [xbx].ChartInfoArea.Rect.right, ecx
           mov ecx, PntI.y
           sub ecx, edx
           mov [xbx].ChartInfoArea.Rect.top, ecx
-          add ecx, [xsi].Setup.dMarkerSize
+          add ecx, [xsi].dPxMarkerSize
           mov [xbx].ChartInfoArea.Rect.bottom, ecx
           m2m [xbx].ChartInfoArea.dDataIndex, dIndex, ecx
           mov [xbx].ChartInfoArea.pSeries, xsi
@@ -302,34 +301,4 @@ Method ChartPolarSeries.Init, uses xsi, pOwner:POINTER, dCapacity:DWORD
   SetObject xsi
   ACall xsi.Init, pOwner, dCapacity
   BitClr [xsi].dFlags, CHT_SERIES_USE_Y2                ;There is only one radius scale
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:     ChartPolarSeries.Load
-; Purpose:    Load buffer data from a stream object.
-; Arguments:  Arg1: -> Stream object.
-;             Arg2: -> Deserialization info.
-; Return:     Nothing.
-
-Method ChartPolarSeries.Load, uses xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
-  SetObject xsi
-  ACall xsi.Load, pStream
-  mov [xsi].dDataFrom, $32($OCall(pStream::Stream.BinRead32))
-  mov [xsi].dDataCount, $32($OCall(pStream::Stream.BinRead32))
-  mov [xsi].dFlags, $32($OCall(pStream::Stream.BinRead32))
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:     ChartPolarSeries.Store
-; Purpose:    Store buffer data to a stream object.
-; Arguments:  Arg1: -> Stream object.
-; Return:     Nothing.
-; Note:       ChartSeries does not store the data range and the flags.
-
-Method ChartPolarSeries.Store, uses xsi, pStream:$ObjPtr(Stream)
-  SetObject xsi
-  ACall xsi.Store, pStream
-  OCall pStream::Stream.BinWrite32, [xsi].dDataFrom
-  OCall pStream::Stream.BinWrite32, [xsi].dDataCount
-  OCall pStream::Stream.BinWrite32, [xsi].dFlags
 MethodEnd

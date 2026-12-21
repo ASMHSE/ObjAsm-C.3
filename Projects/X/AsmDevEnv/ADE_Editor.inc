@@ -15,6 +15,11 @@ EDF_CARET_LOCKED            equ   BIT04
 EDF_BACKUP                  equ   BIT05     ;SaveTo writes a backup copy (ADE_Backup.inc)
 EDF_BACKUP_PENDING          equ   BIT06     ;Text changed since the last backup (ADE_Backup.inc)
 
+;Editor.FoldAll modes
+FOLD_ALL_AUTO               equ   -1        ;Collapse all, or expand all if none is expanded
+FOLD_ALL_COLLAPSE           equ   0
+FOLD_ALL_EXPAND             equ   1
+
 
 ; ==================================================================================================
 ; Editor implementation
@@ -428,6 +433,7 @@ Method Editor.FindStr, uses xbx xdi xsi, pSrchStr:PSTRING, pSrchBeg:PLOCATION, p
   SetObject xsi
   mov dRetVal, FALSE
   OCall xsi.SelectionResetAll
+  FindLog "reset"
   mov dSrchLength, $32($invoke(StrLength, pSrchStr))
   .if eax == 0
     jmp @@Exit                                          ;Nothing to search for
@@ -694,7 +700,9 @@ Method Editor.FindStr, uses xbx xdi xsi, pSrchStr:PSTRING, pSrchBeg:PLOCATION, p
     shr eax, 1
   endif
     mov dMatchIndex, eax                                ;No push/pop: keeps the 64-bit stack aligned
+    FindLog "scan", dCurLineIndex
     OCall xsi.FoldReveal, dCurLineIndex                 ;Expand collapsed blocks hiding the match
+    FindLog "fold"
     mov eax, dMatchIndex
     mov edx, dCurLineIndex
     mov [xsi].SelectionFst.LOCATION.dLineIndex, edx
@@ -703,6 +711,7 @@ Method Editor.FindStr, uses xbx xdi xsi, pSrchStr:PSTRING, pSrchBeg:PLOCATION, p
     add eax, dSrchLength
     mov [xsi].SelectionLst.LOCATION.dCharIndex, eax
     OCall xsi.SelectionSet
+    FindLog "sel"
 
     ;Set the caret at the end of the selection
     mov xcx, [xsi].pFocusedView
@@ -723,6 +732,7 @@ Method Editor.FindStr, uses xbx xdi xsi, pSrchStr:PSTRING, pSrchBeg:PLOCATION, p
       OCall xcx::EditorView.CaretSet
     .endif
 
+    FindLog "caret"
     ;Update start information for next search
     mov xax, pSrchBeg
     m2m [xax].LOCATION.dLineIndex, dCurLineIndex, edx
@@ -738,6 +748,7 @@ Method Editor.FindStr, uses xbx xdi xsi, pSrchStr:PSTRING, pSrchBeg:PLOCATION, p
   .endif
 
 @@Exit:
+  FindLog "exit"
   mov eax, dRetVal
 MethodEnd
 
@@ -804,8 +815,6 @@ MethodEnd
 Method Editor.Init, uses xbx xdi xsi, pOwner:POINTER, pResources:$ObjPtr(EditorResources), pFileName:PSTRINGW
   local cBuffer[MAX_PATH]:CHR, dStyle:DWORD
 
-;  DbgText "Editor.Init"
-;  DbgStr pFileName
   SetObject xsi
   ACall xsi.Init, pOwner                                ;hWnd is set in WndProc
   m2m [xsi].pResources, pResources, xax
@@ -971,8 +980,16 @@ MethodEnd
 Method Editor.ManageEditCmds, uses xbx xdi xsi
   local hCurrentMenu:HMENU, dActivate:DWORD
 
-;  DbgText "Editor.ManageEditCmds"
   SetObject xsi
+  ;The toolbar and the menus show the state of the active Editor only. Many callers work on any
+  ;  Editor (SelectionSet, Undo history load, Find in hidden Editors, workspace load); a background
+  ;  Editor must not overwrite the state of the active one. While WM_MDIACTIVATE is sent, the MDI
+  ;  client already reports the new child as active.
+  mov xcx, [xsi].pOwner
+  invoke SendMessage, [xcx].$Obj(ClientWnd).hWnd, WM_MDIGETACTIVE, 0, 0
+  .if xax != [xsi].hWnd
+    ExitMethod
+  .endif
   mov xcx, [xsi].pOwner
   mov xdi, [xcx].$Obj(ClientWnd).pOwner
   mov hCurrentMenu, $invoke(GetMenu, [xdi].$Obj(Application).hWnd)   ;Get the current menu
@@ -1000,6 +1017,10 @@ Method Editor.ManageEditCmds, uses xbx xdi xsi
     invoke EnableMenuItem, xbx, IDM_EDIT_DELETE, MF_BYCOMMAND or MF_GRAYED
     invoke EnableMenuItem, xbx, IDM_EDIT_INETSEARCH, MF_BYCOMMAND or MF_GRAYED
     invoke EnableMenuItem, xbx, IDM_EDIT_DEEPLWRITE, MF_BYCOMMAND or MF_GRAYED
+    invoke EnableMenuItem, xbx, IDM_EDIT_INDENT, MF_BYCOMMAND or MF_GRAYED
+    invoke EnableMenuItem, xbx, IDM_EDIT_OUTDENT, MF_BYCOMMAND or MF_GRAYED
+    invoke EnableMenuItem, xbx, IDM_EDIT_COMMENT, MF_BYCOMMAND or MF_GRAYED
+    invoke EnableMenuItem, xbx, IDM_EDIT_UNCOMMENT, MF_BYCOMMAND or MF_GRAYED
   .else
     lea xbx, [xdi].$Obj(Application).TbEdit
     invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, TRUE
@@ -1023,6 +1044,10 @@ Method Editor.ManageEditCmds, uses xbx xdi xsi
     invoke EnableMenuItem, xbx, IDM_EDIT_DELETE, MF_BYCOMMAND or MF_ENABLED
     invoke EnableMenuItem, xbx, IDM_EDIT_INETSEARCH, MF_BYCOMMAND or MF_ENABLED
     invoke EnableMenuItem, xbx, IDM_EDIT_DEEPLWRITE, MF_BYCOMMAND or MF_ENABLED
+    invoke EnableMenuItem, xbx, IDM_EDIT_INDENT, MF_BYCOMMAND or MF_ENABLED
+    invoke EnableMenuItem, xbx, IDM_EDIT_OUTDENT, MF_BYCOMMAND or MF_ENABLED
+    invoke EnableMenuItem, xbx, IDM_EDIT_COMMENT, MF_BYCOMMAND or MF_ENABLED
+    invoke EnableMenuItem, xbx, IDM_EDIT_UNCOMMENT, MF_BYCOMMAND or MF_ENABLED
   .endif
 
   ;Paste command
@@ -1074,6 +1099,8 @@ Method Editor.ManageEditCmds, uses xbx xdi xsi
   invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, TRUE
   invoke EnableMenuItem, hCurrentMenu, IDM_EDIT_FIND, MF_BYCOMMAND or MF_ENABLED
   invoke EnableMenuItem, [xdi].$Obj(Application).hMenuContextEditor, IDM_EDIT_FIND, MF_BYCOMMAND or MF_ENABLED
+  ;Grayed by Application.ManageGuiCmds when the last editor was closed
+  invoke EnableMenuItem, [xdi].$Obj(Application).hMenuContextEditor, IDM_EDIT_SELECTALL, MF_BYCOMMAND or MF_ENABLED
 
 MethodEnd
 
@@ -1251,6 +1278,86 @@ IsUtf16LeText proc uses xbx xdi pData:POINTER, dSize:DWORD
 IsUtf16LeText endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  IsBinaryData
+; Purpose:    Check if data without BOM (and not UTF-16 LE) is binary. ANSI and UTF-8 text contain
+;             no NUL bytes.
+; Arguments:  Arg1: -> Data.
+;             Arg2: Data size in bytes.
+; Return:     eax = TRUE if a NUL byte is found in the first 4096 bytes, otherwise FALSE.
+
+IsBinaryData proc pData:POINTER, dSize:DWORD
+  mov eax, dSize
+  .if eax > 4096                                        ;The begin is sufficient
+    mov eax, 4096
+  .endif
+  mov xcx, pData
+  xor edx, edx
+  .while edx < eax
+    .if BYTE ptr [xcx + xdx] == 0
+      mov eax, TRUE
+      ret
+    .endif
+    inc edx
+  .endw
+  xor eax, eax
+  ret
+IsBinaryData endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  IsUtf8Text
+; Purpose:    Check if 8 bit data without BOM is UTF-8: it has at least one multi-byte sequence and
+;             all sequences are valid (2..4 bytes, no overlong 2 byte forms).
+; Arguments:  Arg1: -> Data.
+;             Arg2: Data size in bytes.
+; Return:     eax = TRUE if the data is UTF-8 with non-ASCII chars, FALSE if it is pure ASCII or
+;                   not valid UTF-8 (=> ANSI).
+
+IsUtf8Text proc uses xbx xdi xsi pData:POINTER, dSize:DWORD
+  mov xsi, pData
+  mov edi, dSize
+  xor ebx, ebx                                          ;Multi-byte sequences found
+  xor edx, edx                                          ;Index
+  .while edx < edi
+    movzx eax, BYTE ptr [xsi + xdx]
+    .if eax < 80h
+      inc edx
+      .continue
+    .endif
+    .if eax >= 0C2h && eax <= 0DFh
+      mov ecx, 1
+    .elseif eax >= 0E0h && eax <= 0EFh
+      mov ecx, 2
+    .elseif eax >= 0F0h && eax <= 0F4h
+      mov ecx, 3
+    .else
+      xor eax, eax                                      ;Invalid lead byte
+      ret
+    .endif
+    inc edx
+    .while ecx != 0
+      .if edx >= edi
+        xor eax, eax                                    ;Truncated sequence
+        ret
+      .endif
+      movzx eax, BYTE ptr [xsi + xdx]
+      and eax, 0C0h
+      .if eax != 80h
+        xor eax, eax                                    ;No continuation byte
+        ret
+      .endif
+      inc edx
+      dec ecx
+    .endw
+    inc ebx
+  .endw
+  xor eax, eax
+  .if ebx != 0
+    inc eax
+  .endif
+  ret
+IsUtf8Text endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Editor.Open
 ; Purpose:    Open a code file.
 ; Arguments:  Arg1: -> FullFileName.
@@ -1320,12 +1427,29 @@ Method Editor.Open, uses xbx xdi xsi, pFullFileName:PSTRINGW
 
         .else
           .if dFileFormat == EFF_UNKNOWN
-            ;We don't know what it is => try to delegate it to the OS
-            mov xax, [xsi].pOwner
-            mov xax, [xax].$Obj(ClientWnd).pOwner         ;xax -> Application
-            OCall xax::Application.Execute, pFullFileName
-            mov dRetValue, -1                           ;Delegated: no Editor, but no error either
-            jmp @@Exit
+            ;No encoding is configured for this file type (e.g. no [File Types] entry in ADE.ini).
+            ;  Text is opened here (UTF-16 LE, UTF-8 or ANSI); only binary data is delegated to
+            ;  the OS, which starts the program associated with it.
+            invoke IsUtf16LeText, xdi, dBytesRead
+            .if eax != FALSE
+              mov dFileFormat, EFF_UTF16
+              jmp @@FormatKnown
+            .endif
+            invoke IsBinaryData, xdi, dBytesRead
+            .if eax != FALSE
+              mov xax, [xsi].pOwner
+              mov xax, [xax].$Obj(ClientWnd).pOwner       ;xax -> Application
+              OCall xax::Application.Execute, pFullFileName
+              mov dRetValue, -1                         ;Delegated: no Editor, but no error either
+              jmp @@Exit
+            .endif
+            invoke IsUtf8Text, xdi, dBytesRead
+            .if eax != FALSE
+              mov dFileFormat, EFF_UTF8
+            .else
+              mov dFileFormat, EFF_ANSI
+            .endif
+            jmp @@FormatKnown
           .endif
 
           ;No BOM: UTF-16 LE data, if this encoding is allowed for the file type
@@ -1546,7 +1670,7 @@ Method Editor.Print, uses xbx xdi xsi
   mov xbx, [xsi].pOwner
   mov xbx, [xbx].$Obj(ClientWnd).pOwner                 ;xbx -> Application
 
-  invoke PrnZero, addr PrtDlg, sizeof(PRINTDLG)
+  invoke MemZero, addr PrtDlg, sizeof(PRINTDLG)
   mov PrtDlg.lStructSize, sizeof(PRINTDLG)
   m2m PrtDlg.hwndOwner, [xbx].$Obj(Application).hWnd, xax
   m2m PrtDlg.hDevMode, [xbx].$Obj(Application).hDevMode, xax
@@ -1597,7 +1721,7 @@ Method Editor.Print, uses xbx xdi xsi
           .endif
         .endif
 
-        invoke PrnZero, addr DocInfo, sizeof(DOCINFO)
+        invoke MemZero, addr DocInfo, sizeof(DOCINFO)
         mov DocInfo.cbSize, sizeof(DOCINFO)
         m2m DocInfo.lpszDocName, [xsi].pFullFileName, xax
         m2m dOffsetX, Job.PageOffset.x, eax
@@ -1642,23 +1766,14 @@ CBTProc proc uses xbx dCode:DWORD, wParam:WPARAM, lParam:LPARAM
   .if dCode == HCBT_ACTIVATE
     lea xbx, cText
 
-;    mov edx, $ObjTmpl(Application).dLanguage
-;    add edx, 102
-;    invoke LoadString, hInstance, edx, xbx, lengthof cText
     invoke AppStrLoad, MSG_BTN_YES, xbx, lengthof cText
     invoke GetDlgItem, wParam, IDYES
     invoke SetWindowText, xax, xbx
 
-;    mov edx, $ObjTmpl(Application).dLanguage
-;    add edx, 103
-;    invoke LoadString, hInstance, edx, xbx, lengthof cText
     invoke AppStrLoad, MSG_BTN_NO, xbx, lengthof cText
     invoke GetDlgItem, wParam, IDNO
     invoke SetWindowText, xax, xbx
 
-;    mov edx, $ObjTmpl(Application).dLanguage
-;    add edx, 104
-;    invoke LoadString, hInstance, edx, xbx, lengthof cText
     invoke AppStrLoad, MSG_BTN_CANCEL, xbx, lengthof cText
     invoke GetDlgItem, wParam, IDCANCEL
     invoke SetWindowText, xax, xbx
@@ -1902,7 +2017,7 @@ MethodEnd
 ; Return:     eax = TRUE if succeeded, otherwise FALSE.
 
 Method Editor.SaveAs, uses xbx xsi
-  local dRetValue:DWORD, pIFileDialog2:POINTER
+  local dRetValue:DWORD
   local pIFSDlg:POINTER, pIShellItem:POINTER, pDisplayName:PSTRINGW
 
   SetObject xsi
@@ -1912,16 +2027,7 @@ Method Editor.SaveAs, uses xbx xsi
   .if SUCCEEDED(eax)
     ICall pIFSDlg::IFileSaveDialog.SetFileTypes, MultiFileSpecCount, addr MultiFileSpec
     ICall pIFSDlg::IFileSaveDialog.SetFileTypeIndex, 2
-;    ICall pIFSDlg::IFileSaveDialog.SetOptions, FOS_ALLOWMULTISELECT
-    ICall pIFSDlg::IFileSaveDialog.SetTitle, $OfsCStrW("Save a file as...")
-    ICall pIFSDlg::IFileSaveDialog.SetOkButtonLabel, $OfsCStrW("&Save")
-;    ICall pIFSDlg::IFileSaveDialog.SetFileNameLabel, $OfsCStrW("Selected file(s): ")
-
-    ICall pIFSDlg::IFileSaveDialog.QueryInterface, offset IID_IFileDialog2, addr pIFileDialog2
-    .if SUCCEEDED(eax)
-      ICall pIFileDialog2::IFileDialog2.SetCancelButtonLabel, $OfsCStrW("&Cancel")
-      ICall pIFileDialog2::IFileDialog2.Release
-    .endif
+    invoke AppFileDlgTexts, pIFSDlg, MSG_FD_SAVE_FILE_AS, MSG_FD_SAVE, 0
 
     ICall pIFSDlg::IFileSaveDialog.Show, [xsi].hWnd
     .if SUCCEEDED(eax)                                  ;ERROR_CANCELLED (0x800704C7) if cancel button was pressed
@@ -2991,60 +3097,6 @@ Method Editor.UpdateStatusbar, uses xbx xdi xsi
   .endif
   WriteF xdi, "¦ST  ¦ST", pFileFormat, pLineTermination
   OCall [xbx].$Obj(Application).SBar::Statusbar.SetPartText, 5, addr cTextBuffer, SBT_SUNKEN
-
-;  .if dSelCount == 0
-;    OCall [xbx].$Obj(Application).SBar::Statusbar.SetPartText, 2, NULL, SBT_SUNKEN
-;  .else
-;    lea xdi, cTextBuffer
-;    mov edx, [xbx].$Obj(Application).dLangID
-;    add edx, 142                                       ;"Selection"
-;    invoke LoadStringW, hInstance, edx, addr wResText, lengthof wResText
-;    WriteF xdi, "¦SU: ", addr wResText
-;    mov edx, [xbx].$Obj(Application).dLangID
-;    .if dSelCount == 1
-;      add edx, 143                                     ;"character"
-;      invoke LoadStringW, hInstance, edx, addr wResText, lengthof wResText
-;      WriteF xdi, "1 ¦SU", addr wResText
-;    .else
-;      add edx, 144                                     ;"characters"
-;      invoke LoadStringW, hInstance, edx, addr wResText, lengthof wResText
-;      WriteF xdi, "¦UD ¦SU", dSelCount, addr wResText
-;    .endif
-;    WriteF xdi, ", "
-;    mov edx, [xbx].$Obj(Application).dLangID
-;    .if dLineCount == 1
-;      add edx, 145                                     ;"line"
-;      invoke LoadStringW, hInstance, edx, addr wResText, lengthof wResText
-;      WriteF xdi, "1 ¦SU", addr wResText
-;    .else
-;      add edx, 146                                     ;"lines"
-;      invoke LoadStringW, hInstance, edx, addr wResText, lengthof wResText
-;      WriteF xdi, "¦UD ¦SU", dLineCount, addr wResText
-;    .endif
-;    OCall [xbx].$Obj(Application).SBar::Statusbar.SetPartText, 2, addr cTextBuffer, SBT_SUNKEN
-;  .endif
-;
-;  lea xdi, cTextBuffer
-;  invoke GetWindowText, [xsi].hWnd, xdi, lengthof(cTextBuffer)
-;  lea xdi, [xdi + sizeof(CHR)*xax]
-;  invoke SendMessage, [xsi].hEdit, EM_LINEINDEX, dLineNumberFirst, 0
-;  mov dFirstLineCharIndex, eax
-;  mov ecx, dFirstCharIndex
-;  sub ecx, eax
-;  mov dLineCharPos, ecx
-;  mov edx, [xbx].$Obj(Application).dLanguage
-;  add edx, 140                                         ;"Caret at line"
-;  invoke LoadStringW, hInstance, edx, addr wResText, lengthof wResText
-;  inc dLineNumberFirst                                 ;First line index is 0 => 1
-;  WriteF xdi, ": ¦SU ¦UD, ", addr wResText, dLineNumberFirst
-;  mov edx, [xbx].$Obj(Application).dLanguage
-;  add edx, 141                                        ;"position"
-;  invoke LoadStringW, hInstance, edx, addr wResText, lengthof wResText
-;  mov eax, dFirstLineCharIndex
-;  sub dFirstCharIndex, eax
-;  WriteF xdi, "¦SU ¦UD", addr wResText, dFirstCharIndex
-;  OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 1, addr cTextBuffer, SBT_SUNKEN
-;  .endif
 
   ;Caret position and selection of the first View
   OCall [xsi].Displays::Collection.ItemAt, 0

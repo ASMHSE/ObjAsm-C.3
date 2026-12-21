@@ -65,7 +65,8 @@ ToolbarOutput DEF_TOOLBAR {IDC_TOOLBAROUTPUT, TBSTYLE, TBSTYLE_EX_MIXEDBUTTONS, 
   TBBUTTON {IDB_EDIT_DELETE,      IDM_OUTPUT_CLEAR,     TBSTATE_ENABLED, TBSTYLE_BUTTON}
   TBBUTTON {IDB_FILE_SAVE,        IDM_OUTPUT_SAVE,      TBSTATE_ENABLED, TBSTYLE_BUTTON}
 
-AppStatusbar DEF_STATUSBAR {IDC_STATUSBAR, SBSTYLE, 0, 6}
+APP_SB_PARTS  equ   6                                   ;Parts of AppStatusbar
+AppStatusbar DEF_STATUSBAR {IDC_STATUSBAR, SBSTYLE, 0, APP_SB_PARTS}  ;96 dpi, see AppStatusbarScale
   DEF_STATUSBAR_PART {280, 100, 5, SBT_NOBORDERS, NULL} ;Help text (200 + 40%)
   DEF_STATUSBAR_PART {220,  20, 1, SBT_SUNKEN,    NULL} ;Caret position
   DEF_STATUSBAR_PART {100,  20, 2, SBT_SUNKEN,    NULL} ;Line count
@@ -196,6 +197,8 @@ KEYWORDGROUP struc
   pKeyWords         POINTER   ?             ;List of Keywords
   dDescLength       DWORD     ?             ;Description length
   pDescription      PSTRING   ?
+  dCfgFore          COLORREF  ?             ;Colors of ADE.ini, kept while high contrast is on
+  dCfgBack          COLORREF  ?             ;  (ADE_Contrast.inc, EditorResources.HcApply)
 KEYWORDGROUP ends
 PKEYWORDGROUP typedef ptr KEYWORDGROUP
 
@@ -284,6 +287,7 @@ ObjectEnd
 ; Purpose:    Editor shared resource manager
 
 Object EditorSharedResources, ADE_EditorSharedResourcesID, Primer
+  StaticMethod      DpiApply
   RedefineMethod    Done
   RedefineMethod    Init,                 POINTER
 
@@ -319,15 +323,38 @@ LINEMARK struct
   dTint             COLORREF  ?                         ;Line color (blended over the line)
   dAlpha            DWORD     ?                         ;  opacity 0..255, 0 = no line color
   hStripeBrush      HBRUSH    ?                         ;Selection bar stripe or 0
+  dAlphaCfg         DWORD     ?                         ;dAlpha of ADE.ini (high contrast: dAlpha = 0)
 LINEMARK ends
 PLINEMARK typedef ptr LINEMARK
 
+;Colors of ADE.ini, kept while high contrast replaces them (ADE_Contrast.inc)
+ER_HC_ATTRS         equ     10                          ;DRAW_ATTRs in the order of ErAttrAt
+
+ER_CFGCOLORS struct
+  dEditorBG         COLORREF  ?
+  dAttrFore         COLORREF  ER_HC_ATTRS dup(?)
+  dAttrBack         COLORREF  ER_HC_ATTRS dup(?)
+  dBookmarkFore     COLORREF  ?
+  dBookmarkBack     COLORREF  ?
+  dBookmarkLine     COLORREF  ?
+  dChangeDirty      COLORREF  ?
+  dChangeSaved      COLORREF  ?
+  dAlignLines       COLORREF  ?
+  Popup             POPUP_COLORS {}
+ER_CFGCOLORS ends
+
 Object EditorResources, ADE_EditorResourcesID, Primer
+  StaticMethod      ColorsReload,         PSTRING, PSTRING, HDC   ;Colors only (Setup > OK)
   StaticMethod      ConfigLoad,           PSTRING, PSTRING, HDC
+  StaticMethod      HcApply                             ;High contrast on/off (ADE_Contrast.inc)
   StaticMethod      ProjectSave
   RedefineMethod    Done
+  StaticMethod      DpiApply
   RedefineMethod    Init,                 POINTER, $ObjPtr(EditorSharedResources)
   StaticMethod      Zoom,                 DWORD
+  StaticMethod      AlignColFind,         DWORD
+  StaticMethod      AlignColAdd,          DWORD
+  StaticMethod      AlignColDelete,       DWORD
 
   DefineVariable    dFlags,               DWORD,        0
 
@@ -373,7 +400,8 @@ Object EditorResources, ADE_EditorResourcesID, Primer
   DefineVariable    dLineHeight,          DWORD,        12                ;CodeFontMetric.Y + Linespacing
   DefineVariable    dTabWidth,            DWORD,        DefaultTabWidth   ;TAB in spaces
   DefineVariable    dAlignLinesColor,     COLORREF,     DefaultAlignLinesColor  ;Guides and blanks
-  DefineVariable    PopupColors,          POPUP_COLORS, {}      ;"[xxx Popups]" (tips, member list)
+  DefineVariable    PopupColors,          POPUP_COLORS, {}                ;"[xxx Popups]" (tips, member list)
+  DefineVariable    CfgColors,            ER_CFGCOLORS, {}                ;Colors of ADE.ini (high contrast)
   DefineVariable    AlignCols,            ALIGNCOLS,    {}                ;AlignmentLines columns
   DefineVariable    dLineFoldingWidth,    DWORD,        35                ;Width reserved for line folding management
   DefineVariable    dLineIndicatorWidth,  DWORD,        3                 ;Width reserved for line indication
@@ -428,7 +456,6 @@ Object EditorLine, ADE_EditorLineID, Primer
   StaticMethod      LineBreak,            DWORD, DWORD, DWORD
   StaticMethod      LineDelete,           DWORD, DWORD
   StaticMethod      LineJoinNext,         DWORD, DWORD
-  StaticMethod      LineJoinPrev,         DWORD, DWORD
   StaticMethod      LineReinsert,         DWORD
   StaticMethod      Redo,                 POINTER                 ;PACTION
   StaticMethod      ScanMultilineComment, DWORD
@@ -446,9 +473,9 @@ Object EditorLine, ADE_EditorLineID, Primer
   DefineVariable    dFlags,               DWORD,        0         ;ELF_xxx
   DefineVariable    dFoldEnd,             DWORD,        -1        ;Fold head: last hidden line index
   DefineVariable    dVisIndex,            DWORD,        0         ;Visible lines before this line
-                                                                    ;  (see EditorVisCountsUpdate)
+                                                                  ;  (see EditorVisCountsUpdate)
   DefineVariable    dCommentIn,           DWORD,        0         ;ML comment exit char at the line
-                                                                    ;  begin (set by FoldingUpdate)
+                                                                  ;  begin (set by FoldingUpdate)
 ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -491,9 +518,6 @@ IDM_MRU_FIRST       equ   3000
 IDM_MRU_LAST        equ   3399
 
 ;Bookmarks group of the Editor context menu (ADE_Bookmarks.inc)
-IDM_BM_POPUP        equ   174                           ;"Jump to" popup ID
-IDM_BM_PREV         equ   175                           ;Previous bookmark in the file
-IDM_BM_NEXT         equ   176                           ;Next bookmark in the file
 IDM_BM_FIRST        equ   3400                          ;Command = IDM_BM_FIRST + key index
 IDM_BM_LAST         equ   IDM_BM_FIRST + 34             ;BOOKMARK_COUNT - 1
 
@@ -501,18 +525,15 @@ IDM_BM_LAST         equ   IDM_BM_FIRST + 34             ;BOOKMARK_COUNT - 1
 IDC_SETUP_JUMP      equ   1003
 
 ;Editor context menu "Add to project" (ADE_AddToProject.inc)
-IDM_ATP_POPUP       equ   177                           ;Submenu ID
 IDM_ATP_FIRST       equ   3500                          ;Command = IDM_ATP_FIRST + group index
 IDM_ATP_LAST        equ   3699
+
+;Editor context menu: temporary alignment lines (not stored in ADE.ini)
 IDM_ITEMKEY_FIRST   equ   3700                          ;Keys of Solution Manager items (ADE_Keys.inc)
 IDM_ITEMKEY_LAST    equ   3763                          ;  = 64 different keys
 MRU_EMPTY_INDEX     equ   99
 
-;Popup IDs of the Recent submenus (see ADE.rc)
-IDM_SLN_RECENT      equ   170
-IDM_PROJ_RECENT     equ   171
-IDM_FILE_RECENT     equ   172
-IDM_WSP_RECENT      equ   173
+;Popup IDs of the Recent submenus: see ADE_Shared.inc (shared with ADE.rc)
 
 ;String resources (+ language offset)
 MRU_STR_EMPTY       equ   166                           ;"(empty)"
@@ -522,7 +543,6 @@ MRU_STR_EMPTY       equ   166                           ;"(empty)"
 ADE_PATH_CHARS      equ   1024                          ;Characters including the ZTC
 
 ;Printing (ADE_Print.inc)
-IDM_FILE_PRINTPREVIEW equ 71                            ;Window menu: Print preview
 
 PRINTJOB struct
   pEditor           POINTER   ?                         ;-> Editor
@@ -547,12 +567,11 @@ PPRINTJOB typedef ptr PRINTJOB
 
 WSP_MAGIC           equ   50535741h                     ;"AWSP"
 WSP_VERSION         equ   2                             ;1 + frame state of the output pane
-IDM_WSP_SAVEAS      equ   69                            ;Workspace menu: Save workspace as...
-IDM_WSP_CLOSE       equ   70                            ;Workspace menu: Close workspace
 
 ;Automatic backups (ADE_Backup.inc)
 IDT_BACKUP          equ   100                           ;Application timer ID (every minute)
-                                                        ;  (Load: IDM_FILE_LOAD_CTX, Save: IDM_FILE_SAVE_CTX)
+IDT_HCFRAMES        equ   101                           ;Frames after a high contrast switch (ADE_Contrast.inc)
+                                                        ;  (Load: IDM_WSP_LOAD, Save: IDM_WSP_SAVE)
 
 ;Split of an Editor into panes (ADE_EditorSplit.inc)
 SPD_X               equ   BIT00                         ;Vertical splitter (moves in x)
@@ -624,6 +643,8 @@ Object EditorView, ADE_EditorViewID, Window
   StaticMethod      ClientPos2TextIndex,  PPOINT, PPOINT
   StaticMethod      CursorsAlloc
   StaticMethod      CursorsColumn,        PPOINT
+  StaticMethod      CursorsKeyStep,       DWORD
+  StaticMethod      ModeToggle,           DWORD
   StaticMethod      CursorsReset
   StaticMethod      CursorToggle,         PLOCATION
   StaticMethod      DrawEditorLines,      PRECT
@@ -666,6 +687,7 @@ Object EditorView, ADE_EditorViewID, Window
   StaticEvent       OnContextMenu,        WM_CONTEXTMENU
   StaticEvent       OnCreate,             WM_CREATE
   StaticEvent       OnGesture,            WM_GESTURE
+  StaticEvent       OnGestureNotify,      WM_GESTURENOTIFY  ;ADE_Touch.inc
   StaticEvent       OnKeyDown,            WM_KEYDOWN
   StaticEvent       OnKeyUp,              WM_KEYUP
   StaticEvent       OnKillFocus,          WM_KILLFOCUS
@@ -678,6 +700,7 @@ Object EditorView, ADE_EditorViewID, Window
   StaticEvent       OnSetCursor,          WM_SETCURSOR
   StaticEvent       OnSetFocus,           WM_SETFOCUS
   StaticEvent       OnScrollTimer,        WM_TIMER
+  StaticEvent       OnSysKeyDown,         WM_SYSKEYDOWN
   StaticEvent       OnSysKeyUp,           WM_SYSKEYUP
 
   ;Management
@@ -692,6 +715,12 @@ Object EditorView, ADE_EditorViewID, Window
   DefineVariable    dAltAnchorLine,       DWORD,        0       ;<ALT>+Drag: line of the button down
   DefineVariable    dAltLastLine,         DWORD,        0       ;<ALT>+Drag: last mouse line
   DefineVariable    dAltLastCol,          DWORD,        0       ;<ALT>+Drag: last mouse column
+  DefineVariable    dAltBaseCount,        DWORD,        0       ;<ALT>+Drag: cursors kept from before the drag
+  DefineVariable    dAltKeyCol,           DWORD,        -1      ;<ALT>+<UP>/<DOWN>: kept column (-1 = none)
+  DefineVariable    dAltKeyAnchor,        DWORD,        0       ;<ALT>+<UP>/<DOWN>: line of the first step
+  DefineVariable    dAltKeyLine,          DWORD,        0       ;<ALT>+<UP>/<DOWN>: caret after the last step
+  DefineVariable    dAltKeyChar,          DWORD,        0
+  DefineVariable    dAltKeyCount,         DWORD,        0       ;<ALT>+<UP>/<DOWN>: cursors after the last step
   DefineVariable    TextDragPt,           POINT,        {0, 0}  ;Text drag: button down position
   DefineVariable    TextDragClick,        LOCATION,     {0, 0}  ;Text drag: clicked location
   DefineVariable    TextDragDrop,         LOCATION,     {0, 0}  ;Text drag: drop location
@@ -735,6 +764,14 @@ Object EditorView, ADE_EditorViewID, Window
   DefineVariable    dGestureZoomFirst,    DWORD,        0
   DefineVariable    dGestureZoomLast,     DWORD,        0
   DefineVariable    GesturePanPos,        POINT,        {}
+  DefineVariable    sdPanAccX,            SDWORD,       0       ;Pan not yet scrolled [px]
+  DefineVariable    sdPanAccY,            SDWORD,       0
+  DefineVariable    sdPanTotX,            SDWORD,       0       ;Pan since the begin [px]
+  DefineVariable    sdPanTotY,            SDWORD,       0
+  DefineVariable    dPanAxis,             DWORD,        0       ;TPA_xxx (ADE_Touch.inc)
+  DefineVariable    dZoomAnchorVis,       DWORD,        0       ;Zoom: visible line under the fingers
+  DefineVariable    dZoomAnchorY,         DWORD,        0       ;Zoom: its distance to the top [px]
+  DefineVariable    sdHandleDy,           SDWORD,       0       ;Selection handle center to its line
 ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -768,6 +805,7 @@ Object EditorDisplay, ADE_EditorDisplayID, Window
   StaticMethod      InformInsertionOf,    DWORD
   RedefineMethod    Init,                 POINTER, PRECT, $ObjPtr(EditorResources)
   StaticMethod      DrawStatusPanel
+  StaticMethod      ModeMenu,             PPOINT
   RedefineMethod    OnSize,               WPARAM, LPARAM
   StaticMethod      SetGuiLayout
   StaticMethod      SetupScrollBarHorz
@@ -782,6 +820,8 @@ Object EditorDisplay, ADE_EditorDisplayID, Window
   VirtualEvent      OnSetCursor,          WM_SETCURSOR
   VirtualEvent      OnLButtonDown,        WM_LBUTTONDOWN
   VirtualEvent      OnLButtonDblClk,      WM_LBUTTONDBLCLK
+  VirtualEvent      OnRButtonUp,          WM_RBUTTONUP
+  VirtualEvent      OnTimer,              WM_TIMER          ;EDD_TIMER_PANELCLICK
 
   DefineVariable    pResources,           $ObjPtr(EditorResources), NULL
   DefineVariable    dPane,                DWORD,          0   ;SPP_xxx position in the Editor
@@ -798,6 +838,7 @@ Object EditorDisplay, ADE_EditorDisplayID, Window
   DefineVariable    SplitterRect,         RECT,           {0,0,0,0}
   DefineVariable    ScrollPage,           POINT,          {10,10} ;CharPage and LinePage to scroll
   DefineVariable    dThumbTracking,       DWORD,          FALSE   ;A scrollbar thumb is being dragged
+  DefineVariable    dPanelToggle,         DWORD,          0       ;Mode to switch when the panel click is single
 
   ;Backbuffering => flickerfree display
   DefineVariable    hPanelDC,             HDC,            0   ;Memory DC for back buffer drawing
@@ -821,10 +862,13 @@ Object ChildWnd, ADE_ChildWndID, MdiChildWnd            ;MDI child window.
   VirtualAbstract   Save
   VirtualAbstract   UpdateStatusbar
 
+  StaticEvent       OnEnterSizeMove,      WM_ENTERSIZEMOVE  ;ADE_Touch.inc (snap by touch)
+  StaticEvent       OnExitSizeMove,       WM_EXITSIZEMOVE
 
   DefineVariable    pFullFileName,        PSTRINGW,     NULL
   DefineVariable    FileTypeInfo,         FILETYPEINFO, {EFF_UNKNOWN, ECT_TXT}
-  DefineVariable    pNcTheme,             POINTER,      NULL      ;Frame theme, NULL = NcMdiChildTheme
+  DefineVariable    pNcTheme,             POINTER,      NULL    ;Frame theme, NULL = NcMdiChildTheme
+  DefineVariable    dTouchMove,           DWORD,        FALSE   ;The window is moved by touch
 
   Embed   Snapper,  Magnetism
 ObjectEnd
@@ -910,7 +954,7 @@ Object Editor, ADE_EditorID, ChildWnd
   StaticMethod      FileCheckChanged
   StaticMethod      FileStampUpdate
   StaticMethod      FindStr,              PSTRING, PLOCATION, PLOCATION, PFINDDLGCHOICES
-  StaticMethod      FoldAll
+  StaticMethod      FoldAll,              DWORD
   StaticMethod      FoldingApplyHidden
   StaticMethod      FoldReveal,           DWORD
   StaticMethod      FoldingUpdate
@@ -1012,10 +1056,10 @@ ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
 
-Object ClientWnd, ADE_ClientWndID, MdiClientWnd                 ;MDI client window.
+Object ClientWnd, ADE_ClientWndID, MdiClientWnd             ;MDI client window.
   RedefineMethod    Deserialize,          PDESER_INFO
   RedefineMethod    Done
-  RedefineMethod    Init,                 POINTER               ;-> Owner
+  RedefineMethod    Init,                 POINTER           ;-> Owner
   RedefineMethod    Load,                 $ObjPtr(Stream), PDESER_INFO
   RedefineMethod    Store,                $ObjPtr(Stream)
   StaticMethod      UpdateEditors
@@ -1029,12 +1073,14 @@ Object ClientWnd, ADE_ClientWndID, MdiClientWnd                 ;MDI client wind
   StaticEvent       OnMdiDestroy,         WM_MDIDESTROY
   StaticEvent       OnMdiNext,            WM_MDINEXT
   StaticEvent       OnTimer,              WM_TIMER          ;CW_THAW_TIMER (Editor.Init)
+  StaticEvent       OnGesture,            WM_GESTURE        ;ADE_Touch.inc
+  StaticEvent       OnGestureNotify,      WM_GESTURENOTIFY
 
-  DefineVariable    hBackgroundBrush,     HBRUSH,       0         ;Background brush
-  DefineVariable    dChildCount,          DWORD,        0
-  DefineVariable    dUnnamedCount,        DWORD,        0         ;Incremental ID for unnamed ChildWnds
-  DefineVariable    dFreezeCount,         DWORD,        0         ;CwLock nesting (no drawing if != 0)
-  DefineVariable    dThawPending,         DWORD,        0         ;CwUnlock calls due at CW_THAW_TIMER
+  DefineVariable    hBackgroundBrush,     HBRUSH,       0   ;Background brush
+  DefineVariable    dChildCount,          DWORD,   
+  DefineVariable    dUnnamedCount,        DWORD,        0   ;Incremental ID for unnamed ChildWnds
+  DefineVariable    dFreezeCount,         DWORD,        0   ;CwLock nesting (no drawing if != 0)
+  DefineVariable    dThawPending,         DWORD,        0   ;CwUnlock calls due at CW_THAW_TIMER
 
   ;Management
   DefineVariable    dFlags,               DWORD,        0
@@ -1065,6 +1111,7 @@ ObjectEnd
 
 Object SolutionManager, ADE_SolutionManagerID, Window
   StaticMethod      Changed
+  StaticMethod      ColorsLoad,           PSTRING                 ;-> ADE.ini
   StaticMethod      ConfigLoad
   RedefineMethod    Done
   StaticMethod      DragEnd
@@ -1147,17 +1194,20 @@ Object SolutionManager, ADE_SolutionManagerID, Window
   DefineVariable    hDragProject,         HTREEITEM,    0         ;DragShowProject: expanded project
   DefineVariable    pBookmarks,           POINTER,      NULL      ;BOOKMARK table (ADE_Bookmarks.inc)
 
-  DefineVariable    ForeColor,            COLORREF,     DefaultSlnFG
+  DefineVariable    ForeColor,            COLORREF,     DefaultSlnFG    ;Colors in use (SetColors)
   DefineVariable    BackColor,            COLORREF,     DefaultSlnBG
   DefineVariable    LineColor,            COLORREF,     DefaultSlnLN
+  DefineVariable    CfgForeColor,         COLORREF,     DefaultSlnFG    ;Colors of ADE.ini, used
+  DefineVariable    CfgBackColor,         COLORREF,     DefaultSlnBG    ;  when high contrast is off
+  DefineVariable    CfgLineColor,         COLORREF,     DefaultSlnLN
   DefineVariable    dInitialWidth,        DWORD,        200       ;Default
   DefineVariable    dAlignRight,          DWORD,        FALSE     ;[Application] SlnMgrAlign=Right
   DefineVariable    dZoomFactor,          DWORD,        ZOOM_FACTOR_INIT  ;Solution file: "Zoom"
   DefineVariable    hZoomFont,            HFONT,        0         ;Zoomed tree font
+  DefineVariable    dZoomDpi,             DWORD,        0         ;dAdeDpi of hZoomFont
   DefineVariable    dIconSize,            DWORD,        16        ;Icon size of the tree [px] (zoom)
   DefineVariable    BaseLogFont,          LOGFONT,      {}        ;Tree font at 100%
   DefineVariable    dBaseFontValid,       DWORD,        FALSE
-  DefineVariable    dAltZoomed,           DWORD,        FALSE     ;<ALT> + wheel zoomed: swallow its key up
 
   Embed     TBar,               Toolbar
   Embed     TView,              TreeView
@@ -1213,6 +1263,9 @@ WM_ADE_OPENARG      equ   WM_APP + 103              ;Posted to the Application: 
 WM_ADE_FRAMETHEME   equ   WM_APP + 104              ;Posted to the Application: update the frame theme
 WM_ADE_CODETIPS     equ   WM_APP + 105              ;Posted to the Application: scan for code tips
 WM_ADE_OUTPUTTB     equ   WM_APP + 106              ;Posted to the Application: update the Output toolbar
+WM_ADE_METRICS      equ   WM_APP + 107              ;Posted to the Application: toolbars/statusbar again
+WM_ADE_HIGHCONTRAST equ   WM_APP + 108              ;Posted to the Application: high contrast state/colors
+WM_ADE_TOUCHCMD     equ   WM_APP + 109              ;Posted to the Application: gesture command
 ADE_COPYDATA_OPEN   equ   4F454441h                 ;WM_COPYDATA dwData "ADEO": open "file[:line[:col]]"
 
 FDO_MATCH_CASE      equ   BIT00
@@ -1238,6 +1291,7 @@ Object FindDialog, , DialogModeless
   StaticMethod      StoreCaret,           $ObjPtr(Editor)
   StaticMethod      UpdateDirectionCtls
   StaticEvent       OnUpdateScope,        WM_FDLG_UPDATESCOPE
+  StaticEvent       OnContextMenu,        WM_CONTEXTMENU    ;Hold on "Find" (ADE_Touch.inc)
   StaticMethod      Help
   RedefineMethod    Done
   RedefineMethod    Init,                 POINTER
@@ -1267,6 +1321,22 @@ ObjectEnd
 ; --------------------------------------------------------------------------------------------------
 ; Object:  SimpleInputDialog
 ; Purpose: Implement a SimpleInput dialog.
+
+Object FileAssocDialog,, DialogModal                    ;File > File associations (ADE_FileAssoc.inc)
+  RedefineMethod    CtlsSet
+  RedefineMethod    Init,                 POINTER, HWND
+  RedefineMethod    OnCommand,            WPARAM, LPARAM
+  StaticMethod      AddExtension
+  StaticMethod      Apply
+  StaticMethod      CheckAll,             DWORD
+  StaticMethod      RowInsert,            DWORD
+  StaticMethod      RowUpdate,            DWORD
+  StaticMethod      StatusUpdate
+
+  VirtualEvent      OnNotify,             WM_NOTIFY
+ObjectEnd
+
+; --------------------------------------------------------------------------------------------------
 
 Object SimpleInputDialog, ADE_SimpleInputDialogID, DialogModal
   RedefineMethod    Done
@@ -1341,9 +1411,9 @@ Object CodeTips, ADE_CodeTipsID, Primer
   StaticMethod      TipViewGone,          POINTER                       ;-> EditorView
   StaticMethod      Visit,                PSTRING, DWORD
 
-  Embed     ApiList,            CodeTipList                 ;ADE_WinAPI.lst
-  Embed     StructList,         CodeTipList                 ;ADE_WinStructs.lst
-  Embed     IfcList,            CodeTipList                 ;ADE_WinIfcs.lst
+  Embed     ApiList,            CodeTipList                 ;ADE_WinAPI.adelst
+  Embed     StructList,         CodeTipList                 ;ADE_WinStructs.adelst
+  Embed     IfcList,            CodeTipList                 ;ADE_WinIfcs.adelst
   Embed     ProjList,           CodeTipList                 ;Entries of the scanned files
   Embed     Files,              Collection                  ;CodeTipFile objects
 
@@ -1394,19 +1464,24 @@ ObjectEnd
 
 Object Application, AsmDevEnvID, MdiApp                         ;MDI application.
   StaticMethod      ChangeLanguage,       DWORD                 ;IDLANG_XXX
+  StaticMethod      ColorsReload                        ;Colors of ADE.ini at runtime (Setup)
   StaticMethod      ConfigLoad
   RedefineMethod    Deserialize,          PDESER_INFO
   RedefineMethod    Done
+  StaticMethod      DpiApply,             DWORD, DWORD          ;New DPI, by WM_DPICHANGED
+  StaticMethod      EditorsCloseAll                     ;File > Close all (ADE_Workspace.inc)
+  StaticMethod      EditorsDestroy,       DWORD         ;Close without drawing in between
   StaticMethod      Execute,              PSTRING
   StaticMethod      FindEditorByFileName, PSTRING
   StaticMethod      GetActiveChild
   StaticMethod      GetActiveEditor
   RedefineMethod    Init
   StaticMethod      LaunchEditor,         PSTRING, DWORD
-  RedefineMethod    Load,                 $ObjPtr(Stream), PDESER_INFO
-  StaticMethod      LoadContext,          PSTRING
   StaticMethod      ManageGuiCmds,        HWND
+  RedefineMethod    OnSettingChange,      WPARAM, LPARAM        ;WinPrimer event (high contrast)
   RedefineMethod    OnSize,               WPARAM, LPARAM
+  RedefineMethod    OnSysColorChange,     WPARAM, LPARAM        ;WinPrimer event (high contrast)
+  RedefineMethod    OnThemeChanged,       WPARAM, LPARAM        ;WinPrimer event (theme, contrast)
   StaticMethod      FileDialogOpen,       POINTER, POINTER, DWORD, DWORD
   StaticMethod      FileDialogSave,       POINTER, POINTER, POINTER, DWORD, DWORD, PSTRING, PSTRING
   StaticMethod      OpenArgument,         PSTRING
@@ -1415,7 +1490,6 @@ Object Application, AsmDevEnvID, MdiApp                         ;MDI application
   StaticMethod      ProjectSave
   StaticMethod      SolutionQuerySave
   StaticMethod      SolutionSaveAs
-  StaticMethod      SaveContext,          PSTRING
   StaticMethod      WorkspaceClose,       DWORD
   StaticMethod      WorkspaceHasContent
   StaticMethod      WorkspaceHash
@@ -1431,7 +1505,6 @@ Object Application, AsmDevEnvID, MdiApp                         ;MDI application
   StaticMethod      WorkspaceUpdateMenu,  HMENU
   StaticMethod      Startup
   StaticMethod      StatusbarHelp,        PSTRING               ;-> Help string
-  RedefineMethod    Store,                $ObjPtr(Stream)
 
   StaticEvent       OnActivateApp,        WM_ACTIVATEAPP
   StaticEvent       OnCheckFiles,         WM_ADE_CHECKFILES
@@ -1441,10 +1514,14 @@ Object Application, AsmDevEnvID, MdiApp                         ;MDI application
   StaticEvent       OnCopyData,           WM_COPYDATA
   StaticEvent       OnOpenArg,            WM_ADE_OPENARG
   StaticEvent       OnFrameTheme,         WM_ADE_FRAMETHEME
+  StaticEvent       OnMetricsRefresh,     WM_ADE_METRICS
+  StaticEvent       OnHighContrast,       WM_ADE_HIGHCONTRAST   ;ADE_Contrast.inc
   StaticEvent       OnCodeTips,           WM_ADE_CODETIPS
   StaticEvent       OnOutputTb,           WM_ADE_OUTPUTTB
+  StaticEvent       OnTouchCmd,           WM_ADE_TOUCHCMD   ;ADE_Touch.inc
   StaticEvent       OnCreate,             WM_CREATE
   StaticEvent       OnDestroy,            WM_DESTROY
+  StaticEvent       OnDpiChanged,         02E0h             ;WM_DPICHANGED
   StaticEvent       OnEraseBkgnd,         WM_ERASEBKGND
   StaticEvent       OnLuaFinished,        SEM_SCRIPT_FINISHED
   StaticEvent       OnNotify,             WM_NOTIFY
@@ -1460,6 +1537,8 @@ Object Application, AsmDevEnvID, MdiApp                         ;MDI application
   DefineVariable    hMenuChildWnd,        HMENU,        0
   DefineVariable    hMenuContextEditor,   HMENU,        0
   DefineVariable    hMenuContextProject,  HMENU,        0
+  DefineVariable    pAlignRes,            POINTER,      NULL      ;Editor context menu: EditorResources
+  DefineVariable    dAlignCol,            DWORD,        0         ;  and column (0-based) of the click
   DefineVariable    dFlags,               DWORD,        0
 
   DefineVariable    PrintMargin,          RECT,         {2000, 1500, 1500, 1500}  ;1/100 mm
@@ -1476,6 +1555,8 @@ Object Application, AsmDevEnvID, MdiApp                         ;MDI application
   DefineVariable    dOpenMarksPosted,     DWORD,        FALSE     ;WM_ADE_OPENMARKS is pending
   DefineVariable    dFrameThemePosted,    DWORD,        FALSE     ;WM_ADE_FRAMETHEME is pending
   DefineVariable    dOutputTbPosted,      DWORD,        FALSE     ;WM_ADE_OUTPUTTB is pending
+  DefineVariable    dMetricsPosted,       DWORD,        FALSE     ;WM_ADE_METRICS is pending
+  DefineVariable    dHcPosted,            DWORD,        FALSE     ;WM_ADE_HIGHCONTRAST is pending
   DefineVariable    pFrameTheme,          POINTER,      NULL      ;NC theme of the frame window
   DefineVariable    dBackupInterval,      DWORD,        10        ;[Application] BackupInterval [min], 0 = off
   DefineVariable    pWspFile,             PSTRING,      NULL      ;Current workspace file or NULL
@@ -1545,6 +1626,8 @@ Object SetupDialog,, DialogModal
   RedefineMethod    Init,                 POINTER, HWND
   RedefineMethod    OnCommand,            WPARAM, LPARAM
   RedefineMethod    OnInitDialog,         WPARAM, LPARAM
+  StaticEvent       OnGesture,            WM_GESTURE        ;Swipe = page (ADE_Touch.inc)
+  StaticEvent       OnGestureNotify,      WM_GESTURENOTIFY
 
   Embed     TabControl,       TabCtrl
   Embed     PageGeneral,      SetupPage
@@ -1690,7 +1773,11 @@ endm
 
 ; --------------------------------------------------------------------------------------------------
 
+include ADE_Dpi.inc                                     ;Per monitor DPI support
+include ADE_Contrast.inc                                ;Windows high contrast support
+include ADE_FindLog.inc                                 ;Find timing log (temporary)
 include ADE_Messages.inc                                ;Language dependent message boxes
+include ADE_Translate.inc                               ;Fixed GUI texts in the ADE language
 include ADE_MStr.inc                                    ;Dynamic string helpers (no stack buffers)
 include ADE_Helper.inc
 include ADE_About.inc
@@ -1733,3 +1820,5 @@ include ADE_ScriptNet.inc                               ;Http.Request, secrets (
 include ADE_ScriptEngine.inc
 include ADE_Bookmarks.inc
 include ADE_AddToProject.inc
+include ADE_FileAssoc.inc                               ;File associations dialog
+include ADE_Touch.inc                                   ;Touch gestures

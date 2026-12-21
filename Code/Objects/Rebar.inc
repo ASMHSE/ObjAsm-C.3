@@ -1,9 +1,14 @@
 ; ==================================================================================================
 ; Title:      Rebar.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of Rebar controls based on common controls Version 5.81.
-; Notes:      Version C.1.1, November 2026
+; Notes:      Version C.1.2, December 2026
+;               - Per monitor DPI: the gripper, border, chevron, docking and floating margins
+;                 (RB_xxx) are 96 dpi values scaled with the DPI of the Rebar (dDpi). The floating
+;                 BandFrame uses the caption height of that DPI. On WM_DPICHANGED_AFTERPARENT the
+;                 toolbar bands are resized (UpdateBand).
+;             Version C.1.1, November 2026
 ;               - Double-click on the gripper of a band whose child is a customizable toolbar
 ;                 (CCS_ADJUSTABLE) opens the toolbar customization dialog (OnLButtonDblClk).
 ;               - UpdateBand added; band resized after a toolbar customization.
@@ -54,7 +59,9 @@ Object Rebar, RebarID, WinControl                             ;Class "ReBarWindo
 
   VirtualEvent      OnMouseMove,        WM_MOUSEMOVE
   VirtualEvent      OnLButtonDblClk,    WM_LBUTTONDBLCLK
+  VirtualEvent      OnDpiChanged,       WM_DPICHANGED_AFTERPARENT
 
+  DefineVariable    dDpi,               DWORD,      96        ;DPI of the Rebar
   DefineVariable    hDraggedBandWnd,    HWND,       0         ;Temp var: handle of dragged band Wnd
   DefineVariable    hCursorSize,        HCURSOR,    0
   DefineVariable    hCursorArrow,       HCURSOR,    0
@@ -90,6 +97,9 @@ ObjectEnd
 
 if IMPLEMENT
 
+% include &ObjPath&DpiSupport.inc
+
+;Metrics at 96 dpi
 RB_DOCKINGBORDER    equ     10
 RB_GRIPPERWIDTH     equ     09
 RB_CHEVRONWIDTH     equ     15
@@ -122,8 +132,10 @@ Method Rebar.ChevronMenu, uses xbx xdi xsi, pNMREBARCHEVRON:PNMREBARCHEVRON
   m2m sdTotalLenght, BandRect.right, eax
   mov eax, BandRect.left
   sub sdTotalLenght, eax
-  sub sdTotalLenght, RB_GRIPPERWIDTH + RB_CHEVRONWIDTH + RB_CHEVRONGAP
-  sub BandRect.right, RB_CHEVRONWIDTH
+  invoke DpiScale, RB_GRIPPERWIDTH + RB_CHEVRONWIDTH + RB_CHEVRONGAP, [xsi].dDpi
+  sub sdTotalLenght, eax
+  invoke DpiScale, RB_CHEVRONWIDTH, [xsi].dDpi
+  sub BandRect.right, eax
   invoke ClientToScreen, [xsi].hWnd, addr BandRect.right
 
   mov rbi.cbSize, sizeof(REBARBANDINFO)
@@ -257,6 +269,7 @@ Method Rebar.Init, uses xsi, pOwner:POINTER, hParent:HWND
   invoke CreateWindowEx, NULL, $OfsCStr("ReBarWindow32"), NULL, WndStyle, \
                          0, 0, Rct.right, 20, hParent, NULL, hInstance, NULL
   ACall xsi.Init, pOwner, xax
+  mov [xsi].dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
   Subclass Rebar                                        ;Uses xsi
 
   ;Create MsgInterceptor of parent window to catch the WM_NOTIFY message
@@ -285,15 +298,53 @@ Method Rebar.InsertBand, uses xsi, hChild:HWND, dChildWidth:DWORD, dChildHeight:
 
   mov eax, dChildWidth
   mov RbInfo.lParam, xax                                ;Store child width here
-  add eax, RB_GRIPPERWIDTH + RB_BORDERWIDTH + 2
-  mov RbInfo.cx_, eax                                   ;Complete bandwidth
-  m2z RbInfo.cxMinChild
-  sub eax, RB_CHEVRONWIDTH + 1
-  mov RbInfo.cxIdeal, eax
+    invoke DpiScale, RB_GRIPPERWIDTH + RB_BORDERWIDTH + 2, [xsi].dDpi
+    add eax, dChildWidth
+    mov RbInfo.cx_, eax                                   ;Complete bandwidth
+    m2z RbInfo.cxMinChild
+    mov RbInfo.cxIdeal, eax
+    invoke DpiScale, RB_CHEVRONWIDTH + 1, [xsi].dDpi
+    sub RbInfo.cxIdeal, eax
   m2m RbInfo.cyChild, dChildHeight, edx
   mov RbInfo.cyMaxChild, 0FFFFFFFFh                     ;No limit
   m2m RbInfo.cyMinChild, dChildHeight, edx              ;Store child height here
   invoke SendMessage, [xsi].hWnd, RB_INSERTBAND, 0, addr RbInfo
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Rebar.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED_AFTERPARENT message. The band sizes of toolbars are
+;             recalculated for the new DPI.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Return value of the control.
+
+Method Rebar.OnDpiChanged, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
+  local xResult:XWORD, RbInfo:REBARBANDINFO, cBuffer[64]:CHR
+
+  SetObject xsi
+  invoke CallWindowProc, [xsi].pPrevWndProc, [xsi].hWnd, WM_DPICHANGED_AFTERPARENT, wParam, lParam
+  mov xResult, xax
+  invoke DpiGetForWindow, [xsi].hWnd
+  .if eax != [xsi].dDpi
+    mov [xsi].dDpi, eax
+    mov edi, $32($invoke(SendMessage, [xsi].hWnd, RB_GETBANDCOUNT, 0, 0))
+    xor ebx, ebx
+    .while ebx < edi
+      mov RbInfo.cbSize, sizeof(REBARBANDINFO)
+      mov RbInfo.fMask, RBBIM_CHILD
+      invoke SendMessage, [xsi].hWnd, RB_GETBANDINFO, ebx, addr RbInfo
+      .if eax != FALSE && RbInfo.hwndChild != 0
+        invoke GetClassName, RbInfo.hwndChild, addr cBuffer, lengthof cBuffer
+        invoke StrIComp, addr cBuffer, $OfsCStr("ToolbarWindow32")
+        .if eax == 0
+          OCall xsi.UpdateBand, RbInfo.hwndChild
+        .endif
+      .endif
+      inc ebx
+    .endw
+  .endif
+  mov xax, xResult
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -358,7 +409,8 @@ Method Rebar.OnMouseMove, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   .if (xax == [xsi].hWnd) && ([xsi].hDraggedBandWnd != 0)
     PntS2Pnt Pnt, lParam
     invoke GetClientRect, [xsi].hWnd, addr ClientRect
-    add ClientRect.bottom, 10
+    invoke DpiScale, RB_DOCKINGBORDER, [xsi].dDpi
+    add ClientRect.bottom, eax
     invoke PtInRect, addr ClientRect, Pnt
     .if eax == FALSE
       ;At this point we want to detach the Toolbar from the Rebar
@@ -403,7 +455,9 @@ Method Rebar.OnMouseMove, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       MemFree pCaption
 
       ;Place the toolbar inside the frame, leaving a margin around it
-      invoke SetWindowPos, RbInfo.hwndChild, HWND_TOP, RB_FLOATPADDING, RB_FLOATPADDING, \
+      invoke DpiScale, RB_FLOATPADDING, [xsi].dDpi
+      mov Pnt.x, eax
+      invoke SetWindowPos, RbInfo.hwndChild, HWND_TOP, Pnt.x, Pnt.x, \
                            TotSize.cx_, TotSize.cy, 0
 
       invoke SetCursor, [xsi].hCursorArrow
@@ -450,11 +504,13 @@ Method Rebar.UpdateBand, uses xbx xsi, hChild:HWND
     mov RbInfo.fMask, RBBIM_IDEALSIZE or RBBIM_SIZE or RBBIM_CHILDSIZE or RBBIM_LPARAM
     mov eax, MaxSize.x                                  ;Same layout as InsertBand
     mov RbInfo.lParam, xax
-    add eax, RB_GRIPPERWIDTH + RB_BORDERWIDTH + 2
-    mov RbInfo.cx_, eax
+    invoke DpiScale, RB_GRIPPERWIDTH + RB_BORDERWIDTH + 2, [xsi].dDpi
+    add eax, MaxSize.x
+    mov RbInfo.cx_, eax                                   ;Complete bandwidth
     m2z RbInfo.cxMinChild
-    sub eax, RB_CHEVRONWIDTH + 1
     mov RbInfo.cxIdeal, eax
+    invoke DpiScale, RB_CHEVRONWIDTH + 1, [xsi].dDpi
+    sub RbInfo.cxIdeal, eax
     m2m RbInfo.cyChild, MaxSize.y, edx
     mov RbInfo.cyMaxChild, 0FFFFFFFFh
     m2m RbInfo.cyMinChild, MaxSize.y, edx
@@ -600,7 +656,8 @@ Method BandFrame.Init, uses xsi, pOwner:POINTER, hParent:HWND, pSrcRebar:POINTER
 
   ;Move the window half caption height to the left and to the top
   invoke GetCursorPos, addr CurPos
-  invoke GetSystemMetrics, SM_CYCAPTION
+  mov xax, pSrcRebar
+  invoke DpiGetSystemMetric, SM_CYCAPTION, [xax].$Obj(Rebar).dDpi
   shr eax, 1
   sub CurPos.x, eax
   sub CurPos.y, eax
@@ -610,12 +667,10 @@ Method BandFrame.Init, uses xsi, pOwner:POINTER, hParent:HWND, pSrcRebar:POINTER
                          WS_POPUP or WS_CAPTION or WS_SYSMENU or WS_VISIBLE, \
                          CurPos.x, CurPos.y, 200, 50, hParent, 0, hInstance, xsi
   ACall xsi.Init, pOwner, xax
-  mov eax, dWidth                                       ;Child size plus the margin on both sides
-  add eax, 2*RB_FLOATPADDING
-  mov ecx, dHeight
-  add ecx, 2*RB_FLOATPADDING
-  mov dWidth, eax
-  mov dHeight, ecx
+  mov xax, pSrcRebar                                    ;Child size plus the margin on both sides
+  invoke DpiScale, 2*RB_FLOATPADDING, [xax].$Obj(Rebar).dDpi
+  add dWidth, eax
+  add dHeight, eax
   invoke SetClientSize, [xsi].hWnd, dWidth, dHeight
   m2m [xsi].pSrcRebar, pSrcRebar, xax
   m2m [xsi].hChildWnd, hChildWnd, xax
@@ -706,7 +761,8 @@ Method BandFrame.OnMouseMove, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     mov xbx, [xsi].pSrcRebar
     invoke GetClientRect, [xbx].$Obj(Rebar).hWnd, addr Rct
     .if Rct.bottom == 0                                 ;If no Rebar is attached to the application
-      add Rct.bottom, 10                                ;then add a docking area of 10 px height
+      invoke DpiScale, RB_DOCKINGBORDER, [xbx].$Obj(Rebar).dDpi ;then add a docking area of 10 px
+      mov Rct.bottom, eax                               ;  height at 96 dpi
     .endif
     invoke ClientToScreen, [xbx].$Obj(Rebar).hWnd, addr Rct.left
     invoke ClientToScreen, [xbx].$Obj(Rebar).hWnd, addr Rct.right

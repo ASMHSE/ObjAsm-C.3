@@ -634,7 +634,7 @@ fExp2 macro                     ;;st0      st1      st2
   fld1                          ;;1        2^frac-1 2^int(x)  Load 1
   faddp st(1), st(0)            ;;2^frac   2^int(x) ?         Add st0 and st1 and pop
   fmulp st(1), st(0)            ;;2^x      ?        ?         Multiply st1 by st0 and pop
-endm                               
+endm
 
 ; --------------------------------------------------------------------------------------------------
 ; Macro:      fExpN
@@ -736,7 +736,7 @@ fFitTrigRange macro
   fldpi                                                 ;;Load Pi
   fadd st(0), st(0)                                     ;;Double it
   fxch                                                  ;;Exchange argument and 2*Pi
-@@1:                                                       
+@@1:
   fprem1                                                ;;Reduce the exponent of st(0) by no more
   fnstsw ax                                             ;;    than 63 in one execution
   sahf                                                  ;;Check FPU flags

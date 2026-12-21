@@ -107,7 +107,7 @@ ifndef _INC_WINASM
   ifdef __UASM__
   elseifdef __JWASM__
   elseifdef __ASMC__
-  else
+  elseif @Version lt 800
     SQWORD typedef QWORD    ;Ugly, but MASM 6.15 does not know about SQWORD
   endif
 

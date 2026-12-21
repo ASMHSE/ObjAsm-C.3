@@ -12,8 +12,8 @@
 ;This structure describes the members stored in the "Linear Simply Linked List".
 ;Each member contains a pointer to the next member.
 ;
-;                             
-;                        
+;
+;
 ;   FirstMember -> xLSLL_ITEM_0
 ;                        |
 ;                        V
@@ -23,7 +23,7 @@
 ;                        .
 ;                        .
 ;                        .
-;        
+;
 ;                        |
 ;                        V
 ;                  xLSLL_ITEM_N
@@ -43,7 +43,7 @@ xLSLL_ITEM ends
 PxLSLL_CONTROL typedef ptr xLSLL_CONTROL
 xLSLL_CONTROL struc
   pFirstMember  PxLSLL_ITEM   ?                         ;-> First member
-  dLock         DWORD         ?                         ;List lock     
+  dLock         DWORD         ?                         ;List lock
 xLSLL_CONTROL ends
 
 ; ==================================================================================================

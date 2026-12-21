@@ -19,6 +19,20 @@
 ;             Version C.1.3, November 2026
 ;               - OnMeasureItem: room for the submenu arrow, which overlapped the text of the widest
 ;                 submenu item.
+;               - Touch (December 2026): dItemExtra [px] is added to the height of the regular
+;                 popup items (larger targets for fingers).
+;               - Per monitor DPI (December 2026): fonts and menu metrics follow the DPI of the
+;                 window (XMGetDpi, XMSysMetric). OnDpiChanged (WM_DPICHANGED) lets the window
+;                 handle the message first (it may rebuild the image list), then reads the image
+;                 size again, recreates the fonts and converts the menu bar again.
+;               - SetMenuBarBkColor (December 2026): the brush given to SetMenuInfo was deleted
+;                 right after the call while the menu still used it. It is kept now (hMenuBarBrush)
+;                 and deleted when it is replaced and in Done.
+;               - DrawPopupCheck and DrawPopupRadio (December 2026): the marks follow the DPI of the
+;                 window (XMDrawMark). Before, a system bitmap with a fixed size was copied.
+;               - Sidebar (December 2026): width and bitmap follow the DPI of the window. If the scaling
+;                 is not 100%, the bitmap resource <name>_HD is used when it exists (72 pixels wide
+;                 for 400%), otherwise the normal bitmap is stretched.
 ; ==================================================================================================
 
 
@@ -166,6 +180,7 @@ PDRAWITEMSTRUCT typedef ptr DRAWITEMSTRUCT
 ;         "o" displays a radiobutton
 ;         "#" displays a checkbox
 ;         "*" displays a sidebar bitmap, whose resource ID is placed as the help text.
+;             An optional larger bitmap with the same name + "_HD" is used at scalings over 100%.
 
 Object XMenu, XMenuID, MsgInterceptor
   VirtualMethod     ChangeLanguage,     HMENU, DWORD    ;Menu handle, new LangID
@@ -201,6 +216,7 @@ Object XMenu, XMenuID, MsgInterceptor
   VirtualEvent      OnMenuSelect,       WM_MENUSELECT
   VirtualEvent      OnSettingChange,    WM_SETTINGCHANGE
   VirtualEvent      OnSysColorChange,   WM_SYSCOLORCHANGE
+  VirtualEvent      OnDpiChanged,       02E0h             ;WM_DPICHANGED
 
   DefineVariable    hMenu,              HMENU,      0
   DefineVariable    hMdiWindowMenu,     HMENU,      0
@@ -210,11 +226,13 @@ Object XMenu, XMenuID, MsgInterceptor
   DefineVariable    hFontTxtNorm,       HFONT,      0
   DefineVariable    hFontTxtBold,       HFONT,      0
   DefineVariable    MenuBarBkColor,     RGBQUAD,    {}
+  DefineVariable    hMenuBarBrush,      HBRUSH,     0       ;Menu bar background (SetMenuInfo)
   DefineVariable    dLanguage,          DWORD,      0
   DefineVariable    ImageSize,          POINT,      {}
   DefineVariable    pImgList,           $ObjPtr(MaskedImageList),  NULL
   DefineVariable    pXMdiMenu,          $ObjPtr(XMdiMenu),         NULL
   DefineVariable    dFlags,             DWORD,      0
+  DefineVariable    dItemExtra,         DWORD,      0       ;Extra height of popup items (touch)
 
   Embed     MenuItemColl,     Collection
 ObjectEnd
@@ -245,6 +263,156 @@ CONTROL       NULL, XMENU_SELECTLISTBOX_ID, "ListBox", \
               2,2,246,226, WS_EX_STATICEDGE
 
 .code
+
+; --------------------------------------------------------------------------------------------------
+; Per monitor DPI support (user32.dll functions of Windows 10 1607+, loaded dynamically)
+; Note:       In a per monitor DPI aware process GetSystemMetrics and SystemParametersInfo deliver
+;             the values of the system DPI. The menu of a window on a monitor with another scaling
+;             needs the values of the window DPI.
+
+ifndef WM_DPICHANGED
+  WM_DPICHANGED equ 02E0h
+endif
+
+XMGetDpiForWindowProc           typedef proto :HWND
+PXMGetDpiForWindowProc          typedef ptr XMGetDpiForWindowProc
+XMGetSystemMetricsForDpiProc    typedef proto :SDWORD, :DWORD
+PXMGetSystemMetricsForDpiProc   typedef ptr XMGetSystemMetricsForDpiProc
+XMSysParamsInfoForDpiProc       typedef proto :DWORD, :DWORD, :POINTER, :DWORD, :DWORD
+PXMSysParamsInfoForDpiProc      typedef ptr XMSysParamsInfoForDpiProc
+
+.data
+XMApi_dLoaded                   DWORD                           FALSE
+XMApi_pGetDpiForWindow          PXMGetDpiForWindowProc          NULL
+XMApi_pGetSystemMetricsForDpi   PXMGetSystemMetricsForDpiProc   NULL
+XMApi_pSysParamsInfoForDpi      PXMSysParamsInfoForDpiProc      NULL
+;GetProcAddress always expects ANSI strings
+szXMGetDpiForWindow             db "GetDpiForWindow", 0
+szXMGetSystemMetricsForDpi      db "GetSystemMetricsForDpi", 0
+szXMSysParamsInfoForDpi         db "SystemParametersInfoForDpi", 0
+.code
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  XMGetDpi
+; Purpose:    Return the DPI of a window (loads the DPI functions on the first call).
+; Arguments:  Arg1: Window HANDLE.
+; Return:     eax = DPI (96 = 100%).
+
+XMGetDpi proc uses xbx hWnd:HWND
+  local dDpi:DWORD
+
+  .if XMApi_dLoaded == FALSE
+    mov XMApi_dLoaded, TRUE
+    invoke GetModuleHandle, $OfsCStr("user32.dll")
+    .if xax != 0
+      mov xbx, xax
+      invoke GetProcAddress, xbx, addr szXMGetDpiForWindow
+      mov XMApi_pGetDpiForWindow, xax
+      invoke GetProcAddress, xbx, addr szXMGetSystemMetricsForDpi
+      mov XMApi_pGetSystemMetricsForDpi, xax
+      if TARGET_STR_TYPE ne STR_TYPE_ANSI               ;Only NONCLIENTMETRICSW is supported
+        invoke GetProcAddress, xbx, addr szXMSysParamsInfoForDpi
+        mov XMApi_pSysParamsInfoForDpi, xax
+      endif
+    .endif
+  .endif
+  .if XMApi_pGetDpiForWindow != NULL && hWnd != 0
+    invoke XMApi_pGetDpiForWindow, hWnd
+    .if eax != 0
+      ret
+    .endif
+  .endif
+  mov xbx, $invoke(GetDC, 0)
+  mov dDpi, $32($invoke(GetDeviceCaps, xbx, LOGPIXELSY))
+  invoke ReleaseDC, 0, xbx
+  mov eax, dDpi
+  ret
+XMGetDpi endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  XMSysMetric
+; Purpose:    GetSystemMetrics for the DPI of a window.
+; Arguments:  Arg1: Window HANDLE.
+;             Arg2: SM_xxx index.
+; Return:     eax = Metric value.
+
+XMSysMetric proc hWnd:HWND, dIndex:DWORD
+  invoke XMGetDpi, hWnd                                 ;Loads the functions
+  .if XMApi_pGetSystemMetricsForDpi != NULL
+    invoke XMApi_pGetSystemMetricsForDpi, dIndex, eax
+  .else
+    invoke GetSystemMetrics, dIndex
+  .endif
+  ret
+XMSysMetric endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  XMSidebarWidth
+; Purpose:    Return the sidebar width for the DPI of a window.
+; Arguments:  Arg1: Window HANDLE.
+; Return:     eax = Width in pixels.
+
+XMSidebarWidth proc hWnd:HWND
+  invoke XMGetDpi, hWnd
+  invoke MulDiv, MENU_SIDEBAR_WIDTH, eax, 96
+  ret
+XMSidebarWidth endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  XMDrawMark
+; Purpose:    Draw the checkbox or radiobutton of a popup menu item in the size of the window DPI.
+; Arguments:  Arg1: Window HANDLE.
+;             Arg2: -> DRAWITEMSTRUCT.
+;             Arg3: Width of the image column.
+;             Arg4: DFCS_BUTTONCHECK or DFCS_BUTTONRADIO.
+; Return:     Nothing.
+; Note:       At 96 DPI the result is the same as the OBM_CHECKBOXES system bitmap. If the window
+;             doesn't scale its image list, the mark doesn't grow larger than the image column.
+
+MENU_MARK_SIZE  equ   13                                ;Pixels at 96 DPI
+
+XMDrawMark proc uses xbx xdi hWnd:HWND, pDIS:PDRAWITEMSTRUCT, dColumn:DWORD, dStyle:DWORD
+  local Rect:RECT
+
+  mov xdi, pDIS
+  invoke XMGetDpi, hWnd
+  invoke MulDiv, MENU_MARK_SIZE, eax, 96
+  .if SDWORD ptr eax > dColumn
+    mov eax, dColumn
+  .endif
+  .if SDWORD ptr eax < MENU_MARK_SIZE
+    mov eax, MENU_MARK_SIZE
+  .endif
+  mov ebx, eax                                          ;ebx = mark size
+
+  ;Center the mark in the image column
+  mov eax, [xdi].DRAWITEMSTRUCT.rcItem.bottom
+  sub eax, [xdi].DRAWITEMSTRUCT.rcItem.top
+  sub eax, ebx
+  sar eax, 1
+  add eax, [xdi].DRAWITEMSTRUCT.rcItem.top
+  mov Rect.top, eax
+  add eax, ebx
+  mov Rect.bottom, eax
+  mov eax, dColumn
+  sub eax, ebx
+  sar eax, 1
+  add eax, [xdi].DRAWITEMSTRUCT.rcItem.left
+  add eax, MENU_ICON_BORDER
+  mov Rect.left, eax
+  add eax, ebx
+  mov Rect.right, eax
+
+  mov ebx, dStyle
+  .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_CHECKED
+    or ebx, DFCS_CHECKED
+  .endif
+  .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_GRAYED
+    or ebx, DFCS_INACTIVE
+  .endif
+  invoke DrawFrameControl, [xdi].DRAWITEMSTRUCT.hDC, addr Rect, DFC_BUTTON, ebx
+  ret
+XMDrawMark endp
 ; --------------------------------------------------------------------------------------------------
 ; Method:     XMenuItem.Done
 ; Purpose:    Finalize XMenuItem object.
@@ -546,7 +714,7 @@ Method XMenu.Convert, uses xbx xdi xsi, hMenu:HMENU, dIsMenuBar:DWORD
 
       ;Calculate MenuItem metrics of all items in a menu
       ;Calculate height
-      invoke GetSystemMetrics, SM_CYMENU
+      invoke XMSysMetric, [xsi].hWnd, SM_CYMENU
       inc eax
       mov ecx, [xsi].ImageSize.y
       add ecx, 2*MENU_ICON_BORDER
@@ -631,6 +799,7 @@ Method XMenu.Convert, uses xbx xdi xsi, hMenu:HMENU, dIsMenuBar:DWORD
           mov sdMaxSCutWidth, eax                       ;Store max ShortCut width
         .endif
         mov eax, dLineHeight
+        add eax, [xsi].dItemExtra                       ;Touch: larger targets
         mov [xbx].$Obj(XMenuItem).dHeight, eax
         add dTotalHeight, eax
       .endif
@@ -710,6 +879,10 @@ Method XMenu.Done, uses xsi
   invoke DeleteObject, [xsi].hFontSep
   invoke DeleteObject, [xsi].hFontTxtNorm
   invoke DeleteObject, [xsi].hFontTxtBold
+  .if [xsi].hMenuBarBrush != 0
+    invoke DeleteObject, [xsi].hMenuBarBrush
+    mov [xsi].hMenuBarBrush, 0
+  .endif
   Destroy [xsi].pXMdiMenu                               ;Safe Kill
   OCall [xsi].MenuItemColl::Collection.Done
   ACall xsi.Done
@@ -879,85 +1052,14 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     XMenu.DrawPopupCheck
-; Purpose:    Draw a popup menu CheckButton using system icon.
+; Purpose:    Draw a popup menu checkbox.
 ; Arguments:  Arg1: -> DRAWITEMSTRUCT.
 ; Return:     Nothing.
 
-Method XMenu.DrawPopupCheck, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT
-  local Rect:RECT, dChecked:DWORD
-  local hBmpCheck:HBITMAP, hBmpRadioMask:HBITMAP
-  local hMemDC:HDC, hPrevBmp:HBITMAP
-  local BmpInfo:BITMAP, BmpSize:dword
-
+Method XMenu.DrawPopupCheck, uses xsi, pDIS:PDRAWITEMSTRUCT
 ;  DbgText "XMenu.DrawPopupCheck"
   SetObject xsi
-  mov xdi, pDIS
-  mov hBmpCheck, $invoke(LoadBitmap, 0, OBM_CHECKBOXES)
-  mov hBmpRadioMask, $invoke(LoadBitmap, 0, OBM_BTNCORNERS)
-  invoke GetObject, hBmpRadioMask, sizeof(BmpInfo), addr BmpInfo
-  m2m BmpSize, BmpInfo.bmWidth, eax
-
-  .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_CHECKED
-    mov dChecked, TRUE
-  .else
-    m2z dChecked
-  .endif
-
-  CloneRect Rect, [xdi].DRAWITEMSTRUCT.rcItem
-  mov eax, Rect.bottom
-  sub eax, Rect.top
-  sub eax, BmpSize
-  shr eax, 1
-  add Rect.top, eax
-  mov eax, [xsi].ImageSize.x
-  ReleaseObject
-  sub eax, BmpSize
-  shr eax, 1
-  add eax, MENU_ICON_BORDER
-  add Rect.left, eax
-  mov hMemDC, $invoke(CreateCompatibleDC, [xdi].DRAWITEMSTRUCT.hDC)
-  mov hPrevBmp, $invoke(SelectObject, hMemDC, hBmpRadioMask)
-  invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, Rect.left, Rect.top, \
-                 BmpSize, BmpSize, hMemDC, \
-                 0, 0, MERGEPAINT
-
-  invoke SelectObject, hMemDC, hBmpCheck
-  .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_GRAYED
-    ;Disabled
-    mov edx, BmpSize
-    .if dChecked == FALSE
-      xor esi, esi
-      lea ebx, [2*edx]
-    .else
-      lea esi, [2*edx]
-      lea ebx, [esi + edx]
-    .endif
-    invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, Rect.left, Rect.top, \
-                   BmpSize, BmpSize, hMemDC, ebx, esi, SRCCOPY
-  .else
-    .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_SELECTED
-      ;Selected
-      .if dChecked == FALSE
-        xor ebx, ebx
-      .else
-        mov ebx, BmpSize
-      .endif
-      invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, Rect.left, Rect.top, \
-                     BmpSize, BmpSize, hMemDC, ebx, 0, SRCCOPY
-    .else
-      .if dChecked == FALSE
-        xor ebx, ebx
-      .else
-        mov ebx, BmpSize
-      .endif
-      invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, Rect.left, Rect.top, \
-                     BmpSize, BmpSize, hMemDC, ebx, 0, SRCCOPY
-    .endif
-
-  .endif
-  invoke SelectObject, hMemDC, hPrevBmp
-  invoke DeleteDC, hMemDC
-  invoke DeleteObject, hBmpCheck
+  invoke XMDrawMark, [xsi].hWnd, pDIS, [xsi].ImageSize.x, DFCS_BUTTONCHECK
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1008,89 +1110,14 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     XMenu.DrawPopupRadio
-; Purpose:    Draw a popup menu radiobutton using system icon.
+; Purpose:    Draw a popup menu radiobutton.
 ; Arguments:  Arg1: -> DRAWITEMSTRUCT.
 ; Return:     Nothing.
 
-Method XMenu.DrawPopupRadio, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT
-  local Rect:RECT, dChecked:DWORD
-  local hBmpCheck:HBITMAP, hBmpRadioMask:HBITMAP
-  local hMemDC:HDC, hPrevBmp:HBITMAP
-  local BmpInfo:BITMAP, BmpSize:dword
-
+Method XMenu.DrawPopupRadio, uses xsi, pDIS:PDRAWITEMSTRUCT
 ;  DbgText "XMenu.DrawPopupRadio"
   SetObject xsi
-  mov xdi, pDIS
-  mov hBmpCheck, $invoke(LoadBitmap, 0, OBM_CHECKBOXES)
-  mov hBmpRadioMask, $invoke(LoadBitmap, 0, OBM_BTNCORNERS)
-  invoke GetObject, hBmpRadioMask, sizeof(BmpInfo), addr BmpInfo
-  m2m BmpSize, BmpInfo.bmWidth, eax
-
-  ;DbgBmp hBmpCheck, "hBmpCheck"
-  ;DbgBmp hBmpRadioMask, "hBmpRadioMask"
-  .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_CHECKED
-    mov dChecked, TRUE
-  .else
-    m2z dChecked
-  .endif
-
-  CloneRect Rect, [xdi].DRAWITEMSTRUCT.rcItem
-  mov eax, Rect.bottom
-  sub eax, Rect.top
-  sub eax, BmpSize
-  shr eax, 1
-  add Rect.top, eax
-
-  mov eax, [xsi].ImageSize.x
-  ReleaseObject
-  sub eax, BmpSize
-  shr eax, 1
-  add eax, MENU_ICON_BORDER
-  add Rect.left, eax
-  mov hMemDC, $invoke(CreateCompatibleDC, [xdi].DRAWITEMSTRUCT.hDC)
-  mov hPrevBmp, $invoke(SelectObject, hMemDC, hBmpRadioMask)
-  invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, Rect.left, Rect.top, \
-                 BmpSize, BmpSize, hMemDC, \
-                 0, 0, MERGEPAINT
-  invoke SelectObject, hMemDC, hBmpCheck
-  .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_GRAYED
-    ;Disabled
-    mov ecx, BmpSize
-    .if dChecked == FALSE
-      lea esi, [2*ecx]
-    .else
-      lea esi, [2*ecx + ecx]
-    .endif
-    mov ebx, ecx
-    invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, Rect.left, Rect.top, \
-                   BmpSize, BmpSize, hMemDC, esi, ebx, SRCAND
-    add ebx, ebx
-    invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, Rect.left, Rect.top, \
-                   BmpSize, BmpSize, hMemDC, BmpSize, ebx, SRCPAINT
-  .else
-    .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_SELECTED
-      ;Selected
-      .if dChecked == FALSE
-        xor esi, esi
-      .else
-        mov esi, BmpSize
-      .endif
-      invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, Rect.left, Rect.top, \
-                     BmpSize, BmpSize, hMemDC, esi, BmpSize, SRCAND
-    .else
-      .if dChecked == FALSE
-        xor esi, esi
-      .else
-        mov esi, BmpSize
-      .endif
-      invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, Rect.left, Rect.top, \
-                     BmpSize, BmpSize, hMemDC, esi, BmpSize, SRCAND
-    .endif
-  .endif
-  invoke SelectObject, hMemDC, hPrevBmp
-  invoke DeleteDC, hMemDC
-  invoke DeleteObject, hBmpCheck
-  invoke DeleteObject, hBmpRadioMask
+  invoke XMDrawMark, [xsi].hWnd, pDIS, [xsi].ImageSize.x, DFCS_BUTTONRADIO
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1242,31 +1269,65 @@ MethodEnd
 
 Method XMenu.DrawSidebarBkgnd, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT
   local hMemDC:HDC, hMemPrvBmp:HBITMAP, hBmp:HBITMAP, BmpInfo:BITMAP
+  local dWidth:DWORD, dBmpWidth:DWORD, dBmpHeight:DWORD, dPrevMode:DWORD, PrevOrg:POINT
+  local cResName[128]:CHR
 
 ;  DbgText "XMenu.DrawSidebarBkgnd"
   SetObject xsi
   mov xdi, pDIS
   mov xbx, [xdi].DRAWITEMSTRUCT.itemData
   .if [xbx].$Obj(XMenuItem).pHelpStr != NULL
-    mov hMemDC, $invoke(CreateCompatibleDC, [xdi].DRAWITEMSTRUCT.hDC)
-    mov xax, [xbx].$Obj(XMenuItem).pHelpStr
-    mov hBmp, $invoke(LoadBitmap, hInstance, [xbx].$Obj(XMenuItem).pHelpStr)
-    ASSERT xax, "XMenu.DrawSidebarBkgnd failed to load bitmap"
-    mov hMemPrvBmp, $invoke(SelectObject, hMemDC, hBmp)
-    invoke GetObject, hBmp, sizeof(BmpInfo), addr BmpInfo
-    mov eax, [xdi].DRAWITEMSTRUCT.rcItem.top
-    add eax, [xbx].$Obj(XMenuItem).dHeight
-    sub eax, BmpInfo.bmHeight
-    mov ebx, eax
-    invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, \
-             [xdi].DRAWITEMSTRUCT.rcItem.left, eax, MENU_SIDEBAR_WIDTH, BmpInfo.bmHeight, \
-             hMemDC, 0, 0, SRCCOPY
-    invoke StretchBlt, [xdi].DRAWITEMSTRUCT.hDC, \
-             [xdi].DRAWITEMSTRUCT.rcItem.left, [xdi].DRAWITEMSTRUCT.rcItem.top, \
-             MENU_SIDEBAR_WIDTH, ebx,
-             hMemDC, 0, 0, MENU_SIDEBAR_WIDTH, 1, SRCCOPY
-    invoke DeleteObject, $invoke(SelectObject, hMemDC, hMemPrvBmp)
-    invoke DeleteDC, hMemDC
+    mov dWidth, $32($invoke(XMSidebarWidth, [xsi].hWnd))
+    mov hBmp, 0
+    .if dWidth != MENU_SIDEBAR_WIDTH
+      ;Scaled sidebar: use the large bitmap if the program has one
+      invoke StrCCopy, addr cResName, [xbx].$Obj(XMenuItem).pHelpStr, lengthof(cResName) - 4
+      invoke StrCat, addr cResName, $OfsCStr("_HD")
+      mov hBmp, $invoke(LoadBitmap, hInstance, addr cResName)
+    .endif
+    .if hBmp == 0
+      mov hBmp, $invoke(LoadBitmap, hInstance, [xbx].$Obj(XMenuItem).pHelpStr)
+      ASSERT xax, "XMenu.DrawSidebarBkgnd failed to load bitmap"
+    .endif
+    .if hBmp != 0
+      mov hMemDC, $invoke(CreateCompatibleDC, [xdi].DRAWITEMSTRUCT.hDC)
+      mov hMemPrvBmp, $invoke(SelectObject, hMemDC, hBmp)
+      invoke GetObject, hBmp, sizeof(BmpInfo), addr BmpInfo
+      .if dWidth == MENU_SIDEBAR_WIDTH
+        ;Copy the pixels 1:1
+        mov dBmpWidth, MENU_SIDEBAR_WIDTH
+        m2m dBmpHeight, BmpInfo.bmHeight, eax
+      .else
+        ;Keep the proportions of the bitmap
+        m2m dBmpWidth, BmpInfo.bmWidth, eax
+        mov dBmpHeight, $32($invoke(MulDiv, BmpInfo.bmHeight, dWidth, BmpInfo.bmWidth))
+        mov dPrevMode, $32($invoke(SetStretchBltMode, [xdi].DRAWITEMSTRUCT.hDC, HALFTONE))
+        invoke SetBrushOrgEx, [xdi].DRAWITEMSTRUCT.hDC, 0, 0, addr PrevOrg  ;Required by HALFTONE
+      .endif
+
+      ;Bitmap at the bottom of the menu
+      mov ebx, [xbx].$Obj(XMenuItem).dHeight
+      sub ebx, dBmpHeight                               ;ebx = height above the bitmap
+      mov eax, [xdi].DRAWITEMSTRUCT.rcItem.top
+      add eax, ebx
+      invoke StretchBlt, [xdi].DRAWITEMSTRUCT.hDC, \
+               [xdi].DRAWITEMSTRUCT.rcItem.left, eax, dWidth, dBmpHeight, \
+               hMemDC, 0, 0, dBmpWidth, BmpInfo.bmHeight, SRCCOPY
+      ;Fill the space above with the first row of the bitmap
+      .if SDWORD ptr ebx > 0
+        invoke StretchBlt, [xdi].DRAWITEMSTRUCT.hDC, \
+                 [xdi].DRAWITEMSTRUCT.rcItem.left, [xdi].DRAWITEMSTRUCT.rcItem.top, \
+                 dWidth, ebx, \
+                 hMemDC, 0, 0, dBmpWidth, 1, SRCCOPY
+      .endif
+
+      .if dWidth != MENU_SIDEBAR_WIDTH
+        invoke SetBrushOrgEx, [xdi].DRAWITEMSTRUCT.hDC, PrevOrg.x, PrevOrg.y, NULL
+        invoke SetStretchBltMode, [xdi].DRAWITEMSTRUCT.hDC, dPrevMode
+      .endif
+      invoke DeleteObject, $invoke(SelectObject, hMemDC, hMemPrvBmp)
+      invoke DeleteDC, hMemDC
+    .endif
   .endif
 MethodEnd
 
@@ -1541,7 +1602,7 @@ Method XMenu.OnMeasureItem, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     .if xdi != NULL
       mov eax, [xdi].$Obj(XMenuItem).dType
       .if eax == MENU_TYPE_MAINBAR
-        invoke GetSystemMetrics, SM_CYMENU
+        invoke XMSysMetric, [xsi].hWnd, SM_CYMENU
         inc eax
         mov [xbx].MEASUREITEMSTRUCT.itemHeight, eax
         mov edx, [xdi].$Obj(XMenuItem).dMaxTextWidth
@@ -1555,9 +1616,12 @@ Method XMenu.OnMeasureItem, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
         mov [xbx].MEASUREITEMSTRUCT.itemWidth, edx
 
       .elseif eax == MENU_TYPE_SIDEBAR
-        invoke GetSystemMetrics, SM_CXMENUCHECK         ;size always added
+        invoke XMSidebarWidth, [xsi].hWnd
+        lea ebx, [eax + 1]
+        invoke XMSysMetric, [xsi].hWnd, SM_CXMENUCHECK         ;size always added
         dec eax
-        mov ecx, MENU_SIDEBAR_WIDTH + 1
+        mov ecx, ebx
+        mov xbx, lParam
         .if ecx >= eax
           sub ecx, eax
         .else
@@ -1571,7 +1635,7 @@ Method XMenu.OnMeasureItem, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
         ;the arrow overlaps the text when this item has the widest text of the popup.
         mov dArrowWidth, 0
         .if [xdi].$Obj(XMenuItem).dType == MENU_TYPE_SUBMENU
-          invoke GetSystemMetrics, SM_CXMENUCHECK
+          invoke XMSysMetric, [xsi].hWnd, SM_CXMENUCHECK
           mov dArrowWidth, eax
         .endif
         m2m [xbx].MEASUREITEMSTRUCT.itemHeight, [xdi].$Obj(XMenuItem).dHeight, edx
@@ -1718,6 +1782,32 @@ Method XMenu.OnSettingChange, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     XMenu.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED message (per monitor DPI aware process).
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Result of the previous window procedure.
+; Note:       The window procedure runs first: it may rebuild the image list in the new size.
+;             Then the image size is read again and the menu is measured again with the fonts
+;             and metrics of the new DPI.
+
+Method XMenu.OnDpiChanged, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  invoke CallWindowProc, [xsi].pPrevWndProc, [xsi].hWnd, WM_DPICHANGED, wParam, lParam
+  mov xbx, xax
+  .if [xsi].pImgList != NULL
+    OCall [xsi].pImgList::MaskedImageList.GetSize, addr [xsi].ImageSize
+  .endif
+  OCall xsi.UpdateFonts
+  OCall [xsi].MenuItemColl::Collection.DisposeAll       ;Remove all information
+  OCall xsi.Convert, [xsi].hMenu, TRUE                  ;Convert main menu
+  invoke DrawMenuBar, [xsi].hWnd                        ;New menu bar height
+  ;A window that paints its own frame must paint it again around the new menu bar
+  invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_FRAME or RDW_INVALIDATE or RDW_UPDATENOW
+  mov xax, xbx
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     XMenu.OnSysColorChange
 ; Purpose:    Event procedure for WM_SYSCOLORCHANGE message.
 ; Arguments:  Arg1: First message parameter.
@@ -1741,12 +1831,23 @@ MethodEnd
 ; Return:    Nothing.
 
 Method XMenu.UpdateFonts, uses xsi
-  local hDC:HDC, NCM:NONCLIENTMETRICS
+  local hDC:HDC, NCM:NONCLIENTMETRICS, dDpi:DWORD, dSysDpi:DWORD
 
   SetObject xsi
-  mov hDC, $invoke(GetDC, [xsi].hWnd)
+  mov dDpi, $32($invoke(XMGetDpi, [xsi].hWnd))          ;Also loads the DPI functions
   mov NCM.cbSize, sizeof(NONCLIENTMETRICS)
-  invoke SystemParametersInfo, SPI_GETNONCLIENTMETRICS, NCM.cbSize, addr NCM, FALSE
+  .if XMApi_pSysParamsInfoForDpi != NULL
+    invoke XMApi_pSysParamsInfoForDpi, SPI_GETNONCLIENTMETRICS, NCM.cbSize, addr NCM, 0, dDpi
+  .else
+    invoke SystemParametersInfo, SPI_GETNONCLIENTMETRICS, NCM.cbSize, addr NCM, FALSE
+    ;System DPI values => DPI of the window
+    mov hDC, $invoke(GetDC, 0)
+    invoke GetDeviceCaps, hDC, LOGPIXELSY
+    mov dSysDpi, eax
+    invoke ReleaseDC, 0, hDC
+    invoke MulDiv, NCM.lfMenuFont.lfHeight, dDpi, dSysDpi
+    mov NCM.lfMenuFont.lfHeight, eax
+  .endif
   mov NCM.lfMenuFont.lfQuality, CLEARTYPE_QUALITY
 
   .if [xsi].hFontTxtNorm != 0
@@ -1764,8 +1865,7 @@ Method XMenu.UpdateFonts, uses xsi
     invoke DeleteObject, [xsi].hFontSep
   .endif
   ;Don't shrink the font less than size 7
-  invoke GetDeviceCaps, hDC, LOGPIXELSY
-  invoke MulDiv, 8, eax, -72
+  invoke MulDiv, 8, dDpi, -72
   mov NCM.lfMenuFont.lfWeight, FW_NORMAL
   mov ecx, NCM.lfMenuFont.lfHeight
   neg ecx
@@ -1777,8 +1877,6 @@ Method XMenu.UpdateFonts, uses xsi
   .endif
   mov NCM.lfMenuFont.lfHeight, ecx
   mov [xsi].hFontSep, $invoke(CreateFontIndirect, addr NCM.lfMenuFont)
-
-  invoke ReleaseDC, [xsi].hWnd, hDC
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1813,7 +1911,11 @@ Method XMenu.SetMenuBarBkColor, uses xsi, Color:RGBQUAD
   invoke GetMenu, [xsi].hWnd
   lea xdx, MenuInfo
   invoke SetMenuInfo, xax, xdx
-  invoke DeleteObject, MenuInfo.hbrBack
+  ;The menu uses the brush from now on: the previous one is released, the new one is kept
+  .if [xsi].hMenuBarBrush != 0
+    invoke DeleteObject, [xsi].hMenuBarBrush
+  .endif
+  m2m [xsi].hMenuBarBrush, MenuInfo.hbrBack, xax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

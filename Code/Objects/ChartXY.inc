@@ -23,6 +23,9 @@
 ;             Version C.1.3, December 2026
 ;               - Antialiased lines with GDI+ when CHT_WND_ANTIALIAS is set and the line is not
 ;                 decimated. Consecutive unclipped segments are joined into one GdipDrawLines call.
+;             Version C.1.4, December 2026
+;               - DPI awareness. Setup sizes (line width, marker size, marker border width) are
+;                 pixels at 96 DPI. DpiSync scales them to the DPI of the ChartWnd before drawing.
 ; ==================================================================================================
 
 
@@ -88,15 +91,21 @@ Object ChartXYSeries, ChartXYSeriesID, ChartSeries
   VirtualMethod     DecStampBlit,       HDC
   VirtualMethod     DecStampFree
   RedefineMethod    Done
+  VirtualMethod     DpiSync                                           ;Scale the Setup sizes
   RedefineMethod    Draw,               HDC
   VirtualMethod     DrawMarkerAt,       HDC, SDWORD, SDWORD
   ifdef INCLUDE_CHART_SETUP_DIALOG
     RedefineMethod    GetSetupDialogTab,  HWND, $ObjPtr(MaskedImageList)
   endif
-  RedefineMethod    Load,               $ObjPtr(Stream)             ;-> Stream
+  RedefineMethod    Load,               $ObjPtr(Stream), PDESER_INFO  ;-> Stream, -> DESER_INFO
   RedefineMethod    Store,              $ObjPtr(Stream)             ;-> Stream
 
   DefineVariable    Setup,              SeriesSetupXY,    {1, PS_SOLID, 0, 11, 0, 00FFFFFFh, 0, 1}
+
+  ;Setup sizes scaled to the DPI of the ChartWnd (DpiSync)
+  DefineVariable    dPxLineWidth,       DWORD,      1
+  DefineVariable    dPxMarkerSize,      DWORD,      11
+  DefineVariable    dPxMarkerBorderWidth, DWORD,    1
 
   ;Marker coverage map of the decimated scatter (plot area sized)
   DefineVariable    pStampCodes,        POINTER,    NULL            ;-> BYTE per pixel, 0/1/2

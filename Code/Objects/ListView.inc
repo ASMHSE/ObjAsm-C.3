@@ -1,9 +1,13 @@
 ; ==================================================================================================
 ; Title:      ListView.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support ListView controls based on common controls Version 5.81.
-; Notes:      Version C.1.0, October 2017
+; Notes:      Version C.1.1, December 2026
+;               - Per monitor DPI: dDpi holds the DPI of the control. On WM_DPICHANGED_AFTERPARENT
+;                 the header font created by HeaderSetFontStyle is rescaled to the new DPI. The
+;                 font of the list itself is set by the parent (WM_SETFONT).
+;             Version C.1.0, October 2017
 ;               - Initial release.
 ; ==================================================================================================
 
@@ -46,14 +50,18 @@ Object ListView, ListViewID, WinControl                           ;Class "SysLis
   RedefineMethod    WndProc,            DWORD, WPARAM, LPARAM
 
   VirtualEvent      OnNotify,           WM_NOTIFY
+  VirtualEvent      OnDpiChanged,       WM_DPICHANGED_AFTERPARENT
 
   DefineVariable    hHeaderFont,        HFONT,   0
+  DefineVariable    dDpi,               DWORD,   96     ;DPI of the control
 ObjectEnd
 
 
 ; ==================================================================================================
 
 if IMPLEMENT
+
+% include &ObjPath&DpiSupport.inc
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     ListView.CheckItem
@@ -183,6 +191,7 @@ Method ListView.Init, uses xbx xdi xsi, pOwner:POINTER, hParent:HWND, pDefStruc:
                          eax, [xbx].sdPosX, [xbx].sdPosY, [xbx].dWidth, [xbx].dHeight, \
                          hParent, [xbx].xCtlID, hInstance, 0
   ACall xsi.Init, pOwner, xax
+  mov [xsi].dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
   invoke SendMessage, [xsi].hWnd, LVM_SETEXTENDEDLISTVIEWSTYLE, \
                       [xbx].dExStyle, [xbx].dExStyle
   m2z dCount
@@ -211,6 +220,37 @@ Method ListView.IsItemChecked,, dItemIndex:DWORD
   .else
     xor eax, eax                                        ;eax = FALSE
   .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ListView.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED_AFTERPARENT message.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Return value of the control.
+
+Method ListView.OnDpiChanged, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+  local xResult:XWORD, dOldDpi:DWORD, hHeader:HWND
+
+  SetObject xsi
+  invoke CallWindowProc, [xsi].pPrevWndProc, [xsi].hWnd, WM_DPICHANGED_AFTERPARENT, wParam, lParam
+  mov xResult, xax
+  m2m dOldDpi, [xsi].dDpi, eax
+  invoke DpiGetForWindow, [xsi].hWnd
+  .if eax != dOldDpi
+    mov [xsi].dDpi, eax
+    .if [xsi].hHeaderFont != 0
+      invoke DpiCreateFontLike, [xsi].hHeaderFont, dOldDpi, [xsi].dDpi
+      .if xax != 0
+        mov xbx, xax
+        mov hHeader, $invoke(SendMessage, [xsi].hWnd, LVM_GETHEADER, 0, 0)
+        invoke SendMessage, hHeader, WM_SETFONT, xbx, TRUE
+        invoke DeleteObject, [xsi].hHeaderFont
+        mov [xsi].hHeaderFont, xbx
+      .endif
+    .endif
+  .endif
+  mov xax, xResult
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

@@ -1,18 +1,23 @@
 ; ==================================================================================================
 ; Title:    XCustomTreeView.inc
 ; Author:   G. Friedrich
-; Version:  C.1.0
+; Version:  C.1.1
 ; Purpose:  ObjAsm support of Customized XTreeView and XTreeViewNode objects.
-; Notes:    Version C.1.0, October 2017
+; Notes:    Version C.1.1, December 2026
+;             - Per monitor DPI: the icon, the checkbox and the gaps are scaled with the DPI of
+;               the XTreeView (dDpi). The icon is loaded in the scaled size and reloaded when the
+;               DPI changes (UpdateDpi).
+;           Version C.1.0, October 2017
 ;             - Initial release.
 ; ==================================================================================================
 
 
 XTVNS_CHECKED       equ   BIT16         ;Check existing XTVNS_ states to avoid a collision!
 
-;Hardcoded metrics
+;Hardcoded metrics at 96 dpi
 XTV_ICON_SIZE       equ   16
 XTV_CHECK_SIZE      equ   13
+XTV_CONTENT_GAP     equ   3
 
 XTVN_CUSTOM_DISP_INFO struc             ;Extend the XTVN_DISP_INFO structure
               XTVN_DISP_INFO    {}      ;Anonymous definition
@@ -24,7 +29,7 @@ PXTVN_CUSTOM_DISP_INFO typedef ptr XTVN_CUSTOM_DISP_INFO
 ; Object:  XCustomNode
 ; Purpose: Implement a customized XCustomNode object.
 
-Object XCustomNode, 0, XTreeViewNode
+Object XCustomNode, XCustomNodeID, XTreeViewNode
   RedefineMethod    CanDragMe,          DWORD
   RedefineMethod    ContextPopup,       DWORD, DWORD
   RedefineMethod    MouseHit,           DWORD, PPOINT, PXTVN_CUSTOM_DISP_INFO, DWORD
@@ -36,11 +41,12 @@ ObjectEnd
 ; Object:  XCustomTreeView
 ; Purpose: Implement a customized XCustomTreeView object.
 
-Object XCustomTreeView, 0, XTreeView
+Object XCustomTreeView, XCustomTreeViewID, XTreeView
   RedefineMethod    Drop,               $ObjPtr(XCustomNode), $ObjPtr(XCustomNode), DWORD
   RedefineMethod    OnCreate,           WPARAM, LPARAM                ;Create icon
   RedefineMethod    OnDestroy,          WPARAM, LPARAM                ;Destroy icon
   RedefineMethod    Startup                                           ;Register new wnd class
+  RedefineMethod    UpdateDpi                                         ;Reload icon
   RedefineMethod    WndProc,            DWORD, WPARAM, LPARAM         ;Create new wnd class
 
   RedefineVariable  dDispInfoSize,      sizeof XTVN_CUSTOM_DISP_INFO  ;Size of the extended struc.
@@ -53,6 +59,8 @@ ObjectEnd
 ; ==================================================================================================
 
 if IMPLEMENT
+
+% include &ObjPath&DpiSupport.inc
 
 ; ==================================================================================================
 ;     XCustomNode
@@ -152,6 +160,7 @@ MethodEnd
 Method XCustomNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXTVN_CUSTOM_DISP_INFO
   local dPrevColor:DWORD, dPrevBkColor:DWORD, dPrevBkMode:DWORD, InvRect:RECT, hFontPrev:HFONT
   local cBuffer[1024]:CHR, pChar:PCHR
+  local dCheckSize:DWORD, dIconSize:DWORD, dGap:DWORD
 
 ;  DbgText "XCustomNode.RenderContent"
   mov xdi, pDispInfo
@@ -159,6 +168,9 @@ Method XCustomNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXTVN_CUSTOM_DISP_
     SetObject xsi
     mov xbx, [xsi].pOwner
     assume xdi:ptr XTVN_CUSTOM_DISP_INFO, xbx:$ObjPtr(XCustomTreeView)
+    mov dCheckSize, $32($invoke(DpiScale, XTV_CHECK_SIZE, [xbx].dDpi))
+    mov dIconSize, $32($invoke(DpiScale, XTV_ICON_SIZE, [xbx].dDpi))
+    mov dGap, $32($invoke(DpiScale, XTV_CONTENT_GAP, [xbx].dDpi))
     m2m [xdi].TextRect.left, [xdi].ContentRect.left, eax
     m2m [xdi].TextRect.right, [xdi].ContentRect.right, ecx
 
@@ -176,20 +188,20 @@ Method XCustomNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXTVN_CUSTOM_DISP_
       ;Calc CheckRect
       mov eax, [xdi].ContentRect.bottom
       sub eax, [xdi].ContentRect.top
-      sub eax, XTV_CHECK_SIZE
+      sub eax, dCheckSize
       shr eax, 1
       mov ecx, [xdi].ContentRect.bottom
       sub ecx, eax
       mov [xdi].CheckRect.bottom, ecx                 ;CheckRect.bottom
-      sub ecx, XTV_CHECK_SIZE
+      sub ecx, dCheckSize
       mov [xdi].CheckRect.top, ecx                    ;CheckRect.top
 
       mov edx, [xdi].ContentRect.left
-      add edx, 3
+      add edx, dGap
       mov [xdi].CheckRect.left, edx                   ;CheckRect.left
-      add edx, XTV_CHECK_SIZE
+      add edx, dCheckSize
       mov [xdi].CheckRect.right, edx                  ;CheckRect.right
-      add edx, 3
+      add edx, dGap
       mov [xdi].TextRect.left, edx                    ;TextRect.left
 
       ;Set the control draw flags
@@ -205,23 +217,23 @@ Method XCustomNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXTVN_CUSTOM_DISP_
       ;Calc icon position
       mov eax, [xdi].ContentRect.bottom
       sub eax, [xdi].ContentRect.top
-      sub eax, XTV_ICON_SIZE
+      sub eax, dIconSize
       shr eax, 1
       mov ecx, [xdi].ContentRect.bottom
       sub ecx, eax
-      sub ecx, XTV_ICON_SIZE
+      sub ecx, dIconSize
       mov [xdi].CheckRect.top, ecx                    ;ecx = Icon top
 
-      mov edx, [xdi].ContentRect.left
-      add edx, 3                                      ;edx = Icon left
-      mov eax, edx
-      add eax, 3
-      add eax, XTV_ICON_SIZE
+      mov eax, [xdi].ContentRect.left
+      add eax, dGap
+      mov [xdi].CheckRect.left, eax                   ;Icon left
+      add eax, dGap
+      add eax, dIconSize
       mov [xdi].TextRect.left, eax                    ;TextRect.left
 
       ;Render the icon
-      invoke DrawIconEx, [xbx].hMemDC, edx, [xdi].CheckRect.top, [xbx].hIcon, \
-                         XTV_ICON_SIZE, XTV_ICON_SIZE, NULL, NULL, DI_NORMAL
+      invoke DrawIconEx, [xbx].hMemDC, [xdi].CheckRect.left, [xdi].CheckRect.top, [xbx].hIcon, \
+                         dIconSize, dIconSize, NULL, NULL, DI_NORMAL
 
     .endif
 
@@ -349,11 +361,16 @@ MethodEnd
 ; Return:    eax = Zero to continue creation of the window, else -1.
 
 Method XCustomTreeView.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local xResult:XWORD
+
 ;  DbgText "XCustomTreeView.OnCreate"
   SetObject xsi
-  ACall xsi.OnCreate, wParam, lParam
-  invoke LoadIcon, hInstance, $OfsCStr("ICON_APP")
+  ACall xsi.OnCreate, wParam, lParam                   ;Sets dDpi
+  mov xResult, xax
+  invoke DpiScale, XTV_ICON_SIZE, [xsi].dDpi
+  invoke LoadImage, hInstance, $OfsCStr("ICON_APP"), IMAGE_ICON, eax, eax, LR_DEFAULTCOLOR
   mov [xsi].hIcon, xax
+  mov xax, xResult
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -366,8 +383,31 @@ MethodEnd
 Method XCustomTreeView.OnDestroy,, wParam:WPARAM, lParam:LPARAM
 ;  DbgText "XCustomTreeView.OnDestroy"
   SetObject xcx
-  invoke DestroyIcon, [xcx].hIcon
+  .if [xcx].hIcon != 0
+    invoke DestroyIcon, [xcx].hIcon
+  .endif
   ACall OnDestroy, wParam, lParam
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:    XCustomTreeView.UpdateDpi
+; Purpose:   Update the DPI dependent values and reload the icon in the size of the new DPI.
+; Arguments: None.
+; Return:    eax = TRUE if the DPI changed, otherwise FALSE.
+
+Method XCustomTreeView.UpdateDpi, uses xbx xsi
+  SetObject xsi
+  ACall xsi.UpdateDpi
+  .if eax != FALSE && [xsi].hIcon != 0
+    invoke DpiScale, XTV_ICON_SIZE, [xsi].dDpi
+    invoke LoadImage, hInstance, $OfsCStr("ICON_APP"), IMAGE_ICON, eax, eax, LR_DEFAULTCOLOR
+    .if xax != 0
+      mov xbx, xax
+      invoke DestroyIcon, [xsi].hIcon
+      mov [xsi].hIcon, xbx
+    .endif
+    mov eax, TRUE
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

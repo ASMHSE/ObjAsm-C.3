@@ -298,8 +298,8 @@ KeyCmds label KEYCMD
   KeyCmd IDM_FILE_PIN          , szKcN11, szKcT11, NULL
   KeyCmd IDM_FILE_SETUP        , szKcN12, szKcT12, NULL
   KeyCmd IDM_FILE_EXIT         , szKcN13, szKcT13, szKeyFixExit
-  KeyCmd IDM_FILE_LOAD_CTX     , szKcN14, szKcT14, NULL
-  KeyCmd IDM_FILE_SAVE_CTX     , szKcN15, szKcT15, NULL
+  KeyCmd IDM_WSP_LOAD          , szKcN14, szKcT14, NULL
+  KeyCmd IDM_WSP_SAVE          , szKcN15, szKcT15, NULL
   KeyCmd IDM_WSP_SAVEAS        , szKcN16, szKcT16, NULL
   KeyCmd IDM_WSP_CLOSE         , szKcN17, szKcT17, NULL
   KeyCmd IDM_SLN_NEW           , szKcN18, szKcT18, NULL
@@ -357,7 +357,7 @@ KeyCmds label KEYCMD
   KeyCmd IDM_HELP_HELP         , szKcN58, szKcT58, NULL
   KeyCmd IDM_HELP_ABOUT        , szKcN59, szKcT59, NULL
   KeyCmd IDM_HELP_SYSINFO      , szKcNSi, szKcTSi, NULL
-KEY_CMD_COUNT       equ   ($ - KeyCmds)/sizeof(KEYCMD)
+KEY_CMD_COUNT equ ($ - KeyCmds)/sizeof(KEYCMD)
 
 .data?
 KeyDefaults         KEYBIND   KEY_MAX dup(<>)           ;HOTKEYS of ADE.rc
@@ -425,17 +425,17 @@ KeyToText proc uses xbx xdi pDest:PSTRING, dVirt:DWORD, dKey:DWORD
   mov xdi, pDest
   mov CHR ptr [xdi], 0
   .ifBitSet dVirt, FCONTROL
-    invoke SupStrCat, xdi, addr szKeyCtrl
+    invoke StrECopy, xdi, addr szKeyCtrl
     mov CHR ptr [xax], "+"
     lea xdi, [xax + sizeof(CHR)]
   .endif
   .ifBitSet dVirt, FSHIFT
-    invoke SupStrCat, xdi, addr szKeyShift
+    invoke StrECopy, xdi, addr szKeyShift
     mov CHR ptr [xax], "+"
     lea xdi, [xax + sizeof(CHR)]
   .endif
   .ifBitSet dVirt, FALT
-    invoke SupStrCat, xdi, addr szKeyAlt
+    invoke StrECopy, xdi, addr szKeyAlt
     mov CHR ptr [xax], "+"
     lea xdi, [xax + sizeof(CHR)]
   .endif
@@ -485,7 +485,7 @@ KeyToText proc uses xbx xdi pDest:PSTRING, dVirt:DWORD, dKey:DWORD
   .while dCount != 0
     mov eax, dKey
     .if [xbx].KEYNAME.dVK == eax
-      invoke SupStrCat, xdi, [xbx].KEYNAME.pName
+      invoke StrECopy, xdi, [xbx].KEYNAME.pName
       ret
     .endif
     add xbx, sizeof(KEYNAME)
@@ -529,7 +529,7 @@ KeyFromText proc uses xbx xdi xsi pStr:PSTRING
       mov CHR ptr [xsi], 0
       add xsi, sizeof(CHR)
     .endif
-    invoke SupTrim, pToken
+    invoke StrLRTrim, pToken, pToken
     mov xdi, pToken
     .continue .if CHR ptr [xdi] == 0
 
@@ -1266,16 +1266,19 @@ KpSelChanged proc uses xbx xdi hDlg:HWND
   m2m dKpHotKeySet, dHotKey, eax
 
   ;"Default: Ctrl+S   Handled by the editor: Ctrl+X"
-  invoke SupStrCat, addr cText, addr szKeyDefault
+  invoke AppTrStr, addr szKeyDefault
+  invoke StrECopy, addr cText, xax
   mov xdi, xax
   invoke KeyListText, xdi, addr KeyDefaults, dKeyDefCount, [xbx].KEYCMD.dID, FALSE
   .if CHR ptr [xdi] == 0
-    invoke StrCopy, xdi, addr szKeyNone
+    invoke AppTrStr, addr szKeyNone
+    invoke StrCopy, xdi, xax
   .endif
   .if [xbx].KEYCMD.pFixed != NULL
     invoke StrLength, xdi
     lea xdi, [xdi + sizeof(CHR)*xax]
-    invoke SupStrCat, xdi, addr szKeyEditor
+    invoke AppTrStr, addr szKeyEditor
+    invoke StrECopy, xdi, xax
     invoke StrCopy, xax, [xbx].KEYCMD.pFixed
   .endif
   invoke SetDlgItemText, hDlg, IDC_KEYS_INFO, addr cText
@@ -1443,7 +1446,7 @@ Method KeysPage.CtlsSet, uses xbx xdi xsi
   invoke SendMessage, hList, LVM_DELETECOLUMN, 1, 0
   invoke SendMessage, hList, LVM_DELETECOLUMN, 0, 0
   invoke GetClientRect, hList, addr Rect
-  invoke GetSystemMetrics, SM_CXVSCROLL
+  invoke AdeMetric, SM_CXVSCROLL
   mov ecx, Rect.right
   sub ecx, eax
   mov ebx, ecx
@@ -1451,11 +1454,11 @@ Method KeysPage.CtlsSet, uses xbx xdi xsi
   sub ebx, ecx
   mov LVC.mask_, LVCF_TEXT or LVCF_WIDTH
   mov LVC.cx_, ecx
-  lea xax, szKeyColCmd
+  invoke AppTrStr, addr szKeyColCmd
   mov LVC.pszText, xax
   invoke SendMessage, hList, LVM_INSERTCOLUMN, 0, addr LVC
   mov LVC.cx_, ebx
-  lea xax, szKeyColKeys
+  invoke AppTrStr, addr szKeyColKeys
   mov LVC.pszText, xax
   invoke SendMessage, hList, LVM_INSERTCOLUMN, 1, addr LVC
 
@@ -1466,7 +1469,8 @@ Method KeysPage.CtlsSet, uses xbx xdi xsi
     mov LVI.mask_, LVIF_TEXT
     m2m LVI.iItem, dIndex, eax
     mov LVI.iSubItem, 0
-    m2m LVI.pszText, [xdi].KEYCMD.pText, xax
+    invoke AppTrStr, [xdi].KEYCMD.pText
+    mov LVI.pszText, xax
     invoke SendMessage, hList, LVM_INSERTITEM, 0, addr LVI
     invoke KpRowSet, hList, dIndex
     add xdi, sizeof(KEYCMD)

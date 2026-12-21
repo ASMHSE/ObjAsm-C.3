@@ -36,6 +36,8 @@
 ;                 decoration sizes, operator translation, enums, bitfields, string literals,
 ;                 C octal numbers, ini/list loading, memory heap growth, -k and -m switches.
 ;               - COM interfaces rendered with ObjAsm COM_INTERFACE_BEG/COM_MTD_STD/COM_INTERFACE_END.
+;               - C++ interface classes translated. COM_MTD_THIS is used for __thiscall methods and
+;                 COM_MTD_CDECL for __cdecl methods (STDMETHODV, variable arguments).
 ;               - New switches: -n (H2I_WinAPI.lst), -t (H2I_WinStructs.lst) and
 ;                 -f (H2I_WinIfcs.lst) for ADE.
 ; ==================================================================================================

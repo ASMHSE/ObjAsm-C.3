@@ -582,7 +582,7 @@ SlbLayout endp
 ; Return:     Nothing.
 
 SlbInit proc uses xbx xdi xsi hDlg:HWND, pInfo:PSLB_INFO
-  local NCM:NONCLIENTMETRICS, LVC:LVCOLUMN, LVI:LVITEM, hList:HWND, hBtn:HWND, hScrDC:HDC
+  local NCM:NONCLIENTMETRICS, LVC:LVCOLUMN, LVI:LVITEM, hList:HWND, hBtn:HWND
   local dCol:DWORD, dRow:DWORD, xIndex:XWORD, pText:POINTER, xColor:XWORD, dColor:DWORD
   local OwnRect:RECT, dTotalW:DWORD, dWidth:DWORD, dHeight:DWORD, sdPosX:SDWORD, sdPosY:SDWORD
   local cCancel[64]:CHR
@@ -592,12 +592,9 @@ SlbInit proc uses xbx xdi xsi hDlg:HWND, pInfo:PSLB_INFO
   invoke SetWindowLongPtr, hDlg, DWLP_USER, xsi
   invoke SetWindowText, hDlg, [xsi].SLB_INFO.pTitle
 
-  ;DPI and the message font of the system
-  mov hScrDC, $invoke(GetDC, NULL)
-  mov [xsi].SLB_INFO.dDpi, $32($invoke(GetDeviceCaps, hScrDC, LOGPIXELSY))
-  invoke ReleaseDC, NULL, hScrDC
-  mov NCM.cbSize, sizeof(NONCLIENTMETRICS)
-  invoke SystemParametersInfo, SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), addr NCM, 0
+  ;DPI of ADE and the message font of the system for it (ADE_Dpi.inc)
+  m2m [xsi].SLB_INFO.dDpi, dAdeDpi, eax
+  invoke AdeGetNCM, addr NCM
   mov [xsi].SLB_INFO.hFont, $invoke(CreateFontIndirect, addr NCM.lfMessageFont)
 
   ;Controls
@@ -2842,6 +2839,7 @@ ScriptOutputSetState proc uses xbx pTheme:POINTER
   .if xax == NULL
     lea xax, NcMdiChildTheme
   .endif
+  invoke AdeNcTheme, xax                                ;High contrast: NULL (ADE_Contrast.inc)
   OCall xbx::Editor.SetNCTheme, xax
   invoke AppFrameThemeRequest                           ;Maximized output pane: frame too
   ret

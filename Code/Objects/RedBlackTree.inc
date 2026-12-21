@@ -119,9 +119,9 @@ Object RedBlackTree, RedBlackTreeID, Streamable
   VirtualMethod     LastThat,       POINTER, XWORD, XWORD     ;-> Proc, 2x Parameters
   VirtualMethod     LastThatNot,    POINTER, XWORD, XWORD     ;-> Proc, 2x Parameters
 
-  DynamicMethod     GetItem,        $ObjPtr(Stream)           ;-> Stream
+  DynamicMethod     GetItem,        $ObjPtr(Stream), PDESER_INFO  ;-> Stream, -> DESER_INFO
   DynamicMethod     PutItem,        $ObjPtr(Stream), POINTER  ;-> Stream, -> Item
-  RedefineMethod    Load,           $ObjPtr(Stream), POINTER  ;-> Stream, -> Owner
+  RedefineMethod    Load,           $ObjPtr(Stream), PDESER_INFO  ;-> Stream, -> DESER_INFO
   RedefineMethod    Store,          $ObjPtr(Stream)           ;-> Stream
 
   DefineVariable    xNodeOffset,    XWORD,        0           ;Offset from host object to node
@@ -765,8 +765,10 @@ MethodEnd
 Method RedBlackTree.GetFirst
   SetObject xcx
   mov xax, [xcx].pRootNode
-  RedBlackTree_GetMin
-  sub xax, [xcx].xNodeOffset
+  .if xax != NULL                                       ;Empty tree => return NULL
+    RedBlackTree_GetMin
+    sub xax, [xcx].xNodeOffset
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -778,8 +780,10 @@ MethodEnd
 Method RedBlackTree.GetLast
   SetObject xcx
   mov xax, [xcx].pRootNode
-  RedBlackTree_GetMax
-  sub xax, [xcx].xNodeOffset
+  .if xax != NULL                                       ;Empty tree => return NULL
+    RedBlackTree_GetMax
+    sub xax, [xcx].xNodeOffset
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -994,8 +998,8 @@ MethodEnd
 ; Arguments:  Arg1: -> Stream object containing an object.
 ; Return:     xax -> New loaded object.
 
-Method RedBlackTree.GetItem,, pStream:$ObjPtr(Stream)
-  OCall pStream::Stream.Get, pSelf
+Method RedBlackTree.GetItem,, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  OCall pStream::Stream.Get, pDeserInfo
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1015,15 +1019,16 @@ MethodEnd
 ; Method:     RedBlackTree.Load
 ; Purpose:    Load and initializes the RedBlackTree from a stream object.
 ; Arguments:  Arg1: -> Stream object.
-;             Arg2: -> Owner object.
+;             Arg2: -> DESER_INFO.
 ; Return:     Nothing.
+; Note:       The owner is restored by Streamable.Load from the DESER_INFO lookup table.
 
-LoadRBSubtree proc uses xdi pParentNode:PRBT_NODE       ;xbx and xsi is passed from Load
+LoadRBSubtree proc uses xdi pParentNode:PRBT_NODE, pDeserInfo:PDESER_INFO  ;xbx and xsi from Load
   local dFlags:DWORD
 
   ANNOTATION prv: xbx xsi
 
-  OCall xsi::RedBlackTree.GetItem, xbx                  ;Load the object
+  OCall xsi::RedBlackTree.GetItem, xbx, pDeserInfo      ;Load the object
   add xax, [xsi].$Obj(RedBlackTree).xNodeOffset
   mov xdi, xax
   m2m [xdi].RBT_NODE.pParentNode, pParentNode, xax      ;Set Parent node
@@ -1033,14 +1038,14 @@ LoadRBSubtree proc uses xdi pParentNode:PRBT_NODE       ;xbx and xsi is passed f
   mov [xdi].RBT_NODE.dFlags, eax                        ;Set color
 
   .ifBitSet dFlags, RBT_RES1_BIT
-    invoke LoadRBSubtree, xdi
+    invoke LoadRBSubtree, xdi, pDeserInfo
   .else
     xor eax, eax
   .endif
   mov [xdi].RBT_NODE.pLeftNode, xax                     ;Set left node
 
   .ifBitSet dFlags, RBT_RES2_BIT
-    invoke LoadRBSubtree, xdi
+    invoke LoadRBSubtree, xdi, pDeserInfo
   .else
     xor eax, eax
   .endif
@@ -1050,15 +1055,14 @@ LoadRBSubtree proc uses xdi pParentNode:PRBT_NODE       ;xbx and xsi is passed f
   ret
 LoadRBSubtree endp
 
-Method RedBlackTree.Load, uses xbx xsi, pStream:$ObjPtr(Stream), pOwner:POINTER
+Method RedBlackTree.Load, uses xbx xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
   SetObject xsi
   mov xbx, pStream
-  OCall xsi.Init, pOwner, 0
-  mov [xsi].dErrorCode, $32($OCall(xbx::Stream.BinRead32))
+  ACall xsi.Load, xbx, pDeserInfo                       ;Load ancestor object (incl. dErrorCode)
   mov [xsi].xNodeOffset, $OCall(xbx::Stream.BinReadX)
   mov [xsi].dCount, $32($OCall(xbx::Stream.BinRead32))
   .if [xsi].dCount != 0
-    invoke LoadRBSubtree, NULL
+    invoke LoadRBSubtree, NULL, pDeserInfo
   .else
     xor eax, eax
   .endif
@@ -1106,7 +1110,7 @@ StoreRBSubtree endp
 Method RedBlackTree.Store, uses xbx xsi, pStream:$ObjPtr(Stream)
   SetObject xsi
   mov xbx, pStream
-  OCall xbx::Stream.BinWrite32, [xsi].dErrorCode
+  ACall xsi.Store, xbx                                  ;Store ancestor object (incl. dErrorCode)
   OCall xbx::Stream.BinWriteX, [xsi].xNodeOffset
   OCall xbx::Stream.BinWrite32, [xsi].dCount
   .if [xsi].dCount != 0

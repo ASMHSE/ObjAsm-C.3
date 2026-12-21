@@ -25,8 +25,8 @@
 
 PRN_FONT_POINTS     equ   10                            ;Font size on paper [pt]
 PRN_TAB_CHARS       equ   8                             ;TAB stop distance [chars]
-PRV_TOOLBAR_HEIGHT  equ   38                            ;Preview: button bar height [px]
-PRV_BORDER          equ   12                            ;Preview: space around the page [px]
+PRV_TOOLBAR_HEIGHT  equ   38                            ;Preview: button bar height [px at 96 dpi]
+PRV_BORDER          equ   12                            ;Preview: space around the page [px at 96 dpi]
 
 PRV_ID_PRINT        equ   100                           ;Preview button IDs
 PRV_ID_PREV         equ   101
@@ -52,6 +52,8 @@ PREVIEWINFO struct
   hBtnPrev          HWND      ?
   hBtnNext          HWND      ?
   hBtnClose         HWND      ?
+  hFont             HFONT     ?                         ;Button font of dDpi
+  dDpi              DWORD     ?                         ;DPI of the preview window
 PREVIEWINFO ends
 PPREVIEWINFO typedef ptr PREVIEWINFO
 
@@ -793,8 +795,12 @@ PrnPreviewKey endp
 PrnPreviewPaint proc uses xbx xdi xsi pInfo:PPREVIEWINFO, hDC:HDC
   local ClientRect:RECT, PageRect:RECT, ShadowRect:RECT, hMemDC:HDC, hBmp:HBITMAP, hPrvBmp:HBITMAP
   local dAvailX:DWORD, dAvailY:DWORD, dPageX:DWORD, dPageY:DWORD, dWidth:DWORD, dHeight:DWORD
+  local dBorder:DWORD, dBarHeight:DWORD, dShadow:DWORD
 
   mov xbx, pInfo
+  mov dBorder, $32($invoke(DpiScale, PRV_BORDER, [xbx].PREVIEWINFO.dDpi))
+  mov dBarHeight, $32($invoke(DpiScale, PRV_TOOLBAR_HEIGHT, [xbx].PREVIEWINFO.dDpi))
+  mov dShadow, $32($invoke(DpiScale, 4, [xbx].PREVIEWINFO.dDpi))
   invoke GetClientRect, [xbx].PREVIEWINFO.hWnd, addr ClientRect
   m2m dWidth, ClientRect.right, eax
   m2m dHeight, ClientRect.bottom, eax
@@ -811,10 +817,13 @@ PrnPreviewPaint proc uses xbx xdi xsi pInfo:PPREVIEWINFO, hDC:HDC
 
   ;Page size on the screen (aspect ratio of the paper)
   mov eax, dWidth
-  sub eax, 2*PRV_BORDER
+  sub eax, dBorder
+  sub eax, dBorder
   mov dAvailX, eax
   mov eax, dHeight
-  sub eax, 2*PRV_BORDER + PRV_TOOLBAR_HEIGHT
+  sub eax, dBorder
+  sub eax, dBorder
+  sub eax, dBarHeight
   mov dAvailY, eax
   .if SDWORD ptr dAvailX > 16 && SDWORD ptr dAvailY > 16
     invoke MulDiv, dAvailY, [xbx].PREVIEWINFO.Job.PageSize.x, [xbx].PREVIEWINFO.Job.PageSize.y
@@ -836,17 +845,15 @@ PrnPreviewPaint proc uses xbx xdi xsi pInfo:PPREVIEWINFO, hDC:HDC
     mov eax, dAvailY
     sub eax, dPageY
     shr eax, 1
-    add eax, PRV_TOOLBAR_HEIGHT + PRV_BORDER
+    add eax, dBarHeight
+    add eax, dBorder
     mov PageRect.top, eax
     add eax, dPageY
     mov PageRect.bottom, eax
 
     ;Shadow and paper
     s2s ShadowRect, PageRect, xax, xcx
-    add ShadowRect.left, 4
-    add ShadowRect.top, 4
-    add ShadowRect.right, 4
-    add ShadowRect.bottom, 4
+    invoke OffsetRect, addr ShadowRect, dShadow, dShadow
     invoke GetSysColorBrush, COLOR_3DDKSHADOW
     invoke FillRect, hMemDC, addr ShadowRect, xax
     invoke GetStockObject, WHITE_BRUSH
@@ -871,13 +878,46 @@ PrnPreviewPaint proc uses xbx xdi xsi pInfo:PPREVIEWINFO, hDC:HDC
 PrnPreviewPaint endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  PrnPreviewLayout
+; Purpose:    Set the font and the position of the preview buttons for a DPI.
+; Arguments:  Arg1: -> PREVIEWINFO.
+;             Arg2: DPI.
+; Return:     Nothing.
+
+PrnPreviewLayout proc uses xbx xdi pInfo:PPREVIEWINFO, dDpi:DWORD
+  local LogFnt:LOGFONT, hPrevFont:HFONT, dPosX:DWORD, dPosY:DWORD, dWidth:DWORD, dHeight:DWORD
+
+  mov xbx, pInfo
+  m2m [xbx].PREVIEWINFO.dDpi, dDpi, eax
+  m2m hPrevFont, [xbx].PREVIEWINFO.hFont, xax
+  invoke DpiGetMessageFont, addr LogFnt, dDpi
+  mov [xbx].PREVIEWINFO.hFont, $invoke(CreateFontIndirect, addr LogFnt)
+  mov dPosY, $32($invoke(DpiScale, 6, dDpi))
+  mov dWidth, $32($invoke(DpiScale, 96, dDpi))
+  mov dHeight, $32($invoke(DpiScale, 26, dDpi))
+  xor edi, edi
+  .while edi < 4
+    imul eax, edi, 104
+    add eax, 8
+    mov dPosX, $32($invoke(DpiScale, eax, dDpi))
+    invoke MoveWindow, [xbx + sizeof(HWND)*xdi].PREVIEWINFO.hBtnPrint, dPosX, dPosY, dWidth, dHeight, TRUE
+    invoke SendMessage, [xbx + sizeof(HWND)*xdi].PREVIEWINFO.hBtnPrint, WM_SETFONT, [xbx].PREVIEWINFO.hFont, TRUE
+    inc edi
+  .endw
+  .if hPrevFont != 0
+    invoke DeleteObject, hPrevFont
+  .endif
+  ret
+PrnPreviewLayout endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  PrnPreviewProc
 ; Purpose:    Window procedure of the print preview.
 ; Arguments:  Window procedure arguments.
 ; Return:     Message dependent.
 
 PrnPreviewProc proc uses xbx xdi hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM
-  local PS:PAINTSTRUCT, cText[64]:CHR, hGuiFont:HFONT, dPosX:DWORD, dStrID:DWORD, hCtlID:HMENU
+  local PS:PAINTSTRUCT, cText[64]:CHR, dStrID:DWORD, hCtlID:HMENU, Rct:RECT
 
   .if uMsg == WM_NCCREATE
     mov xax, lParam
@@ -897,8 +937,6 @@ PrnPreviewProc proc uses xbx xdi hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LP
   mov eax, uMsg
   .if eax == WM_CREATE
     ;Buttons
-    mov hGuiFont, $invoke(GetStockObject, DEFAULT_GUI_FONT)
-    mov dPosX, 8
     xor edi, edi
     .while edi < 4
       mov eax, edi
@@ -910,12 +948,12 @@ PrnPreviewProc proc uses xbx xdi hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LP
       mov hCtlID, xax
       invoke CreateWindowEx, 0, $OfsCStr("BUTTON"), addr cText, \
                              WS_CHILD or WS_VISIBLE or WS_TABSTOP or BS_PUSHBUTTON, \
-                             dPosX, 6, 96, 26, hWnd, hCtlID, hInstance, NULL
+                             0, 0, 0, 0, hWnd, hCtlID, hInstance, NULL
       mov [xbx + sizeof(HWND)*xdi].PREVIEWINFO.hBtnPrint, xax
-      invoke SendMessage, xax, WM_SETFONT, hGuiFont, FALSE
-      add dPosX, 104
       inc edi
     .endw
+    invoke DpiGetForWindow, hWnd
+    invoke PrnPreviewLayout, xbx, eax
     invoke PrnPreviewUpdate, xbx
     xor eax, eax
 
@@ -929,6 +967,21 @@ PrnPreviewProc proc uses xbx xdi hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LP
     xor eax, eax
 
   .elseif eax == WM_SIZE
+    invoke InvalidateRect, hWnd, NULL, FALSE
+    xor eax, eax
+
+  .elseif eax == WM_DPICHANGED
+    mov xax, wParam
+    movzx eax, ax
+    invoke PrnPreviewLayout, xbx, eax
+    mov xax, lParam                                     ;-> Suggested RECT
+    s2s Rct, RECT ptr [xax], xcx, xdx, xmm0, xmm1
+    mov eax, Rct.left
+    sub Rct.right, eax                                  ;Width
+    mov eax, Rct.top
+    sub Rct.bottom, eax                                 ;Height
+    invoke SetWindowPos, hWnd, NULL, Rct.left, Rct.top, Rct.right, Rct.bottom, \
+                         SWP_NOZORDER or SWP_NOACTIVATE
     invoke InvalidateRect, hWnd, NULL, FALSE
     xor eax, eax
 
@@ -971,6 +1024,10 @@ PrnPreviewProc proc uses xbx xdi hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LP
     xor eax, eax
 
   .elseif eax == WM_NCDESTROY
+    .if [xbx].PREVIEWINFO.hFont != 0
+      invoke DeleteObject, [xbx].PREVIEWINFO.hFont
+      mov [xbx].PREVIEWINFO.hFont, 0
+    .endif
     invoke SetWindowLongPtr, hWnd, GWLP_USERDATA, 0
     mov [xbx].PREVIEWINFO.hWnd, 0
     invoke DefWindowProc, hWnd, uMsg, wParam, lParam

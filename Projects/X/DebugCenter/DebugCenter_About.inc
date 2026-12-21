@@ -127,7 +127,9 @@ Method DialogAbout.CtlsSet, uses xbx xsi
   invoke wsprintf, xbx, offset szAboutMarkup, addr cResStr1, addr cResStr2, addr cResStr3
 
   invoke GetClientRect, [xsi].hWnd, addr CRect
-  sub CRect.bottom, 55
+  invoke DpiGetForWindow, [xsi].hWnd
+  invoke DpiScale, 55, eax                              ;Space for the button
+  sub CRect.bottom, eax
   mov TV_Def.xCtlID, VIEW_CTRL_ID
   mov TV_Def.dStyle, 0
   mov TV_Def.dExStyle, 0
@@ -183,7 +185,7 @@ MethodEnd
 ; Return:     Nothing.
 
 Method DialogAbout.OnNotify, uses xdi xsi, wParam:WPARAM, lParam:LPARAM
-  local Img:$Obj(Image), DstRect:RECT, cFileName[MAX_PATH]:CHR
+  local Img:$Obj(Image), DstRect:RECT, cFileName[MAX_PATH]:CHR, dDpi:DWORD
 
   SetObject xsi
   mov xax, wParam
@@ -214,10 +216,11 @@ Method DialogAbout.OnNotify, uses xdi xsi, wParam:WPARAM, lParam:LPARAM
         New Img::Image
         OCall Img::Image.Init, xsi
         OCall Img::Image.LoadFromRes, $OfsCStr("PNG_DEBUGCENTER")
-        mov DstRect.left, 40                            ;X-Coord. inside draw area, padding excl.
-        mov DstRect.top, 15                             ;Y-Coord. inside draw area, padding excl.
-        mov DstRect.right, 100                          ;Width
-        mov DstRect.bottom, 100                         ;Height
+        mov dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
+        mov DstRect.left, $32($invoke(DpiScale, 40, dDpi))                            ;X-Coord. inside draw area, padding excl.
+        mov DstRect.top, $32($invoke(DpiScale, 15, dDpi))                             ;Y-Coord. inside draw area, padding excl.
+        mov DstRect.right, $32($invoke(DpiScale, 100, dDpi))                          ;Width
+        mov DstRect.bottom, $32($invoke(DpiScale, 100, dDpi))                         ;Height
         OCall Img::Image.AlphaDraw, [xdi].TVNM_DRAW.hDC, 255, addr DstRect
         OCall Img::Image.Done
       .endif

@@ -326,17 +326,21 @@ MethodEnd
 ; Method:     ChartSeries.Load
 ; Purpose:    Load buffer data from a stream object.
 ; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
 ; Return:     Nothing.
 
-Method ChartSeries.Load, uses xsi, pStream:$ObjPtr(Stream)
+Method ChartSeries.Load, uses xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
   SetObject xsi
-  ACall xsi.Load, pStream
+  ACall xsi.Load, pStream, pDeserInfo
   mov [xsi].pName, $OCall(pStream::Stream.StrRead)
   mov [xsi].pDescription, $OCall(pStream::Stream.StrRead)
   mov [xsi].dDataMaxXIndex, $32($OCall(pStream::Stream.BinRead32))
   mov [xsi].dDataMinXIndex, $32($OCall(pStream::Stream.BinRead32))
   mov [xsi].dDataMaxYIndex, $32($OCall(pStream::Stream.BinRead32))
   mov [xsi].dDataMinYIndex, $32($OCall(pStream::Stream.BinRead32))
+  mov [xsi].dDataFrom, $32($OCall(pStream::Stream.BinRead32))
+  mov [xsi].dDataCount, $32($OCall(pStream::Stream.BinRead32))
+  mov [xsi].dFlags, $32($OCall(pStream::Stream.BinRead32))
   BitClr [xsi].dFlags, CHT_SERIES_X_SORTED              ;Unknown until the next Scan
   mov [xsi].dDecState, CHT_DEC_INVALID
 MethodEnd
@@ -449,4 +453,7 @@ Method ChartSeries.Store, uses xsi, pStream:$ObjPtr(Stream)
   OCall pStream::Stream.BinWrite32, [xsi].dDataMinXIndex
   OCall pStream::Stream.BinWrite32, [xsi].dDataMaxYIndex
   OCall pStream::Stream.BinWrite32, [xsi].dDataMinYIndex
+  OCall pStream::Stream.BinWrite32, [xsi].dDataFrom
+  OCall pStream::Stream.BinWrite32, [xsi].dDataCount
+  OCall pStream::Stream.BinWrite32, [xsi].dFlags
 MethodEnd

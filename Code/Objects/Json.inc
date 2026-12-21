@@ -159,6 +159,8 @@ Object Json, JsonID, Streamable
   VirtualMethod     Read,             $ObjPtr(Stream)
   VirtualMethod     Write,            $ObjPtr(Stream)
   VirtualMethod     WriteProperty,    $ObjPtr(Stream), PJSON_PROPERTY, POINTER
+  RedefineMethod    Load,             $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod    Store,            $ObjPtr(Stream)
 
   DefineVariable    RootProperty,     JSON_PROPERTY,  {, {}, JSON_TYPE_ERROR, NULL}
   DefineVariable    dFlags,           DWORD,          0
@@ -899,6 +901,57 @@ Method Json.GetProperty, uses xbx, pParent:PJSON_PROPERTY, pName:PSTRING
   mov xax, xbx
 MethodEnd
 
+JsonParseUTF8 proto :POINTER, :POINTER, :DWORD           ;Defined behind JsonGetValue
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Json.Load
+; Purpose:    Load the JSON document from a stream. The text is stored with a size prefix, so that
+;             a Json can be part of a larger stream.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     eax = Error code.
+
+Method Json.Load, uses xbx xdi xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  local pMemBlockUTF8:POINTER
+
+  SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object
+  mov [xsi].dFlags, $32($OCall(pStream::Stream.BinRead32))
+
+  ;Discard any previous content
+  invoke JsonClearRoot, xsi
+  mov [xsi].RootProperty.Siblings.pLinkFwrd, NULL
+  mov [xsi].RootProperty.Siblings.pLinkBack, NULL
+  mov [xsi].RootProperty.dType, JSON_TYPE_ROOT
+
+  xor edi, edi                                          ;OBJ_OK
+  OCall pStream::Stream.BinRead32                       ;Size of the UTF-8 text in BYTEs
+  mov ebx, eax
+  .if ebx != 0
+    lea eax, [ebx + 1]                                  ;Space for a ZTC
+    MemAlloc eax
+    .if xax != NULL
+      mov pMemBlockUTF8, xax
+      OCall pStream::Stream.BinRead, pMemBlockUTF8, ebx
+      .if eax == ebx
+        invoke JsonParseUTF8, xsi, pMemBlockUTF8, ebx
+        .if eax == FALSE
+          mov edi, STM_READ_ERROR
+        .endif
+      .else
+        mov edi, STM_READ_ERROR
+      .endif
+      MemFree pMemBlockUTF8
+    .else
+      mov edi, STM_OUT_OF_MEMORY
+    .endif
+  .endif
+  .if edi != OBJ_OK
+    OCall xsi.ErrorReport, NULL, edi
+  .endif
+  mov eax, edi
+MethodEnd
+
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Json.Read
 ; Purpose:    Read a JSON object from stream (also known as "Parse" operation).
@@ -1238,8 +1291,49 @@ JsonGetValue proc pProperty:PJSON_PROPERTY, dFlags:DWORD
 JsonGetValue endp
 
 
-Method Json.Read, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
-  local pMemBlockUTF8:POINTER, pMemBlockWide:POINTER, dResult:DWORD
+; --------------------------------------------------------------------------------------------------
+; Procedure:  JsonParseUTF8
+; Purpose:    Parse UTF-8 JSON text from a memory block into the root property of a Json object.
+; Arguments:  Arg1: -> Json object. Its root property must be cleared.
+;             Arg2: -> UTF-8 text. The block must have 1 BYTE of room behind the text for a ZTC.
+;             Arg3: Text size in BYTEs.
+; Return:     eax = TRUE if succeeded, otherwise FALSE.
+
+JsonParseUTF8 proc uses xbx xdi xsi pJson:POINTER, pMemBlockUTF8:POINTER, dSize:DWORD
+  local pMemBlockWide:POINTER, dResult:DWORD
+
+  mov dResult, FALSE
+  mov xdi, pJson
+  mov ebx, dSize
+  mov xcx, pMemBlockUTF8
+  mov BYTE ptr [xcx + xbx], 0                           ;Terminate the UTF-8 input
+  lea ebx, [sizeof(CHRW)*ebx + sizeof(CHRW)]            ;Conservative guess + space for ZTC
+  MemAlloc ebx                                          ;ebx is always >= 2
+  .if xax != NULL
+    mov pMemBlockWide, xax
+    invoke UTF8ToWide, xax, pMemBlockUTF8, ebx          ;Adds always a ZTC
+    .if eax >= sizeof(CHRW)
+      mov xsi, pMemBlockWide                            ;xsi -> first CHRW in Buffer
+      lea xbx, [xsi + xax - sizeof(CHRW)]               ;xbx -> last CHRW in Buffer = ZTC
+      .if xsi != xbx && CHRW ptr [xsi] == 0FEFFh        ;Skip the BOM (U+FEFF after conversion)
+        add xsi, sizeof(CHRW)
+      .endif
+
+      ;Read in all values contained in the memory block
+      invoke JsonGetValue, addr [xdi].$Obj(Json).RootProperty, [xdi].$Obj(Json).dFlags  ;Destroys xdi
+      .if eax != FALSE && xsi != xbx                    ;Trailing chars after the root value?
+        xor eax, eax
+      .endif
+      mov dResult, eax
+    .endif
+    MemFree pMemBlockWide
+  .endif
+  mov eax, dResult
+  ret
+JsonParseUTF8 endp
+
+Method Json.Read, uses xbx xdi, pStream:$ObjPtr(Stream)
+  local pMemBlockUTF8:POINTER, dResult:DWORD
 
   SetObject xdi
   mov dResult, FALSE
@@ -1259,35 +1353,50 @@ Method Json.Read, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
       mov pMemBlockUTF8, xax
       OCall pStream::Stream.BinRead, pMemBlockUTF8, ebx
       .if eax != 0
-        mov ebx, eax                                    ;ebx = bytes read
-        mov xcx, pMemBlockUTF8
-        mov BYTE ptr [xcx + xbx], 0                     ;Terminate the UTF-8 input
-        lea ebx, [sizeof(CHRW)*ebx + sizeof(CHRW)]      ;Conservative guess + space for ZTC
-        MemAlloc ebx                                    ;ebx is always >= 4
-        .if xax != NULL
-          mov pMemBlockWide, xax
-          invoke UTF8ToWide, xax, pMemBlockUTF8, ebx    ;Adds always a ZTC
-          .if eax >= sizeof(CHRW)
-            mov xsi, pMemBlockWide                      ;xsi -> first CHRW in Buffer
-            lea xbx, [xsi + xax - sizeof(CHRW)]         ;xbx -> last CHRW in Buffer = ZTC
-            .if xsi != xbx && CHRW ptr [xsi] == 0FEFFh  ;Skip the BOM (U+FEFF after conversion)
-              add xsi, sizeof(CHRW)
-            .endif
-
-            ;Read in all values contained in the memory block
-            invoke JsonGetValue, addr [xdi].RootProperty, [xdi].dFlags    ;Destroys xdi
-            .if eax != FALSE && xsi != xbx              ;Trailing chars after the root value?
-              xor eax, eax
-            .endif
-            mov dResult, eax
-          .endif
-          MemFree pMemBlockWide
-        .endif
+        invoke JsonParseUTF8, xdi, pMemBlockUTF8, eax   ;eax = bytes read
+        mov dResult, eax
       .endif
       MemFree pMemBlockUTF8
     .endif
   .endif
   mov eax, dResult
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Json.Store
+; Purpose:    Store the JSON document in a stream as UTF-8 text with a size prefix.
+; Arguments:  Arg1: -> Stream object.
+; Return:     Nothing.
+; Note:       The stream must support GetPos and Seek.
+
+Method Json.Store, uses xbx xsi, pStream:$ObjPtr(Stream)
+  local qSizePos:QWORD, qEndPos:QWORD
+
+  SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object
+  OCall pStream::Stream.BinWrite32, [xsi].dFlags
+  OCall pStream::Stream.GetPos
+  if TARGET_BITNESS eq 32
+    mov DWORD ptr [qSizePos], eax
+    mov DWORD ptr [qSizePos + sizeof(DWORD)], edx
+  else
+    mov qSizePos, rax
+  endif
+  OCall pStream::Stream.BinWrite32, 0                   ;Placeholder for the text size
+  OCall xsi.Write, pStream
+  OCall pStream::Stream.GetPos
+  if TARGET_BITNESS eq 32
+    mov DWORD ptr [qEndPos], eax
+    mov DWORD ptr [qEndPos + sizeof(DWORD)], edx
+  else
+    mov qEndPos, rax
+  endif
+  mov ebx, DWORD ptr [qEndPos]
+  sub ebx, DWORD ptr [qSizePos]
+  sub ebx, sizeof(DWORD)                                ;ebx = text size
+  OCall pStream::Stream.Seek, qSizePos, STM_BEGIN
+  OCall pStream::Stream.BinWrite32, ebx
+  OCall pStream::Stream.Seek, qEndPos, STM_BEGIN
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

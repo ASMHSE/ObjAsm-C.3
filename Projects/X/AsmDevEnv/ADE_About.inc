@@ -105,14 +105,48 @@ ExtendString \
     "[~]", \
   "[~]"
 
-%CStr szBuildInfo,    "Buildnumber:  ", 9, @CatStr(<!">, %BUILD_NUMBER, <!">), 13, \
-                      "Assembler:    ", 9, @CatStr(<!">, %ANAME, <!">), 13, \
-                      "Version:      ", 9, @CatStr(<!">, %AVERSION, <!">), 13, \
-                      "Distribution: ", 9, @CatStr(<!">, %DNAME, <!">), 13, \
-                      "Bitness:      ", 9, @CatStr(<!">, %TARGET_BITNESS, <!">)
+%CStr szBiBuild,      @CatStr(<!">, %BUILD_NUMBER, <!">)
+%CStr szBiAsm,        @CatStr(<!">, %ANAME, <!">)
+%CStr szBiVer,        @CatStr(<!">, %AVERSION, <!">)
+%CStr szBiDist,       @CatStr(<!">, %DNAME, <!">)
+%CStr szBiBits,       @CatStr(<!">, %TARGET_BITNESS, <!">)
+CStr szBiSep,         ":", 9
+CStr szBiEol,         13
 
 
 .code
+; --------------------------------------------------------------------------------------------------
+; Procedure:  AboutBuildInfo
+; Purpose:    Build the tip text of the build information in the ADE language.
+; Arguments:  None.
+; Return:     xax -> Text (static buffer).
+
+.data?
+cAboutBuildInfo     CHR       512 dup (?)
+.code
+
+AboutBuildInfo proc uses xdi
+  BiLine macro Label:req, Value:req, Last
+    invoke AppTrStr, $OfsCStr(Label)
+    invoke StrCat, xdi, xax
+    invoke StrCat, xdi, offset szBiSep
+    invoke StrCat, xdi, offset Value
+    ifb <Last>
+      invoke StrCat, xdi, offset szBiEol
+    endif
+  endm
+
+  lea xdi, cAboutBuildInfo
+  mov CHR ptr [xdi], 0
+  BiLine "Buildnumber",  szBiBuild
+  BiLine "Assembler",    szBiAsm
+  BiLine "Version",      szBiVer
+  BiLine "Distribution", szBiDist
+  BiLine "Bitness",      szBiBits, LAST
+  mov xax, xdi
+  ret
+AboutBuildInfo endp
+
 ; --------------------------------------------------------------------------------------------------
 ; Method:       DialogAbout.CtlsSet
 ; Purpose:      Setup the controls of the About dialog.
@@ -148,6 +182,7 @@ Method DialogAbout.CtlsSet, uses xbx xsi
   m2m TV_Def.dWidth, CRect.right, ecx
   m2m TV_Def.dHeight, CRect.bottom, edx
   OCall [xsi].TxtView::TextView.Init, xsi, [xsi].hWnd, addr TV_Def
+  invoke AppTrDialog, [xsi].hWnd
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -219,7 +254,8 @@ Method DialogAbout.OnNotify, uses xdi xsi, wParam:WPARAM, lParam:LPARAM
 
     .elseif [xdi].NMHDR.code == TVNMC_TIP
       .if [xdi].TVNM_TIP.dID == INFO_BUILD
-        c2m [xdi].TVNM_TIP.pText, offset szBuildInfo, xax
+        invoke AboutBuildInfo                           ;ADE language
+        mov [xdi].TVNM_TIP.pText, xax
       .endif
 
     .elseif [xdi].NMHDR.code == TVNMC_DRAW

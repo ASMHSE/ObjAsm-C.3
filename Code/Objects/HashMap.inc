@@ -60,6 +60,10 @@ Object HashMap, HashMapID, Streamable
   VirtualAbstract   OnCollision,      XWORD
   VirtualMethod     Resize,           DWORD                 ;Resize to new limit
   VirtualAbstract   Search,           POINTER
+  RedefineMethod    Load,             $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod    Store,            $ObjPtr(Stream)
+  VirtualAbstract   GetItem,          $ObjPtr(Stream), PDESER_INFO  ;Item persistence, implemented
+  VirtualAbstract   PutItem,          $ObjPtr(Stream), POINTER      ;  by the descendant objects
 
   DefineVariable    dBucketMaxCount,  DWORD,        0FFFFFFFFh
   DefineVariable    dBucketCount,     DWORD,        0
@@ -258,6 +262,80 @@ Method HashMap.Insert, uses xbx xsi, pItem:POINTER
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     HashMap.Load
+; Purpose:    Load and initialize the HashMap from a stream. Each item is read with GetItem and
+;             inserted again, so it is rehashed into the new bucket table.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     eax = Error code.
+; Note:       Previous content is disposed.
+
+Method HashMap.Load, uses xbx xdi xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object
+
+  ;Discard any previous content
+  .if [xsi].pBuckets != NULL
+    OCall xsi.DisposeAll
+    MemFree [xsi].pBuckets
+  .endif
+  xor eax, eax
+  mov [xsi].pBuckets, xax
+  mov [xsi].dBucketCount, eax
+  mov [xsi].dBucketsUsed, eax
+  mov [xsi].dTombstones, eax
+  mov [xsi].dCollisionCount, eax
+  mov [xsi].dMask, eax
+
+  mov [xsi].dBucketMaxCount, $32($OCall(pStream::Stream.BinRead32))
+  OCall pStream::Stream.BinRead32                       ;Stored bucket count (power of 2)
+  mov ebx, eax
+  OCall pStream::Stream.BinRead32                       ;Number of stored items
+  mov edi, eax
+
+  ;Check the stream data: power of 2 and at least one empty bucket
+  mov eax, HMP_INVALID_ARGUMENT
+  test ebx, ebx
+  jz @@Error
+  lea ecx, [ebx - 1]
+  test ebx, ecx
+  jnz @@Error
+  cmp edi, ebx
+  jae @@Error
+
+  ;Allocate the bucket table
+  mov eax, ebx
+  shl eax, $Log2(sizeof(POINTER))
+  MemAlloc eax, MEM_INIT_ZERO
+  .if xax == NULL
+    mov eax, HMP_OUT_OF_MEMORY
+    jmp @@Error
+  .endif
+  mov [xsi].pBuckets, xax
+  mov [xsi].dBucketCount, ebx
+  lea ecx, [ebx - 1]
+  mov [xsi].dMask, ecx
+
+  ;Load and insert all items
+  .while edi != 0
+    OCall xsi.GetItem, pStream, pDeserInfo
+    .if xax == NULL
+      mov eax, STM_READ_ERROR
+      jmp @@Error
+    .endif
+    OCall xsi.Insert, xax
+    dec edi
+  .endw
+  xor eax, eax                                          ;OBJ_OK
+  ExitMethod
+
+@@Error:
+  mov ebx, eax
+  OCall xsi.ErrorReport, NULL, ebx
+  mov eax, ebx
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     HashMap.Resize
 ; Purpose:    Resize the HashMap, allocating the necessary memory on the heap to hold
 ;             the Buckets table and rehash all items
@@ -341,6 +419,31 @@ Method HashMap.Resize, uses xbx xdi xsi, dNewSize:DWORD
 
 @@Error:
   mov eax, HMP_OUT_OF_MEMORY                            ;Return value
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     HashMap.Store
+; Purpose:    Store the HashMap in a stream. The items are written using PutItem.
+; Arguments:  Arg1: -> Stream object.
+; Return:     Nothing.
+
+Method HashMap.Store, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
+  SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object
+  OCall pStream::Stream.BinWrite32, [xsi].dBucketMaxCount
+  OCall pStream::Stream.BinWrite32, [xsi].dBucketCount
+  OCall pStream::Stream.BinWrite32, [xsi].dBucketsUsed
+  mov ebx, [xsi].dBucketCount
+  mov xdi, [xsi].pBuckets
+  test ebx, ebx
+  .while !ZERO?
+    mov xax, POINTER ptr [xdi]
+    .if xax != HMP_BUCKET_EMPTY && xax != HMP_BUCKET_TOMBSTONE
+      OCall xsi.PutItem, pStream, xax                   ;Store each item
+    .endif
+    add xdi, sizeof(POINTER)
+    dec ebx
+  .endw
 MethodEnd
 
 endif

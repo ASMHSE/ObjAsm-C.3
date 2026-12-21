@@ -21,6 +21,7 @@ Method EditorView.OnChar, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 ;  DbgText "EditorView.OnChar"
   SetObject xsi
   mov xbx, [xsi].pEditor                                ;xbx -> Editor
+  invoke TouchHandlesHide, xsi                          ;Keyboard => no selection handles
 
   mov dNeedRedrawing, 0
   ;<CTRL>+<SPACE> opened the completion list: drop its blank
@@ -116,10 +117,9 @@ Method EditorView.OnKeyDown, SEH_FRAME uses xbx xdi xsi, wParam:WPARAM, lParam:L
 
   ANNOTATION use:wParam lParam
 
-;  DbgText "EditorView.OnKeyDown"
-;  .try EditorView_OnKeyDown
   SetObject xsi
   mov xbx, [xsi].pEditor
+  invoke TouchHandlesHide, xsi                          ;Keyboard => no selection handles
 
   mov dMenuKeyPressed, 0
   mov dShiftKeyPressed, 0
@@ -192,6 +192,10 @@ Method EditorView.OnKeyDown, SEH_FRAME uses xbx xdi xsi, wParam:WPARAM, lParam:L
     .elseif wParam == VK_SHIFT || wParam == VK_CONTROL || wParam == VK_MENU || \
             wParam == VK_CAPITAL || wParam == VK_LWIN || wParam == VK_RWIN
       ;Modifier keys keep the cursors
+    .elseif (wParam == VK_UP || wParam == VK_DOWN || wParam == VK_LEFT || wParam == VK_RIGHT) && \
+            dShiftKeyPressed == FALSE
+      ;Arrow keys (without <SHIFT>) move only the caret, the cursors stay.
+      ;<ALT>+<UP>/<DOWN> then adds new cursors from the new caret position, <ESC> removes them.
     .else
       ;Keys that produce a printable char (WM_CHAR follows) keep the cursors.
       ;<CTRL>+<ALT> is AltGr (e.g. "@", "\" on German/Swiss keyboards).
@@ -228,12 +232,7 @@ Method EditorView.OnKeyDown, SEH_FRAME uses xbx xdi xsi, wParam:WPARAM, lParam:L
 
   .elseif wParam == VK_INSERT
     .if dShiftKeyPressed == FALSE
-      BitToggle [xbx].$Obj(Editor).dFlags, EDF_OVERWRITE_MODE
-      OCall xsi.CaretDestroy
-      OCall xsi.CaretNew
-      OCall xsi.CaretSet
-      OCall xsi.CaretShow
-      OCall xsi.UpdateStatusPanel
+      OCall xsi.ModeToggle, EDF_OVERWRITE_MODE           ;INS/OVR
     .endif
     xor eax, eax
     jmp @@EOM
@@ -255,7 +254,7 @@ Method EditorView.OnKeyDown, SEH_FRAME uses xbx xdi xsi, wParam:WPARAM, lParam:L
       m2m [xsi].CaretLocation.dLineIndex, [xcx].LOCATION.dLineIndex, eax
     .endif
     OCall xsi.CaretMoveUp, 1
-    mov dNeedRedrawing, eax
+    add dNeedRedrawing, eax                             ;Keep a pending redraw (e.g. CursorsReset)
 
     .if dShiftKeyPressed != FALSE
       OCall xsi.SelectUpToCaretLocation
@@ -278,7 +277,7 @@ Method EditorView.OnKeyDown, SEH_FRAME uses xbx xdi xsi, wParam:WPARAM, lParam:L
       m2m [xsi].CaretLocation.dLineIndex, [xcx].LOCATION.dLineIndex, eax
     .endif
     OCall xsi.CaretMoveDown, 1
-    mov dNeedRedrawing, eax
+    add dNeedRedrawing, eax                             ;Keep a pending redraw (e.g. CursorsReset)
 
     .if dShiftKeyPressed != FALSE
       OCall xsi.SelectUpToCaretLocation
@@ -854,16 +853,7 @@ Method EditorView.OnKeyDown, SEH_FRAME uses xbx xdi xsi, wParam:WPARAM, lParam:L
     .endif
 
   .elseif wParam == 'B' && dControlKeyPressed != FALSE
-    ;Toggle BLK mode
-;    OCall xsi.CaretHide
-    OCall xbx::Editor.SelectionResetAll
-    BitToggle [xbx].$Obj(Editor).dFlags, EDF_BLOCK_MODE
-    .ifBitClr [xbx].$Obj(Editor).dFlags, EDF_BLOCK_MODE
-      OCall xsi.CaretAdjustHorz, [xsi].CaretLocation.dLineIndex
-      mov [xsi].CaretLocation.dCharIndex, eax           ;Caret is still hidden
-    .endif
-    OCall xsi.UpdateStatusPanel
-    inc dNeedRedrawing
+    OCall xsi.ModeToggle, EDF_BLOCK_MODE                ;Toggle BLK mode
 
   .endif
 
@@ -872,24 +862,17 @@ Method EditorView.OnKeyDown, SEH_FRAME uses xbx xdi xsi, wParam:WPARAM, lParam:L
     invoke RedrawWindow, [xax].$Obj(EditorDisplay).hWnd, NULL, 0, RDW_ALLCHILDREN or RDW_INVALIDATE
   .endif
   mov eax, dReturnValue
-
-;  .catch EditorView_OnKeyDown
-;    DbgWarning "Exception in EditorView.OnChar"
-;    invoke MessageBox, [xsi].hWnd, $OfsCStr("Exception in EditorView.OnChar"), addr cError, MB_OK or MB_ICONERROR
-;  .endcatch EditorView_OnKeyDown
-;if TARGET_BITNESS eq 64
-;  .finally EditorView_OnKeyDown
-;  .endfinally
-;endif
 MethodEnd
 
 ; ==================================================================================================
 ;    Multiple text insertion cursors
 ; ==================================================================================================
 ; The caret (CaretLocation) is the primary cursor. <ALT>+Click adds the previous caret location
-; as an additional cursor (pCursors, dCursorCount). Typing, <BACKSPACE>, <DELETE>, <TAB> and Paste
-; act at all cursors as one undo step. Any other key, a normal click or an edit that is not
-; done by EditorView.MultiEdit removes the additional cursors.
+; as an additional cursor (pCursors, dCursorCount). <ALT>+<UP>/<DOWN> adds a cursor on the next
+; line in the same column, or removes the last one when going back. The arrow keys (without
+; <SHIFT>) move only the caret and keep the cursors. Typing, <BACKSPACE>, <DELETE>, <TAB> and
+; Paste act at all cursors as one undo step. <ESC>, any other key, a click without <ALT> or an
+; edit that is not done by EditorView.MultiEdit removes the additional cursors.
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     EditorView.CursorsAlloc
@@ -988,13 +971,15 @@ MethodEnd
 ; --------------------------------------------------------------------------------------------------
 ; Method:     EditorView.CursorsColumn
 ; Purpose:    <ALT>+Drag: set a text insertion cursor on each line from the anchor line to the mouse
-;             line at the mouse column. The caret is placed on the mouse line. Previous additional
-;             cursors are replaced as soon as the mouse leaves the anchor line.
+;             line at the mouse column. The caret is placed on the mouse line. The cursors that
+;             existed before the drag (dAltBaseCount) are kept; the column is rebuilt behind them
+;             each time the mouse moves to another line.
 ; Arguments:  Arg1: -> Mouse position in client coordinates.
 ; Return:     Nothing.
 
 Method EditorView.CursorsColumn, uses xbx xdi xsi, pClientPos:PPOINT
   local Index:POINT, dCurLine:DWORD, dColumn:DWORD, dLine:DWORD, dLimit:DWORD
+  local dChar:DWORD, dSkip:DWORD
 
   SetObject xsi
   mov xbx, [xsi].pEditor                                ;xbx -> Editor
@@ -1059,7 +1044,7 @@ Method EditorView.CursorsColumn, uses xbx xdi xsi, pClientPos:PPOINT
   .endif
 
   ;One cursor on each visible line from the anchor line up to the line before the mouse line
-  mov [xsi].dCursorCount, 0
+  m2m [xsi].dCursorCount, [xsi].dAltBaseCount, eax      ;Keep the cursors from before the drag
   m2m dLine, [xsi].dAltAnchorLine, eax
   .while TRUE
     mov eax, dLine
@@ -1069,8 +1054,26 @@ Method EditorView.CursorsColumn, uses xbx xdi xsi, pClientPos:PPOINT
       mov xdi, xax
       .ifBitClr [xdi].$Obj(EditorLine).dFlags, ELF_HIDDEN
         OCall xdi::EditorLine.Col2Index, dColumn, dLimit  ;Limited to the line length (not BLK)
+        ;Skip it if a kept cursor is already there
+        mov dChar, eax
+        mov dSkip, FALSE
+        mov ecx, [xsi].dAltBaseCount
+        mov xdx, [xsi].pCursors
+        .while ecx != 0
+          mov eax, dLine
+          .if [xdx].LOCATION.dLineIndex == eax
+            mov eax, dChar
+            .if [xdx].LOCATION.dCharIndex == eax
+              mov dSkip, TRUE
+              .break
+            .endif
+          .endif
+          add xdx, sizeof(LOCATION)
+          dec ecx
+        .endw
+        mov eax, dChar
         mov ecx, [xsi].dCursorCount
-        .if ecx < MC_MAX
+        .if ecx < MC_MAX && dSkip == FALSE
           mov xdx, [xsi].pCursors
           mov [xdx + sizeof(LOCATION)*xcx].LOCATION.dCharIndex, eax
           mov eax, dLine
@@ -1100,6 +1103,140 @@ Method EditorView.CursorsColumn, uses xbx xdi xsi, pClientPos:PPOINT
   invoke RedrawWindow, [xsi].hWnd, addr [xsi].TextRect, 0, RDW_INVALIDATE
   OCall xsi.CaretSet
   OCall xsi.CaretShow
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     EditorView.CursorsKeyStep
+; Purpose:    <ALT>+<UP>/<DOWN>: extend the column of text insertion cursors by one line.
+;             Moving away from the line where the sequence started, the caret location becomes an
+;             additional cursor and the caret moves to the next visible line. Moving back towards
+;             that line removes the last added cursor again.
+;             The column (TABs expanded) of the first step is kept, so a short line does not move
+;             the following cursors to the left.
+; Arguments:  Arg1: TRUE = down, FALSE = up.
+; Return:     Nothing.
+
+Method EditorView.CursorsKeyStep, uses xbx xdi xsi, dDown:DWORD
+  local OldLoc:LOCATION, dExtend:DWORD, dIndex:DWORD, dNeedRedrawing:DWORD
+
+  SetObject xsi
+  mov xbx, [xsi].pEditor                                ;xbx -> Editor
+  mov dNeedRedrawing, 0
+
+  ;Continue the previous sequence only if nothing changed in between
+  mov eax, [xsi].CaretLocation.dLineIndex
+  mov edx, [xsi].CaretLocation.dCharIndex
+  mov ecx, [xsi].dCursorCount
+  .if [xsi].dAltKeyCol == -1 || eax != [xsi].dAltKeyLine || edx != [xsi].dAltKeyChar || \
+      ecx != [xsi].dAltKeyCount
+    ;New sequence: anchor = caret line, column = caret column
+    m2m [xsi].dAltKeyAnchor, [xsi].CaretLocation.dLineIndex, eax
+    OCall xsi.CaretColumn
+    mov [xsi].dAltKeyCol, eax
+  .endif
+
+  OCall xsi.CursorsAlloc
+  .if xax == NULL
+    ExitMethod
+  .endif
+
+  m2m OldLoc.dLineIndex, [xsi].CaretLocation.dLineIndex, eax
+  m2m OldLoc.dCharIndex, [xsi].CaretLocation.dCharIndex, eax
+
+  ;Away from the anchor line (or on it) => extend, otherwise => shrink
+  mov dExtend, FALSE
+  mov eax, OldLoc.dLineIndex
+  .if dDown != FALSE
+    .if eax >= [xsi].dAltKeyAnchor
+      mov dExtend, TRUE
+    .endif
+  .else
+    .if eax <= [xsi].dAltKeyAnchor
+      mov dExtend, TRUE
+    .endif
+  .endif
+
+  ;Extending needs room for one more cursor
+  .if dExtend != FALSE && [xsi].dCursorCount >= MC_MAX
+    ExitMethod
+  .endif
+
+  ;Move the caret to the next visible line at the kept column (scrolls if needed)
+  OCall xbx::Editor.SelectionResetAll
+  add dNeedRedrawing, eax
+  m2m [xsi].dLockedCharIndex, [xsi].dAltKeyCol, eax
+  .if dDown != FALSE
+    OCall xsi.CaretMoveDown, 1
+  .else
+    OCall xsi.CaretMoveUp, 1
+  .endif
+  add dNeedRedrawing, eax
+  mov eax, [xsi].CaretLocation.dLineIndex
+  .if eax == OldLoc.dLineIndex
+    ;First or last line reached: nothing to do
+    m2m [xsi].CaretLocation.dCharIndex, OldLoc.dCharIndex, eax
+    jmp @@Show
+  .endif
+
+  ;Search an additional cursor on the new caret line
+  mov xdi, [xsi].pCursors
+  mov dIndex, 0
+  .while TRUE
+    mov eax, dIndex
+    .break .if eax >= [xsi].dCursorCount
+    mov eax, [xdi].LOCATION.dLineIndex
+    .if eax == [xsi].CaretLocation.dLineIndex
+      mov edx, [xdi].LOCATION.dCharIndex
+      .if dExtend == FALSE
+        ;Shrink: the caret takes the place of the last added cursor
+        mov [xsi].CaretLocation.dCharIndex, edx
+      .endif
+      ;Remove it (the last one takes its place). Extending: only if it lies under the caret.
+      .if dExtend == FALSE || edx == [xsi].CaretLocation.dCharIndex
+        dec [xsi].dCursorCount
+        mov eax, [xsi].dCursorCount
+        mov xcx, [xsi].pCursors
+        mov edx, [xcx + sizeof(LOCATION)*xax].LOCATION.dLineIndex
+        mov [xdi].LOCATION.dLineIndex, edx
+        mov edx, [xcx + sizeof(LOCATION)*xax].LOCATION.dCharIndex
+        mov [xdi].LOCATION.dCharIndex, edx
+        .break
+      .endif
+    .endif
+    add xdi, sizeof(LOCATION)
+    inc dIndex
+  .endw
+
+  .if dExtend != FALSE
+    ;The previous caret location becomes an additional cursor
+    mov eax, [xsi].dCursorCount
+    mov xcx, [xsi].pCursors
+    mov edx, OldLoc.dLineIndex
+    mov [xcx + sizeof(LOCATION)*xax].LOCATION.dLineIndex, edx
+    mov edx, OldLoc.dCharIndex
+    mov [xcx + sizeof(LOCATION)*xax].LOCATION.dCharIndex, edx
+    inc [xsi].dCursorCount
+  .endif
+  inc dNeedRedrawing
+
+@@Show:
+  ;Remember the state to recognize the next step of this sequence
+  m2m [xsi].dAltKeyLine, [xsi].CaretLocation.dLineIndex, eax
+  m2m [xsi].dAltKeyChar, [xsi].CaretLocation.dCharIndex, eax
+  m2m [xsi].dAltKeyCount, [xsi].dCursorCount, eax
+  m2m [xsi].dLockedCharIndex, [xsi].dAltKeyCol, eax
+
+  OCall xsi.ScrollCaretInViewLeft
+  add dNeedRedrawing, eax
+  OCall xsi.ScrollCaretInViewRight
+  add dNeedRedrawing, eax
+  OCall xsi.SelectBeginAtCaretLocation
+  .if dNeedRedrawing != 0
+    invoke RedrawWindow, [xsi].hWnd, addr [xsi].TextRect, 0, RDW_INVALIDATE
+  .endif
+  OCall xsi.CaretSet
+  OCall xsi.CaretShow
+  OCall xbx::Editor.ManageEditCmds
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1618,6 +1755,40 @@ Method EditorView.OnKeyUp, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     EditorView.OnSysKeyDown
+; Purpose:    Event procedure for WM_SYSKEYDOWN message.
+;             <ALT>+<UP>/<DOWN> (without <CTRL>/<SHIFT>) adds or removes text insertion cursors.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method EditorView.OnSysKeyDown, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local dDown:DWORD
+
+  SetObject xsi
+  .if wParam == VK_UP || wParam == VK_DOWN
+    invoke GetKeyState, VK_MENU
+    .ifBitSet eax, BIT15
+      invoke GetKeyState, VK_CONTROL
+      .ifBitClr eax, BIT15
+        invoke GetKeyState, VK_SHIFT
+        .ifBitClr eax, BIT15
+          BitSet [xsi].dFlags, EVF_ALT_CLICK              ;Releasing <ALT> must not activate the menu
+          mov dDown, FALSE
+          .if wParam == VK_DOWN
+            mov dDown, TRUE
+          .endif
+          OCall xsi.CursorsKeyStep, dDown
+          xor eax, eax
+          ExitMethod
+        .endif
+      .endif
+    .endif
+  .endif
+  invoke DefWindowProc, [xsi].hWnd, WM_SYSKEYDOWN, wParam, lParam
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     EditorView.OnSysKeyUp
 ; Purpose:    Event procedure for WM_SYSKEYUP message.
 ;             Releasing <ALT> after an <ALT>+Click must not activate the menu bar.
@@ -1893,4 +2064,33 @@ Method EditorView.StatusInfoUpdate, uses xbx xdi xsi, dForce:DWORD
   WriteF xdi, "各D:各D - 各D:各D)", dLine, dCol, dEndLine, dEndCol
   mov xdi, pApp
   OCall [xdi].$Obj(Application).SBar::Statusbar.SetPartText, 3, addr cText, SBT_SUNKEN
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     EditorView.ModeToggle
+; Purpose:    Switch INS/OVR (<INSERT>) or block mode on/off (<CTRL>+B). Also used by the status
+;             panel (click, <CTRL>+click, menu).
+; Arguments:  Arg1: EDF_OVERWRITE_MODE or EDF_BLOCK_MODE.
+; Return:     Nothing.
+
+Method EditorView.ModeToggle, uses xbx xsi, dMode:DWORD
+  SetObject xsi
+  mov xbx, [xsi].pEditor
+  .if dMode == EDF_BLOCK_MODE
+    OCall xbx::Editor.SelectionResetAll
+    BitToggle [xbx].$Obj(Editor).dFlags, EDF_BLOCK_MODE
+    .ifBitClr [xbx].$Obj(Editor).dFlags, EDF_BLOCK_MODE
+      OCall xsi.CaretAdjustHorz, [xsi].CaretLocation.dLineIndex
+      mov [xsi].CaretLocation.dCharIndex, eax           ;Back to a real text position
+    .endif
+  .else
+    BitToggle [xbx].$Obj(Editor).dFlags, EDF_OVERWRITE_MODE
+  .endif
+  OCall xsi.CaretDestroy                                ;Caret shape follows the mode
+  OCall xsi.CaretNew
+  OCall xsi.CaretSet
+  OCall xsi.CaretShow
+  OCall xsi.UpdateStatusPanel
+  mov xax, [xsi].pOwner                                 ;Cursors and selection change their look
+  invoke RedrawWindow, [xax].$Obj(EditorDisplay).hWnd, NULL, 0, RDW_ALLCHILDREN or RDW_INVALIDATE
 MethodEnd

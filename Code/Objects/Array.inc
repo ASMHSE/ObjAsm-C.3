@@ -33,7 +33,7 @@ Object Array, ArrayID, Streamable
   RedefineMethod    Done
   RedefineMethod    Init,           POINTER, DWORD
   VirtualMethod     ItemAt,         ?
-  RedefineMethod    Load,           $ObjPtr(Stream)
+  RedefineMethod    Load,           $ObjPtr(Stream), PDESER_INFO
   VirtualMethod     MemLoad,        POINTER
   VirtualMethod     MemStore,       POINTER
   RedefineMethod    Store,          $ObjPtr(Stream)
@@ -286,10 +286,20 @@ MethodEnd
 ; Method:     Array.Load
 ; Purpose:    Load the array object's data from a stream.
 ; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
 ; Return:     Nothing.
 
-Method Array.Load, uses xbx xsi, pStream:$ObjPtr(Stream)
+Method Array.Load, uses xbx xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
   SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object
+  .if [xsi].pData != NULL                               ;Free previous content
+    MemFree [xsi].pData
+    m2z [xsi].pData
+  .endif
+  .if [xsi].pDims != NULL
+    MemFree [xsi].pDims
+    m2z [xsi].pDims
+  .endif
   OCall pStream::Stream.BinRead, addr [xsi].dItemSize, sizeof(DWORD)
   OCall pStream::Stream.BinRead, addr [xsi].dDimCount, sizeof(DWORD)
   mov eax, [xsi].dDimCount
@@ -336,6 +346,7 @@ MethodEnd
 
 Method Array.Store, uses xsi, pStream:$ObjPtr(Stream)
   SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object
   OCall pStream::Stream.BinWrite, addr [xsi].dItemSize, sizeof(DWORD)
   OCall pStream::Stream.BinWrite, addr [xsi].dDimCount, sizeof(DWORD)
   mov eax, [xsi].dDimCount

@@ -57,11 +57,11 @@ UpdateScrollBar endp
 ; Arguments:  None.
 ; Return:     Nothing.
 
-EDD_IND_SIZE        equ   11                            ;Change state circle [px]
+EDD_TEXT_LEFT       equ   3                             ;Min. space beside the text [px at 96 dpi]
 
 Method EditorDisplay.DrawStatusPanel, uses xbx xdi xsi
-  local DrawRect:RECT, hPrevFont:HFONT, dShow:DWORD, dFill:DWORD, dRing:DWORD
-  local sdIndX:SDWORD, sdIndY:SDWORD
+  local DrawRect:RECT, hPrevFont:HFONT, hBrush:HBRUSH, dTextColor:DWORD
+  local sdTextMin:SDWORD, pLabel:PSTRING, pShort2:PSTRING, pShort3:PSTRING, TextSize:POINT
 
   SetObject xsi
   mov xbx, [xsi].pOwner                                 ;xbx -> Editor
@@ -76,44 +76,83 @@ Method EditorDisplay.DrawStatusPanel, uses xbx xdi xsi
   sub ecx, [xsi].StatusPanelRect.top
   mov DrawRect.bottom, ecx
 
-  invoke FillRect, [xsi].hPanelDC, addr DrawRect, [xdi].$Obj(EditorResources).StatusPanelText.Background.hBrush
-  ;Change state: ChangeColors of the template (not saved / saved), ring in the dim color of the
-  ;  Solution Manager. The circle is centered where the former 16x11 indicator was.
-  mov dShow, FALSE
+  ;Change state = background in the ChangeColors of the template (not saved / saved), text in a
+  ;  contrast color. Without a change color: StatusPanelText colors.
+  m2m hBrush, [xdi].$Obj(EditorResources).StatusPanelText.Background.hBrush, xax
+  m2m dTextColor, [xdi].$Obj(EditorResources).StatusPanelText.ForeColor, eax
   .ifBitSet [xbx].$Obj(Editor).dFlags, EDF_DIRTY
     .if [xdi].$Obj(EditorResources).hBrushChangeDirty != 0
-      m2m dFill, [xdi].$Obj(EditorResources).dClrChangeDirty, eax
-      mov dShow, TRUE
+      m2m hBrush, [xdi].$Obj(EditorResources).hBrushChangeDirty, xax
+      invoke AdeContrastText, [xdi].$Obj(EditorResources).dClrChangeDirty
+      mov dTextColor, eax
     .endif
   .else
     .if [xdi].$Obj(EditorResources).hBrushChangeSaved != 0
-      m2m dFill, [xdi].$Obj(EditorResources).dClrChangeSaved, eax
-      mov dShow, TRUE
+      m2m hBrush, [xdi].$Obj(EditorResources).hBrushChangeSaved, xax
+      invoke AdeContrastText, [xdi].$Obj(EditorResources).dClrChangeSaved
+      mov dTextColor, eax
     .endif
   .endif
-  .if dShow != FALSE
-    lea xax, $ObjTmpl(Application).SlnMgr
-    invoke SlnGetDimColor, xax
-    mov dRing, eax
-    mov eax, [xsi].PosIndDirty.x
-    add eax, (16 - EDD_IND_SIZE)/2
-    mov sdIndX, eax
-    m2m sdIndY, [xsi].PosIndDirty.y, eax
-    invoke DrawRingDot, [xsi].hPanelDC, sdIndX, sdIndY, EDD_IND_SIZE, dFill, dRing
-  .endif
+  invoke FillRect, [xsi].hPanelDC, addr DrawRect, hBrush
 
-  invoke SetTextColor, [xsi].hPanelDC, [xdi].$Obj(EditorResources).StatusPanelText.ForeColor
+  invoke SetTextColor, [xsi].hPanelDC, dTextColor
   mov hPrevFont, $invoke(SelectObject, [xsi].hPanelDC, [xdi].$Obj(EditorResources).StatusPanelText.hFont)
-  mov xax, [xsi].pOwner
-  .ifBitSet [xax].$Obj(Editor).dFlags, EDF_BLOCK_MODE
-    lea xdx, szBlockModeLabel
-  .elseIfBitSet [xax].$Obj(Editor).dFlags, EDF_OVERWRITE_MODE
-    lea xdx, szOverwriteModeLabel
+  mov pShort2, NULL                                     ;Shorter forms (block mode only)
+  mov pShort3, NULL
+  .ifBitSet [xbx].$Obj(Editor).dFlags, EDF_BLOCK_MODE
+    .ifBitSet [xbx].$Obj(Editor).dFlags, EDF_OVERWRITE_MODE
+      lea xax, szBlockOvrModeLabel                      ;Block mode that overwrites
+      mov pLabel, xax
+      lea xax, szBlockOvrModeLabel2
+      mov pShort2, xax
+      lea xax, szBlockOvrModeLabel3
+      mov pShort3, xax
+    .else
+      lea xax, szBlockModeLabel                         ;Block mode that inserts
+      mov pLabel, xax
+      lea xax, szBlockModeLabel2
+      mov pShort2, xax
+      lea xax, szBlockModeLabel3
+      mov pShort3, xax
+    .endif
+  .elseIfBitSet [xbx].$Obj(Editor).dFlags, EDF_OVERWRITE_MODE
+    lea xax, szOverwriteModeLabel
+    mov pLabel, xax
   .else
-    lea xdx, szInsertModeLabel
+    lea xax, szInsertModeLabel
+    mov pLabel, xax
   .endif
-  sub DrawRect.right, 8                                 ;Add space from the right side
-  invoke DrawText, [xsi].hPanelDC, xdx, -1, addr DrawRect, DT_SINGLELINE or DT_VCENTER or DT_RIGHT or DT_NOCLIP
+  invoke AdeScale, EDD_TEXT_LEFT
+  mov sdTextMin, eax
+  ;Right edge of the text: the longest label "BLK+OVR" is centered, the shorter ones end at the
+  ;  same place. Narrow panel => at least EDD_TEXT_LEFT from the right side.
+  invoke StrLength, addr szBlockOvrModeLabel
+  invoke GetTextExtentPoint32, [xsi].hPanelDC, addr szBlockOvrModeLabel, eax, addr TextSize
+  mov eax, DrawRect.right
+  sub eax, TextSize.x
+  sar eax, 1
+  .if SDWORD ptr eax < sdTextMin
+    mov eax, sdTextMin
+  .endif
+  sub DrawRect.right, eax
+  ;"BLK+INS" / "BLK+OVR" may not fit into a narrow panel => shorter forms
+  .if pShort2 != NULL
+    invoke StrLength, pLabel
+    invoke GetTextExtentPoint32, [xsi].hPanelDC, pLabel, eax, addr TextSize
+    mov eax, DrawRect.right
+    sub eax, TextSize.x
+    .if SDWORD ptr eax < sdTextMin
+      m2m pLabel, pShort2, xax
+      invoke StrLength, pLabel
+      invoke GetTextExtentPoint32, [xsi].hPanelDC, pLabel, eax, addr TextSize
+      mov eax, DrawRect.right
+      sub eax, TextSize.x
+      .if SDWORD ptr eax < sdTextMin
+        m2m pLabel, pShort3, xax
+      .endif
+    .endif
+  .endif
+  invoke DrawText, [xsi].hPanelDC, pLabel, -1, addr DrawRect, DT_SINGLELINE or DT_VCENTER or DT_RIGHT or DT_NOCLIP
   invoke SelectObject, [xsi].hPanelDC, hPrevFont
 MethodEnd
 
@@ -125,6 +164,7 @@ MethodEnd
 
 Method EditorDisplay.Done, uses xsi
   SetObject xsi
+  invoke KillTimer, [xsi].hWnd, EDD_TIMER_PANELCLICK
   OCall [xsi].View::EditorView.Done
   invoke SelectObject, [xsi].hPanelDC, [xsi].hPrvPanelBmp  ;xax = hViewBmp
   invoke DeleteObject, xax                              ;Delete memory bitmap
@@ -382,8 +422,11 @@ Method EditorDisplay.OnPaint, uses xsi, wParam:WPARAM, lParam:LPARAM
   invoke FillRect, hDC, xdx, xax
 
   OCall xsi.DrawStatusPanel
-  ;Same color as the INS/OVR/BLK text of the status panel
-  mov dGlyphColor, $32($invoke(GetTextColor, [xsi].hPanelDC))
+  ;Glyph color: the StatusPanelText fore color, i.e. the color made for the square's background.
+  ;  The text color of hPanelDC is not used: it is a black/white contrast color for the
+  ;  ChangeColors background of the panel (AdeContrastText), not for this background.
+  mov xcx, [xsi].pResources
+  m2m dGlyphColor, [xcx].$Obj(EditorResources).StatusPanelText.ForeColor, eax
   invoke DrawSplitGlyph, hDC, addr [xsi].SplitterRect, dGlyphColor
   ;Copy bitmap to screen
   invoke BitBlt, hDC, [xsi].StatusPanelRect.left, [xsi].StatusPanelRect.top, \
@@ -653,10 +696,14 @@ Method EditorDisplay.OnSetFocus,, wParam:WPARAM, lParam:LPARAM
   .endif
 MethodEnd
 
+EDD_TIMER_PANELCLICK  equ   1                         ;Pending single click on the status panel
+
 ; --------------------------------------------------------------------------------------------------
 ; Method:     EditorDisplay.OnLButtonDblClk
 ; Purpose:    Event procedure for WM_LBUTTONDBLCLK message.
-;             - Status panel: collapse all blocks, or expand them all if none is expanded.
+;             - Status panel: collapse all blocks, or expand them all if none is expanded. The
+;               pending mode switch of the first click is dropped, so a double click (or double
+;               tap) only folds.
 ;             - Splitter square: close all split views.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
@@ -671,7 +718,9 @@ Method EditorDisplay.OnLButtonDblClk, uses xsi, wParam:WPARAM, lParam:LPARAM
   mov ecx, Pos.y
   .if SDWORD ptr eax >= [xsi].StatusPanelRect.left && SDWORD ptr eax < [xsi].StatusPanelRect.right && \
       SDWORD ptr ecx >= [xsi].StatusPanelRect.top && SDWORD ptr ecx < [xsi].StatusPanelRect.bottom
-    OCall [xsi].pOwner::Editor.FoldAll
+    invoke KillTimer, [xsi].hWnd, EDD_TIMER_PANELCLICK  ;Drop the switch of the first click
+    mov [xsi].dPanelToggle, 0
+    OCall [xsi].pOwner::Editor.FoldAll, FOLD_ALL_AUTO
   .elseif SDWORD ptr eax >= [xsi].SplitterRect.left && SDWORD ptr eax < [xsi].SplitterRect.right && \
           SDWORD ptr ecx >= [xsi].SplitterRect.top && SDWORD ptr ecx < [xsi].SplitterRect.bottom
     OCall [xsi].pOwner::Editor.SplitRemoveAll, xsi      ;Close all split views
@@ -682,7 +731,9 @@ MethodEnd
 ; --------------------------------------------------------------------------------------------------
 ; Method:     EditorDisplay.OnLButtonDown
 ; Purpose:    Event procedure for WM_LBUTTONDOWN message. Dragging the splitter square splits the
-;             Editor (see ADE_EditorSplit.inc).
+;             Editor (see ADE_EditorSplit.inc). A click (or tap) on the status panel switches
+;             INS/OVR, <CTRL>+click switches block mode on/off. The switch waits for the double
+;             click time (OnTimer), so the first click of a double click switches nothing.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
@@ -697,8 +748,167 @@ Method EditorDisplay.OnLButtonDown, uses xsi, wParam:WPARAM, lParam:LPARAM
   .if SDWORD ptr eax >= [xsi].SplitterRect.left && SDWORD ptr eax < [xsi].SplitterRect.right && \
       SDWORD ptr ecx >= [xsi].SplitterRect.top && SDWORD ptr ecx < [xsi].SplitterRect.bottom
     OCall [xsi].pOwner::Editor.SplitDragStart, SPD_X or SPD_Y
+  .elseif SDWORD ptr eax >= [xsi].StatusPanelRect.left && SDWORD ptr eax < [xsi].StatusPanelRect.right && \
+          SDWORD ptr ecx >= [xsi].StatusPanelRect.top && SDWORD ptr ecx < [xsi].StatusPanelRect.bottom
+    invoke SetFocus, [xsi].View.hWnd                    ;Work on this View
+    mov [xsi].dPanelToggle, EDF_OVERWRITE_MODE
+    invoke GetKeyState, VK_CONTROL
+    .ifBitSet eax, BIT15
+      mov [xsi].dPanelToggle, EDF_BLOCK_MODE
+    .endif
+    invoke GetDoubleClickTime
+    invoke SetTimer, [xsi].hWnd, EDD_TIMER_PANELCLICK, eax, NULL
   .endif
   xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     EditorDisplay.OnTimer
+; Purpose:    Event procedure for WM_TIMER message. EDD_TIMER_PANELCLICK: no double click followed
+;             the click on the status panel => switch the mode now.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method EditorDisplay.OnTimer, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local dMode:DWORD
+
+  SetObject xsi
+  .if wParam == EDD_TIMER_PANELCLICK
+    invoke KillTimer, [xsi].hWnd, EDD_TIMER_PANELCLICK
+    m2m dMode, [xsi].dPanelToggle, edx
+    .if dMode != 0
+      mov [xsi].dPanelToggle, 0
+      OCall [xsi].View::EditorView.ModeToggle, dMode
+    .endif
+    xor eax, eax
+  .else
+    invoke DefWindowProc, [xsi].hWnd, WM_TIMER, wParam, lParam
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     EditorDisplay.OnRButtonUp
+; Purpose:    Event procedure for WM_RBUTTONUP message. A right click on the status panel (or a
+;             press and hold by touch) opens the mode menu.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method EditorDisplay.OnRButtonUp, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local Pos:POINT
+
+  SetObject xsi
+  PntS2Pnt Pos, lParam
+  mov eax, Pos.x
+  mov ecx, Pos.y
+  .if SDWORD ptr eax >= [xsi].StatusPanelRect.left && SDWORD ptr eax < [xsi].StatusPanelRect.right && \
+      SDWORD ptr ecx >= [xsi].StatusPanelRect.top && SDWORD ptr ecx < [xsi].StatusPanelRect.bottom
+    invoke SetFocus, [xsi].View.hWnd                    ;Work on this View
+    invoke ClientToScreen, [xsi].hWnd, addr Pos
+    OCall xsi.ModeMenu, addr Pos
+    xor eax, eax
+  .else
+    invoke DefWindowProc, [xsi].hWnd, WM_RBUTTONUP, wParam, lParam
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  EdModeItem
+; Purpose:    Append an item to the status panel menu in XMenu format: type character, literal
+;             marker, translated text ("Text~Key", AppTrStr).
+; Arguments:  Arg1: Menu HANDLE.
+;             Arg2: Flags (MF_xxx).
+;             Arg3: Command ID.
+;             Arg4: Type character: "o" radio, "#" check, "-" separator, 0 = normal item.
+;             Arg5: -> English text.
+; Return:     Nothing.
+
+EdModeItem proc hMenu:HMENU, dFlags:DWORD, dID:DWORD, dType:DWORD, pText:PSTRING
+  local cText[128]:CHR, xID:XWORD, pDest:PSTRING
+
+  lea xdx, cText
+  mov eax, dType
+  .if eax != 0
+    mov CHR ptr [xdx], $SubReg(xax, sizeof(CHR))
+    add xdx, sizeof(CHR)
+  .endif
+  mov CHR ptr [xdx], "|"                                ;Literal text follows
+  mov CHR ptr [xdx + sizeof(CHR)], 0
+  .if pText != NULL
+    add xdx, sizeof(CHR)
+    mov pDest, xdx
+    invoke AppTrStr, pText
+    invoke StrCCopy, pDest, xax, lengthof(cText) - 3
+  .endif
+  mov eax, dID
+  mov xID, xax
+  invoke AppendMenu, hMenu, dFlags, xID, addr cText
+  ret
+EdModeItem endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     EditorDisplay.ModeMenu
+; Purpose:    XMenu of the status panel: Insert, Overwrite (radio), Block mode (check), Collapse all
+;             blocks, Expand all blocks. The texts are translated (AppTrStr).
+; Arguments:  Arg1: -> Screen position.
+; Return:     Nothing.
+
+EDM_INSERT          equ   1
+EDM_OVERWRITE       equ   2
+EDM_BLOCK           equ   3
+EDM_SEPARATOR       equ   4
+EDM_COLLAPSE        equ   5
+EDM_EXPAND          equ   6
+
+Method EditorDisplay.ModeMenu, uses xbx xdi xsi, pPos:PPOINT
+  local hMenu:HMENU, dIns:DWORD, dOvr:DWORD, dBlk:DWORD
+
+  SetObject xsi
+  mov xbx, [xsi].pOwner                                 ;xbx -> Editor
+  mov hMenu, $invoke(CreatePopupMenu)
+  .if xax == 0
+    ExitMethod
+  .endif
+
+  mov dIns, MF_STRING or MF_CHECKED
+  mov dOvr, MF_STRING
+  .ifBitSet [xbx].$Obj(Editor).dFlags, EDF_OVERWRITE_MODE
+    mov dIns, MF_STRING
+    mov dOvr, MF_STRING or MF_CHECKED
+  .endif
+  mov dBlk, MF_STRING
+  .ifBitSet [xbx].$Obj(Editor).dFlags, EDF_BLOCK_MODE
+    mov dBlk, MF_STRING or MF_CHECKED
+  .endif
+  invoke EdModeItem, hMenu, dIns, EDM_INSERT, "o", $OfsCStr("Insert~Ins")
+  invoke EdModeItem, hMenu, dOvr, EDM_OVERWRITE, "o", $OfsCStr("Overwrite~Ins")
+  invoke EdModeItem, hMenu, dBlk, EDM_BLOCK, "#", $OfsCStr("Block mode~Ctrl+B")
+  invoke EdModeItem, hMenu, MF_STRING, EDM_SEPARATOR, "-", NULL
+  invoke EdModeItem, hMenu, MF_STRING, EDM_COLLAPSE, 0, $OfsCStr("Collapse all blocks")
+  invoke EdModeItem, hMenu, MF_STRING, EDM_EXPAND, 0, $OfsCStr("Expand all blocks")
+
+  ;Drawn by the XMenu of the Application; BmMenuTrack also frees the items and the menu
+  mov xdi, pPos
+  lea xax, $ObjTmpl(Application).SlnMgr
+  invoke BmMenuTrack, xax, hMenu, [xdi].POINT.x, [xdi].POINT.y
+  mov edi, eax
+
+  .if edi == EDM_INSERT
+    .ifBitSet [xbx].$Obj(Editor).dFlags, EDF_OVERWRITE_MODE
+      OCall [xsi].View::EditorView.ModeToggle, EDF_OVERWRITE_MODE
+    .endif
+  .elseif edi == EDM_OVERWRITE
+    .ifBitClr [xbx].$Obj(Editor).dFlags, EDF_OVERWRITE_MODE
+      OCall [xsi].View::EditorView.ModeToggle, EDF_OVERWRITE_MODE
+    .endif
+  .elseif edi == EDM_BLOCK
+    OCall [xsi].View::EditorView.ModeToggle, EDF_BLOCK_MODE
+  .elseif edi == EDM_COLLAPSE
+    OCall xbx::Editor.FoldAll, FOLD_ALL_COLLAPSE
+  .elseif edi == EDM_EXPAND
+    OCall xbx::Editor.FoldAll, FOLD_ALL_EXPAND
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

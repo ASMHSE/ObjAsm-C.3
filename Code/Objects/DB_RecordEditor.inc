@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:    DB_RecordEditor.inc
 ; Author:   G. Friedrich
-; Version:  C.2.0
+; Version:  C.2.1
 ; Purpose:  ObjAsm Database DB_RecordEditor object.
 ; Notes:      Version C.1.1, August 2019
 ;             - Initial release.
@@ -10,6 +10,10 @@
 ;               active line; all other lines are painted (double buffered) to look like controls.
 ;               Resizing and scrolling no longer depend on the number of fields.
 ;             - Keyboard: Up/Down move to the previous/next field, PgUp/PgDn by a page.
+;             Version C.2.1, December 2026
+;             - Per monitor DPI: the radio button size comes from GetSystemMetricsForDpi. On
+;               WM_DPICHANGED_AFTERPARENT the pixel metrics are rescaled, the dialog font is taken
+;               again (or a rescaled copy is used) and the layout is recalculated.
 ; ==================================================================================================
 
 
@@ -49,6 +53,7 @@ Object DB_RecordEditor, DB_RecordEditorID, WinPrimer
   ;Events
   StaticEvent       OnCommand,          WM_COMMAND
   StaticEvent       OnCreate,           WM_CREATE
+  StaticEvent       OnDpiChanged,       WM_DPICHANGED_AFTERPARENT
   StaticEvent       OnEraseBkgnd,       WM_ERASEBKGND
   StaticEvent       OnLButtonDown,      WM_LBUTTONDOWN
   StaticEvent       OnMouseWheel,       WM_MOUSEWHEEL
@@ -62,6 +67,8 @@ Object DB_RecordEditor, DB_RecordEditorID, WinPrimer
   ;UI elements
   Embed             EditorLines,        Collection
   DefineVariable    hFont,              HFONT,      0
+  DefineVariable    hOwnFont,           HFONT,      0       ;DPI rescaled copy of the parent font
+  DefineVariable    dDpi,               DWORD,      96      ;DPI of the control
   DefineVariable    hEdit,              HWND,       0       ;The only real input control
   DefineVariable    hThemeEdit,         HANDLE,     0
   DefineVariable    hThemeButton,       HANDLE,     0
@@ -92,6 +99,8 @@ ObjectEnd
 
 
 if IMPLEMENT
+
+% include &ObjPath&DpiSupport.inc
 
 REL_EDIT_ID         equ   100                           ;Not IDOK or IDCANCEL
 
@@ -358,8 +367,9 @@ Method DB_RecordEditor.CtlsInit, uses xbx xsi, pTable:$ObjPtr(DB_Table)
   mov [xsi].EdtSize.y,    $Dlu2PixY([xsi].EdtSize.y, ecx)
   mov [xsi].StcSize.y,    $Dlu2PixY([xsi].StcSize.y, ecx)
 
-  mov [xsi].BtnSize.x, $32($invoke(GetSystemMetrics, SM_CXMENUCHECK))
-  mov [xsi].BtnSize.y, $32($invoke(GetSystemMetrics, SM_CYMENUCHECK))
+  mov [xsi].dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
+  mov [xsi].BtnSize.x, $32($invoke(DpiGetSystemMetric, SM_CXMENUCHECK, [xsi].dDpi))
+  mov [xsi].BtnSize.y, $32($invoke(DpiGetSystemMetric, SM_CYMENUCHECK, [xsi].dDpi))
 
   mov eax, [xsi].EdtSize.y
   sub eax, [xsi].StcSize.y
@@ -526,6 +536,9 @@ MethodEnd
 
 Method DB_RecordEditor.Done, uses xsi
   SetObject xsi
+  .if [xsi].hOwnFont != 0
+    invoke DeleteObject, [xsi].hOwnFont
+  .endif
   OCall xsi.ThemesClose
   OCall [xsi].EditorLines::Collection.Done
   ACall xsi.Done
@@ -734,6 +747,80 @@ Method DB_RecordEditor.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   mov [xsi].hEdit, xax
   .if xax != 0
     invoke SetWindowSubclass, [xsi].hEdit, offset RecEdtSubclassProc, 0, xsi
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     DB_RecordEditor.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED_AFTERPARENT message. The pixel metrics are rescaled
+;             to the new DPI, the font of the parent dialog is taken again (or rescaled if the
+;             parent kept it) and the layout is recalculated.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method DB_RecordEditor.OnDpiChanged, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+  local dOldDpi:DWORD, Rct:RECT
+
+  SetObject xsi
+  m2m dOldDpi, [xsi].dDpi, eax
+  invoke DpiGetForWindow, [xsi].hWnd
+  .if eax != dOldDpi
+    mov [xsi].dDpi, eax
+    invoke DpiRescale, [xsi].Margin.x, dOldDpi, [xsi].dDpi
+    mov [xsi].Margin.x, eax
+    invoke DpiRescale, [xsi].Margin.y, dOldDpi, [xsi].dDpi
+    mov [xsi].Margin.y, eax
+    invoke DpiRescale, [xsi].Separation.x, dOldDpi, [xsi].dDpi
+    mov [xsi].Separation.x, eax
+    invoke DpiRescale, [xsi].Separation.y, dOldDpi, [xsi].dDpi
+    mov [xsi].Separation.y, eax
+    invoke DpiRescale, [xsi].EdtSize.y, dOldDpi, [xsi].dDpi
+    mov [xsi].EdtSize.y, eax
+    invoke DpiRescale, [xsi].StcSize.x, dOldDpi, [xsi].dDpi
+    mov [xsi].StcSize.x, eax
+    invoke DpiRescale, [xsi].StcSize.y, dOldDpi, [xsi].dDpi
+    mov [xsi].StcSize.y, eax
+    invoke DpiRescale, [xsi].dEdtStcOffsetY, dOldDpi, [xsi].dDpi
+    mov [xsi].dEdtStcOffsetY, eax
+    invoke DpiRescale, [xsi].dEdtTextX, dOldDpi, [xsi].dDpi
+    mov [xsi].dEdtTextX, eax
+    invoke DpiRescale, [xsi].dEdtTextY, dOldDpi, [xsi].dDpi
+    mov [xsi].dEdtTextY, eax
+    invoke DpiRescale, [xsi].ViewOrigin.y, dOldDpi, [xsi].dDpi
+    mov [xsi].ViewOrigin.y, eax
+    mov [xsi].BtnSize.x, $32($invoke(DpiGetSystemMetric, SM_CXMENUCHECK, [xsi].dDpi))
+    mov [xsi].BtnSize.y, $32($invoke(DpiGetSystemMetric, SM_CYMENUCHECK, [xsi].dDpi))
+    mov eax, [xsi].EdtSize.y
+    sub eax, [xsi].BtnSize.y
+    shr eax, 1
+    mov [xsi].dEdtButOffsetY, eax
+
+    ;Font: a per monitor v2 dialog gets a font for the new DPI. If not, use a rescaled copy.
+    invoke GetParent, [xsi].hWnd
+    invoke SendMessage, xax, WM_GETFONT, 0, 0
+    .if xax == [xsi].hFont || xax == 0
+      invoke DpiCreateFontLike, [xsi].hFont, dOldDpi, [xsi].dDpi
+      .if xax != 0
+        mov xbx, xax
+        .if [xsi].hOwnFont != 0
+          invoke DeleteObject, [xsi].hOwnFont
+        .endif
+        mov [xsi].hOwnFont, xbx
+        mov [xsi].hFont, xbx
+      .endif
+    .else
+      mov [xsi].hFont, xax
+    .endif
+    invoke SendMessage, [xsi].hEdit, WM_SETFONT, [xsi].hFont, FALSE
+
+    OCall xsi.ThemesClose                               ;Theme metrics depend on the DPI
+    OCall xsi.ThemesOpen
+    invoke GetClientRect, [xsi].hWnd, addr Rct
+    Pnt2Reg32 eax, (POINT ptr Rct.right)
+    invoke SendMessage, [xsi].hWnd, WM_SIZE, SIZE_RESTORED, eax
+    invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
   .endif
   xor eax, eax
 MethodEnd

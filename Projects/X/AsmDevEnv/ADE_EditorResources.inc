@@ -513,6 +513,461 @@ PopupColorsLoad proc uses xbx xdi xsi pRes:POINTER, pIniFullFileName:PSTRING, pS
   ret
 PopupColorsLoad endp
 
+; ==================================================================================================
+; High contrast (ADE_Contrast.inc): the colors of ADE.ini are kept in CfgColors (ErColorsSave).
+; HcApply replaces them by system colors while high contrast is on and restores them afterwards.
+; ==================================================================================================
+
+.const
+;System colors of the DRAW_ATTRs in high contrast (order of ErAttrAt): foreground, background
+ErHcAttrColors      BYTE      COLOR_WINDOWTEXT,    COLOR_WINDOW       ;EditorTextRegular
+                    BYTE      COLOR_HIGHLIGHTTEXT, COLOR_HIGHLIGHT    ;EditorTextSelect
+                    BYTE      COLOR_WINDOW,        COLOR_HOTLIGHT     ;EditorTextHighlight
+                    BYTE      COLOR_HOTLIGHT,      COLOR_WINDOW       ;EditorTextQuote
+                    BYTE      COLOR_GRAYTEXT,      COLOR_WINDOW       ;EditorTextComment
+                    BYTE      COLOR_WINDOWTEXT,    COLOR_WINDOW       ;EditorTextNumber
+                    BYTE      COLOR_WINDOWTEXT,    COLOR_WINDOW       ;EditorTextOperator
+                    BYTE      COLOR_BTNTEXT,       COLOR_BTNFACE      ;SelBarTextRegular
+                    BYTE      COLOR_HIGHLIGHTTEXT, COLOR_HIGHLIGHT    ;SelBarTextSelect
+                    BYTE      COLOR_BTNTEXT,       COLOR_BTNFACE      ;StatusPanelText
+;System colors of the popups in high contrast (order of POPUP_COLORS)
+ErHcPopupColors     BYTE      COLOR_WINDOW, COLOR_WINDOWTEXT, COLOR_WINDOWTEXT  ;Back, border, text
+                    BYTE      COLOR_GRAYTEXT, COLOR_HOTLIGHT, COLOR_HOTLIGHT    ;Dim, type, accent
+                    BYTE      COLOR_HOTLIGHT                                    ;Match
+                    BYTE      COLOR_HIGHLIGHTTEXT, COLOR_HIGHLIGHT              ;Select
+                    BYTE      COLOR_BTNTEXT, COLOR_BTNFACE                      ;Section
+                    BYTE      COLOR_BTNTEXT, COLOR_BTNFACE                      ;Footer
+                    BYTE      COLOR_BTNTEXT, COLOR_BTNTEXT, COLOR_BTNTEXT       ;Badges
+                    BYTE      COLOR_BTNTEXT, COLOR_BTNTEXT, COLOR_BTNTEXT
+                    BYTE      COLOR_BTNFACE                                     ;Badge letter
+ER_HC_POPUP_COLORS  equ       $ - ErHcPopupColors
+if ER_HC_POPUP_COLORS ne (sizeof(POPUP_COLORS)/sizeof(COLORREF))
+  .err <ErHcPopupColors does not match POPUP_COLORS>
+endif
+.code
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ErAttrAt
+; Purpose:    Address of a DRAW_ATTR of EditorResources by its number.
+; Arguments:  Arg1: -> EditorResources.
+;             Arg2: Number 0 .. ER_HC_ATTRS - 1.
+; Return:     xax -> DRAW_ATTR.
+
+ErAttrAt proc pRes:POINTER, dIndex:DWORD
+  mov xdx, pRes
+  mov eax, dIndex
+  .if eax == 0
+    lea xax, [xdx].$Obj(EditorResources).EditorTextRegular
+  .elseif eax == 1
+    lea xax, [xdx].$Obj(EditorResources).EditorTextSelect
+  .elseif eax == 2
+    lea xax, [xdx].$Obj(EditorResources).EditorTextHighlight
+  .elseif eax == 3
+    lea xax, [xdx].$Obj(EditorResources).EditorTextQuote
+  .elseif eax == 4
+    lea xax, [xdx].$Obj(EditorResources).EditorTextComment
+  .elseif eax == 5
+    lea xax, [xdx].$Obj(EditorResources).EditorTextNumber
+  .elseif eax == 6
+    lea xax, [xdx].$Obj(EditorResources).EditorTextOperator
+  .elseif eax == 7
+    lea xax, [xdx].$Obj(EditorResources).SelBarTextRegular
+  .elseif eax == 8
+    lea xax, [xdx].$Obj(EditorResources).SelBarTextSelect
+  .else
+    lea xax, [xdx].$Obj(EditorResources).StatusPanelText
+  .endif
+  ret
+ErAttrAt endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ErSetColorSet
+; Purpose:    Set the color of a COLORSET and create its brush again.
+; Arguments:  Arg1: -> COLORSET.
+;             Arg2: COLORREF.
+; Return:     Nothing.
+
+ErSetColorSet proc uses xbx pSet:POINTER, dColor:DWORD
+  mov xbx, pSet
+  mov eax, dColor
+  .if eax != [xbx].COLORSET.Color || [xbx].COLORSET.hBrush == 0
+    mov [xbx].COLORSET.Color, eax
+    .if [xbx].COLORSET.hBrush != 0
+      invoke DeleteObject, [xbx].COLORSET.hBrush
+    .endif
+    mov [xbx].COLORSET.hBrush, $invoke(CreateSolidBrush, dColor)
+  .endif
+  ret
+ErSetColorSet endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ErSetAttrColors
+; Purpose:    Set the colors of a FGBG_ATTR (DRAW_ATTR, KEYWORDGROUP) and its background brush.
+; Arguments:  Arg1: -> FGBG_ATTR.
+;             Arg2: Foreground COLORREF.
+;             Arg3: Background COLORREF.
+; Return:     Nothing.
+
+ErSetAttrColors proc pAttr:POINTER, dFore:DWORD, dBack:DWORD
+  mov xax, pAttr
+  m2m [xax].FGBG_ATTR.ForeColor, dFore, ecx
+  invoke ErSetColorSet, addr [xax].FGBG_ATTR.Background, dBack
+  ret
+ErSetAttrColors endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ErSetMarkerColors
+; Purpose:    Set the colors of the bookmarks, the change markers and the alignment lines and
+;             create their brushes and pen again. A hidden change marker (no brush) stays hidden.
+; Arguments:  Arg1: -> EditorResources.
+;             Arg2: -> 6 COLORREFs: bookmark text, background, frame, change not saved, saved,
+;                   alignment lines (order of ER_CFGCOLORS).
+; Return:     Nothing.
+
+ErSetMarkerColors proc uses xbx xsi pRes:POINTER, pColors:POINTER
+  mov xsi, pRes
+  mov xbx, pColors
+  m2m [xsi].$Obj(EditorResources).dBookmarkForeColor, DWORD ptr [xbx + 0*sizeof(COLORREF)], eax
+  m2m [xsi].$Obj(EditorResources).dBookmarkBackColor, DWORD ptr [xbx + 1*sizeof(COLORREF)], eax
+  m2m [xsi].$Obj(EditorResources).dBookmarkLineColor, DWORD ptr [xbx + 2*sizeof(COLORREF)], eax
+  .if [xsi].$Obj(EditorResources).hBookmarkBrush != 0
+    invoke DeleteObject, [xsi].$Obj(EditorResources).hBookmarkBrush
+  .endif
+  mov [xsi].$Obj(EditorResources).hBookmarkBrush, $invoke(CreateSolidBrush, [xsi].$Obj(EditorResources).dBookmarkBackColor)
+  .if [xsi].$Obj(EditorResources).hBookmarkPen != 0
+    invoke DeleteObject, [xsi].$Obj(EditorResources).hBookmarkPen
+  .endif
+  mov [xsi].$Obj(EditorResources).hBookmarkPen, $invoke(CreatePen, PS_SOLID, 1, [xsi].$Obj(EditorResources).dBookmarkLineColor)
+
+  m2m [xsi].$Obj(EditorResources).dClrChangeDirty, DWORD ptr [xbx + 3*sizeof(COLORREF)], eax
+  .if [xsi].$Obj(EditorResources).hBrushChangeDirty != 0
+    invoke DeleteObject, [xsi].$Obj(EditorResources).hBrushChangeDirty
+    mov [xsi].$Obj(EditorResources).hBrushChangeDirty, $invoke(CreateSolidBrush, [xsi].$Obj(EditorResources).dClrChangeDirty)
+  .endif
+  m2m [xsi].$Obj(EditorResources).dClrChangeSaved, DWORD ptr [xbx + 4*sizeof(COLORREF)], eax
+  .if [xsi].$Obj(EditorResources).hBrushChangeSaved != 0
+    invoke DeleteObject, [xsi].$Obj(EditorResources).hBrushChangeSaved
+    mov [xsi].$Obj(EditorResources).hBrushChangeSaved, $invoke(CreateSolidBrush, [xsi].$Obj(EditorResources).dClrChangeSaved)
+  .endif
+  m2m [xsi].$Obj(EditorResources).dAlignLinesColor, DWORD ptr [xbx + 5*sizeof(COLORREF)], eax
+  ret
+ErSetMarkerColors endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ErColorsSave
+; Purpose:    Keep the colors of ADE.ini (end of ConfigLoad) for HcApply.
+; Arguments:  Arg1: -> EditorResources.
+; Return:     Nothing.
+
+ErColorsSave proc uses xbx xdi xsi pRes:POINTER
+  mov xsi, pRes
+  lea xdi, [xsi].$Obj(EditorResources).CfgColors
+  m2m [xdi].ER_CFGCOLORS.dEditorBG, [xsi].$Obj(EditorResources).EditorBG.Color, eax
+  xor ebx, ebx
+  .while ebx < ER_HC_ATTRS
+    invoke ErAttrAt, xsi, ebx
+    mov ecx, [xax].FGBG_ATTR.ForeColor
+    mov [xdi + sizeof(COLORREF)*xbx].ER_CFGCOLORS.dAttrFore, ecx
+    mov ecx, [xax].FGBG_ATTR.Background.Color
+    mov [xdi + sizeof(COLORREF)*xbx].ER_CFGCOLORS.dAttrBack, ecx
+    inc ebx
+  .endw
+  m2m [xdi].ER_CFGCOLORS.dBookmarkFore, [xsi].$Obj(EditorResources).dBookmarkForeColor, eax
+  m2m [xdi].ER_CFGCOLORS.dBookmarkBack, [xsi].$Obj(EditorResources).dBookmarkBackColor, eax
+  m2m [xdi].ER_CFGCOLORS.dBookmarkLine, [xsi].$Obj(EditorResources).dBookmarkLineColor, eax
+  m2m [xdi].ER_CFGCOLORS.dChangeDirty, [xsi].$Obj(EditorResources).dClrChangeDirty, eax
+  m2m [xdi].ER_CFGCOLORS.dChangeSaved, [xsi].$Obj(EditorResources).dClrChangeSaved, eax
+  m2m [xdi].ER_CFGCOLORS.dAlignLines, [xsi].$Obj(EditorResources).dAlignLinesColor, eax
+  xor ecx, ecx
+  .while ecx < sizeof(POPUP_COLORS)/sizeof(COLORREF)
+    mov eax, DWORD ptr [xsi + sizeof(COLORREF)*xcx].$Obj(EditorResources).PopupColors
+    mov DWORD ptr [xdi + sizeof(COLORREF)*xcx].ER_CFGCOLORS.Popup, eax
+    inc ecx
+  .endw
+
+  ;Keyword groups
+  .ColForEach [xsi].$Obj(EditorResources).KeywordGroups
+    m2m [xax].KEYWORDGROUP.dCfgFore, [xax].KEYWORDGROUP.ForeColor, ecx
+    m2m [xax].KEYWORDGROUP.dCfgBack, [xax].KEYWORDGROUP.Background.Color, ecx
+  .ColNext
+
+  ;Line marks
+  mov xax, [xsi].$Obj(EditorResources).pLineMarks
+  .if xax != NULL
+    xor ecx, ecx
+    .while ecx < [xsi].$Obj(EditorResources).dLineMarkCount
+      m2m [xax].LINEMARK.dAlphaCfg, [xax].LINEMARK.dAlpha, edx
+      add xax, sizeof(LINEMARK)
+      inc ecx
+    .endw
+  .endif
+  ret
+ErColorsSave endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     EditorResources.HcApply
+; Purpose:    Colors for the high contrast state (dAdeHighContrast): system colors while it is on,
+;             the colors of ADE.ini (CfgColors) otherwise. Brushes and pens are created again.
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       The editor windows need ClientWnd.UpdateEditors afterwards (AppHighContrastApply).
+
+Method EditorResources.HcApply, uses xbx xdi xsi
+  local dFore:DWORD, dBack:DWORD, Markers[6]:COLORREF
+
+  SetObject xsi
+  lea xdi, [xsi].CfgColors
+
+  .if dAdeHighContrast != FALSE
+    ;--- System colors ---------------------------------------------------------------------------
+    mov dBack, $32($invoke(GetSysColor, COLOR_WINDOW))
+    invoke ErSetColorSet, addr [xsi].EditorBG, dBack
+    xor ebx, ebx
+    .while ebx < ER_HC_ATTRS
+      lea xax, ErHcAttrColors
+      movzx eax, BYTE ptr [xax + 2*xbx]
+      mov dFore, $32($invoke(GetSysColor, eax))
+      lea xax, ErHcAttrColors
+      movzx eax, BYTE ptr [xax + 2*xbx + 1]
+      mov dBack, $32($invoke(GetSysColor, eax))
+      invoke ErAttrAt, xsi, ebx
+      invoke ErSetAttrColors, xax, dFore, dBack
+      inc ebx
+    .endw
+
+    ;Keywords: regular text, the font emphasis stays
+    mov dFore, $32($invoke(GetSysColor, COLOR_WINDOWTEXT))
+    mov dBack, $32($invoke(GetSysColor, COLOR_WINDOW))
+    .ColForEach [xsi].KeywordGroups
+      invoke ErSetAttrColors, xax, dFore, dBack
+    .ColNext
+
+    ;Bookmarks, change markers, alignment lines
+    mov Markers[0*sizeof(COLORREF)], $32($invoke(GetSysColor, COLOR_HIGHLIGHTTEXT))
+    mov Markers[1*sizeof(COLORREF)], $32($invoke(GetSysColor, COLOR_HIGHLIGHT))
+    mov Markers[2*sizeof(COLORREF)], $32($invoke(GetSysColor, COLOR_WINDOWTEXT))
+    mov Markers[3*sizeof(COLORREF)], $32($invoke(GetSysColor, COLOR_HOTLIGHT))
+    mov Markers[4*sizeof(COLORREF)], $32($invoke(GetSysColor, COLOR_GRAYTEXT))
+    mov Markers[5*sizeof(COLORREF)], $32($invoke(GetSysColor, COLOR_GRAYTEXT))
+    invoke ErSetMarkerColors, xsi, addr Markers
+
+    ;Popups
+    xor ebx, ebx
+    .while ebx < sizeof(POPUP_COLORS)/sizeof(COLORREF)
+      lea xax, ErHcPopupColors
+      movzx eax, BYTE ptr [xax + xbx]
+      invoke GetSysColor, eax
+      mov DWORD ptr [xsi + sizeof(COLORREF)*xbx].$Obj(EditorResources).PopupColors, eax
+      inc ebx
+    .endw
+
+    ;Line marks: no tint over the text
+    mov xax, [xsi].pLineMarks
+    .if xax != NULL
+      xor ecx, ecx
+      .while ecx < [xsi].dLineMarkCount
+        mov [xax].LINEMARK.dAlpha, 0
+        add xax, sizeof(LINEMARK)
+        inc ecx
+      .endw
+    .endif
+
+  .else
+    ;--- Colors of ADE.ini -----------------------------------------------------------------------
+    invoke ErSetColorSet, addr [xsi].EditorBG, [xdi].ER_CFGCOLORS.dEditorBG
+    xor ebx, ebx
+    .while ebx < ER_HC_ATTRS
+      m2m dFore, [xdi + sizeof(COLORREF)*xbx].ER_CFGCOLORS.dAttrFore, eax
+      m2m dBack, [xdi + sizeof(COLORREF)*xbx].ER_CFGCOLORS.dAttrBack, eax
+      invoke ErAttrAt, xsi, ebx
+      invoke ErSetAttrColors, xax, dFore, dBack
+      inc ebx
+    .endw
+
+    .ColForEach [xsi].KeywordGroups
+      mov xbx, xax
+      invoke ErSetAttrColors, xbx, [xbx].KEYWORDGROUP.dCfgFore, [xbx].KEYWORDGROUP.dCfgBack
+    .ColNext
+
+    invoke ErSetMarkerColors, xsi, addr [xdi].ER_CFGCOLORS.dBookmarkFore
+
+    xor ecx, ecx
+    .while ecx < sizeof(POPUP_COLORS)/sizeof(COLORREF)
+      mov eax, DWORD ptr [xdi + sizeof(COLORREF)*xcx].ER_CFGCOLORS.Popup
+      mov DWORD ptr [xsi + sizeof(COLORREF)*xcx].$Obj(EditorResources).PopupColors, eax
+      inc ecx
+    .endw
+
+    mov xax, [xsi].pLineMarks
+    .if xax != NULL
+      xor ecx, ecx
+      .while ecx < [xsi].dLineMarkCount
+        m2m [xax].LINEMARK.dAlpha, [xax].LINEMARK.dAlphaCfg, edx
+        add xax, sizeof(LINEMARK)
+        inc ecx
+      .endw
+    .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ErReadAttrColors
+; Purpose:    Read "fore, back, ..." like GetFgBgAttrFromString (same defaults) and set only the
+;             colors of a FGBG_ATTR (DRAW_ATTR, KEYWORDGROUP). The font is not touched.
+; Arguments:  Arg1: -> FGBG_ATTR or NULL (only parse).
+;             Arg2: -> String.
+;             Arg3: Default foreground color.
+;             Arg4: Default background color.
+; Return:     xcx -> Separator behind the background color or NULL.
+
+ErReadAttrColors proc uses xbx pAttr:POINTER, pString:PSTRING, dDefFore:DWORD, dDefBack:DWORD
+  local FgBg:FGBG_ATTR
+
+  invoke GetFgBgAttrFromString, pString, addr FgBg, dDefFore, dDefBack
+  mov xbx, xcx
+  .if pAttr != NULL
+    invoke ErSetAttrColors, pAttr, FgBg.ForeColor, FgBg.Background.Color
+  .endif
+  invoke DeleteObject, FgBg.Background.hBrush           ;Temporary brush of the parser
+  mov xcx, xbx
+  ret
+ErReadAttrColors endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     EditorResources.ColorsReload
+; Purpose:    Read the colors of ADE.ini again and apply them at runtime (Setup > OK). Same keys
+;             and defaults as ConfigLoad. Fonts, font emphasis, keyword lists, folding and
+;             autocomplete rules and all other settings stay as they were loaded at startup.
+;             The line marks are loaded again completely (text + colors, LineMarksLoad).
+; Arguments:  Arg1: -> Ini-File Name.
+;             Arg2: -> Ini-File Section Prefix.
+;             Arg3: hDC used to create resources (line marks).
+; Return:     Nothing.
+; Note:       The editor windows need ClientWnd.UpdateEditors afterwards (Application.ColorsReload).
+
+Method EditorResources.ColorsReload, uses xbx xdi xsi, pIniFullFileName:PSTRING, pSectionPrefix:PSTRING, hDC:HDC
+  local cSectionName[50]:CHR, cItemName[20]:CHR, pItem:PSTRING, dIndex:DWORD, dGroup:DWORD
+
+  SetObject xsi
+  m2z pItem                                             ;MStr returned by IniReadMStr
+
+  ;Selection bar: text, bookmarks, change markers
+  lea xdi, cSectionName
+  WriteF xdi, "¦ST Selection Bar", pSectionPrefix
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szRegular, NULL, pIniFullFileName
+  invoke ErReadAttrColors, addr [xsi].SelBarTextRegular, pItem, \
+                           DefaultSelBarTextRegFG, DefaultSelBarTextRegBG
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szSelect, NULL, pIniFullFileName
+  invoke ErReadAttrColors, addr [xsi].SelBarTextSelect, pItem, \
+                           DefaultSelBarTextSelFG, DefaultSelBarTextSelBG
+
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szBookmarkColors, NULL, pIniFullFileName
+  mov [xsi].dBookmarkBackColor, DefaultBookmarkBG
+  mov [xsi].dBookmarkLineColor, DefaultBookmarkLN
+  invoke GetColorFromString, pItem, DefaultBookmarkFG
+  mov [xsi].dBookmarkForeColor, eax
+  .if xcx != NULL
+    mov xdi, xcx
+    invoke GetColorFromString, addr [xdi + sizeof(CHR)], DefaultBookmarkBG
+    mov [xsi].dBookmarkBackColor, eax
+    .if xcx != NULL
+      mov xdi, xcx
+      invoke GetColorFromString, addr [xdi + sizeof(CHR)], DefaultBookmarkLN
+      mov [xsi].dBookmarkLineColor, eax
+    .endif
+  .endif
+  .if [xsi].hBookmarkBrush != 0
+    invoke DeleteObject, [xsi].hBookmarkBrush
+  .endif
+  mov [xsi].hBookmarkBrush, $invoke(CreateSolidBrush, [xsi].dBookmarkBackColor)
+  .if [xsi].hBookmarkPen != 0
+    invoke DeleteObject, [xsi].hBookmarkPen
+  .endif
+  mov [xsi].hBookmarkPen, $invoke(CreatePen, PS_SOLID, 1, [xsi].dBookmarkLineColor)
+
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szChangeColors, NULL, pIniFullFileName
+  invoke ChangeColorsLoad, xsi, pItem                   ;Shown/hidden state too
+
+  ;Line marks (found at paint time by LineMarkFind, so a reload is safe)
+  invoke LineMarksLoad, xsi, pIniFullFileName, pSectionPrefix, hDC
+
+  ;Status panel
+  lea xdi, cSectionName
+  WriteF xdi, "¦ST Status Panel", pSectionPrefix
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szRegular, NULL, pIniFullFileName
+  invoke ErReadAttrColors, addr [xsi].StatusPanelText, pItem, \
+                           DefaultStatusPanelTextFG, DefaultStatusPanelTextBG
+
+  ;Editor: background first, it is the default background of other attributes
+  lea xdi, cSectionName
+  WriteF xdi, "¦ST Editor", pSectionPrefix
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szBackground, NULL, pIniFullFileName
+  invoke GetColorFromString, pItem, DefaultEditorBG
+  invoke ErSetColorSet, addr [xsi].EditorBG, eax
+
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szRegular, NULL, pIniFullFileName
+  invoke ErReadAttrColors, addr [xsi].EditorTextRegular, pItem, \
+                           DefaultEditorTextRegularFG, [xsi].EditorBG.Color
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szSelect, NULL, pIniFullFileName
+  invoke ErReadAttrColors, addr [xsi].EditorTextSelect, pItem, \
+                           DefaultEditorTextSelectFG, DefaultEditorTextSelectBG
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szHighlight, NULL, pIniFullFileName
+  invoke ErReadAttrColors, addr [xsi].EditorTextHighlight, pItem, \
+                           DefaultEditorTextHilightFG, DefaultEditorTextHilightBG
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szQuote, NULL, pIniFullFileName
+  invoke ErReadAttrColors, addr [xsi].EditorTextQuote, pItem, \
+                           DefaultEditorTextQuoteFG, DefaultEditorTextQuoteBG
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szComment, NULL, pIniFullFileName
+  invoke ErReadAttrColors, addr [xsi].EditorTextComment, pItem, \
+                           DefaultEditorTextCommentFG, DefaultEditorTextCommentBG
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szNumber, NULL, pIniFullFileName
+  invoke ErReadAttrColors, addr [xsi].EditorTextNumber, pItem, \
+                           DefaultEditorTextNumberFG, [xsi].EditorBG.Color
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szOperator, NULL, pIniFullFileName
+  invoke ErReadAttrColors, addr [xsi].EditorTextOperator, pItem, \
+                           DefaultEditorTextOperatorFG, [xsi].EditorBG.Color
+
+  invoke IniReadMStr, addr pItem, addr cSectionName, addr szAlignmentLinesColor, NULL, pIniFullFileName
+  invoke GetColorFromString, pItem, DefaultAlignLinesColor
+  mov [xsi].dAlignLinesColor, eax
+
+  ;Keyword groups: ConfigLoad inserted a group only for "fore, back, emphasis, description",
+  ;  so the same entries are counted here to find the matching group.
+  lea xdi, cSectionName
+  WriteF xdi, "¦ST Keywords", pSectionPrefix
+  mov dIndex, 0
+  mov dGroup, 0
+  .while TRUE
+    lea xdi, cItemName
+    WriteF xdi, "KWG¦UD_ATTR", dIndex
+    invoke IniReadMStr, addr pItem, addr cSectionName, addr cItemName, NULL, pIniFullFileName
+    .break .if eax == 0
+    invoke ErReadAttrColors, NULL, pItem, DefaultEditorTextRegularFG, [xsi].EditorBG.Color
+    .if xcx != NULL
+      invoke GetStringFromString, addr [xcx + sizeof(CHR)] ;Font emphasis
+      .if xcx != NULL                                   ;Description follows => group exists
+        mov eax, dGroup
+        .break .if eax >= [xsi].KeywordGroups.dCount
+        OCall [xsi].KeywordGroups::DataCollection.ItemAt, dGroup
+        .if xax != NULL
+          invoke ErReadAttrColors, xax, pItem, DefaultEditorTextRegularFG, [xsi].EditorBG.Color
+        .endif
+        inc dGroup
+      .endif
+    .endif
+    inc dIndex
+  .endw
+
+  invoke IniFreeMStr, addr pItem
+  invoke PopupColorsLoad, xsi, pIniFullFileName, pSectionPrefix
+
+  ;High contrast: keep the colors of ADE.ini, then use the system colors (ADE_Contrast.inc)
+  invoke ErColorsSave, xsi
+  .if dAdeHighContrast != FALSE
+    OCall xsi.HcApply
+  .endif
+MethodEnd
+
 ; --------------------------------------------------------------------------------------------------
 ; Method:     EditorResources.ConfigLoad
 ; Purpose:    Load configuration and create matching resources.
@@ -806,6 +1261,13 @@ Method EditorResources.ConfigLoad, uses xdi xsi, pIniFullFileName:PSTRING, pSect
 
   invoke IniFreeMStr, addr pItem
   invoke PopupColorsLoad, xsi, pIniFullFileName, pSectionPrefix
+  invoke ErScaleMetrics, xsi                            ;Pixel metrics for dAdeDpi
+
+  ;High contrast: keep the colors of ADE.ini, then use the system colors (ADE_Contrast.inc)
+  invoke ErColorsSave, xsi
+  .if dAdeHighContrast != FALSE
+    OCall xsi.HcApply
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -910,6 +1372,74 @@ Method EditorResources.Init, uses xbx xsi, pOwner:POINTER, pEditorSharedResource
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  ErScaleMetrics
+; Purpose:    Set the pixel metrics of the editor for dAdeDpi (ADE_Dpi.inc).
+; Arguments:  Arg1: -> EditorResources.
+; Return:     Nothing.
+
+ER_SELBAR_WIDTH_MIN     equ   60                        ;Pixel values at 96 dpi
+ER_LINE_INDICATOR_WIDTH equ   3
+ER_LINE_FOLDING_WIDTH   equ   35
+
+ErScaleMetrics proc uses xsi pRes:POINTER
+  mov xsi, pRes
+  invoke AdeScale, ER_SELBAR_WIDTH_MIN
+  mov [xsi].$Obj(EditorResources).dSelBarWidthMin, eax
+  invoke AdeScale, ER_LINE_INDICATOR_WIDTH
+  mov [xsi].$Obj(EditorResources).dLineIndicatorWidth, eax
+  invoke AdeScale, ER_LINE_FOLDING_WIDTH
+  mov [xsi].$Obj(EditorResources).dLineFoldingWidth, eax
+  invoke AdeMetric, SM_CXVSCROLL
+  mov [xsi].$Obj(EditorResources).ScrollBarMetric.x, eax
+  invoke AdeMetric, SM_CYHSCROLL
+  mov [xsi].$Obj(EditorResources).ScrollBarMetric.y, eax
+  ret
+ErScaleMetrics endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     EditorResources.DpiApply
+; Purpose:    Recreate all fonts and pixel metrics for a new dAdeDpi (Application.DpiApply).
+;             The point sizes and the zoom stay, the pixel heights change.
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       The editor windows need ClientWnd.UpdateEditors afterwards.
+
+ReDpiFont macro DrawAttr
+  .if &DrawAttr&.DRAW_ATTR.hFont != 0
+    invoke DeleteDrawAttrFont, addr &DrawAttr
+    invoke CreateDrawAttrFont, addr &DrawAttr
+  .endif
+endm
+
+Method EditorResources.DpiApply, uses xbx xsi
+  SetObject xsi
+  ;Cursors of the new DPI (EditorSharedResources.DpiApply runs first)
+  m2m [xsi].hCursorSelect, $ObjTmpl(Application).SharedResources.hCursorSelect, xax
+  m2m [xsi].hCursorHand, $ObjTmpl(Application).SharedResources.hCursorHand, xax
+  ReDpiFont [xsi].EditorTextRegular
+  ReDpiFont [xsi].EditorTextSelect
+  ReDpiFont [xsi].EditorTextHighlight
+  ReDpiFont [xsi].EditorTextQuote
+  ReDpiFont [xsi].EditorTextComment
+  ReDpiFont [xsi].EditorTextNumber
+  ReDpiFont [xsi].EditorTextOperator
+  ReDpiFont [xsi].SelBarTextRegular
+  ReDpiFont [xsi].SelBarTextSelect
+  ReDpiFont [xsi].StatusPanelText
+  .ColForEach [xsi].KeywordGroups
+    lea xbx, [xax].KEYWORDGROUP
+    ReDpiFont [xbx]
+  .ColNext
+
+  ;Line height of the new font
+  mov eax, [xsi].dCodeLineSpace
+  add eax, [xsi].EditorTextRegular.FontMetric.y
+  mov [xsi].dLineHeight, eax
+
+  invoke ErScaleMetrics, xsi
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     EditorResources.Zoom
 ; Purpose:    Manipulate the editor fonts to create the illusion of zooming in and out.
 ; Arguments:  Arg1: ZoomFactor.
@@ -954,6 +1484,78 @@ Method EditorResources.Zoom, uses xbx xdi xsi, dZoomFactor:DWORD
     mov eax, [xsi].dCodeLineSpace
     add eax, [xsi].EditorTextRegular.FontMetric.y
     mov [xsi].dLineHeight, eax
+    mov eax, TRUE
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     EditorResources.AlignColFind
+; Purpose:    Search an AlignmentLines column.
+; Arguments:  Arg1: Column (0-based, TABs expanded).
+; Return:     eax = Index in AlignCols or -1 if not found.
+
+Method EditorResources.AlignColFind,, dCol:DWORD
+  SetObject xcx
+  mov edx, dCol
+  xor eax, eax
+  .while eax < [xcx].AlignCols.dCount
+    .break .if edx == [xcx + sizeof(DWORD)*xax].AlignCols.dCol
+    inc eax
+  .endw
+  .if eax == [xcx].AlignCols.dCount
+    mov eax, -1
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     EditorResources.AlignColAdd
+; Purpose:    Add a temporary AlignmentLines column (editor context menu). It is not stored in
+;             ADE.ini and is lost when the configuration is loaded again (Setup, restart).
+;             The alignment lines are switched on for this session if AlignmentLines = OFF.
+; Arguments:  Arg1: Column (0-based, TABs expanded).
+; Return:     eax = TRUE if added, FALSE if already present or the list is full.
+
+Method EditorResources.AlignColAdd, uses xsi, dCol:DWORD
+  SetObject xsi
+  xor eax, eax
+  .if [xsi].AlignCols.dCount < ALIGN_COLS_MAX
+    OCall xsi.AlignColFind, dCol
+    .if eax == -1
+      mov ecx, [xsi].AlignCols.dCount
+      mov edx, dCol
+      mov [xsi + sizeof(DWORD)*xcx].AlignCols.dCol, edx
+      inc [xsi].AlignCols.dCount
+      BitSet [xsi].dFlags, ERF_SHOW_ALIGN_LINES         ;Make the new line visible
+      mov eax, TRUE
+    .else
+      xor eax, eax
+    .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     EditorResources.AlignColDelete
+; Purpose:    Remove an AlignmentLines column (editor context menu) for this session only.
+;             ADE.ini is not changed.
+; Arguments:  Arg1: Column (0-based, TABs expanded).
+; Return:     eax = TRUE if removed, FALSE if not found.
+
+Method EditorResources.AlignColDelete, uses xsi, dCol:DWORD
+  SetObject xsi
+  OCall xsi.AlignColFind, dCol
+  .if eax == -1
+    xor eax, eax
+  .else
+    ;Close the gap, keeping the order
+    mov ecx, eax
+    .while TRUE
+      lea edx, [ecx + 1]
+      .break .if edx >= [xsi].AlignCols.dCount
+      mov eax, [xsi + sizeof(DWORD)*xdx].AlignCols.dCol
+      mov [xsi + sizeof(DWORD)*xcx].AlignCols.dCol, eax
+      mov ecx, edx
+    .endw
+    dec [xsi].AlignCols.dCount
     mov eax, TRUE
   .endif
 MethodEnd

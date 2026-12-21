@@ -74,6 +74,35 @@ SlnTreeView DEF_TREEVIEW {100, SLNTVSTYLE, 0, NULL, {<0,0,0,0>}}   ;TVS_EX_xxx: 
 
 .code
 ; --------------------------------------------------------------------------------------------------
+; Method:     SolutionManager.ColorsLoad
+; Purpose:    Read the TreeView colors of ADE.ini ([Application] SlnMgrColors) and apply them.
+; Arguments:  Arg1: -> ADE.ini full file name.
+; Return:     Nothing.
+
+Method SolutionManager.ColorsLoad, uses xdi xsi, pIniFile:PSTRING
+  local cItemBuffer[256]:CHR
+
+  SetObject xsi
+  invoke GetPrivateProfileString, addr szAppSection, addr szSlnMgrColors, NULL, \
+                      addr cItemBuffer, lengthof cItemBuffer, pIniFile
+  invoke GetColorFromString, addr cItemBuffer, DefaultSlnFG
+  mov xdi, xcx
+  mov [xsi].CfgForeColor, eax
+  mov [xsi].CfgBackColor, DefaultSlnBG                  ;Missing entries: defaults (also on reload)
+  mov [xsi].CfgLineColor, DefaultSlnLN
+  .if xdi != NULL
+    invoke GetColorFromString, addr [xdi + sizeof CHR], DefaultSlnBG
+    mov xdi, xcx
+    mov [xsi].CfgBackColor, eax
+    .if xdi != NULL
+      invoke GetColorFromString, addr [xdi + sizeof CHR], DefaultSlnLN
+      mov [xsi].CfgLineColor, eax
+    .endif
+  .endif
+  OCall xsi.SetColors                                   ;The TreeView already exists (OnCreate)
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     SolutionManager.ConfigLoad
 ; Purpose:    Load the application configuration.
 ; Arguments:  None.
@@ -94,22 +123,8 @@ Method SolutionManager.ConfigLoad, uses xdi xsi,
     invoke GetFullPathName, addr szConfigurationFile, lengthof cFullFileName, addr cFullFileName, NULL
   .endif
 
-  ;Load solution manager Treeview colors
-  invoke GetPrivateProfileString, addr szAppSection, addr szSlnMgrColors, NULL, \
-                      addr cItemBuffer, lengthof cItemBuffer, addr cFullFileName
-  invoke GetColorFromString, addr cItemBuffer, DefaultSlnFG
-  mov xdi, xcx
-  mov [xsi].ForeColor, eax
-  .if xdi != NULL
-    invoke GetColorFromString, addr [xdi + sizeof CHR], DefaultSlnBG
-    mov xdi, xcx
-    mov [xsi].BackColor, eax
-    .if xdi != NULL
-      invoke GetColorFromString, addr [xdi + sizeof CHR], DefaultSlnLN
-      mov [xsi].LineColor, eax
-    .endif
-  .endif
-  OCall xsi.SetColors                                   ;The TreeView already exists (OnCreate)
+  ;Load solution manager Treeview colors (also called by Application.ColorsReload)
+  OCall xsi.ColorsLoad, addr cFullFileName
 
   ;Load solution manager initial width
   invoke GetPrivateProfileString, addr szAppSection, addr szSlnMgrWidth, NULL, \
@@ -421,6 +436,19 @@ CStr SlnBadgeText, "active"                             ;Tree font, not bold
 SLN_INFO_DOT        equ   9                             ;Change dot: bitmap size (DrawRingDot)
 
 ; --------------------------------------------------------------------------------------------------
+; Colors of the active file and of the "active" label. SolutionManager.SetColors sets them for the
+; high contrast state (ADE_Contrast.inc).
+
+.data
+dSlnActive          COLORREF  DefaultSlnActive          ;Text of the active Editor file
+dSlnActiveSelText   COLORREF  DefaultSlnActive          ;  same, selected
+dSlnActiveSelBk     COLORREF  DefaultSlnActiveBk        ;  its background when selected
+dSlnBadgeText       COLORREF  DefaultSlnBadgeText       ;"active" label: text
+dSlnBadgeBk         COLORREF  DefaultSlnBadgeBk         ;  fill
+dSlnBadgeBorder     COLORREF  DefaultSlnBadgeBorder     ;  border
+.code
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  SlnGetDimColor
 ; Purpose:    Dim color of the Solution Manager: middle of its text and background color. Used for
 ;             the counts, the external application symbol and the ring of the change dots (also
@@ -429,6 +457,10 @@ SLN_INFO_DOT        equ   9                             ;Change dot: bitmap size
 ; Return:     eax = COLORREF.
 
 SlnGetDimColor proc pSlnMgr:POINTER
+  .if dAdeHighContrast != FALSE
+    invoke GetSysColor, COLOR_GRAYTEXT
+    ret
+  .endif
   mov xdx, pSlnMgr
   mov eax, [xdx].$Obj(SolutionManager).ForeColor
   mov ecx, [xdx].$Obj(SolutionManager).BackColor
@@ -497,7 +529,7 @@ SlnRRIn endp
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  SlnBadgeDraw
 ; Purpose:    Draw the frame of the "active" label antialiased: a rounded rectangle filled with
-;             DefaultSlnBadgeBk and a 1 pixel border in DefaultSlnBadgeBorder. Each pixel is
+;             dSlnBadgeBk and a 1 pixel border in dSlnBadgeBorder. Each pixel is
 ;             computed from 4x4 samples (outer and inner rounded rectangle) into a premultiplied
 ;             32 bit bitmap that is blended onto the DC (AlphaBlend).
 ; Arguments:  Arg1: Target DC.
@@ -607,25 +639,25 @@ SlnBadgeDraw proc uses xbx xdi xsi hDC:HDC, pRect:POINTER
       ;Premultiplied BGRA: (border samples * border color + inner samples * fill color) / 16
       mov ebx, dOut
       sub ebx, dIn                                      ;ebx = border samples
-      mov eax, (DefaultSlnBadgeBorder) and 0FFh         ;Red
+      movzx eax, BYTE ptr dSlnBadgeBorder               ;Red
       imul eax, ebx
-      mov ecx, (DefaultSlnBadgeBk) and 0FFh
+      movzx ecx, BYTE ptr dSlnBadgeBk
       imul ecx, dIn
       add eax, ecx
       shr eax, 4
       shl eax, 16
       mov esi, eax
-      mov eax, ((DefaultSlnBadgeBorder) shr 8) and 0FFh ;Green
+      movzx eax, BYTE ptr dSlnBadgeBorder + 1           ;Green
       imul eax, ebx
-      mov ecx, ((DefaultSlnBadgeBk) shr 8) and 0FFh
+      movzx ecx, BYTE ptr dSlnBadgeBk + 1
       imul ecx, dIn
       add eax, ecx
       shr eax, 4
       shl eax, 8
       or esi, eax
-      mov eax, ((DefaultSlnBadgeBorder) shr 16) and 0FFh  ;Blue
+      movzx eax, BYTE ptr dSlnBadgeBorder + 2           ;Blue
       imul eax, ebx
-      mov ecx, ((DefaultSlnBadgeBk) shr 16) and 0FFh
+      movzx ecx, BYTE ptr dSlnBadgeBk + 2
       imul ecx, dIn
       add eax, ecx
       shr eax, 4
@@ -704,10 +736,11 @@ SlnDrawEllipsis proc uses xbx xdi xsi pSlnMgr:POINTER, pNMCD:POINTER, pTxtRct:PO
   m2m dFore, [xsi].$Obj(SolutionManager).ForeColor, ecx
   .if xax != NULL && [xax].PROJECTITEM.dType == PIT_FILE
     .ifBitSet [xax].PROJECTITEM.dItemFlags, PRF_ACTIVE_FILE
-      mov dFore, DefaultSlnActive
+      m2m dFore, dSlnActive, ecx
     .endif
   .endif
-  .if dFore != DefaultSlnActive
+  mov eax, dFore
+  .if eax != dSlnActive || dAdeHighContrast != FALSE    ;High contrast: active file too
     invoke GetSysColor, COLOR_HIGHLIGHT
     .if eax == dBack
       invoke GetSysColor, COLOR_HIGHLIGHTTEXT
@@ -886,13 +919,15 @@ SlnExtDraw endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  SlnZoomSize
-; Purpose:    Scale a size of 100% with the zoom of the Solution Manager.
+; Purpose:    Scale a size of 100% (96 dpi) with the zoom of the Solution Manager and dAdeDpi.
 ; Arguments:  Arg1: -> SolutionManager.
 ;             Arg2: Size at 100% (also the minimum).
 ;             Arg3: Maximum.
 ; Return:     eax = Scaled size.
 
 SlnZoomSize proc pSlnMgr:POINTER, dSize:DWORD, dMax:DWORD
+  mov dSize, $32($invoke(AdeScale, dSize))              ;Minimum and maximum follow the DPI
+  mov dMax, $32($invoke(AdeScale, dMax))
   mov xax, pSlnMgr
   invoke MulDiv, dSize, [xax].$Obj(SolutionManager).dZoomFactor, ZOOM_FACTOR_INIT
   .if eax < dSize
@@ -927,7 +962,7 @@ SlnInvalidateRow endp
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  SlnTreeSubclass
 ; Purpose:    Subclass procedure of the Solution Manager TreeView (SetWindowSubclass):
-;             <ALT> + mouse wheel zooms the tree, like in the editor.
+;             <CTRL> + mouse wheel zooms the tree, like in the editor.
 ; Arguments:  Arg1: TreeView HWND.
 ;             Arg2: Message.
 ;             Arg3: First message parameter.
@@ -942,15 +977,16 @@ SlnTreeSubclass proc uses xbx hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LPARA
                              uIdSubclass:UINT_PTR, dwRefData:DWORD_PTR
   local TME:TRACKMOUSEEVENT, HTI:TVHITTESTINFO, hHot:HTREEITEM
   mov xbx, dwRefData                                    ;xbx -> SolutionManager
-  .if uMsg == WM_MOUSEWHEEL
-    invoke GetKeyState, VK_MENU
-    .ifBitSet eax, BIT15
-      ;The tree gets the focus, so it receives the release of <ALT> and can swallow it
-      invoke GetFocus
-      .if xax != hWnd
-        invoke SetFocus, hWnd
-      .endif
-      mov xax, wParam
+  .if uMsg == WM_GESTURENOTIFY || uMsg == WM_GESTURE
+    invoke TouchSlnMsg, xbx, hWnd, uMsg, wParam, lParam ;ADE_Touch.inc
+    .if eax != FALSE
+      xor eax, eax
+      ret
+    .endif
+  .elseif uMsg == WM_MOUSEWHEEL
+    ;<CTRL> + wheel => zoom of the tree
+    mov xax, wParam
+    .ifBitSet eax, MK_CONTROL
       shr eax, 16
       movsx ecx, ax
       .if SDWORD ptr ecx > 0
@@ -960,7 +996,6 @@ SlnTreeSubclass proc uses xbx hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LPARA
         invoke MulDiv, [xbx].$Obj(SolutionManager).dZoomFactor, 10, 11
         OCall xbx::SolutionManager.Zoom, eax, TRUE
       .endif
-      mov [xbx].$Obj(SolutionManager).dAltZoomed, TRUE   ;Releasing <ALT> must not open the menu
       xor eax, eax
       ret
     .endif
@@ -993,12 +1028,6 @@ SlnTreeSubclass proc uses xbx hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LPARA
       mov hHot, 0
       invoke SlnInvalidateRow, hWnd, hSlnHotItem
       mov hSlnHotItem, 0
-    .endif
-  .elseif uMsg == WM_SYSKEYUP
-    .if wParam == VK_MENU && [xbx].$Obj(SolutionManager).dAltZoomed != FALSE
-      mov [xbx].$Obj(SolutionManager).dAltZoomed, FALSE
-      xor eax, eax
-      ret
     .endif
   .elseif uMsg == WM_NCDESTROY
     invoke RemoveWindowSubclass, hWnd, offset SlnTreeSubclass, SLN_SUBCLASS_ID
@@ -1291,7 +1320,7 @@ SlnDrawInfo proc uses xbx xdi xsi pSlnMgr:POINTER, pNMCD:POINTER
     mov Box.bottom, eax
     ;Rounded frame in the text color, filled with the selection background (antialiased)
     invoke SlnBadgeDraw, hDC, addr Box
-    invoke SetTextColor, hDC, DefaultSlnBadgeText
+    invoke SetTextColor, hDC, dSlnBadgeText
     mov eax, Box.left
     add eax, SLN_BADGE_PAD
     mov sdTx, eax
@@ -1842,13 +1871,15 @@ SlnIconListBuild endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  SlnIconSizeOf
-; Purpose:    Icon size of the tree for a zoom factor: 16 px at 100%, in steps that the icon files
-;             and the system image lists provide (16, 20, 24, 32, 40, 48 px).
+; Purpose:    Icon size of the tree for a zoom factor and dAdeDpi: 16 px at 100% and 96 dpi, in
+;             steps that the icon files and the system image lists provide (16, 20, 24, 32, 40,
+;             48 px).
 ; Arguments:  Arg1: Zoom factor (ZOOM_FACTOR_INIT = 100%).
 ; Return:     eax = Icon size [px].
 
 SlnIconSizeOf proc dFactor:DWORD
   invoke MulDiv, 16, dFactor, ZOOM_FACTOR_INIT
+  invoke MulDiv, eax, dAdeDpi, ADE_DPI_DEFAULT
   .if eax >= 48
     mov eax, 48
   .elseif eax >= 40
@@ -3769,7 +3800,8 @@ Method SolutionManager.GroupNew, uses xbx xdi xsi
       .endif
     .endif
   .endif
-  OCall xsi.ProjItemInsert, xdi, xbx, $OfsCStr("New Group"), NULL, PIT_GROUP, ICON_INDEX_GROUP_CLOSE, 0
+  invoke AppTrStr, $OfsCStr("New Group")
+  OCall xsi.ProjItemInsert, xdi, xbx, xax, NULL, PIT_GROUP, ICON_INDEX_GROUP_CLOSE, 0
   .if xax != 0
     mov xbx, xax
     invoke SendMessage, [xsi].TView.hWnd, TVM_EXPAND, TVE_EXPAND, xdi
@@ -4418,7 +4450,7 @@ Method SolutionManager.OnCreate, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   ;Double buffered drawing. This is a TreeView extended style (TVM_SETEXTENDEDSTYLE), not a window
   ;  extended style: given to CreateWindowEx as before, it was WS_EX_NOPARENTNOTIFY instead.
   invoke SendMessage, [xsi].TView.hWnd, TVM_SETEXTENDEDSTYLE, TVS_EX_DOUBLEBUFFER, TVS_EX_DOUBLEBUFFER
-  ;<ALT> + wheel: zoom (SlnTreeSubclass)
+  ;<CTRL> + wheel: zoom (SlnTreeSubclass)
   invoke SetWindowSubclass, [xsi].TView.hWnd, offset SlnTreeSubclass, SLN_SUBCLASS_ID, xsi
 
   OCall xsi.SetColors                                   ;Defaults until ConfigLoad is called
@@ -4966,11 +4998,13 @@ Method SolutionManager.OnNotify, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
           .endif
         .endif
         .if ecx != 0
-          mov [xbx].NMTVCUSTOMDRAW.clrText, DefaultSlnActive
+          m2m [xbx].NMTVCUSTOMDRAW.clrText, dSlnActive, ecx
           ;A selected item (it usually is, after opening it from the tree) gets a light
-          ;  background instead of the highlight color, so the blue text stays readable
+          ;  background instead of the highlight color, so the blue text stays readable.
+          ;  High contrast: highlight colors of the system (SetColors).
           .ifBitSet [xbx].NMTVCUSTOMDRAW.nmcd.uItemState, CDIS_SELECTED
-            mov [xbx].NMTVCUSTOMDRAW.clrTextBk, DefaultSlnActiveBk
+            m2m [xbx].NMTVCUSTOMDRAW.clrText, dSlnActiveSelText, ecx
+            m2m [xbx].NMTVCUSTOMDRAW.clrTextBk, dSlnActiveSelBk, ecx
           .endif
           mov eax, CDRF_NEWFONT
         .else
@@ -5146,7 +5180,7 @@ Method SolutionManager.ProjectCreateNew, uses xbx xdi xsi
   ;  file. Without both, the user chooses the project file (the current directory is no base).
   invoke SlnBaseDir, xsi, addr cBase
   .if eax == FALSE
-    OCall [xsi].pOwner::Application.FileDialogSave, $OfsCStrW("Save the new project as..."), \
+    OCall [xsi].pOwner::Application.FileDialogSave, MSG_FD_SAVE_NEW_PRJ, \
                                     $OfsCStrW("adeprj"), offset MultiProjSpec, MultiProjSpecCount, 2, \
                                     NULL, NULL
     .if xax == NULL
@@ -6073,9 +6107,13 @@ Method SolutionManager.Zoom, uses xbx xsi, dFactor:DWORD, dByUser:DWORD
   .endif
   mov dFactor, ecx
   .if ecx == [xsi].dZoomFactor && [xsi].hZoomFont != 0
-    ExitMethod                                          ;eax = FALSE
+    mov edx, dAdeDpi
+    .if edx == [xsi].dZoomDpi                           ;DpiApply calls with the same factor
+      ExitMethod                                        ;eax = FALSE
+    .endif
   .endif
   mov [xsi].dZoomFactor, ecx
+  m2m [xsi].dZoomDpi, dAdeDpi, edx
 
   ;Font at 100%: the one the TreeView got first
   .if [xsi].dBaseFontValid == FALSE
@@ -6094,6 +6132,7 @@ Method SolutionManager.Zoom, uses xbx xsi, dFactor:DWORD, dByUser:DWORD
   ;Scaled font
   invoke MemClone, addr LogFont, addr [xsi].BaseLogFont, sizeof(LOGFONT)
   invoke MulDiv, LogFont.lfHeight, dFactor, ZOOM_FACTOR_INIT
+  invoke MulDiv, eax, dAdeDpi, dAdeSysDpi               ;The base font has the system DPI
   .if eax == 0
     mov eax, -1
   .endif
@@ -6145,7 +6184,9 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     SolutionManager.SetColors
-; Purpose:    Apply the text, background and line colors to the TreeView.
+; Purpose:    Apply the text, background and line colors to the TreeView: the colors of ADE.ini
+;             (Cfg*) or, in high contrast, the system colors (ADE_Contrast.inc). Also sets the
+;             colors of the active file and of the "active" label (dSlnActive...).
 ; Arguments:  None.
 ; Return:     Nothing.
 ; Note:       ConfigLoad is called after the window creation, so the colors read from the INI file
@@ -6153,6 +6194,28 @@ MethodEnd
 
 Method SolutionManager.SetColors, uses xsi
   SetObject xsi
+  ;Colors for the high contrast state (ADE_Contrast.inc)
+  .if dAdeHighContrast != FALSE
+    mov [xsi].ForeColor, $32($invoke(GetSysColor, COLOR_WINDOWTEXT))
+    mov [xsi].BackColor, $32($invoke(GetSysColor, COLOR_WINDOW))
+    mov [xsi].LineColor, $32($invoke(GetSysColor, COLOR_GRAYTEXT))
+    mov dSlnActive, $32($invoke(GetSysColor, COLOR_HOTLIGHT))
+    mov dSlnActiveSelText, $32($invoke(GetSysColor, COLOR_HIGHLIGHTTEXT))
+    mov dSlnActiveSelBk, $32($invoke(GetSysColor, COLOR_HIGHLIGHT))
+    m2m dSlnBadgeText, dSlnActiveSelText, eax
+    m2m dSlnBadgeBk, dSlnActiveSelBk, eax
+    m2m dSlnBadgeBorder, [xsi].ForeColor, eax
+  .else
+    m2m [xsi].ForeColor, [xsi].CfgForeColor, eax
+    m2m [xsi].BackColor, [xsi].CfgBackColor, eax
+    m2m [xsi].LineColor, [xsi].CfgLineColor, eax
+    mov dSlnActive, DefaultSlnActive
+    mov dSlnActiveSelText, DefaultSlnActive
+    mov dSlnActiveSelBk, DefaultSlnActiveBk
+    mov dSlnBadgeText, DefaultSlnBadgeText
+    mov dSlnBadgeBk, DefaultSlnBadgeBk
+    mov dSlnBadgeBorder, DefaultSlnBadgeBorder
+  .endif
   .if [xsi].TView.hWnd != 0
     invoke SendMessage, [xsi].TView.hWnd, TVM_SETTEXTCOLOR, 0, [xsi].ForeColor
     invoke SendMessage, [xsi].TView.hWnd, TVM_SETBKCOLOR,   0, [xsi].BackColor

@@ -23,10 +23,8 @@ Object Application, ApplicationID, SdiApp
   VirtualEvent      OnCtlColorStatic, WM_CTLCOLORSTATIC
   VirtualEvent      OnNotify,         WM_NOTIFY
   VirtualEvent      OnTimer,          WM_TIMER
-  VirtualEvent      OnSysCommand,     WM_SYSCOMMAND
-  VirtualEvent      OnSysKeyDown,     WM_SYSKEYDOWN
+  VirtualEvent      OnKeyDown,        WM_KEYDOWN
 
-  StaticMethod      GetZoom
   StaticMethod      OnControlClick,   DWORD
   StaticMethod      RefreshView
   StaticMethod      SetControlText,   DWORD, POINTER
@@ -45,7 +43,6 @@ Object Application, ApplicationID, SdiApp
   DefineVariable    dTab,             DWORD,    0       ;Selected tab 0..2
   DefineVariable    dLed,             DWORD,    0       ;0 = online, 1 = busy, 2 = offline
   DefineVariable    dCrumb,           DWORD,    3       ;Last breadcrumb part shown 0..3
-  DefineVariable    dAltZoom,         DWORD,    0       ;TextView zoom factor when ALT was pressed
   DefineVariable    dFontSwitch,      DWORD,    TRUE    ;Font switch on/off
   DefineVariable    hSwitchFont,      HANDLE,   0       ;Embedded font "OA Controls"
   DefineVariable    dSwitchFont,      DWORD,    0       ;FONT_xxx
@@ -282,7 +279,7 @@ Method Application.Init, uses xsi
                          [xsi].hWnd, VIEW_CTRL_ID, hInstance, 0
   .if xax != 0
     mov [xsi].pTextView, $invoke(SendMessage, xax, WM_GETOBJECTINSTANCE, 0, 0)
-    mov [xax].$Obj(TextView).dZoomKeys, TVZK_ALT        ;Zoom with ALT + mouse wheel only
+    mov [xax].$Obj(TextView).dZoomKeys, TVZK_CONTROL    ;Zoom with CONTROL + mouse wheel only
     invoke SetTimer, [xsi].hWnd, TIMER_PROGRESS, TIMER_PROGRESS_MS, NULL  ;Animate the bars
     invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL        ;Show the window
     invoke UpdateWindow, [xsi].hWnd                     ;Update if necessary
@@ -1707,77 +1704,26 @@ Method Application.OnSize, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     Application.GetZoom
-; Purpose:    Return the current zoom factor of the TextView (numerator of EM_GETZOOM).
-; Arguments:  None.
-; Return:     eax = Zoom factor or 0 if there is no TextView.
-
-Method Application.GetZoom, uses xsi
-  local dNum:DWORD, dDen:DWORD, hTextView:HWND
-
-  SetObject xsi
-  xor eax, eax
-  mov xcx, [xsi].pTextView
-  .if xcx != NULL
-    m2m hTextView, [xcx].$Obj(TextView).hWnd, xax
-    m2z dNum
-    invoke SendMessage, hTextView, EM_GETZOOM, addr dNum, addr dDen
-    mov eax, dNum
-  .endif
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:     Application.OnSysKeyDown
-; Purpose:    Event procedure for WM_SYSKEYDOWN message. Remembers the zoom factor when ALT is
-;             pressed, so that OnSysCommand can detect a zoom with ALT + mouse wheel.
+; Method:     Application.OnKeyDown
+; Purpose:    Event procedure for WM_KEYDOWN message. CONTROL + 0 resets the zoom to 100 %.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
-; Return:     Result of the default window procedure.
+; Return:     eax = Zero if handled, otherwise the result of the default window procedure.
 
-Method Application.OnSysKeyDown, uses xsi, wParam:WPARAM, lParam:LPARAM
+Method Application.OnKeyDown, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
-  .if wParam == VK_MENU
-    mov xax, lParam
-    .ifBitClr eax, BIT30                                ;First press, no autorepeat
-      OCall xsi.GetZoom
-      mov [xsi].dAltZoom, eax
-    .endif
-  .elseif wParam == VK_BACK                             ;ALT + BACKSPACE => reset the zoom
-    mov xcx, [xsi].pTextView
-    .if xcx != NULL
-      invoke SendMessage, [xcx].$Obj(TextView).hWnd, EM_SETZOOM, 0, 0   ;0/0 = 100 %
-    .endif
-    mov [xsi].dAltZoom, -1                              ;Don't activate the menu on ALT release
-    xor eax, eax
-    ExitMethod
-  .endif
-  invoke DefWindowProc, [xsi].hWnd, WM_SYSKEYDOWN, wParam, lParam
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:     Application.OnSysCommand
-; Purpose:    Event procedure for WM_SYSCOMMAND message. Releasing ALT normally activates the menu
-;             bar (SC_KEYMENU). After a zoom with ALT + mouse wheel this is suppressed.
-; Arguments:  Arg1: First message parameter.
-;             Arg2: Second message parameter.
-; Return:     eax = Zero if handled.
-
-Method Application.OnSysCommand, uses xsi, wParam:WPARAM, lParam:LPARAM
-  SetObject xsi
-  mov xax, wParam
-  and eax, 0FFF0h
-  .if eax == SC_KEYMENU && lParam == VK_BACK            ;ALT + BACKSPACE (zoom reset): no beep
-    xor eax, eax
-    ExitMethod
-  .endif
-  .if eax == SC_KEYMENU && lParam == 0                  ;Menu activation by ALT alone
-    OCall xsi.GetZoom
-    .if eax != [xsi].dAltZoom                           ;Zoomed with ALT + mouse wheel
-      xor eax, eax                                      ;=> don't activate the menu
+  .if wParam == '0' || wParam == VK_NUMPAD0
+    invoke GetKeyState, VK_CONTROL
+    .ifBitSet ax, 8000h                                 ;CONTROL pressed
+      mov xcx, [xsi].pTextView
+      .if xcx != NULL
+        invoke SendMessage, [xcx].$Obj(TextView).hWnd, EM_SETZOOM, 0, 0 ;0/0 = 100 %
+      .endif
+      xor eax, eax
       ExitMethod
     .endif
   .endif
-  invoke DefWindowProc, [xsi].hWnd, WM_SYSCOMMAND, wParam, lParam
+  invoke DefWindowProc, [xsi].hWnd, WM_KEYDOWN, wParam, lParam
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

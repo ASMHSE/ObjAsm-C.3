@@ -50,7 +50,7 @@ ObjectEnd
 ; Purpose:    This object represents an XML document. You can use XmlDocument to load and save
 ;             XML data. It also includes methods for node creation.
 
-Object XmlDocument, XmlDocumentID, Primer
+Object XmlDocument, XmlDocumentID, Streamable
   VirtualMethod   AddChild,           PSTRING
   VirtualMethod   AddChildToParent,   PIXMLDOMNode, PIXMLDOMNode
   VirtualMethod   Clear
@@ -64,6 +64,8 @@ Object XmlDocument, XmlDocumentID, Primer
   VirtualMethod   SaveToFile,         PSTRING
   VirtualMethod   SaveToXML,          ptr BSTR
   VirtualMethod   SetXML,             PSTRING
+  RedefineMethod  Load,               $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod  Store,              $ObjPtr(Stream)
 
   DefineVariable  pDocument,  PIXMLDOMDocument,  NULL
 
@@ -111,8 +113,10 @@ MethodEnd
 
 Method XmlNode.Done, uses xsi
   SetObject xsi
-  ICall [xsi].pNode::IXMLDOMNode.Release
-  mov [xsi].pNode, NULL
+  .if [xsi].pNode != NULL
+    ICall [xsi].pNode::IXMLDOMNode.Release
+    mov [xsi].pNode, NULL
+  .endif
   ACall xsi.Done
 MethodEnd
 
@@ -571,7 +575,10 @@ MethodEnd
 Method XmlDocument.Done, uses xsi
   SetObject xsi
   OCall [xsi].DocumentElement::XmlNode.Done
-  ICall [xsi].pDocument::IXMLDOMDocument.Release
+  .if [xsi].pDocument != NULL
+    ICall [xsi].pDocument::IXMLDOMDocument.Release
+    mov [xsi].pDocument, NULL
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -618,6 +625,46 @@ Method XmlDocument.Init, uses xsi, pOwner:POINTER
                            CLSCTX_INPROC_SERVER or CLSCTX_LOCAL_SERVER, \
                            addr IID_IXMLDOMDocument, addr [xsi].pDocument
   ICall [xsi].pDocument::IXMLDOMDocument.put_async, VARIANT_FALSE
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XmlDocument.Load
+; Purpose:    Load the document from a stream (XML text as WIDE string).
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     eax = Error code.
+; Note:       COM must be initialized.
+
+Method XmlDocument.Load, uses xbx xdi xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  local bIsSuccessful:VARIANT_BOOL, bstrXml:BSTR
+
+  SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object
+  .if [xsi].pDocument == NULL
+    OCall xsi.Init, [xsi].pOwner                        ;Create the DOM document
+  .endif
+  xor edi, edi                                          ;OBJ_OK
+  OCall pStream::Stream.StrRead                         ;xax -> WIDE XML text or NULL
+  mov xbx, xax
+  .if xbx != NULL
+    .if [xsi].pDocument != NULL && CHRW ptr [xbx] != 0  ;An empty document has no text
+      invoke SysAllocString, xbx
+      .if xax != NULL
+        mov bstrXml, xax
+        ICall [xsi].pDocument::IXMLDOMDocument.loadXML, bstrXml, addr bIsSuccessful
+        invoke SysFreeString, bstrXml
+        mov [xsi].DocumentElement.pNode, $OCall(xsi.GetDocumentElement)
+        .if bIsSuccessful != VARIANT_TRUE
+          mov edi, STM_READ_ERROR
+        .endif
+      .endif
+    .endif
+    invoke StrDispose, xbx
+  .endif
+  .if edi != OBJ_OK
+    OCall xsi.ErrorReport, NULL, edi
+  .endif
+  mov eax, edi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -708,6 +755,27 @@ MethodEnd
 Method XmlDocument.SaveToXML,, pBstr:ptr BSTR
   SetObject xcx
   ICall [xcx].pDocument::IXMLDOMDocument.get_xml, pBstr
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XmlDocument.Store
+; Purpose:    Store the document in a stream (XML text as WIDE string).
+; Arguments:  Arg1: -> Stream object.
+; Return:     Nothing.
+
+Method XmlDocument.Store, uses xsi, pStream:$ObjPtr(Stream)
+  local bstr:BSTR
+
+  SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object
+  mov bstr, NULL
+  .if [xsi].pDocument != NULL
+    OCall xsi.SaveToXML, addr bstr
+  .endif
+  OCall pStream::Stream.StrWriteW, bstr                 ;NULL writes an empty entry
+  .if bstr != NULL
+    invoke SysFreeString, bstr
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

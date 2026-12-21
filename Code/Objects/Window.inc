@@ -13,6 +13,11 @@
 ;               - Non Client (NC) area customization added: caption height, border width, colors,
 ;                 gradients, icon, text alignment, caption buttons, hot tracking, bottom band,
 ;                 hazard stripes, caption tape and frame flashing. See the notes below.
+;               - Per monitor DPI (December 2026): the frame metrics come from GetSystemMetricsForDpi
+;                 and the caption font from SystemParametersInfoForDpi with the DPI of the window
+;                 (NCSysMetric, NCGetNonClientMetrics, loaded dynamically). The metric fields of
+;                 NC_THEME are pixels at 96 dpi and are scaled with the window DPI (NCScale).
+;                 After WM_DPICHANGED the owner calls RecalcFrame, which drops the cached fonts.
 ;               - Window.DefProc added. The non client event procedures route the messages they
 ;                 do not consume through this method, so that a descendant can replace
 ;                 DefWindowProc with the default procedure its window class needs.
@@ -33,6 +38,11 @@
 ;                 dialog manager must not be skipped.
 ;               - Button and stripe colors (dClrBtnHot, dClrBtnPushed, dClrBtnCloseHot, dClrStripe)
 ;                 moved from NC_THEME into NC_THEME_CLRSET: they follow the window state now.
+;               - SetNCTheme (December 2026): removing a theme writes back the style saved when
+;                 the theme was installed, but with the state bits (WS_VISIBLE, WS_MAXIMIZE,
+;                 WS_MINIMIZE, WS_DISABLED) of the current style. A theme installed in WM_CREATE
+;                 saved a style without WS_VISIBLE: after removing the theme Windows took the
+;                 window for hidden (no input, no moving) although it stayed on the screen.
 ;               - OnNcCalcSize returns WVR_VALIDRECTS with a 1 pixel valid area instead of
 ;                 WVR_REDRAW. The OS copied the client content to the top left corner of the
 ;                 window rectangle on frame changes, which left the child windows shifted.
@@ -852,6 +862,168 @@ szNCDwmSetWindowAttribute db "DwmSetWindowAttribute", 0
 .code
 
 ; --------------------------------------------------------------------------------------------------
+; Dynamic access to the per monitor DPI functions of user32.dll (Windows 10 1607+)
+; Note:       In a per monitor DPI aware process (PerMonitorV2 manifest) GetSystemMetrics and
+;             SystemParametersInfo deliver the values of the SYSTEM DPI. A window on a monitor with
+;             another scaling needs the values of its own DPI, otherwise the custom frame doesn't
+;             match the frame that DefWindowProc reserves for it. The ...ForDpi functions are
+;             called dynamically, so the object still runs on older systems (system values).
+;             The metric fields of NC_THEME are pixels at 96 dpi (100%); they are scaled with the
+;             DPI of the window (NCScale).
+
+NCGetDpiForWindowProc           typedef proto :HWND
+PNCGetDpiForWindowProc          typedef ptr NCGetDpiForWindowProc
+NCGetSystemMetricsForDpiProc    typedef proto :SDWORD, :DWORD
+PNCGetSystemMetricsForDpiProc   typedef ptr NCGetSystemMetricsForDpiProc
+NCSysParamsInfoForDpiProc       typedef proto :DWORD, :DWORD, :POINTER, :DWORD, :DWORD
+PNCSysParamsInfoForDpiProc      typedef ptr NCSysParamsInfoForDpiProc
+
+.data
+NCApi_dLoaded                   DWORD                           FALSE
+NCApi_pGetDpiForWindow          PNCGetDpiForWindowProc          NULL
+NCApi_pGetSystemMetricsForDpi   PNCGetSystemMetricsForDpiProc   NULL
+NCApi_pSysParamsInfoForDpi      PNCSysParamsInfoForDpiProc      NULL
+szNCGetDpiForWindow             db "GetDpiForWindow", 0
+szNCGetSystemMetricsForDpi      db "GetSystemMetricsForDpi", 0
+szNCSysParamsInfoForDpi         db "SystemParametersInfoForDpi", 0
+.code
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  NCDpiApiLoad
+; Purpose:    Load the per monitor DPI functions once.
+; Arguments:  None.
+; Return:     Nothing.
+
+NCDpiApiLoad proc uses xbx
+  .if NCApi_dLoaded == FALSE
+    mov NCApi_dLoaded, TRUE
+    invoke GetModuleHandle, $OfsCStr("user32.dll")
+    .if xax != 0
+      mov xbx, xax
+      invoke GetProcAddress, xbx, addr szNCGetDpiForWindow
+      mov NCApi_pGetDpiForWindow, xax
+      invoke GetProcAddress, xbx, addr szNCGetSystemMetricsForDpi
+      mov NCApi_pGetSystemMetricsForDpi, xax
+      if TARGET_STR_TYPE ne STR_TYPE_ANSI               ;Only NONCLIENTMETRICSW is supported
+        invoke GetProcAddress, xbx, addr szNCSysParamsInfoForDpi
+        mov NCApi_pSysParamsInfoForDpi, xax
+      endif
+    .endif
+  .endif
+  ret
+NCDpiApiLoad endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  NCGetSysDpi
+; Purpose:    Return the system DPI (LOGPIXELSY of the screen).
+; Arguments:  None.
+; Return:     eax = DPI.
+
+NCGetSysDpi proc uses xbx
+  local dDpi:DWORD
+
+  mov xbx, $invoke(GetDC, 0)
+  mov dDpi, $32($invoke(GetDeviceCaps, xbx, LOGPIXELSY))
+  invoke ReleaseDC, 0, xbx
+  mov eax, dDpi
+  .if eax == 0
+    mov eax, 96
+  .endif
+  ret
+NCGetSysDpi endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  NCGetDpi
+; Purpose:    Return the DPI of a window.
+; Arguments:  Arg1: Window HANDLE.
+; Return:     eax = DPI (96 = 100%).
+
+NCGetDpi proc hWnd:HWND
+  invoke NCDpiApiLoad
+  .if NCApi_pGetDpiForWindow != NULL && hWnd != 0
+    invoke NCApi_pGetDpiForWindow, hWnd
+    .if eax != 0
+      ret
+    .endif
+  .endif
+  invoke NCGetSysDpi
+  ret
+NCGetDpi endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  NCSysMetric
+; Purpose:    GetSystemMetrics for the DPI of a window.
+; Arguments:  Arg1: Window HANDLE.
+;             Arg2: SM_xxx index.
+; Return:     eax = Metric value.
+
+NCSysMetric proc hWnd:HWND, dIndex:DWORD
+  invoke NCDpiApiLoad
+  .if NCApi_pGetSystemMetricsForDpi != NULL
+    invoke NCGetDpi, hWnd
+    invoke NCApi_pGetSystemMetricsForDpi, dIndex, eax
+  .else
+    invoke GetSystemMetrics, dIndex
+  .endif
+  ret
+NCSysMetric endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  NCScale
+; Purpose:    Scale a value of 96 dpi (100%) to the DPI of a window.
+; Arguments:  Arg1: Window HANDLE.
+;             Arg2: Value at 96 dpi.
+; Return:     eax = Scaled value.
+
+NCScale proc hWnd:HWND, dValue:DWORD
+  invoke NCGetDpi, hWnd
+  invoke MulDiv, dValue, eax, 96
+  ret
+NCScale endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  NCGetNonClientMetrics
+; Purpose:    SystemParametersInfo(SPI_GETNONCLIENTMETRICS) for the DPI of a window.
+; Arguments:  Arg1: Window HANDLE.
+;             Arg2: -> NONCLIENTMETRICS.
+; Return:     eax = TRUE if succeeded, otherwise FALSE.
+; Note:       Without SystemParametersInfoForDpi (older systems, ANSI build) the font heights of
+;             the system DPI are scaled to the DPI of the window.
+
+NCGetNonClientMetrics proc uses xbx hWnd:HWND, pNCM:POINTER
+  local dDpi:DWORD, dSysDpi:DWORD
+
+  mov xbx, pNCM
+  mov [xbx].NONCLIENTMETRICS.cbSize, sizeof(NONCLIENTMETRICS)
+  invoke NCGetDpi, hWnd
+  mov dDpi, eax
+  .if NCApi_pSysParamsInfoForDpi != NULL
+    invoke NCApi_pSysParamsInfoForDpi, SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), xbx, 0, dDpi
+  .else
+    invoke SystemParametersInfo, SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), xbx, 0
+    .if eax != FALSE
+      invoke NCGetSysDpi
+      mov dSysDpi, eax
+      mov eax, dDpi
+      .if eax != dSysDpi
+        invoke MulDiv, [xbx].NONCLIENTMETRICS.lfCaptionFont.lfHeight, dDpi, dSysDpi
+        mov [xbx].NONCLIENTMETRICS.lfCaptionFont.lfHeight, eax
+        invoke MulDiv, [xbx].NONCLIENTMETRICS.lfSmCaptionFont.lfHeight, dDpi, dSysDpi
+        mov [xbx].NONCLIENTMETRICS.lfSmCaptionFont.lfHeight, eax
+        invoke MulDiv, [xbx].NONCLIENTMETRICS.lfMenuFont.lfHeight, dDpi, dSysDpi
+        mov [xbx].NONCLIENTMETRICS.lfMenuFont.lfHeight, eax
+        invoke MulDiv, [xbx].NONCLIENTMETRICS.lfStatusFont.lfHeight, dDpi, dSysDpi
+        mov [xbx].NONCLIENTMETRICS.lfStatusFont.lfHeight, eax
+        invoke MulDiv, [xbx].NONCLIENTMETRICS.lfMessageFont.lfHeight, dDpi, dSysDpi
+        mov [xbx].NONCLIENTMETRICS.lfMessageFont.lfHeight, eax
+      .endif
+      mov eax, TRUE
+    .endif
+  .endif
+  ret
+NCGetNonClientMetrics endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  NCGetFrameMargins
 ; Purpose:    Measure the invisible part of the window frame.
 ; Arguments:  Arg1: Window HANDLE.
@@ -949,9 +1121,9 @@ NCGetFrameMargins proc uses xbx xdi hWnd:HWND, pMargins:POINTER
   ;--- Estimation from the system metrics --------------------------------------------------------
 @@Estimate:
   .if bDone == FALSE
-    invoke GetSystemMetrics, SM_CXPADDEDBORDER
+    invoke NCSysMetric, hWnd, SM_CXPADDEDBORDER
     mov dPadded, eax
-    invoke GetSystemMetrics, SM_CXSIZEFRAME
+    invoke NCSysMetric, hWnd, SM_CXSIZEFRAME
     add eax, dPadded
     dec eax                                             ;1 pixel of the frame stays visible
     .if sdword ptr eax < 0
@@ -1037,9 +1209,10 @@ NCRestoreSystemFrame endp
 ; Procedure:  NCGetStdInsets
 ; Purpose:    Deliver the insets that DefWindowProc applies to the window rectangle for the frame
 ;             and the caption, without the menu bar.
-; Arguments:  Arg1: -> DWORD receiving the top inset (vertical frame + caption).
-;             Arg2: -> DWORD receiving the left and right inset (horizontal frame).
-;             Arg3: -> DWORD receiving the bottom inset (vertical frame).  ;
+; Arguments:  Arg1: Window HANDLE (its DPI selects the metrics).
+;             Arg2: -> DWORD receiving the top inset (vertical frame + caption).
+;             Arg3: -> DWORD receiving the left and right inset (horizontal frame).
+;             Arg4: -> DWORD receiving the bottom inset (vertical frame).  ;
 ; Return:     Nothing.
 ; Note:       ; the horizontal and the vertical frame metric are NOT the same value.
 ;             DefWindowProc insets left and right by SM_CXSIZEFRAME + SM_CXPADDEDBORDER and top
@@ -1047,21 +1220,21 @@ NCRestoreSystemFrame endp
 ;             horizontal inset was only invisible because both metrics are equal in the standard
 ;             visual styles.
 
-NCGetStdInsets proc pTop:POINTER, pSide:POINTER, pBottom:POINTER
+NCGetStdInsets proc hWnd:HWND, pTop:POINTER, pSide:POINTER, pBottom:POINTER
   local dPadded:DWORD, dFrameY:DWORD
 
-  invoke GetSystemMetrics, SM_CXPADDEDBORDER
+  invoke NCSysMetric, hWnd, SM_CXPADDEDBORDER
   mov dPadded, eax
-  invoke GetSystemMetrics, SM_CXSIZEFRAME
+  invoke NCSysMetric, hWnd, SM_CXSIZEFRAME
   add eax, dPadded
   mov xcx, pSide
   mov [xcx], eax
-  invoke GetSystemMetrics, SM_CYSIZEFRAME
+  invoke NCSysMetric, hWnd, SM_CYSIZEFRAME
   add eax, dPadded
   mov dFrameY, eax
   mov xcx, pBottom
   mov [xcx], eax
-  invoke GetSystemMetrics, SM_CYCAPTION
+  invoke NCSysMetric, hWnd, SM_CYCAPTION
   add eax, dFrameY
   mov xcx, pTop
   mov [xcx], eax
@@ -1142,10 +1315,10 @@ NCPaintMdiButtons proc uses xbx xdi hWnd:HWND, dColor:COLORREF, sdClipRight:SDWO
     ret
   .endif
   mov dCount, eax
-  invoke GetSystemMetrics, SM_CXMENUSIZE
+  invoke NCSysMetric, hWnd, SM_CXMENUSIZE
   sub eax, 2
   mov dBtnWidth, eax
-  invoke GetSystemMetrics, SM_CYMENUSIZE
+  invoke NCSysMetric, hWnd, SM_CYMENUSIZE
   sub eax, 4
   mov dBtnHeight, eax
   invoke GetWindowRect, hWnd, addr WRect
@@ -1595,7 +1768,7 @@ NCReserveScrollBars proc uses xbx hWnd:HWND, pRect:POINTER
   mov dExStyle, eax
   mov xbx, pRect
   .ifBitSet dStyle, WS_VSCROLL
-    invoke GetSystemMetrics, SM_CXVSCROLL
+    invoke NCSysMetric, hWnd, SM_CXVSCROLL
     .ifBitSet dExStyle, WS_EX_LEFTSCROLLBAR
       add [xbx].RECT.left, eax
     .else
@@ -1607,7 +1780,7 @@ NCReserveScrollBars proc uses xbx hWnd:HWND, pRect:POINTER
     .endif
   .endif
   .ifBitSet dStyle, WS_HSCROLL
-    invoke GetSystemMetrics, SM_CYHSCROLL
+    invoke NCSysMetric, hWnd, SM_CYHSCROLL
     sub [xbx].RECT.bottom, eax
     mov eax, [xbx].RECT.top
     .if sdword ptr [xbx].RECT.bottom < eax              ;Never a negative height
@@ -1655,7 +1828,7 @@ NCGetScrollArea proc uses xbx xdi hWnd:HWND, pClient:POINTER, pArea:POINTER
   m2m [xdi].RECT.right, [xbx].RECT.right, eax
   m2m [xdi].RECT.bottom, [xbx].RECT.bottom, eax
   .ifBitSet dStyle, WS_VSCROLL
-    invoke GetSystemMetrics, SM_CXVSCROLL
+    invoke NCSysMetric, hWnd, SM_CXVSCROLL
     .ifBitSet dExStyle, WS_EX_LEFTSCROLLBAR
       sub [xdi].RECT.left, eax
     .else
@@ -1663,7 +1836,7 @@ NCGetScrollArea proc uses xbx xdi hWnd:HWND, pClient:POINTER, pArea:POINTER
     .endif
   .endif
   .ifBitSet dStyle, WS_HSCROLL
-    invoke GetSystemMetrics, SM_CYHSCROLL
+    invoke NCSysMetric, hWnd, SM_CYHSCROLL
     add [xdi].RECT.bottom, eax
   .endif
 
@@ -1965,13 +2138,13 @@ NCCalcMetrics proc uses xbx xdi hWnd:HWND, pTheme:PNC_THEME, pWndRect:POINTER, p
   m2z dInsetR
   invoke IsZoomed, hWnd
   .if eax != FALSE
-    invoke GetSystemMetrics, SM_CXPADDEDBORDER
+    invoke NCSysMetric, hWnd, SM_CXPADDEDBORDER
     mov dPadded, eax
-    invoke GetSystemMetrics, SM_CXSIZEFRAME
+    invoke NCSysMetric, hWnd, SM_CXSIZEFRAME
     add eax, dPadded
     mov [xdi].NC_METRICS.dOffsetX, eax
     mov dInsetR, eax
-    invoke GetSystemMetrics, SM_CYSIZEFRAME
+    invoke NCSysMetric, hWnd, SM_CYSIZEFRAME
     add eax, dPadded
     mov [xdi].NC_METRICS.dOffsetY, eax
     mov [xdi].NC_METRICS.dOffsetB, eax
@@ -1991,14 +2164,19 @@ NCCalcMetrics proc uses xbx xdi hWnd:HWND, pTheme:PNC_THEME, pWndRect:POINTER, p
     ; border grows outwards and ends where the band begins.
     invoke NCKeepsMenu, hWnd, xbx
     .if eax != FALSE
-      invoke GetSystemMetrics, SM_CXPADDEDBORDER
+      invoke NCSysMetric, hWnd, SM_CXPADDEDBORDER
       mov dPadded, eax
-      invoke GetSystemMetrics, SM_CXSIZEFRAME
+      invoke NCSysMetric, hWnd, SM_CXSIZEFRAME
       add eax, dPadded                                  ;Inset of the menu band
+      mov dPadded, eax
       mov ecx, [xbx].NC_THEME.dBorderWidth
       .if ecx == 0
         inc ecx                                         ;Same default as below
+      .else
+        invoke NCScale, hWnd, [xbx].NC_THEME.dBorderWidth  ;Theme metrics are 96 dpi pixels
+        mov ecx, eax
       .endif
+      mov eax, dPadded
       sub eax, ecx                                      ;Largest margin that keeps the band free
       .if SIGN?
         xor eax, eax                                    ;Border wider than the band inset
@@ -2035,15 +2213,18 @@ NCCalcMetrics proc uses xbx xdi hWnd:HWND, pTheme:PNC_THEME, pWndRect:POINTER, p
     xor eax, eax                                        ;Select the native caption band height
   .else
     mov eax, [xbx].NC_THEME.dCaptionHeight
+    .if eax != 0
+      invoke NCScale, hWnd, eax                         ;Theme metrics are 96 dpi pixels
+    .endif
   .endif
   .if eax == 0
     ;SM_CYCAPTION + SM_CYSIZEFRAME + SM_CXPADDEDBORDER is the height of the native caption band
-    invoke GetSystemMetrics, SM_CYCAPTION
+    invoke NCSysMetric, hWnd, SM_CYCAPTION
     mov dPadded, eax
-    invoke GetSystemMetrics, SM_CYSIZEFRAME
+    invoke NCSysMetric, hWnd, SM_CYSIZEFRAME
     add eax, dPadded
     mov dPadded, eax
-    invoke GetSystemMetrics, SM_CXPADDEDBORDER
+    invoke NCSysMetric, hWnd, SM_CXPADDEDBORDER
     add eax, dPadded
   .endif
   mov [xdi].NC_METRICS.dCaption, eax
@@ -2054,6 +2235,8 @@ NCCalcMetrics proc uses xbx xdi hWnd:HWND, pTheme:PNC_THEME, pWndRect:POINTER, p
   mov eax, [xbx].NC_THEME.dBorderWidth
   .if eax == 0
     mov eax, 1
+  .else
+    invoke NCScale, hWnd, eax                           ;Theme metrics are 96 dpi pixels
   .endif
   mov [xdi].NC_METRICS.dBorder, eax
   ;A maximized window has no margin left to move the border into (it lies off screen), so the
@@ -2070,13 +2253,15 @@ NCCalcMetrics proc uses xbx xdi hWnd:HWND, pTheme:PNC_THEME, pWndRect:POINTER, p
   ;--- Bottom band ------------------------------------------------------------------------------
   xor eax, eax
   .ifBitSet [xbx].NC_THEME.dFlags, NCF_BOTTOM_BAND
-    mov eax, [xbx].NC_THEME.dBottomHeight
+    invoke NCScale, hWnd, [xbx].NC_THEME.dBottomHeight
   .endif
   mov [xdi].NC_METRICS.dBottom, eax
 
   ;--- Caption button width ---------------------------------------------------------------------
   mov eax, [xbx].NC_THEME.dButtonWidth
-  .if eax == 0
+  .if eax != 0
+    invoke NCScale, hWnd, eax                           ;Theme metrics are 96 dpi pixels
+  .else
     ;A native caption button measures 45 x 31 pixels at 96 dpi
     invoke MulDiv, [xdi].NC_METRICS.dCaption, 45, 31
   .endif
@@ -2085,7 +2270,9 @@ NCCalcMetrics proc uses xbx xdi hWnd:HWND, pTheme:PNC_THEME, pWndRect:POINTER, p
   ;--- Caption icon size ------------------------------------------------------------------------
   mov eax, [xbx].NC_THEME.dIconSize
   .if eax == 0
-    invoke GetSystemMetrics, SM_CXSMICON
+    invoke NCSysMetric, hWnd, SM_CXSMICON
+  .else
+    invoke NCScale, hWnd, eax                           ;Theme metrics are 96 dpi pixels
   .endif
   mov [xdi].NC_METRICS.dIcon, eax
 
@@ -2098,6 +2285,7 @@ NCCalcMetrics proc uses xbx xdi hWnd:HWND, pTheme:PNC_THEME, pWndRect:POINTER, p
   .if eax == 0
     mov eax, 9
   .endif
+  invoke NCScale, hWnd, eax                             ;96 dpi pixels, like the native frame
   mov [xdi].NC_METRICS.dPadding, eax
 
   ;--- Caption height of a maximized window -----------------------------------------------------
@@ -3006,6 +3194,14 @@ Method Window.SetNCTheme, uses xbx xsi, pTheme:PNC_THEME
       ;state as before the theme was installed, whatever happened in between.
       mov eax, [xsi].dNCSaveStyle
       .if eax != 0
+        ;The state bits come from the current style: the saved copy may be older than ShowWindow
+        ;(theme installed in WM_CREATE), than a maximization or an EnableWindow.
+        invoke GetWindowLongPtr, [xsi].hWnd, GWL_STYLE
+        and eax, WS_VISIBLE or WS_MAXIMIZE or WS_MINIMIZE or WS_DISABLED
+        mov ecx, [xsi].dNCSaveStyle
+        and ecx, not (WS_VISIBLE or WS_MAXIMIZE or WS_MINIMIZE or WS_DISABLED)
+        or eax, ecx
+        mov [xsi].dNCSaveStyle, eax
         ;WS_CAPTION is cleared for one frame cycle. Writing the same style value back is NOT
         ;enough: the window manager rebuilds the frame of a window that painted its own non
         ;client area only if the style really changed.
@@ -3396,9 +3592,7 @@ Method Window.PaintNC, uses xbx xdi xsi, hDC:HDC
       mov xax, [xbx].NC_THEME.hFont
       .if xax == NULL
         .if [xsi].hNCFont == 0
-          mov NCMetrics.cbSize, sizeof(NONCLIENTMETRICS)
-          invoke SystemParametersInfo, SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), \
-                                       addr NCMetrics, 0
+          invoke NCGetNonClientMetrics, [xsi].hWnd, addr NCMetrics   ;DPI of the window
           .if eax != FALSE
             invoke CreateFontIndirect, addr NCMetrics.lfCaptionFont
           .else
@@ -3647,7 +3841,7 @@ Method Window.OnNcCalcSize, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       ;therefore stays SM_CXSIZEFRAME - dBorder pixels away from the custom border. The strips
       ;that remain free beside it are filled by NCFillMenuGaps while painting.
       OCall xsi.DefProc, WM_NCCALCSIZE, wParam, lParam
-      invoke NCGetStdInsets, addr dStdTop, addr dStdSide, addr dStdBottom
+      invoke NCGetStdInsets, [xsi].hWnd, addr dStdTop, addr dStdSide, addr dStdBottom
       ;The correction is the difference between the wanted inset and the one DefWindowProc just
       ;applied. dOffsetX/dOffsetY are part of the wanted inset: a maximized window rectangle is
       ;inflated by the sizing frame and the theme geometry is measured from the VISIBLE frame,

@@ -25,6 +25,8 @@
 ;               - All fonts are embedded or part of Windows: "OA Mono" (subset of Cascadia Mono,
 ;                 OFL) and "OA Blocks" (subset of DejaVu Sans Mono) replace the installed fonts,
 ;                 Wingdings 2 (Microsoft Office) is replaced by "OA Controls".
+;               - CTRL + mouse wheel zooms (TextView.dZoomKeys = TVZK_CONTROL), was ALT + mouse
+;                 wheel. CONTROL + 0 resets the zoom (was ALT + BACKSPACE).
 ; ==================================================================================================
 
 

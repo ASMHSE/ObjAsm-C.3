@@ -115,18 +115,21 @@ Method FilePropsDialog.CtlsSet, uses xbx xdi xsi
   .endif
 
   invoke SetDlgItemText, [xsi].hWnd, IDC_EDT_DISPNAME, [xdi].PROJECTITEM.pDispName
-  invoke GetDlgItem, [xsi].hWnd, IDC_EDT_DISPNAME        ;Was IDC_EDT_NAME (ProjPropsDialog ID)
-  invoke SendMessage, xax, EM_SETCUEBANNER, FALSE, $OfsCStrW("Enter a new display name")
+  invoke AppTrStr, $OfsCStrW("Enter a new display name")
+  invoke SendDlgItemMessage, [xsi].hWnd, IDC_EDT_DISPNAME, EM_SETCUEBANNER, FALSE, xax
 
   invoke SetDlgItemText, [xsi].hWnd, IDC_EDT_FILENAME, [xdi].PROJECTITEM.pFileName
-  invoke GetDlgItem, [xsi].hWnd, IDC_EDT_FILENAME
-  invoke SendMessage, xax, EM_SETCUEBANNER, FALSE, $OfsCStrW("Enter a file name or use the button on the right")
+  invoke AppTrStr, $OfsCStrW("Enter a file name or use the button on the right")
+  invoke SendDlgItemMessage, [xsi].hWnd, IDC_EDT_FILENAME, EM_SETCUEBANNER, FALSE, xax
 
   mov hComboBox, $invoke(GetDlgItem, [xsi].hWnd, IDC_CBO_ACTION)
   invoke SendMessage, hComboBox, CB_RESETCONTENT, 0, 0
-  invoke SendMessage, hComboBox, CB_ADDSTRING, 0, $OfsCStr("Open file in Editor")
-  invoke SendMessage, hComboBox, CB_ADDSTRING, 0, $OfsCStr("Shell execute")
-  invoke SendMessage, hComboBox, CB_ADDSTRING, 0, $OfsCStr("Execute script")
+  invoke AppTrStr, $OfsCStr("Open file in Editor")
+  invoke SendMessage, hComboBox, CB_ADDSTRING, 0, xax
+  invoke AppTrStr, $OfsCStr("Shell execute")
+  invoke SendMessage, hComboBox, CB_ADDSTRING, 0, xax
+  invoke AppTrStr, $OfsCStr("Execute script")
+  invoke SendMessage, hComboBox, CB_ADDSTRING, 0, xax
   .if [xdi].PROJECTITEM.dType == PIT_FILE
     xor eax, eax
   .elseif [xdi].PROJECTITEM.dType == PIT_COMMAND
@@ -140,6 +143,7 @@ Method FilePropsDialog.CtlsSet, uses xbx xdi xsi
 
   invoke KeyItemToHotKey, [xdi].PROJECTITEM.dItemKey
   invoke SendDlgItemMessage, [xsi].hWnd, IDC_HKY_KEY, HKM_SETHOTKEY, eax, 0
+  invoke AppTrDialog, [xsi].hWnd
   mov eax, TRUE
 MethodEnd
 
@@ -173,9 +177,7 @@ Method FilePropsDialog.GetFileName, uses xbx xsi
   .if SUCCEEDED(eax)
     ;Setup dialog functionality
     ICall pIFODlg::IFileOpenDialog.SetOptions, FOS_SHAREAWARE or FOS_FILEMUSTEXIST or FOS_FORCEFILESYSTEM
-    ICall pIFODlg::IFileOpenDialog.SetTitle, $OfsCStrW("Open a file...")
-    ICall pIFODlg::IFileOpenDialog.SetOkButtonLabel, $OfsCStrW("&Open")
-    ICall pIFODlg::IFileOpenDialog.SetFileNameLabel, $OfsCStrW("Selected file: ")
+    invoke AppFileDlgTexts, pIFODlg, MSG_FD_OPEN_FILE, MSG_FD_OPEN, MSG_FD_SEL_FILE
 
     ;Start in the project directory
     .if cProjDir != 0

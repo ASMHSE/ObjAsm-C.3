@@ -219,7 +219,9 @@ Method DbgMdiChildCht.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRING, dB
 
     ;Install Magnetism
     mov [xsi].pMagnetism, $New(Magnetism)
-    OCall [xsi].pMagnetism::Magnetism.Init, xsi, [xsi].hWnd, 10
+    OCall [xsi].pMagnetism::Magnetism.Init, xsi, [xsi].hWnd, APP_MAG_DISTANCE
+    c2m [xsi].pIconName, offset szAppIco03, xax
+    OCall xsi.IconUpdate
 
     invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
   .else

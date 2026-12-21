@@ -17,6 +17,11 @@
 ;                 depend on the plot size and stay constant while panning.
 ;               - Grid, divisions and labels of all scales share the same code. The minor grid no
 ;                 longer depends on the visibility of the minor divisions.
+;             Version C.1.4, December 2026
+;               - Per monitor DPI awareness. dDpi holds the DPI of the window (ChtGetDpi). The fonts
+;                 are created for it (FontsCreate) and Padding, frame, grid and division pens, the
+;                 dialog popup offset and the wheel steps are scaled from 96 DPI. DpiUpdate is
+;                 called on WM_DPICHANGED, WM_DPICHANGED_AFTERPARENT and WM_PAINT.
 ; ==================================================================================================
 
 
@@ -70,6 +75,119 @@ ChtGdipRelease proc
   .endif
   ret
 ChtGdipRelease endp
+
+
+
+; ==================================================================================================
+;    DPI support (shared by all ChartWnd objects of the module)
+; ==================================================================================================
+
+ChtGetDpiForWindowProc      typedef proto :HWND
+PChtGetDpiForWindowProc     typedef ptr ChtGetDpiForWindowProc
+
+.data?
+ChtApi_pGetDpiForWindow     PChtGetDpiForWindowProc   ?     ;NULL before Windows 10 1607
+dChtApiLoaded               DWORD     ?                     ;TRUE once GetProcAddress was called
+
+;GetModuleHandleA and GetProcAddress expect ANSI strings in any build.
+.const
+szChtUser32                 db "user32.dll", 0
+szChtGetDpiForWindow        db "GetDpiForWindow", 0
+.code
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ChtGetDpi
+; Purpose:    Return the DPI of a window. GetDpiForWindow is loaded on the first call. Without it,
+;             the system DPI is returned.
+; Arguments:  Arg1: Window HANDLE.
+; Return:     eax = DPI.
+
+ChtGetDpi proc hWnd:HWND
+  local hDC:HDC, dDpi:DWORD
+
+  .if dChtApiLoaded == FALSE
+    mov dChtApiLoaded, TRUE
+    invoke GetModuleHandleA, offset szChtUser32
+    .if xax != 0
+      invoke GetProcAddress, xax, offset szChtGetDpiForWindow
+      mov ChtApi_pGetDpiForWindow, xax
+    .endif
+  .endif
+
+  mov xax, ChtApi_pGetDpiForWindow
+  .if (xax != NULL) && (hWnd != 0)
+    invoke ChtApi_pGetDpiForWindow, hWnd
+    .if eax != 0
+      ret
+    .endif
+  .endif
+
+  mov hDC, $invoke(GetDC, NULL)
+  invoke GetDeviceCaps, hDC, LOGPIXELSY
+  mov dDpi, eax
+  invoke ReleaseDC, NULL, hDC
+  mov eax, dDpi
+  .if eax == 0
+    mov eax, CHT_DPI_DEFAULT
+  .endif
+  ret
+ChtGetDpi endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ChtCreatePen
+; Purpose:    Create a pen like CreatePen, but dashed and dotted pens wider than 1 pixel are created
+;             as geometric pens. CreatePen draws them solid.
+; Arguments:  Arg1: Pen style (PS_xxx).
+;             Arg2: Width in pixels.
+;             Arg3: Color.
+; Return:     xax = Pen HANDLE.
+
+ChtCreatePen proc dStyle:DWORD, dWidth:DWORD, PenColor:COLORREF
+  local PenBrush:LOGBRUSH, dExtStyle:DWORD
+
+  mov eax, dStyle
+  .if (dWidth > 1) && (eax >= PS_DASH) && (eax <= PS_DASHDOTDOT)
+    mov PenBrush.lbStyle, BS_SOLID
+    m2m PenBrush.lbColor, PenColor, ecx
+    m2z PenBrush.lbHatch
+    or eax, PS_GEOMETRIC or PS_ENDCAP_FLAT
+    mov dExtStyle, eax
+    invoke ExtCreatePen, dExtStyle, dWidth, addr PenBrush, 0, NULL
+  .else
+    invoke CreatePen, dStyle, dWidth, PenColor
+  .endif
+  ret
+ChtCreatePen endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ChtAaPenWidth
+; Purpose:    Return the GDI+ pen width of an antialiased line.
+;             Antialiasing spreads a 1 pixel line over 2 pixels, which looks weaker than the GDI
+;             line. GDI+ draws all antialiased pens up to 1.5 pixels as the same thin line, so the
+;             width is at least cChtAaThinWidth (> 1.5). Wider lines are scaled exactly (no rounding).
+; Arguments:  Arg1: Line width in pixels at 96 DPI.
+;             Arg2: DPI.
+; Return:     eax = REAL4 width in pixels.
+
+ChtAaPenWidth proc dWidth:DWORD, dDpi:DWORD
+  local fWidth:REAL4
+
+  .if dWidth == 0
+    mov dWidth, 1
+  .endif
+  fild dWidth
+  fimul dDpi
+  fidiv cChtDpiDefault                                  ;Width
+  fld cChtAaThinWidth                                   ;Thin | Width
+  fcomi st(0), st(1)
+  .if !CARRY?                                           ;Thin >= Width
+    fxch
+  .endif
+  fUnload                                               ;Max(Thin, Width)
+  fstp fWidth
+  mov eax, DWORD ptr fWidth
+  ret
+ChtAaPenWidth endp
 
 
 
@@ -362,19 +480,29 @@ Method ChartWnd.Calc, uses xbx xdi xsi, hDC:HWND, pOutRect:PRECT
   SetObject xsi
   mov hPrevFont, $invoke(SelectObject, hDC, [xsi].hFontHorz)
 
-  ;Set ViewRect = OutRect and DrawRect = ViewRect - Padding
+  ;Padding is given in pixels at 96 DPI
+  ChtDpiScale [xsi].Padding.left, xsi
+  mov [xsi].DpiPadding.left, eax
+  ChtDpiScale [xsi].Padding.top, xsi
+  mov [xsi].DpiPadding.top, eax
+  ChtDpiScale [xsi].Padding.right, xsi
+  mov [xsi].DpiPadding.right, eax
+  ChtDpiScale [xsi].Padding.bottom, xsi
+  mov [xsi].DpiPadding.bottom, eax
+
+  ;Set ViewRect = OutRect and DrawRect = ViewRect - DpiPadding
   mov xbx, pOutRect
   mrm [xsi].ViewRect.left, [xbx].RECT.left, eax
-  add eax, [xsi].Padding.left
+  add eax, [xsi].DpiPadding.left
   mov [xsi].DrawRect.left, eax
   mrm [xsi].ViewRect.top, [xbx].RECT.top, eax
-  add eax, [xsi].Padding.top
+  add eax, [xsi].DpiPadding.top
   mov [xsi].DrawRect.top, eax
   mrm [xsi].ViewRect.right, [xbx].RECT.right, eax
-  sub eax, [xsi].Padding.right
+  sub eax, [xsi].DpiPadding.right
   mov [xsi].DrawRect.right, eax
   mrm [xsi].ViewRect.bottom, [xbx].RECT.bottom, eax
-  sub eax, [xsi].Padding.bottom
+  sub eax, [xsi].DpiPadding.bottom
   mov [xsi].DrawRect.bottom, eax
 
   ;Set scale titles -------------------------------------------------
@@ -831,7 +959,7 @@ MethodEnd
 ; Return:     Nothing.
 
 Method ChartWnd.DrawFrame, uses xdi xsi, hDC:HDC
-  local hPrevPen:HPEN, hPrevBrush:HBRUSH
+  local hPrevPen:HPEN, hPrevBrush:HBRUSH, dPenWidth:DWORD
 
   SetObject xsi
 
@@ -846,12 +974,14 @@ Method ChartWnd.DrawFrame, uses xdi xsi, hDC:HDC
   invoke DeleteObject, xdi
 
   ;Plot a line around the plot area and fill the interior  ----------
+  ChtDpiScale 1, xsi
+  mov dPenWidth, eax
   .ifBitSet [xsi].dFlags, CHT_WND_COLOR
     mov eax, [xsi].Colors.PlotBorder
   .else
     mov eax, $RGB(000,000,000)
   .endif
-  invoke CreatePen, PS_SOLID, 1, eax
+  invoke CreatePen, PS_SOLID, dPenWidth, eax
   mov hPrevPen, $invoke(SelectObject, hDC, xax)
 
   .ifBitSet [xsi].dFlags, CHT_WND_COLOR
@@ -939,6 +1069,8 @@ Method ChartWnd.DrawGridLines, uses xbx xdi xsi, hDC:HDC, pScaleData:PCHT_SCALE_
   .if eax != 0
     mov dPenStyle, ecx
     mov dPenWidth, edx
+    ChtDpiScale dPenWidth, xsi                          ;Line size is given at 96 DPI
+    mov dPenWidth, eax
     .ifBitClr [xsi].dFlags, CHT_WND_COLOR
       mov ebx, $RGB(000,000,000)
       .if dPenStyle == PS_SOLID
@@ -1014,7 +1146,7 @@ MethodEnd
 ; Return:     Nothing.
 
 Method ChartWnd.DrawScaleDivs, uses xbx xdi xsi, hDC:HDC, pScaleData:PCHT_SCALE_DATA
-  local hPen:HPEN, hPrevPen:HPEN, Ticks:CHT_TICKS, LastPoint:POINT, sdDivEnd:SDWORD
+  local hPen:HPEN, hPrevPen:HPEN, Ticks:CHT_TICKS, LastPoint:POINT, sdDivEnd:SDWORD, dPenWidth:DWORD
 
   SetObject xsi
   mov xdi, pScaleData
@@ -1026,7 +1158,9 @@ Method ChartWnd.DrawScaleDivs, uses xbx xdi xsi, hDC:HDC, pScaleData:PCHT_SCALE_
     .else
       mov ebx, $RGB(000,000,000)
     .endif
-    mov hPen, $invoke(CreatePen, PS_SOLID, 1, ebx)
+    ChtDpiScale 1, xsi
+    mov dPenWidth, eax
+    mov hPen, $invoke(CreatePen, PS_SOLID, dPenWidth, ebx)
     mov hPrevPen, $invoke(SelectObject, hDC, hPen)
 
     invoke ChtTicksInit, addr Ticks, xdi
@@ -1319,6 +1453,85 @@ Method ChartWnd.DrawScaleY2, uses xsi, hDC:HDC
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     ChartWnd.DpiUpdate
+; Purpose:    Check the DPI of the window. If it changed, the fonts are created again and the
+;             decimation caches are invalidated.
+; Arguments:  None.
+; Return:     eax = TRUE if the DPI changed, otherwise FALSE.
+
+Method ChartWnd.DpiUpdate, uses xbx xsi
+  local dTipWidth:DWORD, dChanged:DWORD
+
+  SetObject xsi
+  mov dChanged, FALSE
+  .if [xsi].hWnd != 0
+    invoke ChtGetDpi, [xsi].hWnd
+    .if (eax != [xsi].dDpi) || ([xsi].hFontHorz == 0)
+      mov [xsi].dDpi, eax
+      OCall xsi.FontsCreate
+      .if [xsi].hToolTip != 0
+        ChtDpiScale 500, xsi
+        mov dTipWidth, eax
+        invoke SendMessage, [xsi].hToolTip, TTM_SETMAXTIPWIDTH, 0, dTipWidth
+      .endif
+      .ColForEach [xsi].Data, ebx
+        OCall xax::ChartSeries.DecInvalidate            ;Marker and bar sizes changed
+      .ColNext
+      mov dChanged, TRUE
+    .endif
+  .endif
+  mov eax, dChanged
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ChartWnd.FontsCreate
+; Purpose:    Create the horizontal and vertical fonts for dDpi and get their metrics.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method ChartWnd.FontsCreate, uses xsi
+  local LogFnt:LOGFONT, hDC:HDC, hPrevFont:HFONT
+
+  SetObject xsi
+  .if [xsi].hFontHorz != 0
+    invoke DeleteObject, [xsi].hFontHorz
+    m2z [xsi].hFontHorz
+  .endif
+  .if [xsi].hFontVert != 0
+    invoke DeleteObject, [xsi].hFontVert
+    m2z [xsi].hFontVert
+  .endif
+
+  FillString LogFnt.lfFaceName, <Segoe UI>
+  invoke MulDiv, 9, [xsi].dDpi, -72                     ;9 points at the DPI of the window
+  mov LogFnt.lfHeight, eax
+  m2z LogFnt.lfWidth
+  m2z LogFnt.lfEscapement
+  m2z LogFnt.lfOrientation
+  mov LogFnt.lfWeight, FW_DONTCARE
+  m2z LogFnt.lfItalic
+  m2z LogFnt.lfUnderline
+  m2z LogFnt.lfStrikeOut
+  mov LogFnt.lfCharSet, DEFAULT_CHARSET
+  mov LogFnt.lfOutPrecision, OUT_DEFAULT_PRECIS
+  mov LogFnt.lfClipPrecision, CLIP_DEFAULT_PRECIS
+  mov LogFnt.lfQuality, DEFAULT_QUALITY
+  mov LogFnt.lfPitchAndFamily, DEFAULT_PITCH or FF_DONTCARE
+  mov hDC, $invoke(GetDC, [xsi].hWnd)
+  mov [xsi].hFontHorz, $invoke(CreateFontIndirect, addr LogFnt)
+  mov hPrevFont, $invoke(SelectObject, hDC, xax)
+  invoke GetTextMetrics, hDC, addr [xsi].TextMetricHorz
+
+  mov LogFnt.lfEscapement, 900
+  mov [xsi].hFontVert, $invoke(CreateFontIndirect, addr LogFnt)
+  invoke SelectObject, hDC, xax
+  invoke GetTextMetrics, hDC, addr [xsi].TextMetricVert
+
+  invoke SelectObject, hDC, hPrevFont
+  invoke ReleaseDC, [xsi].hWnd, hDC
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     ChartWnd.Init
 ; Purpose:    Initialize the ChartWnd object.
 ; Arguments:  Arg1: -> Owner object.
@@ -1441,8 +1654,10 @@ Method ChartWnd.OnButtonDblClk, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 
 ifdef INCLUDE_CHART_SETUP_DIALOG
   ;Get doubleclick client coordinates
-  add PopupPnt.x, 10                                   ;Place the Dialog 10 px at the right
-  add PopupPnt.y, 20                                   ;Place the Dialog 20 px below
+  ChtDpiScale 10, xsi
+  add PopupPnt.x, eax                                  ;Place the Dialog 10 px at the right
+  ChtDpiScale 20, xsi
+  add PopupPnt.y, eax                                  ;Place the Dialog 20 px below
 
   invoke ClientToScreen, [xsi].hWnd, addr PopupPnt     ;Transform to screen coordiantes
   ;Check if X scale was double clicked
@@ -1580,10 +1795,12 @@ MethodEnd
 ; Return:     eax = Zero to continue creation of the window, else -1.
 
 Method ChartWnd.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
-  local LogFnt:LOGFONT, hDC:HDC, hPrevFont:HFONT, ToolInfo:TOOLINFO
+  local ToolInfo:TOOLINFO, dTipWidth:DWORD
 
   ;DbgText "ChartWnd.OnCreate"
   SetObject xsi
+  invoke ChtGetDpi, [xsi].hWnd
+  mov [xsi].dDpi, eax
 
   ;Create a ToolTip window to display popup information when hoovering over an ChartInfoArea
   invoke CreateWindowEx, WS_EX_TOPMOST, $OfsCStr("tooltips_class32"), NULL, \
@@ -1595,8 +1812,10 @@ Method ChartWnd.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   BitClr [xsi].dFlags, CHT_WND_TOOLTIP_ACTIVE
   invoke SetWindowPos, [xsi].hToolTip, HWND_TOPMOST, 0, 0, 0, 0, \
                        SWP_NOMOVE or SWP_NOSIZE or SWP_NOACTIVATE
-  invoke SendMessage, [xsi].hToolTip, TTM_SETMAXTIPWIDTH, 0, 500    ;Set max width to
-                                                                    ;enable line breaks
+  ChtDpiScale 500, xsi
+  mov dTipWidth, eax
+  invoke SendMessage, [xsi].hToolTip, TTM_SETMAXTIPWIDTH, 0, dTipWidth  ;Set max width to
+                                                                        ;enable line breaks
   mov ToolInfo.cbSize, sizeof(ToolInfo)
   mov ToolInfo.uFlags, TTF_SUBCLASS or TTF_IDISHWND
   mrm ToolInfo.hwnd, [xsi].hWnd, xax
@@ -1606,34 +1825,39 @@ Method ChartWnd.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   mov ToolInfo.lParam, 0
   invoke SendMessage, [xsi].hToolTip, TTM_ADDTOOL, 0, addr ToolInfo ;Associate the tooltip
 
-  FillString LogFnt.lfFaceName, <Segoe UI>
-  mov hDC, $invoke(GetDC, [xsi].hWnd)
-  invoke GetDeviceCaps, hDC, LOGPIXELSY
-  invoke MulDiv, 9, eax, -72
-  mov LogFnt.lfHeight, eax
-  m2z LogFnt.lfWidth
-  m2z LogFnt.lfEscapement
-  m2z LogFnt.lfOrientation
-  mov LogFnt.lfWeight, FW_DONTCARE
-  m2z LogFnt.lfItalic
-  m2z LogFnt.lfUnderline
-  m2z LogFnt.lfStrikeOut
-  mov LogFnt.lfCharSet, DEFAULT_CHARSET
-  mov LogFnt.lfOutPrecision, OUT_DEFAULT_PRECIS
-  mov LogFnt.lfClipPrecision, CLIP_DEFAULT_PRECIS
-  mov LogFnt.lfQuality, DEFAULT_QUALITY
-  mov LogFnt.lfPitchAndFamily, DEFAULT_PITCH or FF_DONTCARE
-  mov [xsi].hFontHorz, $invoke(CreateFontIndirect, addr LogFnt)
-  mov hPrevFont, $invoke(SelectObject, hDC, xax)
-  invoke GetTextMetrics, hDC, addr [xsi].TextMetricHorz
+  OCall xsi.FontsCreate
+  xor eax, eax
+MethodEnd
 
-  mov LogFnt.lfEscapement, 900
-  mov [xsi].hFontVert, $invoke(CreateFontIndirect, addr LogFnt)
-  invoke SelectObject, hDC, xax
-  invoke GetTextMetrics, hDC, addr [xsi].TextMetricVert
+; --------------------------------------------------------------------------------------------------
+; Method:     ChartWnd.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED (top level window) and WM_DPICHANGED_AFTERPARENT
+;             (child window) messages.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter. WM_DPICHANGED: -> suggested window RECT, otherwise 0.
+; Return:     eax = Zero.
 
-  invoke SelectObject, hDC, hPrevFont
-  invoke ReleaseDC, [xsi].hWnd, hDC
+Method ChartWnd.OnDpiChanged, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+  local sdNewWidth:SDWORD, sdNewHeight:SDWORD
+
+  SetObject xsi
+  .if lParam != 0
+    invoke GetWindowLong, [xsi].hWnd, GWL_STYLE
+    .ifBitClr eax, WS_CHILD
+      ;A top level chart takes the size suggested by Windows
+      mov xbx, lParam
+      mov eax, [xbx].RECT.right
+      sub eax, [xbx].RECT.left
+      mov sdNewWidth, eax
+      mov eax, [xbx].RECT.bottom
+      sub eax, [xbx].RECT.top
+      mov sdNewHeight, eax
+      invoke SetWindowPos, [xsi].hWnd, NULL, [xbx].RECT.left, [xbx].RECT.top, \
+                           sdNewWidth, sdNewHeight, SWP_NOZORDER or SWP_NOACTIVATE
+    .endif
+  .endif
+  OCall xsi.DpiUpdate
+  OCall xsi.Refresh
   xor eax, eax
 MethodEnd
 
@@ -2055,6 +2279,8 @@ Method ChartWnd.OnMouseHWheel, uses xsi, wParam:WPARAM, lParam:LPARAM
       sar eax, 16 + 3
       neg eax                                             ;Positive delta = scroll right
       mov sdValue, eax
+      ChtDpiScale sdValue, xsi                            ;15 px per notch at 96 DPI
+      mov sdValue, eax
       OCall xsi.ScaleShift, addr [xsi].ScaleX, sdValue, FALSE
       OCall xsi.Refresh
     .endif
@@ -2089,6 +2315,8 @@ Method ChartWnd.OnMouseWheel, uses xsi, wParam:WPARAM, lParam:LPARAM
   .if dDoPan != FALSE || dDoZoom != FALSE
     mov xax, wParam
     sar eax, 16 + 3
+    mov sdValue, eax
+    ChtDpiScale sdValue, xsi                              ;15 px per notch at 96 DPI
     mov sdValue, eax
     mov xax, wParam
     .ifBitSet ax, MK_SHIFT                                ;SHIFT: act on the X scale only
@@ -2172,6 +2400,7 @@ Method ChartWnd.OnPaint, uses xsi, wParam:WPARAM, lParam:LPARAM
 
 ;  DbgText "ChartWnd.OnPaint"
   SetObject xsi
+  OCall xsi.DpiUpdate                                   ;Not all processes get WM_DPICHANGED_xxx
   invoke BeginPaint, [xsi].hWnd, addr PS
   invoke GetClientRect, [xsi].hWnd, addr ClientRect
   OCall xsi.Show, PS.hdc, addr ClientRect

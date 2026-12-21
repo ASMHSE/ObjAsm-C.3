@@ -55,13 +55,6 @@
 ;WSP_xxx constants are defined in ADE_Main.inc.
 
 
-.const
-WspSpec label COMDLG_FILTERSPEC
-  POINTER $OfsTStrW("Workspace")
-  POINTER $OfsTStrW("*.adewsp")
-  POINTER $OfsTStrW("All")
-  POINTER $OfsTStrW("*.*")
-WspSpecCount = ($ - WspSpec)/sizeof(COMDLG_FILTERSPEC)
 .code
 
 ; ==================================================================================================
@@ -941,7 +934,7 @@ WspPlacementCheck proc uses xbx pWP:POINTER
   mov CaptionRect.right, eax
   mov eax, [xbx].WINDOWPLACEMENT.rcNormalPosition.top
   mov CaptionRect.top, eax
-  invoke GetSystemMetrics, SM_CYCAPTION
+  invoke AdeMetric, SM_CYCAPTION
   add eax, CaptionRect.top
   mov CaptionRect.bottom, eax
   mov eax, CaptionRect.left
@@ -1146,6 +1139,17 @@ Method Application.WorkspaceLoad, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
   .endif
   mov xax, [xsi].pClientWnd
   OCall xax::ClientWnd.UpdateEditors
+
+  ;Command states of the active Editor. They were set when it was activated, before its selection
+  ;  was restored and before the toolbars were reloaded (WspToolbarLoad, ResetButtons).
+  invoke SendMessage, hClient, WM_MDIGETACTIVE, 0, 0
+  .if xax != 0
+    OCall xsi.ManageGuiCmds, xax
+    OCall xsi.GetActiveEditor
+    .if xax != NULL
+      OCall xax::Editor.ManageEditCmds
+    .endif
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1251,7 +1255,7 @@ Method Application.WorkspaceSaveAs, uses xbx xsi
   mov dResult, FALSE
   ;Start in the folder of the solution or of its first project
   invoke AppSaveDlgPlace, xsi, addr cDir, addr cName, $OfsCStr(".adewsp")
-  OCall xsi.FileDialogSave, $OfsCStrW("Save the workspace as..."), $OfsCStrW("adewsp"), \
+  OCall xsi.FileDialogSave, MSG_FD_SAVE_WSP_AS, $OfsCStrW("adewsp"), \
                             offset WspSpec, WspSpecCount, 1, addr cDir, addr cName
   .if xax != NULL
     mov xbx, xax
@@ -1859,7 +1863,7 @@ AppFreeze proc uses xbx xsi pApp:POINTER
   mov CurtainBmpPos.y, 0
   mov dCurtainStep, 0
   mov hScrDC, $invoke(GetDC, NULL)
-  mov dCurtainDpi, $32($invoke(GetDeviceCaps, hScrDC, LOGPIXELSY))
+  m2m dCurtainDpi, dAdeDpi, eax                         ;DPI of ADE (ADE_Dpi.inc)
   mov hMemDC, $invoke(CreateCompatibleDC, hScrDC)
   mov hCurtainBmp, $invoke(CreateCompatibleBitmap, hScrDC, dWidth, dHeight)
   mov hPrvBmp, $invoke(SelectObject, hMemDC, hCurtainBmp)
@@ -2450,7 +2454,7 @@ MethodEnd
 ; Return:     eax = FALSE if the user cancelled, otherwise TRUE.
 
 Method Application.WorkspaceClose, uses xbx xdi xsi, dSaveWorkspace:DWORD
-  local hNextWnd:HWND, pChild:POINTER, cWspName[ADE_PATH_CHARS]:CHR
+  local pChild:POINTER, cWspName[ADE_PATH_CHARS]:CHR
   local cOpA[64]:CHR, cOpB[64]:CHR
 
   SetObject xsi
@@ -2513,8 +2517,31 @@ Method Application.WorkspaceClose, uses xbx xdi xsi, dSaveWorkspace:DWORD
     .endif
   .endif
 
-  ;Close the Editors. The next MDI child is retrieved before the current one is destroyed.
+  ;Close the Editors at once, without drawing each step
+  OCall xsi.EditorsDestroy, FALSE
+  mov eax, TRUE
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.EditorsDestroy
+; Purpose:    Close the MDI children with the GUI frozen: the main window gets WM_SETREDRAW FALSE,
+;             so neither the next activated child nor the toolbars, statusbar, menu bar or
+;             Solution Manager are drawn after each one. Everything is drawn once at the end.
+;             The questions must have been asked before.
+; Arguments:  Arg1: FALSE: Editors only, TRUE: also the other MDI children (WM_CLOSE).
+; Return:     Nothing.
+
+Method Application.EditorsDestroy, uses xbx xdi xsi, dAll:DWORD
+  local hNextWnd:HWND, dFrozen:DWORD
+
+  SetObject xsi
   mov xbx, [xsi].pClientWnd
+  ;Freeze the GUI. Only a visible window: WM_SETREDRAW TRUE would make a hidden one visible.
+  mov dFrozen, $32($invoke(IsWindowVisible, [xsi].hWnd))
+  .if dFrozen != FALSE
+    invoke SendMessage, [xsi].hWnd, WM_SETREDRAW, FALSE, 0
+  .endif
+  ;The next MDI child is retrieved before the current one is destroyed
   invoke GetWindow, [xbx].$Obj(ClientWnd).hWnd, GW_CHILD
   .while xax != 0
     mov xdi, xax
@@ -2525,10 +2552,51 @@ Method Application.WorkspaceClose, uses xbx xdi xsi, dSaveWorkspace:DWORD
       invoke GetObjectID, xax
       .if eax == ADE_EditorID
         invoke SendMessage, [xbx].$Obj(ClientWnd).hWnd, WM_MDIDESTROY, xdi, 0
+      .elseif dAll != FALSE
+        invoke SendMessage, xdi, WM_CLOSE, 0, 0
       .endif
     .endif
     mov xax, hNextWnd
   .endw
+  .if dFrozen != FALSE
+    invoke SendMessage, [xsi].hWnd, WM_SETREDRAW, TRUE, 0
+    invoke RedrawWindow, [xsi].hWnd, NULL, 0, \
+                         RDW_ERASE or RDW_FRAME or RDW_INVALIDATE or RDW_ALLCHILDREN or RDW_UPDATENOW
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.EditorsCloseAll
+; Purpose:    File > Close all: ask all changed Editors first (like Editor.OnClose), then close
+;             all MDI children at once (EditorsDestroy). Cancel stops the operation, nothing is
+;             closed.
+; Arguments:  None.
+; Return:     eax = FALSE if cancelled, otherwise TRUE.
+
+Method Application.EditorsCloseAll, uses xbx xdi xsi
+  local pChild:POINTER
+
+  SetObject xsi
+  mov xbx, [xsi].pClientWnd
+  invoke GetWindow, [xbx].$Obj(ClientWnd).hWnd, GW_CHILD
+  .while xax != 0
+    mov xdi, xax
+    invoke SendMessage, xdi, WM_GETOBJECTINSTANCE, 0, 0
+    .if xax != NULL
+      mov pChild, xax
+      invoke GetObjectID, xax
+      .if eax == ADE_EditorID
+        invoke BmEditorSync, pChild                     ;Keep the bookmark lines of this file
+        OCall pChild::Editor.Save
+        .if eax == IDCANCEL
+          xor eax, eax
+          ExitMethod
+        .endif
+      .endif
+    .endif
+    invoke GetWindow, xdi, GW_HWNDNEXT
+  .endw
+  OCall xsi.EditorsDestroy, TRUE
   mov eax, TRUE
 MethodEnd
 
@@ -2618,7 +2686,7 @@ Method Application.WorkspaceUpdateMenu, uses xsi, hMenu:HMENU
     OCall [xsi].SlnMgr::SolutionManager.IsDirty             ;Items moved, added or deleted
     mov dState, eax
   .endif
-  invoke SetMenuCmdState, hMenu, IDM_FILE_SAVE_CTX, dState    ;Save workspace
+  invoke SetMenuCmdState, hMenu, IDM_WSP_SAVE, dState    ;Save workspace
   invoke SetMenuCmdState, hMenu, IDM_WSP_SAVEAS, dHasContent  ;Save workspace as...
   mov dState, TRUE
   .if [xsi].pWspFile == NULL && dHasContent == FALSE
@@ -2636,7 +2704,7 @@ MethodEnd
 
 Method Application.WorkspaceLoadDialog, uses xbx xsi
   SetObject xsi
-  OCall xsi.FileDialogOpen, $OfsCStrW("Load a workspace..."), offset WspSpec, WspSpecCount, 1
+  OCall xsi.FileDialogOpen, MSG_FD_LOAD_WSP, offset WspSpec, WspSpecCount, 1
   .if xax != NULL
     mov xbx, xax
     OCall xsi.WorkspaceSwitch, xbx

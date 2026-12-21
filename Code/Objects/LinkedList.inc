@@ -46,7 +46,11 @@ LINKED_NODE ends
 ;                            (NULL)
 
 
+if TARGET_PLATFORM eq PLATFORM_WINDOWS
+Object LinkedList, LinkedListID, Streamable                 ;Stream persistence on Windows
+else
 Object LinkedList, LinkedListID, Primer
+endif
   VirtualMethod   Append,           POINTER
   VirtualMethod   Clear
   VirtualMethod   Delete,           POINTER
@@ -58,6 +62,10 @@ Object LinkedList, LinkedListID, Primer
   VirtualMethod   GetNth,           DWORD
   VirtualMethod   GetPrev
   VirtualMethod   InsertAfter,      POINTER, POINTER
+  if TARGET_PLATFORM eq PLATFORM_WINDOWS
+    RedefineMethod  Load,           $ObjPtr(Stream), PDESER_INFO
+    RedefineMethod  Store,          $ObjPtr(Stream)
+  endif
 
   Private
   VirtualMethod   GetNodeByObject,  POINTER
@@ -319,7 +327,7 @@ Method LinkedList.GetPrev
     .if xcx == NULL
       mov xax, xcx                                      ;Returns xax = NULL, xcx = NULL
     .else
-      mov xax, [xax].LINKED_NODE.pObject                ;Returns xax -> Object, xcx -> Node
+      mov xax, [xcx].LINKED_NODE.pObject                ;Returns xax -> Object, xcx -> Node
     .endif
   .else
     OCall xax::LinkedList.ErrorReport, NULL, LLT_INDEX_ERROR
@@ -367,5 +375,60 @@ Method LinkedList.InsertAfter, uses xbx xsi, pRefObject:POINTER, pNewObject:POIN
     xor eax, eax                                        ;Return NULL (not found)
   .endif
 MethodEnd
+
+if TARGET_PLATFORM eq PLATFORM_WINDOWS
+
+; --------------------------------------------------------------------------------------------------
+; Method:     LinkedList.Load
+; Purpose:    Load the list from a stream. The payload objects are created using Stream.Get.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     eax = Error code.
+; Note:       Previous content is disposed. The iteration pointer is reset.
+
+Method LinkedList.Load, uses xbx xdi xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object
+  OCall xsi.Clear                                       ;Dispose previous content
+  OCall pStream::Stream.BinRead32                       ;Number of stored nodes
+  mov ebx, eax
+  .while ebx != 0
+    OCall pStream::Stream.Get, pDeserInfo               ;Create and load the payload object
+    .if xax == NULL
+      OCall xsi.ErrorReport, NULL, STM_READ_ERROR
+      mov eax, STM_READ_ERROR
+      ExitMethod
+    .endif
+    mov xdi, xax
+    OCall xsi.Append, xdi
+    .if xax == NULL                                     ;Out of memory, already reported
+      Kill xdi
+      mov eax, LLT_OUT_OF_MEMORY
+      ExitMethod
+    .endif
+    dec ebx
+  .endw
+  xor eax, eax                                          ;OBJ_OK
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     LinkedList.Store
+; Purpose:    Store the list in a stream. The payload objects must be Streamable and are written
+;             using Stream.Put.
+; Arguments:  Arg1: -> Stream object.
+; Return:     Nothing.
+
+Method LinkedList.Store, uses xbx xsi, pStream:$ObjPtr(Stream)
+  SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object
+  OCall pStream::Stream.BinWrite32, [xsi].dCount
+  mov xbx, [xsi].pFirstNode
+  .while xbx != NULL
+    OCall pStream::Stream.Put, [xbx].LINKED_NODE.pObject  ;Store the payload object
+    mov xbx, [xbx].LINKED_NODE.pLinkFwrd
+  .endw
+MethodEnd
+
+endif
 
 endif

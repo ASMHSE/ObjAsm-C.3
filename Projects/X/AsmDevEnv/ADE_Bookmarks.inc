@@ -34,25 +34,6 @@ CStr szBmLine,      "Line"
 .code
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  BmZero
-; Purpose:    Zero a memory block.
-; Arguments:  Arg1: -> Memory.
-;             Arg2: Size in bytes.
-; Return:     Nothing.
-
-BmZero proc uses xdi pMem:POINTER, dSize:DWORD
-  mov xdi, pMem
-  mov ecx, dSize
-  xor eax, eax
-  .while ecx != 0
-    mov BYTE ptr [xdi], al
-    inc xdi
-    dec ecx
-  .endw
-  ret
-BmZero endp
-
-; --------------------------------------------------------------------------------------------------
 ; Procedure:  BmKeyStr
 ; Purpose:    Write the key char of a table index as a string (key + ZTC).
 ; Arguments:  Arg1: -> Buffer (at least 2 CHRs).
@@ -122,7 +103,7 @@ BmTable proc uses xbx pSlnMgr:POINTER, dCreate:DWORD
     MemAlloc BOOKMARK_COUNT*sizeof(BOOKMARK)
     .if xax != NULL
       mov [xbx].$Obj(SolutionManager).pBookmarks, xax
-      invoke BmZero, xax, BOOKMARK_COUNT*sizeof(BOOKMARK)
+      invoke MemZero, xax, BOOKMARK_COUNT*sizeof(BOOKMARK)
       mov xax, [xbx].$Obj(SolutionManager).pBookmarks
     .endif
   .endif
@@ -349,7 +330,7 @@ BmSync proc uses xbx xdi xsi pSlnMgr:POINTER
   .endif
   mov pTable, xax
   mov dChanged, FALSE
-  invoke BmZero, addr bSeen, sizeof(bSeen)
+  invoke MemZero, addr bSeen, sizeof(bSeen)
 
   ;1. The keys found in the open Editors are authoritative
   invoke BmNextEditor, pSlnMgr, 0

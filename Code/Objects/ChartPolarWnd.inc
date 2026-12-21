@@ -5,6 +5,9 @@
 ; Purpose:    ObjAsm support of ChartPolarWnd objects.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - DPI awareness: padding, grid and border pens, the minimal ring distance and the
+;                 rotation dead zone are pixels at 96 DPI, scaled to ChartWnd.dDpi.
 ; ==================================================================================================
 
 
@@ -273,7 +276,7 @@ Method ChartPolarWnd.Calc, uses xbx xdi xsi, hDC:HDC, pOutRect:PRECT
 
   ;ChartWnd.Calc enlarges DrawRect.bottom if the window is too small => use ViewRect
   mov eax, [xsi].ViewRect.bottom
-  sub eax, [xsi].Padding.bottom
+  sub eax, [xsi].DpiPadding.bottom
   mov [xsi].DrawRect.bottom, eax
   sub eax, [xsi].DrawRect.top
   sub eax, dTitleHeight
@@ -439,6 +442,8 @@ Method ChartPolarWnd.CalcScaleDivs, uses xbx xsi, pScaleData:PCHT_SCALE_DATA, hD
   fdivp st(1), st(0)
   fst r8Dist                                            ;Distance between rings in pixels
   fld fChtPolarMinRing
+  fimul [xsi].dDpi
+  fidiv cChtDpiDefault                                  ;Minimal distance at the current DPI
   fcomip st(0), st(1)
   fstp st(0)                                            ;Does not change the CPU flags
   .if CARRY?                                            ;Minimum < Distance
@@ -628,6 +633,8 @@ Method ChartPolarWnd.DrawGrid, uses xbx xdi xsi, hDC:HDC
       mov eax, [xdi].dFlags
       and eax, dGridFlag
       .if eax != 0
+        ChtDpiScale dPenWidth, xsi                      ;Line size is given at 96 DPI
+        mov dPenWidth, eax
         invoke ChtCanvasPen, addr Canvas, dPenColor, dPenStyle, dPenWidth
         .if ebx != 0
           invoke ChtTicksInit, addr Ticks, xdi
@@ -710,7 +717,9 @@ Method ChartPolarWnd.DrawGrid, uses xbx xdi xsi, hDC:HDC
     mov eax, [xsi].Colors.PlotBorder
   .endif
   mov dPenColor, eax
-  invoke ChtCanvasPen, addr Canvas, dPenColor, PS_SOLID, 1
+  ChtDpiScale 1, xsi
+  mov dPenWidth, eax
+  invoke ChtCanvasPen, addr Canvas, dPenColor, PS_SOLID, dPenWidth
   invoke ChtCanvasRing, addr Canvas, [xsi].Center.x, [xsi].Center.y, [xsi].sdRadius
   invoke ChtCanvasPenFree, addr Canvas
 
@@ -1077,7 +1086,8 @@ Method ChartPolarWnd.OnMouseMove, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       fist sdDist
       fdivp st(1), st(0)                                ;Old/New
       fstp fFactor
-      .if (SDWORD ptr ebx > 4) && (sdDist > 4)          ;Too close to the center => undefined
+      ChtDpiScale 4, xsi                                ;Dead zone of 4 px at 96 DPI
+      .if (SDWORD ptr ebx > eax) && (sdDist > eax)      ;Too close to the center => undefined
         .ifBitSet wParam, MK_CONTROL
           .ifBitSet [xsi].dFlags, CHT_WND_ZOOMABLE
             OCall xsi.ZoomRadius, fFactor

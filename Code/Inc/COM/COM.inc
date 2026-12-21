@@ -1,11 +1,13 @@
 ; ==================================================================================================
 ; Title:      COM.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm COM helper macros.
 ; Links:      http://www.microsoft.com/com/default.mspx
 ; Notes:      Version C.1.0, October 2017
 ;              - Initial release.
+;             Version C.1.1, December 2026
+;              - COM_MTD_THIS and COM_MTD_CDECL added.
 ; ==================================================================================================
 
 
@@ -334,6 +336,83 @@ COM_MTD_DSP macro MtdName:req, Args:vararg
       %@CatStr(%??Interface, <_>, MtdName) proto fastcall, :ptr, $$ArgList
       %@CatStr(<TYPE_>, %??Interface, <_>, <MtdName>) typedef proto fastcall, :ptr, $$ArgList
     endif
+  endif
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:     COM_MTD_ARGS
+; Purpose:   Helper macro: build the list $$ArgList from arguments with and without colon.
+; Arguments: Arg1: Method arguments.
+
+COM_MTD_ARGS macro Args:vararg
+  $$ArgList textequ <>
+  for $$Arg:req, <Args>
+    ifidn @SubStr($$Arg, 1, 1), <:>
+      %ifb <$$ArgList>
+        $$ArgList textequ <$$Arg>
+      else
+        $$ArgList CatStr $$ArgList, <,>, <$$Arg>
+      endif
+    else
+      %ifb <$$ArgList>
+        $$ArgList CatStr <:>, <$$Arg>
+      else
+        $$ArgList CatStr $$ArgList, <,:>, <$$Arg>
+      endif
+    endif
+  endm
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:     COM_MTD_THIS
+; Purpose:   Define a method that was declared in C++ without calling convention (__thiscall).
+;            32 bit: pSelf is passed in ecx. It is not part of the prototype. The other arguments
+;                    are passed on the stack and the callee removes them. ICall recognizes these
+;                    methods by the symbol <Interface>Vtbl_<Method>_ThisCall.
+;            64 bit: same as COM_MTD_STD.
+; Arguments: Arg1: Method name.
+;            Arg2: Method arguments (with or without colons, without pSelf).
+
+COM_MTD_THIS macro MtdName:req, Args:vararg
+  if TARGET_BITNESS eq 32
+    COM_MTD_ARGS Args
+    @CatStr(%??Interface, <_>, <MtdName>, <_ThisCall>) = 1
+    @CatStr(%??Interface, <_>, <MtdName>, <_Args>) catStr $$ArgList
+    %ifb <$$ArgList>
+      %@CatStr(%??Interface, <_>, <MtdName>) proto stdcall
+      %@CatStr(<TYPE_>, %??Interface, <_>, <MtdName>) typedef proto stdcall
+    else
+      %@CatStr(%??Interface, <_>, <MtdName>) proto stdcall, $$ArgList
+      %@CatStr(<TYPE_>, %??Interface, <_>, <MtdName>) typedef proto stdcall, $$ArgList
+    endif
+    @CatStr(<_>, MtdName) POINTER ?                     ;;Make an entry in the structure
+  else
+    COM_MTD_STD MtdName, Args
+  endif
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:     COM_MTD_CDECL
+; Purpose:   Define a __cdecl method, e.g. STDMETHODV or a method with variable arguments (vararg).
+;            32 bit: pSelf is the first argument on the stack and the caller removes all arguments.
+;                    ICall doesn't support it. Use invoke with the type TYPE_<Interface>Vtbl_<Method>.
+;            64 bit: same as COM_MTD_STD.
+; Arguments: Arg1: Method name.
+;            Arg2: Method arguments (with or without colons, pSelf is passed implicitly).
+
+COM_MTD_CDECL macro MtdName:req, Args:vararg
+  if TARGET_BITNESS eq 32
+    COM_MTD_ARGS Args
+    %ifb <$$ArgList>
+      %@CatStr(%??Interface, <_>, <MtdName>) proto c, :ptr
+      %@CatStr(<TYPE_>, %??Interface, <_>, <MtdName>) typedef proto c, :ptr
+    else
+      %@CatStr(%??Interface, <_>, <MtdName>) proto c, :ptr, $$ArgList
+      %@CatStr(<TYPE_>, %??Interface, <_>, <MtdName>) typedef proto c, :ptr, $$ArgList
+    endif
+    @CatStr(<_>, MtdName) POINTER ?                     ;;Make an entry in the structure
+  else
+    COM_MTD_STD MtdName, Args
   endif
 endm
 

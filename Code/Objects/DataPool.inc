@@ -100,7 +100,7 @@ Object DataPool, DataPoolID, Streamable
   RedefineMethod  Done
   VirtualMethod   FreeItem,         POINTER
   RedefineMethod  Init,             POINTER, DWORD, DWORD, DWORD
-  RedefineMethod  Load,             $ObjPtr(Stream), POINTER  ;-> Stream, -> new owner
+  RedefineMethod  Load,             $ObjPtr(Stream), PDESER_INFO  ;-> Stream, -> DESER_INFO
   VirtualMethod   LoadBlobs,        $ObjPtr(Stream)           ;-> Stream
   DynamicMethod   LoadItem,         $ObjPtr(Stream), POINTER  ;-> Stream, -> Item
   VirtualMethod   NewItem
@@ -285,16 +285,15 @@ MethodEnd
 ; Method:     DataPool.Load
 ; Purpose:    Load object data from a stream.
 ; Arguments:  Arg1: -> Stream object.
-;             Arg2: -> Owner object.
+;             Arg2: -> DESER_INFO.
 ; Return:     eax = Error code.
+; Note:       The owner is restored by Streamable.Load from the DESER_INFO lookup table.
 
-Method DataPool.Load, uses xsi, pStream:$ObjPtr(Stream), pOwner:POINTER
+Method DataPool.Load, uses xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
   SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object (incl. dErrorCode)
 
   ;Start reading object variables
-  m2m [xsi].pOwner, pOwner, eax
-
-  mov [xsi].dErrorCode,       $32($OCall(pStream::Stream.BinRead32))
   mov [xsi].dItemSize,        $32($OCall(pStream::Stream.BinRead32))
   mov [xsi].dControlDataSize, $32($OCall(pStream::Stream.BinRead32))
   mov [xsi].dAllocSize,       $32($OCall(pStream::Stream.BinRead32))
@@ -325,14 +324,6 @@ Method DataPool.LoadBlobs, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
   OCall pStream::Stream.BinRead32                       ;Read blob count
   mov dBlobCount, eax
 
-  ;Calc the end of data in the blob
-  .if dBlobCount == 1
-    mov edx, [xsi].dUsedSize
-  .else
-    mov edx, [xsi].dAllocSize
-  .endif
-  mov dBlobEnd, edx
-
   .while dBlobCount != 0
     ;Allocate a blob
     invoke VirtualAlloc, NULL, [xsi].dAllocSize, MEM_RESERVE or MEM_COMMIT, PAGE_READWRITE
@@ -342,7 +333,17 @@ Method DataPool.LoadBlobs, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
     .else
       ;Insert blob
       mov xbx, xax
+      lea xdi, [xsi].Blobs                              ;xdi is used as item offset below
       SDLL_Append xdi, xbx, xdx                         ;Put the new blob at the end of the SDLL
+
+      ;Calc the end of data in the blob
+      .if dBlobCount == 1
+        mov edx, [xsi].dUsedSize
+      .else
+        mov edx, [xsi].dCompSize                        ;End of the last complete item
+        add edx, [xsi].dItemSize
+      .endif
+      mov dBlobEnd, edx
 
       ;Restore blob control data
       OCall pStream::Stream.BinRead32
@@ -354,7 +355,7 @@ Method DataPool.LoadBlobs, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
       .while edi < dBlobEnd
         OCall pStream::Stream.BinRead32                 ;Read marker
         .if eax == 0                                    ;Free?
-          mov [xbx + xdi], $OCall(pStream::Stream.BinRead32)  ;Read next free item offset
+          mov DWORD ptr [xbx + xdi], $32($OCall(pStream::Stream.BinRead32))  ;Next free item offset
         .else
           OCall xsi.LoadItem, pStream, addr [xbx + xdi]
         .endif
@@ -473,7 +474,7 @@ Method DataPool.Store, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
     mov pMap, xax
 
     ;Start writing object variables
-    OCall pStream::Stream.BinWrite32, [xsi].dErrorCode
+    ACall xsi.Store, pStream                            ;Store ancestor object (incl. dErrorCode)
     OCall pStream::Stream.BinWrite32, [xsi].dItemSize
     OCall pStream::Stream.BinWrite32, [xsi].dControlDataSize
     OCall pStream::Stream.BinWrite32, [xsi].dAllocSize
@@ -504,6 +505,9 @@ Method DataPool.Store, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
       mov xdi, pMap
       mov ecx, [xbx].DPL_CONTROLDATA.dFirstFreeItem
       .while ecx != 0
+        if DPL_SECURE ne FALSE
+          xor ecx, [xsi].dCookie
+        endif
         mov DWORD ptr [xdi + xcx], 1                    ;Set free marker into the map
         mov ecx, [xbx + xcx]                            ;Next free item
       .endw
@@ -512,7 +516,8 @@ Method DataPool.Store, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
       .if dBlobCount == 1
         mov edx, [xsi].dUsedSize
       .else
-        mov edx, [xsi].dAllocSize
+        mov edx, [xsi].dCompSize                        ;End of the last complete item
+        add edx, [xsi].dItemSize
       .endif
       mov dBlobEnd, edx
 

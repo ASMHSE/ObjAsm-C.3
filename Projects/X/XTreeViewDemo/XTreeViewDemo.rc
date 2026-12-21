@@ -9,7 +9,7 @@
 #include "Resource.h"                   //Windows resource definitions
 #include "XTreeViewDemo_Shared.rc"      //Application shared definitions
 #include "VER\Version.rc"               //Application version definition
-#include "MFT\Manifest_Invoker.rc"      //Application manifest definition
+#include "MFT\Manifest_Invoker_PMv2.rc" //Application manifest definition
 
 LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
 

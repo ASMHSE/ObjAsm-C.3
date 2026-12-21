@@ -140,7 +140,7 @@
       "Group":2
     },
     {
-      "DispName":"Covert Spaces to Tabs",
+      "DispName":"Convert Spaces to Tabs",
       "FileName":"$(AdeDir)\\Scripts\\ADE_Spc2Tab.lua",
       "Type":4,
       "Group":2
@@ -286,6 +286,12 @@
       "Group":7
     },
     {
+      "DispName":"MStr.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\MStr.inc",
+      "Type":2,
+      "Group":7
+    },
+    {
       "DispName":"Objects.inc",
       "FileName":"$(ObjAsmDir)\\Code\\Macros\\Objects.inc",
       "Type":2,
@@ -318,6 +324,12 @@
     {
       "DispName":"SIMD_Math.inc",
       "FileName":"$(ObjAsmDir)\\Code\\Macros\\SIMD_Math.inc",
+      "Type":2,
+      "Group":7
+    },
+    {
+      "DispName":"StringF.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\StringF.inc",
       "Type":2,
       "Group":7
     },

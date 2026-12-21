@@ -83,92 +83,106 @@ FOLDING_RULE struc                                      ;See ADE_EditorFolding.i
 FOLDING_RULE ends
 PFOLDING_RULE typedef ptr FOLDING_RULE
 
-FoldRuleNew proto :PSTRING                              ;Implemented in ADE_EditorFolding.inc
-HorzIndex2Pos proto :POINTER, :DWORD, :DWORD            ;Implemented in ADE_EditorView_1.inc
-EdvTabBlanks proto :POINTER, :DWORD                    ;Implemented in ADE_EditorView_2.inc
+FoldRuleNew           proto :PSTRING                    ;Implemented in ADE_EditorFolding.inc
+HorzIndex2Pos         proto :POINTER, :DWORD, :DWORD    ;Implemented in ADE_EditorView_1.inc
+EdvTabBlanks          proto :POINTER, :DWORD            ;Implemented in ADE_EditorView_2.inc
 
 ;Bookmarks (implemented in ADE_Bookmarks.inc)
-BmApplyToEditor   proto :POINTER
-AcRuleNew         proto :PSTRING
-SetupJump         proto :POINTER
-AppPrintFontLoad  proto :POINTER, :PSTRING            ;Implemented in ADE_Application.inc
-AppCurtainCover   proto :POINTER                      ;Implemented in ADE_Workspace.inc
-KeyInit           proto :HACCEL
-KeyUpdatePopup    proto :HMENU
-ScriptActionGroup proto :POINTER
-ScriptLineRangeText proto :POINTER, :DWORD, :DWORD, :DWORD
-ScriptGetWide     proto :ptr lua_State, :DWORD        ;Implemented in ADE_ScriptProcs.inc
-ScriptPushWide    proto :ptr lua_State, :PSTRINGW     ;Implemented in ADE_ScriptProcs.inc
-KeyItemLoad       proto :POINTER, :HTREEITEM, :POINTER, :POINTER
-KeyItemToText     proto :PSTRING, :DWORD
-KeyItemCheck      proto :HWND, :HTREEITEM, :DWORD
-KeyItemsUpdate    proto
-KeyItemFromHotKey proto :DWORD
-KeyItemToHotKey   proto :DWORD
-KeyItemByCmd      proto :DWORD
-SlnAddDefaultGroups proto :POINTER
-SlnBuild          proto :POINTER
-SlnFirstProject   proto :POINTER
-SlnIsProject      proto :POINTER, :HTREEITEM
-SlnLastGroup      proto :POINTER
-SlnRunCommand     proto :POINTER, :HTREEITEM
-SlnSetRunFrom     proto :POINTER, :HTREEITEM
-WspDetach         proto :POINTER
-AdePathToVars     proto :PSTRING, :PSTRING, :DWORD
-AdePathExpand     proto :PSTRING, :PSTRING, :DWORD
-AdeSetRelBase     proto :PSTRING
-AdePathToRel      proto :PSTRING, :PSTRING, :DWORD
-AdePathFromRel    proto :PSTRING, :PSTRING, :DWORD
-AppSaveDlgPlace   proto :POINTER, :PSTRING, :PSTRING, :PSTRING
-SlnScopeOf        proto :POINTER, :HTREEITEM
-AtpCommand        proto :POINTER, :DWORD
-AtpInitMenuPopup  proto :POINTER, :HMENU
-PrnJobDone        proto :POINTER
-PrnJobDrawPage    proto :POINTER, :HDC, :DWORD
-PrnJobInit        proto :POINTER, :POINTER, :HDC, :DWORD
-PrnPreview        proto :POINTER
-PrnPrinterSetup   proto :POINTER
-PrnSelLines       proto :POINTER
-PrnZero           proto :POINTER, :DWORD
-AcTry             proto :POINTER
-UdoLoad           proto :POINTER, :PSTRING
-UdoSave           proto :POINTER, :PSTRING
-BmClearAll        proto :POINTER
-BmDone            proto :POINTER
-BmEditorSync      proto :POINTER
-BmGoto            proto :POINTER, :DWORD
-BmGotoMenu        proto :POINTER
-BmInitMenuPopup   proto :POINTER, :HMENU
-BmIndexToKey      proto :DWORD
-BmKeyStr          proto :POINTER, :DWORD
-BmKeyToIndex      proto :DWORD
-BmLineMenu        proto :POINTER, :DWORD, :PPOINT
-BmLoadFromJson    proto :POINTER, :POINTER, :HTREEITEM
-BmShowLine        proto :POINTER, :DWORD
-BmCmpPos          proto :PSTRING, :DWORD, :PSTRING, :DWORD
-BmStep            proto :POINTER, :POINTER, :SDWORD
-BmProjectRemoved  proto :POINTER, :HTREEITEM
-BmSaveToJson      proto :POINTER, :POINTER, :HTREEITEM
-BmSync            proto :POINTER
-FindAbortCheck    proto
-FindAbortStart    proto
-SlnUpdateDirtyMarks proto :POINTER
-ScriptOutputFlush proto
-ScriptOutputShow  proto
-ScriptOutputToggle proto
-ScriptOutputIsOpen proto
-ScriptOutputClear proto
-ScriptOutputSave  proto
-ScriptOutputSetState proto :POINTER
+BmApplyToEditor       proto :POINTER
+AcRuleNew             proto :PSTRING
+SetupJump             proto :POINTER
+AppPrintFontLoad      proto :POINTER, :PSTRING          ;Implemented in ADE_Application.inc
+AppCurtainCover       proto :POINTER                    ;Implemented in ADE_Workspace.inc
+KeyInit               proto :HACCEL
+KeyUpdatePopup        proto :HMENU
+ScriptActionGroup     proto :POINTER
+ScriptLineRangeText   proto :POINTER, :DWORD, :DWORD, :DWORD
+ScriptGetWide         proto :ptr lua_State, :DWORD      ;Implemented in ADE_ScriptProcs.inc
+ScriptPushWide        proto :ptr lua_State, :PSTRINGW   ;Implemented in ADE_ScriptProcs.inc
+KeyItemLoad           proto :POINTER, :HTREEITEM, :POINTER, :POINTER
+KeyItemToText         proto :PSTRING, :DWORD
+KeyItemCheck          proto :HWND, :HTREEITEM, :DWORD
+KeyItemsUpdate        proto
+KeyItemFromHotKey     proto :DWORD
+KeyItemToHotKey       proto :DWORD
+KeyItemByCmd          proto :DWORD
+SlnAddDefaultGroups   proto :POINTER
+SlnBuild              proto :POINTER
+SlnFirstProject       proto :POINTER
+SlnIsProject          proto :POINTER, :HTREEITEM
+SlnLastGroup          proto :POINTER
+SlnRunCommand         proto :POINTER, :HTREEITEM
+SlnSetRunFrom         proto :POINTER, :HTREEITEM
+WspDetach             proto :POINTER
+AdePathToVars         proto :PSTRING, :PSTRING, :DWORD
+AdePathExpand         proto :PSTRING, :PSTRING, :DWORD
+AdeSetRelBase         proto :PSTRING
+AdePathToRel          proto :PSTRING, :PSTRING, :DWORD
+AdePathFromRel        proto :PSTRING, :PSTRING, :DWORD
+AppSaveDlgPlace       proto :POINTER, :PSTRING, :PSTRING, :PSTRING
+SlnScopeOf            proto :POINTER, :HTREEITEM
+AtpCommand            proto :POINTER, :DWORD
+AtpInitMenuPopup      proto :POINTER, :HMENU
+PrnJobDone            proto :POINTER
+PrnJobDrawPage        proto :POINTER, :HDC, :DWORD
+PrnJobInit            proto :POINTER, :POINTER, :HDC, :DWORD
+PrnPreview            proto :POINTER
+PrnPrinterSetup       proto :POINTER
+PrnSelLines           proto :POINTER
+AcTry                 proto :POINTER
+UdoLoad               proto :POINTER, :PSTRING
+UdoSave               proto :POINTER, :PSTRING
+BmClearAll            proto :POINTER
+BmDone                proto :POINTER
+BmMenuTrack           proto :POINTER, :HMENU, :SDWORD, :SDWORD
+BmEditorSync          proto :POINTER
+BmGoto                proto :POINTER, :DWORD
+BmGotoMenu            proto :POINTER
+BmInitMenuPopup       proto :POINTER, :HMENU
+BmIndexToKey          proto :DWORD
+BmKeyStr              proto :POINTER, :DWORD
+BmKeyToIndex          proto :DWORD
+BmLineMenu            proto :POINTER, :DWORD, :PPOINT
+TouchInit             proto :PSTRING                    ;Implemented in ADE_Touch.inc
+TouchDone             proto
+TouchIsTouchMsg       proto
+TouchSplitterWidth    proto
+TouchHandleGrab       proto :POINTER, :POINTER
+TouchHandleMove       proto :POINTER, :POINTER
+TouchHandlesUpdate    proto :POINTER
+TouchHandlesHide      proto :POINTER
+TouchHandlesDraw      proto :POINTER, :HDC
+TouchSlnMsg           proto :POINTER, :HWND, :DWORD, :WPARAM, :LPARAM
+TouchCcMsg            proto :HWND, :DWORD, :WPARAM, :LPARAM
+TouchBarClick         proto :POINTER, :POINTER
+TouchCanvasMsg        proto :HWND, :DWORD, :WPARAM, :LPARAM
+TouchPreviewMsg       proto :POINTER, :HWND, :DWORD, :WPARAM, :LPARAM
+BmLoadFromJson        proto :POINTER, :POINTER, :HTREEITEM
+BmShowLine            proto :POINTER, :DWORD
+BmCmpPos              proto :PSTRING, :DWORD, :PSTRING, :DWORD
+BmStep                proto :POINTER, :POINTER, :SDWORD
+BmProjectRemoved      proto :POINTER, :HTREEITEM
+BmSaveToJson          proto :POINTER, :POINTER, :HTREEITEM
+BmSync                proto :POINTER
+FindAbortCheck        proto
+FindAbortStart        proto
+SlnUpdateDirtyMarks   proto :POINTER
+ScriptOutputFlush     proto
+ScriptOutputShow      proto
+ScriptOutputToggle    proto
+ScriptOutputIsOpen    proto
+ScriptOutputClear     proto
+ScriptOutputSave      proto
+ScriptOutputSetState  proto :POINTER
 ScriptOutputGetStateCode proto
 ScriptOutputSetStateCode proto :DWORD
-AppFrameThemeRequest proto
-AppOutputTbRequest proto
-ScriptOutputTbUpdate proto
-AppUpdateCaption  proto :POINTER
-ViewApply         proto :POINTER
-ViewUpdateMenu    proto :POINTER, :HMENU
-CtIfcKey          proto :POINTER, :DWORD                ;ADE_CodeTips.inc
+AppFrameThemeRequest  proto
+AppOutputTbRequest    proto
+ScriptOutputTbUpdate  proto
+AppUpdateCaption      proto :POINTER
+ViewApply             proto :POINTER
+ViewUpdateMenu        proto :POINTER, :HMENU
+CtIfcKey              proto :POINTER, :DWORD            ;ADE_CodeTips.inc
 
 ;View menu: hidden parts of the main window (Application.dViewHide, workspace version 5)
 VWH_TB_FILE       equ   BIT00
@@ -227,6 +241,10 @@ CStr szLanguage,              "Language"
 CStr szFileTypes,             "File Types"
 CStr szNewFileTypeDefault,    "NewFileTypeDefault"
 CStr szOutputLocation,        "OutputLocation"
+CStr szTouchMode,             "TouchMode"               ;ADE_Touch.inc: Auto, On, Off
+CStr szTouchAuto,             "Auto"
+CStr szTouchOn,               "On"
+CStr szTouchOff,              "Off"
 
 ;Location of the output pane file (OutputLocation of [Application])
 OUTLOC_TEMP         equ   0                             ;%TEMP%\ADE_Output.adeout
@@ -249,7 +267,12 @@ CStr szStrLF,                 "LF"
 CStr szNULL,                  "NULL"
 CStr szOverwriteModeLabel,    "OVR"
 CStr szInsertModeLabel,       "INS"
-CStr szBlockModeLabel,        "BLK"
+CStr szBlockModeLabel,        "BLK+INS"               ;Block mode that inserts
+CStr szBlockModeLabel2,       "B+INS"                 ;Shorter forms if the label does not fit
+CStr szBlockModeLabel3,       "B+I"
+CStr szBlockOvrModeLabel,     "BLK+OVR"               ;Block mode that overwrites
+CStr szBlockOvrModeLabel2,    "B+OVR"
+CStr szBlockOvrModeLabel3,    "B+O"
 
 CStr szAsmExt,                ".asm"
 CStr szIncExt,                ".inc"
@@ -268,7 +291,7 @@ CStr szIcoName,               "ICON_APP"
 CStr szLoadFilter,            "Assembly files (*.asm, *.inc)", 0, "*.asm;*.inc", 0, \
                               "Text files (*.txt)", 0, "*.txt", 0, \
                               "Other files (*.*)", 0, "*.*", 0
-.const
+.data                                                   ;Type names translated (AppTrSpecs)
 MultiFileSpec label COMDLG_FILTERSPEC
   POINTER $OfsTStrW("All")
   POINTER $OfsTStrW("*.*")
@@ -297,6 +320,14 @@ MultiSlnSpec label COMDLG_FILTERSPEC
   POINTER $OfsTStrW("Solution or project")
   POINTER $OfsTStrW("*.adesln;*.adeprj")
 MultiSlnSpecCount = ($ - MultiSlnSpec)/sizeof(COMDLG_FILTERSPEC)
+
+WspSpec label COMDLG_FILTERSPEC
+  POINTER $OfsTStrW("Workspace")
+  POINTER $OfsTStrW("*.adewsp")
+  POINTER $OfsTStrW("All")
+  POINTER $OfsTStrW("*.*")
+WspSpecCount = ($ - WspSpec)/sizeof(COMDLG_FILTERSPEC)
+.const
 
 szDefaultEditorFontFace     textequ <szDefaultFontFace>
 DefaultEditorFontPointSize  equ   13
@@ -354,8 +385,8 @@ DefaultAlignLinesColor      equ   $RGB(080,080,080)     ;AlignmentLinesColor (al
 ALIGN_COLS_MAX              equ   16                    ;Max. AlignmentLines columns
 
 ALIGNCOLS struct
-  dCount            DWORD     ?
-  dCol              DWORD     ALIGN_COLS_MAX dup (?)
+  dCount    DWORD     ?
+  dCol      DWORD     ALIGN_COLS_MAX dup (?)
 ALIGNCOLS ends
 
 IDC_SPLITHORZ               equ   101

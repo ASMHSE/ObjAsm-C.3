@@ -198,6 +198,7 @@ Method FindDialog.CtlsSet, uses xbx xsi
   OCall xsi.UpdateDirectionCtls
 
   OCall xsi.OnUpdateScope, 0, 0                         ;Enable/disable the file scope buttons
+  invoke AppTrDialog, [xsi].hWnd
   mov eax, TRUE
 MethodEnd
 
@@ -263,6 +264,7 @@ Method FindDialog.Find, uses xbx xdi xsi
   local hActive:HWND, pItemFile:PSTRING, dScope:DWORD
 
   SetObject xsi
+  FindLogStart
   mov dRetValue, FALSE
   invoke FindAbortStart                                 ;Esc aborts a long search
 
@@ -319,6 +321,7 @@ Method FindDialog.Find, uses xbx xdi xsi
     mov [xsi].hEditor, xax
 
     .if xdi != NULL
+      FindLog "prep"
       .if [xsi].dContinue == FALSE
         OCall xsi.FindFirstMatch, xdi, addr cFindStr
       .else
@@ -326,11 +329,15 @@ Method FindDialog.Find, uses xbx xdi xsi
       .endif
       mov [xsi].dContinue, eax
       mov dRetValue, eax
+      FindLog "match"
+      mov eax, dRetValue
       .if eax != FALSE
         invoke RedrawWindow, [xdi].$Obj(Editor).hWnd, NULL, 0, RDW_INVALIDATE or RDW_UPDATENOW or RDW_ALLCHILDREN
+        FindLog "redraw"
         mov xax, [xsi].pOwner
         mov xcx, [xax].$Obj(Application).pClientWnd
         invoke SendMessage, [xcx].$Obj(ClientWnd).hWnd, WM_MDIACTIVATE, [xdi].$Obj(Editor).hWnd, 0
+        FindLog "mdiact"
         invoke GetDlgItem, [xsi].hWnd, IDC_BTN_REPLACE
         invoke EnableWindow, xax, [xsi].dContinue
       .endif
@@ -493,6 +500,7 @@ Method FindDialog.Find, uses xbx xdi xsi
         mov xax, [xsi].pOwner
         mov xcx, [xax].$Obj(Application).pClientWnd
         invoke SendMessage, [xcx].$Obj(ClientWnd).hWnd, WM_MDIACTIVATE, [xdi].$Obj(Editor).hWnd, 0
+        FindLog "mdiact"
         invoke GetDlgItem, [xsi].hWnd, IDC_BTN_REPLACE
         invoke EnableWindow, xax, [xsi].dContinue
 
@@ -517,6 +525,7 @@ Method FindDialog.Find, uses xbx xdi xsi
     mov [xsi].dContinue, FALSE                          ;Next search starts again
     mov dRetValue, FALSE
   .endif
+  FindLogStop [xsi].Choices.dScope
   mov eax, dRetValue
 MethodEnd
 
@@ -725,17 +734,16 @@ hFindHelpFont       HFONT     0
 .code
 
 FindHelpProc proc uses xbx xdi hDlg:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM
-  local hRes:HRSRC, pData:POINTER, dSize:DWORD, dChars:DWORD, hDC:HDC, dHeight:DWORD
+  local hRes:HRSRC, pData:POINTER, dSize:DWORD, dChars:DWORD, dHeight:DWORD
   local dCodePage:DWORD
   local ParRect:RECT, DlgRect:RECT, MonInfo:MONITORINFO
 
   ANNOTATION use:lParam
 
   .if uMsg == WM_INITDIALOG
+    invoke AppTrDialog, hDlg
     ;Monospaced font: the tables are aligned with blanks
-    mov hDC, $invoke(GetDC, hDlg)
-    mov dHeight, $32($invoke(GetDeviceCaps, hDC, LOGPIXELSY))
-    invoke ReleaseDC, hDlg, hDC
+    mov dHeight, $32($invoke(AdeDpiOfWnd, hDlg))          ;DPI of the dialog's monitor
     invoke MulDiv, 9, dHeight, 72
     neg eax
     mov dHeight, eax
@@ -928,6 +936,19 @@ Method FindDialog.OnActivate, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 
   SetObject xsi
   ACall xsi.OnActivate, wParam, lParam
+  ;The dialog is created hidden at startup (Application.Init). The default focus of
+  ;  WM_INITDIALOG activates it there; the posted WM_NEXTDLGCTL below would then activate the
+  ;  invisible dialog again after the main window was shown: ADE inactive, keys lost.
+  ;  The main window is shown only at the end of Application.Init, so its visibility tells the
+  ;  startup activation apart. The dialog itself can not be checked: on Ctrl+F the hidden dialog
+  ;  receives WM_ACTIVATE inside ShowWindow, before WS_VISIBLE is set, and the selection would
+  ;  never be taken over.
+  mov xax, [xsi].pOwner
+  invoke IsWindowVisible, [xax].$Obj(Application).hWnd
+  .if eax == FALSE
+    xor eax, eax
+    ExitMethod
+  .endif
   mov xax, wParam
   .if ax != WA_INACTIVE                                 ;If any form of activation
 
@@ -981,7 +1002,13 @@ Method FindDialog.OnActivate, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     ;Always focus on the ComboBox. A direct SetFocus is undone by the dialog manager, which restores
     ;  the control that had the focus when the dialog was deactivated (e.g. the Cancel button).
     ;  Posted, WM_NEXTDLGCTL is processed after the default activation processing.
-    invoke PostMessage, [xsi].hWnd, WM_NEXTDLGCTL, hComboBox, TRUE
+    ;  Not on a mouse activation: the clicked control already has the focus and the mouse capture;
+    ;  moving the focus away before WM_LBUTTONUP cancels the click (e.g. the Find button would
+    ;  need a second click).
+    mov xax, wParam
+    .if ax != WA_CLICKACTIVE
+      invoke PostMessage, [xsi].hWnd, WM_NEXTDLGCTL, hComboBox, TRUE
+    .endif
   .endif
   xor eax, eax
 MethodEnd
@@ -1027,12 +1054,6 @@ Method FindDialog.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     invoke EnableWindow, xax, FALSE
 
   .else
-;    mov xax, [xsi].pOwner
-;    mov xcx, [xax].$Obj(Application).pClientWnd
-;    invoke SendMessage, [xcx].$Obj(ClientWnd).hWnd, WM_MDIGETACTIVE, 0, 0
-;    invoke SendMessage, xax, WM_GETOBJECTINSTANCE, 0, 0
-;    .if xax != NULL
-;      mov xdi, xax                                      ;xdi -> Editor
       LoWord(wParam)
       .if ax == IDOK                                    ;Find Button
         OCall xsi.Find
@@ -1062,7 +1083,6 @@ Method FindDialog.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
           invoke AppMsgBoxF, [xsi].hWnd, MB_OK or MB_ICONINFORMATION, MSG_N_REPLACED, addr cMessage, NULL, NULL
         .endif
       .endif
-;    .endif
   .endif
 MethodEnd
 

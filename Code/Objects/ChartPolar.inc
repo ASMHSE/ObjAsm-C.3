@@ -134,8 +134,6 @@ Object ChartPolarSeries, ChartPolarSeriesID, ChartXYSeries
   RedefineMethod    Draw,               HDC
   RedefineMethod    GetToolTipText,     PSTRING, DWORD
   RedefineMethod    Init,               POINTER, DWORD                ;-> Owner, Capacity
-  RedefineMethod    Load,               $ObjPtr(Stream), PDESER_INFO
-  RedefineMethod    Store,              $ObjPtr(Stream)
 ObjectEnd
 
 ifdef INCLUDE_CHART_SETUP_DIALOG

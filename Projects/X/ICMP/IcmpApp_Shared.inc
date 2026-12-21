@@ -18,8 +18,8 @@ VER_PRODUCTVERSION            equ       1,0,0,0
 VER_PRODUCTVERSION_STR        equ       <1.0>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       34
-BUILD_DATE_STR                textequ   <2026-12-09>
+BUILD_NUMBER                  equ       35
+BUILD_DATE_STR                textequ   <2026-12-21>
 BUILD_BITNESS                 equ       32
 BUILD_MODE                    equ       DBG
 

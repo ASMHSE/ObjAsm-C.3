@@ -15,8 +15,8 @@ VER_PRODUCTVERSION            equ       1,2,0,0
 VER_PRODUCTVERSION_STR        equ       <1.2>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       17
-BUILD_DATE_STR                textequ   <2026-12-09>
+BUILD_NUMBER                  equ       18
+BUILD_DATE_STR                textequ   <2026-12-21>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       RLS
 

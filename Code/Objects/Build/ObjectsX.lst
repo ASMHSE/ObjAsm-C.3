@@ -70,6 +70,7 @@ LuaHost
 
 Button
 ColorButton
+ColorComboBox
 IconButton
 RgnButton
 ComboBox

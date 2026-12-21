@@ -62,7 +62,7 @@ Object NetComStressServerProtocol,, NetComProtocol
   RedefineMethod  ProcessData,        $ObjPtr(NetComConnection), DWORD   ;-> Connection, Delimiter
   RedefineMethod  Release,            $ObjPtr(NetComConnection)
 
-  RedefineVariable  ListeningAddr,    {AF_INETX, %$htons(25773)}  ;Port used by the clients
+  RedefineVariable  ListeningAddr,    <{AF_INETX, %$htons(25773)}>  ;Port used by the clients
 ObjectEnd
 
 

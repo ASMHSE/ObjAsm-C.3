@@ -1,0 +1,6 @@
+//ADE application manifest: PER MONITOR DPI aware (V2) (see Res\ADE_Manifest_Win64.xml)
+#if BUILD_BITNESS == 32
+  CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST DISCARDABLE "Res\\ADE_Manifest_Win32.xml"
+#else
+  CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST DISCARDABLE "Res\\ADE_Manifest_Win64.xml"
+#endif

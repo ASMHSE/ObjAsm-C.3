@@ -2,7 +2,7 @@
 ; Title:      DebugShare.inc
 ; Author:     G. Friedrich
 ; Purpose:    ObjAsm debug shared definitions.
-;             This file provides definitions used by the "application debug system" and 
+;             This file provides definitions used by the "application debug system" and
 ;             the DebugCenter.
 ; ==================================================================================================
 

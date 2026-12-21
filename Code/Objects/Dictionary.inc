@@ -35,6 +35,8 @@ Object Dictionary, DictionaryID, HashMap
   RedefineMethod    Hash,             PSTRING
   RedefineMethod    OnCollision,      XWORD
   RedefineMethod    Search,           PSTRING
+  RedefineMethod    GetItem,          $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod    PutItem,          $ObjPtr(Stream), PDIC_ITEM
 ObjectEnd
 
 
@@ -85,6 +87,35 @@ Method Dictionary.Delete, uses xbx xdi xsi, pKey:PSTRING
   mov POINTER ptr [xdx], HMP_BUCKET_TOMBSTONE
   dec [xsi].dBucketsUsed
   inc [xsi].dTombstones
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Dictionary.GetItem
+; Purpose:    Read a DIC_ITEM from a stream. The item and its key are allocated in one memory block
+;             (key behind the DIC_ITEM), so that the inherited DestroyItem frees both.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     xax -> New DIC_ITEM or NULL if failed.
+
+Method Dictionary.GetItem, uses xbx xdi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  OCall pStream::Stream.BinRead32                       ;Key size in BYTEs incl. ZTC
+  mov ebx, eax
+  .if ebx < sizeof(CHR)
+    xor eax, eax                                        ;Invalid stream data
+    ExitMethod
+  .endif
+  lea eax, [ebx + sizeof(DIC_ITEM)]
+  MemAlloc eax
+  .if xax != NULL
+    mov xdi, xax
+    lea xcx, [xdi + sizeof(DIC_ITEM)]
+    mov [xdi].DIC_ITEM.pKey, xcx
+    OCall pStream::Stream.BinRead, [xdi].DIC_ITEM.pKey, ebx
+    mov xcx, [xdi].DIC_ITEM.pKey
+    mov CHR ptr [xcx + xbx - sizeof(CHR)], 0            ;Always terminate the key
+    mov [xdi].DIC_ITEM.dValue, $32($OCall(pStream::Stream.BinRead32))
+    mov xax, xdi
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -160,6 +191,22 @@ Method Dictionary.OnCollision, uses xsi, xHash:XWORD
     and eax, [xsi].dMask
   .until POINTER ptr [xdx + sizeof(POINTER)*xax] == HMP_BUCKET_EMPTY || \
          POINTER ptr [xdx + sizeof(POINTER)*xax] == HMP_BUCKET_TOMBSTONE
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Dictionary.PutItem
+; Purpose:    Write a DIC_ITEM (key string and value) to a stream.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DIC_ITEM.
+; Return:     Nothing.
+
+Method Dictionary.PutItem, uses xbx xdi, pStream:$ObjPtr(Stream), pItem:PDIC_ITEM
+  mov xdi, pItem
+  invoke StrSize, [xdi].DIC_ITEM.pKey                   ;Key size in BYTEs incl. ZTC
+  mov ebx, eax
+  OCall pStream::Stream.BinWrite32, ebx
+  OCall pStream::Stream.BinWrite, [xdi].DIC_ITEM.pKey, ebx
+  OCall pStream::Stream.BinWrite32, [xdi].DIC_ITEM.dValue
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

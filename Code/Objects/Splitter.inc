@@ -5,7 +5,15 @@
 ; Purpose:    ObjAsm support of Splitter objects.
 ; Notes:      Version C.1.1, January 2021
 ;               - OnPaint color bug corrected.
+;               - Per monitor DPI (December 2026): the splitter cursor is loaded in the cursor size
+;                 of the window DPI (GetSystemMetricsForDpi(SM_CXCURSOR)) and loaded again when
+;                 the DPI changes (checked in OnSetCursor). Before, the resource cursor was loaded
+;                 in its resource size (32 x 32) and never scaled. A shared system cursor
+;                 (fallback) is no longer destroyed. The FlipBox gets the size of the window DPI
+;                 each time it is shown (OnMouseHover, SplitterMetric).
 ;               - Color change to dMoveSysColor & dMoveSysBrush while moving.
+;               - Touch (December 2026): OnGesture, a two-finger tap collapses the splitter to Limit1
+;                 or restores it (like the FlipBox buttons).
 ;             Version C.1.0, October 2017
 ;               - Initial release.
 ; ==================================================================================================
@@ -47,6 +55,7 @@ Object Splitter, SplitterID, Window
   VirtualEvent      OnNotify,       WM_NOTIFY
   VirtualEvent      OnPaint,        WM_PAINT
   VirtualEvent      OnSetCursor,    WM_SETCURSOR
+  VirtualEvent      OnGesture,      WM_GESTURE
 
   DefineVariable    dFlags,         DWORD,    SPT_FLAG_VERTICAL
   DefineVariable    dMoveSysColor,  DWORD,    COLOR_WINDOW          ;Used to draw the border
@@ -54,6 +63,9 @@ Object Splitter, SplitterID, Window
   DefineVariable    dHoverTime,     DWORD,    1200                  ;Time until the flipbox appears
   DefineVariable    dThickness,     DWORD,    0                     ;Splitter thinkness
   DefineVariable    hCursor,        HCURSOR,  0                     
+  DefineVariable    pCursorName,    POINTER,  NULL                  ;Resource name of hCursor
+  DefineVariable    dCursorDpi,     DWORD,    0                     ;DPI of hCursor
+  DefineVariable    dCursorShared,  DWORD,    FALSE                 ;TRUE: system cursor
   DefineVariable    hParent,        HANDLE,   0
   DefineVariable    sdMouseFstPos,  SDWORD,   0
   DefineVariable    sdMouseLstPos,  SDWORD,   0
@@ -93,6 +105,111 @@ SetNewParent proc hWnd:HWND, hNewParent:HWND
 SetNewParent endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  SplitterCursorLoad
+; Purpose:    Load the splitter cursor in the cursor size of the window DPI. Nothing is done if the
+;             cursor already has this DPI.
+; Arguments:  Arg1: -> Splitter.
+; Return:     Nothing.
+; Note:       GetDpiForWindow and GetSystemMetricsForDpi (Windows 10 1607+) are loaded
+;             dynamically. Without them the system cursor size is used.
+
+SptGetDpiForWindowProc          typedef proto :HWND
+PSptGetDpiForWindowProc         typedef ptr SptGetDpiForWindowProc
+SptGetSystemMetricsForDpiProc   typedef proto :SDWORD, :DWORD
+PSptGetSystemMetricsForDpiProc  typedef ptr SptGetSystemMetricsForDpiProc
+
+.data
+SptApi_dLoaded                  DWORD                           FALSE
+SptApi_pGetDpiForWindow         PSptGetDpiForWindowProc         NULL
+SptApi_pGetSystemMetricsForDpi  PSptGetSystemMetricsForDpiProc  NULL
+;GetProcAddress always expects ANSI strings
+szSptGetDpiForWindow            db "GetDpiForWindow", 0
+szSptGetSystemMetricsForDpi     db "GetSystemMetricsForDpi", 0
+.code
+
+SplitterCursorLoad proc uses xbx xsi pSplitter:POINTER
+  local dDpi:DWORD, dSize:DWORD
+
+  mov xsi, pSplitter
+  .if SptApi_dLoaded == FALSE
+    mov SptApi_dLoaded, TRUE
+    invoke GetModuleHandle, $OfsCStr("user32.dll")
+    .if xax != 0
+      mov xbx, xax
+      invoke GetProcAddress, xbx, addr szSptGetDpiForWindow
+      mov SptApi_pGetDpiForWindow, xax
+      invoke GetProcAddress, xbx, addr szSptGetSystemMetricsForDpi
+      mov SptApi_pGetSystemMetricsForDpi, xax
+    .endif
+  .endif
+
+  ;DPI of the window (0 = unknown => system values)
+  mov dDpi, 0
+  .if SptApi_pGetDpiForWindow != NULL && [xsi].$Obj(Splitter).hWnd != 0
+    invoke SptApi_pGetDpiForWindow, [xsi].$Obj(Splitter).hWnd
+    mov dDpi, eax
+  .endif
+  .if [xsi].$Obj(Splitter).hCursor != 0
+    mov eax, dDpi
+    .if eax == [xsi].$Obj(Splitter).dCursorDpi
+      ret                                               ;Already in this size
+    .endif
+  .endif
+
+  ;Cursor size of this DPI
+  .if SptApi_pGetSystemMetricsForDpi != NULL && dDpi != 0
+    invoke SptApi_pGetSystemMetricsForDpi, SM_CXCURSOR, dDpi
+  .else
+    invoke GetSystemMetrics, SM_CXCURSOR
+  .endif
+  mov dSize, eax
+
+  ;Release the previous cursor
+  .if [xsi].$Obj(Splitter).hCursor != 0 && [xsi].$Obj(Splitter).dCursorShared == FALSE
+    invoke DestroyCursor, [xsi].$Obj(Splitter).hCursor
+  .endif
+  mov [xsi].$Obj(Splitter).hCursor, 0
+
+  .if [xsi].$Obj(Splitter).pCursorName != NULL
+    invoke LoadImage, hInstance, [xsi].$Obj(Splitter).pCursorName, IMAGE_CURSOR, dSize, dSize, \
+                      LR_DEFAULTCOLOR                   ;Not shared => DestroyCursor
+    mov [xsi].$Obj(Splitter).hCursor, xax
+    mov [xsi].$Obj(Splitter).dCursorShared, FALSE
+  .endif
+  .if [xsi].$Obj(Splitter).hCursor == 0
+    ;Fallback if resource can't be loaded: system cursors follow the DPI by themselves
+    .ifBitSet [xsi].$Obj(Splitter).dFlags, SPT_FLAG_HORIZONTAL
+      mov xdx, IDC_SIZENS
+    .else
+      mov xdx, IDC_SIZEWE
+    .endif
+    mov [xsi].$Obj(Splitter).hCursor, $invoke(LoadImage, 0, xdx, IMAGE_CURSOR, 0, 0, LR_SHARED or LR_DEFAULTSIZE)
+    mov [xsi].$Obj(Splitter).dCursorShared, TRUE
+  .endif
+  m2m [xsi].$Obj(Splitter).dCursorDpi, dDpi, eax
+  ret
+SplitterCursorLoad endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  SplitterMetric
+; Purpose:    GetSystemMetrics for the DPI of a window (SplitterCursorLoad loads the functions).
+; Arguments:  Arg1: Window HANDLE.
+;             Arg2: SM_xxx index.
+; Return:     eax = Metric value.
+
+SplitterMetric proc hWnd:HWND, dIndex:DWORD
+  .if SptApi_pGetDpiForWindow != NULL && SptApi_pGetSystemMetricsForDpi != NULL
+    invoke SptApi_pGetDpiForWindow, hWnd
+    .if eax != 0
+      invoke SptApi_pGetSystemMetricsForDpi, dIndex, eax
+      ret
+    .endif
+  .endif
+  invoke GetSystemMetrics, dIndex
+  ret
+SplitterMetric endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Splitter.Done
 ; Purpose:    Finalize the Splitter object.
 ; Arguments:  None.
@@ -101,7 +218,9 @@ SetNewParent endp
 Method Splitter.Done, uses xsi
   SetObject xsi
   OCall [xsi].Flipper::FlipBox.Done
-  invoke DestroyCursor, [xsi].hCursor
+  .if [xsi].hCursor != 0 && [xsi].dCursorShared == FALSE
+    invoke DestroyCursor, [xsi].hCursor
+  .endif
   ACall xsi.Done
 MethodEnd
 
@@ -145,19 +264,8 @@ Method Splitter.Init, uses xsi, pOwner:POINTER, hParent:HWND, dFlags:DWORD, \
     OCall [xsi].Flipper::FlipBox.Init, xsi, [xsi].hWnd, addr DFB
     mov xdx, $OfsCStr("CURSOR_SPLITVER")
   .endif
-  invoke LoadImage, hInstance, xdx, IMAGE_CURSOR, 0, 0, LR_SHARED
-
-  .if xax != NULL
-    mov [xsi].hCursor, xax
-  .else
-    ;Fallback if resource can't be loaded
-    .ifBitSet dFlags, SPT_FLAG_HORIZONTAL
-      mov xdx, IDC_SIZENS
-    .else
-      mov xdx, IDC_SIZEWE
-    .endif
-    mov [xsi].hCursor, $invoke(LoadImage, 0, xdx, IMAGE_CURSOR, 0, 0, LR_SHARED)
-  .endif
+  mov [xsi].pCursorName, xdx
+  invoke SplitterCursorLoad, xsi                        ;Cursor size of the window DPI
 
   invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
 MethodEnd
@@ -351,16 +459,22 @@ Method Splitter.OnMouseHover, uses xsi, wParam:WPARAM, lParam:LPARAM
       .endif
       OCall [xsi].Flipper::FlipBox.EnableButton, edx
 
+      ;Size of the FlipBox (a ScrollBar) for the DPI of the splitter: 2 arrow buttons. It was
+      ;  created with the system metrics, the monitor may have another scaling.
+      invoke SplitterMetric, [xsi].hWnd, SM_CXHSCROLL
+      mov WndRect.right, eax                            ;Width
+      invoke SplitterMetric, [xsi].hWnd, SM_CYHSCROLL
+      mov WndRect.bottom, eax                           ;Height
+      .ifBitSet [xsi].Flipper.dFlags, FBF_HORIZONTAL
+        shl WndRect.right, 1
+      .else
+        shl WndRect.bottom, 1
+      .endif
+      ;Centered at the cursor
       invoke GetCursorPos, addr CursorPos
-      invoke GetWindowRect, [xsi].Flipper.hWnd, addr WndRect
-      invoke GetCursorPos, addr CursorPos
-      mov eax, WndRect.left
-      sub WndRect.right, eax
       mov ecx, WndRect.right
       shr ecx, 1
       sub CursorPos.x, ecx
-      mov eax, WndRect.top
-      sub WndRect.bottom, eax
       mov ecx, WndRect.bottom
       shr ecx, 1
       sub CursorPos.y, ecx
@@ -460,6 +574,45 @@ Method Splitter.OnMouseMove, uses xsi, wParam:WPARAM, lParam:LPARAM
     .endif
   .endif
   xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Splitter.OnGesture
+; Purpose:    Event procedure for WM_GESTURE message. A two-finger tap collapses the splitter to
+;             Limit1 or, if it is there, restores the previous position (like the FlipBox).
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Splitter.OnGesture, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local GI:GESTUREINFO, NMH:NMHDR, WndRect:RECT
+
+  SetObject xsi
+  invoke MemZero, addr GI, sizeof(GESTUREINFO)
+  mov GI.cbSize, sizeof(GESTUREINFO)
+  invoke GetGestureInfo, lParam, addr GI
+  .if eax != FALSE && GI.dwID == GID_TWOFINGERTAP && [xsi].Flipper.hWnd != 0
+    .ifBitClr [xsi].dFlags, SPT_FLAG_NO_FLIPBOX
+      invoke GetWindowRect, [xsi].hWnd, addr WndRect
+      invoke ScreenToClient, [xsi].hParent, addr WndRect.left
+      m2m NMH.hwndFrom, [xsi].Flipper.hWnd, xax
+      mov NMH.idFrom, 0
+      mov NMH.code, FBN_BACK_PRESSED
+      .ifBitSet [xsi].dFlags, SPT_FLAG_HORIZONTAL
+        mov eax, WndRect.top
+      .else
+        mov eax, WndRect.left
+      .endif
+      .if SDWORD ptr eax <= [xsi].sdLimit1
+        mov NMH.code, FBN_FRWD_PRESSED                  ;Collapsed => restore
+      .endif
+      OCall xsi.OnNotify, 0, addr NMH
+      invoke CloseGestureInfoHandle, lParam
+      xor eax, eax
+      ExitMethod
+    .endif
+  .endif
+  invoke DefWindowProc, [xsi].hWnd, WM_GESTURE, wParam, lParam
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -649,13 +802,14 @@ MethodEnd
 ;             Arg2: Second message parameter.
 ; Return:     eax = TRUE to halt further processing or FALSE to continue.
 
-Method Splitter.OnSetCursor,, wParam:WPARAM, lParam:LPARAM
+Method Splitter.OnSetCursor, uses xsi, wParam:WPARAM, lParam:LPARAM
 ;  DbgText "Splitter.OnSetCursor"
   and lParam, 0FFFF0000h
   .if lParam != 0
-    SetObject xax
-    .ifBitClr [xax].dFlags, SPT_FLAG_LOCKED
-      mov xax, [xax].$Obj(Splitter).hCursor
+    SetObject xsi
+    .ifBitClr [xsi].dFlags, SPT_FLAG_LOCKED
+      invoke SplitterCursorLoad, xsi                    ;Only if the DPI has changed
+      mov xax, [xsi].hCursor
     .else
       invoke LoadCursor, 0, IDC_ARROW
     .endif

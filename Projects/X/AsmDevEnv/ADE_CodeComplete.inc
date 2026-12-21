@@ -5,7 +5,7 @@
 ; Purpose:    ObjAsm Assembler Development Environment - member completion list (Application.Compl).
 ; Notes:      - Typing "." behind a structure expression opens a list of its members. The member
 ;               types come from the code tips (Application.Tips): project definitions and
-;               ADE_WinStructs.lst.
+;               ADE_WinStructs.adelst.
 ;             - Recognized expressions in front of the dot:
 ;                 RECT.                   Structure name
 ;                 [xsi].RECT.             Structure behind a memory operand
@@ -433,26 +433,6 @@ CcTypeKind proc uses xbx xsi pType:POINTER, dTypeLen:DWORD
 CcTypeKind endp
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  CcAppend
-; Purpose:    Append a ZTC string.
-; Arguments:  Arg1: -> Destination.
-;             Arg2: -> ZTC string.
-; Return:     xax -> New ZTC position.
-
-CcAppend proc pDest:POINTER, pSrc:POINTER
-  mov xax, pDest
-  mov xdx, pSrc
-  .while TRUE
-    movzx ecx, CHR ptr [xdx]
-    mov CHR ptr [xax], cx
-    .break .if ecx == 0
-    add xax, sizeof(CHR)
-    add xdx, sizeof(CHR)
-  .endw
-  ret
-CcAppend endp
-
-; --------------------------------------------------------------------------------------------------
 ; Procedure:  CcAppendSep
 ; Purpose:    Append the footer separator " · ".
 ; Arguments:  Arg1: -> Destination.
@@ -479,22 +459,26 @@ CcFootText proc uses xbx xdi xsi pBuffer:POINTER
 
   mov xdi, pBuffer
   .if CcMode == CCM_API
-    invoke CcAppend, xdi, $OfsCStr("invoke")
+    invoke StrECopy, xdi, $OfsCStr("invoke")
     invoke CcAppendSep, xax
     mov xdi, xax
     mov eax, CcShown
     .if eax != CcCount
       invoke dword2dec, addr cNum, CcShown
-      invoke CcAppend, xdi, addr cNum
-      invoke CcAppend, xax, $OfsCStr(" of ")
+      invoke StrECopy, xdi, addr cNum
+      mov xdi, xax
+      invoke AppTrStr, $OfsCStr(" of ")
+      invoke StrECopy, xdi, xax
       mov xdi, xax
     .endif
     invoke dword2dec, addr cNum, CcCount
-    invoke CcAppend, xdi, addr cNum
+    invoke StrECopy, xdi, addr cNum
     .if CcMore != FALSE
-      invoke CcAppend, xax, $OfsCStr("+")
+      invoke StrECopy, xax, $OfsCStr("+")
     .endif
-    invoke CcAppend, xax, $OfsCStr(" matches")
+    mov xdi, xax
+    invoke AppTrStr, $OfsCStr(" matches")
+    invoke StrECopy, xdi, xax
     sub xax, pBuffer
     shr eax, 1
     ret
@@ -518,9 +502,9 @@ CcFootText proc uses xbx xdi xsi pBuffer:POINTER
     mov xdi, xax
     invoke CcKindLen, [xbx].CTENTRY.pValue
     .if eax == 5
-      invoke CcAppend, xdi, $OfsCStr("union")
+      invoke StrECopy, xdi, $OfsCStr("union")
     .else
-      invoke CcAppend, xdi, $OfsCStr("struct")
+      invoke StrECopy, xdi, $OfsCStr("struct")
     .endif
     invoke CcAppendSep, xax
     mov xdi, xax
@@ -528,16 +512,21 @@ CcFootText proc uses xbx xdi xsi pBuffer:POINTER
   mov eax, CcShown
   .if eax != CcCount
     invoke dword2dec, addr cNum, CcShown
-    invoke CcAppend, xdi, addr cNum
-    invoke CcAppend, xax, $OfsCStr(" of ")
+    invoke StrECopy, xdi, addr cNum
+    mov xdi, xax
+    invoke AppTrStr, $OfsCStr(" of ")
+    invoke StrECopy, xdi, xax
     mov xdi, xax
   .endif
   invoke dword2dec, addr cNum, CcCount
-  invoke CcAppend, xdi, addr cNum
-  invoke CcAppend, xax, $OfsCStr(" member")
+  invoke StrECopy, xdi, addr cNum
+  mov xdi, xax
   .if CcCount != 1
-    invoke CcAppend, xax, $OfsCStr("s")
+    invoke AppTrStr, $OfsCStr(" members")
+  .else
+    invoke AppTrStr, $OfsCStr(" member")
   .endif
+  invoke StrECopy, xdi, xax
   sub xax, pBuffer
   shr eax, 1                                            ;sizeof(CHR) = 2
   ret
@@ -636,7 +625,7 @@ CcAddApi endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  CcCollectApi
-; Purpose:    Collect the procs/protos of the project and the APIs of ADE_WinAPI.lst starting with
+; Purpose:    Collect the procs/protos of the project and the APIs of ADE_WinAPI.adelst starting with
 ;             a prefix (case-insensitive). A/W pairs are listed once without the suffix.
 ; Arguments:  Arg1: -> Prefix characters.
 ;             Arg2: Prefix length.
@@ -1122,7 +1111,13 @@ CcFindMember endp
 ; Return:     Message result.
 
 CcListProc proc hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM
-  .if uMsg == WM_MOUSEACTIVATE
+  .if uMsg == WM_GESTURENOTIFY || uMsg == WM_GESTURE
+    invoke TouchCcMsg, hWnd, uMsg, wParam, lParam      ;Pan, swipe (ADE_Touch.inc)
+    .if eax != FALSE
+      xor eax, eax
+      ret
+    .endif
+  .elseif uMsg == WM_MOUSEACTIVATE
     mov eax, MA_NOACTIVATE
     ret
   .elseif uMsg == WM_LBUTTONDOWN || uMsg == WM_LBUTTONDBLCLK
@@ -1133,6 +1128,11 @@ CcListProc proc hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM
       invoke SendMessage, hWnd, LB_SETCURSEL, eax, 0
       .if uMsg == WM_LBUTTONDBLCLK
         OCall $ObjTmpl(Application).Compl::CodeComplete.Commit
+      .else
+        invoke TouchIsTouchMsg
+        .if eax != FALSE
+          OCall $ObjTmpl(Application).Compl::CodeComplete.Commit   ;Tap: insert at once
+        .endif
       .endif
     .endif
     xor eax, eax
@@ -1464,7 +1464,7 @@ Method CodeComplete.Fill, uses xbx xdi xsi
   mov dListW, eax
   mov eax, dShown
   .if eax > dRows
-    invoke GetSystemMetrics, SM_CXVSCROLL
+    invoke AdeMetric, SM_CXVSCROLL
     add dListW, eax
   .endif
   invoke CcFootText, addr cFoot                         ;The footer text must fit

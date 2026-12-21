@@ -55,6 +55,7 @@ Method ChildWnd.OnMdiActivate, uses xsi, wParam:WPARAM, lParam:LPARAM
     .if xax == NULL
       lea xax, NcMdiChildTheme
     .endif
+    invoke AdeNcTheme, xax                              ;High contrast: NULL (ADE_Contrast.inc)
     OCall xsi.SetNCTheme, xax
     invoke GetObjectID, xsi
     mov xcx, [xsi].pOwner

@@ -273,7 +273,7 @@ endm
 ; Return:     Nothing.
 ; Note:       On each loop xax -> List item.
 ; Example:    lea xbx, MyList
-;             .SDLL_ForEach xbx              
+;             .SDLL_ForEach xbx
 ;               DbgHex [xax].$Obj(Primer).pOwner
 ;             .SDLL_Next
 

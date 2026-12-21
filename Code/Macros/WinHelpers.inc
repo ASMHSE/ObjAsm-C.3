@@ -50,9 +50,9 @@ DispatchEvent macro DefProc:=<>, uMsg:=<uMsg>, wParam:=<wParam>, lParam:=<lParam
   mov ecx, DWORD ptr [$$Reg2]                           ;;Number of ??EVENT_ENTRY items (header low DWORD)
   add $$Reg2, ??EVENT_TABLE_HEADER_SIZE                 ;;-> first ??EVENT_ENTRY
   test ecx, ecx
-  .while !ZERO?                                         
+  .while !ZERO?
     mov eax, [$$Reg2].??EVENT_ENTRY.dID                 ;;Read EventID
-    cmp eax, uMsg                                       
+    cmp eax, uMsg
     je @@Found                                          ;;EventID found!
     add $$Reg2, sizeof(??EVENT_ENTRY)                   ;;Goto next ??EVENT_ENTRY
     dec ecx
@@ -393,7 +393,7 @@ $Dlu2PixX macro DluValX:req, DbuValX:req
   if (opattr DluValX) and OAT_IMMEDIATE
     mov edx, DluValX
     mul edx
-  else 
+  else
     mul DluValX
   endif
   shr eax, 2

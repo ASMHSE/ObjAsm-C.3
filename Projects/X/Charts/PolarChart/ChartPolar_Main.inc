@@ -83,6 +83,7 @@ Object Application, , MdiApp                            ;MDI application = Frame
   VirtualEvent      OnCommand,          WM_COMMAND
   VirtualEvent      OnCreate,           WM_CREATE
   VirtualEvent      OnDestroy,          WM_DESTROY
+  VirtualEvent      OnDpiChanged,       WM_DPICHANGED
   VirtualEvent      OnKeyUp,            WM_KEYUP
 
   DefineVariable    pRebar,             $ObjPtr(Rebar),            NULL
@@ -97,6 +98,7 @@ Object Application, , MdiApp                            ;MDI application = Frame
   DefineVariable    hMenuChildWnd,      HMENU,      0
   DefineVariable    dChildNumber,       DWORD,      0
   DefineVariable    dLanguage,          DWORD,      IDLANG_ENGLISH
+  DefineVariable    dDpi,               DWORD,      CHT_DPI_DEFAULT ;DPI of the frame window
 ObjectEnd
 
 
@@ -183,8 +185,13 @@ Method Application.Init, uses xbx xdi xsi
   mov [xsi].hMenuChildWnd, $invoke(GetSubMenu, [xsi].hMenuChild, 1)
 
   ;Create the MDI Frame window
-  mov dWndWidth, 600
-  mov dWndHeight, 450
+  ;Frame size: 600 x 450 pixels at 96 DPI, scaled to the system DPI
+  invoke ChtGetDpi, 0
+  mov [xsi].dDpi, eax
+  invoke MulDiv, 600, [xsi].dDpi, CHT_DPI_DEFAULT
+  mov dWndWidth, eax
+  invoke MulDiv, 450, [xsi].dDpi, CHT_DPI_DEFAULT
+  mov dWndHeight, eax
   mov dWndPosX, $32($invoke(CenterForm, dWndWidth, $32($invoke(GetSystemMetrics, SM_CXSCREEN))))
   mov dWndPosY, $32($invoke(CenterForm, dWndHeight, $32($invoke(GetSystemMetrics, SM_CYSCREEN))))
 
@@ -192,6 +199,9 @@ Method Application.Init, uses xbx xdi xsi
          offset szApplication, offset szAppTitle, WS_OVERLAPPEDWINDOW or WS_CLIPCHILDREN, \
          dWndPosX, dWndPosY, dWndWidth, dWndHeight, 0, [xsi].hMenuInit, hInstance, pSelf
   .if xax != 0
+    invoke ChtGetDpi, [xsi].hWnd                        ;DPI of the monitor of the frame
+    mov [xsi].dDpi, eax
+
     ;Create Client window (subclass MDICLIENT)
     mov [xsi].pClientWnd, $New(ClientWnd)
     OCall xax::ClientWnd.Init, xsi
@@ -358,6 +368,74 @@ Method Application.OnDestroy, uses xsi, wParam:WPARAM, lParam:LPARAM
   invoke DestroyMenu, [xsi].hMenuInit
   invoke DestroyMenu, [xsi].hMenuChild
   invoke DestroyAcceleratorTable, [xsi].hAccelerators
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED message (frame moved to a monitor with another DPI,
+;             or the scaling was changed). The frame takes the size suggested by Windows and the
+;             MDI children are scaled, since Windows does not resize child windows. The charts get
+;             WM_DPICHANGED_AFTERPARENT and rescale themselves.
+; Arguments:  Arg1: First message parameter. LOWORD = new DPI.
+;             Arg2: Second message parameter. -> Suggested window RECT.
+; Return:     eax = Zero.
+
+Method Application.OnDpiChanged, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
+  local dOldDpi:DWORD, hClient:HWND, ChildRect:RECT, sdNewWidth:SDWORD, sdNewHeight:SDWORD
+
+  SetObject xsi
+  m2m dOldDpi, [xsi].dDpi, eax
+  mov xax, wParam
+  movzx eax, ax
+  mov [xsi].dDpi, eax
+
+  ;Frame: suggested rectangle. The resulting WM_SIZE lays out rebar, statusbar and MDI client.
+  mov xbx, lParam
+  mov eax, [xbx].RECT.right
+  sub eax, [xbx].RECT.left
+  mov sdNewWidth, eax
+  mov eax, [xbx].RECT.bottom
+  sub eax, [xbx].RECT.top
+  mov sdNewHeight, eax
+  invoke SetWindowPos, [xsi].hWnd, NULL, [xbx].RECT.left, [xbx].RECT.top, \
+                       sdNewWidth, sdNewHeight, SWP_NOZORDER or SWP_NOACTIVATE
+
+  ;MDI children: scale position and size. Maximized ones follow the MDI client.
+  mov eax, dOldDpi
+  .if (eax != 0) && (eax != [xsi].dDpi) && ([xsi].pClientWnd != NULL)
+    mov xax, [xsi].pClientWnd
+    mov xcx, [xax].$Obj(ClientWnd).hWnd
+    mov hClient, xcx
+    mov xdi, $invoke(GetWindow, hClient, GW_CHILD)
+    .while xdi != 0
+      invoke IsZoomed, xdi
+      .if eax == FALSE
+        invoke IsIconic, xdi
+      .endif
+      .if eax == FALSE
+        invoke GetWindowRect, xdi, addr ChildRect
+        invoke MapWindowPoints, NULL, hClient, addr ChildRect, 2
+        mov eax, ChildRect.right
+        sub eax, ChildRect.left
+        mov sdNewWidth, eax
+        mov eax, ChildRect.bottom
+        sub eax, ChildRect.top
+        mov sdNewHeight, eax
+        invoke MulDiv, ChildRect.left, [xsi].dDpi, dOldDpi
+        mov ChildRect.left, eax
+        invoke MulDiv, ChildRect.top, [xsi].dDpi, dOldDpi
+        mov ChildRect.top, eax
+        invoke MulDiv, sdNewWidth, [xsi].dDpi, dOldDpi
+        mov sdNewWidth, eax
+        invoke MulDiv, sdNewHeight, [xsi].dDpi, dOldDpi
+        mov sdNewHeight, eax
+        invoke SetWindowPos, xdi, NULL, ChildRect.left, ChildRect.top, sdNewWidth, sdNewHeight, \
+                             SWP_NOZORDER or SWP_NOACTIVATE
+      .endif
+      mov xdi, $invoke(GetWindow, xdi, GW_HWNDNEXT)
+    .endw
+  .endif
+  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -771,11 +849,18 @@ MethodEnd
 ; Return:     eax = Zero if handled.
 
 Method ChildWnd.OnGetMinMaxInfo, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local dCurDpi:DWORD
+
   SetObject xsi
   invoke DefMDIChildProc, [xsi].hWnd, WM_GETMINMAXINFO, wParam, lParam
+  invoke ChtGetDpi, [xsi].hWnd                          ;Minimum: 150 x 120 pixels at 96 DPI
+  mov dCurDpi, eax
+  invoke MulDiv, 150, dCurDpi, CHT_DPI_DEFAULT
   mov xcx, lParam
-  mov [xcx].MINMAXINFO.ptMinTrackSize.x, 150
-  mov [xcx].MINMAXINFO.ptMinTrackSize.y, 120
+  mov [xcx].MINMAXINFO.ptMinTrackSize.x, eax
+  invoke MulDiv, 120, dCurDpi, CHT_DPI_DEFAULT
+  mov xcx, lParam
+  mov [xcx].MINMAXINFO.ptMinTrackSize.y, eax
   xor eax, eax
 MethodEnd
 

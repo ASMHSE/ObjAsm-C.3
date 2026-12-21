@@ -1,10 +1,13 @@
 ; ==================================================================================================
 ; Title:      IconButton.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of icon button objects.
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Per monitor DPI: the icon has 16 x 16 pixels at 96 dpi and is loaded in the size
+;                 of the window DPI. WM_SIZE and WM_DPICHANGED_AFTERPARENT update the layout.
 ; ==================================================================================================
 
 
@@ -32,15 +35,24 @@ Object IconButton, IconButtonID, Button
   RedefineMethod    OnDestroy,      WPARAM, LPARAM
   RedefineMethod    OnPaint,        WPARAM, LPARAM
   StaticMethod      Startup
+  VirtualMethod     UpdateLayout
   RedefineMethod    WndProc,        DWORD, WPARAM, LPARAM
 
+  VirtualEvent      OnSize,         WM_SIZE, WM_DPICHANGED_AFTERPARENT
+
   DefineVariable    hIcon,          HICON,   0
+  DefineVariable    pIconName,      PSTRING, NULL         ;Icon resource name
+  DefineVariable    dIconSize,      DWORD,   0            ;Size of hIcon in pixels
 ObjectEnd
 
 
 ; ==================================================================================================
 
 if IMPLEMENT
+
+% include &ObjPath&DpiSupport.inc
+
+ICONBUTTON_ICON_SIZE  equ   16                          ;Pixels at 96 dpi
 
 CStr szIconButton, "IconButton"
 
@@ -73,7 +85,7 @@ MethodEnd
 ; Return:     eax = Zero to continue creation of the window, else -1.
 
 Method IconButton.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
-  local hDC:HDC, hParent:HWND, pBuffer:POINTER, pPos:POINTER
+  local hDC:HDC, pBuffer:POINTER, pPos:POINTER
 
   ;DbgText "IconButton.OnCreate"
   SetObject xsi
@@ -84,33 +96,15 @@ Method IconButton.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
     m2m [xsi].pTextBuffer, pBuffer, xdx
   .else
     m2z CHR ptr [xax]                                   ;Set zero terminator
-    mov [xsi].hIcon, $invoke(LoadIcon, hInstance, pBuffer)
     add pPos, sizeof(CHR)
     mov [xsi].pTextBuffer, $invoke(StrNew, pPos)
-    invoke StrDispose, pBuffer
+    m2m [xsi].pIconName, pBuffer, xdx                   ;Disposed in OnDestroy
   .endif
 
-  invoke GetClientRect, [xsi].hWnd, addr [xsi].FaceRect
-  invoke MemClone, addr [xsi].IconRect, addr [xsi].FaceRect, sizeof(RECT)
-  invoke MemClone, addr [xsi].TextRect, addr [xsi].FaceRect, sizeof(RECT)
-
-  .if [xsi].hIcon == 0
-    m2m [xsi].IconRect.right, [xsi].IconRect.left, eax    ;No width
-  .else
-    m2m [xsi].IconRect.right, [xsi].IconRect.bottom, eax  ;Width = Height
-  .endif
-
-  m2m [xsi].TextRect.left, [xsi].IconRect.right, eax
-  GrowRect [xsi].TextRect, -2, -4
-  MoveRect [xsi].TextRect, -3, 0                        ;Compensate border
-
-  mov hParent, $invoke(GetParent, [xsi].hWnd)
-  mov hDC, $invoke(GetDC, hParent)
+  mov hDC, $invoke(GetDC, [xsi].hWnd)
   mov [xsi].hMemDC, $invoke(CreateCompatibleDC, hDC)
-  invoke CreateCompatibleBitmap, hDC, [xsi].FaceRect.right, [xsi].IconRect.bottom
-  mov [xsi].hMemBmp, xax
-  invoke ReleaseDC, hParent, hDC
-  mov [xsi].hPrevBmp, $invoke(SelectObject, [xsi].hMemDC, [xsi].hMemBmp)
+  invoke ReleaseDC, [xsi].hWnd, hDC
+  OCall xsi.UpdateLayout
   xor eax, eax
 MethodEnd
 
@@ -127,6 +121,10 @@ Method IconButton.OnDestroy, uses xsi, wParam:WPARAM, lParam:LPARAM
   invoke DeleteDC, [xsi].hMemDC
   .if [xsi].hIcon != 0
     invoke DestroyIcon, [xsi].hIcon
+  .endif
+  .if [xsi].pIconName != NULL
+    invoke StrDispose, [xsi].pIconName
+    m2z [xsi].pIconName
   .endif
   xor eax, eax
 MethodEnd
@@ -204,12 +202,13 @@ Method IconButton.OnPaint, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   .endif
 
   mov edx, [xsi].IconRect.bottom
-  sub edx, 16
-  shr edx, 1
+  sub edx, [xsi].dIconSize
+  sar edx, 1
   .ifBitSet [xsi].dFlags, BTF_PRESSED
     inc edx
   .endif
-  invoke DrawIconEx, [xsi].hMemDC, edx, edx, [xsi].hIcon, 16, 16, 0, 0, DI_NORMAL
+  invoke DrawIconEx, [xsi].hMemDC, edx, edx, [xsi].hIcon, \
+                     [xsi].dIconSize, [xsi].dIconSize, 0, 0, DI_NORMAL
 
   mov xax, [xsi].pTextBuffer
   .if (xax != NULL) && (BYTE ptr [xax] != 0)
@@ -266,6 +265,85 @@ Method IconButton.OnPaint, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
                  [xsi].hMemDC, 0, 0, SRCCOPY
   invoke EndPaint, [xsi].hWnd, addr PS
   xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     IconButton.OnSize
+; Purpose:    Event procedure for WM_SIZE and WM_DPICHANGED_AFTERPARENT messages.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method IconButton.OnSize, uses xsi, wParam:WPARAM, lParam:LPARAM
+  ANNOTATION use:wParam lParam
+  SetObject xsi
+  .if [xsi].hMemDC != 0                                 ;WM_CREATE done
+    OCall xsi.UpdateLayout
+    invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     IconButton.UpdateLayout
+; Purpose:    Calculate the rectangles, create the memory bitmap and load the icon for the current
+;             size and DPI of the button.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method IconButton.UpdateLayout, uses xbx xsi
+  local hDC:HDC, dWidth:DWORD, dHeight:DWORD
+
+  SetObject xsi
+  ;Icon
+  .if [xsi].pIconName != NULL
+    invoke DpiGetForWindow, [xsi].hWnd
+    invoke DpiScale, ICONBUTTON_ICON_SIZE, eax
+    .if eax != [xsi].dIconSize
+      mov [xsi].dIconSize, eax
+      mov xbx, [xsi].hIcon
+      mov [xsi].hIcon, $invoke(LoadImage, hInstance, [xsi].pIconName, IMAGE_ICON, \
+                                          [xsi].dIconSize, [xsi].dIconSize, LR_DEFAULTCOLOR)
+      .if xbx != 0
+        invoke DestroyIcon, xbx
+      .endif
+    .endif
+  .endif
+
+  ;Rectangles
+  invoke GetClientRect, [xsi].hWnd, addr [xsi].FaceRect
+  invoke MemClone, addr [xsi].IconRect, addr [xsi].FaceRect, sizeof(RECT)
+  invoke MemClone, addr [xsi].TextRect, addr [xsi].FaceRect, sizeof(RECT)
+
+  .if [xsi].hIcon == 0
+    m2m [xsi].IconRect.right, [xsi].IconRect.left, eax    ;No width
+  .else
+    m2m [xsi].IconRect.right, [xsi].IconRect.bottom, eax  ;Width = Height
+  .endif
+
+  m2m [xsi].TextRect.left, [xsi].IconRect.right, eax
+  GrowRect [xsi].TextRect, -2, -4
+  MoveRect [xsi].TextRect, -3, 0                        ;Compensate border
+
+  ;Memory bitmap. A hidden button can have no size.
+  m2m dWidth, [xsi].FaceRect.right, eax
+  .if eax == 0
+    inc dWidth
+  .endif
+  m2m dHeight, [xsi].FaceRect.bottom, eax
+  .if eax == 0
+    inc dHeight
+  .endif
+  mov hDC, $invoke(GetDC, [xsi].hWnd)
+  mov xbx, $invoke(CreateCompatibleBitmap, hDC, dWidth, dHeight)
+  invoke ReleaseDC, [xsi].hWnd, hDC
+  invoke SelectObject, [xsi].hMemDC, xbx
+  .if [xsi].hPrevBmp == 0
+    mov [xsi].hPrevBmp, xax                             ;Original bitmap of the DC
+  .else
+    invoke DeleteObject, xax
+  .endif
+  mov [xsi].hMemBmp, xbx
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

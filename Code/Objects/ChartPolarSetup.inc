@@ -1486,12 +1486,18 @@ MethodEnd
 ; Return:     Nothing.
 
 Method ChartPolarSetup.Init, uses xbx xsi, pOwner:POINTER, hParent:HWND, sdSelElementID:DWORD
+  local dIconSize:DWORD
+
   SetObject xsi
   ACall xsi.Init, pOwner, hParent, IDD_CHT_POL_SETUP
   m2m [xsi].sdSelElementID, sdSelElementID, eax
 
+  ;Tab icons: 16x16 at 96 DPI, scaled to the DPI of the chart
+  mov xax, pOwner
+  ChtDpiScale 16, xax
+  mov dIconSize, eax
   lea xbx, [xsi].IconImageList
-  OCall xbx::MaskedImageList.Init, xsi, 16, 16, 4
+  OCall xbx::MaskedImageList.Init, xsi, dIconSize, dIconSize, 4
   OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_SETUP")
   OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_POLAR_ANGLE")
   OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_POLAR_RADIUS")

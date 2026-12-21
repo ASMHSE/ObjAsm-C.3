@@ -796,30 +796,37 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Editor.FoldAll
-; Purpose:    Collapse all blocks. If no block is expanded, expand them all.
-; Arguments:  None.
+; Purpose:    Collapse or expand all blocks.
+; Arguments:  Arg1: FOLD_ALL_COLLAPSE, FOLD_ALL_EXPAND or FOLD_ALL_AUTO (collapse all; if no block
+;                   is expanded, expand them all).
 ; Return:     Nothing.
 
-Method Editor.FoldAll, uses xbx xdi xsi
+Method Editor.FoldAll, uses xbx xdi xsi, dMode:DWORD
   local dCount:DWORD, dCollapse:DWORD
 
   SetObject xsi
   OCall xsi.FoldingUpdate                               ;Make sure the fold info is current
   mrm dCount, [xsi].Lines.dCount, eax
 
-  ;Is there an expanded block? => collapse all, otherwise expand all
-  mov dCollapse, FALSE
-  xor ebx, ebx
-  .while ebx < dCount
-    OCall [xsi].Lines::Collection.ItemAt, ebx
-    .if [xax].$Obj(EditorLine).dFoldEnd != -1
-      .ifBitSet [xax].$Obj(EditorLine).dFlags, ELF_FOLD_HEAD_EXPAND
-        mov dCollapse, TRUE
-        .break
+  .if dMode == FOLD_ALL_COLLAPSE
+    mov dCollapse, TRUE
+  .elseif dMode == FOLD_ALL_EXPAND
+    mov dCollapse, FALSE
+  .else
+    ;Is there an expanded block? => collapse all, otherwise expand all
+    mov dCollapse, FALSE
+    xor ebx, ebx
+    .while ebx < dCount
+      OCall [xsi].Lines::Collection.ItemAt, ebx
+      .if [xax].$Obj(EditorLine).dFoldEnd != -1
+        .ifBitSet [xax].$Obj(EditorLine).dFlags, ELF_FOLD_HEAD_EXPAND
+          mov dCollapse, TRUE
+          .break
+        .endif
       .endif
-    .endif
-    inc ebx
-  .endw
+      inc ebx
+    .endw
+  .endif
 
   ;Set the state of all heads
   xor ebx, ebx

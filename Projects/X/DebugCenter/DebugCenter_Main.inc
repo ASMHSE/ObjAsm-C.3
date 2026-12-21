@@ -81,6 +81,7 @@ ObjectEnd
 Object Application, DEBUG_CENTER_ID, MdiApp                     ;MDI application.
   VirtualMethod     ChangeLanguage,     DWORD                   ;IDLANG_XXX
   RedefineMethod    Done
+  VirtualMethod     DpiApply,           DWORD                   ;New DPI
   VirtualMethod     EnableActions,      DWORD                   ;TRUE / FALSE
   RedefineMethod    Init
   VirtualMethod     ManageOptions,      DWORD
@@ -93,6 +94,7 @@ Object Application, DEBUG_CENTER_ID, MdiApp                     ;MDI application
   VirtualEvent      OnCopyData,         WM_COPYDATA
   VirtualEvent      OnCreate,           WM_CREATE
   VirtualEvent      OnDestroy,          WM_DESTROY
+  VirtualEvent      OnDpiChanged,       WM_DPICHANGED
   VirtualEvent      OnEraseBkgnd,       WM_ERASEBKGND
   VirtualEvent      OnNotify,           WM_NOTIFY
   VirtualEvent      OnShellNotify,      WM_SHELLNOTIFY
@@ -117,7 +119,12 @@ Object Application, DEBUG_CENTER_ID, MdiApp                     ;MDI application
 
   DefineVariable    NotifyIconData,     NOTIFYICONDATA, {}
 
-  DefineVariable    hFont,              HFONT,      0
+  DefineVariable    dDpi,               DWORD,      96          ;DPI of the main window
+  DefineVariable    dPrevDpi,           DWORD,      96          ;DPI before DpiApply
+  DefineVariable    dDpiBusy,           DWORD,      FALSE       ;OnDpiChanged is running
+  DefineVariable    hUiFont,            HFONT,      0           ;Toolbars and statusbar (dDpi)
+  DefineVariable    hIconSmall,         HICON,      0           ;Caption icon (dDpi)
+  DefineVariable    hFont,              HFONT,      0           ;Text windows (system DPI)
   DefineVariable    dTxtZoomFactor,     DWORD,      TXT_ZOOM_DEFAULT
   DefineVariable    dBmpZoomFactor,     DWORD,      BMP_ZOOM_DEFAULT
 
@@ -133,6 +140,7 @@ ObjectEnd
 
 include DebugCenter_About.inc
 include DebugCenter_Child.inc           ;Ancestor
+include DebugCenter_Dpi.inc             ;Per monitor DPI support
 include DebugCenter_Print.inc           ;Printing
 include DebugCenter_ChildBmp.inc        ;Bitmap visualization
 include DebugCenter_ChildCht.inc        ;Charting
@@ -245,6 +253,12 @@ MethodEnd
 Method Application.Done, uses xsi
   SetObject xsi
   invoke DeleteObject, [xsi].hFont
+  .if [xsi].hUiFont != 0
+    invoke DeleteObject, [xsi].hUiFont
+  .endif
+  .if [xsi].hIconSmall != 0
+    invoke DestroyIcon, [xsi].hIconSmall
+  .endif
   invoke StrDispose, [xsi].pDirectory
   .if [xsi].hDevMode != 0
     invoke GlobalFree, [xsi].hDevMode
@@ -293,6 +307,7 @@ MethodEnd
 
 Method Application.Init, uses xbx xdi xsi
   local WP:WINDOWPLACEMENT, pRegKey:POINTER, dState:DWORD, cBuffer[MAX_PATH]:CHR
+  local dStartDpi:DWORD, dDefWidth:DWORD, dDefHeight:DWORD
 
   SetObject xsi
   ACall xsi.Init
@@ -301,49 +316,10 @@ Method Application.Init, uses xbx xdi xsi
   mov [xsi].pCommandLine, $invoke(GetCommandLine)
   invoke LoadCommonControls, ICC_COOL_CLASSES or ICC_BAR_CLASSES  ;Rebar & Statusbar
 
-  ;Load Icons
+  ;Image list of the menus and toolbars. The icons are loaded in OnCreate in the size of the DPI.
   mov xbx, $New(MaskedImageList)
-  OCall xbx::MaskedImageList.Init, xsi, 16, 16, 1
+  OCall xbx::MaskedImageList.Init, xsi, APP_ICON_SIZE, APP_ICON_SIZE, 1
   mov [xsi].pIconImageList, xbx
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_APP")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_APP_CHILD_TXT")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_APP_CHILD_BMP")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_APP_CHILD_CHT")
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_OPEN")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_SAVE")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_SAVEAS")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_CLOSE")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_PAGESETUP")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_PRINTERSETUP")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_PRINT")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_PIN")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_SETUP")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_EXIT")
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_CUT")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_COPY")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_PASTE")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_CLEAR")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_ERASE")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_ERASEALL")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_FIND")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_CALC")
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_CASCADE")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_TILE_HOR")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_TILE_VER")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_ARRANGE")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_NEXT")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_PREV")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_ZOOMIN")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_ZOOMOUT")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_CLOSEALL")
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_HELP_HELP")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_HELP_ABOUT")
-
-
 
   ;Obtain handles for possible menus and submenus
   mov [xsi].hMenuInit, $invoke(LoadMenu, hInstance, $OfsCStr("MDIMENUINIT"))
@@ -354,6 +330,12 @@ Method Application.Init, uses xbx xdi xsi
 
   ;Load accelerators
   mov [xsi].hAccelerators, $invoke(LoadAccelerators, hInstance, $OfsCStr("HOTKEYS"))
+
+  ;Default size at the system DPI
+  invoke DpiGetSystem
+  mov dStartDpi, eax
+  mov dDefWidth, $32($invoke(DpiScale, DEFAULT_WIDTH, dStartDpi))
+  mov dDefHeight, $32($invoke(DpiScale, DEFAULT_HEIGHT, dStartDpi))
 
   ;Recover settings from previous session
   mov WP.length_, sizeof(WINDOWPLACEMENT)
@@ -389,14 +371,14 @@ Method Application.Init, uses xbx xdi xsi
   OCall pRegKey::RegKey.ValueGetDW, offset szLeftPos
   .if [xsi].dErrorCode != OBJ_OK
     OCall xsi.ErrorClear
-    invoke CenterForm, DEFAULT_WIDTH, $32($invoke(GetSystemMetrics, SM_CXSCREEN))
+    invoke CenterForm, dDefWidth, $32($invoke(GetSystemMetrics, SM_CXSCREEN))
   .endif
   mov WP.rcNormalPosition.left, eax
 
   OCall pRegKey::RegKey.ValueGetDW, offset szTopPos
   .if [xsi].dErrorCode != OBJ_OK
     OCall xsi.ErrorClear
-    invoke CenterForm, DEFAULT_HEIGHT, $32($invoke(GetSystemMetrics, SM_CYSCREEN))
+    invoke CenterForm, dDefHeight, $32($invoke(GetSystemMetrics, SM_CYSCREEN))
   .endif
   mov WP.rcNormalPosition.top, eax
 
@@ -404,7 +386,7 @@ Method Application.Init, uses xbx xdi xsi
   .if [xsi].dErrorCode != OBJ_OK
     OCall xsi.ErrorClear
     mov eax, WP.rcNormalPosition.left
-    add eax, DEFAULT_WIDTH
+    add eax, dDefWidth
   .endif
   mov WP.rcNormalPosition.right, eax
 
@@ -412,7 +394,7 @@ Method Application.Init, uses xbx xdi xsi
   .if [xsi].dErrorCode != OBJ_OK
     OCall xsi.ErrorClear
     mov eax, WP.rcNormalPosition.top
-    add eax, DEFAULT_HEIGHT
+    add eax, dDefHeight
   .endif
   mov WP.rcNormalPosition.bottom, eax
 
@@ -447,6 +429,7 @@ Method Application.Init, uses xbx xdi xsi
       mov eax, BMP_ZOOM_MAX
     .endif
   .endif
+  mov [xsi].dBmpZoomFactor, eax
 
   OCall pRegKey::RegKey.ValueGetStr, offset szDirectory, NULL, 0
   .if [xsi].dErrorCode == OBJ_OK
@@ -493,7 +476,14 @@ Method Application.Init, uses xbx xdi xsi
     OCall xsi.ChangeLanguage, [xsi].dLanguage           ;Update Language menu
 
     ;Reposition main window
+    m2m dStartDpi, [xsi].dDpi, eax
     invoke SetWindowPlacement, [xsi].hWnd, addr WP
+    mov eax, dStartDpi
+    .if eax != [xsi].dDpi
+      ;The window went to a monitor with another scaling and was resized (OnDpiChanged). The
+      ;  saved position already has the pixel values of that monitor.
+      invoke SetWindowPlacement, [xsi].hWnd, addr WP
+    .endif
     invoke UpdateWindow, [xsi].hWnd
 
     ;Set Z order
@@ -509,7 +499,8 @@ Method Application.Init, uses xbx xdi xsi
     invoke SetWindowPos, [xsi].hWnd, xbx, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOMOVE
 
     mov [xsi].pMagnetism, $New(Magnetism)
-    OCall [xsi].pMagnetism::Magnetism.Init, xsi, [xsi].hWnd, 10
+    OCall [xsi].pMagnetism::Magnetism.Init, xsi, [xsi].hWnd, APP_MAG_DISTANCE
+    invoke AppMagnetismDpi, [xsi].pMagnetism, [xsi].dDpi
 
     OCall xsi.ManageOptions, 0
 
@@ -1661,12 +1652,16 @@ MethodEnd
 ; Return:     eax = Zero if handled.
 
 Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
-  local LogFnt:LOGFONT, hDC:HDC
+  local LogFnt:LOGFONT
 
   SetObject xsi
+  mov [xsi].dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
+  mov [xsi].dPrevDpi, eax
+  invoke AppIconsLoad, xsi
+  invoke AppStatusbarScale, [xsi].dDpi
 
   mov [xsi].pStatusbar, $New(Statusbar)
-  OCall xax::Statusbar.Init, xsi, [xsi].hWnd, offset AppStatusbar
+  OCall xax::Statusbar.Init, xsi, [xsi].hWnd, offset AppStatusbarScaled
 
   mov [xsi].pRebar, $New(Rebar)
   OCall xax::Rebar.Init, xsi, [xsi].hWnd
@@ -1700,9 +1695,10 @@ Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
 
   FillString LogFnt.lfFaceName, <%DBG_FONT_TEXT>
 
-  mov hDC, $invoke(GetDC, [xsi].hWnd)
-  invoke GetDeviceCaps, hDC, LOGPIXELSY
-  invoke MulDiv, 8, eax, -72
+  ;RichEdit calculates the point size with the system DPI. The DPI of the window is part of the
+  ;  zoom factor (TxtZoomSet).
+  invoke DpiGetSystem
+  invoke DpiFontHeight, 8, eax
   mov LogFnt.lfHeight, eax
   m2z LogFnt.lfWidth
   m2z LogFnt.lfEscapement
@@ -1717,7 +1713,10 @@ Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   mov LogFnt.lfQuality, CLEARTYPE_QUALITY
   mov LogFnt.lfPitchAndFamily, DEFAULT_PITCH or FF_DONTCARE
   mov [xsi].hFont, $invoke(CreateFontIndirect, addr LogFnt)
-  invoke ReleaseDC, [xsi].hWnd, hDC
+
+  ;Font, button, band and part sizes of the DPI
+  invoke AppBarsDpi, xsi
+  mov [xsi].hIconSmall, $invoke(AppWndIcon, [xsi].hWnd, offset szAppIco00, 0, [xsi].dDpi)
 
   OCall xsi.EnableActions, FALSE
 
@@ -1777,8 +1776,16 @@ MethodEnd
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
 ; Return:     eax = Non zero => we do the job.
+; Note:       Toolbars with 32 bit alpha icons draw their background with the help of the parent
+;             (DrawThemeParentBackground), so this DC must be filled. Otherwise it stays black.
 
-Method Application.OnEraseBkgnd,, wParam:WPARAM, lParam:LPARAM
+Method Application.OnEraseBkgnd, uses xsi, wParam:WPARAM, lParam:LPARAM
+  ANNOTATION use:lParam
+  SetObject xsi
+  invoke WindowFromDC, wParam
+  .if xax != [xsi].hWnd                                 ;DC of a child control or a memory DC
+    invoke AppRebarBkgnd, xsi, wParam, [xsi].hWnd
+  .endif
   mov eax, 1
 MethodEnd
 
@@ -1789,13 +1796,27 @@ MethodEnd
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
 
-Method Application.OnNotify,, wParam:WPARAM, lParam:LPARAM
+Method Application.OnNotify, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
 ;  DbgText "Application.OnNotify"
-  SetObject xcx
+  SetObject xsi
+  mov xbx, lParam
+  .if [xbx].NMHDR.code == NM_CUSTOMDRAW
+    ;Toolbar background: same as the rebar band, the buttons are drawn afterwards
+    invoke GetDlgCtrlID, [xbx].NMHDR.hwndFrom
+    .if eax == IDC_TOOLBARFILE || eax == IDC_TOOLBAREDIT || eax == IDC_TOOLBARWINDOW
+      .if [xbx].NMCUSTOMDRAW.dwDrawStage == CDDS_PREPAINT
+        invoke AppRebarBkgnd, xsi, [xbx].NMCUSTOMDRAW.hdc, [xbx].NMHDR.hwndFrom
+      .endif
+      mov eax, CDRF_DODEFAULT
+    .else
+      invoke DefWindowProc, [xsi].hWnd, WM_NOTIFY, wParam, lParam
+    .endif
+    ExitMethod
+  .endif
   mov xax, lParam
   assume xax: ptr TOOLTIPTEXT
   .if [xax].hdr.code == TTN_NEEDTEXT
-    mov edx, [xcx].dLanguage
+    mov edx, [xsi].dLanguage
     .if [xax].hdr.idFrom == IDM_FILE_OPEN
       add edx, 80
     .elseif [xax].hdr.idFrom == IDM_FILE_SAVE
@@ -1844,7 +1865,7 @@ Method Application.OnNotify,, wParam:WPARAM, lParam:LPARAM
 
     xor eax, eax
   .else
-    invoke DefWindowProc, [xcx].hWnd, WM_NOTIFY, wParam, lParam
+    invoke DefWindowProc, [xsi].hWnd, WM_NOTIFY, wParam, lParam
   .endif
   assume xax:NOTHING
 MethodEnd
@@ -1943,7 +1964,7 @@ Method Application.Startup
   m2z WC.hbrBackground
   m2z WC.lpszMenuName
   c2m WC.lpszClassName, offset szDbgCtrCls, xax
-  invoke LoadImage, hInstance, $OfsCStr("ICON_APP"), IMAGE_ICON, 0, 0, LR_VGACOLOR
+  invoke LoadImage, hInstance, $OfsCStr("ICON_APP"), IMAGE_ICON, 0, 0, LR_DEFAULTCOLOR
   mov WC.hIcon, xax
   mov WC.hCursor, $invoke(LoadCursor, 0, IDC_ARROW)
   m2z WC.hIconSm

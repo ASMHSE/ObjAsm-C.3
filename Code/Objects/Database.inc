@@ -386,9 +386,11 @@ DB_MEMO_BLOCK ends
 ;             Record number zero is used for special purposes and is considdered an invalid record
 ;             number.
 
-Object DB_MemoBlock, DB_MemoBlockID, Primer
+Object DB_MemoBlock, DB_MemoBlockID, Streamable
   RedefineMethod    Init,           POINTER, DB_MEMO_LINK_TYPE  ;-> DB_MemoBlockCache, BlockNo
+  RedefineMethod    Load,           $ObjPtr(Stream), PDESER_INFO
   StaticMethod      Read                                    ;Read from disk
+  RedefineMethod    Store,          $ObjPtr(Stream)
   StaticMethod      Write,          XWORD, XWORD            ;Write to disk
 
   DefineVariable    dBlockNo,       DB_MEMO_LINK_TYPE,0     ;Range [1..Number of blocks]
@@ -410,7 +412,9 @@ Object DB_MemoBlockCache, DB_MemoBlockCacheID, SortedCollection
   RedefineMethod    DisposeAll
   StaticMethod      Flush
   StaticMethod      Get,            DB_MEMO_LINK_TYPE       ;BlockNo
+  RedefineMethod    GetItem,        $ObjPtr(Stream), PDESER_INFO
   RedefineMethod    Init,           POINTER                 ;-> Owner = DB_Memo object
+  RedefineMethod    PutItem,        $ObjPtr(Stream), POINTER
 ObjectEnd
 
 
@@ -456,11 +460,13 @@ ObjectEnd
 ;             Record number zero is used for special purposes and is considdered an invalid record
 ;             number.
 
-Object DB_Record, DB_RecordID, Primer
+Object DB_Record, DB_RecordID, Streamable
   RedefineMethod    Init,           POINTER, DB_DATA_LINK_TYPE  ;-> DB_RecordCache, DataRecNo
+  RedefineMethod    Load,           $ObjPtr(Stream), PDESER_INFO
   StaticMethod      Read                                    ;Read from disk
   StaticMethod      ReInit,         DB_DATA_LINK_TYPE       ;DataRecNo
   StaticMethod      SetAutoIncs                             ;When appended, sets all AutoInc values
+  RedefineMethod    Store,          $ObjPtr(Stream)
   StaticMethod      Write,          XWORD, XWORD            ;Write to disk
 
   DefineVariable    pNextRecord,    POINTER,    NULL
@@ -486,7 +492,11 @@ Object DB_RecordCache, DB_RecordCacheID, SortedCollection
   RedefineMethod    DisposeAll
   StaticMethod      Flush
   StaticMethod      Get,            DB_DATA_LINK_TYPE       ;RecNo
+  RedefineMethod    GetItem,        $ObjPtr(Stream), PDESER_INFO
   RedefineMethod    Init,           POINTER                 ;-> Owner = DB_Table object
+  RedefineMethod    Load,           $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod    PutItem,        $ObjPtr(Stream), POINTER
+  RedefineMethod    Store,          $ObjPtr(Stream)
 
   DefineVariable    pLastAccessed,  $ObjPtr(DB_Record), NULL
 ObjectEnd
@@ -574,12 +584,14 @@ ObjectEnd
 ; Purpose:    A index memory block is a way to keep index information in memory to spped up the
 ;             access to database records (see "Index introduction" in the above section).
 
-Object NdxMemBlock, NdxMemBlockID, Primer
+Object NdxMemBlock, NdxMemBlockID, Streamable
   VirtualMethod     Check1,         XWORD, XWORD
   VirtualMethod     CheckFlags,     XWORD, XWORD
   VirtualMethod     CheckLock,      XWORD, XWORD
   RedefineMethod    Init,           POINTER, NDX_LINK_TYPE  ;-> Owner = NdxMemBlockCache, BlockNo
+  RedefineMethod    Load,           $ObjPtr(Stream), PDESER_INFO
   StaticMethod      Read
+  RedefineMethod    Store,          $ObjPtr(Stream)
   StaticMethod      Write,          XWORD, XWORD
 
   DefineVariable    pNextMemBlock,  POINTER,      NULL      ;Internal linked list
@@ -610,7 +622,11 @@ Object NdxMemBlockCache, NdxBlockCacheID, SortedCollection
   StaticMethod      New,            NDX_LINK_TYPE           ;BlockNo
   StaticMethod      Get,            NDX_LINK_TYPE           ;BlockNo
   StaticMethod      Flush
+  RedefineMethod    GetItem,        $ObjPtr(Stream), PDESER_INFO
   RedefineMethod    Init,           POINTER                 ;-> Owner = DB_Index
+  RedefineMethod    Load,           $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod    PutItem,        $ObjPtr(Stream), POINTER
+  RedefineMethod    Store,          $ObjPtr(Stream)
 
   DefineVariable    pLastAccessed,  $ObjPtr(NdxMemBlock), NULL
 ObjectEnd
@@ -728,7 +744,7 @@ Object DB_Query, DB_QueryID, Streamable
   VirtualMethod     Insert,         DB_DATA_LINK_TYPE         ;Record number
   VirtualMethod     InsertAt,       DWORD, DB_DATA_LINK_TYPE  ;Index, Record number
   VirtualMethod     LastThat,       POINTER, XWORD        ;-> Proc, Parameter
-  RedefineMethod    Load,           $ObjPtr(Stream), POINTER, PDESER_INFO ;-> Stream, -> Owner, ...
+  RedefineMethod    Load,           $ObjPtr(Stream), PDESER_INFO ;-> Stream, -> DESER_INFO
   VirtualMethod     RecNoAt,        DWORD                 ;Index in range [0..Count-1]
   VirtualMethod     Start,          DWORD, POINTER        ;FieldNo, -> FilterProc
   VirtualMethod     StartRange,     DWORD, POINTER, POINTER, POINTER ;FieldNo, -> Low, -> High, -> Filter
@@ -1008,6 +1024,153 @@ MUT_FpuToChr8 textequ <MUT_FpuToChrA>
 if IMPLEMENT
 
 % include &ObjPath&DB_Routines.inc
+
+; --------------------------------------------------------------------------------------------------
+; Persistence helpers of the cached items DB_Record, DB_MemoBlock and NdxMemBlock
+;
+; The items have a buffer behind the object data. Its size depends on the open file, so it is taken
+; from the size of the allocated memory. The caches store the buffer size in front of each item
+; (PutItem) to allocate the right amount of memory when the item is loaded (GetItem).
+; Note: an item can not be loaded alone with Stream.Get, since it allocates no memory for the buffer.
+;       In this case, the buffer content is skipped and the item reports an error.
+; A loaded cache has no owner (the DB_Table, DB_Memo or DB_Index is not stored). Set pOwner to use
+; the cache with an open file. Without owner, the changes are not written when it is disposed.
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  DB_GetItemBufferSize
+; Purpose:    Calculate the buffer size of a cached item from its allocated memory.
+; Arguments:  Arg1: -> Item.
+;             Arg2: Object size without buffer.
+; Return:     eax = Buffer size in BYTEs.
+
+DB_GetItemBufferSize proc pItem:POINTER, dObjSize:DWORD
+  invoke HeapSize, hProcessHeap, 0, pItem
+  .if eax == -1 || eax < dObjSize
+    xor eax, eax
+  .else
+    sub eax, dObjSize
+  .endif
+  ret
+DB_GetItemBufferSize endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  DB_StoreItemBuffer
+; Purpose:    Store the buffer of a cached item: size and content.
+; Arguments:  Arg1: -> Stream.
+;             Arg2: -> Item.
+;             Arg3: -> Item buffer.
+;             Arg4: Object size without buffer.
+; Return:     Nothing.
+
+DB_StoreItemBuffer proc uses xbx pStream:$ObjPtr(Stream), pItem:POINTER, pBuffer:POINTER, dObjSize:DWORD
+  invoke DB_GetItemBufferSize, pItem, dObjSize
+  mov ebx, eax
+  OCall pStream::Stream.BinWrite32, ebx
+  .if ebx != 0
+    OCall pStream::Stream.BinWrite, pBuffer, ebx
+  .endif
+  ret
+DB_StoreItemBuffer endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  DB_LoadItemBuffer
+; Purpose:    Load the buffer of a cached item.
+; Arguments:  Arg1: -> Stream.
+;             Arg2: -> Item.
+;             Arg3: -> Item buffer.
+;             Arg4: Object size without buffer.
+; Return:     eax = Error code. If the allocated memory is too small, the data is skipped.
+
+DB_LoadItemBuffer proc uses xbx pStream:$ObjPtr(Stream), pItem:POINTER, pBuffer:POINTER, dObjSize:DWORD
+  OCall pStream::Stream.BinRead32
+  mov ebx, eax
+  .if ebx != 0
+    invoke DB_GetItemBufferSize, pItem, dObjSize
+    .if eax < ebx
+      .repeat
+        OCall pStream::Stream.BinRead8                  ;Skip the data
+        mov xcx, pStream
+        .break .if [xcx].$Obj(Stream).dErrorCode != OBJ_OK
+        dec ebx
+      .until ZERO?
+      mov eax, STM_INVALID_OBJECT
+      ret
+    .endif
+    OCall pStream::Stream.BinRead, pBuffer, ebx
+  .endif
+  mov xcx, pStream
+  mov eax, [xcx].$Obj(Stream).dErrorCode
+  ret
+DB_LoadItemBuffer endp
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      DB_StoreLinks
+; Purpose:    Store the access order of the cached items (circular doubly linked list).
+; Arguments:  Arg1: Item object name.
+;             Arg2: Name of the link to the next item.
+; Note:       xsi -> Cache. xbx and xdi are destroyed.
+
+DB_StoreLinks macro ItemObj:req, NextLink:req
+  xor edi, edi
+  mov xbx, [xsi].pLastAccessed
+  .if xbx != NULL
+    mov edi, [xsi].dCount
+  .endif
+  OCall pStream::Stream.BinWrite32, edi
+  .while edi != 0
+    OCall pStream::Stream.BinWriteX, xbx
+    mov xbx, [xbx].$Obj(ItemObj).&NextLink
+    dec edi
+  .endw
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      DB_LoadLinks
+; Purpose:    Restore the access order of the cached items.
+; Arguments:  Arg1: Item object name.
+;             Arg2: Name of the link to the next item.
+;             Arg3: Name of the link to the previous item.
+; Return:     eax = Error code.
+; Note:       xsi -> Cache. xbx and xdi are destroyed. If the stream data is wrong, all items are
+;             disposed.
+
+DB_LoadLinks macro ItemObj:req, NextLink:req, PrevLink:req
+  xor ebx, ebx                                          ;;xbx -> previous item
+  OCall pStream::Stream.BinRead32
+  mov edi, eax
+  .if edi == [xsi].dCount
+    .while edi != 0
+      mov xax, pDeserInfo
+      mov xax, [xax].DESER_INFO.pDesLUT
+      mov pDesLUT, xax
+      mov xItem, $OCall(pStream::Stream.BinReadX)
+      OCall pDesLUT::DesLUT.Find, xItem
+      .break .if eax != OBJ_OK
+      .if xbx == NULL
+        mov [xsi].pLastAccessed, xcx
+      .else
+        mov [xbx].$Obj(ItemObj).&NextLink, xcx
+        mov [xcx].$Obj(ItemObj).&PrevLink, xbx
+      .endif
+      mov xbx, xcx
+      dec edi
+    .endw
+    .if edi == 0
+      .if xbx != NULL                                   ;;Close the circle
+        mov xcx, [xsi].pLastAccessed
+        mov [xbx].$Obj(ItemObj).&NextLink, xcx
+        mov [xcx].$Obj(ItemObj).&PrevLink, xbx
+      .endif
+      xor eax, eax                                      ;;OBJ_OK
+      ExitMethod
+    .endif
+  .endif
+  OCall xsi.DisposeAll
+  OCall xsi.ErrorReport, NULL, STM_READ_ERROR
+  mov eax, STM_READ_ERROR
+endm
+
+; --------------------------------------------------------------------------------------------------
 
 % include &ObjPath&\Closed Source\DB_Field.inc
 % include &ObjPath&\Closed Source\DB_Table.inc

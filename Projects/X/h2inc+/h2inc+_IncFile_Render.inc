@@ -11,6 +11,7 @@ include h2inc+_RenderBlock.inc
 include h2inc+_RenderComInterface.inc
 include h2inc+_StructList.inc
 include h2inc+_IfcList.inc
+include h2inc+_RenderCxxInterface.inc
 include h2inc+_RenderContainer.inc
 include h2inc+_RenderContainerMember.inc
 include h2inc+_RenderDefineConst.inc
@@ -109,6 +110,18 @@ RenderC proc uses xdi xsi
       DoesStringMatchA? [xax], <union>
       jnz @F
     .endif
+    ;C++ interface, e.g. struct IFoo : public IUnknown {...};
+    .if $DoesStringMatchA?([xax], <struct>)
+      StmOutSave PrevOutStat                            ;Save output stream status
+      invoke RenderCxxInterface
+      .if eax != FALSE
+        .ifBitClr $ObjTmpl(Application).Options.dSelectiveOutput, OUTPUT_CONTAINERS
+          StmOutLoad PrevOutStat                        ;Restore initial output stream status
+          mov CHRA ptr [xax], 0
+        .endif
+        .continue
+      .endif
+    .endif
     ;'struct/union' may be a struct/union declaration, but may be a function returning it as well
     ; In that case, ignore struct/union and continue rendering as a proto
     invoke IsFunction?
@@ -171,13 +184,24 @@ RenderC proc uses xdi xsi
     ;'class' test ------------------------------------------------------------
     DoesStringMatchA? [xax], <class>
     jnz @F
-    .while !ZERO?
+    StmOutSave PrevOutStat                              ;Save output stream status
+    invoke RenderCxxInterface
+    .if eax != FALSE
+      .ifBitClr $ObjTmpl(Application).Options.dSelectiveOutput, OUTPUT_CONTAINERS
+        StmOutLoad PrevOutStat                          ;Restore initial output stream status
+        mov CHRA ptr [xax], 0
+      .endif
+      .continue
+    .endif
+    .while TRUE                                         ;Not an interface => skip it
       OCall xbx::IncFile.GetNextTokenC
       test xax, xax
       jz @Exit
-      .break .if CHRA ptr [xax] == '{'
+      .break .if CHRA ptr [xax] == '{' || CHRA ptr [xax] == ';'   ;';' => forward declaration
     .endw
-    invoke GotoClosingToken, '{', '}'
+    .if CHRA ptr [xax] == '{'
+      invoke GotoClosingToken, '{', '}'
+    .endif
     .continue
 
 @@:

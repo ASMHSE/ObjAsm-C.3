@@ -13,7 +13,9 @@ Object DbgMdiChild, DBG_MDI_CHILD_ID, MdiChildWnd               ;MDI Child desce
   VirtualMethod     ClpBrdPaste
   VirtualAbstract   ClpBrdSetBtns
   RedefineMethod    Done
+  VirtualMethod     DpiApply                                    ;Application.dDpi has changed
   VirtualAbstract   Erase
+  VirtualMethod     IconUpdate
   RedefineMethod    OnMdiActivate,    WPARAM, LPARAM
   VirtualMethod     Open,             PSTRING                   ;-> Filename
   VirtualMethod     Print
@@ -30,6 +32,8 @@ Object DbgMdiChild, DBG_MDI_CHILD_ID, MdiChildWnd               ;MDI Child desce
 
 
   DefineVariable    dZoomFactor,      DWORD,              ZOOM_BASE
+  DefineVariable    hIconSmall,       HICON,              0     ;Caption icon
+  DefineVariable    pIconName,        PSTRING,            NULL  ;-> Icon resource name
   DefineVariable    pFileName,        PSTRING,            NULL
   DefineVariable    pMagnetism,       $ObjPtr(Magnetism), NULL
 ObjectEnd
@@ -92,6 +96,9 @@ Method DbgMdiChild.Done, uses xbx xsi
     invoke StrDispose, [xsi].pFileName
   .endif
   Destroy [xsi].pMagnetism
+  .if [xsi].hIconSmall != 0
+    invoke DestroyIcon, [xsi].hIconSmall
+  .endif
 
   ;Manage the main Menu
   mov xcx, [xsi].pOwner

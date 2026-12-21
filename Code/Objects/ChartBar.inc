@@ -49,14 +49,20 @@ endif
 
 Object ChartBarSeries, ChartBarSeriesID, ChartSeries
   VirtualMethod     DecBuild                                          ;Build the decimation cache
+  VirtualMethod     DpiSync                                           ;Scale the Setup sizes
   RedefineMethod    Draw,               HDC
   ifdef INCLUDE_CHART_SETUP_DIALOG
   RedefineMethod    GetSetupDialogTab,  HWND, $ObjPtr(MaskedImageList)
   endif
-  RedefineMethod    Load,               $ObjPtr(Stream)             ;-> Stream
+  RedefineMethod    Load,               $ObjPtr(Stream), PDESER_INFO  ;-> Stream, -> DESER_INFO
   RedefineMethod    Store,              $ObjPtr(Stream)             ;-> Stream
 
   DefineVariable    Setup,    SeriesSetupBar,     {20, 0, 1, PS_SOLID, 0, 00FFFFFFh, 00FFFFFFh, HS_DIAGCROSS + 1}
+
+  ;Setup sizes scaled to the DPI of the ChartWnd (DpiSync)
+  DefineVariable    dPxBarWidth,        DWORD,      20
+  DefineVariable    sdPxBarOffset,      SDWORD,     0
+  DefineVariable    dPxBorderWidth,     DWORD,      1
 ObjectEnd
 
 

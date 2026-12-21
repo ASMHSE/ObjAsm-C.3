@@ -25,6 +25,8 @@ Object IDL, IDLID, Streamable
   VirtualMethod     SetSpecialFolder, DWORD
 
   DefineVariable    pIDList,          POINTER,      NULL
+  RedefineMethod    Load,             $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod    Store,            $ObjPtr(Stream)
 ObjectEnd
 
 
@@ -134,6 +136,36 @@ Method IDL.GetSizeIDL
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     IDL.Load
+; Purpose:    Load the ITEMIDLIST from a stream.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     eax = Error code.
+; Note:       A PIDL is only valid on the machine and shell namespace where it was created.
+
+Method IDL.Load, uses xbx xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object
+  .if [xsi].pIDList != NULL
+    invoke ILFree, [xsi].pIDList
+    m2z [xsi].pIDList
+  .endif
+  OCall pStream::Stream.BinRead32                       ;Size of the ITEMIDLIST in BYTEs
+  mov ebx, eax
+  .if ebx != 0
+    invoke SHAlloc, xbx                                 ;Shell allocator, freed with ILFree
+    .if xax == NULL
+      OCall xsi.ErrorReport, NULL, STM_OUT_OF_MEMORY
+      mov eax, STM_OUT_OF_MEMORY
+      ExitMethod
+    .endif
+    mov [xsi].pIDList, xax
+    OCall pStream::Stream.BinRead, [xsi].pIDList, ebx
+  .endif
+  xor eax, eax                                          ;OBJ_OK
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     IDL.SetPath
 ; Purpose:    Set the PIDL that corresponds to a specified string path.
 ; Arguments:  Arg1: -> Path string.
@@ -145,12 +177,18 @@ Method IDL.SetPath, uses xsi, pPathString:POINTER
     SetObject xsi
     m2z pIDList
     invoke SHGetDesktopFolder, addr pIShellFolder
-    invoke StrLength, pPathString
-    mov pStr, $invoke(StrAllocW, eax)
-    invoke StrA2StrW, xax, pPathString
+    if TARGET_STR_TYPE eq STR_TYPE_WIDE
+      m2m pStr, pPathString, xax                        ;Already a WIDE string
+    else
+      invoke StrLength, pPathString
+      mov pStr, $invoke(StrAllocW, eax)
+      invoke StrA2StrW, xax, pPathString
+    endif
     ICall pIShellFolder::IShellFolder.ParseDisplayName, 0, NULL, pStr, NULL, addr pIDList, NULL
     ICall pIShellFolder::IShellFolder.Release
-    invoke StrDisposeW, pStr
+    if TARGET_STR_TYPE ne STR_TYPE_WIDE
+      invoke StrDisposeW, pStr
+    endif
     .if pIDList != NULL
       .if [xsi].pIDList != NULL
         invoke ILFree, [xsi].pIDList                    ;Free the old PIDL
@@ -159,6 +197,25 @@ Method IDL.SetPath, uses xsi, pPathString:POINTER
     .else
       xor eax, eax
     .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     IDL.Store
+; Purpose:    Store the ITEMIDLIST in a stream.
+; Arguments:  Arg1: -> Stream object.
+; Return:     Nothing.
+
+Method IDL.Store, uses xbx xsi, pStream:$ObjPtr(Stream)
+  SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object
+  .if [xsi].pIDList == NULL
+    OCall pStream::Stream.BinWrite32, 0
+  .else
+    OCall xsi.GetSizeIDL
+    mov ebx, eax
+    OCall pStream::Stream.BinWrite32, ebx
+    OCall pStream::Stream.BinWrite, [xsi].pIDList, ebx
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

@@ -1785,35 +1785,6 @@ Method EditorLine.LineJoinNext, uses xbx xdi xsi, dLineIndex:DWORD, dActionGroup
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     EditorLine.LineJoinPrev
-; Purpose:    Join the current with the previous EditorLine.
-; Arguments:  Arg1: Line Index of this EditorLine.
-;             Arg2: ActionGroup. If 0, no ACTION will be logged.
-; Return:     Nothing.
-
-Method EditorLine.LineJoinPrev, uses xbx xsi, dLineIndex:DWORD, dActionGroup:DWORD
-  SetObject xsi
-  ;Goto previous EditorLine
-  dec dLineIndex                                        ;Index from next EditorLine
-  mov xbx, [xsi].pOwner
-  mov edx, dLineIndex
-  .if edx < [xbx].$Obj(Editor).Lines.dCount
-    OCall [xbx].$Obj(Editor).Lines::Collection.ItemAt, edx  ;Get prev line
-    mov xbx, xax
-    .if [xbx].$Obj(EditorLine).dLength == 0
-      ;The previous line is empty => remove it instead of moving this line into it,
-      ;  so that this line keeps its own state flags (change indicators)
-      OCall xbx::EditorLine.LineDelete, dLineIndex, dActionGroup
-    .else
-      OCall xbx::EditorLine.CharInsert, [xbx].$Obj(EditorLine).dLength, [xsi].dLength, \
-                                        [xsi].pBuffer, dLineIndex, dActionGroup
-      inc dLineIndex
-      OCall xsi.LineDelete, dLineIndex, dActionGroup
-    .endif
-  .endif
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
 ; Method:     EditorLine.LineReinsert
 ; Purpose:    Reinsert an exiting line
 ; Arguments:  Arg1: Line index of this EditorLine.
@@ -1843,13 +1814,9 @@ Method EditorLine.Redo, uses xbx xsi, pAction:POINTER
   mov xbx, pAction
   .if [xbx].ACTION.dAction == AAT_DELETECHARS
     OCall xsi.CharDelete, [xbx].ACTION.dPosIndex, [xbx].ACTION.dChrCount, [xbx].ACTION.dLineIndex, 0
-;    mov [xsi].Selection.dBegIndex, 0
-;    mov [xsi].Selection.dEndIndex, 0
 
   .elseif [xbx].ACTION.dAction == AAT_INSERTCHARS
     OCall xsi.CharInsert, [xbx].ACTION.dPosIndex, [xbx].ACTION.dChrCount, [xbx].ACTION.pChars, [xbx].ACTION.dLineIndex, 0
-;    mov [xsi].Selection.dBegIndex, 0
-;    mov [xsi].Selection.dEndIndex, 0
 
   .elseif [xbx].ACTION.dAction == AAT_DELETELINE
     OCall xsi.LineDelete, [xbx].ACTION.dLineIndex, 0

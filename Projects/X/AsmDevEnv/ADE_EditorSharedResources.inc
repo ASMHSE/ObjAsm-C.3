@@ -20,7 +20,10 @@
 Method EditorSharedResources.Done, uses xsi
   SetObject xsi
 
-  ;Cursors loaded with LoadCursor are shared and must not be destroyed
+  ;Cursors loaded with LoadCursor are shared and must not be destroyed, the resource cursors
+  ;  are loaded for dAdeDpi (AdeLoadCursor) and are not shared
+  invoke DestroyCursor, [xsi].hCursorSelect
+  invoke DestroyCursor, [xsi].hCursorHand
 
   ;Delete bitmaps
   invoke DeleteObject, [xsi].hBmpStatusIndRed
@@ -36,6 +39,25 @@ Method EditorSharedResources.Done, uses xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     EditorSharedResources.DpiApply
+; Purpose:    Load the resource cursors again in the cursor size of the new dAdeDpi.
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       The EditorResources copy the HANDLEs (EditorResources.DpiApply).
+
+Method EditorSharedResources.DpiApply, uses xbx xsi
+  SetObject xsi
+  invoke LoadCursor, 0, IDC_ARROW                       ;Don't destroy the cursor on the screen
+  invoke SetCursor, xax
+  mov xbx, [xsi].hCursorSelect
+  mov [xsi].hCursorSelect,  $invoke(AdeLoadCursor, $OfsCStr("CURSOR_SELECT"))
+  invoke DestroyCursor, xbx
+  mov xbx, [xsi].hCursorHand
+  mov [xsi].hCursorHand,    $invoke(AdeLoadCursor, $OfsCStr("CURSOR_HAND"))
+  invoke DestroyCursor, xbx
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     EditorSharedResources.Init
 ; Purpose:    Initialize the EditorSharedResources object.
 ; Arguments:  Arg1: -> Owner object.
@@ -48,8 +70,8 @@ Method EditorSharedResources.Init, uses xsi, pOwner:POINTER
   ;Load cursors
   mov [xsi].hCursorArrow,   $invoke(LoadCursor, 0, IDC_ARROW)
   mov [xsi].hCursorIBeam,   $invoke(LoadCursor, 0, IDC_IBEAM)
-  mov [xsi].hCursorSelect,  $invoke(LoadCursor, hInstance, $OfsCStr("CURSOR_SELECT"))
-  mov [xsi].hCursorHand,    $invoke(LoadCursor, hInstance, $OfsCStr("CURSOR_HAND"))
+  mov [xsi].hCursorSelect,  $invoke(AdeLoadCursor, $OfsCStr("CURSOR_SELECT"))  ;Size of dAdeDpi
+  mov [xsi].hCursorHand,    $invoke(AdeLoadCursor, $OfsCStr("CURSOR_HAND"))
 
   ;Load bitmaps
   mov [xsi].hBmpStatusIndRed,     $invoke(LoadBitmap, hInstance, $OfsCStr("BMP_IND_RED"))

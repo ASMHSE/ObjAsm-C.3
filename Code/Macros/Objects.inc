@@ -678,7 +678,7 @@ endm
 ;                 SetObject xcx, MyObject, pSelf
 ;                 ...
 ;                 ReleaseObject
-;               endm 
+;               endm
 ; Arguments:  Arg1: Method object and name.
 ;             Arg2: -> Object instance (pSelf).
 ;             Arg3: List of arguments.
@@ -1665,7 +1665,7 @@ New macro Expression:req, MemSize:=<$$DynamicTemplateSize>
           endif
         endif
       endif
-      
+
       ;Use all volatile registers except xax, which is used as return register
       s2s ??ObjExpr ptr [xax], @CatStr(<TPL_>, %??ObjExpr), xmm7, xmm6, xmm5, xmm4, xmm3, xmm2, xmm1, xmm0, xcx, xdx
       if $$NewAlloc
@@ -3643,7 +3643,7 @@ endm
 
 $GetImpIfc macro IName:req, MName:req
   ??sz1 textequ <&IName&&MName&>
-  %ifdef ??sz1                                          ;;Check for this symbol 
+  %ifdef ??sz1                                          ;;Check for this symbol
     exitm <IName>                                       ;;=> prototype from COM_MTD_STD/COM_MTD_DSP
   else
     ??Inher CatStr <IName>, <_Inherit>

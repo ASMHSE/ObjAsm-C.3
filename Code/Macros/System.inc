@@ -3763,7 +3763,7 @@ endm
 @Err macro Text:=<>
   echo Text
   .err <.>forced error - see line(s) above              ;;The dot triggers a syntax error
-  end                    
+  end
 endm
 
 ; --------------------------------------------------------------------------------------------------

@@ -29,12 +29,15 @@ endm
 
 EVF_TEXT_DRAG_PENDING       equ   BIT08     ;Button down in the selection, not yet moved
 EVF_TEXT_DRAGGING           equ   BIT09     ;The selection is dragged
+EVF_TOUCH_HANDLES           equ   BIT10     ;Selection handles are shown (ADE_Touch.inc)
+EVF_HANDLE_DRAG             equ   BIT11     ;A selection handle is dragged
 
 EV_TIMER_TEXTDRAG           equ   2         ;Text drag: CONTROL, ESC and auto scroll
 EV_TEXTDRAG_INTERVAL        equ   50
 
 .data?
 hEvDragCopyCursor   HCURSOR   ?                         ;Arrow with "+" (loaded on first use)
+dEvDragCopyDpi      DWORD     ?                         ;dAdeDpi of hEvDragCopyCursor
 .code
 
 ; --------------------------------------------------------------------------------------------------
@@ -168,8 +171,13 @@ EvTdCursor proc uses xsi pView:POINTER
   invoke GetKeyState, VK_CONTROL
   .if ax & 8000h
     mov [xsi].$Obj(EditorView).dTextDragCopy, TRUE
-    .if hEvDragCopyCursor == 0
-      mov hEvDragCopyCursor, $invoke(LoadCursor, hInstance, $OfsCStr("CURSOR_DRAGCOPY"))
+    mov eax, dAdeDpi
+    .if hEvDragCopyCursor == 0 || eax != dEvDragCopyDpi  ;First use or DPI changed
+      .if hEvDragCopyCursor != 0
+        invoke DestroyCursor, hEvDragCopyCursor         ;Not on the screen (DragCopy is set below)
+      .endif
+      mov hEvDragCopyCursor, $invoke(AdeLoadCursor, $OfsCStr("CURSOR_DRAGCOPY"))
+      m2m dEvDragCopyDpi, dAdeDpi, eax
     .endif
     mov xax, hEvDragCopyCursor
   .else
@@ -788,123 +796,6 @@ Method EditorView.CaretSet, uses xbx xdi xsi
   OCall $ObjTmpl(Application).Compl::CodeComplete.Update, xsi  ;Follow or close the completion list
   mov eax, dRetValue
 MethodEnd
-
-
-;HorzIndex2Pos proc uses xbx xdi pEditor:$ObjPtr(Editor), dCharIndex:DWORD, dLineIndex:DWORD
-;  local dTabWidth:DWORD
-;
-;  mov xbx, pEditor                                      ;xbx -> Editor
-;  mov xdx, [xbx].$Obj(Editor).pResources                ;xdx -> EditorResources
-;  mov eax, [xdx].$Obj(EditorResources).dTabWidth
-;  mov dTabWidth, eax
-;  mov edx, dLineIndex
-;  .if edx < [xbx].$Obj(Editor).Lines.dCount
-;    OCall [xbx].$Obj(Editor).Lines::Collection.ItemAt, edx
-;    mov xcx, [xax].$Obj(EditorLine).pBuffer
-;    .if xcx != NULL
-;      xor edi, edi
-;      xor eax, eax
-;      .while edi < dCharIndex
-;        .if CHRW ptr [xcx] == TAB
-;          add eax, dTabWidth
-;        .else
-;          inc eax
-;        .endif
-;        add xcx, sizeof(CHRW)
-;        inc edi
-;      .endw
-;    .else
-;      xor eax, eax
-;    .endif
-;  .else
-;    xor eax, eax
-;  .endif
-;  ret
-;HorzIndex2Pos endp
-;
-;Method EditorView.CaretSet, uses xbx xdi xsi
-;  local CaretPosition:POINT, dFistVisHorzPos:DWORD, dRetValue:DWORD
-;
-;;  DbgText "EditorView.CaretSet"
-;  SetObject xsi
-;  mov xdi, [xsi].pResources
-;  mov xbx, [xsi].pEditor
-;  mov dRetValue, FALSE
-;  ;Calc caret horiontal position
-;  mov eax, [xsi].CaretLocation.dCharIndex
-;  sub eax, [xsi].FirstVisChar.dCharIndex
-;  .if SIGN? || eax > [xsi].dCharMaxPartVis              ;Off view horizontally?
-;    invoke SetCaretPos, -10, -10                        ;Park the caret
-;  .else
-;    invoke HorzIndex2Pos, xbx, [xsi].FirstVisChar.dCharIndex, [xsi].CaretLocation.dLineIndex
-;    mov dFistVisHorzPos, eax
-;    invoke HorzIndex2Pos, xbx, [xsi].CaretLocation.dCharIndex, [xsi].CaretLocation.dLineIndex
-;    sub eax, dFistVisHorzPos
-;    mul [xdi].$Obj(EditorResources).EditorTextRegular.FontMetric.x  ;Convert to pixels
-;    add eax, [xsi].TextRect.left                        ;Offset by Selectionbar width
-;    mov CaretPosition.x, eax                            ;Store it
-;
-;    ;Calc caret vertical position using the CaretLocation.dLineIndex
-;    OCall xsi.CaretVertIndex
-;    .if eax == -1                                       ;Off view vertically?
-;      invoke SetCaretPos, -10, -10                      ;Park the caret
-;    .else
-;      mul [xdi].$Obj(EditorResources).dLineHeight
-;      add eax, [xsi].TextRect.top
-;      mov CaretPosition.y, eax
-;
-;      ;Add offset to the caret position
-;      mov ecx, CaretPosition.x
-;      mov edx, CaretPosition.y
-;      add ecx, [xdi].$Obj(EditorResources).CaretBmpOffset.x
-;      add edx, [xdi].$Obj(EditorResources).CaretBmpOffset.y
-;      invoke SetCaretPos, ecx, edx
-;      mov dRetValue, TRUE
-;    .endif
-;  .endif
-;@@:
-;  mov eax, dRetValue
-;MethodEnd
-;
-;Method EditorView.CaretSet, uses xbx xdi xsi
-;  local CaretPosition:POINT, dRetValue:DWORD
-;
-;;  DbgText "EditorView.CaretSet"
-;  SetObject xsi
-;  mov xdi, [xsi].pResources
-;  mov xbx, [xsi].pEditor
-;  mov dRetValue, FALSE
-;  ;Calc caret horiontal position
-;  mov eax, [xsi].CaretLocation.dCharIndex
-;  sub eax, [xsi].FirstVisChar.dCharIndex
-;  .if SIGN? || eax > [xsi].dCharMaxPartVis              ;Off view horizontally?
-;    invoke SetCaretPos, -10, -10                        ;Park the caret
-;  .else
-;    mul [xdi].$Obj(EditorResources).EditorTextRegular.FontMetric.x  ;Convert to pixels
-;    add eax, [xsi].TextRect.left                        ;Offset by Selectionbar width
-;    mov CaretPosition.x, eax                            ;Store it
-;
-;    ;Calc caret vertical position using the CaretLocation.dLineIndex
-;    OCall xsi.CaretVertIndex
-;    .if eax == -1                                       ;Off view vertically?
-;      invoke SetCaretPos, -10, -10                      ;Park the caret
-;    .else
-;      mul [xdi].$Obj(EditorResources).dLineHeight
-;      add eax, [xsi].TextRect.top
-;      mov CaretPosition.y, eax
-;
-;      ;Add offset to the caret position
-;      mov ecx, CaretPosition.x
-;      mov edx, CaretPosition.y
-;      add ecx, [xdi].$Obj(EditorResources).CaretBmpOffset.x
-;      add edx, [xdi].$Obj(EditorResources).CaretBmpOffset.y
-;      invoke SetCaretPos, ecx, edx
-;      mov dRetValue, TRUE
-;    .endif
-;  .endif
-;@@:
-;  mov eax, dRetValue
-;MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     EditorView.CaretShow
@@ -2834,37 +2725,6 @@ Method EditorView.GetCodeData, uses xbx xsi, dFirstVisLineIndex:DWORD
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     EditorView.GoToLineIndex
-; Purpose:    Move Line into view.
-; Arguments:  Arg1: LineIndex.
-; Return:     eax = TRUE if succeeded, otherwise FALSE.
-
-;Method EditorView.GoToLineIndex, uses xbx xdi xsi, dLineIndex:DWORD
-;  local RetValue:DWORD, dLineOffset:DWORD, dPrvLineIndex:DWORD, dPrvdFirstVisLineCount:DWORD
-;
-;;  DbgText "EditorView.GoToLineIndex"
-;  SetObject xsi
-;  mov RetValue, FALSE
-;  mov xbx, [xsi].pEditor
-;
-;  mov edx, dLineIndex
-;  .if edx < [xbx].$Obj(Editor).Lines.dCount
-;    mov eax, [xbx].$Obj(Editor).dLineMaxFullVis
-;    shr eax, 2
-;    mov dLineOffset, eax
-;
-;    m2m dPrvLineIndex, [xsi].FirstVisChar.dLineIndex, eax
-;    m2m dPrvdFirstVisLineCount, [xsi].dFirstVisLineCount, eax
-;
-;    mov [xsi].FirstVisChar.dLineIndex, edx
-;    mov [xsi].FirstVisChar.dCharIndex, 0
-;
-;    mov RetValue, TRUE
-;  .endif
-;  mov eax, RetValue
-;MethodEnd
-
-; --------------------------------------------------------------------------------------------------
 ; Method:     EditorView.Init
 ; Purpose:    Initialize the EditorView object.
 ; Arguments:  Arg1: -> Owner object (EditorDisplay).
@@ -2907,8 +2767,9 @@ MethodEnd
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
 
-Method EditorView.OnContextMenu, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+Method EditorView.OnContextMenu, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   local ClientPoint:POINT, SceenPoint:POINT, hContextMenu:HMENU
+  local dCol:DWORD, dAddState:DWORD, dDelState:DWORD
 
   ANNOTATION use:wParam
 
@@ -2925,6 +2786,37 @@ Method EditorView.OnContextMenu, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     mov xbx, [xdx].$Obj(ClientWnd).pOwner                 ;xbx -> Application
 
     mov hContextMenu, $invoke(GetSubMenu, [xbx].$Obj(Application).hMenuContextEditor, 0)
+
+    ;Alignment lines: column boundary nearest to the mouse position (0-based, TABs expanded)
+    mov xdi, [xsi].pResources
+    mov ecx, [xdi].$Obj(EditorResources).EditorTextRegular.FontMetric.x
+    .if ecx == 0
+      inc ecx
+    .endif
+    mov eax, ClientPoint.x
+    sub eax, [xsi].TextRect.left
+    .if SDWORD ptr eax < 0
+      xor eax, eax
+    .endif
+    mov edx, ecx
+    shr edx, 1
+    add eax, edx                                        ;Round to the nearest boundary
+    xor edx, edx
+    div ecx
+    add eax, [xsi].FirstVisChar.dCharIndex
+    mov dCol, eax
+    mov [xbx].$Obj(Application).pAlignRes, xdi
+    mov [xbx].$Obj(Application).dAlignCol, eax
+    mov dAddState, MF_BYCOMMAND or MF_DISABLED or MF_GRAYED
+    mov dDelState, MF_BYCOMMAND or MF_DISABLED or MF_GRAYED
+    OCall xdi::EditorResources.AlignColFind, dCol
+    .if eax != -1
+      mov dDelState, MF_BYCOMMAND or MF_ENABLED          ;A line is at this column
+    .elseif [xdi].$Obj(EditorResources).AlignCols.dCount < ALIGN_COLS_MAX
+      mov dAddState, MF_BYCOMMAND or MF_ENABLED
+    .endif
+    invoke EnableMenuItem, hContextMenu, IDM_ALIGN_ADD, dAddState
+    invoke EnableMenuItem, hContextMenu, IDM_ALIGN_DEL, dDelState
 
     ;Get the Application.hWnd since the XMenu is acting as an interceptor on that window
     invoke TrackPopupMenuEx, hContextMenu, TPM_LEFTALIGN or TPM_TOPALIGN or TPM_RIGHTBUTTON, \
@@ -2964,134 +2856,7 @@ Method EditorView.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   mov [xdx].$Obj(Editor).SelectionFst.dLineIndex, 0
 MethodEnd
 
-; --------------------------------------------------------------------------------------------------
-; Method:     EditorView.OnGesture
-; Purpose:    Event procedure for WM_GESTURE message.
-; Arguments:  Arg1: First message parameter.
-;             Arg2: Second message parameter. lParam = info HANDLE identifying the gesture command
-; Return:     eax = Zero if handled.
-; Link:       https://docs.microsoft.com/en-us/windows/win32/wintouch/improving-the-single-finger-panning-experience
-
-Method EditorView.OnGesture, uses xsi, wParam:WPARAM, lParam:LPARAM
-  local GestInfo:GESTUREINFO, bHandled:BOOL, dNeedRedrawing:DWORD
-  local dControlKeyPressed:DWORD
-
-  ;DbgText "ChartWnd.OnGesture"
-  SetObject xsi
-  mov dNeedRedrawing, FALSE
-  mov bHandled, FALSE
-  mov dControlKeyPressed, 0
-
-  ;Get status of modifier keys
-  invoke GetKeyState, VK_CONTROL
-  .ifBitSet eax, BIT07
-    mov dControlKeyPressed, TRUE
-  .endif
-
-  ;Populate and retrieve the extra message info.
-  invoke MemZero, addr GestInfo, sizeof GestInfo
-  mov GestInfo.cbSize, sizeof GestInfo
-  invoke GetGestureInfo, lParam, addr GestInfo
-
-  .if eax != FALSE
-    ;Now interpret the gesture
-    .if GestInfo.dwID == GID_ZOOM
-      .ifBitSet GestInfo.dwFlags, GF_BEGIN
-        mov eax, DWORD ptr GestInfo.ullArguments
-        mov [xsi].dGestureZoomFirst, eax
-        mov [xsi].dGestureZoomLast, eax
-        mov xcx, [xsi].pResources
-        m2m [xcx].$Obj(EditorResources).dInitZoomFactor, [xcx].$Obj(EditorResources).dZoomFactor, edx
-      .else
-        mov ecx, DWORD ptr GestInfo.ullArguments
-        .if ecx != [xsi].dGestureZoomLast             ;Take an action if the value has changed
-          mov [xsi].dGestureZoomLast, ecx             ;Remember the last value
-          mov eax, ecx
-          sub eax, [xsi].dGestureZoomFirst            ;Calc the difference
-          sal eax, 1                                  ;Scale it by x2
-          mov xcx, [xsi].pResources
-          add eax, [xcx].$Obj(EditorResources).dInitZoomFactor  ;Add the opeation initial value
-          OCall xcx::EditorResources.Zoom, eax
-          .if eax != FALSE
-            mov xax, [xsi].pOwner
-            mov xcx, [xax].$Obj(EditorDisplay).pOwner
-            OCall [xcx].$Obj(Editor).pOwner::ClientWnd.UpdateEditors
-            inc dNeedRedrawing
-          .endif
-        .endif
-      .endif
-
-      .if dNeedRedrawing
-        invoke RedrawWindow, [xsi].hWnd, NULL, 0, RDW_INVALIDATE or RDW_UPDATENOW
-      .endif
-      mov bHandled, TRUE
-
-    .elseif GestInfo.dwID == GID_PAN
-      ;Code for panning goes here
-      .ifBitSet GestInfo.dwFlags, GF_BEGIN
-        movsx eax, GestInfo.ptsLocation.x
-        movsx ecx, GestInfo.ptsLocation.y
-        mov [xsi].GesturePanPos.x, eax
-        mov [xsi].GesturePanPos.y, ecx
-
-      .else
-        .if dControlKeyPressed
-          mov xax, [xsi].pOwner
-          mov edx, [xax].$Obj(EditorDisplay).ScrollPage.x
-        .else
-          mov edx, 1
-        .endif
-        movsx ecx, GestInfo.ptsLocation.x
-        mov eax, ecx
-        sub eax, [xsi].GesturePanPos.x
-        mov [xsi].GesturePanPos.x, ecx
-        .if SIGN?
-          OCall xsi.ScrollPageRight, edx
-          add dNeedRedrawing, eax
-        .elseif !ZERO?
-          OCall xsi.ScrollPageLeft, edx
-          add dNeedRedrawing, eax
-        .endif
-
-        .if dControlKeyPressed
-          mov xax, [xsi].pOwner
-          mov edx, [xax].$Obj(EditorDisplay).ScrollPage.y
-        .else
-          mov edx, 1
-        .endif
-        movsx ecx, GestInfo.ptsLocation.y
-        mov eax, ecx
-        sub eax, [xsi].GesturePanPos.y
-        mov [xsi].GesturePanPos.y, ecx
-        .if SIGN?
-          OCall xsi.ScrollVisPageDown, edx
-          .if eax != 0
-            inc dNeedRedrawing
-          .endif
-        .elseif !ZERO?
-          OCall xsi.ScrollVisPageUp, edx
-          .if eax != 0
-            inc dNeedRedrawing
-          .endif
-        .endif
-
-        .if dNeedRedrawing
-          invoke RedrawWindow, [xsi].hWnd, NULL, 0, RDW_INVALIDATE or RDW_UPDATENOW
-          OCall xsi.CaretSet
-        .endif
-
-      .endif
-      mov bHandled, TRUE
-    .endif
-  .endif
-
-  .if bHandled
-    invoke CloseGestureInfoHandle, lParam               ;A handled gesture handle must be closed
-    xor eax, eax
-  .else
-    invoke DefWindowProc, [xsi].hWnd, WM_GESTURE, wParam, lParam
-  .endif
-MethodEnd
+; EditorView.OnGesture and EditorView.OnGestureNotify: see ADE_Touch.inc
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     EditorView.OnKillFocus
@@ -3437,7 +3202,7 @@ EvTripleClick proc uses xbx xdi xsi pView:$ObjPtr(EditorView), pPoint:ptr POINT,
     neg eax
   .endif
   mov edi, eax
-  invoke GetSystemMetrics, SM_CXDOUBLECLK
+  invoke AdeMetric, SM_CXDOUBLECLK
   shr eax, 1
   .if edi > eax
     xor eax, eax
@@ -3450,7 +3215,7 @@ EvTripleClick proc uses xbx xdi xsi pView:$ObjPtr(EditorView), pPoint:ptr POINT,
     neg eax
   .endif
   mov edi, eax
-  invoke GetSystemMetrics, SM_CYDOUBLECLK
+  invoke AdeMetric, SM_CYDOUBLECLK
   shr eax, 1
   .if edi > eax
     xor eax, eax
@@ -3500,7 +3265,7 @@ EvTripleClick endp
 Method EditorView.OnLButtonDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   local CursorPos:POINT, Index:POINT, dCurLineIndex:DWORD, OldLoc:LOCATION, dAltClick:DWORD
   local DragBeg:LOCATION, DragEnd:LOCATION
-  local dFoldLine:DWORD
+  local dFoldLine:DWORD, dHandle:DWORD
   local dColumn:DWORD, dLimit:DWORD                     ;Column => char index
 
   ANNOTATION use:wParam lParam
@@ -3511,6 +3276,21 @@ Method EditorView.OnLButtonDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 
   invoke SetFocus, [xsi].hWnd
   OCall xbx::Editor.HilitedWordReset
+
+  ;Touch on a selection handle: the other end becomes the anchor and the position is moved to the
+  ;  text line (ADE_Touch.inc). Any other click removes the handles.
+  invoke TouchHandleGrab, xsi, addr lParam
+  mov dHandle, eax
+
+  ;Any click without <ALT> (text, selection bar, fold box, bookmark, URI, triple click, text drag)
+  ;ends the multiple cursors. Done here, before the early exits below, and redrawn at once.
+  invoke GetKeyState, VK_MENU
+  .ifBitClr eax, BIT15
+    OCall xsi.CursorsReset
+    .if eax != FALSE
+      invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
+    .endif
+  .endif
 
   PntS2Pnt CursorPos, lParam
   OCall xsi.ClientPos2TextIndex, addr Index, addr CursorPos
@@ -3543,7 +3323,7 @@ Method EditorView.OnLButtonDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     .endif
 
     ;Triple click (3rd click shortly after a double click, without <ALT>/<SHIFT>) => select the line
-    .if dAltClick == FALSE && [xsi].dDblClkTime != 0
+    .if dAltClick == FALSE && [xsi].dDblClkTime != 0 && dHandle == 0
       invoke EvTripleClick, xsi, addr CursorPos, addr Index
       .if eax != FALSE
         jmp @@Exit
@@ -3551,7 +3331,7 @@ Method EditorView.OnLButtonDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     .endif
 
     ;Click into the selection (without <ALT>/<SHIFT>) => it may be dragged (EvTdXxx)
-    .if dAltClick == FALSE
+    .if dAltClick == FALSE && dHandle == 0
       invoke GetKeyState, VK_SHIFT
       .ifBitClr eax, BIT15
         lea xax, [xsi].TextDragClick
@@ -3612,7 +3392,13 @@ Method EditorView.OnLButtonDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       BitClr [xsi].dFlags, EVF_LBUTTON_DOWN_TEXTBOX     ;No drag selection
       BitSet [xsi].dFlags, EVF_ALT_CLICK                ;Releasing <ALT> must not activate the menu
       OCall xbx::Editor.SelectionResetAll
+      ;<ALT>+Drag keeps the cursors that existed before. If there were any, the previous caret
+      ;belongs to them and is kept too; otherwise it is dropped when the drag leaves the line.
+      m2m [xsi].dAltBaseCount, [xsi].dCursorCount, eax
       OCall xsi.CursorToggle, addr OldLoc
+      .if [xsi].dAltBaseCount != 0
+        m2m [xsi].dAltBaseCount, [xsi].dCursorCount, eax
+      .endif
       mov [xsi].dLockedCharIndex, -1
       ;Prepare <ALT>+Drag: moving to other lines creates a cursor on each line
       BitSet [xsi].dFlags, EVF_ALT_DRAG
@@ -3634,7 +3420,12 @@ Method EditorView.OnLButtonDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       OCall xsi.ScrollCaretInViewLeft                   ;E.g. the line is shorter than the scroll
     .endif
 
-    invoke GetKeyState, VK_SHIFT
+    .if dHandle != 0
+      invoke SetCapture, [xsi].hWnd
+      mov eax, BIT07                                    ;Selection handle: like <SHIFT>
+    .else
+      invoke GetKeyState, VK_SHIFT
+    .endif
     .ifBitClr eax, BIT07
       ;<SHIFT> NOT pressed
       invoke SetCapture, [xsi].hWnd
@@ -3755,6 +3546,7 @@ Method EditorView.OnLButtonUp, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       invoke RedrawWindow, [xsi].hWnd, NULL, 0, RDW_INVALIDATE
     .endif
   .endif
+  invoke TouchHandlesUpdate, xsi                        ;Selection by touch => handles
   BitClr [xsi].dFlags, EVF_LBUTTON_DOWN_SELBAR
   BitClr [xsi].dFlags, EVF_LBUTTON_DOWN_TEXTBOX
   BitClr [xsi].dFlags, EVF_ALT_DRAG or EVF_ALT_DRAGGING
@@ -3779,6 +3571,7 @@ Method EditorView.OnMouseMove, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 
 ;  DbgText "EditorView.OnMouseMove"
   SetObject xsi
+  invoke TouchHandleMove, xsi, addr lParam              ;Selection handle: finger => text line
   ACall xsi.OnMouseMove, wParam, lParam
   mov xbx, [xsi].pEditor
   mov dNeedRedrawing, 0
@@ -3805,11 +3598,11 @@ Method EditorView.OnMouseMove, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       xor eax, edx
       sub eax, edx                                      ;|dy|
       mov dLimit, eax                                   ;Reused
-      invoke GetSystemMetrics, SM_CXDRAG
+      invoke AdeMetric, SM_CXDRAG
       .if dColumn > eax
         mov dNeedRedrawing, TRUE
       .endif
-      invoke GetSystemMetrics, SM_CYDRAG
+      invoke AdeMetric, SM_CYDRAG
       .if dLimit > eax
         mov dNeedRedrawing, TRUE
       .endif
@@ -4059,10 +3852,11 @@ Method EditorView.OnMouseWheel, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
 ;  DbgText "EditorView.OnMouseWheel"
   SetObject xsi
 
-  ;<ALT> + wheel => zoom in/out, the same as the Window menu commands
-  invoke GetKeyState, VK_MENU
-  .ifBitSet eax, BIT15
-    mov xax, wParam
+  ;<CTRL> + wheel (without <SHIFT>) => zoom in/out, the same as the Window menu commands. Like
+  ;  other IDEs; touchpads also send their pinch gesture as <CTRL> + wheel.
+  ;  <CTRL> + <SHIFT> + wheel stays the horizontal page scroll (below).
+  mov xax, wParam
+  .if (eax & MK_CONTROL) && !(eax & MK_SHIFT)
     shr eax, 16
     movsx ecx, ax
     .if SDWORD ptr ecx > 0
@@ -4073,7 +3867,6 @@ Method EditorView.OnMouseWheel, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       xor eax, eax
       ExitMethod
     .endif
-    BitSet [xsi].dFlags, EVF_ALT_CLICK                  ;Releasing <ALT> must not activate the menu
     mov hRoot, $invoke(GetAncestor, [xsi].hWnd, GA_ROOT) ;Application window
     invoke SendMessage, hRoot, WM_COMMAND, dZoomCmd, 0
     xor eax, eax
@@ -4133,8 +3926,12 @@ Method EditorView.OnMouseWheel, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
 
   .else
     ;Vertical scroll
-    .ifBitSet wParam, MK_CONTROL
-      ;Page scroll
+    mov sdDelta, ecx
+    invoke GetKeyState, VK_MENU
+    mov ecx, sdDelta
+    .ifBitSet eax, BIT15
+      ;<ALT> + wheel => page scroll
+      BitSet [xsi].dFlags, EVF_ALT_CLICK                ;Releasing <ALT> must not activate the menu
       mov xax, [xsi].pOwner
       .if SDWORD ptr ecx > 0
         OCall xsi.ScrollVisPageUp, [xax].$Obj(EditorDisplay).ScrollPage.y    ;Goto previous page with saturation
@@ -4281,13 +4078,6 @@ Method EditorView.OnPaint, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   mov hDC, $invoke(BeginPaint, [xsi].hWnd, addr PS)     ;Hides the caret automatically
 
-;  DbgHex [xsi].hWnd
-;  DbgDec PS.PAINTSTRUCT.rcPaint.left
-;  DbgDec PS.PAINTSTRUCT.rcPaint.top
-;  DbgDec PS.PAINTSTRUCT.rcPaint.right
-;  DbgDec PS.PAINTSTRUCT.rcPaint.bottom
-;  DbgLine
-
   OCall [xsi].pEditor::Editor.FoldingUpdate            ;Rebuild the folds if the text has changed
   ;Keep the scrollbars in sync with the content (only changed values are set)
   OCall [xsi].pOwner::EditorDisplay.SetupScrollBarVert
@@ -4316,6 +4106,7 @@ Method EditorView.OnPaint, uses xsi, wParam:WPARAM, lParam:LPARAM
     ;Copy the updated part of the bitmap to the screen
     invoke BitBlt, hDC, PS.rcPaint.left, PS.rcPaint.top, dWidth, dHeight, \
                         [xsi].hViewDC, PS.rcPaint.left, PS.rcPaint.top, SRCCOPY
+    invoke TouchHandlesDraw, xsi, hDC                   ;Selection handles (ADE_Touch.inc)
   .endif
   m2m [xsi].dPaintedSelBarWidth, [xsi].dSelBarWidth, eax  ;Layout on the screen (see ScrollContent)
 
@@ -4365,9 +4156,6 @@ Method EditorView.OnRButtonDown, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       OCall xsi.ClientPos2TextIndex, addr Index, addr CursorPos
       m2m dCurVisIndex, [xsi].FirstVisChar.dLineIndex, ecx
       MoveToNextVisEditorPage xbx, dCurVisIndex, Index.y,, dLastVisLineIndex
-;      .if xax != NULL
-;        DbgEditorLine xax,, "EditorLine"
-;      .endif
     .else
       ;<CONTROL> pressed => hide the line
       OCall xsi.ClientPos2TextIndex, addr Index, addr CursorPos

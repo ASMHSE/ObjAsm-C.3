@@ -119,6 +119,9 @@ Method ItemPropsDialog.CtlsSet, uses xbx xsi
     c2m pCueName, $OfsCStrW("Enter the project name"), xax
     c2m pCueFile, $OfsCStrW("Enter a project file name (.adeprj)"), xax
   .endif
+  mov pTitle, $invoke(AppTrStr, pTitle)
+  mov pCueName, $invoke(AppTrStr, pCueName)
+  mov pCueFile, $invoke(AppTrStr, pCueFile)
   invoke SetWindowText, [xsi].hWnd, pTitle
 
   invoke SetDlgItemText, [xsi].hWnd, IDC_EDT_DISPNAME, pName
@@ -139,13 +142,13 @@ Method ItemPropsDialog.CtlsSet, uses xbx xsi
     invoke GetDlgItem, [xsi].hWnd, IDC_STC_DIRPATH
     invoke EnableWindow, xax, FALSE
   .else
-    invoke GetDlgItem, [xsi].hWnd, IDC_EDT_DIRPATH
-    invoke SendMessage, xax, EM_SETCUEBANNER, FALSE, \
-                        $OfsCStrW("Enter a directory path or use the button on the right")
+    invoke AppTrStr, $OfsCStrW("Enter a directory path or use the button on the right")
+    invoke SendDlgItemMessage, [xsi].hWnd, IDC_EDT_DIRPATH, EM_SETCUEBANNER, FALSE, xax
   .endif
 
   ;Cuebanner doesn't work on multiline edit controls
   invoke SetDlgItemText, [xsi].hWnd, IDC_EDT_DESC, pDesc
+  invoke AppTrDialog, [xsi].hWnd
   mov eax, TRUE
 MethodEnd
 
@@ -163,23 +166,7 @@ Method ItemPropsDialog.GetDirectoryName, uses xbx xdi xsi
   invoke CoCreateInstance, offset CLSID_FileOpenDialog, NULL, CLSCTX_INPROC_SERVER, \
                            offset IID_IFileOpenDialog, addr pIFODlg
   .if SUCCEEDED(eax)
-    ;Language customization
-;    mov xcx, [xsi].pOwner                                 ;xcx -> Application
-;    lea xdi, cBuffer
-;    mov ebx, [xcx].$Obj(Application).dLanguage
-;    invoke LoadString, hInstance, addr [ebx + IDS_SELECT_FILE], xdi, lengthof cBuffer
-;    ICall pIFODlg::IFileOpenDialog.SetTitle, xdi
-;    invoke LoadString, hInstance, addr [ebx + IDS_SELECTION_FILE_NAME], xdi, lengthof cBuffer
-;    ICall pIFODlg::IFileOpenDialog.SetFileNameLabel, xdi
-;    invoke LoadString, hInstance, addr [ebx + IDS_SELECTION_OPEN], xdi, lengthof cBuffer
-;    ICall pIFODlg::IFileOpenDialog.SetOkButtonLabel, xdi
-;
-;    ICall pIFODlg::IFileOpenDialog.QueryInterface, offset IID_IFileDialog2, addr pIFileDialog2
-;    .if SUCCEEDED(eax)
-;      invoke LoadString, hInstance, addr [ebx + IDS_CANCEL], xdi, lengthof cBuffer
-;      ICall pIFileDialog2::IFileDialog2.SetCancelButtonLabel, xdi
-;      ICall pIFileDialog2::IFileDialog2.Release
-;    .endif
+    invoke AppFileDlgTexts, pIFODlg, MSG_DIR_SEL_TITLE, MSG_DIR_SEL_OK, MSG_DIR_SEL_LABEL
 
     ;Setup dialog functionality
     ICall pIFODlg::IFileOpenDialog.SetOptions, FOS_PICKFOLDERS or FOS_PATHMUSTEXIST or FOS_SHAREAWARE

@@ -6,7 +6,7 @@
 ; Objects:    CodeTipList   Hash table of "Key=Value" entries.
 ;             CodeTipFile   Scan result of one source file (definitions and includes).
 ;             CodeTips      Lists, project scan and the tooltip (Application.Tips).
-; Notes:      - ADE_WinAPI.lst, ADE_WinStructs.lst and ADE_WinIfcs.lst are read at startup from the
+; Notes:      - ADE_WinAPI.adelst, ADE_WinStructs.adelst and ADE_WinIfcs.adelst are read at startup from the
 ;               folder of ADE.exe. They cover the Windows headers (Code\Inc\Windows\...).
 ;             - Project scan: the .asm and .inc files of all projects of the solution are scanned,
 ;               together with the files they include. Windows headers are not followed.
@@ -36,7 +36,7 @@
 ;               shows its definition in MASM layout. Names that don't lead to a structure (e.g.
 ;               typedefs of simple types) show nothing.
 ;             - Interface tip: typing a separator directly behind an interface name of
-;               ADE_WinIfcs.lst (case-sensitive) shows its IID, the ancestor chain and all methods
+;               ADE_WinIfcs.adelst (case-sensitive) shows its IID, the ancestor chain and all methods
 ;               with their arguments: inherited methods first (root first), then the own methods.
 ;               Typed "." makes it selectable: the method name filters, <UP>/<DOWN>/<PGUP>/<PGDN>
 ;               select, <ENTER>/<TAB> insert (CtIfcKey).
@@ -79,7 +79,7 @@ CT_MODE_STRUCT      equ   2
 CT_MODE_IFACE       equ   3                             ;Interface tip (popup, CtIfcShow)
 CT_MODE_METHOD      equ   4                             ;Interface method arguments (popup, CtArgShow)
 
-CTK_LIST            equ   0                             ;Entry of ADE_WinAPI.lst/ADE_WinStructs.lst
+CTK_LIST            equ   0                             ;Entry of ADE_WinAPI.adelst/ADE_WinStructs.adelst
 CTK_API             equ   1                             ;proc
 CTK_PROTO           equ   2                             ;proto
 CTK_STRUCT          equ   3                             ;struct, union, typedef
@@ -528,9 +528,9 @@ CtTipMove proc hTip:HWND, sdPosX:SDWORD, sdPosY:SDWORD
 CtTipMove endp
 
 ; ==================================================================================================
-; Popup tips: interface (ADE_WinIfcs.lst), API and method arguments
+; Popup tips: interface (ADE_WinIfcs.adelst), API and method arguments
 ; ==================================================================================================
-; Layout of ADE_WinIfcs.lst:
+; Layout of ADE_WinIfcs.adelst:
 ;   Name=interface: IID, Ancestor, Method1, Method2, ...   (own methods in vtable order)
 ;   Name.Method=method: arg:type, arg:type, ...            (without "This")
 ; The popup is owner drawn with the colors of the ASM editor (CtThemeLoad):
@@ -557,7 +557,7 @@ CTP_IFACE           equ   1                             ;CtPopMode: interface ti
 CTP_ARGS            equ   2                             ;CtPopMode: argument tip
 CTP_TEXT            equ   3                             ;CtPopMode: structure tip (CtText)
 
-CTA_API             equ   0                             ;Argument tip: ADE_WinAPI.lst
+CTA_API             equ   0                             ;Argument tip: ADE_WinAPI.adelst
 CTA_PROC            equ   1                             ;Argument tip: project proc
 CTA_PROTO           equ   2                             ;Argument tip: project proto
 CTA_METHOD          equ   3                             ;Argument tip: interface method
@@ -686,7 +686,7 @@ CtIfcNext endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  CtIfcFind
-; Purpose:    Find an interface in ADE_WinIfcs.lst (case-sensitive).
+; Purpose:    Find an interface in ADE_WinIfcs.adelst (case-sensitive).
 ; Arguments:  Arg1: -> Name characters.
 ;             Arg2: Number of characters.
 ; Return:     xax -> CTENTRY ("interface: ...") or NULL.
@@ -1121,6 +1121,7 @@ CtObjKindWord proc dKind:DWORD
   .else
     mov xax, $OfsCStr("method")
   .endif
+  invoke AppTrStr, xax                                  ;ADE language
   ret
 CtObjKindWord endp
 
@@ -1293,7 +1294,7 @@ CtObjChainBuild endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  CtRowArgs
-; Purpose:    Get the arguments of a list row: interface method (ADE_WinIfcs.lst) or object method
+; Purpose:    Get the arguments of a list row: interface method (ADE_WinIfcs.adelst) or object method
 ;             (implementation "name:type", else the declared types).
 ; Arguments:  Arg1: -> CTIFCROW.
 ; Return:     xax -> Arguments (ZTC) or NULL.
@@ -1632,9 +1633,11 @@ CtIfcWalk proc uses xbx xdi xsi hDC:HDC, dWidth:DWORD
     m2m CtIfcX, dXT, eax
     invoke CtIfcOut, hDC, dTextY, [xbx].CTENTRY.pKey, [xbx].CTENTRY.dKeyLen, CtClr.dText
     .if CtObjACall != FALSE
-      invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("  ancestor"), CtClr.dDim
+      invoke AppTrStr, $OfsCStr("  ancestor")
+      invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dDim
     .else
-      invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("  object"), CtClr.dDim
+      invoke AppTrStr, $OfsCStr("  object")
+      invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dDim
     .endif
     invoke CtObjFileName, xbx
     .if xax != NULL
@@ -1646,7 +1649,8 @@ CtIfcWalk proc uses xbx xdi xsi hDC:HDC, dWidth:DWORD
     invoke CtIfcBadge, hDC, dX0, dTextY, "I", CtClr.dBadgeIfc
     m2m CtIfcX, dXT, eax
     invoke CtIfcOut, hDC, dTextY, [xbx].CTENTRY.pKey, [xbx].CTENTRY.dKeyLen, CtClr.dText
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("  interface"), CtClr.dDim
+    invoke AppTrStr, $OfsCStr("  interface")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dDim
   .endif
   mov eax, CtIfcLineH
   add dPosY, eax
@@ -1746,12 +1750,15 @@ CtIfcWalk proc uses xbx xdi xsi hDC:HDC, dWidth:DWORD
             invoke CtIfcOut, hDC, dTextY, pKey, dKeyLen, CtClr.dSecText
             invoke CtIfcOut, hDC, dTextY, offset CtIfcDot, 3, CtClr.dSecText
             .if CtListKind == CTL_OBJECT && CtObjACall != FALSE
-              invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("methods"), CtClr.dSecText
+              invoke AppTrStr, $OfsCStr("methods")
+              invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dSecText
             .else
-              invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("own methods"), CtClr.dSecText
+              invoke AppTrStr, $OfsCStr("own methods")
+              invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dSecText
             .endif
           .else
-            invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("inherited from "), CtClr.dSecText
+            invoke AppTrStr, $OfsCStr("inherited from ")
+            invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dSecText
             invoke CtIfcOut, hDC, dTextY, pKey, dKeyLen, CtClr.dSecText
           .endif
           mov eax, CtIfcLineH
@@ -1829,7 +1836,8 @@ CtIfcWalk proc uses xbx xdi xsi hDC:HDC, dWidth:DWORD
           invoke CtIfcArgsOut, hDC, dTextY, pField, 0, dNameColor, dTypeColor, dDimColor
         .endif
         .if CtListKind == CTL_OBJECT && [xsi].CTIFCROW.dRedef != FALSE
-          invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("  redefined"), dDimColor
+          invoke AppTrStr, $OfsCStr("  redefined")
+          invoke CtIfcOutZ, hDC, dTextY, xax, dDimColor
         .endif
         mov eax, CtIfcLineH
         add dPosY, eax
@@ -1857,19 +1865,23 @@ CtIfcWalk proc uses xbx xdi xsi hDC:HDC, dWidth:DWORD
   mov eax, CtIfcShownCount
   .if eax != CtIfcRowCount
     invoke CtIfcOutNum, hDC, dTextY, CtIfcShownCount, CtClr.dFootText
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr(" of "), CtClr.dFootText
+    invoke AppTrStr, $OfsCStr(" of ")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dFootText
   .endif
   invoke CtIfcOutNum, hDC, dTextY, CtIfcRowCount, CtClr.dFootText
   .if CtIfcRowCount == 1
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr(" method"), CtClr.dFootText
+    invoke AppTrStr, $OfsCStr(" method")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dFootText
   .else
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr(" methods"), CtClr.dFootText
+    invoke AppTrStr, $OfsCStr(" methods")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dFootText
   .endif
   mov eax, CtIfcShownCount
   .if eax == CtIfcRowCount
     invoke CtIfcOut, hDC, dTextY, offset CtIfcDot, 3, CtClr.dFootText
     invoke CtIfcOutNum, hDC, dTextY, CtIfcOwn, CtClr.dFootText
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr(" own"), CtClr.dFootText
+    invoke AppTrStr, $OfsCStr(" own")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dFootText
   .endif
   mov eax, CtIfcShownCount
   sub eax, CtIfcRowsMax
@@ -1877,7 +1889,8 @@ CtIfcWalk proc uses xbx xdi xsi hDC:HDC, dWidth:DWORD
     mov dCount, eax
     invoke CtIfcOut, hDC, dTextY, offset CtIfcDot, 3, CtClr.dFootText
     invoke CtIfcOutNum, hDC, dTextY, dCount, CtClr.dFootText
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr(" hidden"), CtClr.dFootText
+    invoke AppTrStr, $OfsCStr(" hidden")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dFootText
   .endif
 
   ;Size: text + right padding + frame, rows + separator + footer + frame
@@ -2007,9 +2020,11 @@ CtArgWalk proc uses xbx xsi hDC:HDC, dWidth:DWORD
   .if CtArgKind == CTA_METHOD
     mov xbx, CtArgOwner
     invoke CtIfcOut, hDC, dTextY, [xbx].CTENTRY.pKey, [xbx].CTENTRY.dKeyLen, CtClr.dFootText
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr(" method"), CtClr.dFootText
+    invoke AppTrStr, $OfsCStr(" method")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dFootText
     invoke CtIfcOut, hDC, dTextY, offset CtIfcDot, 3, CtClr.dFootText
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("slot "), CtClr.dFootText
+    invoke AppTrStr, $OfsCStr("slot ")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dFootText
     invoke CtIfcOutNum, hDC, dTextY, CtArgSlot, CtClr.dFootText
   .elseif CtArgKind == CTA_OBJMTD
     invoke CtObjKindWord, CtArgKindChar
@@ -2020,7 +2035,8 @@ CtArgWalk proc uses xbx xsi hDC:HDC, dWidth:DWORD
       invoke CtIfcOutZ, hDC, dTextY, CtArgFile, CtClr.dFootText
     .endif
   .elseif CtArgKind == CTA_API
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("Windows API"), CtClr.dFootText
+    invoke AppTrStr, $OfsCStr("Windows API")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dFootText
   .else
     .if CtArgKind == CTA_PROC
       invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("proc"), CtClr.dFootText
@@ -2034,12 +2050,15 @@ CtArgWalk proc uses xbx xsi hDC:HDC, dWidth:DWORD
   .endif
   .if CtArgCount == 0
     invoke CtIfcOut, hDC, dTextY, offset CtIfcDot, 3, CtClr.dFootText
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("no arguments"), CtClr.dFootText
+    invoke AppTrStr, $OfsCStr("no arguments")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dFootText
   .elseif CtArgIndex != 0
     invoke CtIfcOut, hDC, dTextY, offset CtIfcDot, 3, CtClr.dFootText
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr("argument "), CtClr.dFootText
+    invoke AppTrStr, $OfsCStr("argument ")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dFootText
     invoke CtIfcOutNum, hDC, dTextY, CtArgIndex, CtClr.dFootText
-    invoke CtIfcOutZ, hDC, dTextY, $OfsCStr(" of "), CtClr.dFootText
+    invoke AppTrStr, $OfsCStr(" of ")
+    invoke CtIfcOutZ, hDC, dTextY, xax, CtClr.dFootText
     invoke CtIfcOutNum, hDC, dTextY, CtArgCount, CtClr.dFootText
   .endif
 
@@ -5532,7 +5551,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     CodeTipList.Load
-; Purpose:    Load a "Key=Value" list file (ADE_WinAPI.lst, ADE_WinStructs.lst).
+; Purpose:    Load a "Key=Value" list file (ADE_WinAPI.adelst, ADE_WinStructs.adelst).
 ; Arguments:  Arg1: -> Full file name.
 ; Return:     eax = TRUE if succeeded.
 
@@ -6111,7 +6130,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     CodeTips.FindApiDirect
-; Purpose:    Find the API entry of a name: project procs, project protos, ADE_WinAPI.lst.
+; Purpose:    Find the API entry of a name: project procs, project protos, ADE_WinAPI.adelst.
 ; Arguments:  Arg1: -> Name characters.
 ;             Arg2: Number of characters.
 ; Return:     xax -> CTENTRY or NULL.
@@ -6129,7 +6148,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     CodeTips.FindStruct
-; Purpose:    Find the structure entry of a name: project definitions, ADE_WinStructs.lst.
+; Purpose:    Find the structure entry of a name: project definitions, ADE_WinStructs.adelst.
 ;             Synonyms are followed.
 ; Arguments:  Arg1: -> Name characters.
 ;             Arg2: Number of characters.
@@ -6193,15 +6212,15 @@ Method CodeTips.Init, uses xsi, pOwner:POINTER
   .endif
 
   ;Windows lists
-  invoke CtListPath, addr cPath, $OfsCStr("ADE_WinAPI.lst")
+  invoke CtListPath, addr cPath, $OfsCStr("ADE_WinAPI.adelst")
   .if eax != FALSE
     OCall [xsi].ApiList::CodeTipList.Load, addr cPath
   .endif
-  invoke CtListPath, addr cPath, $OfsCStr("ADE_WinStructs.lst")
+  invoke CtListPath, addr cPath, $OfsCStr("ADE_WinStructs.adelst")
   .if eax != FALSE
     OCall [xsi].StructList::CodeTipList.Load, addr cPath
   .endif
-  invoke CtListPath, addr cPath, $OfsCStr("ADE_WinIfcs.lst")
+  invoke CtListPath, addr cPath, $OfsCStr("ADE_WinIfcs.adelst")
   .if eax != FALSE
     OCall [xsi].IfcList::CodeTipList.Load, addr cPath
   .endif
@@ -6743,7 +6762,7 @@ Method CodeTips.TipUpdate, uses xbx xdi xsi, pView:POINTER, dChar:DWORD
           mov xcx, pText
           lea xcx, [xcx + sizeof(CHR)*xax]
           mov pWord, xcx
-          invoke CtIfcFind, pWord, dLen                 ;Interface (ADE_WinIfcs.lst)
+          invoke CtIfcFind, pWord, dLen                 ;Interface (ADE_WinIfcs.adelst)
           .if xax != NULL
             mov pFound, xax
             mov CtIfcSelMode, FALSE

@@ -41,6 +41,11 @@ Method Application.ChangeLanguage, uses xbx xdi xsi, dLangID:DWORD
 
   SetObject xsi
   m2m [xsi].dLangID, dLangID, eax                       ;Save setting
+  invoke AppTrReset                                     ;Fixed GUI texts (ADE_Translate.inc)
+  invoke AppTrSpecs                                     ;Type names of the file dialogs
+  .if [xsi].FindDlg.hWnd != 0                           ;Modeless => translate it again
+    invoke AppTrDialog, [xsi].FindDlg.hWnd
+  .endif
 
   ;Keep updated both menus!
   mov eax, dLangID
@@ -281,6 +286,8 @@ Method Application.ConfigLoad, uses xbx xdi xsi
   mov dIniFilePresent, eax
   .if eax == FALSE
     invoke AppMsgBoxF, 0, MB_OK or MB_ICONWARNING, MSG_CONF_NOT_FOUND, pFullFileName, NULL, NULL
+    ;Restore ADE.ini from the embedded default (UTF-16, all sections), see IniCreate
+    invoke IniCreate, pFullFileName, [xsi].dReqMainVersion, [xsi].dMinSubVersion
   .endif
 
   invoke IniReadMStr, addr pItem, addr szIdentification, addr szVersion, NULL, pFullFileName
@@ -288,7 +295,14 @@ Method Application.ConfigLoad, uses xbx xdi xsi
     ;Check Version
     invoke GetVersionFromString, pItem
     .if eax != [xsi].dReqMainVersion || ecx < [xsi].dMinSubVersion
-      invoke AppMsgBoxF, 0, MB_OK or MB_ICONWARNING, MSG_CONF_OUTDATED, pFullFileName, NULL, NULL
+      ;Ask to replace it with the embedded default; the old file is kept as ADE.ini.bak
+      invoke AppMsgBoxF, 0, MB_YESNO or MB_ICONQUESTION, MSG_CONF_OUTDATED, pFullFileName, NULL, NULL
+      .if eax == IDYES
+        invoke IniReplace, pFullFileName, [xsi].dReqMainVersion, [xsi].dMinSubVersion
+        .if eax == FALSE
+          invoke AppMsgBoxF, 0, MB_OK or MB_ICONERROR, MSG_CONF_REPLACE_FAIL, pFullFileName, NULL, NULL
+        .endif
+      .endif
     .endif
   .endif
 
@@ -369,6 +383,9 @@ Method Application.ConfigLoad, uses xbx xdi xsi
   ;Automatic backups (ADE_Backup.inc)
   invoke GetPrivateProfileInt, addr szAppSection, addr szBackupIntv, 10, pFullFileName
   mov [xsi].dBackupInterval, eax                        ;Minutes, 0 = off
+
+  ;Touch mode (ADE_Touch.inc)
+  invoke TouchInit, pFullFileName
   invoke IniReadMStr, addr pItem, addr szAppSection, addr szBackupDir, $OfsCStr("Backup"), pFullFileName
   invoke StrDispose, [xsi].pBackupDir
   mov [xsi].pBackupDir, $invoke(StrNew, pItem)
@@ -423,6 +440,33 @@ Method Application.ConfigLoad, uses xbx xdi xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     Application.ColorsReload
+; Purpose:    Apply the colors of ADE.ini at runtime (after Setup > OK): editor types, Solution
+;             Manager, all open editors. Other settings still need a restart.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method Application.ColorsReload, uses xsi
+  local hDC:HDC
+
+  SetObject xsi
+  .if [xsi].pIniFile != NULL
+    mov hDC, $invoke(GetWindowDC, [xsi].hWnd)
+    OCall [xsi].AsmEditorResources::EditorResources.ColorsReload, [xsi].pIniFile, $OfsCStr("ASM"), hDC
+    OCall [xsi].ResEditorResources::EditorResources.ColorsReload, [xsi].pIniFile, $OfsCStr("RES"), hDC
+    OCall [xsi].TxtEditorResources::EditorResources.ColorsReload, [xsi].pIniFile, $OfsCStr("TXT"), hDC
+    OCall [xsi].OutEditorResources::EditorResources.ColorsReload, [xsi].pIniFile, $OfsCStr("OUT"), hDC
+    invoke ReleaseDC, [xsi].hWnd, hDC
+    OCall [xsi].SlnMgr::SolutionManager.ColorsLoad, [xsi].pIniFile
+    mov xax, [xsi].pClientWnd
+    .if xax != NULL
+      OCall xax::ClientWnd.UpdateEditors
+    .endif
+    invoke RedrawWindow, [xsi].hWnd, NULL, 0, RDW_INVALIDATE or RDW_ERASE or RDW_ALLCHILDREN
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.Deserialize
 ; Purpose:    Restore serialized members to its original values.
 ; Arguments:  Arg1: -> DESER_INFO.
@@ -443,6 +487,7 @@ MethodEnd
 
 Method Application.Done, uses xsi
   SetObject xsi
+  invoke AppTrDone
 
   lea xax, szConfigurationFile
   mov xcx, [xsi].pIniFile
@@ -492,6 +537,15 @@ Method Application.Done, uses xsi
 
   Destroy [xsi].pClientWnd
 
+  .if hAdeStatusFont != 0                               ;AppStatusbarFont (ADE_Dpi.inc)
+    invoke DeleteObject, hAdeStatusFont
+    mov hAdeStatusFont, 0
+  .endif
+  .if hAdeToolbarFont != 0                              ;AppToolbarsDpi (ADE_Dpi.inc)
+    invoke DeleteObject, hAdeToolbarFont
+    mov hAdeToolbarFont, 0
+  .endif
+
   ACall xsi.Done
 MethodEnd
 
@@ -501,130 +555,6 @@ MethodEnd
 ; Arguments:  Arg1 -> Command string.
 ; Return:     eax = TRUE if succeeded, otherwise FALSE.
 ;             ecx = Error code.
-
-;Method Application.Execute, uses xbx xdi xsi, pCommand:PSTRING
-;  local dRetValue:DWORD, dErrCode:DWORD, dCmdSize:DWORD, dComSpecSize:DWORD
-;  local pCmdLine:PSTRING, pComSpec:PSTRING
-;  local SUI:STARTUPINFOA, ProcInfo:PROCESS_INFORMATION
-;
-;  SetObject xsi
-;
-;  mov dRetValue, FALSE
-;  mov dErrCode, 0
-;  mov pCmdLine, NULL
-;  mov pComSpec, NULL
-;
-;  ; -----------------------------------------------
-;  ; Expand command environment variables
-;  ; -----------------------------------------------
-;
-;  invoke ExpandEnvironmentStrings, pCommand, NULL, 0
-;  .if eax == 0
-;    invoke GetLastError
-;    mov dErrCode, eax
-;    jmp @Exit
-;  .endif
-;
-;  mov dCmdSize, eax
-;
-;  ; -----------------------------------------------
-;  ; Get COMSPEC
-;  ; -----------------------------------------------
-;
-;  invoke ExpandEnvironmentStrings, $OfsCStr("%COMSPEC%"), NULL, 0
-;  .if eax == 0
-;    invoke GetLastError
-;    mov dErrCode, eax
-;    jmp @Exit
-;  .endif
-;
-;  mov dComSpecSize, eax
-;
-;  ; -----------------------------------------------
-;  ; Allocate buffers
-;  ; -----------------------------------------------
-;
-;  mov eax, dCmdSize
-;  add eax, 32
-;  mov pCmdLine, $invoke(StrAlloc(eax))
-;
-;  .if pCmdLine == NULL
-;    mov dErrCode, ERROR_NOT_ENOUGH_MEMORY
-;    jmp @Exit
-;  .endif
-;
-;  mov eax, dComSpecSize
-;  mov pComSpec, $invoke(StrAlloc, (eax))
-;
-;  .if pComSpec == NULL
-;    mov dErrCode, ERROR_NOT_ENOUGH_MEMORY
-;    jmp @Exit
-;  .endif
-;
-;  ; -----------------------------------------------
-;  ; Expand COMSPEC
-;  ; -----------------------------------------------
-;
-;  invoke ExpandEnvironmentStrings, $OfsCStr("%COMSPEC%"), pComSpec, dComSpecSize
-;
-;  .if eax == 0
-;    invoke GetLastError
-;    mov dErrCode, eax
-;    jmp @Exit
-;  .endif
-;
-;  ; -----------------------------------------------
-;  ; Construct command line
-;  ;
-;  ; "C:\Windows\System32\cmd.exe" /D /S /C ""command""
-;  ; -----------------------------------------------
-;
-;  invoke StrCopy, pCmdLine, $OfsCStr('"')
-;  invoke StrCat,  pCmdLine, pComSpec
-;  invoke StrCat,  pCmdLine, $OfsCStr('" /D /S /C "')   ; closes the exe quote, opens the /S quote
-;  invoke StrCat,  pCmdLine, pCommand
-;  invoke StrCat,  pCmdLine, $OfsCStr('"')
-;
-;  ; -----------------------------------------------
-;  ; Initialize STARTUPINFOA
-;  ; -----------------------------------------------
-;
-;  invoke MemZero, addr SUI, sizeof(STARTUPINFOA)
-;  invoke MemZero, addr ProcInfo, sizeof(PROCESS_INFORMATION)
-;
-;  mov SUI.cb, sizeof(STARTUPINFOA)
-;  mov SUI.dwFlags, STARTF_USESHOWWINDOW
-;  mov SUI.wShowWindow, SW_SHOWNORMAL
-;
-;  ; -----------------------------------------------
-;  ; Create process
-;  ; -----------------------------------------------
-;
-;  invoke CreateProcess, pComSpec, pCmdLine, NULL, NULL, FALSE, 0, NULL, NULL, addr SUI, addr ProcInfo
-;
-;  .if eax == FALSE
-;    invoke GetLastError
-;    mov dErrCode, eax
-;  .else
-;    mov dRetValue, TRUE
-;
-;    invoke CloseHandle, ProcInfo.hThread
-;    invoke CloseHandle, ProcInfo.hProcess
-;  .endif
-;
-;  ; -----------------------------------------------
-;  ; Cleanup
-;  ; -----------------------------------------------
-;
-;  @Exit:
-;
-;  invoke StrDispose, pCmdLine
-;  invoke StrDispose, pComSpec
-;
-;  mov eax, dRetValue
-;  mov ecx, dErrCode
-;
-;MethodEnd
 
 Method Application.Execute, uses xbx xdi xsi, pCommand:PSTRING
   local dRetValue:DWORD, dErrCode:DWORD, SEI:SHELLEXECUTEINFO
@@ -1056,12 +986,15 @@ MethodEnd
 ; Return:     Nothing.
 
 Method Application.Init, uses xbx xdi xsi
-;  local dWndPosX:DWORD, dWndPosY:DWORD, dWndWidth:DWORD, dWndHeight:DWORD, pSBHelp:POINTER
-;  local hDC:HDC, WndRect:RECT, WndPos:POINT, WndSize:POINT
   local pAppArgsW:POINTER, dArgCount:DWORD, MenuItemInfo:MENUITEMINFO
 
   SetObject xsi
   ACall xsi.Init
+
+  ;Per monitor DPI: dAdeDpi = system DPI until the main window exists (ADE_Dpi.inc)
+  invoke AdeDpiInit
+  invoke AppStatusbarScale
+  invoke AdeHighContrastQuery                           ;Before ConfigLoad (ADE_Contrast.inc)
 
   ;Startup
   mov [xsi].pCommandLine, $invoke(GetCommandLine)
@@ -1092,52 +1025,8 @@ Method Application.Init, uses xbx xdi xsi
 
   ;Load application & menu icons
   lea xbx, [xsi].IconImageList
-  OCall xbx::MaskedImageList.Init, xsi, 16, 16, 1
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_APP")               ;00
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_APP_CHILD")         ;01
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_NEW")          ;02
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_OPEN")         ;03
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_SAVE")         ;04
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_SAVEAS")       ;05
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_SAVEALL")      ;06
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_CLOSE")        ;07
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_CLOSEALL")     ;08
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_PAGESETUP")    ;09
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_PRINTERSETUP") ;10
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_PRINT")        ;11
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_PIN")          ;12
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_SETUP")        ;13
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_EXIT")         ;14
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_CUT")          ;15
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_COPY")         ;16
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_PASTE")        ;17
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_CLEAR")        ;18
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_FIND")         ;19
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_CASCADE")    ;20
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_TILE_HOR")   ;21
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_TILE_VER")   ;22
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_ARRANGE")    ;23
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_NEXT")       ;24
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_PREV")       ;25
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_ZOOMIN")     ;26
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_WINDOW_ZOOMOUT")    ;27
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_HELP_HELP")         ;28
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_HELP_ABOUT")        ;29
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_UNDO")         ;30
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_REDO")         ;31
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_INDENT")       ;32
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_OUTDENT")      ;33
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_COMMENT")      ;34
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_EDIT_UNCOMMENT")    ;35
-
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_VIEW_OUTPUT")       ;36
+  OCall xbx::MaskedImageList.Init, xsi, APP_ICON_SIZE, APP_ICON_SIZE, APP_ICON_COUNT
+  invoke AppIconsLoad, xsi                              ;Icons in the size of dAdeDpi (AppIconNames)
 
   mov [xsi].hAccelerators, $invoke(LoadAccelerators, hInstance, $OfsCStr("HOTKEYS"))
   invoke KeyInit, [xsi].hAccelerators                   ;Defaults + [Keys] of ADE.ini
@@ -1153,18 +1042,6 @@ Method Application.Init, uses xbx xdi xsi
   m2m [xsi].hMenuChildWnd, MenuItemInfo.hSubMenu, xax
   mov [xsi].hMenuContextEditor, $invoke(LoadMenu, hInstance, $OfsCStr("CONTEXTMENU_EDITOR"))
   mov [xsi].hMenuContextProject, $invoke(LoadMenu, hInstance, $OfsCStr("CONTEXTMENU_PROJECT"))
-
-
-;  ;Create the MDI Frame window in the center of the monitor
-;  mov WndSize.x, 1600
-;  mov WndSize.y, 800
-;  invoke CenterWindowOnPrimaryDisplay, addr WndPos, addr WndSize
-;
-;  invoke CreateWindowEx, WS_EX_APPWINDOW or WS_EX_WINDOWEDGE,
-;                         offset szApplicationClassName, offset szAppTitle, \
-;                         WS_OVERLAPPEDWINDOW or WS_CLIPCHILDREN, \
-;                         WndPos.x, WndPos.y, WndSize.x, WndSize.y, \
-;                         NULL, [xsi].hMenuInit, hInstance, pSelf
 
   invoke CreateWindowEx, WS_EX_APPWINDOW or WS_EX_WINDOWEDGE,
                          offset szApplicationClassName, offset szAppTitle, \
@@ -1182,6 +1059,10 @@ Method Application.Init, uses xbx xdi xsi
   mov xbx, $MethodAddr(Application.StatusbarHelp)
   OCall [xsi].Menu::XMenu.Init, xsi, [xsi].hWnd, xdi, [xsi].hMenuChildWnd, \
                                 addr [xsi].IconImageList, xbx, IDLANG_ENGLISH
+  .if dTouchActive != FALSE
+    invoke AdeScale, TOUCH_MENU_EXTRA                   ;Higher menu items in touch mode
+    mov [xsi].Menu.dItemExtra, eax
+  .endif
 
   OCall xsi.ChangeLanguage, [xsi].dLangID
 
@@ -1202,7 +1083,13 @@ Method Application.Init, uses xbx xdi xsi
   invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNCOMMENT, FALSE
   invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, FALSE
 
+  ;Everything was created for the system DPI. The window may be on a monitor with another one.
+  DpiLogState "Startup"
+  invoke AdeDpiOfWnd, [xsi].hWnd
+  OCall xsi.DpiApply, eax, FALSE
+
   invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
+  HcLayout "startup"                                    ;Debug log (ADE_Contrast.inc)
 
   ;Load files from the command line
   xor ebx, ebx
@@ -1280,77 +1167,14 @@ Method Application.LaunchEditor, uses xbx xdi xsi, pFileName:PSTRING, dShowCmd:D
   .endif
 
 @@Exit:
-  .if xdi != NULL
-    invoke MruAdd, xsi, MRU_FILE, pExpFullFileName      ;Recent files (ADE_MRU.inc)
+  ;Recent files (ADE_MRU.inc). Not for hidden editors: the Find loop (project/solution scope) and
+  ;  Lua's Application.NewEditor open every file hidden; each MruAdd rewrites ADE.ini (~200 ms).
+  .if xdi != NULL && dShowCmd != SW_HIDE
+    invoke MruAdd, xsi, MRU_FILE, pExpFullFileName
   .endif
   invoke StrDispose, pExpFullFileName
   mov xax, xdi
   mov ecx, ebx
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:     Application.Load
-; Purpose:    Load and initialize the streamable instance from a stream object. Descendant objects
-;             should redefine this method and load new members.
-; Arguments:  Arg1: -> Stream object.
-;             Arg2: -> DESER_INFO.
-; Return:     Nothing.
-
-Method Application.Load, uses xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
-;  local WP:WINDOWPLACEMENT
-;
-;  SetObject xsi
-;  invoke LockWindowUpdate, [xsi].hWnd
-;
-;  ;Load & restore MDI frame window data
-;  ACall xsi.Load, pStream, pDeserInfo                 ;WinPrimer returns the previous hWnd
-;  mov xcx, pDeserInfo
-;  OCall [xcx].DESER_INFO.pDesLUT::DesLUT.Insert, xax, [xsi].hWnd
-;  OCall pStream::Stream.BinRead32                     ;Read prev. dLanguage
-;  .if eax != [xsi].dLangID
-;    OCall xsi.ChangeLanguage, eax
-;  .endif
-;  OCall pStream::Stream.BinRead, addr WP, sizeof WP
-;  invoke SetWindowPlacement, [xsi].hWnd, addr WP
-;
-;  ;Load vertical and horizontal Splitter objects
-;  OCall [xsi].SplitterVert::Splitter.Load, pStream, pDeserInfo
-;  OCall [xsi].SplitterHorz::Splitter.Load, pStream, pDeserInfo
-;
-;  ;Load MDI client window object & MDI child window objects
-;  OCall pStream::Stream.GetPreAlloc, [xsi].pClientWnd, MyClientID, pDeserInfo
-;
-;  ;Reposition all windows
-;  OCall xsi.OnSize, SIZE_RESTORED, 0
-;
-;  invoke LockWindowUpdate, NULL
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:     Application.LoadContext
-; Purpose:    Load the complete application context from a disk stream.
-; Arguments:  Arg1: -> File name.
-; Return:     Nothing.
-
-Method Application.LoadContext, uses xbx xdi xsi, pStreamName:PSTRING
-;  local DskStm:$Obj(DiskStream), DLTbl:$Obj(DesLUT), DeserInfo:DESER_INFO
-;
-;  SetObject xsi
-;  mov xcx, [xsi].pClientWnd
-;  invoke EnumChildWindows, [xcx].$Obj(ClientWnd).hWnd, offset CloseEnumProc, 0
-;
-;  mov xdi, $New(DskStm::DiskStream)
-;  OCall xdi::DiskStream.Init, xsi, pStreamName, -1, -1, NULL, -1, -1, 0
-;  mov xbx, $New(DLTbl::DesLUT)
-;  OCall xbx::DesLUT.Init, xsi, DLT_MEM_PAGE, DLT_MEM_PAGE, DLT_MAX_CAPACITY
-;
-;  ;Prepare DESER_INFO structure
-;  mov DeserInfo.pDesLUT, xbx
-;
-;  OCall xdi::Stream.GetPreAlloc, xsi, DemoApp10ID, addr DeserInfo
-;  OCall xsi.Deserialize, addr DeserInfo
-;  OCall xbx::DesLUT.Done
-;  OCall xdi::Stream.Done
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1871,9 +1695,10 @@ SaveEditor endp
 
 Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   local hChildWnd:HWND, AboutDlg:$Obj(DialogAbout), SetupDlg:$Obj(SetupDialog)
-  local pIFODlg:POINTER, pIFileDialog2:POINTER
+  local pIFODlg:POINTER
   local pISIArr:POINTER, dCount:DWORD, pIShellItem:POINTER, pDisplayName:POINTER
   local ItemPropsDlg:$Obj(ItemPropsDialog), FilePropsDlg:$Obj(FilePropsDialog)
+  local FileAssocDlg:$Obj(FileAssocDialog)
   local PageSetup:PAGESETUPDLG, Item:TVITEM
   local pScript:PSTRINGW, cBuffer[32]:CHR
   local dIndex:DWORD, hNewItem:HTREEITEM, hGroup:HTREEITEM, hProject:HTREEITEM, pScriptObj:POINTER
@@ -1944,15 +1769,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       ICall pIFODlg::IFileOpenDialog.SetFileTypes, MultiFileSpecCount, addr MultiFileSpec
       ICall pIFODlg::IFileOpenDialog.SetFileTypeIndex, 2
       ICall pIFODlg::IFileOpenDialog.SetOptions, FOS_ALLOWMULTISELECT
-      ICall pIFODlg::IFileOpenDialog.SetTitle, $OfsCStrW("Open a file...")
-      ICall pIFODlg::IFileOpenDialog.SetOkButtonLabel, $OfsCStrW("&Open")
-      ICall pIFODlg::IFileOpenDialog.SetFileNameLabel, $OfsCStrW("Selected file(s): ")
-
-      ICall pIFODlg::IFileOpenDialog.QueryInterface, offset IID_IFileDialog2, addr pIFileDialog2
-      .if SUCCEEDED(eax)
-        ICall pIFileDialog2::IFileDialog2.SetCancelButtonLabel, $OfsCStrW("&Cancel")
-        ICall pIFileDialog2::IFileDialog2.Release
-      .endif
+      invoke AppFileDlgTexts, pIFODlg, MSG_FD_OPEN_FILE, MSG_FD_OPEN, MSG_FD_SEL_FILES
 
       ICall pIFODlg::IFileOpenDialog.Show, [xsi].hWnd
       .if SUCCEEDED(eax)
@@ -1972,12 +1789,6 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       ICall pIFODlg::IFileOpenDialog.Release
     .endif
     xor eax, eax
-
-;;    mov edx, [xsi].dLanguage
-;;    add edx, 170                                      ;"Open file"
-;;    invoke LoadString, hInstance, edx, addr cResText, lengthof cResText
-;;    lea xcx, cResText
-;;    mov OpenFileName.lpstrTitle, xcx
 
   .elseif ax == IDM_FILE_SAVE
     OCall xsi.GetActiveEditor
@@ -2004,8 +1815,8 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       invoke SendMessage, xax, WM_CLOSE, 0, 0
     .endif
     xor eax, eax
-  .elseif ax == IDM_FILE_CLOSEALL                     ;Attempt to close all windows
-    invoke EnumChildWindows, [xbx].$Obj(ClientWnd).hWnd, offset CloseEnumProc, 0
+  .elseif ax == IDM_FILE_CLOSEALL                     ;Questions first, then all at once
+    OCall xsi.EditorsCloseAll
     xor eax, eax
   .elseif ax == IDM_FILE_PAGESETUP
     mov PageSetup.lStructSize, sizeof(PageSetup)
@@ -2057,6 +1868,19 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     mov pScriptObj, xax                                 ;-> Active Editor or NULL
     invoke BmStep, addr [xsi].SlnMgr, pScriptObj, dIndex   ;Over all files of the solution
     xor eax, eax
+  .elseif ax == IDM_ALIGN_ADD || ax == IDM_ALIGN_DEL     ;Editor context menu: alignment lines
+    mov xdi, [xsi].pAlignRes                            ;Set by EditorView.OnContextMenu
+    .if xdi != NULL
+      .if ax == IDM_ALIGN_ADD
+        OCall xdi::EditorResources.AlignColAdd, [xsi].dAlignCol
+      .else
+        OCall xdi::EditorResources.AlignColDelete, [xsi].dAlignCol
+      .endif
+      .if eax != FALSE
+        OCall xbx::ClientWnd.UpdateEditors              ;All editors of this file type
+      .endif
+    .endif
+    xor eax, eax
   .elseif ax >= IDM_BM_FIRST && ax <= IDM_BM_LAST
     movzx eax, ax
     sub eax, IDM_BM_FIRST
@@ -2097,10 +1921,19 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     OCall SetupDlg::SetupDialog.Done
     .if [xsi].pIniFile != NULL
       invoke AppPrintFontLoad, xsi, [xsi].pIniFile        ;Takes effect immediately
+      .if dIndex == IDOK || dIndex == IDC_SETUP_JUMP      ;Changes saved
+        OCall xsi.ColorsReload                          ;Colors take effect immediately too
+      .endif
     .endif
     .if dIndex == IDC_SETUP_JUMP
       invoke SetupJump, xsi                             ;Open ADE.ini (at a section)
     .endif
+    xor eax, eax
+  .elseif ax == IDM_FILE_ASSOC                          ;File associations (ADE_FileAssoc.inc)
+    New FileAssocDlg::FileAssocDialog
+    OCall FileAssocDlg::FileAssocDialog.Init, xsi, [xsi].hWnd
+    OCall FileAssocDlg::FileAssocDialog.Show
+    OCall FileAssocDlg::FileAssocDialog.Done
     xor eax, eax
   .elseif ax == IDM_FILE_EXIT
     invoke SendMessage, [xsi].hWnd, WM_CLOSE, 0, 0
@@ -2228,7 +2061,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     .endif
     xor eax, eax
   .elseif ax == IDM_SLN_OPEN
-    OCall xsi.FileDialogOpen, $OfsCStrW("Open a solution..."), offset MultiSlnSpec, MultiSlnSpecCount, 3
+    OCall xsi.FileDialogOpen, MSG_FD_OPEN_SLN, offset MultiSlnSpec, MultiSlnSpecCount, 3
     .if xax != NULL
       mov xdi, xax
       mov dQOp, QOP_OPENSLN
@@ -2310,7 +2143,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     xor eax, eax
   .elseif ax == IDM_PROJ_OPEN
     ;Add an existing project to the solution
-    OCall xsi.FileDialogOpen, $OfsCStrW("Add an existing project to the solution..."), \
+    OCall xsi.FileDialogOpen, MSG_FD_ADD_PRJ, \
                               offset MultiProjSpec, MultiProjSpecCount, 2
     .if xax != NULL
       mov xdi, xax
@@ -2334,7 +2167,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     OCall [xsi].SlnMgr::SolutionManager.GetCaretProject
     .if xax != 0
       mov hProject, xax
-      OCall xsi.FileDialogSave, $OfsCStrW("Save the project as..."), $OfsCStrW("adeprj"), \
+      OCall xsi.FileDialogSave, MSG_FD_SAVE_PRJ_AS, $OfsCStrW("adeprj"), \
                                 offset MultiProjSpec, MultiProjSpecCount, 2, NULL, NULL
       .if xax != NULL
         mov xdi, xax
@@ -2349,7 +2182,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     OCall [xsi].SlnMgr::SolutionManager.GetCaretProject
     .if xax != 0
       mov hProject, xax
-      OCall xsi.FileDialogSave, $OfsCStrW("Export the project as a solution..."), $OfsCStrW("adesln"), \
+      OCall xsi.FileDialogSave, MSG_FD_EXPORT_PRJ, $OfsCStrW("adesln"), \
                                 offset MultiSlnSpec, MultiSlnSpecCount, 2, NULL, NULL
       .if xax != NULL
         mov xdi, xax
@@ -2403,8 +2236,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
         ICall pIFODlg::IFileOpenDialog.SetFileTypes, MultiFileSpecCount, addr MultiFileSpec
         ICall pIFODlg::IFileOpenDialog.SetFileTypeIndex, 1
         ICall pIFODlg::IFileOpenDialog.SetOptions, FOS_ALLOWMULTISELECT or FOS_FILEMUSTEXIST or FOS_FORCEFILESYSTEM
-        ICall pIFODlg::IFileOpenDialog.SetTitle, $OfsCStrW("Add existing files to the project...")
-        ICall pIFODlg::IFileOpenDialog.SetOkButtonLabel, $OfsCStrW("&Add")
+        invoke AppFileDlgTexts, pIFODlg, MSG_FD_ADD_FILES, MSG_FD_ADD, 0
         ICall pIFODlg::IFileOpenDialog.Show, [xsi].hWnd
         .if SUCCEEDED(eax)
           m2z pISIArr
@@ -2754,7 +2586,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     xor eax, eax
 
   ;Serialization messages
-  .elseif ax == IDM_FILE_SAVE_CTX                       ;Workspace menu: Save workspace
+  .elseif ax == IDM_WSP_SAVE                       ;Workspace menu: Save workspace
     ;The solution and its projects belong to the workspace: save their changes too
     OCall [xsi].SlnMgr::SolutionManager.IsDirty
     .if eax != FALSE
@@ -2777,7 +2609,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     OCall xsi.WorkspaceSaveAs
     xor eax, eax
 
-  .elseif ax == IDM_FILE_LOAD_CTX                       ;Workspace menu: Load workspace...
+  .elseif ax == IDM_WSP_LOAD                       ;Workspace menu: Load workspace...
     OCall xsi.WorkspaceLoadDialog
     xor eax, eax
 
@@ -2821,15 +2653,15 @@ Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     invoke SetTimer, [xsi].hWnd, IDT_BACKUP, 60*1000, NULL
   .endif
 
-  ;Set the Frame Window theme
-  OCall xsi.SetNCTheme, addr NcFrameTheme
+  ;Set the Frame Window theme (high contrast: the frame of Windows, ADE_Contrast.inc)
   lea xax, NcFrameTheme
   mov [xsi].pFrameTheme, xax
+  invoke AdeNcTheme, xax
+  OCall xsi.SetNCTheme, xax
+  m2m dAdeHcFrames, dAdeHighContrast, eax
 
   ;Set the MsgBox themes and the flashing
-  invoke SetMsgBoxThemes, NULL, offset NCBlinkWarningTheme, offset NCMBBlinkErrorTheme
-  invoke SetMsgBoxFlash, MBXNC_WARNING, 800, NCFP_BLINK, NCFP_BLINK_BITS
-  invoke SetMsgBoxFlash, MBXNC_ERROR, 250, NCFP_HEARTBEAT, NCFP_HEARTBEAT_BITS
+  invoke AppMsgBoxThemesSet
   
   ;Initialize project window
   OCall [xsi].SlnMgr::SolutionManager.Init, xsi, [xsi].hWnd
@@ -2841,10 +2673,14 @@ Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   ;Initialize splitters
   OCall [xsi].SplitterVert::Splitter.Init, xsi, [xsi].hWnd, SPT_FLAG_VERTICAL, [xsi].SlnMgr.dInitialWidth, 0, 0
   m2m [xsi].dSlnWidth, [xsi].SlnMgr.dInitialWidth, eax  ;Right aligned: OnSize places the splitter
+  ;The splitter is created SPT_DEFAULT_WIDTH pixels wide, OnSize keeps its width
+  invoke TouchSplitterWidth                             ;Wider in touch mode
+  invoke SetWindowPos, [xsi].SplitterVert.hWnd, NULL, 0, 0, eax, SPT_DEFAULT_LENGTH, \
+                       SWP_NOMOVE or SWP_NOZORDER or SWP_NOACTIVATE
 ;  OCall [xsi].SplitterHorz::Splitter.Init, xsi, [xsi].hWnd, SPT_FLAG_HORIZONTAL, 450, 55, 75
 
   ;Initialize statusbar
-  OCall [xsi].SBar::Statusbar.Init, xsi, [xsi].hWnd, offset AppStatusbar
+  OCall [xsi].SBar::Statusbar.Init, xsi, [xsi].hWnd, offset AppStatusbarScaled  ;dAdeDpi widths
 
   ;Create rebar and toolbars
   OCall [xsi].RBar::Rebar.Init, xsi, [xsi].hWnd
@@ -2872,6 +2708,10 @@ Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   mov ebx, $32($OCall([xsi].TbFile::Toolbar.GetHeight))
   OCall [xsi].TbFile::Toolbar.GetWidth
   OCall [xsi].RBar::Rebar.InsertBand, [xsi].TbFile.hWnd, eax, ebx
+
+  ;Button and bitmap size of the toolbars for the icon size (dAdeDpi), band sizes accordingly.
+  ;  Without TB_SETBITMAPSIZE the toolbars keep the 16 x 15 default and the larger icons overlap.
+  invoke AppToolbarsDpi, xsi
 
   OCall xsi.ManageGuiCmds, 0                            ;Disable toolbar buttons
 
@@ -2902,9 +2742,224 @@ Method Application.OnDestroy, uses xsi, wParam:WPARAM, lParam:LPARAM
   .if [xsi].hMenuContextProject
     invoke DestroyMenu, [xsi].hMenuContextProject
   .endif
+  invoke TouchDone
   .if [xsi].hAccelerators
     invoke DestroyAcceleratorTable, [xsi].hAccelerators
   .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.DpiApply
+; Purpose:    Rebuild everything that depends on the DPI for a new DPI of the main window
+;             (ADE_Dpi.inc): icons, toolbars, statusbar, splitter, Solution Manager, editor fonts
+;             and metrics, MDI child frames and the main frame.
+; Arguments:  Arg1: New DPI.
+;             Arg2: TRUE if called by WM_DPICHANGED (OnDpiChanged), FALSE at startup.
+; Return:     Nothing.
+; Note:       With Arg2 = TRUE, XMenu.OnDpiChanged updates the menu after this method (XMenu
+;             subclasses the main window and calls its window procedure first) and the caller
+;             sets the new window rectangle. With FALSE, both are done here.
+
+Method Application.DpiApply, uses xbx xdi xsi, dNewDpi:DWORD, dByMessage:DWORD
+  local SpRect:RECT, dSpWidth:DWORD, dSpHeight:DWORD
+
+  SetObject xsi
+  mov eax, dNewDpi
+  .if eax == 0 || eax == dAdeDpi
+    ExitMethod
+  .endif
+  m2m dAdeDpiPrev, dAdeDpi, ecx
+  mov dAdeDpi, eax
+  DpiLogState "DpiApply start"
+
+  ;Statusbar: part widths and font (also used by the toolbars). WM_SIZE lets the control take
+  ;  its new height.
+  invoke AppStatusbarScale
+  invoke AppStatusbarFont, xsi
+  invoke SendMessage, [xsi].SBar.hWnd, WM_SIZE, 0, 0
+  DpiLogState "  statusbar"
+
+  ;Menu and toolbar icons, toolbars and rebar bands
+  invoke AppIconsLoad, xsi
+  invoke AppToolbarsDpi, xsi
+  DpiLogState "  icons, toolbars"
+
+  ;Splitter width and position, Solution Manager width
+  mov dSpWidth, $32($invoke(TouchSplitterWidth))         ;Wider in touch mode
+  invoke GetWindowRect, [xsi].SplitterVert.hWnd, addr SpRect
+  mov eax, SpRect.bottom
+  sub eax, SpRect.top
+  mov dSpHeight, eax
+  invoke ScreenToClient, [xsi].hWnd, addr SpRect.left
+  mov SpRect.left, $32($invoke(MulDiv, SpRect.left, dAdeDpi, dAdeDpiPrev))
+  invoke SetWindowPos, [xsi].SplitterVert.hWnd, NULL, SpRect.left, SpRect.top, dSpWidth, \
+                       dSpHeight, SWP_NOZORDER or SWP_NOACTIVATE
+  mov [xsi].dSlnWidth, $32($invoke(MulDiv, [xsi].dSlnWidth, dAdeDpi, dAdeDpiPrev))
+  mov [xsi].dLayoutWidth, 0                             ;OnSize: right aligned width from dSlnWidth
+  DpiLogState "  splitter"
+
+  ;Solution Manager tree: font and icons (same zoom, new DPI)
+  OCall [xsi].SlnMgr::SolutionManager.Zoom, [xsi].SlnMgr.dZoomFactor, FALSE
+  DpiLogState "  solution manager"
+
+  ;Editor cursors, fonts and metrics, then the editor layouts
+  OCall [xsi].SharedResources::EditorSharedResources.DpiApply
+  OCall [xsi].AsmEditorResources::EditorResources.DpiApply
+  OCall [xsi].ResEditorResources::EditorResources.DpiApply
+  OCall [xsi].TxtEditorResources::EditorResources.DpiApply
+  OCall [xsi].OutEditorResources::EditorResources.DpiApply
+  DpiLogState "  editor resources"
+  invoke AppMdiChildrenDpi, xsi                         ;Frames, position and size
+  DpiLogState "  mdi children"
+  mov xax, [xsi].pClientWnd
+  .if xax != NULL
+    OCall xax::ClientWnd.UpdateEditors
+  .endif
+
+  ;Main frame: the invisible frame margins (NCF_KEEP_SIZE) were measured by SetNCTheme for the
+  ;  old DPI. They scale with the DPI like SM_CXSIZEFRAME. RecalcFrame drops the caption fonts.
+  mov [xsi].NCMargin.left, $32($invoke(MulDiv, [xsi].NCMargin.left, dAdeDpi, dAdeDpiPrev))
+  mov [xsi].NCMargin.top, $32($invoke(MulDiv, [xsi].NCMargin.top, dAdeDpi, dAdeDpiPrev))
+  mov [xsi].NCMargin.right, $32($invoke(MulDiv, [xsi].NCMargin.right, dAdeDpi, dAdeDpiPrev))
+  mov [xsi].NCMargin.bottom, $32($invoke(MulDiv, [xsi].NCMargin.bottom, dAdeDpi, dAdeDpiPrev))
+  OCall xsi.RecalcFrame
+  DpiLogState "  RecalcFrame"
+
+  .if dByMessage == FALSE
+    ;Menu (XMenu.OnDpiChanged does the same after WM_DPICHANGED)
+    lea xbx, [xsi].Menu
+    OCall [xsi].IconImageList::MaskedImageList.GetSize, addr [xbx].$Obj(XMenu).ImageSize
+    OCall xbx::XMenu.UpdateFonts
+    OCall [xbx].$Obj(XMenu).MenuItemColl::Collection.DisposeAll
+    OCall xbx::XMenu.Convert, [xbx].$Obj(XMenu).hMenu, TRUE
+    invoke DrawMenuBar, [xsi].hWnd
+    ;Layout of the client area
+    OCall xsi.OnSize, SIZE_RESTORED, 0
+    DpiLogState "  menu, OnSize"
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED message. The main window moved to a monitor with
+;             another scaling (or the scaling was changed).
+; Arguments:  Arg1: First message parameter: LOWORD = new X DPI, HIWORD = new Y DPI.
+;             Arg2: Second message parameter: -> suggested window RECT for the new DPI.
+; Return:     eax = Zero if handled.
+
+Method Application.OnDpiChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local Rct:RECT
+
+  SetObject xsi
+  if ADE_DPI_LOG
+    invoke AdeDpiLogMsg, DWORD ptr wParam, lParam
+  endif
+  DpiLogState "OnDpiChanged enter"
+  ;No nesting: SetWindowPos below can move the window back over the monitor border
+  .if dAdeDpiBusy != FALSE
+    DpiLogState "  nested: ignored"
+    xor eax, eax
+    ExitMethod
+  .endif
+  mov dAdeDpiBusy, TRUE
+  mov xax, wParam
+  movzx eax, ax
+  OCall xsi.DpiApply, eax, TRUE
+  ;Suggested rectangle: keeps the window at the same relative position
+  mov xcx, lParam
+  m2m Rct.left, [xcx].RECT.left, eax
+  m2m Rct.top, [xcx].RECT.top, eax
+  mov eax, [xcx].RECT.right
+  sub eax, [xcx].RECT.left
+  mov Rct.right, eax                                    ;Width
+  mov eax, [xcx].RECT.bottom
+  sub eax, [xcx].RECT.top
+  mov Rct.bottom, eax                                   ;Height
+  invoke SetWindowPos, [xsi].hWnd, NULL, Rct.left, Rct.top, Rct.right, Rct.bottom, \
+                       SWP_NOZORDER or SWP_NOACTIVATE
+  DpiLogState "  SetWindowPos"
+  ;If the size didn't change, WM_SIZE is not sent, but the layout changed
+  invoke IsIconic, [xsi].hWnd
+  .if eax == FALSE
+    OCall xsi.OnSize, SIZE_RESTORED, 0
+  .endif
+  mov dAdeDpiBusy, FALSE
+  DpiLogState "OnDpiChanged exit"
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnThemeChanged
+; Purpose:    Event procedure for WM_THEMECHANGED message (visual style, high contrast on/off).
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+; Note:       The toolbars and the statusbar take the metrics of the new style (padding, font,
+;             height) while they process the message. ADE's sizes (AppToolbarsDpi, statusbar
+;             font and height, layout) are set again afterwards with WM_ADE_METRICS, when all
+;             controls have finished.
+
+Method Application.OnThemeChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  HcEnter
+  HcLog "OnThemeChanged >", dAdeHcBusy
+  .if dAdeHcBusy != FALSE
+    ;Sent by our own SetNCTheme (SetWindowTheme) during AppHighContrastFrames: no forwarding to
+    ;  the descendants and no RecalcFrame in the middle of the frame switch (ADE_Contrast.inc)
+    invoke DefWindowProc, [xsi].hWnd, WM_THEMECHANGED, wParam, lParam
+    HcLog "OnThemeChanged < (own)"
+    HcLeave
+    xor eax, eax
+    ExitMethod
+  .endif
+  ACall xsi.OnThemeChanged, wParam, lParam              ;Children, DefWindowProc, RecalcFrame
+  HcLog "  forwarded"
+  .if [xsi].dMetricsPosted == FALSE
+    mov [xsi].dMetricsPosted, TRUE
+    invoke PostMessage, [xsi].hWnd, WM_ADE_METRICS, 0, 0
+  .endif
+  ;High contrast: colors again, frames when the visual style is settled (ADE_Contrast.inc)
+  invoke AppHighContrastRequest, xsi
+  mov eax, dAdeHighContrast
+  .if eax != dAdeHcFrames
+    mov dAdeHcArmed, TRUE
+    invoke SetTimer, [xsi].hWnd, IDT_HCFRAMES, HC_FRAMES_SETTLE, NULL
+    HcLog "  frames timer (settle)"
+  .endif
+  HcLog "OnThemeChanged <"
+  HcLeave
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnMetricsRefresh
+; Purpose:    Event procedure for WM_ADE_METRICS message. Statusbar font and parts, toolbar
+;             button and band sizes for dAdeDpi, then layout and repaint.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method Application.OnMetricsRefresh, uses xsi, wParam:WPARAM, lParam:LPARAM
+  ANNOTATION use:wParam lParam
+  SetObject xsi
+  HcLog "OnMetricsRefresh >"
+  HcLayout "metrics >"
+  mov [xsi].dMetricsPosted, FALSE
+  invoke AppStatusbarScale
+  invoke AppStatusbarFont, xsi
+  invoke SendMessage, [xsi].SBar.hWnd, WM_SIZE, 0, 0
+  invoke AppToolbarsDpi, xsi
+  HcLog "  toolbars"
+  invoke SendMessage, [xsi].RBar.hWnd, WM_SIZE, 0, 0   ;Rebar takes the height of its bands
+  invoke IsIconic, [xsi].hWnd
+  .if eax == FALSE
+    OCall xsi.OnSize, SIZE_RESTORED, 0
+  .endif
+  invoke RedrawWindow, [xsi].hWnd, NULL, 0, \
+                       RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN
+  HcLayout "metrics"
+  HcLog "OnMetricsRefresh <"
+  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -2913,9 +2968,32 @@ MethodEnd
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
 ; Return:     eax = Non zero => we do the job.
+; Note:       The main window itself is covered by its children and is not erased. But controls
+;             with 32 bit alpha icons (toolbars) draw their background with the help of the parent
+;             (DrawThemeParentBackground: WM_ERASEBKGND with a memory DC or with the DC of the
+;             child). That DC must be filled, otherwise the toolbar background stays black.
+;             The DC of the main window itself is filled with COLOR_BTNFACE (the children are
+;             clipped, WS_CLIPCHILDREN): after a frame or style change (high contrast) the
+;             children are placed again and strips between them were left unpainted, showing
+;             old content or the window behind ADE (20.12.2026).
 
-Method Application.OnEraseBkgnd,, wParam:WPARAM, lParam:LPARAM
-  ANNOTATION use:wParam lParam
+Method Application.OnEraseBkgnd, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local Rct:RECT
+
+  ANNOTATION use:lParam
+  SetObject xsi
+  if ADE_DPI_LOG
+    invoke AdeHcLogErase, $OfsCStrA("erase"), wParam, [xsi].hWnd
+  endif
+  invoke WindowFromDC, wParam
+  .if xax != [xsi].hWnd                                 ;DC of a child control or a memory DC
+    ;DrawThemeParentBackground: the DC uses client coordinates of the main window
+    invoke AppRebarBkgnd, xsi, wParam, [xsi].hWnd
+  .else
+    invoke GetClipBox, wParam, addr Rct
+    invoke GetSysColorBrush, COLOR_BTNFACE
+    invoke FillRect, wParam, addr Rct, xax
+  .endif
   mov eax, -1
 MethodEnd
 
@@ -2952,7 +3030,7 @@ Method Application.OnInitMenuPopup, uses xsi, wParam:WPARAM, lParam:LPARAM
     invoke BmInitMenuPopup, xsi, wParam                 ;Editor context menu > Bookmarks
     invoke AtpInitMenuPopup, xsi, wParam                ;Editor context menu > Add to project
     invoke KeyUpdatePopup, wParam                       ;Shortcut texts of changed keys
-    invoke GetMenuState, wParam, IDM_FILE_SAVE_CTX, MF_BYCOMMAND
+    invoke GetMenuState, wParam, IDM_WSP_SAVE, MF_BYCOMMAND
     .if eax != -1                                       ;Workspace menu
       OCall xsi.WorkspaceUpdateMenu, wParam
     .endif
@@ -2976,7 +3054,27 @@ Method Application.OnNotify, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
 ;  DbgText "Application.OnNotify"
   SetObject xsi
   mov xbx, lParam
-  .if [xbx].NMHDR.code == TBN_DROPDOWN && [xbx].NMTOOLBAR.iItem == IDM_FILE_NEW
+  .if [xbx].NMHDR.code == NM_CUSTOMDRAW
+    ;Toolbar background. The toolbars draw it with the help of the parent
+    ;  (DrawThemeParentBackground). After a DPI change this sometimes fails and the toolbars
+    ;  stay black (32 bpp alpha icons on a black buffer). Filling the client area in the prepaint
+    ;  stage covers whatever the background step left; the buttons are drawn afterwards.
+    mov xax, [xbx].NMHDR.hwndFrom
+    .if xax == [xsi].TbFile.hWnd || xax == [xsi].TbEdit.hWnd || \
+        xax == [xsi].TbWindow.hWnd || xax == [xsi].TbOutput.hWnd
+      .if [xbx].NMCUSTOMDRAW.dwDrawStage == CDDS_PREPAINT
+        if ADE_DPI_LOG
+          invoke AdeHcLogErase, $OfsCStrA("tb prepaint"), [xbx].NMCUSTOMDRAW.hdc, [xbx].NMHDR.hwndFrom
+        endif
+        ;Same background as the rebar band (the DC uses toolbar client coordinates)
+        invoke AppRebarBkgnd, xsi, [xbx].NMCUSTOMDRAW.hdc, [xbx].NMHDR.hwndFrom
+      .endif
+      mov eax, CDRF_DODEFAULT
+    .else
+      invoke DefWindowProc, [xsi].hWnd, WM_NOTIFY, wParam, lParam
+    .endif
+
+  .elseif [xbx].NMHDR.code == TBN_DROPDOWN && [xbx].NMTOOLBAR.iItem == IDM_FILE_NEW
     ;Get the coordinates of the button.
     invoke SendMessage, [xbx].NMHDR.hwndFrom, TB_GETRECT, [xbx].NMTOOLBAR.iItem, addr BtnRect
 
@@ -3002,6 +3100,13 @@ Method Application.OnNotify, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     invoke TrackPopupMenuEx, hDropDownMenu, TPM_LEFTALIGN or TPM_LEFTBUTTON or TPM_VERTICAL, \
                              BtnRect.left, BtnRect.bottom, [xsi].hWnd, addr TPM
     mov eax, TBDDRET_DEFAULT                            ;The drop-down was handled.
+
+  .elseif [xbx].NMHDR.code == NM_CLICK || [xbx].NMHDR.code == NM_RCLICK
+    ;Statusbar taps, toolbar tips and toolbars menu (ADE_Touch.inc)
+    invoke TouchBarClick, xsi, xbx
+    .if eax == FALSE
+      invoke DefWindowProc, [xsi].hWnd, WM_NOTIFY, wParam, lParam
+    .endif
 
   .elseif [xbx].NMHDR.code <= TBN_FIRST && [xbx].NMHDR.code >= TBN_LAST
     ;Toolbar notifications, among them those of the customization dialog that a double-click on
@@ -3232,6 +3337,89 @@ Method Application.OnOutputTb, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnSettingChange
+; Purpose:    Event procedure for WM_SETTINGCHANGE message. High contrast switched on or off
+;             (SPI_SETHIGHCONTRAST): frames and colors follow it (ADE_Contrast.inc), later
+;             (WM_ADE_HIGHCONTRAST), so that the broadcast of Windows is not held up.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+; Note:       Only SPI changes (wParam != 0) are forwarded to the child windows. Switching high
+;             contrast broadcasts about 40 WM_SETTINGCHANGE with wParam = 0 (policy, immersive
+;             colors, ...); forwarding each of them to all descendants took 60..200 ms
+;             (ADE_Dpi.log 19.12.2026), seconds in all.
+
+Method Application.OnSettingChange, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  HcEnter
+  HcLog "OnSettingChange >", wParam
+  .if wParam != 0
+    ACall xsi.OnSettingChange, wParam, lParam           ;Forward to the child windows
+  .endif
+  HcLog "  forwarded", wParam
+  .if wParam == SPI_SETHIGHCONTRAST
+    invoke AppHighContrastRequest, xsi
+    ;Toolbar and statusbar sizes again, after all controls have the new style (also if no
+    ;  WM_THEMECHANGED follows)
+    .if [xsi].dMetricsPosted == FALSE
+      mov [xsi].dMetricsPosted, TRUE
+      invoke PostMessage, [xsi].hWnd, WM_ADE_METRICS, 0, 0
+    .endif
+  .endif
+  HcLog "OnSettingChange <", wParam
+  HcLeave
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnSysColorChange
+; Purpose:    Event procedure for WM_SYSCOLORCHANGE message. In high contrast (or when it was
+;             switched) the system colors used by ADE changed (ADE_Contrast.inc).
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method Application.OnSysColorChange, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local dPrevHc:DWORD
+
+  SetObject xsi
+  HcEnter
+  HcLog "OnSysColorChange >"
+  ACall xsi.OnSysColorChange, wParam, lParam            ;Forward to the child windows
+  HcLog "  forwarded"
+  invoke AppHighContrastRequest, xsi                    ;Colors later (WM_ADE_HIGHCONTRAST)
+  HcLog "OnSysColorChange <"
+  HcLeave
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnHighContrast
+; Purpose:    Event procedure for WM_ADE_HIGHCONTRAST (AppHighContrastRequest): adapt ADE to the
+;             high contrast state when it changed or while it is on (other system colors).
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method Application.OnHighContrast, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local dPrevHc:DWORD
+
+  ANNOTATION use:wParam lParam
+  SetObject xsi
+  mov [xsi].dHcPosted, FALSE
+  HcEnter
+  HcLog "OnHighContrast >"
+  m2m dPrevHc, dAdeHighContrast, eax
+  invoke AdeHighContrastQuery
+  .if eax != FALSE || dPrevHc != FALSE                  ;On, or just switched off
+    invoke AppHighContrastApply, xsi
+  .endif
+  HcLog "OnHighContrast <"
+  HcLeave
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.OnFrameTheme
 ; Purpose:    Event procedure for WM_ADE_FRAMETHEME. A maximized MDI child has no caption of its
 ;             own: if it has a special frame (error or warning of the output pane), the frame
@@ -3268,7 +3456,8 @@ Method Application.OnFrameTheme, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   .endif
   .if xbx != [xsi].pFrameTheme
     mov [xsi].pFrameTheme, xbx
-    OCall xsi.SetNCTheme, xbx
+    invoke AdeNcTheme, xbx                              ;High contrast: NULL
+    OCall xsi.SetNCTheme, xax
   .endif
   xor eax, eax
 MethodEnd
@@ -3383,83 +3572,6 @@ ViewUpdateMenu proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
   ret
 ViewUpdateMenu endp
 
-;Method Application.OnSize, uses xsi, wParam:WPARAM, lParam:LPARAM
-;  local dHeight:DWORD, dWidth:DWORD, dTop:DWORD
-;  local CtRect:RECT, SbRect:RECT, RbRect:RECT
-;  local ProjWndRect:RECT, PropWndRect:RECT, SpVerRect:RECT, SpHorRect:RECT
-;
-;  ANNOTATION use:wParam lParam
-;
-;  .if wParam != SIZE_MINIMIZED
-;    SetObject xsi
-;    invoke GetClientRect, [xsi].hWnd, addr CtRect
-;    m2m dHeight, CtRect.bottom, eax
-;    m2m dWidth, CtRect.right, ecx
-;
-;    ;Place rebar
-;    invoke GetWindowRect, [xsi].RBar.hWnd, addr RbRect
-;    mov eax, RbRect.bottom
-;    sub eax, RbRect.top
-;    mov dTop, eax
-;    invoke MoveWindow, [xsi].RBar.hWnd, 0, 0, dWidth, eax, FALSE
-;
-;    ;Place statusbar
-;    invoke GetWindowRect, [xsi].SBar.hWnd, addr SbRect
-;    mov eax, SbRect.bottom
-;    sub eax, SbRect.top
-;    sub dHeight, eax
-;    invoke MoveWindow, [xsi].SBar.hWnd, 0, dHeight, dWidth, eax, FALSE
-;    mov ecx, dTop
-;    sub dHeight, ecx
-;
-;    ;Place vertical splitter
-;    invoke GetWindowRect, [xsi].SplitterVert.hWnd, addr SpVerRect
-;    invoke ScreenToClient, [xsi].hWnd, addr SpVerRect.left
-;    invoke ScreenToClient, [xsi].hWnd, addr SpVerRect.right
-;    mov eax, SpVerRect.right
-;    sub eax, SpVerRect.left
-;    invoke MoveWindow, [xsi].SplitterVert.hWnd, SpVerRect.left, dTop, eax, dHeight, FALSE
-;
-;    ;Place horizontal splitter
-;    invoke GetWindowRect, [xsi].SplitterHorz.hWnd, addr SpHorRect
-;    invoke ScreenToClient, [xsi].hWnd, addr SpHorRect.left
-;    invoke ScreenToClient, [xsi].hWnd, addr SpHorRect.right
-;    mov eax, SpHorRect.bottom
-;    sub eax, SpHorRect.top
-;    invoke MoveWindow, [xsi].SplitterHorz.hWnd, 0, SpHorRect.top, SpVerRect.left, eax, FALSE
-;
-;    ;Place project window
-;    invoke GetWindowRect, [xsi].SlnMgr.hWnd, addr ProjWndRect
-;    invoke ScreenToClient, [xsi].hWnd, addr ProjWndRect.left
-;    invoke ScreenToClient, [xsi].hWnd, addr ProjWndRect.right
-;    mov eax, SpHorRect.top
-;    sub eax, dTop
-;    invoke MoveWindow, [xsi].SlnMgr.hWnd, 0, dTop, SpVerRect.left, eax, FALSE
-;
-;    ;Place properties window
-;    invoke GetWindowRect, [xsi].PropWnd.hWnd, addr PropWndRect
-;    invoke ScreenToClient, [xsi].hWnd, addr PropWndRect.left
-;    invoke ScreenToClient, [xsi].hWnd, addr PropWndRect.right
-;    mov eax, dHeight
-;    add eax, dTop
-;    sub eax, SpHorRect.bottom
-;    invoke MoveWindow, [xsi].PropWnd.hWnd, 0, SpHorRect.bottom, SpVerRect.left, eax, FALSE
-;
-;    ;Place client window
-;    mov xcx, [xsi].pClientWnd
-;    .if xcx != NULL
-;      mov eax, CtRect.right
-;      sub eax, SpVerRect.right
-;      invoke MoveWindow, [xcx].$Obj(ClientWnd).hWnd, SpVerRect.right, dTop, eax, dHeight, FALSE
-;    .endif
-;
-;    ;Redraw all child windows
-;    invoke RedrawWindow, [xsi].hWnd, NULL, NULL, \
-;                         RDW_ERASE or RDW_INVALIDATE or RDW_UPDATENOW or RDW_ALLCHILDREN
-;    xor eax, eax                                      ;Return zero
-;  .endif
-;MethodEnd
-
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.ProjectSave
 ; Purpose:    Save all changed projects (and the solution, if it has a file name).
@@ -3571,7 +3683,7 @@ Method Application.SolutionSaveAs, uses xbx xsi
   .ifBitClr [xsi].SlnMgr.dFlags, SMF_EMPTY
     ;Start in the folder of the solution or of its first project
     invoke AppSaveDlgPlace, xsi, addr cDir, addr cName, $OfsCStr(".adesln")
-    OCall xsi.FileDialogSave, $OfsCStrW("Save the solution as..."), $OfsCStrW("adesln"), \
+    OCall xsi.FileDialogSave, MSG_FD_SAVE_SLN_AS, $OfsCStrW("adesln"), \
                               offset MultiSlnSpec, MultiSlnSpecCount, 2, addr cDir, addr cName
     .if xax != NULL
       mov xbx, xax
@@ -3602,7 +3714,7 @@ MethodEnd
 ; Return:     xax -> New string with the selected file name or NULL. Dispose it with StrDispose.
 
 Method Application.FileDialogOpen, uses xbx xsi, pTitle:POINTER, pSpec:POINTER, dSpecCount:DWORD, dTypeIndex:DWORD
-  local pIFODlg:POINTER, pIFileDialog2:POINTER, pISIArr:POINTER, pIShellItem:POINTER
+  local pIFODlg:POINTER, pISIArr:POINTER, pIShellItem:POINTER
   local pDisplayName:POINTER, dCount:DWORD
 
   SetObject xsi
@@ -3613,14 +3725,7 @@ Method Application.FileDialogOpen, uses xbx xsi, pTitle:POINTER, pSpec:POINTER, 
     ICall pIFODlg::IFileOpenDialog.SetFileTypes, dSpecCount, pSpec
     ICall pIFODlg::IFileOpenDialog.SetFileTypeIndex, dTypeIndex
     ICall pIFODlg::IFileOpenDialog.SetOptions, FOS_FILEMUSTEXIST or FOS_FORCEFILESYSTEM
-    ICall pIFODlg::IFileOpenDialog.SetTitle, pTitle
-    ICall pIFODlg::IFileOpenDialog.SetOkButtonLabel, $OfsCStrW("&Open")
-    ICall pIFODlg::IFileOpenDialog.SetFileNameLabel, $OfsCStrW("Selected file: ")
-    ICall pIFODlg::IFileOpenDialog.QueryInterface, offset IID_IFileDialog2, addr pIFileDialog2
-    .if SUCCEEDED(eax)
-      ICall pIFileDialog2::IFileDialog2.SetCancelButtonLabel, $OfsCStrW("&Cancel")
-      ICall pIFileDialog2::IFileDialog2.Release
-    .endif
+    invoke AppFileDlgTexts, pIFODlg, pTitle, MSG_FD_OPEN, MSG_FD_SEL_FILE
 
     ICall pIFODlg::IFileOpenDialog.Show, [xsi].hWnd
     .if SUCCEEDED(eax)
@@ -3734,8 +3839,7 @@ Method Application.FileDialogSave, uses xbx xsi, pTitle:POINTER, pDefExt:POINTER
     ICall pIFODlg::IFileSaveDialog.SetFileTypes, dSpecCount, pSpec
     ICall pIFODlg::IFileSaveDialog.SetFileTypeIndex, dTypeIndex
     ICall pIFODlg::IFileSaveDialog.SetDefaultExtension, pDefExt
-    ICall pIFODlg::IFileSaveDialog.SetTitle, pTitle
-    ICall pIFODlg::IFileSaveDialog.SetOkButtonLabel, $OfsCStrW("&Save")
+    invoke AppFileDlgTexts, pIFODlg, pTitle, MSG_FD_SAVE, 0
     mov xax, pInitDir
     .if xax != NULL && CHR ptr [xax] != 0               ;Start folder (not the last used one)
       m2z pIShellItem
@@ -3806,25 +3910,6 @@ Method Application.Startup, uses xbx
   invoke RegisterClassEx, addr WC
 MethodEnd
 
-;Method Application.Startup
-;  local WC:WNDCLASSEX
-;
-;  mov WC.cbSize, sizeof WNDCLASSEX
-;  mov WC.style, CLSSTYLE
-;  m2m WC.lpfnWndProc, $MethodAddr(Application.WndProc), xax
-;  m2z WC.cbClsExtra
-;  m2z WC.cbWndExtra
-;  m2m WC.hInstance, hInstance, xax
-;  m2z WC.hbrBackground
-;  m2z WC.lpszMenuName
-;  c2m WC.lpszClassName, offset szApplicationClassName, xax
-;  mov WC.hIcon, $invoke(LoadIcon, hInstance, $OfsCStr("ICON_APP"))
-;  mov WC.hCursor, $invoke(LoadCursor, 0, IDC_ARROW)
-;  m2z WC.hIconSm
-;
-;  invoke RegisterClassEx, addr WC
-;MethodEnd
-
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.StatusbarHelp
 ; Purpose:    Display a help string on panel 0 of the statusbar.
@@ -3834,49 +3919,4 @@ MethodEnd
 Method Application.StatusbarHelp,, pHelpStr:PSTRING
   SetObject xcx
   OCall [xcx].SBar::Statusbar.SetPartText, 0, pHelpStr, SBT_NOBORDERS
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:     Application.SaveContext
-; Purpose:    Store the complete application context in a disk stream.
-; Arguments:  Arg1: -> File name.
-; Return:     Nothing.
-
-Method Application.SaveContext, uses xdi xsi, pStreamName:PSTRING
-  local DskStm:$Obj(DiskStream)
-
-  SetObject xsi
-  lea xdi, DskStm
-  New xdi::DiskStream
-  OCall xdi::DiskStream.Init, xsi, pStreamName, -1, -1, NULL, -1, -1, 0
-  OCall xsi.Serialize
-  OCall xdi::Stream.Put, xsi
-  OCall xdi::Stream.Done
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:     Application.Store
-; Purpose:    Store the streamable instance in a stream object. Descendant objects should redefine
-;             this method and store new members.
-; Arguments:  Arg1: -> Stream object.
-; Return:     Nothing.
-
-Method Application.Store, uses xsi, pStream:$ObjPtr(Stream)
-  local WP:WINDOWPLACEMENT
-
-  SetObject xsi
-
-  ;Store MDI frame window data
-  ACall xsi.Store, pStream                            ;Store pSelf ... hWnd
-  OCall pStream::Stream.BinWrite32, [xsi].dLangID
-  mov WP.length_, sizeof WP
-  invoke GetWindowPlacement, [xsi].hWnd, addr WP
-  OCall pStream::Stream.BinWrite, addr WP, sizeof WP
-
-  ;Store vertical and horizontal Splitter objects
-  OCall [xsi].SplitterVert::Splitter.Store, pStream
-;  OCall [xsi].SplitterHorz::Splitter.Store, pStream
-
-  ;Store MDI client window object & MDI child window objects
-  OCall pStream::Stream.Put, [xsi].pClientWnd
 MethodEnd

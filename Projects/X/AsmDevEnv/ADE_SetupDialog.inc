@@ -11,7 +11,8 @@
 ;               "TXT ".
 ;             - Only changed values are written (formats are compared after normalization), so the
 ;               layout and the comments of ADE.ini are kept.
-;             - The changes take effect after a restart of ADE (keys and print font size at once).
+;             - The changes take effect after a restart of ADE (keys, colors and print font size at
+;               once, see Application.ColorsReload).
 ;             - Long lists (keywords, folding and autocomplete rules) are edited in ADE.ini itself:
 ;               the buttons save the changes, close the dialog and open ADE.ini at the section.
 ; ==================================================================================================
@@ -101,6 +102,7 @@ SupFileTypes        POINTER   offset szSupASM, offset szSupRES, offset szSupTXT,
 SupTerminations     POINTER   offset szSupCRLF, offset szSupLF, offset szSupCR, offset szSupNULL, NULL
 SupOutLocations     POINTER   offset szSupProject, offset szSupSolution, offset szSupTemp, NULL
 SupSlnAligns        POINTER   offset szSupLeft, offset szSupRight, NULL
+SupTouchModes       POINTER   offset szTouchAuto, offset szTouchOn, offset szTouchOff, NULL
 
 SetupItem macro Kind:req, CtlID:req, Section:req, Key:req, Extra:=<0>
   DWORD     Kind                                        ;SETUPITEM.dKind
@@ -121,6 +123,7 @@ SupGeneralItems label SETUPITEM
   SetupItem SIK_COMBO,     1102, szAppSection, szNewFileTypeDefault, <offset SupFileTypes>
   SetupItem SIK_EDIT,      1103, szAppSection, szMruSize
   SetupItem SIK_COMBO,     1108, szAppSection, szOutputLocation, <offset SupOutLocations>
+  SetupItem SIK_COMBO,     1109, szAppSection, szTouchMode, <offset SupTouchModes>
   SetupItem SIK_EDIT,      1104, szAppSection, szBackupIntv
   SetupItem SIK_EDIT,      1105, szAppSection, szBackupDir
   SetupItem SIK_EDIT,      1107, szAppSection, szPrintFontSize
@@ -194,28 +197,6 @@ SupSkipBlanks proc pStr:PSTRING
   .endw
   ret
 SupSkipBlanks endp
-
-; --------------------------------------------------------------------------------------------------
-; Procedure:  SupTrim
-; Purpose:    Remove leading and trailing blanks of a string (in place).
-; Arguments:  Arg1: -> String.
-; Return:     Nothing.
-
-SupTrim proc uses xbx xdi pStr:PSTRING
-  invoke SupSkipBlanks, pStr
-  mov xbx, xax
-  invoke StrLength, xbx
-  .while eax != 0
-    movzx ecx, CHR ptr [xbx + sizeof(CHR)*xax - sizeof(CHR)]
-    .break .if ecx != " " && ecx != 9
-    dec eax
-  .endw
-  mov CHR ptr [xbx + sizeof(CHR)*xax], 0
-  .if xbx != pStr
-    invoke StrCopy, pStr, xbx
-  .endif
-  ret
-SupTrim endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  SupParseNum
@@ -351,21 +332,6 @@ SupHasWord proc uses xbx xdi xsi pStr:PSTRING, pWord:PSTRING
 SupHasWord endp
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  SupStrCat
-; Purpose:    Append a string.
-; Arguments:  Arg1: -> Destination position (ZTC).
-;             Arg2: -> String.
-; Return:     xax -> New ZTC.
-
-SupStrCat proc uses xbx pDest:PSTRING, pSrc:PSTRING
-  invoke StrCopy, pDest, pSrc
-  invoke StrLength, pDest
-  mov xcx, pDest
-  lea xax, [xcx + sizeof(CHR)*xax]
-  ret
-SupStrCat endp
-
-; --------------------------------------------------------------------------------------------------
 ; Procedure:  SupFmtStyle
 ; Purpose:    Write a text style "Fore,Back,Emphasis" (empty back = default background).
 ; Arguments:  Arg1: -> Destination.
@@ -401,7 +367,7 @@ SupFmtStyle proc uses xbx pDest:PSTRING, dFore:DWORD, dBack:DWORD, dEmph:DWORD
   mov CHR ptr [xbx], 0
   mov dSep, FALSE
   .ifBitSet dEmph, BIT00
-    invoke SupStrCat, xbx, addr szSupBold
+    invoke StrECopy, xbx, addr szSupBold
     mov xbx, xax
     mov dSep, TRUE
   .endif
@@ -410,7 +376,7 @@ SupFmtStyle proc uses xbx pDest:PSTRING, dFore:DWORD, dBack:DWORD, dEmph:DWORD
       mov CHR ptr [xbx], "|"
       add xbx, sizeof(CHR)
     .endif
-    invoke SupStrCat, xbx, addr szSupItalic
+    invoke StrECopy, xbx, addr szSupItalic
     mov xbx, xax
     mov dSep, TRUE
   .endif
@@ -419,7 +385,7 @@ SupFmtStyle proc uses xbx pDest:PSTRING, dFore:DWORD, dBack:DWORD, dEmph:DWORD
       mov CHR ptr [xbx], "|"
       add xbx, sizeof(CHR)
     .endif
-    invoke SupStrCat, xbx, addr szSupUnderline
+    invoke StrECopy, xbx, addr szSupUnderline
   .endif
   ret
 SupFmtStyle endp
@@ -568,7 +534,7 @@ SupSection proc uses xbx pPrefix:PSTRING, pItem:POINTER, pBuffer:PSTRING
   mov xbx, pBuffer
   mov CHR ptr [xbx], 0
   .if pPrefix != NULL
-    invoke SupStrCat, xbx, pPrefix
+    invoke StrECopy, xbx, pPrefix
     mov xbx, xax
     mov CHR ptr [xbx], " "
     add xbx, sizeof(CHR)
@@ -593,7 +559,7 @@ SupReadValue proc pSection:PSTRING, pKey:PSTRING, pBuffer:PSTRING, dChars:DWORD
 
   mov pIni, $invoke(SupIniFile)
   invoke GetPrivateProfileString, pSection, pKey, addr szSupEmpty, pBuffer, dChars, pIni
-  invoke SupTrim, pBuffer
+  invoke StrLRTrim, pBuffer, pBuffer
   ret
 SupReadValue endp
 
@@ -665,7 +631,7 @@ SupListLoad proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pSection:PSTRING
     shr ecx, sizeof(CHR) - 1                            ;Chars written so far
     add eax, ecx
     .break .if eax >= SETUP_LIST_CHARS - 4
-    invoke SupStrCat, xbx, addr cValue
+    invoke StrECopy, xbx, addr cValue
     mov xbx, xax
     mov CHR ptr [xbx], 13
     mov CHR ptr [xbx + sizeof(CHR)], 10
@@ -724,7 +690,7 @@ SupListSave proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pSection:PSTRING
     .while CHR ptr [xbx] == 13 || CHR ptr [xbx] == 10
       add xbx, sizeof(CHR)
     .endw
-    invoke SupTrim, addr cValue
+    invoke StrLRTrim, addr cValue, addr cValue
     .continue .if cValue == 0                           ;Empty line
     invoke SupNumberedKey, addr cKey, [xsi].SETUPITEM.pKey, dNumber
     invoke SupReadValue, pSection, addr cKey, addr cOld, lengthof cOld
@@ -763,7 +729,7 @@ SupListSave proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pSection:PSTRING
       .while CHR ptr [xbx] == 13 || CHR ptr [xbx] == 10
         add xbx, sizeof(CHR)
       .endw
-      invoke SupTrim, addr cValue
+      invoke StrLRTrim, addr cValue, addr cValue
       .continue .if cValue == 0
       invoke SupNumberedKey, addr cKey, [xsi].SETUPITEM.pKey, dNumber
       invoke SupReadValue, pSection, addr cKey, addr cOld, lengthof cOld
@@ -802,7 +768,7 @@ SupFtRank proc uses xbx pValue:PSTRING
   .if xax != NULL
     mov CHR ptr [xax], 0
   .endif
-  invoke SupTrim, addr cType
+  invoke StrLRTrim, addr cType, addr cType
   xor ebx, ebx
   invoke StrIComp, addr cType, $OfsCStr("ASM")
   .if eax != 0
@@ -879,7 +845,7 @@ SupFtFormat proc uses xbx xdi xsi pDest:PSTRING, pValue:PSTRING
     .endif
     inc ebx
   .endw
-  invoke SupStrCat, xdi, xsi                            ;Encodings
+  invoke StrECopy, xdi, xsi                            ;Encodings
   ret
 SupFtFormat endp
 
@@ -962,7 +928,7 @@ SupFtListLoad proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pSection:PSTRING
     invoke SupNumberedKey, addr cKey, [xsi].SETUPITEM.pKey, dNumber
     invoke SupReadValue, pSection, addr cKey, addr cValue, lengthof cValue
     .break .if cValue == 0
-    invoke SupTrim, addr cValue
+    invoke StrLRTrim, addr cValue, addr cValue
     invoke StrNew, addr cValue
     .break .if xax == NULL
     mov ecx, dCount
@@ -996,7 +962,7 @@ SupFtListLoad proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pSection:PSTRING
   .endw
 
   ;Text: header, then one line per file type, a blank line between the content types
-  invoke SupStrCat, pText, $OfsCStr("; Ext      Type   Encodings (the first one is the default)", CR, LF)
+  invoke StrECopy, pText, $OfsCStr("; Ext      Type   Encodings (the first one is the default)", CR, LF)
   mov xdi, xax
   mov dRank, -1
   mov dIndex, 0
@@ -1099,7 +1065,7 @@ SupFtListSave proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pSection:PSTRING
     invoke SupNumberedKey, addr cKey, [xsi].SETUPITEM.pKey, dNumber
     invoke SupReadValue, pSection, addr cKey, addr cValue, lengthof cValue
     .break .if cValue == 0
-    invoke SupTrim, addr cValue
+    invoke StrLRTrim, addr cValue, addr cValue
     invoke StrNew, addr cValue
     .break .if xax == NULL
     mov ecx, dOldCount
@@ -1137,7 +1103,7 @@ SupFtListSave proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pSection:PSTRING
       .while CHR ptr [xbx] == 13 || CHR ptr [xbx] == 10
         add xbx, sizeof(CHR)
       .endw
-      invoke SupTrim, addr cValue
+      invoke StrLRTrim, addr cValue, addr cValue
       .continue .if cValue == 0                         ;Empty line
       .continue .if cValue == ";"                       ;Comment (header line)
       invoke SupFtNormalize, addr cValue
@@ -1470,7 +1436,7 @@ SupItemSave proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pPrefix:PSTRING
   mov eax, [xsi].SETUPITEM.dKind
   .if eax == SIK_EDIT || eax == SIK_FONT || eax == SIK_COMBO
     invoke GetDlgItemText, hDlg, dCtlID, addr cNew, lengthof cNew
-    invoke SupTrim, addr cNew
+    invoke StrLRTrim, addr cNew, addr cNew
     .if [xsi].SETUPITEM.dKind == SIK_COMBO
       invoke StrIComp, addr cNew, addr cOld
       .if eax == 0
@@ -1598,7 +1564,7 @@ SupItemSave proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pPrefix:PSTRING
     inc eax
     mov dArgID, eax
     invoke GetDlgItemText, hDlg, dArgID, addr cTemp, lengthof cTemp
-    invoke SupTrim, addr cTemp
+    invoke StrLRTrim, addr cTemp, addr cTemp
     .if cTemp != 0
       invoke StrLength, addr cNew
       lea xcx, cNew
@@ -1714,7 +1680,7 @@ SupChooseFont proc uses xbx xdi hDlg:HWND, dCtlID:DWORD
       mov dSize, eax
     .endif
   .endif
-  invoke SupTrim, addr cText
+  invoke StrLRTrim, addr cText, addr cText
   invoke StrCCopy, addr LogFnt.lfFaceName, addr cText, LF_FACESIZE - 1
   mov hDC, $invoke(GetDC, NULL)
   invoke GetDeviceCaps, hDC, LOGPIXELSY
@@ -1906,12 +1872,12 @@ Method SetupPage.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     mov CHR ptr [xdi], "["
     add xdi, sizeof(CHR)
     .if [xsi].pPrefix != NULL
-      invoke SupStrCat, xdi, [xsi].pPrefix
+      invoke StrECopy, xdi, [xsi].pPrefix
       mov xdi, xax
       mov CHR ptr [xdi], " "
       add xdi, sizeof(CHR)
     .endif
-    invoke SupStrCat, xdi, pName
+    invoke StrECopy, xdi, pName
     mov CHR ptr [xax], "]"
     mov CHR ptr [xax + sizeof(CHR)], 0
     mov xax, [xsi].pOwner                               ;xax -> SetupDialog
@@ -2116,7 +2082,8 @@ SupAddPage macro Page:req, Index:req, Template:req, Items:req, Prefix:req, Title
   else
     invoke ShowWindow, [xdi].$Obj(SetupPage).hWnd, SW_HIDE
   endif
-  OCall xbx::TabCtrl.Insert, Index, [xdi].$Obj(SetupPage).hWnd, $OfsCStr(Title), -1
+  invoke AppTrStr, $OfsCStr(Title)
+  OCall xbx::TabCtrl.Insert, Index, [xdi].$Obj(SetupPage).hWnd, xax, -1
 endm
 
 SupPlacePage macro Page:req
@@ -2173,7 +2140,8 @@ Method SetupDialog.OnInitDialog, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   OCall xdi::KeysPage.Init, xsi, [xbx].$Obj(TabCtrl).hWnd, $OfsCStr("SETUP_KEYS"), NULL
   OCall xdi::KeysPage.Show
   invoke ShowWindow, [xdi].$Obj(KeysPage).hWnd, SW_HIDE
-  OCall xbx::TabCtrl.Insert, 3, [xdi].$Obj(KeysPage).hWnd, $OfsCStr("Keys"), -1
+  invoke AppTrStr, $OfsCStr("Keys")
+  OCall xbx::TabCtrl.Insert, 3, [xdi].$Obj(KeysPage).hWnd, xax, -1
   SupAddPage PageAsm,       4, "SETUP_EDITOR",    <offset SupEditorItems>, <$OfsCStr("ASM")>, "ASM editor"
   SupAddPage PageRes,       5, "SETUP_EDITOR",    <offset SupEditorItems>, <$OfsCStr("RES")>, "RES editor"
   SupAddPage PageTxt,       6, "SETUP_EDITOR",    <offset SupEditorItems>, <$OfsCStr("TXT")>, "TXT editor"
@@ -2205,5 +2173,6 @@ Method SetupDialog.OnInitDialog, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   SupShowCtl IDC_SETUP_OPENINI
   SupShowCtl IDC_SETUP_NOTE
 
+  invoke AppTrDialog, [xsi].hWnd                        ;Dialog, buttons and all pages
   ACall xsi.OnInitDialog, wParam, lParam
 MethodEnd

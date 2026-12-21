@@ -1,11 +1,17 @@
 ; ==================================================================================================
 ; Title:      TextView.inc
 ; Author:     G. Friedrich
-; Version:    C.1.6
+; Version:    C.1.7
 ; Purpose:    ObjAsm support of TextView objects.
 ;             It displays formatted text using styles like font, color, background, etc. and
 ;             control commands using a MASM friendly markup string.
-; Notes:      Version C.1.6, November 2026
+; Notes:      Version C.1.7, December 2026
+;               - Per monitor DPI: the fonts use the DPI of the window (DpiGetForWindow) instead of
+;                 the system DPI. Indents, tab stops, padding and SIZE.X/SIZE.Y are 96 dpi values
+;                 that are scaled with the window DPI (dPixZoom = zoom * DPI / 96). The scrollbar
+;                 metrics come from GetSystemMetricsForDpi. WM_DPICHANGED (top level) and
+;                 WM_DPICHANGED_AFTERPARENT (child) rebuild the layout for the new DPI.
+;             Version C.1.6, November 2026
 ;               - Bugfixes: auto line break hang and skipped entries, UTF-16 surrogates for
 ;                 {#xxxxx} > U+FFFF, TXT notification entry index, DRAW/COVER/LINE positions,
 ;                 Tab handling in Parse, style names followed by blanks, unreachable tags
@@ -224,6 +230,7 @@ Object TextView, TextViewID, Window
   VirtualEvent      OnCreate,           WM_CREATE
   VirtualEvent      OnCtlColorStatic,   WM_CTLCOLORSTATIC
   VirtualEvent      OnDestroy,          WM_DESTROY
+  VirtualEvent      OnDpiChanged,       WM_DPICHANGED, WM_DPICHANGED_AFTERPARENT
   VirtualEvent      OnGesture,          WM_GESTURE
   VirtualEvent      OnGetFont,          WM_GETFONT
   VirtualEvent      OnGetZoom,          EM_GETZOOM
@@ -251,7 +258,8 @@ Object TextView, TextViewID, Window
   DefineVariable    ClientRect,         RECT,       {}    ;Current Client area
   DefineVariable    Origin,             POINT,      {}    ;Coordinates of the left/top visible corner
   DefineVariable    dOptions,           DWORD,      0     ;See "Supported options" above
-  DefineVariable    dLogPixY,           DWORD,      0
+  DefineVariable    dLogPixY,           DWORD,      96    ;DPI of the window
+  DefineVariable    dPixZoom,           DWORD,      72    ;Zoom * DPI / 96 for 96 dpi pixel values
   DefineVariable    dAllLinesWidth,     DWORD,      0
   DefineVariable    dGestureZoomFirst,  DWORD,      0
   DefineVariable    dGestureZoomLast,   DWORD,      0
@@ -441,6 +449,8 @@ PTVNM_DRAW typedef ptr TVNM_DRAW
 
 
 if IMPLEMENT
+
+% include &ObjPath&DpiSupport.inc
 
 %CStr cTextViewClass&TARGET_STR_AFFIX, "TextView"
 
@@ -908,18 +918,18 @@ Method TextView.Calc, uses xbx xdi xsi
       ;indent instead of the hanging indent after an automatic line break).
       mov xcx, [xdi].TVENTRY.pStyle
       .if dHangingFlag != FALSE
-        invoke MulDiv, [xcx].TVSTYLE.dHanging, [xsi].dZoomFactor, TVZOOM_BASE
+        invoke MulDiv, [xcx].TVSTYLE.dHanging, [xsi].dPixZoom, TVZOOM_BASE
         ;A hanging indent that takes more than half of the line leaves too little room for the
         ;text (narrow window or zoom). The line starts at the first line indent instead.
         mov edx, eax
         shl edx, 1
         .if edx > [xsi].dAllLinesWidth && [xsi].dAllLinesWidth != 0
           mov xcx, [xdi].TVENTRY.pStyle
-          invoke MulDiv, [xcx].TVSTYLE.dIndent, [xsi].dZoomFactor, TVZOOM_BASE
+          invoke MulDiv, [xcx].TVSTYLE.dIndent, [xsi].dPixZoom, TVZOOM_BASE
         .endif
       .else
         mov xcx, [xdi].TVENTRY.pStyle
-        invoke MulDiv, [xcx].TVSTYLE.dIndent, [xsi].dZoomFactor, TVZOOM_BASE
+        invoke MulDiv, [xcx].TVSTYLE.dIndent, [xsi].dPixZoom, TVZOOM_BASE
       .endif
       mov dLineIndent, eax
 
@@ -927,7 +937,7 @@ Method TextView.Calc, uses xbx xdi xsi
       mov ecx, dLineIndent
       add ecx, dLineLength
       ;Scale it using the current zoom factor
-      invoke MulDiv, ecx, TVZOOM_BASE, [xsi].dZoomFactor
+      invoke MulDiv, ecx, TVZOOM_BASE, [xsi].dPixZoom
       ;Search in the TabStop collection
       .if dLineLength != 0                              ;At the beginning of a line, a tab stop at
         inc eax                                         ;   the indent is used (zero width), otherwise
@@ -943,7 +953,7 @@ Method TextView.Calc, uses xbx xdi xsi
 
       .if xax != NULL
         .if [xax].TVTABSTOP.bType == TVTAB_TYPE_LEFT
-          invoke MulDiv, [xax].TVTABSTOP.dPosition, [xsi].dZoomFactor, TVZOOM_BASE
+          invoke MulDiv, [xax].TVTABSTOP.dPosition, [xsi].dPixZoom, TVZOOM_BASE
           sub eax, dLineLength
           sub eax, dLineIndent
         .else
@@ -951,7 +961,7 @@ Method TextView.Calc, uses xbx xdi xsi
           OCall xsi.WidthToNextStop, dCurEntryIdx      ;Returns eax = cummulated width
           .if eax != 0
             mov dWidth, eax
-            invoke MulDiv, [xbx].TVTABSTOP.dPosition, [xsi].dZoomFactor, TVZOOM_BASE
+            invoke MulDiv, [xbx].TVTABSTOP.dPosition, [xsi].dPixZoom, TVZOOM_BASE
             .if [xbx].TVTABSTOP.bType == TVTAB_TYPE_CENTER
               shr dWidth, 1
             .endif
@@ -1030,7 +1040,7 @@ Method TextView.Calc, uses xbx xdi xsi
         .else                                           ;   used.
           mov eax, [xcx].TVSTYLE.dIndent
         .endif
-        invoke MulDiv, eax, [xsi].dZoomFactor, TVZOOM_BASE
+        invoke MulDiv, eax, [xsi].dPixZoom, TVZOOM_BASE
         mov dLineIndent, eax
         mov xcx, [xdi].TVENTRY.pStyle
         m2m dLineAlignment, [xcx].TVSTYLE.dAlignment, eax
@@ -1067,18 +1077,18 @@ Method TextView.Calc, uses xbx xdi xsi
 
       mov xcx, [xdi].TVENTRY.pStyle
       .if dHangingFlag != FALSE
-        invoke MulDiv, [xcx].TVSTYLE.dHanging, [xsi].dZoomFactor, TVZOOM_BASE
+        invoke MulDiv, [xcx].TVSTYLE.dHanging, [xsi].dPixZoom, TVZOOM_BASE
         ;A hanging indent that takes more than half of the line leaves too little room for the
         ;text (narrow window or zoom). The line starts at the first line indent instead.
         mov edx, eax
         shl edx, 1
         .if edx > [xsi].dAllLinesWidth && [xsi].dAllLinesWidth != 0
           mov xcx, [xdi].TVENTRY.pStyle
-          invoke MulDiv, [xcx].TVSTYLE.dIndent, [xsi].dZoomFactor, TVZOOM_BASE
+          invoke MulDiv, [xcx].TVSTYLE.dIndent, [xsi].dPixZoom, TVZOOM_BASE
         .endif
       .else
         mov xcx, [xdi].TVENTRY.pStyle
-        invoke MulDiv, [xcx].TVSTYLE.dIndent, [xsi].dZoomFactor, TVZOOM_BASE
+        invoke MulDiv, [xcx].TVSTYLE.dIndent, [xsi].dPixZoom, TVZOOM_BASE
       .endif
       mov dLineIndent, eax
 
@@ -1809,7 +1819,8 @@ Method TextView.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   mov [xsi].hPrvBmp, $invoke(SelectObject, [xsi].hMemDC, [xsi].hMemBmp)
   mov [xsi].hPrvFont, $invoke(GetCurrentObject, [xsi].hMemDC, OBJ_FONT)
   mov [xsi].hPrvBrush, $invoke(GetCurrentObject, [xsi].hMemDC, OBJ_BRUSH)
-  mov [xsi].dLogPixY, $32($invoke(GetDeviceCaps, [xsi].hMemDC, LOGPIXELSY))
+  mov [xsi].dLogPixY, $32($invoke(DpiGetForWindow, [xsi].hWnd))
+  OCall xsi.SetZoomFactor, [xsi].dZoomFactor            ;Computes dPixZoom for this DPI
 
   ; Create a ToolTip window to display popup information when hoovering over an TIP area
   invoke CreateWindowEx, WS_EX_TOPMOST, $OfsCStr("tooltips_class32"), NULL, \
@@ -1915,6 +1926,47 @@ Method TextView.OnDestroy, uses xsi, wParam:WPARAM, lParam:LPARAM
   invoke DestroyWindow, [xsi].hToolTip
   invoke StrDispose, [xsi].pDefaultFontFace
 
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     TextView.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED (top level window) and WM_DPICHANGED_AFTERPARENT
+;             (child window) messages.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter (WM_DPICHANGED: -> suggested window RECT).
+; Return:     eax = Zero.
+
+Method TextView.OnDpiChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local Rct:RECT
+
+  SetObject xsi
+  invoke DpiGetForWindow, [xsi].hWnd
+  .if eax != [xsi].dLogPixY
+    mov [xsi].dLogPixY, eax
+    OCall xsi.SetZoomFactor, [xsi].dZoomFactor          ;Updates dPixZoom
+    OCall xsi.Reset
+    OCall xsi.Parse                                     ;Rebuilds the fonts with the new DPI
+    OCall xsi.SetExtent
+  .endif
+  mov xax, lParam
+  .if xax != NULL                                       ;WM_DPICHANGED: use the suggested RECT
+    s2s Rct, RECT ptr [xax], xcx, xdx, xmm0, xmm1
+    mov eax, Rct.left
+    sub Rct.right, eax                                  ;Width
+    mov eax, Rct.top
+    sub Rct.bottom, eax                                 ;Height
+    invoke SetWindowPos, [xsi].hWnd, NULL, Rct.left, Rct.top, Rct.right, Rct.bottom, \
+                         SWP_NOZORDER or SWP_NOACTIVATE
+  .endif
+  Pnt2Reg32 eax, ([xsi].ClientRect.right).POINT
+  invoke SendMessage, [xsi].hWnd, WM_SIZE, SIZE_RESTORED, eax   ;Recalc, draw and scrollbars
+  ;While the window changes the monitor, Windows can set WS_HSCROLL or WS_VSCROLL without
+  ;recalculating the frame. ShowScrollBar does nothing then, so the frame is recalculated here.
+  ;If the client size changes, Windows sends WM_SIZE again.
+  invoke SetWindowPos, [xsi].hWnd, NULL, 0, 0, 0, 0, \
+                       SWP_FRAMECHANGED or SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE
+  invoke RedrawWindow, [xsi].hWnd, NULL, 0, RDW_INVALIDATE or RDW_UPDATENOW
   xor eax, eax
 MethodEnd
 
@@ -2697,8 +2749,8 @@ Method TextView.OnSize, uses xsi, wParam:WPARAM, lParam:LPARAM
       BitSet [xsi].dFlags, TVIF_IN_ONSIZE
 
       ;Initialize some values
-      mov dCxVertScrollBar, $32($invoke(GetSystemMetrics, SM_CXVSCROLL))
-      mov dCyHorzScrollBar, $32($invoke(GetSystemMetrics, SM_CYHSCROLL))
+      mov dCxVertScrollBar, $32($invoke(DpiGetSystemMetric, SM_CXVSCROLL, [xsi].dLogPixY))
+      mov dCyHorzScrollBar, $32($invoke(DpiGetSystemMetric, SM_CYHSCROLL, [xsi].dLogPixY))
       BitClr [xsi].dFlags, TVIF_SHOW_SB_HORZ or TVIF_SHOW_SB_VERT
       invoke GetClientRect, [xsi].hWnd, addr [xsi].ClientRect
 
@@ -3733,57 +3785,57 @@ Method TextView.Parse, uses xdi xsi
         .continue
 
       TVOH_PADDING_LFT::
-        mov xdx, pEntry
-        mov xcx, [xdx].TVENTRY.xValue
-        mov [xsi].Padding.left, ecx
-        OCall [xsi].Entries::DataCollection.Dispose, xdx
+        mov xdx, pEntry                                 ;96 dpi value
+        invoke DpiScale, DWORD ptr [xdx].TVENTRY.xValue, [xsi].dLogPixY
+        mov [xsi].Padding.left, eax
+        OCall [xsi].Entries::DataCollection.Dispose, pEntry
         .continue
 
       TVOH_PADDING_TOP::
-        mov xdx, pEntry
-        mov xcx, [xdx].TVENTRY.xValue
-        mov [xsi].Padding.top, ecx
-        OCall [xsi].Entries::DataCollection.Dispose, xdx
+        mov xdx, pEntry                                 ;96 dpi value
+        invoke DpiScale, DWORD ptr [xdx].TVENTRY.xValue, [xsi].dLogPixY
+        mov [xsi].Padding.top, eax
+        OCall [xsi].Entries::DataCollection.Dispose, pEntry
         .continue
 
       TVOH_PADDING_RGT::
-        mov xdx, pEntry
-        mov xcx, [xdx].TVENTRY.xValue
-        mov [xsi].Padding.right, ecx
-        OCall [xsi].Entries::DataCollection.Dispose, xdx
+        mov xdx, pEntry                                 ;96 dpi value
+        invoke DpiScale, DWORD ptr [xdx].TVENTRY.xValue, [xsi].dLogPixY
+        mov [xsi].Padding.right, eax
+        OCall [xsi].Entries::DataCollection.Dispose, pEntry
         .continue
 
       TVOH_PADDING_BOT::
-        mov xdx, pEntry
-        mov xcx, [xdx].TVENTRY.xValue
-        mov [xsi].Padding.bottom, ecx
-        OCall [xsi].Entries::DataCollection.Dispose, xdx
+        mov xdx, pEntry                                 ;96 dpi value
+        invoke DpiScale, DWORD ptr [xdx].TVENTRY.xValue, [xsi].dLogPixY
+        mov [xsi].Padding.bottom, eax
+        OCall [xsi].Entries::DataCollection.Dispose, pEntry
         .continue
 
       TVOH_PADDING::
-        mov xdx, pEntry
-        mov xcx, [xdx].TVENTRY.xValue
-        mov [xsi].Padding.left, ecx
-        mov [xsi].Padding.top, ecx
-        mov [xsi].Padding.right, ecx
-        mov [xsi].Padding.bottom, ecx
-        OCall [xsi].Entries::DataCollection.Dispose, xdx
+        mov xdx, pEntry                                 ;96 dpi value
+        invoke DpiScale, DWORD ptr [xdx].TVENTRY.xValue, [xsi].dLogPixY
+        mov [xsi].Padding.left, eax
+        mov [xsi].Padding.top, eax
+        mov [xsi].Padding.right, eax
+        mov [xsi].Padding.bottom, eax
+        OCall [xsi].Entries::DataCollection.Dispose, pEntry
         .continue
 
       TVOH_SIZE_X::
-        mov xdx, pEntry
-        mov xcx, [xdx].TVENTRY.xValue
+        mov xdx, pEntry                                 ;96 dpi value
+        invoke DpiScale, DWORD ptr [xdx].TVENTRY.xValue, [xsi].dLogPixY
         BitSet [xsi].dFlags, TVIF_EXTENT_X_SET
-        mov [xsi].Extent.x, ecx
-        OCall [xsi].Entries::DataCollection.Dispose, xdx
+        mov [xsi].Extent.x, eax
+        OCall [xsi].Entries::DataCollection.Dispose, pEntry
         .continue
 
       TVOH_SIZE_Y::
-        mov xdx, pEntry
-        mov xcx, [xdx].TVENTRY.xValue
+        mov xdx, pEntry                                 ;96 dpi value
+        invoke DpiScale, DWORD ptr [xdx].TVENTRY.xValue, [xsi].dLogPixY
         BitSet [xsi].dFlags, TVIF_EXTENT_Y_SET
-        mov [xsi].Extent.y, ecx
-        OCall [xsi].Entries::DataCollection.Dispose, xdx
+        mov [xsi].Extent.y, eax
+        OCall [xsi].Entries::DataCollection.Dispose, pEntry
         .continue
 
       .else
@@ -4084,6 +4136,8 @@ Method TextView.SetZoomFactor, uses xsi, dNewZoomFactor:DWORD
     mov eax, TVZOOM_MAX
   .endif
   mov [xsi].dZoomFactor, eax                            ;Applied when the fonts are created
+  invoke MulDiv, [xsi].dZoomFactor, [xsi].dLogPixY, DPI_DEFAULT
+  mov [xsi].dPixZoom, eax                               ;Zoom of 96 dpi pixel values
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

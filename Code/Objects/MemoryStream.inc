@@ -420,6 +420,7 @@ MethodEnd
 ; Arguments:  Arg1: -> Buffer.
 ;             Arg2: Buffer size in bytes.
 ; Return:     Nothing.
+; Note:       The old content is replaced and the current position is set to the begin of the stream.
 
 Method MemoryStream.BufferLoad, uses xsi, pBuffer:POINTER, dSize:DWORD
   SetObject xsi
@@ -434,11 +435,14 @@ Method MemoryStream.BufferLoad, uses xsi, pBuffer:POINTER, dSize:DWORD
       ExitMethod
     .else
       and [xsi].dCurrSize, 0                      ;Forget old content!
+      and [xsi].dPosition, 0
       OCall xsi.SetCapacity, eax
       ExitMethod .if [xsi].dErrorCode !!= OBJ_OK
     .endif
   .endif
   invoke MemClone, [xsi].pBuffer, pBuffer, dSize
+  m2m [xsi].dCurrSize, dSize, eax
+  m2z [xsi].dPosition                                   ;The old position could be behind the end
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -618,36 +622,33 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     MemoryStream.Seek
-; Purpose:    Seek sets the current position to NewPosition bytes from the start of the calling
-;             stream. The start of a stream is position 0. HiPart of qNewPosition is ignored!
-; Arguments:  Arg1: New position.
-;             Arg2: Positioning beginning.
+; Purpose:    Set the current position of the stream. The start of a stream is position 0.
+; Arguments:  Arg1: Signed offset in BYTEs, relative to the position selected with Arg2.
+;             Arg2: STM_BEGIN, STM_CURRENT or STM_END.
+; Note:       A position before the begin or behind the end of the stream reports STM_SEEK_ERROR and
+;             does not change the current position.
 ; Return:     Nothing.
 
 Method MemoryStream.Seek,, sqNewPosition:SQWORD, dMode
   SetObject xcx
   .if [xcx].dErrorCode == OBJ_OK
-    mov edx, (QUADWORD ptr sqNewPosition).HiDWord
-    .if edx != 0
+    .if dMode == STM_BEGIN
+      xor edx, edx
+    .elseif dMode == STM_CURRENT
+      mov edx, [xcx].dPosition
+    .elseif dMode == STM_END
+      mov edx, [xcx].dCurrSize
+    .else
+      OCall xcx.ErrorReport, NULL, STM_SEEK_ERROR
+      ExitMethod
+    .endif
+    add edx, (QUADWORD ptr sqNewPosition).LoDWord       ;64 bit addition, the offset can be negative
+    mov eax, (QUADWORD ptr sqNewPosition).HiDWord
+    adc eax, 0
+    .if eax != 0 || edx > [xcx].dCurrSize               ;Before the begin or behind the end
       OCall xcx.ErrorReport, NULL, STM_SEEK_ERROR
     .else
-      mov eax, (QUADWORD ptr sqNewPosition).LoDWord
-      .if dMode == STM_BEGIN
-        xor edx, edx
-      .elseif dMode == STM_CURRENT
-        mov edx, [xcx].dPosition
-      .elseif dMode == STM_CURRENT
-        mov edx, [xcx].dCurrSize
-      .else
-        OCall xcx.ErrorReport, NULL, STM_SEEK_ERROR
-        ExitMethod
-      .endif
-      add edx, eax
-      .if CARRY? || edx > [xcx].dCurrSize
-        OCall xcx.ErrorReport, NULL, STM_SEEK_ERROR
-      .else
-        mov [xcx].dPosition, edx
-      .endif
+      mov [xcx].dPosition, edx
     .endif
   .endif
 MethodEnd

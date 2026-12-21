@@ -12,6 +12,10 @@
 ;               - Decimated markers are drawn from an exact coverage map (DecStamp).
 ;             Version 1.3.0, December 2026
 ;               - Antialiased lines with GDI+ on the non decimated path (CHT_WND_ANTIALIAS).
+;             Version 1.4.0, December 2026
+;               - DPI awareness. DpiSync scales line width, marker size and marker border width
+;                 from 96 DPI to the DPI of the ChartWnd. All drawing uses the dPxXxx values.
+;                 Dashed lines wider than 1 pixel stay dashed (ChtCreatePen).
 ; ==================================================================================================
 
 
@@ -109,10 +113,10 @@ Method ChartXYSeries.DecBuild, uses xbx xdi xsi
   ;The marker shape and border width change the coverage map too
   mov eax, [xsi].Setup.dMarkerShape
   shl eax, 16
-  mov ecx, [xsi].Setup.dMarkerBorderWidth
+  mov ecx, [xsi].dPxMarkerBorderWidth
   shl ecx, 24
   xor eax, ecx
-  xor eax, [xsi].Setup.dMarkerSize
+  xor eax, [xsi].dPxMarkerSize
   mov sdKeyExtra, eax
   OCall xsi.DecCheck, xbx, sdKeyExtra
   .if eax == FALSE
@@ -256,14 +260,14 @@ Method ChartXYSeries.DecBuild, uses xbx xdi xsi
       ;This bounds the GDI calls to the number of cells instead of the number of pixels.
       .if [xsi].dDecState == CHT_DEC_DECIMATED
         .ifBitSet [xsi].dFlags, CHT_SERIES_SHOW_MARKER
-          mov eax, [xsi].Setup.dMarkerSize
+          mov eax, [xsi].dPxMarkerSize
           .if eax == 0
             inc eax
           .endif
           mov dCell, eax                                ;Cell size in pixels
 
           ;The cells cover all marker centers whose marker touches the plot area
-          mov eax, [xsi].Setup.dMarkerSize
+          mov eax, [xsi].dPxMarkerSize
           shr eax, 1                                    ;eax = half marker size
           mov ecx, [xdi].PlotRect.left
           sub ecx, eax
@@ -420,7 +424,7 @@ Method ChartXYSeries.DecStamp, uses xbx xdi xsi, dFirst:DWORD, dEnd:DWORD
   sub eax, [xdi].PlotRect.left
   mov ecx, [xdi].PlotRect.bottom
   sub ecx, [xdi].PlotRect.top
-  .if (SDWORD ptr eax <= 0) || (SDWORD ptr ecx <= 0) || ([xsi].Setup.dMarkerSize == 0)
+  .if (SDWORD ptr eax <= 0) || (SDWORD ptr ecx <= 0) || ([xsi].dPxMarkerSize == 0)
     jmp @@Exit
   .endif
   mov dMapW, eax
@@ -452,8 +456,8 @@ Method ChartXYSeries.DecStamp, uses xbx xdi xsi, dFirst:DWORD, dEnd:DWORD
   mov xdi, xSaveDi
 
   ;Render one marker with GDI to get its exact pixels: border = red, fill = green
-  mov eax, [xsi].Setup.dMarkerSize
-  mov ecx, [xsi].Setup.dMarkerBorderWidth
+  mov eax, [xsi].dPxMarkerSize
+  mov ecx, [xsi].dPxMarkerBorderWidth
   lea eax, [eax + 2*ecx + 4]
   mov dStampSize, eax                                           ;Stamp DIB size
   shr eax, 1
@@ -473,7 +477,7 @@ Method ChartXYSeries.DecStamp, uses xbx xdi xsi, dFirst:DWORD, dEnd:DWORD
   xor eax, eax
   rep stosd
   mov xdi, xSaveDi
-  mov hPen, $invoke(CreatePen, PS_SOLID, [xsi].Setup.dMarkerBorderWidth, $RGB(255,000,000))
+  mov hPen, $invoke(CreatePen, PS_SOLID, [xsi].dPxMarkerBorderWidth, $RGB(255,000,000))
   mov hPrevPen, $invoke(SelectObject, hStampDC, hPen)
   mov hBrush, $invoke(CreateSolidBrush, $RGB(000,255,000))
   mov hPrevBrush, $invoke(SelectObject, hStampDC, hBrush)
@@ -757,6 +761,29 @@ Method ChartXYSeries.Done, uses xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     ChartXYSeries.DpiSync
+; Purpose:    Scale the Setup sizes, given in pixels at 96 DPI, to the DPI of the owner ChartWnd.
+;             Results: dPxLineWidth, dPxMarkerSize and dPxMarkerBorderWidth.
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       An odd marker size stays odd, so that the marker remains centered on its point.
+
+Method ChartXYSeries.DpiSync, uses xdi xsi
+  SetObject xsi
+  mov xcx, [xsi].pOwner
+  mov xdi, [xcx].$Obj(Collection).pOwner                ;xdi -> ChartWnd
+  ChtDpiScale [xsi].Setup.dLineWidth, xdi
+  mov [xsi].dPxLineWidth, eax
+  ChtDpiScale [xsi].Setup.dMarkerBorderWidth, xdi
+  mov [xsi].dPxMarkerBorderWidth, eax
+  ChtDpiScale [xsi].Setup.dMarkerSize, xdi
+  .if [xsi].Setup.dMarkerSize & 1
+    or eax, 1
+  .endif
+  mov [xsi].dPxMarkerSize, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     ChartXYSeries.DrawMarkerAt
 ; Purpose:    Display a marker at a specific position.
 ; Arguments:  Arg1: Output device context.
@@ -768,9 +795,9 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
   local Pos:RECT, PolyPnts[16]:POINT
 
   SetObject xsi
-  .if [xsi].Setup.dMarkerSize != 0
+  .if [xsi].dPxMarkerSize != 0
     .if [xsi].Setup.dMarkerShape == CHTXY_MARKER_SQUARE
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       mov eax, edx
       shr eax, 1
       mov ecx, sdPosX
@@ -786,7 +813,7 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       invoke Rectangle, hDC, Pos.left, Pos.top, Pos.right, Pos.bottom
 
     .elseif [xsi].Setup.dMarkerShape == CHTXY_MARKER_RECT_VER
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       mov eax, edx
       shr eax, 1
       mov ecx, sdPosY
@@ -804,7 +831,7 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       invoke Rectangle, hDC, Pos.left, Pos.top, Pos.right, Pos.bottom
 
     .elseif [xsi].Setup.dMarkerShape == CHTXY_MARKER_RECT_HOR
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       mov eax, edx
       shr eax, 1
       mov ecx, sdPosX
@@ -822,7 +849,7 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       invoke Rectangle, hDC, Pos.left, Pos.top, Pos.right, Pos.bottom
 
     .elseif [xsi].Setup.dMarkerShape == CHTXY_MARKER_CIRCLE
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       mov eax, edx
       shr eax, 1
       mov ecx, sdPosX
@@ -838,7 +865,7 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       invoke Ellipse, hDC, Pos.left, Pos.top, Pos.right, Pos.bottom
 
     .elseif [xsi].Setup.dMarkerShape == CHTXY_MARKER_ELLIPSE_VER
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       mov eax, edx
       shr eax, 1
       mov ecx, sdPosY
@@ -856,7 +883,7 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       invoke Ellipse, hDC, Pos.left, Pos.top, Pos.right, Pos.bottom
 
     .elseif [xsi].Setup.dMarkerShape == CHTXY_MARKER_ELLIPSE_HOR
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       mov eax, edx
       shr eax, 1
       mov ecx, sdPosX
@@ -881,16 +908,16 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       mov ecx, sdPosY
       mov [xbx + 1*sizeof(POINT)].POINT.y, ecx
       mov [xbx + 3*sizeof(POINT)].POINT.y, ecx
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       shr edx, 1
       sub eax, edx
       mov [xbx + 3*sizeof(POINT)].POINT.x, eax
-      add eax, [xsi].Setup.dMarkerSize
+      add eax, [xsi].dPxMarkerSize
       dec eax
       mov [xbx + 1*sizeof(POINT)].POINT.x, eax
       sub ecx, edx
       mov [xbx + 0*sizeof(POINT)].POINT.y, ecx
-      add ecx, [xsi].Setup.dMarkerSize
+      add ecx, [xsi].dPxMarkerSize
       dec ecx
       mov [xbx + 2*sizeof(POINT)].POINT.y, ecx
       invoke Polygon, hDC, xbx, 4
@@ -903,11 +930,11 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       mov ecx, sdPosY
       mov [xbx + 1*sizeof(POINT)].POINT.y, ecx
       mov [xbx + 3*sizeof(POINT)].POINT.y, ecx
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       shr edx, 1
       sub eax, edx
       mov [xbx + 3*sizeof(POINT)].POINT.x, eax
-      add eax, [xsi].Setup.dMarkerSize
+      add eax, [xsi].dPxMarkerSize
       dec eax
       mov [xbx + 1*sizeof(POINT)].POINT.x, eax
       mov eax, edx
@@ -927,11 +954,11 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       mov ecx, sdPosY
       mov [xbx + 1*sizeof(POINT)].POINT.y, ecx
       mov [xbx + 3*sizeof(POINT)].POINT.y, ecx
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       shr edx, 1
       sub ecx, edx
       mov [xbx + 0*sizeof(POINT)].POINT.y, ecx
-      add ecx, [xsi].Setup.dMarkerSize
+      add ecx, [xsi].dPxMarkerSize
       dec ecx
       mov [xbx + 2*sizeof(POINT)].POINT.y, ecx
       mov ecx, edx
@@ -952,19 +979,19 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       mov ecx, sdPosY
       mov [xbx + 03*sizeof(POINT)].POINT.y, ecx
       mov [xbx + 09*sizeof(POINT)].POINT.y, ecx
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       shr edx, 1
       sub eax, edx
       mov [xbx + 08*sizeof(POINT)].POINT.x, eax
       mov [xbx + 10*sizeof(POINT)].POINT.x, eax
-      add eax, [xsi].Setup.dMarkerSize
+      add eax, [xsi].dPxMarkerSize
       dec eax
       mov [xbx + 02*sizeof(POINT)].POINT.x, eax
       mov [xbx + 04*sizeof(POINT)].POINT.x, eax
       sub ecx, edx
       mov [xbx + 01*sizeof(POINT)].POINT.y, ecx
       mov [xbx + 11*sizeof(POINT)].POINT.y, ecx
-      add ecx, [xsi].Setup.dMarkerSize
+      add ecx, [xsi].dPxMarkerSize
       dec ecx
       mov [xbx + 05*sizeof(POINT)].POINT.y, ecx
       mov [xbx + 07*sizeof(POINT)].POINT.y, ecx
@@ -999,16 +1026,16 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       mov ecx, sdPosY
       mov [xbx + 02*sizeof(POINT)].POINT.y, ecx
       mov [xbx + 06*sizeof(POINT)].POINT.y, ecx
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       shr edx, 1
       sub eax, edx
       mov [xbx + 06*sizeof(POINT)].POINT.x, eax
-      add eax, [xsi].Setup.dMarkerSize
+      add eax, [xsi].dPxMarkerSize
       dec eax
       mov [xbx + 02*sizeof(POINT)].POINT.x, eax
       sub ecx, edx
       mov [xbx + 00*sizeof(POINT)].POINT.y, ecx
-      add ecx, [xsi].Setup.dMarkerSize
+      add ecx, [xsi].dPxMarkerSize
       dec ecx
       mov [xbx + 04*sizeof(POINT)].POINT.y, ecx
       shr edx, 1
@@ -1039,16 +1066,16 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       mov [xbx + 04*sizeof(POINT)].POINT.y, ecx
       mov [xbx + 12*sizeof(POINT)].POINT.y, ecx
 
-      mov edx, [xsi].Setup.dMarkerSize
+      mov edx, [xsi].dPxMarkerSize
       shr edx, 1
       sub eax, edx
       mov [xbx + 12*sizeof(POINT)].POINT.x, eax
-      add eax, [xsi].Setup.dMarkerSize
+      add eax, [xsi].dPxMarkerSize
       dec eax
       mov [xbx + 04*sizeof(POINT)].POINT.x, eax
       sub ecx, edx
       mov [xbx + 00*sizeof(POINT)].POINT.y, ecx
-      add ecx, [xsi].Setup.dMarkerSize
+      add ecx, [xsi].dPxMarkerSize
       dec ecx
       mov [xbx + 08*sizeof(POINT)].POINT.y, ecx
 
@@ -1091,7 +1118,7 @@ Method ChartXYSeries.DrawMarkerAt, uses xbx xsi, hDC:HDC, sdPosX:SDWORD, sdPosY:
       mov [xbx + 11*sizeof(POINT)].POINT.y, eax
 
 
-      mov ecx, [xsi].Setup.dMarkerSize
+      mov ecx, [xsi].dPxMarkerSize
       lea ecx, [2*ecx + ecx]
       shr ecx, 2
       mov edx, ecx
@@ -1137,6 +1164,7 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
 
 ;  DbgText "ChartXYSeries.Draw"
   SetObject xsi
+  OCall xsi.DpiSync                                     ;Setup sizes => pixels of the current DPI
   mov xcx, [xsi].pOwner
   mov xdi, [xcx].$Obj(Collection).pOwner                ;xdi -> ChartWnd
   assume xdi:$ObjPtr(ChartWnd)
@@ -1175,7 +1203,7 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
       mov eax, $RGB(000,000,000)
     .endif
     mov dLineColor, eax
-    invoke CreatePen, [xsi].Setup.dLineStyle, [xsi].Setup.dLineWidth, eax
+    invoke ChtCreatePen, [xsi].Setup.dLineStyle, [xsi].dPxLineWidth, eax
     mov hPrvPen, $invoke(SelectObject, hDC, xax)
 
     ;Antialiased drawing with GDI+, only if the line is not decimated
@@ -1214,13 +1242,9 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
             ;Pen width: antialiasing spreads a 1 pixel line over 2 pixels, which looks weaker than
             ;the GDI line. Widths 0 (cosmetic) and 1 use a slightly wider pen to compensate it.
             ;GDI+ draws all antialiased pens up to 1.5 pixels as the same thin line, so the
-            ;constant must be greater than 1.5 to have any effect.
-            .if [xsi].Setup.dLineWidth <= 1
-              fld cChtAaThinWidth
-            .else
-              fild [xsi].Setup.dLineWidth
-            .endif
-            fstp fPenWidth
+            ;constant must be greater than 1.5 to have any effect. See ChtAaPenWidth.
+            invoke ChtAaPenWidth, [xsi].Setup.dLineWidth, [xdi].dDpi
+            mov DWORD ptr fPenWidth, eax
             ;COLORREF (00BBGGRR) => opaque ARGB (FFRRGGBB)
             mov eax, dLineColor
             bswap eax
@@ -1591,7 +1615,7 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
     .else
       mov eax, $RGB(000,000,000)
     .endif
-    invoke CreatePen, PS_SOLID, [xsi].Setup.dMarkerBorderWidth, eax
+    invoke CreatePen, PS_SOLID, [xsi].dPxMarkerBorderWidth, eax
     mov hPrvPen, $invoke(SelectObject, hDC, xax)
     .ifBitSet [xdi].dFlags, CHT_WND_COLOR
       mov eax, [xsi].Setup.MarkerFillColor
@@ -1623,17 +1647,17 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
         OCall [xdi].InfoAreas::DataCollection.Insert, xax
 
         ;Calc bounding square RECT
-        mov edx, [xsi].Setup.dMarkerSize
+        mov edx, [xsi].dPxMarkerSize
         mov ecx, Pnt0.x
         shr edx, 1
         sub ecx, edx
         mov [xax].ChartInfoArea.Rect.left, ecx
-        add ecx, [xsi].Setup.dMarkerSize
+        add ecx, [xsi].dPxMarkerSize
         mov [xax].ChartInfoArea.Rect.right, ecx
         mov ecx, Pnt0.y
         sub ecx, edx
         mov [xax].ChartInfoArea.Rect.top, ecx
-        add ecx, [xsi].Setup.dMarkerSize
+        add ecx, [xsi].dPxMarkerSize
         mov [xax].ChartInfoArea.Rect.bottom, ecx
 
         ;Save additional information
@@ -1667,7 +1691,7 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
 
         ;Check if any part of the marker is visible
         mov ecx, Pnt0.x
-        mov edx, [xsi].Setup.dMarkerSize
+        mov edx, [xsi].dPxMarkerSize
         shr edx, 1
         lea eax, [ecx + edx]                              ;eax = marker right border
         cmp eax, [xdi].PlotRect.left
@@ -1689,17 +1713,17 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
         OCall [xdi].InfoAreas::DataCollection.Insert, xax
 
         ;Calc bounding square RECT
-        mov edx, [xsi].Setup.dMarkerSize
+        mov edx, [xsi].dPxMarkerSize
         mov ecx, Pnt0.x
         shr edx, 1
         sub ecx, edx
         mov [xax].ChartInfoArea.Rect.left, ecx
-        add ecx, [xsi].Setup.dMarkerSize
+        add ecx, [xsi].dPxMarkerSize
         mov [xax].ChartInfoArea.Rect.right, ecx
         mov ecx, Pnt0.y
         sub ecx, edx
         mov [xax].ChartInfoArea.Rect.top, ecx
-        add ecx, [xsi].Setup.dMarkerSize
+        add ecx, [xsi].dPxMarkerSize
         mov [xax].ChartInfoArea.Rect.bottom, ecx
 
         ;Save additional information
@@ -1746,11 +1770,12 @@ endif
 ; Method:     ChartXYSeries.Load
 ; Purpose:    Load buffer data from a stream object.
 ; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
 ; Return:     Nothing.
 
-Method ChartXYSeries.Load, uses xsi, pStream:$ObjPtr(Stream)
+Method ChartXYSeries.Load, uses xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
   SetObject xsi
-  ACall xsi.Load, pStream
+  ACall xsi.Load, pStream, pDeserInfo
   OCall pStream::Stream.BinRead, addr [xsi].Setup, sizeof(SeriesSetupXY)
 MethodEnd
 

@@ -14,6 +14,10 @@
       "Expanded":true
     },
     {
+      "Name":"Scripts",
+      "Expanded":true
+    },
+    {
       "Name":"Make",
       "Expanded":true
     },
@@ -54,35 +58,300 @@
       "Group":1
     },
     {
+      "DispName":"Align Comments",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_AlignComments.lua",
+      "Type":4,
+      "Group":2
+    },
+    {
+      "DispName":"ASCII Table",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_AsciiTable_Canvas.lua",
+      "Type":4,
+      "Group":2
+    },
+    {
+      "DispName":"Color Picker",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_ColorPicker_Canvas.lua",
+      "Type":4,
+      "Group":2
+    },
+    {
+      "DispName":"Convert Spaces to Tabs",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_Spc2Tab.lua",
+      "Type":4,
+      "Group":2
+    },
+    {
+      "DispName":"Convert Tabs to Spaces",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_Tab2Spc.lua",
+      "Type":4,
+      "Group":2
+    },
+    {
+      "DispName":"Goto Definition",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_GotoDefinition.lua",
+      "Type":4,
+      "Group":2,
+      "Key":"F2"
+    },
+    {
+      "DispName":"Run Command",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_RunCmd.lua",
+      "Type":4,
+      "Group":2
+    },
+    {
+      "DispName":"Selection to LowerCase",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_LowerCase.lua",
+      "Type":4,
+      "Group":2
+    },
+    {
+      "DispName":"Selection to Uppercase",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_UpperCase.lua",
+      "Type":4,
+      "Group":2
+    },
+    {
+      "DispName":"Trim Ending Blanks",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_TrimEnd.lua",
+      "Type":4,
+      "Group":2
+    },
+    {
       "DispName":"Build",
       "FileName":"$(AdeDir)\\Scripts\\ADE_BuildEXE.lua",
       "Type":4,
-      "Group":2,
+      "Group":3,
       "Key":"F5"
     },
     {
       "DispName":"Run",
       "FileName":"$(AdeDir)\\Scripts\\ADE_Start.lua",
       "Type":4,
-      "Group":2
+      "Group":3
+    },
+    {
+      "DispName":"AStrings.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\AStrings.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"BStrings.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\BStrings.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"CDLL.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\CDLL.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"ConstDiv.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\ConstDiv.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"Debug.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\Debug.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"DebugShare.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\DebugShare.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"DlgTmpl.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\DlgTmpl.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"Exception32.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\Exception32.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"Exception64.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\Exception64.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"fMath.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\fMath.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"LDLL.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\LDLL.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"LSLL.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\LSLL.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"MemBlock.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\MemBlock.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"Memory.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\Memory.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"Model.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\Model.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"MStr.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\MStr.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"Objects.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\Objects.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"qMath.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\qMath.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"qMathData.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\qMathData.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"QuadWord.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\QuadWord.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"SDLL.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\SDLL.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"SIMD_Math.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\SIMD_Math.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"StringF.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\StringF.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"Strings.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\Strings.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"System.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\System.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"UefiMac.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\UefiMac.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"WinHelpers.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\WinHelpers.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"WStrings.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\WStrings.inc",
+      "Type":2,
+      "Group":6
+    },
+    {
+      "DispName":"xLSLL.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\xLSLL.inc",
+      "Type":2,
+      "Group":6
     },
     {
       "DispName":"ADE_MStr.inc",
       "FileName":".\\ADE_MStr.inc",
       "Type":2,
-      "Group":6
+      "Group":7
     },
     {
       "DispName":"ADE_About.inc",
       "FileName":".\\ADE_About.inc",
       "Type":2,
-      "Group":7
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Dpi.inc",
+      "FileName":".\\ADE_Dpi.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_FileAssoc.inc",
+      "FileName":".\\ADE_FileAssoc.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_FindLog.inc",
+      "FileName":".\\ADE_FindLog.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Touch.inc",
+      "FileName":".\\ADE_Touch.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Translate.inc",
+      "FileName":".\\ADE_Translate.inc",
+      "Type":2,
+      "Group":8
     },
     {
       "DispName":"Test_Big_2.txt",
       "FileName":".\\TestFiles\\Test_Big_2.txt",
       "Type":2,
-      "Group":8
+      "Group":9
     }
   ]
 }

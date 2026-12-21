@@ -65,6 +65,8 @@ ObjectEnd
 
 Object GifFrame, GifFrameID, Streamable
   RedefineMethod    Done
+  RedefineMethod    Load,                 $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod    Store,                $ObjPtr(Stream)
 
   DefineVariable    hBmp,                 HBITMAP,  0
   DefineVariable    dLeft,                DWORD,    0
@@ -943,6 +945,127 @@ Method GifFrame.Done, uses xsi
   SetObject xsi
   invoke DeleteObject, [xsi].hBmp
   ACall xsi.Done
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     GifFrame.Load
+; Purpose:    Load the frame from a stream. The bitmap is recreated from 32 bpp pixel data.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     eax = Error code.
+
+Method GifFrame.Load, uses xbx xdi xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  local BmpHdr:BITMAPINFOHEADER, pBits:POINTER, dSize:DWORD, hDC:HDC
+
+  SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object
+  mov [xsi].dLeft, $32($OCall(pStream::Stream.BinRead32))
+  mov [xsi].dTop, $32($OCall(pStream::Stream.BinRead32))
+  mov [xsi].dDelayTime, $32($OCall(pStream::Stream.BinRead32))
+  OCall pStream::Stream.BinRead8
+  mov [xsi].bDisposalMethod, al
+  OCall pStream::Stream.BinRead8
+  mov [xsi].bHasTransparency, al
+  mov [xsi].TransparentColor, $32($OCall(pStream::Stream.BinRead32))
+  mov [xsi].hBmp, 0
+
+  OCall pStream::Stream.BinRead32                       ;Bitmap width
+  mov edi, eax
+  OCall pStream::Stream.BinRead32                       ;Bitmap height
+  mov ebx, eax
+  .if edi != 0 && ebx != 0
+    mov eax, edi
+    mul ebx
+    shl eax, 2                                          ;32 bpp
+    mov dSize, eax
+    MemAlloc eax
+    .if xax == NULL
+      OCall xsi.ErrorReport, NULL, STM_OUT_OF_MEMORY
+      mov eax, STM_OUT_OF_MEMORY
+      ExitMethod
+    .endif
+    mov pBits, xax
+    OCall pStream::Stream.BinRead, pBits, dSize
+    invoke MemZero, addr BmpHdr, sizeof(BmpHdr)
+    mov BmpHdr.biSize, sizeof(BITMAPINFOHEADER)
+    mov BmpHdr.biWidth, edi
+    neg ebx
+    mov BmpHdr.biHeight, ebx                            ;Top-down
+    mov BmpHdr.biPlanes, 1
+    mov BmpHdr.biBitCount, 32
+    mov BmpHdr.biCompression, BI_RGB
+    mov hDC, $invoke(GetDC, 0)
+    invoke CreateDIBitmap, hDC, addr BmpHdr, CBM_INIT, pBits, addr BmpHdr, DIB_RGB_COLORS
+    mov [xsi].hBmp, xax
+    invoke ReleaseDC, 0, hDC
+    MemFree pBits
+  .endif
+  xor eax, eax                                          ;OBJ_OK
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     GifFrame.Store
+; Purpose:    Store the frame in a stream. The bitmap is written as 32 bpp top-down pixel data.
+; Arguments:  Arg1: -> Stream object.
+; Return:     Nothing.
+
+Method GifFrame.Store, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
+  local Bmp:BITMAP, BmpHdr:BITMAPINFOHEADER, pBits:POINTER, dSize:DWORD, hDC:HDC, dLines:DWORD
+
+  SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object
+  OCall pStream::Stream.BinWrite32, [xsi].dLeft
+  OCall pStream::Stream.BinWrite32, [xsi].dTop
+  OCall pStream::Stream.BinWrite32, [xsi].dDelayTime
+  OCall pStream::Stream.BinWrite8, [xsi].bDisposalMethod
+  OCall pStream::Stream.BinWrite8, [xsi].bHasTransparency
+  OCall pStream::Stream.BinWrite32, [xsi].TransparentColor
+
+  xor edi, edi                                          ;Width
+  xor ebx, ebx                                          ;Height
+  mov pBits, NULL
+  .if [xsi].hBmp != 0
+    invoke GetObject, [xsi].hBmp, sizeof(BITMAP), addr Bmp
+    .if eax != 0
+      mov edi, Bmp.bmWidth
+      mov ebx, Bmp.bmHeight
+      mov eax, edi
+      mul ebx
+      shl eax, 2                                        ;32 bpp
+      mov dSize, eax
+      MemAlloc eax
+      .if xax != NULL
+        mov pBits, xax
+        invoke MemZero, addr BmpHdr, sizeof(BmpHdr)
+        mov BmpHdr.biSize, sizeof(BITMAPINFOHEADER)
+        mov BmpHdr.biWidth, edi
+        mov eax, ebx
+        neg eax
+        mov BmpHdr.biHeight, eax                        ;Top-down
+        mov BmpHdr.biPlanes, 1
+        mov BmpHdr.biBitCount, 32
+        mov BmpHdr.biCompression, BI_RGB
+        mov hDC, $invoke(GetDC, 0)
+        invoke GetDIBits, hDC, [xsi].hBmp, 0, ebx, pBits, addr BmpHdr, DIB_RGB_COLORS
+        mov dLines, eax
+        invoke ReleaseDC, 0, hDC
+        .if dLines == 0
+          MemFree pBits
+          mov pBits, NULL
+        .endif
+      .endif
+    .endif
+  .endif
+  .if pBits == NULL
+    xor edi, edi
+    xor ebx, ebx
+  .endif
+  OCall pStream::Stream.BinWrite32, edi
+  OCall pStream::Stream.BinWrite32, ebx
+  .if pBits != NULL
+    OCall pStream::Stream.BinWrite, pBits, dSize
+    MemFree pBits
+  .endif
 MethodEnd
 
 endif

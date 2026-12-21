@@ -93,7 +93,7 @@ Object CallData,, Primer
   DefineVariable  xData2,     XWORD,        0           ;Auxiliary data
   DefineVariable  pProcName,  PSTRINGA,     NULL        ;-> Proc name
   DefineVariable  dCount,     DWORD,        0           ;Number of filled CALLER_INFO structures
-  DefineVariable  CallStack,  CALLER_INFO,  CALLER_MAX_DEEP dup({0, 0})
+  DefineVariable  CallStack,  CALLER_INFO,  <CALLER_MAX_DEEP dup({0, 0})>
 ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------

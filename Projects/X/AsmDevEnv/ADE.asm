@@ -36,6 +36,8 @@
 ;   - Information in the status bar what the application thinks it is editing
 ;   - Tooltips for the toolbars
 ;   - GetThemeBitmap, BeginBufferedAnimation
+;   - Per monitor DPI aware (PerMonitorV2 manifest, ADE_Dpi.inc): fonts, icons, toolbars,
+;     statusbar, Solution Manager, editors and frames follow the DPI of the monitor
 ;
 ; ==================================================================================================
 
@@ -125,16 +127,16 @@ SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU);, DEBUG(WND, INFO);, ResGuard) 
 % include &IncPath&Lua\lua551.inc
 % include &IncPath&Lua\lualib551.inc
 % include &IncPath&Lua\lauxlib551.inc
-% include &IncPath&PCRE2\PCRE2_1049.inc                   ;Regular expressions (Find dialog)
-% includelib &LibPath&Windows\MSVCRT.lib                   ;Only what ucrt.lib lacks (memcpy, memmove). Never malloc/free:
-                                                         ;mixing the msvcrt.dll and ucrt heaps crashes
-% includelib &LibPath&Windows\UUID.lib                     ;Requested by PCRE2 (default library)
+% include &IncPath&PCRE2\PCRE2_1049.inc                 ;Regular expressions (Find dialog)
+% includelib &LibPath&Windows\MSVCRT.lib                ;Only what ucrt.lib lacks (memcpy, memmove). Never malloc/free:
+                                                        ;  mixing the msvcrt.dll and ucrt heaps crashes
+% includelib &LibPath&Windows\UUID.lib                  ;Requested by PCRE2 (default library)
 
 if TARGET_BITNESS eq 32
 % include &MacPath&Exception32.inc
   SEH_FRAME textequ <>
 else
-%   include &MacPath&Exception64.inc
+% include &MacPath&Exception64.inc
   SEH_FRAME textequ <FRAME:EHandler>
 endif
 
@@ -176,6 +178,13 @@ include ADE_Main.inc                                    ;Application objects
 
 start proc SEH_FRAME                                    ;Program entry point
   SysInit                                               ;Runtime initialization of OOP model
+
+  ;Elevated helper of the File associations dialog ("/ADEASSOC ..."): no window, just the work
+  invoke AssocHelperRun                                 ;ADE_FileAssoc.inc
+  .if eax != -1
+    SysDone
+    invoke ExitProcess, eax
+  .endif
 ;  DbgClearAll
 
 ;  ResGuard_Start

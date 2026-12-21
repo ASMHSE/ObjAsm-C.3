@@ -111,9 +111,9 @@ ConsoleAppID                      equ     0000000168
 ServiceID                         equ     0000000169
 
 ;Generic Application IDs
-ApplicationID                     equ     0000000170      ;For test or demo purposes only!
-ClientWndID                       equ     0000000172      ;For test or demo purposes only!
-ChildWndID                        equ     0000000173      ;For test or demo purposes only!
+ApplicationID                     equ     0000000170    ;For test or demo purposes only!
+ClientWndID                       equ     0000000172    ;For test or demo purposes only!
+ChildWndID                        equ     0000000173    ;For test or demo purposes only!
 
 ;Windows dialog objects
 DialogID                          equ     0000000180
@@ -149,14 +149,14 @@ ChartXYSeriesID                   equ     0000000271
 ChartBarSeriesID                  equ     0000000272
 ChartPolarSeriesID                equ     0000000273
 
-DataBufferXYID                    equ     0000000275                  ;deprecated
+DataBufferXYID                    equ     0000000275    ;Deprecated
 
 ;Plot objects
 ChartWndID                        equ     0000000280
 ChartXYWndID                      equ     0000000281
 ChartBarWndID                     equ     0000000282
 ChartPolarWndID                   equ     0000000283
-PlotXYID                          equ     0000000285                  ;deprecated
+PlotXYID                          equ     0000000285    ;Deprecated
 
 ;Buttons objects
 ButtonID                          equ     0000000300
@@ -164,6 +164,7 @@ IconButtonID                      equ     0000000301
 RgnButtonID                       equ     0000000302
 
 ColorButtonID                     equ     0000000305
+ColorComboBoxID                   equ     0000000306
 
 ;GIFs
 GifDecoderID                      equ     0000000350
@@ -336,6 +337,8 @@ SharedMemoryObjectID              equ     0000010105
 ;Xtreeview
 XTreeViewID                       equ     0000010110
 XTreeViewNodeID                   equ     0000010111
+XCustomTreeViewID                 equ     0000010115
+XCustomNodeID                     equ     0000010116
 
 ;XPropertyTree
 XPropertyTreeID                   equ     0000010120
@@ -525,3 +528,9 @@ DirectoryWatcherID                equ     0000012730
 ;Desktop Duplication
 DesktopDuplicationSourceID        equ     0000012740
 DesktopDuplicationTargetID        equ     0000012741
+
+;PixelScale
+PixelScaleID                      equ     0000012750
+
+;xBRZ (GPLv3, see xBRZ.inc)
+xBRZID                            equ     0000012751

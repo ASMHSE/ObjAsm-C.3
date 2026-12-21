@@ -1,0 +1,18 @@
+{
+  "Identification":{
+    "Description":"Assembler Development Environment - Solution file",
+    "Version":"1.0"
+  },
+  "Solution":{
+    "Name":"ColorComboBox Solution",
+    "Zoom":1024
+  },
+  "Groups":[],
+  "Files":[],
+  "Projects":[
+    {
+      "FileName":".\\ColorComboBox.adeprj",
+      "Expanded":true
+    }
+  ]
+}

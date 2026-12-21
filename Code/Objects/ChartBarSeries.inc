@@ -6,6 +6,9 @@
 ; Notes:      Version 1.0.0, August 2021
 ;             Version 1.1.0, November 2026
 ;               - Drawing decimation (DecBuild).
+;             Version 1.2.0, December 2026
+;               - DPI awareness. Bar width, bar offset and border width are pixels at 96 DPI and
+;                 are scaled to the DPI of the ChartWnd by DpiSync before drawing.
 ; ==================================================================================================
 
 
@@ -79,7 +82,7 @@ Method ChartBarSeries.DecBuild, uses xbx xdi xsi
     lea xbx, [xdi].ScaleY1
   .endif
 
-  OCall xsi.DecCheck, xbx, [xsi].Setup.sdBarOffset
+  OCall xsi.DecCheck, xbx, [xsi].sdPxBarOffset
   .if eax == FALSE
     ;Rebuild the cache
     mov [xsi].dDecCount, 0
@@ -95,7 +98,7 @@ Method ChartBarSeries.DecBuild, uses xbx xdi xsi
       .if eax < dPlotW
         mov dColW, 2
       .endif
-      mov ecx, [xsi].Setup.dBarWidth
+      mov ecx, [xsi].dPxBarWidth
       .if (ecx != 0) && (ecx < dColW)
         mov dColW, ecx
       .endif
@@ -124,7 +127,7 @@ Method ChartBarSeries.DecBuild, uses xbx xdi xsi
             ChtDecToPixX sdPx, <CHT_FLOAT ptr [xcx]>, xdi
             mov eax, sdPx
             sub eax, [xdi].PlotRect.left
-            add eax, [xsi].Setup.sdBarOffset            ;eax = pixel column
+            add eax, [xsi].sdPxBarOffset            ;eax = pixel column
             .if (SDWORD ptr eax >= 0) && (eax < dPlotW)
               imul eax, eax, sizeof(CHT_DEC_BAR_BUCKET)
               mov xdx, pBuckets
@@ -210,6 +213,25 @@ Method ChartBarSeries.DecBuild, uses xbx xdi xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     ChartBarSeries.DpiSync
+; Purpose:    Scale the Setup sizes, given in pixels at 96 DPI, to the DPI of the owner ChartWnd.
+;             Results: dPxBarWidth, sdPxBarOffset and dPxBorderWidth.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method ChartBarSeries.DpiSync, uses xdi xsi
+  SetObject xsi
+  mov xcx, [xsi].pOwner
+  mov xdi, [xcx].$Obj(Collection).pOwner                ;xdi -> ChartWnd
+  ChtDpiScale [xsi].Setup.dBarWidth, xdi
+  mov [xsi].dPxBarWidth, eax
+  ChtDpiScale [xsi].Setup.sdBarOffset, xdi
+  mov [xsi].sdPxBarOffset, eax
+  ChtDpiScale [xsi].Setup.dBorderWidth, xdi
+  mov [xsi].dPxBorderWidth, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     ChartBarSeries.Draw
 ; Purpose:    Draw the series bar representation.
 ; Arguments:  Arg1: hDC.
@@ -221,6 +243,7 @@ Method ChartBarSeries.Draw, uses xbx xdi xsi, hDC:HDC
   local dDecimated:DWORD, dItemIndex:DWORD, dBarW:DWORD, dBarH:DWORD
 
   SetObject xsi
+  OCall xsi.DpiSync                                     ;Setup sizes => pixels of the current DPI
   mov xcx, [xsi].pOwner
   mov xdi, [xcx].$Obj(Collection).pOwner
   assume xdi:$ObjPtr(ChartWnd)
@@ -245,7 +268,7 @@ Method ChartBarSeries.Draw, uses xbx xdi xsi, hDC:HDC
     .else
       mov eax, $RGB(000,000,000)
     .endif
-    invoke CreatePen, [xsi].Setup.dBorderStyle, [xsi].Setup.dBorderWidth, eax
+    invoke ChtCreatePen, [xsi].Setup.dBorderStyle, [xsi].dPxBorderWidth, eax
     mov hPrvPen, $invoke(SelectObject, hDC, xax)
 
     .if [xsi].Setup.dFillStyle == BAR_FILL_STYLE_SOLID
@@ -343,10 +366,10 @@ Method ChartBarSeries.Draw, uses xbx xdi xsi, hDC:HDC
         fmul st(0), st(3)
         fistp Pnt.x
         mov edx, [xdi].PlotRect.left
-        add edx, [xsi].Setup.sdBarOffset
+        add edx, [xsi].sdPxBarOffset
         add Pnt.x, edx
 
-        mov ecx, [xsi].Setup.dBarWidth
+        mov ecx, [xsi].dPxBarWidth
         mov eax, ecx
         shr ecx, 1
         mov edx, Pnt.x
@@ -358,12 +381,12 @@ Method ChartBarSeries.Draw, uses xbx xdi xsi, hDC:HDC
         invoke Rectangle, hDC, Bounds.left, Bounds.top, Bounds.right, Bounds.bottom
 
         ;Check if any part of the bar is visible taking the border into account
-        mov ecx, [xsi].Setup.dBorderWidth
+        mov ecx, [xsi].dPxBorderWidth
         shr ecx, 1
         sub Bounds.left, ecx
         mov edx, Bounds.left
-        add edx, [xsi].Setup.dBarWidth
-        add edx, [xsi].Setup.dBorderWidth
+        add edx, [xsi].dPxBarWidth
+        add edx, [xsi].dPxBorderWidth
         mov Bounds.right, edx
 
         mov edx, Bounds.bottom
@@ -371,7 +394,7 @@ Method ChartBarSeries.Draw, uses xbx xdi xsi, hDC:HDC
         sub Bounds.top, ecx
         mov ecx, Bounds.top
         add ecx, edx
-        add ecx, [xsi].Setup.dBorderWidth
+        add ecx, [xsi].dPxBorderWidth
         mov Bounds.bottom, ecx
 
         ;Create an ChartInfoArea for each visible bar
@@ -423,11 +446,12 @@ endif
 ; Method:     ChartBarSeries.Load
 ; Purpose:    Load buffer data from a stream object.
 ; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
 ; Return:     Nothing.
 
-Method ChartBarSeries.Load, uses xsi, pStream:$ObjPtr(Stream)
+Method ChartBarSeries.Load, uses xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
   SetObject xsi
-  ACall xsi.Load, pStream
+  ACall xsi.Load, pStream, pDeserInfo
   OCall pStream::Stream.BinRead, addr [xsi].Setup, sizeof(SeriesSetupBar)
 MethodEnd
 

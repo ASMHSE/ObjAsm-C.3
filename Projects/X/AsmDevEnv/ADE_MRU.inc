@@ -172,6 +172,217 @@ IniToUnicode proc uses xbx xdi xsi pFileName:PSTRING
   ret
 IniToUnicode endp
 
+; --------------------------------------------------------------------------------------------------
+; Default ADE.ini, embedded as RCDATA DEFAULTINI_RES_ID (Res\ADE_DefaultIni.rc):
+;   DWORD "ADEZ", DWORD size of the UTF-8 text, LZNT1 data (RtlDecompressBuffer, Windows XP+).
+; Source: Res\ADE_Default.ini (UTF-16 LE with BOM). After a change, run Res\MakeDefaultIni.cmd,
+;   which writes Res\ADE_Default.lznt, and rebuild ADE.
+
+DEFAULTINI_RES_ID     equ   9100                        ;RCDATA, see Res\ADE_DefaultIni.rc
+DEFAULTINI_MAGIC      equ   5A454441h                   ;"ADEZ"
+DEFAULTINI_MAX_SIZE   equ   4*1024*1024                 ;Sanity limit of the unpacked text
+ifndef COMPRESSION_FORMAT_LZNT1
+  COMPRESSION_FORMAT_LZNT1 equ 0002h
+endif
+
+;NTSTATUS RtlDecompressBuffer(USHORT Format, PUCHAR Uncompressed, ULONG UncompressedSize,
+;                             PUCHAR Compressed, ULONG CompressedSize, PULONG FinalSize)
+;USHORT is passed as DWORD: same stack slot (32 bit) or register (64 bit), the callee reads 16 bit.
+AdeRtlDecompressBufferProc    typedef proto :DWORD, :POINTER, :DWORD, :POINTER, :DWORD, :POINTER
+PAdeRtlDecompressBufferProc   typedef ptr AdeRtlDecompressBufferProc
+
+.data
+AdeApi_pRtlDecompressBuffer   PAdeRtlDecompressBufferProc   NULL
+;GetProcAddress always expects ANSI strings, also in a UNICODE build
+szAdeRtlDecompressBuffer      db "RtlDecompressBuffer", 0
+.code
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  IniDefaultUnpack
+; Purpose:    Unpack the embedded default ADE.ini.
+; Arguments:  Arg1: -> DWORD that receives the size in bytes (BOM included).
+; Return:     xax -> UTF-16 LE text with BOM (MemAlloc, the caller frees it with MemFree) or NULL.
+
+IniDefaultUnpack proc uses xbx xdi xsi pBytes:POINTER
+  local dPacked:DWORD, pPacked:POINTER, dSize:DWORD, dFinal:DWORD, dChars:DWORD
+
+  xor esi, esi                                          ;xsi -> UTF-8 text
+  xor edi, edi                                          ;xdi -> Result
+
+  invoke FindResource, hInstance, DEFAULTINI_RES_ID, RT_RCDATA
+  test xax, xax
+  jz @@Exit
+  mov xbx, xax
+  mov dPacked, $32($invoke(SizeofResource, hInstance, xbx))
+  invoke LoadResource, hInstance, xbx
+  test xax, xax
+  jz @@Exit
+  invoke LockResource, xax
+  test xax, xax
+  jz @@Exit
+  mov xbx, xax                                          ;xbx -> Resource data
+  cmp dPacked, 8
+  jbe @@Exit
+  cmp DWORD ptr [xbx], DEFAULTINI_MAGIC
+  jne @@Exit
+  mov eax, DWORD ptr [xbx + 4]
+  test eax, eax
+  jz @@Exit
+  cmp eax, DEFAULTINI_MAX_SIZE
+  ja @@Exit
+  mov dSize, eax
+  lea xax, [xbx + 8]
+  mov pPacked, xax
+  sub dPacked, 8
+
+  .if AdeApi_pRtlDecompressBuffer == NULL
+    invoke GetModuleHandle, $OfsCStr("ntdll.dll")
+    test xax, xax
+    jz @@Exit
+    invoke GetProcAddress, xax, addr szAdeRtlDecompressBuffer
+    mov AdeApi_pRtlDecompressBuffer, xax
+    test xax, xax
+    jz @@Exit
+  .endif
+
+  mov eax, dSize
+  MemAlloc eax
+  test xax, xax
+  jz @@Exit
+  mov xsi, xax
+  mov dFinal, 0
+  invoke AdeApi_pRtlDecompressBuffer, COMPRESSION_FORMAT_LZNT1, xsi, dSize, pPacked, dPacked, \
+                                      addr dFinal
+  test eax, eax                                         ;STATUS_SUCCESS = 0
+  jnz @@Exit
+  mov eax, dFinal
+  cmp eax, dSize
+  jne @@Exit
+
+  ;UTF-8 => UTF-16 LE with BOM
+  invoke MultiByteToWideChar, CP_UTF8, MB_ERR_INVALID_CHARS, xsi, dSize, NULL, 0
+  test eax, eax
+  jz @@Exit
+  mov dChars, eax
+  inc eax                                               ;BOM
+  add eax, eax                                          ;Bytes
+  mov ebx, eax
+  MemAlloc eax
+  test xax, xax
+  jz @@Exit
+  mov xdi, xax
+  mov WORD ptr [xdi], 0FEFFh                            ;BOM
+  lea xax, [xdi + sizeof(WORD)]
+  invoke MultiByteToWideChar, CP_UTF8, 0, xsi, dSize, xax, dChars
+  .if eax != dChars
+    MemFree xdi
+    xor edi, edi
+    jmp @@Exit
+  .endif
+  mov xcx, pBytes
+  mov DWORD ptr [xcx], ebx
+
+@@Exit:
+  .if xsi != NULL
+    MemFree xsi
+  .endif
+  mov xax, xdi
+  ret
+IniDefaultUnpack endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  IniCreate
+; Purpose:    Create a missing ADE.ini from the embedded default (IniDefaultUnpack), as UTF-16 LE
+;             with BOM. Its [Identification] Version is set to the version of this build.
+;             If the default can not be unpacked, the file gets only the BOM and [Identification]
+;             and all other settings use the defaults of the code.
+;             Without this, the first WritePrivateProfileString (e.g. MruRewrite deleting a Recent
+;             section) creates an empty ANSI file: 0 bytes, no BOM, no version.
+;             An existing file is not touched (CREATE_NEW).
+; Arguments:  Arg1: -> File name.
+;             Arg2: Main version.
+;             Arg3: Subversion.
+; Return:     eax = TRUE if the file was created.
+
+IniCreate proc uses xbx xdi pFileName:PSTRING, dMainVersion:DWORD, dSubVersion:DWORD
+  local hFile:HANDLE, dBom:DWORD, dDone:DWORD, dBytes:DWORD, cVersion[32]:CHR
+
+  mov dBytes, 0
+  invoke IniDefaultUnpack, addr dBytes
+  mov xbx, xax                                          ;xbx -> Default ADE.ini or NULL
+
+  invoke CreateFile, pFileName, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, 0
+  .if xax == INVALID_HANDLE_VALUE
+    .if xbx != NULL
+      MemFree xbx
+    .endif
+    xor eax, eax
+    ret
+  .endif
+  mov hFile, xax
+
+  .if xbx != NULL
+    invoke WriteFile, hFile, xbx, dBytes, addr dDone, NULL
+    mov edi, eax
+    invoke CloseHandle, hFile
+    MemFree xbx
+    mov eax, dDone
+    .if edi == FALSE || eax != dBytes
+      invoke DeleteFile, pFileName                      ;Incomplete: remove it
+      xor eax, eax
+      ret
+    .endif
+  .else
+    mov dBom, 0FEFFh                                    ;UTF-16 LE BOM (FF FE)
+    invoke WriteFile, hFile, addr dBom, sizeof(WORD), addr dDone, NULL
+    invoke CloseHandle, hFile
+    ;The file has a BOM now: the INI APIs write UTF-16
+    invoke WritePrivateProfileString, addr szIdentification, $OfsCStr("Description"), \
+           $OfsCStr("Assembler Development Environment - MASM configuration file"), pFileName
+  .endif
+
+  lea xdi, cVersion
+  WriteF xdi, "各D.各D", dMainVersion, dSubVersion
+  invoke WritePrivateProfileString, addr szIdentification, addr szVersion, addr cVersion, pFileName
+  invoke WritePrivateProfileString, NULL, NULL, NULL, pFileName   ;Flush the cached file
+  mov eax, TRUE
+  ret
+IniCreate endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  IniReplace
+; Purpose:    Replace an outdated ADE.ini with the embedded default (IniCreate). The old file is
+;             renamed to "<name>.bak" (an older .bak is overwritten). If the new file can not be
+;             created, the old one is restored.
+; Arguments:  Arg1: -> File name.
+;             Arg2: Main version.
+;             Arg3: Subversion.
+; Return:     eax = TRUE if the file was replaced.
+
+IniReplace proc uses xbx pFileName:PSTRING, dMainVersion:DWORD, dSubVersion:DWORD
+  local cBakName[1024]:CHR
+
+  invoke StrLength, pFileName
+  .if eax > lengthof cBakName - 8
+    xor eax, eax
+    ret
+  .endif
+  invoke StrCopy, addr cBakName, pFileName
+  invoke StrCat, addr cBakName, $OfsCStr(".bak")
+
+  invoke WritePrivateProfileString, NULL, NULL, NULL, pFileName   ;Flush the cached file
+  invoke MoveFileEx, pFileName, addr cBakName, MOVEFILE_REPLACE_EXISTING
+  .if eax == FALSE
+    ret
+  .endif
+  invoke IniCreate, pFileName, dMainVersion, dSubVersion
+  .if eax == FALSE
+    invoke MoveFileEx, addr cBakName, pFileName, MOVEFILE_REPLACE_EXISTING   ;Restore
+    xor eax, eax
+  .endif
+  ret
+IniReplace endp
+
 MruRewrite proto :POINTER, :DWORD, :PSTRING, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
@@ -264,6 +475,8 @@ MruInit proc uses xbx xdi xsi pApp:POINTER
   ret
 MruInit endp
 
+MRU_BUF_CHARS       equ   MRU_MAX*(ADE_PATH_CHARS + 4) + 2  ;Section buffer: "nn=path", ZTCs
+
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MruRewrite
 ; Purpose:    Rewrite a list: an optional new first entry, followed by the old entries without
@@ -276,9 +489,9 @@ MruInit endp
 ; Return:     Nothing.
 
 MruRewrite proc uses xbx xdi xsi pApp:POINTER, dKind:DWORD, pFirst:PSTRING, dSkipIndex:DWORD
-  local pEntries[MRU_MAX]:POINTER, dCount:DWORD, dIndex:DWORD, dSize:DWORD
-  local pIni:PSTRING, pSection:PSTRING, pItem:PSTRING, cKey[16]:CHR, dEntry:DWORD, pEntry:PSTRING
-  local cPath[ADE_PATH_CHARS]:CHR
+  local pEntries[MRU_MAX]:POINTER, pByKey[MRU_MAX]:POINTER, dCount:DWORD, dIndex:DWORD
+  local dSize:DWORD, pIni:PSTRING, pSection:PSTRING, pOld:POINTER, pNew:POINTER
+  local dOldChars:DWORD, dNewChars:DWORD, dEntry:DWORD, cPath[ADE_PATH_CHARS]:CHR
 
   mov xsi, pApp
   m2m pIni, [xsi].$Obj(Application).pIniFile, xax
@@ -290,71 +503,127 @@ MruRewrite proc uses xbx xdi xsi pApp:POINTER, dKind:DWORD, pFirst:PSTRING, dSki
   mov xcx, [xcx + sizeof(POINTER)*xax]
   mov pSection, xcx
   m2m dSize, [xsi].$Obj(Application).dMruSize, eax
+  .if eax > MRU_MAX
+    mov dSize, MRU_MAX
+  .endif
 
-  ;Read the old entries
+  mov pOld, $MemAlloc(MRU_BUF_CHARS*sizeof(CHR))
+  .if xax == NULL
+    ret
+  .endif
+  mov pNew, $MemAlloc(MRU_BUF_CHARS*sizeof(CHR))
+  .if xax == NULL
+    MemFree pOld
+    ret
+  .endif
+
+  ;Read the section at once: one parse of ADE.ini instead of one for each key
+  invoke GetPrivateProfileSection, pSection, pOld, MRU_BUF_CHARS, pIni
+  mov dOldChars, eax
+  mov xcx, pOld
+  mov CHR ptr [xcx + sizeof(CHR)*xax], 0                ;Double ZTC, also if truncated
+  mov CHR ptr [xcx + sizeof(CHR)*xax + sizeof(CHR)], 0
+
+  ;Values by key ("1=..." .. "<dSize>=...")
+  invoke MemZero, addr pByKey, sizeof(pByKey)
+  mov xdi, pOld
+  .while CHR ptr [xdi] != 0
+    xor ecx, ecx                                        ;Key
+    mov xdx, xdi
+    .while TRUE
+      movzx eax, CHR ptr [xdx]
+      .break .if eax < "0" || eax > "9"
+      imul ecx, ecx, 10
+      lea ecx, [xcx + xax - "0"]
+      add xdx, sizeof(CHR)
+    .endw
+    .if CHR ptr [xdx] == "=" && ecx != 0 && ecx <= dSize
+      add xdx, sizeof(CHR)
+      mov pByKey[sizeof(POINTER)*xcx - sizeof(POINTER)], xdx
+    .endif
+    .while CHR ptr [xdi] != 0                           ;Next "key=value"
+      add xdi, sizeof(CHR)
+    .endw
+    add xdi, sizeof(CHR)
+  .endw
+
+  ;Old entries in the order of their keys, without the skipped one and without duplicates of
+  ;  the new first entry. Same form for all of them: path variables (older builds stored
+  ;  absolute paths).
   mov dCount, 0
-  mov pItem, NULL
   mov dIndex, 0
   .while TRUE
     mov eax, dIndex
     .break .if eax >= dSize
-    lea xbx, cKey
-    inc eax
-    mov dIndex, eax                                     ;Key = 1-based index
-    WriteF xbx, "各D", dIndex
-    dec dIndex
-    invoke IniReadMStr, addr pItem, pSection, addr cKey, NULL, pIni
-    .if eax != 0
-      mov eax, dIndex
-      .if eax != dSkipIndex
-        ;Same form for all entries: path variables (older builds stored absolute paths)
-        invoke AdePathExpand, pItem, addr cPath, lengthof cPath
-        invoke AdePathToVars, addr cPath, addr cPath, lengthof cPath
-        xor ebx, ebx                                    ;ebx = 0: keep it
-        .if pFirst != NULL
-          invoke StrIComp, addr cPath, pFirst
-          .if eax == 0
-            inc ebx                                     ;Duplicate of the new first entry
-          .endif
+    mov xax, pByKey[sizeof(POINTER)*xax]
+    mov ecx, dIndex
+    .if xax != NULL && CHR ptr [xax] != 0 && ecx != dSkipIndex
+      invoke AdePathExpand, xax, addr cPath, lengthof cPath
+      invoke AdePathToVars, addr cPath, addr cPath, lengthof cPath
+      xor ebx, ebx                                      ;ebx = 0: keep it
+      .if pFirst != NULL
+        invoke StrIComp, addr cPath, pFirst
+        .if eax == 0
+          inc ebx                                       ;Duplicate of the new first entry
         .endif
-        .if ebx == 0 && dCount < MRU_MAX
-          invoke StrNew, addr cPath
-          .if xax != NULL
-            mov ecx, dCount
-            mov pEntries[sizeof(POINTER)*xcx], xax
-            inc dCount
-          .endif
+      .endif
+      .if ebx == 0 && dCount < MRU_MAX
+        invoke StrNew, addr cPath
+        .if xax != NULL
+          mov ecx, dCount
+          mov pEntries[sizeof(POINTER)*xcx], xax
+          inc dCount
         .endif
       .endif
     .endif
     inc dIndex
   .endw
-  invoke IniFreeMStr, addr pItem
 
-  ;Write the new list
-  invoke WritePrivateProfileString, pSection, NULL, NULL, pIni ;Delete the section
+  ;New section: "1=first", "2=...", each with a ZTC, a second ZTC at the end
+  mov xdi, pNew
   mov dIndex, 0                                         ;Written entries
   .if pFirst != NULL
     inc dIndex
-    lea xbx, cKey
-    WriteF xbx, "各D", dIndex
-    invoke WritePrivateProfileString, pSection, addr cKey, pFirst, pIni
+    WriteF xdi, "各D=", dIndex
+    invoke StrECopy, xdi, pFirst
+    lea xdi, [xax + sizeof(CHR)]
   .endif
   mov dEntry, 0
   .while TRUE
     mov eax, dEntry
     .break .if eax >= dCount
-    m2m pEntry, pEntries[sizeof(POINTER)*xax], xcx
     mov eax, dIndex
     .if eax < dSize
       inc dIndex
-      lea xbx, cKey
-      WriteF xbx, "各D", dIndex
-      invoke WritePrivateProfileString, pSection, addr cKey, pEntry, pIni
+      WriteF xdi, "各D=", dIndex
+      mov eax, dEntry
+      invoke StrECopy, xdi, pEntries[sizeof(POINTER)*xax]
+      lea xdi, [xax + sizeof(CHR)]
     .endif
-    invoke StrDispose, pEntry
+    mov eax, dEntry
+    invoke StrDispose, pEntries[sizeof(POINTER)*xax]
     inc dEntry
   .endw
+  mov CHR ptr [xdi], 0
+  mov xax, xdi
+  sub xax, pNew
+  shr eax, 1                                            ;CHRs without the final ZTC
+  mov dNewChars, eax
+
+  ;Write it with one call, and only if it changed: each write rewrites the whole ADE.ini
+  mov eax, dNewChars
+  .if eax != dOldChars
+    mov ecx, 1
+  .else
+    shl eax, 1
+    invoke MemComp, pOld, pNew, eax
+    mov ecx, eax
+  .endif
+  .if ecx != 0
+    invoke WritePrivateProfileSection, pSection, pNew, pIni
+  .endif
+  MemFree pNew
+  MemFree pOld
   ret
 MruRewrite endp
 
@@ -368,8 +637,8 @@ MruRewrite endp
 ;             Arg3: -> File name.
 ; Return:     Nothing.
 
-MruAdd proc uses xbx pApp:POINTER, dKind:DWORD, pFileName:PSTRING
-  local cPath[ADE_PATH_CHARS]:CHR
+MruAdd proc uses xbx xsi pApp:POINTER, dKind:DWORD, pFileName:PSTRING
+  local cPath[ADE_PATH_CHARS]:CHR, cFirst[ADE_PATH_CHARS]:CHR, pItem:PSTRING, pSection:PSTRING
 
   .if pFileName != NULL
     invoke GetFullPathMStr, pFileName
@@ -381,6 +650,29 @@ MruAdd proc uses xbx pApp:POINTER, dKind:DWORD, pFileName:PSTRING
       invoke StrCCopy, addr cPath, pFileName, lengthof cPath - 1
     .endif
     invoke AdePathToVars, addr cPath, addr cPath, lengthof cPath   ;$(ObjAsmDir), %Name%
+
+    ;Already the first entry => nothing to do (saves reading and writing the section)
+    mov xsi, pApp
+    mov xax, [xsi].$Obj(Application).pIniFile
+    .if xax != NULL
+      mov eax, dKind
+      lea xcx, MruSections
+      m2m pSection, [xcx + sizeof(POINTER)*xax], xdx
+      mov pItem, NULL
+      invoke IniReadMStr, addr pItem, pSection, $OfsCStr("1"), NULL, [xsi].$Obj(Application).pIniFile
+      .if eax != 0
+        invoke AdePathExpand, pItem, addr cFirst, lengthof cFirst
+        invoke AdePathToVars, addr cFirst, addr cFirst, lengthof cFirst
+        invoke IniFreeMStr, addr pItem
+        invoke StrIComp, addr cFirst, addr cPath
+        .if eax == 0
+          ret
+        .endif
+      .else
+        invoke IniFreeMStr, addr pItem
+      .endif
+    .endif
+
     invoke MruRewrite, pApp, dKind, addr cPath, -1
   .endif
   ret

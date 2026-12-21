@@ -74,6 +74,7 @@ Method SimpleInputDialog.CtlsSet, uses xbx xdi xsi
   ;Dialog.OnInitDialog has focused the OK button: start in the edit control (text selected)
   invoke GetDlgItem, [xsi].hWnd, IDC_EDT_INPUT
   invoke SendMessage, [xsi].hWnd, WM_NEXTDLGCTL, xax, TRUE
+  invoke AppTrDialog, [xsi].hWnd                        ;E.g. "Go to line"
   mov eax, TRUE
 MethodEnd
 

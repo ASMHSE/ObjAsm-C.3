@@ -11,8 +11,9 @@
 % include Objects.cop
 
 ;Add here all files that build the inheritance path and referenced objects
+LoadObjects Primer
 
 ;Add here the file that defines the object(s) to be included in the library
-MakeObjects Primer, TextBadge
+MakeObjects TextBadge
 
 end

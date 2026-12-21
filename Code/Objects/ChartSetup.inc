@@ -9,6 +9,8 @@
 ;               - One "Series" tab with a combobox instead of one tab per series. The dialog grows
 ;                 by the height of the combobox strip, the resources remain unchanged.
 ;               - One such tab per series type ("Bars", "XY"), named by ChartTabSeries.pTabTitle.
+;             Version C.1.2, December 2026
+;               - The tab icons are scaled to the DPI of the chart.
 ; ==================================================================================================
 
 
@@ -136,12 +138,18 @@ MethodEnd
 ; Return:     Nothing.
 
 Method ChartSetup.Init, uses xbx xsi, pOwner:POINTER, hParent:HWND, sdSelElementID:DWORD
+  local dIconSize:DWORD
+
   SetObject xsi
   ACall xsi.Init, pOwner, hParent, IDD_CHT_SETUP
   m2m [xsi].sdSelElementID, sdSelElementID, eax
 
+  ;Tab icons: 16x16 at 96 DPI, scaled to the DPI of the chart
+  mov xax, pOwner
+  ChtDpiScale 16, xax
+  mov dIconSize, eax
   lea xbx, [xsi].IconImageList
-  OCall xbx::MaskedImageList.Init, xsi, 16, 16, 10
+  OCall xbx::MaskedImageList.Init, xsi, dIconSize, dIconSize, 10
   OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_SETUP")
   OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_SCALEX")
   OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_SCALEY1")

@@ -1,9 +1,13 @@
 ; ==================================================================================================
 ; Title:      Hyperlink.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of Hyperlink objects.
-; Notes:      Version C.1.0, October 2017
+; Notes:      Version C.1.1, December 2026
+;               - Per monitor DPI: the icon size and the text separation follow the DPI of the
+;                 control. WM_DPICHANGED_AFTERPARENT reloads the icon, WM_SIZE recomputes the
+;                 layout and the memory bitmap. The font is set by the parent (WM_SETFONT).
+;             Version C.1.0, October 2017
 ;               - Initial release.
 ; ==================================================================================================
 
@@ -57,9 +61,12 @@ Object Hyperlink, HyperlinkID, Button
 
   RedefineMethod    OnSetText,      WPARAM, LPARAM
   RedefineMethod    WndProc,        DWORD, WPARAM, LPARAM
+  StaticMethod      Layout
 
   VirtualEvent      OnSetColor,     BM_SETCOLOR
   VirtualEvent      OnGetColor,     BM_GETCOLOR
+  VirtualEvent      OnSize,         WM_SIZE
+  VirtualEvent      OnDpiChanged,   WM_DPICHANGED_AFTERPARENT
 
   DefineVariable    hIcon,          HICON,      0
   DefineVariable    pLinkText,      PSTRING,    NULL
@@ -69,6 +76,8 @@ Object Hyperlink, HyperlinkID, Button
   DefineVariable    dBkgndColor,    DWORD,      $RGB(128,128,128)   ;Default BG color
   DefineVariable    hFont,          HFONT,      0
   DefineVariable    hUFont,         HFONT,      0
+  DefineVariable    dDpi,           DWORD,      96                  ;DPI of the control
+  DefineVariable    dIconSize,      DWORD,      16                  ;Icon size in pixels
 ObjectEnd
 
 
@@ -76,12 +85,15 @@ ObjectEnd
 
 if IMPLEMENT
 
+% include &ObjPath&DpiSupport.inc
+
 HLF_VISITED   equ   BIT06
 
 HYPERLINK_CHAR_LITERAL    equ   "|"    ;Literal marker character.
 HYPERLINK_CHAR_RESOURCE   equ   "¦"    ;Resource redirctor character.
 
-HYPERLINK_TEXT_SEPARATION  equ   6
+HYPERLINK_TEXT_SEPARATION  equ   6                       ;96 dpi value
+HYPERLINK_ICON_SIZE        equ   16                      ;96 dpi value
 
 CStr szHyperlinkClassName, "Hyperlink"
 
@@ -189,17 +201,26 @@ Method Hyperlink.GetArgs, uses xbx xdi xsi
     .endif
   .endif
 
+  mov [xsi].dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
+  mov [xsi].dIconSize, $32($invoke(DpiScale, HYPERLINK_ICON_SIZE, [xsi].dDpi))
+
   .if pPos1 == NULL
-     mov [xsi].pLinkText, $invoke(StrNew, xbx)
-     mov [xsi].pLinkCommand, $invoke(StrNew, xbx)
+    .if [xsi].pLinkText != NULL
+      invoke StrDispose, [xsi].pLinkText
+    .endif
+    mov [xsi].pLinkText, $invoke(StrNew, xbx)
+    .if [xsi].pLinkCommand != NULL
+      invoke StrDispose, [xsi].pLinkCommand
+    .endif
+    mov [xsi].pLinkCommand, $invoke(StrNew, xbx)
   .else
     mov xcx, pPos1
     m2z CHR ptr [xcx]
-    invoke LoadImage, hInstance, xbx, IMAGE_ICON, 16, 16, LR_DEFAULTCOLOR
+    invoke LoadImage, hInstance, xbx, IMAGE_ICON, [xsi].dIconSize, [xsi].dIconSize, LR_DEFAULTCOLOR
     .if xax != 0
       .if [xsi].hIcon != 0
         mov xTemp, xax
-        invoke DeleteObject, [xsi].hIcon
+        invoke DestroyIcon, [xsi].hIcon
         mov xax, xTemp
       .endif
       mov [xsi].hIcon, xax 
@@ -247,23 +268,102 @@ Method Hyperlink.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   mov [xsi].pTextBuffer, $invoke(StrNew, [xax].CREATESTRUCT.lpszName)
   OCall xsi.GetArgs
 
+  mov hParent, $invoke(GetParent, [xsi].hWnd)
+  mov hDC, $invoke(GetDC, hParent)
+  mov [xsi].hMemDC, $invoke(CreateCompatibleDC, hDC)
+  invoke ReleaseDC, hParent, hDC
+
+  OCall xsi.Layout                                      ;Rects and memory bitmap
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Hyperlink.Layout
+; Purpose:    Compute the face, icon and text rects from the client rect and the DPI and (re)create
+;             the memory bitmap.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method Hyperlink.Layout, uses xsi
+  local hDC:HDC, hParent:HWND, dWidth:DWORD, dHeight:DWORD
+
+  SetObject xsi
   invoke GetClientRect, [xsi].hWnd, addr [xsi].FaceRect
   invoke MemClone, addr [xsi].IconRect, addr [xsi].FaceRect, sizeof(RECT)
   invoke MemClone, addr [xsi].TextRect, addr [xsi].FaceRect, sizeof(RECT)
 
   m2m [xsi].IconRect.right, [xsi].IconRect.bottom, eax
 
-  m2m [xsi].TextRect.left, [xsi].IconRect.right, eax
-  add [xsi].TextRect.left, HYPERLINK_TEXT_SEPARATION
+  invoke DpiScale, HYPERLINK_TEXT_SEPARATION, [xsi].dDpi
+  add eax, [xsi].IconRect.right
+  mov [xsi].TextRect.left, eax
+
+  ;The memory bitmap must be at least 1x1
+  mov eax, [xsi].FaceRect.right
+  .if SDWORD ptr eax < 1
+    mov eax, 1
+  .endif
+  mov dWidth, eax
+  mov eax, [xsi].FaceRect.bottom
+  .if SDWORD ptr eax < 1
+    mov eax, 1
+  .endif
+  mov dHeight, eax
 
   mov hParent, $invoke(GetParent, [xsi].hWnd)
   mov hDC, $invoke(GetDC, hParent)
-  mov [xsi].hMemDC, $invoke(CreateCompatibleDC, hDC)
-  invoke CreateCompatibleBitmap, hDC, [xsi].FaceRect.right, [xsi].FaceRect.bottom
-  mov [xsi].hMemBmp, xax
+  invoke CreateCompatibleBitmap, hDC, dWidth, dHeight
+  .if xax != 0
+    .if [xsi].hMemBmp != 0
+      invoke SelectObject, [xsi].hMemDC, xax
+      invoke DeleteObject, [xsi].hMemBmp
+      invoke GetCurrentObject, [xsi].hMemDC, OBJ_BITMAP
+      mov [xsi].hMemBmp, xax
+    .else
+      mov [xsi].hMemBmp, xax
+      mov [xsi].hPrevBmp, $invoke(SelectObject, [xsi].hMemDC, [xsi].hMemBmp)
+    .endif
+  .endif
   invoke ReleaseDC, hParent, hDC
+MethodEnd
 
-  mov [xsi].hPrevBmp, $invoke(SelectObject, [xsi].hMemDC, [xsi].hMemBmp)
+; --------------------------------------------------------------------------------------------------
+; Method:     Hyperlink.OnSize
+; Purpose:    Event procedure for WM_SIZE message.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method Hyperlink.OnSize, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  .if [xsi].hMemDC != 0                                 ;Created?
+    OCall xsi.Layout
+    invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Hyperlink.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED_AFTERPARENT message.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+; Note:       The parent is responsible for the new position, size and font (WM_SETFONT).
+
+Method Hyperlink.OnDpiChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  invoke DpiGetForWindow, [xsi].hWnd
+  .if eax != [xsi].dDpi
+    .if [xsi].pTextBuffer != NULL
+      OCall xsi.GetArgs                                 ;Sets dDpi and reloads the icon
+    .else
+      mov [xsi].dDpi, eax
+      mov [xsi].dIconSize, $32($invoke(DpiScale, HYPERLINK_ICON_SIZE, [xsi].dDpi))
+    .endif
+    OCall xsi.Layout
+    invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
+  .endif
   xor eax, eax
 MethodEnd
 
@@ -278,7 +378,10 @@ Method Hyperlink.OnDestroy, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   invoke DeleteObject, $invoke(SelectObject, [xsi].hMemDC, [xsi].hPrevBmp)
   invoke DeleteDC, [xsi].hMemDC
+  m2z [xsi].hMemDC
+  m2z [xsi].hMemBmp
   invoke DestroyIcon, [xsi].hIcon
+  m2z [xsi].hIcon
   xor eax, eax
 MethodEnd
 
@@ -388,7 +491,7 @@ HS_STYLE equ DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_END_ELLIPSIS
 
 Method Hyperlink.OnPaint, uses xsi, wParam:WPARAM, lParam:LPARAM
   local PS:PAINTSTRUCT, dPrvColor:DWORD, dPrvBackMode:DWORD, hPrvFont:HFONT 
-  local hBgBrush:HBRUSH, hStcBrush:HBRUSH
+  local hBgBrush:HBRUSH, hStcBrush:HBRUSH, dPos:DWORD
 
   SetObject xsi
 
@@ -400,10 +503,14 @@ Method Hyperlink.OnPaint, uses xsi, wParam:WPARAM, lParam:LPARAM
   mov hBgBrush, xax
 
   invoke FillRect, [xsi].hMemDC, addr [xsi].FaceRect, hBgBrush
-  mov edx, [xsi].IconRect.bottom
-  sub edx, 16
-  shr edx, 1
-  invoke DrawIconEx, [xsi].hMemDC, edx, edx, [xsi].hIcon, 16, 16, 0, 0, DI_NORMAL
+  .if [xsi].hIcon != 0
+    mov eax, [xsi].IconRect.bottom
+    sub eax, [xsi].dIconSize
+    sar eax, 1
+    mov dPos, eax
+    invoke DrawIconEx, [xsi].hMemDC, dPos, dPos, [xsi].hIcon, [xsi].dIconSize, [xsi].dIconSize, \
+                       0, 0, DI_NORMAL
+  .endif
   invoke SetBkMode, [xsi].hMemDC, TRANSPARENT
   mov dPrvBackMode, eax
   .ifBitClr [xsi].dFlags, BTF_DISABLED

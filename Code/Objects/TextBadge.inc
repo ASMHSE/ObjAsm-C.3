@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      TextBadge.inc
 ; Author:     G. Friedrich
-; Version:    C.2.0
+; Version:    C.2.1
 ; Purpose:    ObjAsm support of TextBadge objects.
-; Notes:      Version C.2.0, November 2025
+; Notes:      Version C.2.1, December 2026
+;               - Per monitor DPI: Draw creates the font for the DPI of hWnd (DpiGetForWindow),
+;                 not for the system DPI. Calling Draw again after WM_DPICHANGED rescales the badge.
+;             Version C.2.0, November 2025
 ;               - Initial release.
 ; ==================================================================================================
 
@@ -46,6 +49,7 @@ Object TextBadge, TextBadgeID, Primer
   DefineVariable    hMemBmp,            HANDLE,   0
   DefineVariable    hPrvMemBmp,         HANDLE,   0
   DefineVariable    dFontPointSize,     DWORD,    9
+  DefineVariable    dDpi,               DWORD,    96      ;DPI used by the last Draw
   DefineVariable    LogFontText,        LOGFONT,  {0, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, \
                                                    OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, \
                                                    DEFAULT_PITCH or FF_DONTCARE, {"A","r","i","a","l",0}}
@@ -55,6 +59,8 @@ ObjectEnd
 ; ==================================================================================================
 
 if IMPLEMENT
+
+% include &ObjPath&DpiSupport.inc
 
 TB_BORDER equ 1     ;Amount of pixels used to border the badge. Min = 1.
 
@@ -131,8 +137,8 @@ Method TextBadge.Draw, uses xbx xdi xsi, pText:PSTRING
     mov CalcRect.top, 0
     mov dTextLength, $32($invoke(StrLength, pText))
 
-    invoke GetDeviceCaps, [xsi].hMemDC, LOGPIXELSY
-    invoke MulDiv, [xsi].dFontPointSize, eax, -72
+    mov [xsi].dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd)) ;The window may be on another monitor
+    invoke DpiFontHeight, [xsi].dFontPointSize, [xsi].dDpi
     mov [xsi].LogFontText.lfHeight, eax
     invoke CreateFontIndirect, addr [xsi].LogFontText
     mov hPrvFont, $invoke(SelectObject, [xsi].hMemDC, xax)

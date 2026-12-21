@@ -15,7 +15,7 @@
     },
     {
       "Name":"Scripts",
-      "Expanded":false
+      "Expanded":true
     },
     {
       "Name":"Make",
@@ -39,7 +39,7 @@
     },
     {
       "Name":"Include",
-      "Expanded":false
+      "Expanded":true
     },
     {
       "Name":"Objects",
@@ -134,14 +134,14 @@
       "Group":2
     },
     {
-      "DispName":"Convert Tabs to Spaces",
-      "FileName":"$(AdeDir)\\Scripts\\ADE_Tab2Spc.lua",
+      "DispName":"Convert Spaces to Tabs",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_Spc2Tab.lua",
       "Type":4,
       "Group":2
     },
     {
-      "DispName":"Covert Spaces to Tabs",
-      "FileName":"$(AdeDir)\\Scripts\\ADE_Spc2Tab.lua",
+      "DispName":"Convert Tabs to Spaces",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_Tab2Spc.lua",
       "Type":4,
       "Group":2
     },
@@ -210,6 +210,12 @@
     {
       "DispName":"ADE_AboutDlg.rc",
       "FileName":".\\Res\\ADE_AboutDlg.rc",
+      "Type":2,
+      "Group":5
+    },
+    {
+      "DispName":"ADE_FileAssocDlg.rc",
+      "FileName":".\\Res\\ADE_FileAssocDlg.rc",
       "Type":2,
       "Group":5
     },
@@ -340,6 +346,12 @@
       "Group":7
     },
     {
+      "DispName":"MStr.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\MStr.inc",
+      "Type":2,
+      "Group":7
+    },
+    {
       "DispName":"Objects.inc",
       "FileName":"$(ObjAsmDir)\\Code\\Macros\\Objects.inc",
       "Type":2,
@@ -372,6 +384,12 @@
     {
       "DispName":"SIMD_Math.inc",
       "FileName":"$(ObjAsmDir)\\Code\\Macros\\SIMD_Math.inc",
+      "Type":2,
+      "Group":7
+    },
+    {
+      "DispName":"StringF.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\StringF.inc",
       "Type":2,
       "Group":7
     },
@@ -412,6 +430,144 @@
       "Group":7
     },
     {
+      "DispName":"ADE_AddToProject.inc",
+      "FileName":".\\ADE_AddToProject.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Autocomplete.inc",
+      "FileName":".\\ADE_Autocomplete.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Backup.inc",
+      "FileName":".\\ADE_Backup.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Bookmarks.inc",
+      "FileName":".\\ADE_Bookmarks.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Contrast.inc",
+      "FileName":".\\ADE_Contrast.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Dpi.inc",
+      "FileName":".\\ADE_Dpi.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_FindLog.inc",
+      "FileName":".\\ADE_FindLog.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Globals.inc",
+      "FileName":".\\ADE_Globals.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Helper.inc",
+      "FileName":".\\ADE_Helper.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Keys.inc",
+      "FileName":".\\ADE_Keys.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Messages.inc",
+      "FileName":".\\ADE_Messages.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_MRU.inc",
+      "FileName":".\\ADE_MRU.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_MStr.inc",
+      "FileName":".\\ADE_MStr.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_NCStaticThemes.inc",
+      "FileName":".\\ADE_NCStaticThemes.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Print.inc",
+      "FileName":".\\ADE_Print.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Regex.inc",
+      "FileName":".\\ADE_Regex.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_ScriptCanvas.inc",
+      "FileName":".\\ADE_ScriptCanvas.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_ScriptNet.inc",
+      "FileName":".\\ADE_ScriptNet.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_ScriptProcs.inc",
+      "FileName":".\\ADE_ScriptProcs.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Shared.inc",
+      "FileName":".\\ADE_Shared.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Touch.inc",
+      "FileName":".\\ADE_Touch.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Translate.inc",
+      "FileName":".\\ADE_Translate.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Undo.inc",
+      "FileName":".\\ADE_Undo.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
       "DispName":"ADE_About.inc",
       "FileName":".\\ADE_About.inc",
       "Type":2,
@@ -424,32 +580,8 @@
       "Group":9
     },
     {
-      "DispName":"ADE_AddToProject.inc",
-      "FileName":".\\ADE_AddToProject.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
       "DispName":"ADE_Application.inc",
       "FileName":".\\ADE_Application.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_Autocomplete.inc",
-      "FileName":".\\ADE_Autocomplete.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_Backup.inc",
-      "FileName":".\\ADE_Backup.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_Bookmarks.inc",
-      "FileName":".\\ADE_Bookmarks.inc",
       "Type":2,
       "Group":9
     },
@@ -462,6 +594,12 @@
     {
       "DispName":"ADE_ClientWnd.inc",
       "FileName":".\\ADE_ClientWnd.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ADE_CodeComplete.inc",
+      "FileName":".\\ADE_CodeComplete.inc",
       "Type":2,
       "Group":9
     },
@@ -526,6 +664,12 @@
       "Group":9
     },
     {
+      "DispName":"ADE_FileAssoc.inc",
+      "FileName":".\\ADE_FileAssoc.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
       "DispName":"ADE_FilePropsDialog.inc",
       "FileName":".\\ADE_FilePropsDialog.inc",
       "Type":2,
@@ -544,26 +688,8 @@
       "Group":9
     },
     {
-      "DispName":"ADE_Globals.inc",
-      "FileName":".\\ADE_Globals.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_Helper.inc",
-      "FileName":".\\ADE_Helper.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
       "DispName":"ADE_ItemPropsDialog.inc",
       "FileName":".\\ADE_ItemPropsDialog.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_Keys.inc",
-      "FileName":".\\ADE_Keys.inc",
       "Type":2,
       "Group":9
     },
@@ -586,86 +712,14 @@
       "Group":9
     },
     {
-      "DispName":"ADE_Messages.inc",
-      "FileName":".\\ADE_Messages.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_MRU.inc",
-      "FileName":".\\ADE_MRU.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_MStr.inc",
-      "FileName":".\\ADE_MStr.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_NCStaticThemes.inc",
-      "FileName":".\\ADE_NCStaticThemes.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_Print.inc",
-      "FileName":".\\ADE_Print.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_ProjPropsDialog.inc",
-      "FileName":".\\ADE_ProjPropsDialog.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_PropertiesWnd.inc",
-      "FileName":".\\ADE_PropertiesWnd.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_Regex.inc",
-      "FileName":".\\ADE_Regex.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_ScriptCanvas.inc",
-      "FileName":".\\ADE_ScriptCanvas.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
       "DispName":"ADE_ScriptEngine.inc",
       "FileName":".\\ADE_ScriptEngine.inc",
       "Type":2,
       "Group":9
     },
     {
-      "DispName":"ADE_ScriptNet.inc",
-      "FileName":".\\ADE_ScriptNet.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_ScriptProcs.inc",
-      "FileName":".\\ADE_ScriptProcs.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
       "DispName":"ADE_SetupDialog.inc",
       "FileName":".\\ADE_SetupDialog.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_Shared.inc",
-      "FileName":".\\ADE_Shared.inc",
       "Type":2,
       "Group":9
     },
@@ -688,18 +742,6 @@
       "Group":9
     },
     {
-      "DispName":"ADE_Undo.inc",
-      "FileName":".\\ADE_Undo.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
-      "DispName":"ADE_UndoRedo.inc",
-      "FileName":".\\ADE_UndoRedo.inc",
-      "Type":2,
-      "Group":9
-    },
-    {
       "DispName":"ADE_Workspace.inc",
       "FileName":".\\ADE_Workspace.inc",
       "Type":2,
@@ -712,9 +754,81 @@
       "Group":9
     },
     {
+      "DispName":"ADE_Default.ini",
+      "FileName":".\\Res\\ADE_Default.ini",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"ADE_Manifest_Win32.xml",
+      "FileName":".\\Res\\ADE_Manifest_Win32.xml",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"ADE_Manifest_Win64.xml",
+      "FileName":".\\Res\\ADE_Manifest_Win64.xml",
+      "Type":2,
+      "Group":10
+    },
+    {
       "DispName":"ADE_Manual.pdf",
       "FileName":".\\ADE_Manual.pdf",
       "Type":3,
+      "Group":10
+    },
+    {
+      "DispName":"FindHelp_DE.txt",
+      "FileName":".\\Res\\FindHelp_DE.txt",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"FindHelp_EN.txt",
+      "FileName":".\\Res\\FindHelp_EN.txt",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"FindHelp_ES.txt",
+      "FileName":".\\Res\\FindHelp_ES.txt",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"FindHelp_IT.txt",
+      "FileName":".\\Res\\FindHelp_IT.txt",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"FindHelp_RU.txt",
+      "FileName":".\\Res\\FindHelp_RU.txt",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"FindHelp_ZH.txt",
+      "FileName":".\\Res\\FindHelp_ZH.txt",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"Make.cmd",
+      "FileName":".\\Make.cmd",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"MakeDefaultIni.cmd",
+      "FileName":".\\Res\\MakeDefaultIni.cmd",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"MakeDefaultIni.ps1",
+      "FileName":".\\Res\\MakeDefaultIni.ps1",
+      "Type":2,
       "Group":10
     },
     {
@@ -723,6 +837,18 @@
       "Type":2,
       "Group":11,
       "Key":"F8"
+    },
+    {
+      "DispName":"ADE_DefaultIni.rc",
+      "FileName":".\\Res\\ADE_DefaultIni.rc",
+      "Type":2,
+      "Group":11
+    },
+    {
+      "DispName":"ADE_Manifest.rc",
+      "FileName":".\\Res\\ADE_Manifest.rc",
+      "Type":2,
+      "Group":11
     },
     {
       "DispName":"ADE_Shared.rc",

@@ -66,6 +66,9 @@ RenderEnumMember proc pToken:PTOKEN
 
       .if dStep == 0
         .if CHRA ptr [xax] == ',' || CHRA ptr [xax] == '}'  ;Item terminator or end of declaration
+          .if bFirstToken == FALSE                      ;A macro invocation was written
+            OCall xbx::IncFile.StmWriteEoL
+          .endif
           .break
         .endif
 

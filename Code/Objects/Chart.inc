@@ -41,11 +41,31 @@
 ;               - Major divisions use steps of 1, 2 or 5 * 10^n that fit the plot size. A manual
 ;                 number of major divisions (dSetupMjrDiv) is a target, rounded to such a step.
 ;               - Solid grid lines by default. All minor lines are drawn below the major ones.
+;             Version 1.4.0, December 2026
+;               - Per monitor DPI awareness. All sizes given in pixels (padding, line widths,
+;                 marker sizes, bar widths and offsets, wheel steps) are pixels at 96 DPI and are
+;                 scaled to the DPI of the chart window (ChartWnd.dDpi) when drawing. The font is
+;                 created for that DPI, so the divisions, labels and gaps that derive from the
+;                 font metrics follow it. GetDpiForWindow is loaded dynamically (Windows 10 1607+),
+;                 otherwise the system DPI is used. WM_DPICHANGED (top level chart) and
+;                 WM_DPICHANGED_AFTERPARENT (child chart) update the DPI. WM_PAINT checks it too,
+;                 for processes that are not per monitor v2 aware.
+;               - Dashed or dotted lines wider than 1 pixel use a geometric pen (ChtCreatePen),
+;                 since GDI draws them solid with CreatePen.
 ; ==================================================================================================
 
 
 
 CHT_FLOAT textequ <REAL4>
+
+CHT_DPI_DEFAULT             equ   96                    ;Sizes in pixels are given at this DPI
+
+ifndef WM_DPICHANGED
+  WM_DPICHANGED             equ   02E0h
+endif
+ifndef WM_DPICHANGED_AFTERPARENT
+  WM_DPICHANGED_AFTERPARENT equ   02E3h
+endif
 
 .const
 if type(CHT_FLOAT) eq REAL4
@@ -64,6 +84,7 @@ cChtDecPixMax CHT_FLOAT  4194304.0                      ;Device coordinate clamp
 cChtDecPixMin CHT_FLOAT -4194304.0                      ;  keeps fistp in range and slopes exact
 cChtDecHalf   CHT_FLOAT  0.5
 cChtAaThinWidth REAL4 1.51                              ;GDI+ pen width for lines 0 or 1 wide (> 1.5)
+cChtDpiDefault  DWORD CHT_DPI_DEFAULT
 
 DEF_CHART struc
   xCtlID        XWORD     ?                             ;Contol ID
@@ -324,6 +345,30 @@ endif
 % includelib &LibPath&Windows\GdiPlus.lib
 
 ; --------------------------------------------------------------------------------------------------
+; Macro:      ChtDpiScale
+; Purpose:    Scale a size given in pixels at 96 DPI to the DPI of a ChartWnd.
+; Arguments:  Arg1: Value (SDWORD register, memory or constant).
+;             Arg2: -> ChartWnd register.
+; Return:     eax = Scaled value (rounded).
+
+ChtDpiScale macro Value:req, RegWnd:req
+  ;;Field offset instead of [RegWnd].$Obj(ChartWnd).dDpi, which fails if RegWnd is ASSUMEd to a
+  ;;ChartWnd descendant (e.g. ChartPolarWnd)
+  invoke MulDiv, Value, DWORD ptr [RegWnd + $Obj(ChartWnd).dDpi], CHT_DPI_DEFAULT
+endm
+
+;Procedures implemented in ChartWnd.inc, also used by the series of other libraries
+ifndef ChtGetDpi
+  ChtGetDpi             proto :HWND
+endif
+ifndef ChtCreatePen
+  ChtCreatePen          proto :DWORD, :DWORD, :COLORREF
+endif
+ifndef ChtAaPenWidth
+  ChtAaPenWidth         proto :DWORD, :DWORD
+endif
+
+; --------------------------------------------------------------------------------------------------
 ; Macro:      ChtDecClampSt0
 ; Purpose:    Clamp st(0) to [cChtDecPixMin, cChtDecPixMax]. NaN becomes cChtDecPixMax.
 ; Arguments:  None.
@@ -392,7 +437,7 @@ Object ChartSeries, ChartSeriesID, Array
   DynamicAbstract   GetSetupDialogTab,  HWND, $ObjPtr(MaskedImageList)
   endif
   RedefineMethod    Init,               POINTER, DWORD              ;-> Owner, Capacity
-  RedefineMethod    Load,               $ObjPtr(Stream)             ;-> Stream
+  RedefineMethod    Load,               $ObjPtr(Stream), PDESER_INFO  ;-> Stream, -> DESER_INFO
   DynamicMethod     Scan,               DWORD, DWORD                ;Scan the buffer from, count
   RedefineMethod    Store,              $ObjPtr(Stream)             ;-> Stream
 
@@ -435,6 +480,7 @@ Object ChartWnd, ChartWndID, Window
   VirtualMethod     CalcScaleDivs,      PCHT_SCALE_DATA, HDC, SDWORD
   VirtualMethod     Dispatch,           HWND, DWORD, WPARAM, LPARAM
   RedefineMethod    Done
+  VirtualMethod     DpiUpdate                                         ;Check the DPI of the window
   VirtualMethod     DrawFrame,          HDC
   VirtualMethod     DrawGrid,           HDC
   VirtualMethod     DrawGridLines,      HDC, PCHT_SCALE_DATA, DWORD
@@ -443,6 +489,7 @@ Object ChartWnd, ChartWndID, Window
   VirtualMethod     DrawScaleY,         HDC, PCHT_SCALE_DATA
   VirtualMethod     DrawScaleY1,        HDC
   VirtualMethod     DrawScaleY2,        HDC
+  VirtualMethod     FontsCreate                                       ;Create the fonts for dDpi
   RedefineMethod    Init,               POINTER, HWND, PDEF_CHART
   RedefineMethod    Load,               $ObjPtr(Stream), PDESER_INFO  ;-> Stream
   RedefineMethod    OnLButtonUp,        WPARAM, LPARAM
@@ -461,6 +508,7 @@ Object ChartWnd, ChartWndID, Window
   VirtualEvent      OnButtonDown,       WM_LBUTTONDOWN, WM_RBUTTONDOWN
   VirtualEvent      OnRButtonUp,        WM_RBUTTONUP
   VirtualEvent      OnCreate,           WM_CREATE
+  VirtualEvent      OnDpiChanged,       WM_DPICHANGED, WM_DPICHANGED_AFTERPARENT
   VirtualEvent      OnGesture,          WM_GESTURE
   VirtualEvent      OnMouseWheel,       WM_MOUSEWHEEL
   VirtualEvent      OnMouseHWheel,      020Eh                         ;WM_MOUSEHWHEEL
@@ -474,7 +522,7 @@ Object ChartWnd, ChartWndID, Window
   DefineVariable    Colors,             CHT_COLOR_CONFIG, {}
 
   DefineVariable    ViewRect,           RECT,             {}
-  DefineVariable    Padding,            RECT,             {}
+  DefineVariable    Padding,            RECT,             {}          ;In pixels at 96 DPI
   DefineVariable    DrawRect,           RECT,             {}          ;DrawRect = ViewRect - Padding
   DefineVariable    PlotRect,           RECT,             {}
   DefineVariable    hFontHorz,          HFONT,            0           ;Horizontal font
@@ -489,6 +537,8 @@ Object ChartWnd, ChartWndID, Window
   DefineVariable    hToolTip,           HWND,             0
   DefineVariable    pPrvInfoAreaSeries, $ObjPtr(ChartSeries), NULL
   DefineVariable    dGdipStarted,       DWORD,            FALSE       ;Holds a GDI+ reference
+  DefineVariable    dDpi,               DWORD,            CHT_DPI_DEFAULT ;DPI of the window
+  DefineVariable    DpiPadding,         RECT,             {}          ;Padding scaled to dDpi
 
   Embed   Data,       Collection                                      ;Collection of ChartSeries
   Embed   InfoAreas,  DataCollection                                  ;Datacollection of ChartInfoArea

@@ -60,7 +60,7 @@ Object NetComSrpsProtocol,, NetComProtocol
   RedefineMethod    Release,            $ObjPtr(NetComConnection)
   VirtualMethod     ShowErrorBox,       PSTRING, DWORD
 
-  RedefineVariable  ListeningAddr,      {AF_INETX, SRPS_DEFAULT_LISTENING_PORT}
+  RedefineVariable  ListeningAddr,      <{AF_INETX, SRPS_DEFAULT_LISTENING_PORT}>
 
   DefineVariable    dUseEphemeralPort,  DWORD,      TRUE          ;Setup value
   DefineVariable    ServerLocalAddr,    NETCOMADDR, {AF_INETX, 0} ;Setup Server IP + Port

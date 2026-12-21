@@ -1,0 +1,40 @@
+#define IDD_DLG_FILEASSOC 5100
+#define IDC_FA_INTRO 1001
+#define IDC_FA_LIST 1002
+#define IDC_FA_ADDLBL 1003
+#define IDC_FA_NEWEXT 1004
+#define IDC_FA_ADD 1005
+#define IDC_FA_SELALL 1006
+#define IDC_FA_ADEONLY 1007
+#define IDC_FA_SCOPE 1008
+#define IDC_FA_USER 1009
+#define IDC_FA_ALL 1010
+#define IDC_FA_RESTORE 1011
+#define IDC_FA_NOTE 1012
+#define IDC_FA_DEFAPPS 1013
+#define IDC_FA_STATUS 1014
+#define IDC_FA_APPLY 1015
+IDD_DLG_FILEASSOC DIALOGEX 5,5,300,276
+CAPTION "File associations"
+FONT 9,"Segoe UI",400,0
+STYLE 0x84C80890
+EXSTYLE 0x00000000
+BEGIN
+  CONTROL "Choose the file types that Windows opens with ADE. The list holds ADE's own files, the file types of Setup and the types you add.",IDC_FA_INTRO,"Static",0x50000000,7,6,286,18
+  CONTROL "",IDC_FA_LIST,"SysListView32",0x5081800D,7,27,286,128,0x00000000
+  CONTROL "Add e&xtension:",IDC_FA_ADDLBL,"Static",0x50000200,7,161,52,13
+  CONTROL "",IDC_FA_NEWEXT,"Edit",0x50010080,60,161,50,13,0x00000200
+  CONTROL "A&dd",IDC_FA_ADD,"Button",0x50010000,114,160,40,15
+  CONTROL "&Select all",IDC_FA_SELALL,"Button",0x50010000,185,160,50,15
+  CONTROL "ADE &files only",IDC_FA_ADEONLY,"Button",0x50010000,238,160,55,15
+  CONTROL "Register for",IDC_FA_SCOPE,"Button",0x50000007,7,180,286,36
+  CONTROL "&Current user only (no administrator rights needed)",IDC_FA_USER,"Button",0x50030009,15,191,270,10
+  CONTROL "A&ll users of this PC (asks for administrator rights)",IDC_FA_ALL,"Button",0x50000009,15,203,270,10
+  CONTROL "When a type is unchecked, give it back to its &previous program",IDC_FA_RESTORE,"Button",0x50010003,7,222,286,10
+  CONTROL "If a type was set with ""Open with > Always use this app"", Windows keeps that choice. ADE asks before it removes it.",IDC_FA_NOTE,"Static",0x50000000,7,236,218,18
+  CONTROL "Defa&ult apps...",IDC_FA_DEFAPPS,"Button",0x50010000,230,237,63,15
+  CONTROL "",IDC_FA_STATUS,"Static",0x50000200,7,257,128,14
+  CONTROL "OK",1,"Button",0x50010001,141,257,48,15
+  CONTROL "Cancel",2,"Button",0x50010000,193,257,48,15
+  CONTROL "&Apply",IDC_FA_APPLY,"Button",0x50010000,245,257,48,15
+END

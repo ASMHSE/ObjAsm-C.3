@@ -560,6 +560,8 @@ IsFunctionPtr? proc pToken:PTOKEN
     jz @Exit
     cmp CHRA ptr [xax], ';'
     jz @Exit
+    cmp CHRA ptr [xax], '{'                             ;Struct body, its 1st member may be a
+    jz @Exit                                            ;  function pointer => don't look inside
   .endw
   
   mov dParenthesesCount, 1
@@ -1846,6 +1848,7 @@ GetStringLiteral proc uses xcx
         stosb
         stosb
         mov ch, 0
+        mov al, 0                                       ;.continue jumps to .until => al must not be '"'
         .continue
       .else
         jmp @NormalChar

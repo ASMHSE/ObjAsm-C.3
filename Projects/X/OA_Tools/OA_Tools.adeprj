@@ -111,13 +111,19 @@
     },
     {
       "DispName":"ASCII Table",
-      "FileName":"$(AdeDir)\\Scripts\\ADE_AsciiTable.lua",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_AsciiTable_Canvas.lua",
       "Type":4,
       "Group":2
     },
     {
       "DispName":"Color Picker",
-      "FileName":"$(AdeDir)\\Scripts\\ADE_ColorPicker.lua",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_ColorPicker_Canvas.lua",
+      "Type":4,
+      "Group":2
+    },
+    {
+      "DispName":"Convert Spaces to Tabs",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_Spc2Tab.lua",
       "Type":4,
       "Group":2
     },
@@ -128,8 +134,15 @@
       "Group":2
     },
     {
-      "DispName":"Covert Spaces to Tabs",
-      "FileName":"$(AdeDir)\\Scripts\\ADE_Spc2Tab.lua",
+      "DispName":"Goto Definition",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_GotoDefinition.lua",
+      "Type":4,
+      "Group":2,
+      "Key":"F2"
+    },
+    {
+      "DispName":"Run Command",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_RunCmd.lua",
       "Type":4,
       "Group":2
     },
@@ -161,8 +174,7 @@
       "DispName":"Build All",
       "FileName":".\\Make.cmd",
       "Type":3,
-      "Group":3,
-      "Key":"F5"
+      "Group":3
     },
     {
       "DispName":"Build Resource File",
@@ -186,7 +198,8 @@
       "DispName":"Build",
       "FileName":"$(AdeDir)\\Scripts\\ADE_BuildEXE.lua",
       "Type":4,
-      "Group":3
+      "Group":3,
+      "Key":"F5"
     },
     {
       "DispName":"Run",
@@ -291,6 +304,12 @@
       "Group":7
     },
     {
+      "DispName":"MStr.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\MStr.inc",
+      "Type":2,
+      "Group":7
+    },
+    {
       "DispName":"Objects.inc",
       "FileName":"$(ObjAsmDir)\\Code\\Macros\\Objects.inc",
       "Type":2,
@@ -323,6 +342,12 @@
     {
       "DispName":"SIMD_Math.inc",
       "FileName":"$(ObjAsmDir)\\Code\\Macros\\SIMD_Math.inc",
+      "Type":2,
+      "Group":7
+    },
+    {
+      "DispName":"StringF.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Macros\\StringF.inc",
       "Type":2,
       "Group":7
     },

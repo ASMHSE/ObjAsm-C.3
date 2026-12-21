@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      DB_StructEditor.inc
 ; Author:     G. Friedrich
-; Version:    C.2.0
+; Version:    C.2.1
 ; Purpose:    ObjAsm Database DB_StructEditor object.
 ; Notes:      Version C.1.1, August 2019
 ;             - Initial release.
@@ -11,6 +11,11 @@
 ;               other lines are painted (double buffered) to look like the controls.
 ;               Resizing and scrolling no longer depend on the number of fields.
 ;             - Keyboard: Up/Down in the name and index fields move to the previous/next line.
+;             Version C.2.1, December 2026
+;             - Per monitor DPI: the ComboBox button and UpDown widths use the DPI of the control
+;               (GetSystemMetricsForDpi, 16 px at 96 dpi). On WM_DPICHANGED_AFTERPARENT the pixel
+;               metrics are rescaled, the dialog font is taken again (or a rescaled copy is used)
+;               and the layout is recalculated. The icon box cache is keyed by icon and size.
 ; ==================================================================================================
 
 
@@ -105,6 +110,7 @@ Object DB_StructEditor, DB_StructEditorID, WinPrimer
   ;Events
   StaticEvent       OnCommand,          WM_COMMAND
   StaticEvent       OnCreate,           WM_CREATE
+  StaticEvent       OnDpiChanged,       WM_DPICHANGED_AFTERPARENT
   StaticEvent       OnEnable,           WM_ENABLE
   StaticEvent       OnEraseBkgnd,       WM_ERASEBKGND
   StaticEvent       OnLButtonDown,      WM_LBUTTONDOWN
@@ -120,6 +126,8 @@ Object DB_StructEditor, DB_StructEditorID, WinPrimer
   ;UI elements
   Embed             EditorLines,        Collection
   DefineVariable    hFont,              HFONT,      0
+  DefineVariable    hOwnFont,           HFONT,      0       ;DPI rescaled copy of the parent font
+  DefineVariable    dDpi,               DWORD,      96      ;DPI of the control
   DefineVariable    hInfoBrush,         HBRUSH,     0
   DefineVariable    pSelEditorLine,     $ObjPtr(DB_StructEditorLine),   NULL
   DefineVariable    hSelected,          HICON,      0
@@ -177,6 +185,8 @@ ObjectEnd
 
 
 if IMPLEMENT
+
+% include &ObjPath&DpiSupport.inc
 
 ; ==================================================================================================
 ; Helpers
@@ -442,8 +452,8 @@ SEL_DrawCombo proc uses xbx xsi pEditor:POINTER, hDC:HDC, pRect:ptr RECT, dEnabl
   add eax, [xsi].CboItemRect.top
   add eax, 2
   mov TRect.top, eax
-  add ecx, [xsi].CboItemRect.bottom
-  dec ecx
+  mov ecx, [xbx].RECT.bottom                            ;Down to the frame: rcItem is too low for
+  sub ecx, 2                                            ;  the descenders (g, p, q)
   mov TRect.bottom, ecx
   invoke SEL_FindStdFieldInfo, bType
   .if xax != NULL
@@ -476,10 +486,12 @@ SEL_DrawCombo endp
 
 SEL_ICON_BOX struct
   hIco      HICON     ?
+  dWidth    DWORD     ?                                 ;Size the box was computed for
+  dHeight   DWORD     ?
   Box       RECT      <>
 SEL_ICON_BOX ends
 
-SEL_ICON_CACHE_SIZE equ 8
+SEL_ICON_CACHE_SIZE equ 16                              ;8 icons at 2 sizes (DPIs)
 
 .data?
 SEL_IconCache   SEL_ICON_BOX  SEL_ICON_CACHE_SIZE dup (<>)
@@ -496,8 +508,14 @@ SEL_GetIconBox proc uses xbx xdi xsi hIcon:HICON, dWidth:DWORD, dHeight:DWORD
   .while ebx < SEL_ICON_CACHE_SIZE
     mov xax, hIcon
     .if [xdi].SEL_ICON_BOX.hIco == xax
-      lea xax, [xdi].SEL_ICON_BOX.Box
-      ret
+      mov eax, dWidth
+      .if [xdi].SEL_ICON_BOX.dWidth == eax
+        mov eax, dHeight
+        .if [xdi].SEL_ICON_BOX.dHeight == eax
+          lea xax, [xdi].SEL_ICON_BOX.Box
+          ret
+        .endif
+      .endif
     .endif
     .break .if [xdi].SEL_ICON_BOX.hIco == 0
     add xdi, sizeof(SEL_ICON_BOX)
@@ -510,6 +528,8 @@ SEL_GetIconBox proc uses xbx xdi xsi hIcon:HICON, dWidth:DWORD, dHeight:DWORD
 
   ;New entry, empty box
   m2m [xdi].SEL_ICON_BOX.hIco, hIcon, xax
+  m2m [xdi].SEL_ICON_BOX.dWidth, dWidth, eax
+  m2m [xdi].SEL_ICON_BOX.dHeight, dHeight, eax
   m2m [xdi].SEL_ICON_BOX.Box.left, dWidth, eax
   m2m [xdi].SEL_ICON_BOX.Box.top, dHeight, eax
   mov [xdi].SEL_ICON_BOX.Box.right, 0
@@ -1441,7 +1461,8 @@ Method DB_StructEditor.CtlsInit, uses xbx xsi
   sub eax, WRect.top
   add eax, URect.top
   mov [xsi].dEdtTextY, eax
-  mov [xsi].dCboBtnWidth, $32($invoke(GetSystemMetrics, SM_CXVSCROLL))
+  mov [xsi].dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
+  mov [xsi].dCboBtnWidth, $32($invoke(DpiGetSystemMetric, SM_CXVSCROLL, [xsi].dDpi))
 
   ;Measure the closed ComboBox with the width it gets in each line
   invoke SetWindowPos, [xsi].hCboFieldType, NULL, 0, 0, [xsi].dFldTypeWidth, 200, \
@@ -1476,21 +1497,7 @@ Method DB_StructEditor.CtlsInit, uses xbx xsi
   .endif
 
   ;UpDown width (16 px at 96 DPI, like the default of msctls_updown32)
-  invoke GetDC, [xsi].hWnd
-  mov hDC, xax
-  invoke GetDeviceCaps, hDC, LOGPIXELSX
-  mov ebx, eax
-  invoke ReleaseDC, [xsi].hWnd, hDC
-  mov eax, 16
-  mul ebx
-  add eax, 48
-  mov ecx, 96
-  xor edx, edx
-  div ecx
-  .if eax < 8
-    mov eax, 16
-  .endif
-  mov [xsi].dSpinWidth, eax
+  mov [xsi].dSpinWidth, $32($invoke(DpiScale, 16, [xsi].dDpi))
 
   OCall xsi.ThemesOpen
 MethodEnd
@@ -1627,6 +1634,9 @@ MethodEnd
 
 Method DB_StructEditor.Done, uses xsi
   SetObject xsi
+  .if [xsi].hOwnFont != 0
+    invoke DeleteObject, [xsi].hOwnFont
+  .endif
   mov [xsi].pSelEditorLine, NULL
   OCall xsi.ThemesClose
   OCall [xsi].EditorLines::Collection.Done
@@ -1925,6 +1935,104 @@ Method DB_StructEditor.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   invoke SendMessage, [xsi].hEdtFieldIndex, EM_LIMITTEXT, MAX_PATH, 0   ;Set a reasonable limit
   invoke SetWindowSubclass, [xsi].hEdtFieldIndex, offset SelEdtSubclassProc, 0, xsi
 
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     DB_StructEditor.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED_AFTERPARENT message. The pixel metrics are rescaled
+;             to the new DPI, the font of the parent dialog is taken again (or rescaled if the
+;             parent kept it) and the layout is recalculated.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method DB_StructEditor.OnDpiChanged, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+  local dOldDpi:DWORD, Rct:RECT
+
+  SetObject xsi
+  m2m dOldDpi, [xsi].dDpi, eax
+  invoke DpiGetForWindow, [xsi].hWnd
+  .if eax != dOldDpi
+    mov [xsi].dDpi, eax
+    invoke DpiRescale, [xsi].Margin.x, dOldDpi, [xsi].dDpi
+    mov [xsi].Margin.x, eax
+    invoke DpiRescale, [xsi].Margin.y, dOldDpi, [xsi].dDpi
+    mov [xsi].Margin.y, eax
+    invoke DpiRescale, [xsi].Separation.x, dOldDpi, [xsi].dDpi
+    mov [xsi].Separation.x, eax
+    invoke DpiRescale, [xsi].Separation.y, dOldDpi, [xsi].dDpi
+    mov [xsi].Separation.y, eax
+    invoke DpiRescale, [xsi].EdtSize.y, dOldDpi, [xsi].dDpi
+    mov [xsi].EdtSize.y, eax
+    invoke DpiRescale, [xsi].InfoSize.x, dOldDpi, [xsi].dDpi
+    mov [xsi].InfoSize.x, eax
+    invoke DpiRescale, [xsi].InfoSize.y, dOldDpi, [xsi].dDpi
+    mov [xsi].InfoSize.y, eax
+    invoke DpiRescale, [xsi].dFldNameWidth, dOldDpi, [xsi].dDpi
+    mov [xsi].dFldNameWidth, eax
+    invoke DpiRescale, [xsi].dFldTypeWidth, dOldDpi, [xsi].dDpi
+    mov [xsi].dFldTypeWidth, eax
+    invoke DpiRescale, [xsi].dFldLengthWidth, dOldDpi, [xsi].dDpi
+    mov [xsi].dFldLengthWidth, eax
+    invoke DpiRescale, [xsi].dFldParamWidth, dOldDpi, [xsi].dDpi
+    mov [xsi].dFldParamWidth, eax
+    invoke DpiRescale, [xsi].dEdtTextX, dOldDpi, [xsi].dDpi
+    mov [xsi].dEdtTextX, eax
+    invoke DpiRescale, [xsi].dEdtTextY, dOldDpi, [xsi].dDpi
+    mov [xsi].dEdtTextY, eax
+    invoke DpiRescale, [xsi].dCboHeight, dOldDpi, [xsi].dDpi
+    mov [xsi].dCboHeight, eax
+    invoke DpiRescale, [xsi].CboItemRect.left, dOldDpi, [xsi].dDpi
+    mov [xsi].CboItemRect.left, eax
+    invoke DpiRescale, [xsi].CboItemRect.top, dOldDpi, [xsi].dDpi
+    mov [xsi].CboItemRect.top, eax
+    invoke DpiRescale, [xsi].CboItemRect.right, dOldDpi, [xsi].dDpi
+    mov [xsi].CboItemRect.right, eax
+    invoke DpiRescale, [xsi].CboItemRect.bottom, dOldDpi, [xsi].dDpi
+    mov [xsi].CboItemRect.bottom, eax
+    invoke DpiRescale, [xsi].CboBtnRect.left, dOldDpi, [xsi].dDpi
+    mov [xsi].CboBtnRect.left, eax
+    invoke DpiRescale, [xsi].CboBtnRect.top, dOldDpi, [xsi].dDpi
+    mov [xsi].CboBtnRect.top, eax
+    invoke DpiRescale, [xsi].CboBtnRect.right, dOldDpi, [xsi].dDpi
+    mov [xsi].CboBtnRect.right, eax
+    invoke DpiRescale, [xsi].CboBtnRect.bottom, dOldDpi, [xsi].dDpi
+    mov [xsi].CboBtnRect.bottom, eax
+    invoke DpiRescale, [xsi].ViewOrigin.y, dOldDpi, [xsi].dDpi
+    mov [xsi].ViewOrigin.y, eax
+    mov [xsi].dCboBtnWidth, $32($invoke(DpiGetSystemMetric, SM_CXVSCROLL, [xsi].dDpi))
+    mov [xsi].dSpinWidth, $32($invoke(DpiScale, 16, [xsi].dDpi))
+
+    ;Font: a per monitor v2 dialog gets a font for the new DPI. If not, use a rescaled copy.
+    invoke GetParent, [xsi].hWnd
+    invoke SendMessage, xax, WM_GETFONT, 0, 0
+    .if xax == [xsi].hFont || xax == 0
+      invoke DpiCreateFontLike, [xsi].hFont, dOldDpi, [xsi].dDpi
+      .if xax != 0
+        mov xbx, xax
+        .if [xsi].hOwnFont != 0
+          invoke DeleteObject, [xsi].hOwnFont
+        .endif
+        mov [xsi].hOwnFont, xbx
+        mov [xsi].hFont, xbx
+      .endif
+    .else
+      mov [xsi].hFont, xax
+    .endif
+    invoke SendMessage, [xsi].hEdtFieldName,   WM_SETFONT, [xsi].hFont, FALSE
+    invoke SendMessage, [xsi].hCboFieldType,   WM_SETFONT, [xsi].hFont, FALSE
+    invoke SendMessage, [xsi].hEdtFieldLength, WM_SETFONT, [xsi].hFont, FALSE
+    invoke SendMessage, [xsi].hEdtFieldParam,  WM_SETFONT, [xsi].hFont, FALSE
+    invoke SendMessage, [xsi].hEdtFieldIndex,  WM_SETFONT, [xsi].hFont, FALSE
+
+    OCall xsi.ThemesClose                               ;Theme metrics depend on the DPI
+    OCall xsi.ThemesOpen
+    invoke GetClientRect, [xsi].hWnd, addr Rct
+    Pnt2Reg32 eax, (POINT ptr Rct.right)
+    invoke SendMessage, [xsi].hWnd, WM_SIZE, SIZE_RESTORED, eax
+    invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
+  .endif
   xor eax, eax
 MethodEnd
 

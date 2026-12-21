@@ -10,7 +10,7 @@ include TextViewControls_Shared.inc
 
 CStr szIcoName,       "ICON_APP"
 %CStr szAppTitle,     "&APP_TITLE"
-%CStr szCaption,      "&APP_TITLE", "   -   Click a control to change it.   Alt + mouse wheel: zoom   Alt + Backspace: reset zoom"
+%CStr szCaption,      "&APP_TITLE", "   -   Click a control to change it.   Ctrl + mouse wheel: zoom   Ctrl + 0: reset zoom"
 CStr szDropDownClass,  "OAC_DropDown"
 ;Items of the drop-down list, shown by a TextView in a popup window. Each item has 2 looks:
 ;highlighted (TXT 300 + 2n) and normal (TXT 301 + 2n). The TXT callback returns an empty string

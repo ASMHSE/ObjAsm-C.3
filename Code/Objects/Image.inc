@@ -65,7 +65,11 @@ IMAGE_SIZE struct
   ends
 IMAGE_SIZE ends
 
-Object Image, ImageID, Primer
+IMG_SOURCE_NONE   equ   0                             ;No image loaded
+IMG_SOURCE_FILE   equ   1                             ;Loaded from a file
+IMG_SOURCE_RES    equ   2                             ;Loaded from a resource of the executable
+
+Object Image, ImageID, Streamable
   RedefineMethod  Done                                  ;Must be first virtual method!
   RedefineMethod  Init,             POINTER             ;-> Owner object.
 
@@ -84,6 +88,10 @@ Object Image, ImageID, Primer
   DefineVariable  pIImgCtx,         POINTER,    NULL    ;-> IImgCtx interface
   DefineVariable  dState,           DWORD,      0
   DefineVariable  ImgSize,          IMAGE_SIZE, {}
+  DefineVariable  dSourceType,      DWORD,      IMG_SOURCE_NONE ;Last successfully loaded source
+  DefineVariable  pSourceW,         PSTRINGW,   NULL    ;-> Full file path or resource name
+  RedefineMethod  Load,             $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod  Store,            $ObjPtr(Stream)
 ObjectEnd
 
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
@@ -242,6 +250,37 @@ Method Image.AlphaTile, uses xsi, hDC:HDC, dSrcAlpha:DWORD, pOrigin:PPOINT, pCli
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  ImageSetSource
+; Purpose:    Remember the source of the image, so that it can be stored in a stream.
+; Arguments:  Arg1: -> Image.
+;             Arg2: Source type (IMG_SOURCE_FILE or IMG_SOURCE_RES).
+;             Arg3: -> Source name.
+;             Arg4: TRUE if the name is an ANSI string, otherwise WIDE.
+; Return:     Nothing.
+
+ImageSetSource proc private uses xbx xsi pImage:POINTER, dType:DWORD, pName:POINTER, dIsAnsi:DWORD
+  mov xsi, pImage
+  .if [xsi].$Obj(Image).pSourceW != NULL
+    invoke StrDispose, [xsi].$Obj(Image).pSourceW
+    m2z [xsi].$Obj(Image).pSourceW
+  .endif
+  .if dIsAnsi != FALSE
+    invoke StrLengthA, pName
+    invoke StrAllocW, eax
+    mov xbx, xax
+    .if xax != NULL
+      invoke StrA2StrW, xbx, pName
+    .endif
+    mov xax, xbx
+  .else
+    invoke StrNewW, pName
+  .endif
+  mov [xsi].$Obj(Image).pSourceW, xax
+  m2m [xsi].$Obj(Image).dSourceType, dType, eax
+  ret
+ImageSetSource endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Image.Done
 ; Purpose:    Free allocated resources.
 ; Arguments:  None.
@@ -249,7 +288,13 @@ MethodEnd
 
 Method Image.Done, uses xsi
   SetObject xsi
-  ICall [xsi].pIImgCtx::IImgCtx.Release
+  .if [xsi].pIImgCtx != NULL
+    ICall [xsi].pIImgCtx::IImgCtx.Release
+  .endif
+  .if [xsi].pSourceW != NULL
+    invoke StrDispose, [xsi].pSourceW
+    m2z [xsi].pSourceW
+  .endif
   ACall xsi.Done
 MethodEnd
 
@@ -374,6 +419,9 @@ Method Image.LoadFromFileA, uses xsi, pFileNameA:PSTRINGA
         invoke SwitchToThread
       .until FALSE
     .endif
+    .if dReturn == 0
+      invoke ImageSetSource, xsi, IMG_SOURCE_FILE, pFullfileNameW, FALSE  ;Remember the full path
+    .endif
     MemFree pFullfileNameW
   .endif
   mov eax, dReturn
@@ -409,6 +457,9 @@ Method Image.LoadFromFileW, uses xsi, pFileNameW:PSTRINGW
         .endif
         invoke SwitchToThread
       .until FALSE
+    .endif
+    .if dReturn == 0
+      invoke ImageSetSource, xsi, IMG_SOURCE_FILE, pFullfileNameW, FALSE  ;Remember the full path
     .endif
     MemFree pFullfileNameW
   .endif
@@ -455,6 +506,9 @@ Method Image.LoadFromResA, uses xbx xsi, pResNameA:PSTRINGA
       .endif
     .endif
   .endif
+  .if dReturn == 0
+    invoke ImageSetSource, xsi, IMG_SOURCE_RES, pResNameA, TRUE
+  .endif
   mov eax, dReturn
 MethodEnd
 
@@ -497,7 +551,39 @@ Method Image.LoadFromResW, uses xbx xsi, pResNameW:PSTRINGW
       .endif
     .endif
   .endif
+  .if dReturn == 0
+    invoke ImageSetSource, xsi, IMG_SOURCE_RES, pResNameW, FALSE
+  .endif
   mov eax, dReturn
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Image.Load
+; Purpose:    Load the image from a stream. The image is loaded again from its original source
+;             (file or resource), so this source must still be available.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     eax = Error code.
+; Note:       COM must be initialized.
+
+Method Image.Load, uses xbx xdi xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object
+  .if [xsi].pIImgCtx == NULL
+    OCall xsi.Init, [xsi].pOwner                        ;Create the IImgCtx instance
+  .endif
+  mov edi, $32($OCall(pStream::Stream.BinRead32))       ;Source type
+  OCall pStream::Stream.StrRead                         ;xax -> WIDE source name or NULL
+  mov xbx, xax
+  .if xbx != NULL
+    .if edi == IMG_SOURCE_FILE
+      OCall xsi.LoadFromFileW, xbx
+    .elseif edi == IMG_SOURCE_RES
+      OCall xsi.LoadFromResW, xbx
+    .endif
+    invoke StrDispose, xbx
+  .endif
+  xor eax, eax                                          ;OBJ_OK
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -536,6 +622,19 @@ Method Image.Stretch, uses xbx xsi, hDC:HDC, pDstRect:PRECT, pSrcRect:PRECT
     .endif
   .endif
   mov eax, dReturn
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Image.Store
+; Purpose:    Store the image source (full file path or resource name) in a stream.
+; Arguments:  Arg1: -> Stream object.
+; Return:     Nothing.
+
+Method Image.Store, uses xsi, pStream:$ObjPtr(Stream)
+  SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object
+  OCall pStream::Stream.BinWrite32, [xsi].dSourceType
+  OCall pStream::Stream.StrWriteW, [xsi].pSourceW
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

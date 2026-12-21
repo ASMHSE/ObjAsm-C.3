@@ -514,10 +514,9 @@ CreateDrawAttrFont proc uses xdi xbx pDrawAttr:PDRAW_ATTR
 
   mov xbx, pDrawAttr
 
-  ;Create font
+  ;Create font for the DPI of ADE (per monitor DPI: LOGPIXELSY is always the system DPI)
   mov xdi, $invoke(GetDC, 0)
-  invoke GetDeviceCaps, xdi, LOGPIXELSY
-  invoke MulDiv, [xbx].DRAW_ATTR.dCurrPointSize, eax, -72
+  invoke MulDiv, [xbx].DRAW_ATTR.dCurrPointSize, dAdeDpi, -72
   mov [xbx].DRAW_ATTR.LogFont.lfHeight, eax
   invoke CreateFontIndirect, addr [xbx].DRAW_ATTR.LogFont
   mov [xbx].DRAW_ATTR.hFont, xax
@@ -1129,21 +1128,6 @@ CenterWindowOnPrimaryDisplay proc pWndPos:PPOINT, pWndSize:PPOINT
 CenterWindowOnPrimaryDisplay endp
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  CloseEnumProc (Callback)
-; Purpose:    Close all open child windows.
-; Arguments:  Arg1: Child window handle.
-;             Arg2: Dummy parameter passed to the enumeration procedure.
-; Return:     eax = TRUE.
-
-CloseEnumProc proc hWnd:HWND, lParam:LPARAM
-  ANNOTATION use:lParam
-
-  invoke SendMessage, hWnd, WM_CLOSE, 0, 0
-  mov eax, TRUE                                         ;TRUE => next window
-  ret
-CloseEnumProc endp
-
-; --------------------------------------------------------------------------------------------------
 ; Procedure:  CreateExpFullFileName
 ; Purpose:    Create a new expandedn full file name.
 ; Arguments:  Arg1: -> FileName
@@ -1703,7 +1687,7 @@ AdePathRelative endp
 ; Purpose:    Draw a filled circle with a 1 pixel ring, antialiased: the coverage of each pixel is
 ;             computed from 4x4 samples (outer and inner circle) into a premultiplied 32 bit
 ;             bitmap that is blended onto the DC (AlphaBlend).
-;             Change state: editor status panel and Solution Manager dots.
+;             Change state: Solution Manager dots.
 ; Arguments:  Arg1: Target DC.
 ;             Arg2: Left edge.
 ;             Arg3: Top edge.
@@ -1872,3 +1856,34 @@ DrawRingDot proc uses xbx xdi xsi hDC:HDC, sdLeft:SDWORD, sdTop:SDWORD, dSize:DW
   invoke DeleteObject, hBmp
   ret
 DrawRingDot endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  AdeContrastText
+; Purpose:    Text color that is readable on a background color: black or white, whichever gives the
+;             higher contrast ratio (WCAG). Relative luminance L = 0.2126 R + 0.7152 G + 0.0722 B
+;             of the linear components (sRGB gamma approximated by c^2); black wins if L > 0.179.
+;             Example: bright green => black, dark red => white.
+; Arguments:  Arg1: Background COLORREF.
+; Return:     eax = Black or white COLORREF.
+
+AdeContrastText proc dBackColor:DWORD
+  mov ecx, dBackColor
+  movzx eax, cl                                         ;R
+  imul eax, eax
+  imul eax, 2126
+  movzx edx, ch                                         ;G
+  imul edx, edx
+  imul edx, 7152
+  add eax, edx
+  shr ecx, 16
+  movzx edx, cl                                         ;B
+  imul edx, edx
+  imul edx, 722
+  add eax, edx                                          ;L * 255^2 * 10000 (max. 650,250,000)
+  .if eax > 116394750                                   ;0.179 * 255^2 * 10000
+    xor eax, eax                                        ;Black
+  .else
+    mov eax, 00FFFFFFh                                  ;White
+  .endif
+  ret
+AdeContrastText endp

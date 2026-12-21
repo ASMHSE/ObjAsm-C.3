@@ -9,68 +9,68 @@
 #include "Resource.h"                 //Windows resource definitions
 #include "DebugCenter_Shared.rc"      //Application shared definitions
 #include "VER\Version.rc"             //Application version definition
-#include "MFT\Manifest_Invoker.rc"    //Application manifest definition
-//#include "MFT\Manifest_Admin.rc"    //Application manifest definition
+#include "MFT\Manifest_Invoker_PMv2.rc" //Application manifest: per monitor DPI aware (V2)
+//#include "MFT\Manifest_Admin_PMv2.rc"    //Application manifest definition
 
 LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
 
 
 // Icons -------------------------------------------------------------------------------------------
 ICON_APP                ICON DISCARDABLE "ICO\DebugCenter.ico"
-ICON_APP_CHILD_TXT      ICON DISCARDABLE "ICO\Portrait_16x16_04.ico"
-ICON_APP_CHILD_BMP      ICON DISCARDABLE "ICO\Brush_16x16_04.ico"
-ICON_APP_CHILD_CHT      ICON DISCARDABLE "ICO\ChartXY_16x16_04.ico"
+ICON_APP_CHILD_TXT      ICON DISCARDABLE "Res\\Portrait_16-64_32.ico"
+ICON_APP_CHILD_BMP      ICON DISCARDABLE "Res\\Brush_16-64_32.ico"
+ICON_APP_CHILD_CHT      ICON DISCARDABLE "Res\\ChartXY_16-64_32.ico"
 
-ICON_FILE_OPEN          ICON DISCARDABLE "ICO\Open_16x16_04.ico"
-ICON_FILE_SAVE          ICON DISCARDABLE "ICO\Save_16x16_04.ico"
-ICON_FILE_SAVEAS        ICON DISCARDABLE "ICO\SaveAs_16x16_04.ico"
-ICON_FILE_CLOSE         ICON DISCARDABLE "ICO\Close_16x16_04.ico"
-ICON_FILE_PAGESETUP     ICON DISCARDABLE "ICO\PageSetup_16x16_04.ico"
-ICON_FILE_PRINTERSETUP  ICON DISCARDABLE "ICO\PrinterSetup_16x16_04.ico"
-ICON_FILE_PRINT         ICON DISCARDABLE "ICO\Print_16x16_04.ico"
-ICON_FILE_PIN           ICON DISCARDABLE "ICO\Pin_16x16_04.ico"
-ICON_FILE_SETUP         ICON DISCARDABLE "ICO\Setup_16x16_04.ico"
-ICON_FILE_EXIT          ICON DISCARDABLE "ICO\Exit_16x16_04.ico"
+ICON_FILE_OPEN          ICON DISCARDABLE "Res\\Open_16-64_32.ico"
+ICON_FILE_SAVE          ICON DISCARDABLE "Res\\Save_16-64_32.ico"
+ICON_FILE_SAVEAS        ICON DISCARDABLE "Res\\SaveAs_16-64_32.ico"
+ICON_FILE_CLOSE         ICON DISCARDABLE "Res\\Close_16-64_32.ico"
+ICON_FILE_PAGESETUP     ICON DISCARDABLE "Res\\PageSetup_16-64_32.ico"
+ICON_FILE_PRINTERSETUP  ICON DISCARDABLE "Res\\PrinterSetup_16-64_32.ico"
+ICON_FILE_PRINT         ICON DISCARDABLE "Res\\Print_16-64_32.ico"
+ICON_FILE_PIN           ICON DISCARDABLE "Res\\Pin_16-64_32.ico"
+ICON_FILE_SETUP         ICON DISCARDABLE "Res\\Setup_16-64_32.ico"
+ICON_FILE_EXIT          ICON DISCARDABLE "Res\\Exit_16-64_32.ico"
 
-ICON_EDIT_CUT           ICON DISCARDABLE "ICO\Cut_16x16_04.ico"
-ICON_EDIT_COPY          ICON DISCARDABLE "ICO\Copy_16x16_04.ico"
-ICON_EDIT_PASTE         ICON DISCARDABLE "ICO\Paste_16x16_04.ico"
-ICON_EDIT_CLEAR         ICON DISCARDABLE "ICO\Erase_16x16_04.ico"
-ICON_EDIT_ERASE         ICON DISCARDABLE "ICO\Delete_16x16_04.ico"
-ICON_EDIT_ERASEALL      ICON DISCARDABLE "ICO\DeleteAll_16x16_04.ico"
-ICON_EDIT_FIND          ICON DISCARDABLE "ICO\Search_16x16_04.ico"
-ICON_EDIT_CALC          ICON DISCARDABLE "ICO\Calc_16x16_04.ico"
+ICON_EDIT_CUT           ICON DISCARDABLE "Res\\Cut_16-64_32.ico"
+ICON_EDIT_COPY          ICON DISCARDABLE "Res\\Copy_16-64_32.ico"
+ICON_EDIT_PASTE         ICON DISCARDABLE "Res\\Paste_16-64_32.ico"
+ICON_EDIT_CLEAR         ICON DISCARDABLE "Res\\Erase_16-64_32.ico"
+ICON_EDIT_ERASE         ICON DISCARDABLE "Res\\Delete_16-64_32.ico"
+ICON_EDIT_ERASEALL      ICON DISCARDABLE "Res\\DeleteAll_16-64_32.ico"
+ICON_EDIT_FIND          ICON DISCARDABLE "Res\\Search_16-64_32.ico"
+ICON_EDIT_CALC          ICON DISCARDABLE "Res\\Calc_16-64_32.ico"
 
-ICON_WINDOW_CASCADE     ICON DISCARDABLE "ICO\WndCascade_16x16_04.ico"
-ICON_WINDOW_TILE_HOR    ICON DISCARDABLE "ICO\WndTileHorz_16x16_04.ico"
-ICON_WINDOW_TILE_VER    ICON DISCARDABLE "ICO\WndTileVert_16x16_04.ico"
-ICON_WINDOW_ARRANGE     ICON DISCARDABLE "ICO\WndArrange_16x16_04.ico"
-ICON_WINDOW_NEXT        ICON DISCARDABLE "ICO\Right_16x16_04.ico"
-ICON_WINDOW_PREV        ICON DISCARDABLE "ICO\Left_16x16_04.ico"
-ICON_WINDOW_CLOSEALL    ICON DISCARDABLE "ICO\CloseAll_16x16_04.ico"
-ICON_WINDOW_ZOOMIN      ICON DISCARDABLE "ICO\Font_Larger_16x16_04.ico"
-ICON_WINDOW_ZOOMOUT     ICON DISCARDABLE "ICO\Font_Smaller_16x16_04.ico"
+ICON_WINDOW_CASCADE     ICON DISCARDABLE "Res\\WndCascade_16-64_32.ico"
+ICON_WINDOW_TILE_HOR    ICON DISCARDABLE "Res\\WndTileHorz_16-64_32.ico"
+ICON_WINDOW_TILE_VER    ICON DISCARDABLE "Res\\WndTileVert_16-64_32.ico"
+ICON_WINDOW_ARRANGE     ICON DISCARDABLE "Res\\WndArrange_16-64_32.ico"
+ICON_WINDOW_NEXT        ICON DISCARDABLE "Res\\Right_16-64_32.ico"
+ICON_WINDOW_PREV        ICON DISCARDABLE "Res\\Left_16-64_32.ico"
+ICON_WINDOW_CLOSEALL    ICON DISCARDABLE "Res\\CloseAll_16-64_32.ico"
+ICON_WINDOW_ZOOMIN      ICON DISCARDABLE "Res\\Font_Larger_16-64_32.ico"
+ICON_WINDOW_ZOOMOUT     ICON DISCARDABLE "Res\\Font_Smaller_16-64_32.ico"
 
-ICON_HELP_HELP          ICON DISCARDABLE "ICO\Help_Red_16x16_04.ico"
-ICON_HELP_ABOUT         ICON DISCARDABLE "ICO\Info_Blue_16x16_04.ico"
+ICON_HELP_HELP          ICON DISCARDABLE "Res\\Help_Red_16-64_32.ico"
+ICON_HELP_ABOUT         ICON DISCARDABLE "Res\\Info_Blue_16-64_32.ico"
 
 // Button icons
-ICON_BLOT               ICON DISCARDABLE "ICO\Blot_16x16_04.ico"
-ICON_OK                 ICON DISCARDABLE "ICO\OK_16x16_04.ico"
-ICON_CANCEL             ICON DISCARDABLE "ICO\Cancel_16x16_04.ico"
-ICON_PREVIEW            ICON DISCARDABLE "ICO\Refresh_16x16_04.ico"
+ICON_BLOT               ICON DISCARDABLE "Res\\Blot_16-64_32.ico"
+ICON_OK                 ICON DISCARDABLE "Res\\OK_16-64_32.ico"
+ICON_CANCEL             ICON DISCARDABLE "Res\\Cancel_16-64_32.ico"
+ICON_PREVIEW            ICON DISCARDABLE "Res\\Refresh_16-64_32.ico"
 
 // DialogAboutEx icons
-ICON_LINK               ICON DISCARDABLE "ICO\Link_16x16_04.ico"
-ICON_MAIL               ICON DISCARDABLE "ICO\Mail_16x16_04.ico"
+ICON_LINK               ICON DISCARDABLE "Res\\Link_16-64_32.ico"
+ICON_MAIL               ICON DISCARDABLE "Res\\Mail_16-64_32.ico"
 
 // Chart icons
-ICON_SETUP              ICON DISCARDABLE "ICO\Setup_16x16_04.ico"
-ICON_SCALEX             ICON DISCARDABLE "ICO\ScaleX_16x16_04.ico"
-ICON_SCALEY1            ICON DISCARDABLE "ICO\ScaleY1_16x16_04.ico"
-ICON_SCALEY2            ICON DISCARDABLE "ICO\ScaleY2_16x16_04.ico"
-ICON_SERIESXY           ICON DISCARDABLE "ICO\SeriesXY_16x16_04.ico"
-ICON_SERIESBAR          ICON DISCARDABLE "ICO\SeriesBar_16x16_04.ico"
+ICON_SETUP              ICON DISCARDABLE "Res\\Setup_16-64_32.ico"
+ICON_SCALEX             ICON DISCARDABLE "Res\\ScaleX_16-64_32.ico"
+ICON_SCALEY1            ICON DISCARDABLE "Res\\ScaleY1_16-64_32.ico"
+ICON_SCALEY2            ICON DISCARDABLE "Res\\ScaleY2_16-64_32.ico"
+ICON_SERIESXY           ICON DISCARDABLE "Res\\SeriesXY_16-64_32.ico"
+ICON_SERIESBAR          ICON DISCARDABLE "Res\\SeriesBar_16-64_32.ico"
 
 // Dialogs -----------------------------------------------------------------------------------------
 #include "Res\DebugCenter_AboutDlg.rc"
@@ -87,6 +87,7 @@ CURSOR_HAND             CURSOR DISCARDABLE "CUR\Hand.cur"      ;Used by Hyperlin
 // Bitmaps -----------------------------------------------------------------------------------------
 BMP_BACKGROUND          BITMAP "BMP\WndBkgnd.bmp"
 BMP_MENUSIDEBAR         BITMAP "BMP\OA_Vert.bmp"
+BMP_MENUSIDEBAR_HD      BITMAP "BMP\\OA_Vert_HD.bmp"
 
 
 // Images -----------------------------------------------------------------------------------------

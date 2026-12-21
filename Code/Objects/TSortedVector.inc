@@ -59,7 +59,6 @@ else
   VirtualMethod     Sort
   RedefineMethod    Store,        $ObjPtr(Stream)
 
-  RedefineMethod    Store,        $ObjPtr(Stream)
   if TVectorDupCheck
     DefineVariable    dDuplicates,  DWORD, TVectorDupInit
   endif

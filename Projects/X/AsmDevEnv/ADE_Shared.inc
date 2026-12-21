@@ -16,8 +16,8 @@ VER_PRODUCTVERSION            equ       1,0,0,0
 VER_PRODUCTVERSION_STR        textequ   <1.0>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       128
-BUILD_DATE_STR                textequ   <2026-12-11>
+BUILD_NUMBER                  equ       222
+BUILD_DATE_STR                textequ   <2026-12-21>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       RLS
 
@@ -41,8 +41,13 @@ IDM_FILE_PRINT                equ       063
 IDM_FILE_PIN                  equ       064
 IDM_FILE_SETUP                equ       065
 IDM_FILE_EXIT                 equ       066
-IDM_FILE_SAVE_CTX             equ       067
-IDM_FILE_LOAD_CTX             equ       068
+IDM_WSP_SAVE                  equ       067
+IDM_WSP_LOAD                  equ       068
+;Workspace and print preview (ADE_Workspace.inc, ADE_Print.inc)
+IDM_WSP_SAVEAS                equ       069
+IDM_WSP_CLOSE                 equ       070
+IDM_FILE_PRINTPREVIEW         equ       071
+IDM_FILE_ASSOC                equ       072           ;File associations (ADE_FileAssoc.inc)
 
 IDM_PROJECT                   equ       100
 IDM_PROJ_EDIT                 equ       101
@@ -100,6 +105,19 @@ IDM_EDIT_LOWERCASE            equ       167
 IDM_EDIT_TRIMENDBLANKS        equ       168
 IDM_EDIT_BOOKMARKS            equ       169
 IDM_EDIT_GOTOLINE             equ       149
+
+;Popup IDs of the Recent submenus (ADE_MRU.inc)
+IDM_SLN_RECENT                equ       170
+IDM_PROJ_RECENT               equ       171
+IDM_FILE_RECENT               equ       172
+IDM_WSP_RECENT                equ       173
+;Editor context menu (ADE_Bookmarks.inc, ADE_AddToProject.inc, temporary alignment lines)
+IDM_BM_POPUP                  equ       174
+IDM_BM_PREV                   equ       175
+IDM_BM_NEXT                   equ       176
+IDM_ATP_POPUP                 equ       177
+IDM_ALIGN_ADD                 equ       178
+IDM_ALIGN_DEL                 equ       179
 
 IDM_LANGUAGE                  equ       200
 IDM_LANGUAGE_ENGLISH          equ       201
@@ -201,6 +219,7 @@ IDB_WINDOW_ZOOMOUT            equ       027
 
 IDB_HELP_HELP                 equ       028
 IDB_HELP_ABOUT                equ       029
+IDB_HELP_SYSINFO              equ       039
 
 IDB_VIEW_OUTPUT               equ       036
 

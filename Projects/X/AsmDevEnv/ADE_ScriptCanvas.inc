@@ -30,6 +30,8 @@
 ;   "mousemove" (x, y, buttons: 1 left, 2 right, 4 middle), "wheel" (x, y, delta), "leave",
 ;   "keydown" (key = virtual key code), "char" (code, text), "timer", "resize" (w, h),
 ;   "edit" (id, enter = true if Enter was pressed, false if the field lost the focus), "close".
+;   Touch: "pan" (x, y, dx, dy), "zoom" (x, y, permille = change since the last zoom event,
+;   1000 = none), "tap2" (x, y: two-finger tap).
 ;   All events have ctrl, shift and alt. WaitEvent(ms) returns nil after ms without an event.
 ; ==================================================================================================
 
@@ -52,6 +54,9 @@ CVSEV_CLOSE         equ   9
 CVSEV_RESIZE        equ   10
 CVSEV_LEAVE         equ   11
 CVSEV_EDIT          equ   12
+CVSEV_PAN           equ   13                            ;Touch (ADE_Touch.inc): dx, dy
+CVSEV_ZOOM          equ   14                            ;Touch: permille
+CVSEV_TAP2          equ   15                            ;Touch: two-finger tap
 
 CVSEVENT struct
   dType             DWORD     ?
@@ -93,6 +98,9 @@ CStrA szCvsEvClose, "close"
 CStrA szCvsEvResize, "resize"
 CStrA szCvsEvLeave, "leave"
 CStrA szCvsEvEdit, "edit"
+CStrA szCvsEvPan, "pan"
+CStrA szCvsEvZoom, "zoom"
+CStrA szCvsEvTap2, "tap2"
 CvsTypeNames        POINTER   NULL
                     POINTER   offset szCvsEvMousedown
                     POINTER   offset szCvsEvMouseup
@@ -106,6 +114,9 @@ CvsTypeNames        POINTER   NULL
                     POINTER   offset szCvsEvResize
                     POINTER   offset szCvsEvLeave
                     POINTER   offset szCvsEvEdit
+                    POINTER   offset szCvsEvPan
+                    POINTER   offset szCvsEvZoom
+                    POINTER   offset szCvsEvTap2
 
 CStrA szCvsNotOpen,     "Canvas is not open"
 CStrA szCvsBadEdit,     "Canvas: invalid edit id"
@@ -474,6 +485,15 @@ CvsWndProc proc uses xbx hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM
     xor eax, eax
     ret
 
+  .elseif eax == WM_GESTURE || eax == WM_GESTURENOTIFY
+    invoke TouchCanvasMsg, hWnd, uMsg, wParam, lParam   ;ADE_Touch.inc
+    .if eax == FALSE
+      invoke DefWindowProc, hWnd, uMsg, wParam, lParam
+    .else
+      xor eax, eax
+    .endif
+    ret
+
   .elseif eax == WM_MOUSEWHEEL
     mov xax, wParam
     shr eax, 16
@@ -672,7 +692,7 @@ CvsNewFont endp
 
 ; Canvas.Open(title, w, h [, resizable])
 CanvasOpen proc uses xbx xdi xsi pLuaState:ptr lua_State
-  local WC:WNDCLASSEX, Rct:RECT, OwnRect:RECT, hScrDC:HDC, dStyle:DWORD
+  local WC:WNDCLASSEX, Rct:RECT, OwnRect:RECT, dStyle:DWORD
   local dCliW:DWORD, dCliH:DWORD, sdPosX:SDWORD, sdPosY:SDWORD, dWndW:DWORD, dWndH:DWORD
 
   invoke CvsDestroy                                     ;Only one canvas
@@ -699,9 +719,7 @@ CanvasOpen proc uses xbx xdi xsi pLuaState:ptr lua_State
     mov dCvsClassReady, TRUE
   .endif
 
-  mov hScrDC, $invoke(GetDC, NULL)
-  mov dCvsDpi, $32($invoke(GetDeviceCaps, hScrDC, LOGPIXELSY))
-  invoke ReleaseDC, NULL, hScrDC
+  m2m dCvsDpi, dAdeDpi, eax                             ;DPI of ADE (ADE_Dpi.inc)
 
   ;Window size for the requested client size, centered on the main window
   mov dStyle, WS_OVERLAPPED or WS_CAPTION or WS_SYSMENU or WS_CLIPCHILDREN
@@ -898,6 +916,14 @@ CanvasWaitEvent proc uses xbx xdi xsi pLuaState:ptr lua_State
     .endif
     invoke lua_pushboolean, xbx, eax
     invoke lua_setfield, xbx, -2, $OfsCStrA("enter")
+  .elseif eax == CVSEV_PAN
+    CvsPushInt xbx, Ev.sdValue
+    invoke lua_setfield, xbx, -2, $OfsCStrA("dx")
+    CvsPushInt xbx, Ev.dButton
+    invoke lua_setfield, xbx, -2, $OfsCStrA("dy")
+  .elseif eax == CVSEV_ZOOM
+    CvsPushInt xbx, Ev.sdValue
+    invoke lua_setfield, xbx, -2, $OfsCStrA("permille")
   .elseif eax == CVSEV_RESIZE
     CvsPushInt xbx, Ev.sdPosX
     invoke lua_setfield, xbx, -2, $OfsCStrA("w")
@@ -962,14 +988,9 @@ CanvasSize endp
 
 ; Canvas.GetDpi() -> dpi of the screen (96 = 100 %)
 CanvasGetDpi proc pLuaState:ptr lua_State
-  local hScrDC:HDC, dDpi:DWORD
-
   mov eax, dCvsDpi
   .if eax == 0
-    mov hScrDC, $invoke(GetDC, NULL)
-    mov dDpi, $32($invoke(GetDeviceCaps, hScrDC, LOGPIXELSY))
-    invoke ReleaseDC, NULL, hScrDC
-    mov eax, dDpi
+    mov eax, dAdeDpi                                    ;DPI of ADE (ADE_Dpi.inc)
   .endif
   invoke lua_pushinteger, pLuaState, xax
   mov eax, 1

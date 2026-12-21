@@ -18,7 +18,7 @@ Object NetComCoreServerProtocol,, NetComProtocol
   RedefineMethod  ProcessData,        $ObjPtr(NetComConnection), DWORD
   RedefineMethod  Release,            $ObjPtr(NetComConnection)
 
-  RedefineVariable  ListeningAddr,    {AF_INETX, %$htons(25773)}  ;Port used by the clients
+  RedefineVariable  ListeningAddr,    <{AF_INETX, %$htons(25773)}>  ;Port used by the clients
 ObjectEnd
 
 

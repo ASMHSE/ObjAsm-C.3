@@ -20,7 +20,7 @@ Object RegExW, RegExWID, Streamable
   VirtualMethod     GetInfo,      POINTER, DWORD, POINTER       ;-> ExtraData, What, -> Where
   VirtualMethod     SetOutCount,  DWORD                         ;Count
   VirtualMethod     Study,        DWORD                         ;Options
-  RedefineMethod    Load,         $ObjPtr(Stream)               ;-> Stream
+  RedefineMethod    Load,         $ObjPtr(Stream), PDESER_INFO  ;-> Stream, -> DESER_INFO
   RedefineMethod    Store,        $ObjPtr(Stream)               ;-> Stream
 
   DefineVariable    dPatternSize, DWORD,        0       ;Size of the compiled re in bytes
@@ -60,7 +60,7 @@ Method RegExW.Done, uses xsi
     m2z [xsi].dOutVecSize
   .endif
   .if [xsi].pExtra != NULL
-    invoke pcre16_free, [xsi].pExtra
+    invoke pcre16_free_study, [xsi].pExtra              ;Frees the JIT code too
     m2z [xsi].pExtra
     m2z [xsi].dExtraSize
   .endif
@@ -138,12 +138,14 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     RegExW.Load
-; Purpose:    Load the array object's data from a stream.
+; Purpose:    Load the compiled regular expression from a stream.
 ; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
 ; Return:     Nothing.
 
-Method RegExW.Load, uses xbx xsi, pStream:$ObjPtr(Stream)
+Method RegExW.Load, uses xbx xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
   SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object (incl. dErrorCode)
 
   ;Free all commited memory
   .if [xsi].pPattern != NULL
@@ -158,14 +160,12 @@ Method RegExW.Load, uses xbx xsi, pStream:$ObjPtr(Stream)
     m2z [xsi].dOutVecSize
   .endif
   .if [xsi].pExtra != NULL
-    invoke pcre16_free, [xsi].pExtra
+    invoke pcre16_free_study, [xsi].pExtra              ;Frees the JIT code too
     m2z [xsi].pExtra
     m2z [xsi].dExtraSize
   .endif
 
   ;Read data
-  mov [xsi].dErrorCode, $32($OCall(pStream::Stream.BinRead32))
-
   mov [xsi].dPatternSize, $32($OCall(pStream::Stream.BinRead32))
   .if eax != 0
     mov [xsi].pPattern, $invoke(pcre16_malloc, eax)
@@ -186,6 +186,17 @@ Method RegExW.Load, uses xbx xsi, pStream:$ObjPtr(Stream)
   .if eax != 0
     mov [xsi].pExtra, $invoke(pcre16_malloc, eax)
     OCall pStream::Stream.BinRead, xax, [xsi].dExtraSize
+    ;The study data follows the pcre16_extra structure. Other pointers and the JIT code are not valid
+    mov xcx, [xsi].pExtra
+    and [xcx].pcre16_extra.flags, PCRE_EXTRA_STUDY_DATA or PCRE_EXTRA_MATCH_LIMIT or \
+                               PCRE_EXTRA_MATCH_LIMIT_RECURSION
+    lea xax, [xcx + sizeof(pcre16_extra)]
+    mov [xcx].pcre16_extra.study_data, xax
+    xor eax, eax
+    mov [xcx].pcre16_extra.callout_data, xax
+    mov [xcx].pcre16_extra.tables, xax
+    mov [xcx].pcre16_extra.mark, xax
+    mov [xcx].pcre16_extra.executable_jit, xax
   .endif
 MethodEnd
 
@@ -247,7 +258,7 @@ MethodEnd
 
 Method RegExW.Store, uses xsi, pStream:$ObjPtr(Stream)
   SetObject xsi
-  OCall pStream::Stream.BinWrite32, [xsi].dErrorCode
+  ACall xsi.Store, pStream                              ;Store ancestor object (incl. dErrorCode)
 
   OCall pStream::Stream.BinWrite32, [xsi].dPatternSize
   OCall pStream::Stream.BinWrite, [xsi].pPattern, [xsi].dPatternSize
@@ -273,13 +284,18 @@ Method RegExW.Study, uses xsi, dOptions:DWORD
   local pError:POINTER, xRet:XWORD
 
   SetObject xsi
+  .if [xsi].pExtra != NULL                              ;Free the result of a previous call
+    invoke pcre16_free_study, [xsi].pExtra
+    m2z [xsi].pExtra
+    m2z [xsi].dExtraSize
+  .endif
   mov [xsi].pExtra, $invoke(pcre16_study, [xsi].pPattern, dOptions, addr pError)
-  .if pError != NULL
+  .if xax != NULL                                       ;NULL = error or nothing to optimize
     invoke pcre16_fullinfo, [xsi].pPattern, [xsi].pExtra, PCRE_INFO_STUDYSIZE, addr xRet
     mov xax, xRet
+    add eax, sizeof(pcre16_extra)                       ;The study data is in the same memory block
     mov [xsi].dExtraSize, eax
-  .else
-    xor eax, eax
+    mov xax, [xsi].pExtra
   .endif
 MethodEnd
 

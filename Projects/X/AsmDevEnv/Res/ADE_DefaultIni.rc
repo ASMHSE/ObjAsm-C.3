@@ -1,0 +1,4 @@
+//Default ADE.ini: written by IniCreate (ADE_MRU.inc) when ADE.ini is missing.
+//Res\ADE_Default.lznt = "ADEZ", DWORD size of the UTF-8 text, LZNT1 data.
+//Made from Res\ADE_Default.ini (UTF-16 LE with BOM) by Res\MakeDefaultIni.cmd.
+9100 RCDATA "Res\\ADE_Default.lznt"

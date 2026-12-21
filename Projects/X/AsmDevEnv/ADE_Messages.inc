@@ -95,6 +95,35 @@ MSG_NAME_SLN             equ   91                        ;Empty name in the tree
 MSG_NAME_PRJ             equ   92
 MSG_NAME_GRP             equ   93
 MSG_NAME_ITEM            equ   94
+MSG_CONF_REPLACE_FAIL    equ   95                        ;ADE.ini could not be replaced
+MSG_FA_UC_ASK            equ   96                        ;File associations (ADE_FileAssoc.inc),
+MSG_FA_UC_FAIL           equ   97                        ;  English only (fallback)
+MSG_FA_ELEVATE_FAIL      equ   98
+MSG_FA_EXT_INVALID       equ   99
+MSG_FA_EXT_PRESENT       equ   100
+MSG_FA_RUN_WARN          equ   101
+MSG_DIR_SEL_TITLE        equ   102                       ;Folder picker of the item properties dialog
+MSG_DIR_SEL_LABEL        equ   103
+MSG_DIR_SEL_OK           equ   104
+;File dialogs (AppFileDlgTexts)
+MSG_FD_CANCEL            equ   105
+MSG_FD_OPEN              equ   106
+MSG_FD_SAVE              equ   107
+MSG_FD_ADD               equ   108
+MSG_FD_SEL_FILE          equ   109
+MSG_FD_SEL_FILES         equ   110
+MSG_FD_OPEN_FILE         equ   111
+MSG_FD_ADD_FILES         equ   112
+MSG_FD_SAVE_FILE_AS      equ   113
+MSG_FD_OPEN_SLN          equ   114
+MSG_FD_ADD_PRJ           equ   115
+MSG_FD_SAVE_PRJ_AS       equ   116
+MSG_FD_EXPORT_PRJ        equ   117
+MSG_FD_SAVE_SLN_AS       equ   118
+MSG_FD_SAVE_NEW_PRJ      equ   119
+MSG_FD_SAVE_WSP_AS       equ   120
+MSG_FD_LOAD_WSP          equ   121
+MSG_TOUCH_CLEAROUT       equ   122                      ;Two-finger tap in the output pane
 
 ;Operation that may ask questions (dQOp). The questions name it and Cancel stops it.
 QOP_NONE                 equ   -1                        ;No operation: the old questions
@@ -144,6 +173,46 @@ AppStrLoad proc dMsgID:DWORD, pBuffer:PSTRING, dChars:DWORD
   .endif
   ret
 AppStrLoad endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  AppFileDlgTexts
+; Purpose:    Set the texts of a common item dialog (IFileOpenDialog / IFileSaveDialog) in the ADE
+;             language: title, OK button, file name label and the Cancel button (MSG_FD_CANCEL).
+; Arguments:  Arg1: -> IFileDialog (any file dialog interface).
+;             Arg2: Title: MSG_xxx ID (< 10000h), -> wide string or NULL (dialog default).
+;             Arg3: MSG_xxx ID of the OK button or 0 (dialog default).
+;             Arg4: MSG_xxx ID of the file name label or 0 (dialog default).
+; Return:     Nothing.
+
+AppFileDlgTexts proc uses xdi pIFileDlg:POINTER, pTitle:POINTER, dOkID:DWORD, dLabelID:DWORD
+  local pIFileDialog2:POINTER, cText[128]:CHR
+
+  lea xdi, cText
+  mov xax, pTitle
+  .if xax != NULL
+    .if xax < 10000h
+      invoke AppStrLoad, eax, xdi, lengthof cText
+      ICall pIFileDlg::IFileDialog.SetTitle, xdi
+    .else
+      ICall pIFileDlg::IFileDialog.SetTitle, pTitle
+    .endif
+  .endif
+  .if dOkID != 0
+    invoke AppStrLoad, dOkID, xdi, lengthof cText
+    ICall pIFileDlg::IFileDialog.SetOkButtonLabel, xdi
+  .endif
+  .if dLabelID != 0
+    invoke AppStrLoad, dLabelID, xdi, lengthof cText
+    ICall pIFileDlg::IFileDialog.SetFileNameLabel, xdi
+  .endif
+  ICall pIFileDlg::IFileDialog.QueryInterface, offset IID_IFileDialog2, addr pIFileDialog2
+  .if SUCCEEDED(eax)
+    invoke AppStrLoad, MSG_FD_CANCEL, xdi, lengthof cText
+    ICall pIFileDialog2::IFileDialog2.SetCancelButtonLabel, xdi
+    ICall pIFileDialog2::IFileDialog2.Release
+  .endif
+  ret
+AppFileDlgTexts endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  QopTexts

@@ -1,9 +1,13 @@
 ; ==================================================================================================
 ; Title:      PlotXY.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of PlotXY objects.
-; Notes:      Version 1.0.0, October 2017
+; Notes:      Version C.1.1, December 2026
+;               - Per monitor DPI: the scale fonts are created for the DPI of the window (dDpi,
+;                 DpiGetForWindow) and recreated on WM_DPICHANGED / WM_DPICHANGED_AFTERPARENT.
+;                 Both messages are passed on to the intercepted window procedure.
+;             Version 1.0.0, October 2017
 ;               - Initial release.
 ; ==================================================================================================
 
@@ -92,18 +96,22 @@ PLOT            equ     3
 Object PlotXY, PlotXYID, MsgInterceptor
   VirtualMethod     Calc,               HDC, PRECT
   VirtualMethod     CalcTicks,          PSCALE_DATA
+  StaticMethod      CreateFonts
   RedefineMethod    Done
   VirtualMethod     Frame,              HDC, BYTE                   ;hDC, B&W switch
   RedefineMethod    Init,               POINTER, HWND, PPLOTXY_DATA
   VirtualMethod     Plot,               HDC, BYTE                   ;hDC, B&W switch
   VirtualMethod     Refresh
   VirtualMethod     Show,               HDC, PRECT
+  VirtualMethod     UpdateDpi
   RedefineMethod    WndProc,            DWORD, WPARAM, LPARAM
 
   VirtualEvent      OnMouseMove,        WM_MOUSEMOVE
   VirtualEvent      OnLButtonDblClk,    WM_LBUTTONDBLCLK
   VirtualEvent      OnLButtonDown,      WM_LBUTTONDOWN
   VirtualEvent      OnLButtonUp,        WM_LBUTTONUP
+  VirtualEvent      OnDpiChanged,       WM_DPICHANGED
+  VirtualEvent      OnDpiChangedAfterParent,  WM_DPICHANGED_AFTERPARENT
 
   DefineVariable    PlotXYData,         PLOTXY_DATA,    {}
   DefineVariable    OutputRect,         RECT,           {}
@@ -112,6 +120,7 @@ Object PlotXY, PlotXYID, MsgInterceptor
   DefineVariable    hFontVert,          HFONT,          0           ;Vertical font
   DefineVariable    bMovingOn,          BYTE,           NOSELECTION ;Selected element
   DefineVariable    MovedLastPoint,     POINT,          {}
+  DefineVariable    dDpi,               DWORD,          96          ;DPI of the window
 ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -121,7 +130,7 @@ ObjectEnd
 Object DataBufferXY, DataBufferXYID, Array
   RedefineMethod    Done                                            ;Disposes allocated resources
   RedefineMethod    Init,               POINTER, DWORD, DWORD       ;-> Owner, Capacity, DataSize
-  RedefineMethod    Load,               $ObjPtr(Stream)             ;-> Stream
+  RedefineMethod    Load,               $ObjPtr(Stream), PDESER_INFO  ;-> Stream, -> DESER_INFO
   DynamicMethod     Scan,               DWORD, DWORD                ;Scans the buffer from .. to ..
   RedefineMethod    Store,              $ObjPtr(Stream)             ;-> Stream
 
@@ -207,6 +216,8 @@ ObjectEnd
 
 if IMPLEMENT
 
+% include &ObjPath&DpiSupport.inc
+
 CStr szPlotXYProp, "PlotXY"
 
 ; ==================================================================================================
@@ -251,7 +262,7 @@ GetFormatStr endp
 
 Method PlotXY.Calc, uses xdi xbx xsi, hDC:HWND, pRect:PRECT
   local TextSize1:POINT, TextSize2:POINT, dTextWidth:DWORD
-  local cBuffer[1024]:CHR, dValue:DWORD, wFpuStatus:WORD
+  local cBuffer[1024]:CHR, dValue:DWORD, wFpuStatus:WORD, hPrevFont:HFONT
 
   SetObject xsi
   invoke MemClone, addr [xsi].OutputRect, pRect, sizeof RECT
@@ -377,7 +388,9 @@ Method PlotXY.Calc, uses xdi xbx xsi, hDC:HWND, pRect:PRECT
   mov [xsi].PlotXYData.ScaleY.pFormatStr, $invoke(GetFormatStr, [xsi].PlotXYData.ScaleY.dDigits)
 
   ; --------------------------------------------------
+  ;Measure with the font of the scales. hFontVert has the same size, only rotated
 
+  mov hPrevFont, $invoke(SelectObject, hDC, [xsi].hFontHorz)
   invoke GetTextExtentPoint32, hDC, $OfsCStr("0"), 1, addr TextSize1
   mov eax, TextSize1.x
   mov [xsi].PlotXYData.ScaleX.dTickMjrLen, eax          ;the width of "0"
@@ -478,6 +491,8 @@ Method PlotXY.Calc, uses xdi xbx xsi, hDC:HWND, pRect:PRECT
   sub eax, [xsi].PlotXYData.ScaleX.dLabelSep            ;Label separation
   sub eax, [xsi].PlotXYData.ScaleX.dTickMjrLen          ;Major tick length
   mov [xsi].PlotRect.bottom, eax
+
+  invoke SelectObject, hDC, hPrevFont
 
   ;---------------------------------------------------
   ;Calculate Scaling Factors
@@ -612,6 +627,43 @@ Method PlotXY.CalcTicks, uses xbx, pScaleData:PSCALE_DATA
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     PlotXY.CreateFonts
+; Purpose:    (Re)create the scale fonts for the DPI of the window (dDpi).
+; Arguments:  None.
+; Return:     Nothing.
+
+Method PlotXY.CreateFonts, uses xsi
+  local LogFnt:LOGFONT
+
+  SetObject xsi
+  .if [xsi].hFontHorz != 0
+    invoke DeleteObject, [xsi].hFontHorz
+  .endif
+  .if [xsi].hFontVert != 0
+    invoke DeleteObject, [xsi].hFontVert
+  .endif
+  FillString LogFnt.lfFaceName, <Arial>
+  invoke DpiFontHeight, 8, [xsi].dDpi
+  mov LogFnt.lfHeight, eax
+  m2z LogFnt.lfWidth
+  m2z LogFnt.lfEscapement
+  m2z LogFnt.lfOrientation
+  mov LogFnt.lfWeight, FW_DONTCARE
+  m2z LogFnt.lfItalic
+  m2z LogFnt.lfUnderline
+  m2z LogFnt.lfStrikeOut
+  mov LogFnt.lfCharSet, DEFAULT_CHARSET
+  mov LogFnt.lfOutPrecision, OUT_DEFAULT_PRECIS
+  mov LogFnt.lfClipPrecision, CLIP_DEFAULT_PRECIS
+  mov LogFnt.lfQuality, DEFAULT_QUALITY
+  mov LogFnt.lfPitchAndFamily, DEFAULT_PITCH or FF_DONTCARE
+  mov [xsi].hFontHorz, $invoke(CreateFontIndirect, addr LogFnt)
+
+  mov LogFnt.lfEscapement, 900
+  mov [xsi].hFontVert, $invoke(CreateFontIndirect, addr LogFnt)
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     PlotXY.Done
 ; Purpose:    Finalize the PlotXY object.
 ; Arguments:  None.
@@ -662,7 +714,7 @@ Method PlotXY.Frame, uses xbx xdi xsi, hDC:HDC, bUseColor:BYTE
   local dTickBeg:DWORD, dTickMjrEnd:DWORD, dTickMnrEnd:DWORD
   local dMjrCount:DWORD, dMnrCount:DWORD, dVal:DWORD
   local hTickPen:HPEN, hGridPen:HPEN
-  local TextSize:POINT, dColor:DWORD, dBottom:DWORD
+  local TextSize:POINT, dColor:DWORD, dBottom:DWORD, dLabelShift:DWORD
   local r8TimeCurrent:REAL8, pTimeCurrent:POINTER
   local FpuContext:FPU_CONTEXT
   local LabelInfo[200]:LABEL_INFO, pCurLabelInfo:PLABEL_INFO
@@ -868,8 +920,9 @@ Method PlotXY.Frame, uses xbx xdi xsi, hDC:HDC, bUseColor:BYTE
         invoke TextOut, hDC, dVal, dTickMjrEnd, $OfsCStr(" "), 1
       .endif
 
+      invoke DpiScale, 11, [xsi].dDpi                   ;Second label line
       mov edi, dTickMjrEnd
-      add edi, 11
+      add edi, eax
       invoke TextOut, hDC, dVal, edi, addr cBuffer, $32($invoke(StrLength, addr cBuffer))
       LoadFpuContext FpuContext
 
@@ -1024,7 +1077,7 @@ Method PlotXY.Frame, uses xbx xdi xsi, hDC:HDC, bUseColor:BYTE
   shl eax, 2
   mov ecx, 14
   idiv ecx
-  mov edi, eax
+  mov dLabelShift, eax                                  ;From the tick to the base line: centers the label
   mov eax, TextSize.y
   shr eax, 1
   sub dTickMjrEnd, eax
@@ -1037,7 +1090,10 @@ Method PlotXY.Frame, uses xbx xdi xsi, hDC:HDC, bUseColor:BYTE
     invoke St0ToStr, addr cBuffer, 0, 0 , f_NOR or f_TRIM
     fUnload
     invoke StrLength, addr cBuffer
-    invoke TextOut, hDC, dTickMjrEnd, [xdi].LABEL_INFO.dPosition, addr cBuffer, eax
+    mov edx, [xdi].LABEL_INFO.dPosition
+    add edx, dLabelShift
+    mov dVal, edx
+    invoke TextOut, hDC, dTickMjrEnd, dVal, addr cBuffer, eax
     sub pCurLabelInfo, sizeof LABEL_INFO
   .endw
 
@@ -1196,28 +1252,37 @@ Method PlotXY.Init, uses xbx xsi xdi, pOwner:POINTER, hWnd:HWND, pData:PPLOTXY_D
   mov [xsi].PlotXYData.ScaleY.pDesc, $invoke(StrNew, [xbx].$Obj(DataBufferXY).pDesc)
   mov [xsi].PlotXYData.ScaleY.pUnit, $invoke(StrNew, [xbx].$Obj(DataBufferXY).pUnit)
 
-  FillString LogFnt.lfFaceName, <Arial>
-  mov hDC, $invoke(GetDC, hWnd)
-  invoke GetDeviceCaps, hDC, LOGPIXELSY
-  invoke MulDiv, 8, eax, -72
-  mov LogFnt.lfHeight, eax
-  m2z LogFnt.lfWidth
-  m2z LogFnt.lfEscapement
-  m2z LogFnt.lfOrientation
-  mov LogFnt.lfWeight, FW_DONTCARE
-  m2z LogFnt.lfItalic
-  m2z LogFnt.lfUnderline
-  m2z LogFnt.lfStrikeOut
-  mov LogFnt.lfCharSet, DEFAULT_CHARSET
-  mov LogFnt.lfOutPrecision, OUT_DEFAULT_PRECIS
-  mov LogFnt.lfClipPrecision, CLIP_DEFAULT_PRECIS
-  mov LogFnt.lfQuality, DEFAULT_QUALITY
-  mov LogFnt.lfPitchAndFamily, DEFAULT_PITCH or FF_DONTCARE
-  mov [xsi].hFontHorz, $invoke(CreateFontIndirect, addr LogFnt)
+  ;Create the fonts for the DPI of the window
+  mov [xsi].dDpi, $32($invoke(DpiGetForWindow, hWnd))
+  OCall xsi.CreateFonts
+MethodEnd
 
-  mov LogFnt.lfEscapement, 900
-  mov [xsi].hFontVert, $invoke(CreateFontIndirect, addr LogFnt)
-  invoke ReleaseDC, hWnd, hDC
+; --------------------------------------------------------------------------------------------------
+; Method:     PlotXY.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED (top level window). The fonts are recreated, then
+;             the message is passed to the intercepted window procedure.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Return value of the intercepted window procedure.
+
+Method PlotXY.OnDpiChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  OCall xsi.UpdateDpi
+  invoke CallWindowProc, [xsi].pPrevWndProc, [xsi].hWnd, WM_DPICHANGED, wParam, lParam
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PlotXY.OnDpiChangedAfterParent
+; Purpose:    Event procedure for WM_DPICHANGED_AFTERPARENT (child window). The fonts are
+;             recreated, then the message is passed to the intercepted window procedure.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Return value of the intercepted window procedure.
+
+Method PlotXY.OnDpiChangedAfterParent, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  OCall xsi.UpdateDpi
+  invoke CallWindowProc, [xsi].pPrevWndProc, [xsi].hWnd, WM_DPICHANGED_AFTERPARENT, wParam, lParam
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1598,6 +1663,25 @@ Method PlotXY.Show, uses xbx xsi, hDC:HDC, pRect:PRECT
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     PlotXY.UpdateDpi
+; Purpose:    Read the DPI of the window. If it changed, recreate the fonts and repaint.
+; Arguments:  None.
+; Return:     eax = TRUE if the DPI changed, otherwise FALSE.
+
+Method PlotXY.UpdateDpi, uses xsi
+  SetObject xsi
+  invoke DpiGetForWindow, [xsi].hWnd
+  .if eax != [xsi].dDpi
+    mov [xsi].dDpi, eax
+    OCall xsi.CreateFonts
+    invoke InvalidateRect, [xsi].hWnd, NULL, TRUE
+    mov eax, TRUE
+  .else
+    xor eax, eax
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     PlotXY.WndProc
 ; Purpose:    Processing of window messages.
 ; Arguments:  Arg1: Message identifier.
@@ -1649,14 +1733,18 @@ MethodEnd
 ; Method:     DataBufferXY.Load
 ; Purpose:    Load buffer data from a stream object.
 ; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
 ; Return:     Nothing.
 
-Method DataBufferXY.Load, uses xsi, pStream:$ObjPtr(Stream)
+Method DataBufferXY.Load, uses xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
   SetObject xsi
 
   mov [xsi].pName, $OCall(pStream::Stream.StrRead)
   mov [xsi].pDesc, $OCall(pStream::Stream.StrRead)
   mov [xsi].pUnit, $OCall(pStream::Stream.StrRead)
+
+  mov [xsi].dLineColor, $32($OCall(pStream::Stream.BinRead32))
+  mov [xsi].dLineWidth, $32($OCall(pStream::Stream.BinRead32))
 
   mov [xsi].dDateStamp, $32($OCall(pStream::Stream.BinRead32))
   mov [xsi].dTimeStamp, $32($OCall(pStream::Stream.BinRead32))
@@ -1664,7 +1752,7 @@ Method DataBufferXY.Load, uses xsi, pStream:$ObjPtr(Stream)
   mov [xsi].dMaxIndex, $32($OCall(pStream::Stream.BinRead32))
   mov [xsi].dMinIndex, $32($OCall(pStream::Stream.BinRead32))
 
-  ACall xsi.Load, pStream
+  ACall xsi.Load, pStream, pDeserInfo
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1734,6 +1822,9 @@ Method DataBufferXY.Store, uses xsi, pStream:$ObjPtr(Stream)
   OCall pStream::Stream.StrWrite, [xsi].pName
   OCall pStream::Stream.StrWrite, [xsi].pDesc
   OCall pStream::Stream.StrWrite, [xsi].pUnit
+
+  OCall pStream::Stream.BinWrite32, [xsi].dLineColor
+  OCall pStream::Stream.BinWrite32, [xsi].dLineWidth
 
   OCall pStream::Stream.BinWrite32, [xsi].dDateStamp
   OCall pStream::Stream.BinWrite32, [xsi].dTimeStamp

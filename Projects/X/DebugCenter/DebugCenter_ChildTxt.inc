@@ -46,6 +46,7 @@ Object DbgMdiChildTxt, DBG_MDI_CHILD_TXT_ID, DbgMdiChild
   RedefineMethod    ClpBrdCut
   RedefineMethod    ClpBrdPaste
   RedefineMethod    ClpBrdSetBtns
+  RedefineMethod    DpiApply
   RedefineMethod    Erase
   RedefineMethod    Done
   RedefineMethod    Init,             POINTER, PSTRINGW, HFONT, DWORD
@@ -83,13 +84,11 @@ ObjectEnd
 ; Return:     Nothing.
 
 Method DbgMdiChildTxt.ClpBrdClear, uses xsi
-  local dNumerator:DWORD, dDenominator:DWORD
-
   SetObject xsi
   ;Remember the current RichEdit zoom factor
-  invoke SendMessage, [xsi].hEdit, EM_GETZOOM, addr dNumerator, addr dDenominator
-  .if eax != FALSE
-    mov [xsi].dZoomFactor, $32($invoke(MulDiv, dNumerator, ZOOM_BASE, dDenominator))
+  invoke TxtZoomGet, [xsi].hEdit
+  .if eax != 0
+    mov [xsi].dZoomFactor, eax
   .endif
   invoke SendMessage, [xsi].hEdit, WM_CLEAR, 0, 0
   ACall ClpBrdClear
@@ -205,6 +204,29 @@ Method DbgMdiChildTxt.Done, uses xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     DbgMdiChildTxt.DpiApply
+; Purpose:    Adapt the text size and the window to a DPI change of the main window.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method DbgMdiChildTxt.DpiApply, uses xsi
+  local dValue:DWORD
+
+  SetObject xsi
+  ;The current zoom still contains the previous DPI
+  mov eax, $ObjTmpl(Application).dDpi
+  mov dValue, eax
+  m2m $ObjTmpl(Application).dDpi, $ObjTmpl(Application).dPrevDpi, ecx
+  invoke TxtZoomGet, [xsi].hEdit
+  mov ecx, dValue
+  mov $ObjTmpl(Application).dDpi, ecx
+  .if eax != 0
+    invoke TxtZoomSet, [xsi].hEdit, eax
+  .endif
+  ACall xsi.DpiApply
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     DbgMdiChildTxt.Erase
 ; Purpose:    Erase the content of the window.
 ; Arguments:  None.
@@ -214,7 +236,7 @@ Method DbgMdiChildTxt.Erase, uses xsi
   SetObject xsi
   invoke SendMessage, [xsi].hEdit, EM_SETSEL, 0, -1
   OCall xsi.ClpBrdClear
-  invoke SendMessage, [xsi].hEdit, EM_SETZOOM, [xsi].dZoomFactor, TXT_ZOOM_BASE
+  invoke TxtZoomSet, [xsi].hEdit, [xsi].dZoomFactor
   OCall xsi.UpdateStatusbar
 MethodEnd
 
@@ -370,7 +392,9 @@ Method DbgMdiChildTxt.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRINGW, h
 
     ;Install Magnetism
     mov [xsi].pMagnetism, $New(Magnetism)
-    OCall [xsi].pMagnetism::Magnetism.Init, xsi, [xsi].hWnd, 10
+    OCall [xsi].pMagnetism::Magnetism.Init, xsi, [xsi].hWnd, APP_MAG_DISTANCE
+    c2m [xsi].pIconName, offset szAppIco01, xax
+    OCall xsi.IconUpdate
 
     invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
   .else
@@ -399,7 +423,7 @@ Method DbgMdiChildTxt.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
                   0, 0, CW_USEDEFAULT, CW_USEDEFAULT, [xsi].hWnd, IDC_RICHEDIT, hInstance, NULL
   mov [xsi].hEdit, xax
   invoke SendMessage, [xsi].hEdit, EM_SETEVENTMASK, 0, ENM_SELCHANGE
-  invoke SendMessage, [xsi].hEdit, EM_SETZOOM, $ObjTmpl(Application).dTxtZoomFactor, ZOOM_BASE
+  invoke TxtZoomSet, [xsi].hEdit, $ObjTmpl(Application).dTxtZoomFactor
 
   mov [xsi].pEdtIptor, $New(REdtIptor)
   OCall xax::REdtIptor.Init, xsi, [xsi].hEdit, offset szPropREdtIptor
@@ -854,18 +878,18 @@ MethodEnd
 ; Return:     Nothing.
 
 Method DbgMdiChildTxt.ZoomIn, uses xsi
-  local dNumerator:DWORD, dDenominator:DWORD, dZoomFactor:DWORD
+  local dZoomFactor:DWORD
 
   SetObject xsi
-  invoke SendMessage, [xsi].hEdit, EM_GETZOOM, addr dNumerator, addr dDenominator
-  .if eax != FALSE
-    mov dZoomFactor, $32($invoke(MulDiv, dNumerator, ZOOM_BASE, dDenominator))
+  invoke TxtZoomGet, [xsi].hEdit
+  .if eax != 0
+    mov dZoomFactor, eax
     .if dZoomFactor <= (ZOOM_MAX - ZOOM_STEP)
       add dZoomFactor, ZOOM_STEP
     .else
       mov dZoomFactor, ZOOM_MAX
     .endif
-    invoke SendMessage, [xsi].hEdit, EM_SETZOOM, dZoomFactor, ZOOM_BASE
+    invoke TxtZoomSet, [xsi].hEdit, dZoomFactor
     .if eax != FALSE
       m2m [xsi].dZoomFactor, dZoomFactor, eax
     .endif
@@ -879,18 +903,18 @@ MethodEnd
 ; Return:     Nothing.
 
 Method DbgMdiChildTxt.ZoomOut, uses xsi
-  local dNumerator:DWORD, dDenominator:DWORD, dZoomFactor:DWORD
+  local dZoomFactor:DWORD
 
   SetObject xsi
-  invoke SendMessage, [xsi].hEdit, EM_GETZOOM, addr dNumerator, addr dDenominator
-  .if eax != FALSE
-    mov dZoomFactor, $32($invoke(MulDiv, dNumerator, ZOOM_BASE, dDenominator))
+  invoke TxtZoomGet, [xsi].hEdit
+  .if eax != 0
+    mov dZoomFactor, eax
     .if dZoomFactor >= (ZOOM_MIN + ZOOM_STEP)
       sub dZoomFactor, ZOOM_STEP
     .else
       mov dZoomFactor, ZOOM_MIN
     .endif
-    invoke SendMessage, [xsi].hEdit, EM_SETZOOM, dZoomFactor, ZOOM_BASE
+    invoke TxtZoomSet, [xsi].hEdit, dZoomFactor
     .if eax != FALSE
       m2m [xsi].dZoomFactor, dZoomFactor, eax
     .endif

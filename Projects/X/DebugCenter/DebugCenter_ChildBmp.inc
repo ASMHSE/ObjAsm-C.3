@@ -30,6 +30,7 @@ Object DbgMdiChildBmp, DBG_MDI_CHILD_BMP_ID, DbgMdiChild
 
   VirtualEvent      OnEraseBkgnd,     WM_ERASEBKGND
   VirtualEvent      OnPaint,          WM_PAINT
+  VirtualEvent      OnDpiChanged,     WM_DPICHANGED_AFTERPARENT
   VirtualEvent      OnHScroll,        WM_HSCROLL
   VirtualEvent      OnVScroll,        WM_VSCROLL
   VirtualEvent      OnRButtonDown,    WM_RBUTTONDOWN
@@ -245,7 +246,7 @@ Method DbgMdiChildBmp.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRING, dB
   SetObject xsi
   ACall xsi.Init, pOwner, NULL                          ;hWnd is set in WndProc
   m2m [xsi].dBackColor, dBackColor, ecx
-  m2m [xsi].dZoomFactor, $ObjTmpl(Application).dTxtZoomFactor, eax
+  m2m [xsi].dZoomFactor, $ObjTmpl(Application).dBmpZoomFactor, eax
   mov xdi, pOwner
   invoke CreateMDIWindow, offset szDbgMdiChildBmpClass, pTitle, \
              WS_HSCROLL or WS_VSCROLL, CW_USEDEFAULT, CW_USEDEFAULT, \
@@ -265,7 +266,9 @@ Method DbgMdiChildBmp.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRING, dB
 
     ;Install Magnetism
     mov [xsi].pMagnetism, $New(Magnetism)
-    OCall [xsi].pMagnetism::Magnetism.Init, xsi, [xsi].hWnd, 10
+    OCall [xsi].pMagnetism::Magnetism.Init, xsi, [xsi].hWnd, APP_MAG_DISTANCE
+    c2m [xsi].pIconName, offset szAppIco02, xax
+    OCall xsi.IconUpdate
 
     invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
   .else
@@ -275,6 +278,26 @@ Method DbgMdiChildBmp.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRING, dB
     invoke MessageBox, [xbx].$Obj(Application).hWnd, addr cMsg, offset szError, \
                        MB_OK or MB_ICONERROR
   .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     DbgMdiChildBmp.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED_AFTERPARENT message.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+; Note:       While the window changes the monitor, Windows can set WS_HSCROLL or WS_VSCROLL without
+;             recalculating the frame. ShowScrollBar (OnPaint) does nothing then, so the frame is
+;             recalculated here.
+
+Method DbgMdiChildBmp.OnDpiChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
+  ANNOTATION use:wParam lParam
+  SetObject xsi
+  invoke RedrawWindow, [xsi].hWnd, NULL, 0, RDW_INVALIDATE or RDW_UPDATENOW  ;Scrollbars
+  invoke SetWindowPos, [xsi].hWnd, NULL, 0, 0, 0, 0, \
+                       SWP_FRAMECHANGED or SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE
+  invoke InvalidateRect, [xsi].hWnd, NULL, TRUE
+  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

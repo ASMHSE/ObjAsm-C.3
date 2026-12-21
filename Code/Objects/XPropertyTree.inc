@@ -1,16 +1,22 @@
 ; ==================================================================================================
 ; Title:      XPropertyTree.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm XPropertyTree object.
-; Notes:      Version C.1.0, October 2017
+; Notes:      Version C.1.1, December 2026
+;               - Per monitor DPI: the node fonts are created for the DPI of the tree (dDpi) and
+;                 recreated when it changes (XTreeViewNode.DpiChanged). Icon size, margins, color
+;                 rectangles and the drop down height are 96 dpi values scaled with it (dIconSize,
+;                 dMargin, dColorRectSize). Node heights and divider positions are pixels of the
+;                 current DPI and are rescaled by XTreeView.UpdateDpi.
+;             Version C.1.0, October 2017
 ;               - Initial release.
 ;               - Due to timing problems (WM_PAINT) in the implementation if ComboBox, it is not 
 ;                 reused like other controls. Instead it is recreated each time it is needed.
 ; ==================================================================================================
 
 
-XPT_ICON_SIZE                 equ   16
+XPT_ICON_SIZE                 equ   16            ;Metrics at 96 dpi
 XPT_COLOR_RECT_SIZE           equ   12
 XPT_MARGIN                    equ   03
 XPT_FONT_SIZE_CAT             equ   10
@@ -21,6 +27,11 @@ XPT_CONTROL_ID_BUTTON         equ   121
 XPT_CONTROL_ID_COMBOBOX       equ   122
 
 XPT_FLAGS                     equ   XTVF_SHOW_TOGGLER
+
+;Memory owned by nodes loaded from a stream (XPT_CategoryNode, XPT_PropertyNode dPersistFlags)
+XPTN_OWNS_CAPTION             equ   BIT00         ;pCaption was allocated by Load
+XPTN_OWNS_VARIABLE            equ   BIT01         ;pVariable was allocated by Load
+XPTN_OWNS_OPTIONS             equ   BIT02         ;pOptions was allocated by Load
 
 XPT_VAR_TYPE_CUSTOM           equ   0             ;pOptions -> Validating procedure or NULL
 XPT_VAR_TYPE_STRING           equ   1             ;pOptions = Max. string size including the ZTC
@@ -133,6 +144,7 @@ Object XPropertyTree, XPropertyTreeID, XTreeView
   RedefineMethod    RenderBackground,   PRECT
   RedefineMethod    Startup                                           ;Register new wnd class
   RedefineMethod    ShowScrollbars
+  RedefineMethod    UpdateDpi
   RedefineMethod    WndProc,            DWORD, WPARAM, LPARAM         ;Create new wnd class
 
   VirtualEvent      OnCommand,          WM_COMMAND
@@ -147,6 +159,9 @@ Object XPropertyTree, XPropertyTreeID, XTreeView
   RedefineVariable  ColorBackground,                $RGB(245,245,245)
   DefineVariable    ColorBackgroundDark,COLORREF,   $RGB(220,220,220)
   DefineVariable    hPenAux,            HPEN,       0
+  DefineVariable    dIconSize,          DWORD,      XPT_ICON_SIZE     ;Scaled to dDpi
+  DefineVariable    dMargin,            DWORD,      XPT_MARGIN        ;Scaled to dDpi
+  DefineVariable    dColorRectSize,     DWORD,      XPT_COLOR_RECT_SIZE   ;Scaled to dDpi
 
   DefineVariable    pEdtCtrl,           $ObjPtr(XPT_Edit),      NULL  ;-> EDIT control object
   DefineVariable    pBtnCtrl,           $ObjPtr(XPT_Button),    NULL  ;-> BUTTON control object
@@ -158,6 +173,7 @@ ObjectEnd
 ; Purpose: Implement a grouping node of related properties.
 
 Object XPT_CategoryNode, XPT_CategoryNodeID, XTreeViewNode
+  RedefineMethod    DpiChanged,         DWORD, DWORD
   RedefineMethod    Done
   RedefineMethod    Init,               POINTER, HICON, PSTRING, DWORD, DWORD
   RedefineMethod    CanDragMe,          DWORD
@@ -170,6 +186,9 @@ Object XPT_CategoryNode, XPT_CategoryNodeID, XTreeViewNode
   DefineVariable    hIcon,              HICON,       0
   DefineVariable    pCaption,           PSTRING,     NULL
   DefineVariable    hFont,              HFONT,       0
+  DefineVariable    dPersistFlags,      DWORD,       0             ;XPTN_OWNS_xxx
+  RedefineMethod    Load,               $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod    Store,              $ObjPtr(Stream)
 ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -194,6 +213,7 @@ ObjectEnd
 ;
 
 Object XPT_PropertyNode, XPT_PropertyNodeID, XTreeViewNode
+  RedefineMethod    DpiChanged,         DWORD, DWORD
   RedefineMethod    Done
   RedefineMethod    Init,               POINTER, HICON, PSTRING, DWORD, DWORD, DWORD, POINTER, \
                                         DWORD, POINTER
@@ -211,6 +231,9 @@ Object XPT_PropertyNode, XPT_PropertyNodeID, XTreeViewNode
   DefineVariable    pVariable,          POINTER,      NULL
   DefineVariable    dVarType,           DWORD,        XPT_VAR_TYPE_CUSTOM    ;XPT_VAR_TYPE_...
   DefineVariable    pOptions,           POINTER,      NULL
+  DefineVariable    dPersistFlags,      DWORD,        0             ;XPTN_OWNS_xxx
+  RedefineMethod    Load,               $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod    Store,              $ObjPtr(Stream)
 ObjectEnd
 
 
@@ -218,7 +241,14 @@ ObjectEnd
 
 if IMPLEMENT
 
-ExterndefMethod pepe::DisplayInfoColl.DestroyItem
+% include &ObjPath&DpiSupport.inc
+
+if TARGET_BITNESS eq 32
+  ;Defined in XTreeView.inc. The prototype is needed for the name decoration (@8)
+  OA_DisplayInfoColl_DestroyItem proto stdcall :ptr OA_DisplayInfoColl, :POINTER
+else
+  ExterndefMethod pepe::DisplayInfoColl.DestroyItem
+endif
 
 .data
 XPT_LogFontText LOGFONT <0, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, \
@@ -277,6 +307,30 @@ XPT_SYS_COLOR_TABLE_EN_END label XWORD
 
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     XPT_CategoryNode.DpiChanged
+; Purpose:    (Re)create the node font for the DPI of the XPropertyTree.
+; Arguments:  Arg1: Old DPI (0 = first call from Init).
+;             Arg2: New DPI.
+; Return:     Nothing.
+
+Method XPT_CategoryNode.DpiChanged, uses xdi xsi, dOldDpi:DWORD, dNewDpi:DWORD
+  local hNewFont:HFONT
+
+  SetObject xsi
+  mov xax, [xsi].pOwner
+  invoke DpiFontHeight, XPT_FONT_SIZE_CAT, [xax].$Obj(XPropertyTree).dDpi
+  mov XPT_LogFontText.lfHeight, eax
+  mov XPT_LogFontText.lfWeight, FW_BOLD
+  mov hNewFont, $invoke(CreateFontIndirect, offset XPT_LogFontText)
+  .if xax != 0
+    .if [xsi].hFont != 0
+      invoke DeleteObject, [xsi].hFont
+    .endif
+    m2m [xsi].hFont, hNewFont, xax
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     XPT_CategoryNode.Done
 ; Purpose:    Finalize the XPT_CategoryNode object and all childs in its branch.
 ; Arguments:  None.
@@ -291,7 +345,33 @@ Method XPT_CategoryNode.Done, uses xsi
   .if [xsi].hIcon != 0
     invoke DestroyIcon, [xsi].hIcon
   .endif
+  .ifBitSet [xsi].dPersistFlags, XPTN_OWNS_CAPTION
+    invoke StrDispose, [xsi].pCaption                   ;Allocated by Load
+  .endif
   ACall xsi.Done
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XPT_CategoryNode.Load
+; Purpose:    Load the category node and its child nodes from a stream.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     eax = Error code.
+; Note:       The icon is not stored. If the owner (XPropertyTree) is not known yet, call
+;             SetTreeOwner on the root node after loading.
+
+Method XPT_CategoryNode.Load, uses xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object and child nodes
+  xor eax, eax
+  mov [xsi].hIcon, xax
+  mov [xsi].hFont, xax
+  mov [xsi].dPersistFlags, XPTN_OWNS_CAPTION
+  mov [xsi].pCaption, $OCall(pStream::Stream.StrRead)
+  .if [xsi].pOwner != NULL
+    OCall xsi.DpiChanged, 0, 0                          ;Create the text font
+  .endif
+  xor eax, eax                                          ;OBJ_OK
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -312,16 +392,7 @@ Method XPT_CategoryNode.Init, uses xdi xsi, pOwner:POINTER, hIcon:HICON, pCaptio
   ACall xsi.Init, pOwner, 0, dHeight, dState
   m2m [xsi].hIcon, hIcon, xax
   m2m [xsi].pCaption, pCaption, xcx
-
-  ;Create the text font
-  mov xdi, [xsi].pOwner
-  mov hDC, $invoke(GetDC, [xdi].$Obj(XPropertyTree).hWnd)
-  invoke GetDeviceCaps, hDC, LOGPIXELSY
-  invoke MulDiv, XPT_FONT_SIZE_CAT, eax, -72
-  mov XPT_LogFontText.lfHeight, eax
-  mov XPT_LogFontText.lfWeight, FW_BOLD
-  mov [xsi].hFont, $invoke(CreateFontIndirect, offset XPT_LogFontText)
-  invoke ReleaseDC, [xdi].$Obj(XPropertyTree).hWnd, hDC
+  OCall xsi.DpiChanged, 0, 0                            ;Create the text font
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -332,6 +403,18 @@ MethodEnd
 
 Method XPT_CategoryNode.CanDragMe,, dKeyFlags:DWORD
   xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XPT_CategoryNode.Store
+; Purpose:    Store the category node and its child nodes in a stream.
+; Arguments:  Arg1: -> Stream object.
+; Return:     Nothing.
+
+Method XPT_CategoryNode.Store, uses xsi, pStream:$ObjPtr(Stream)
+  SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object and child nodes
+  OCall pStream::Stream.StrWrite, [xsi].pCaption
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -431,23 +514,24 @@ Method XPT_CategoryNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXPTN_DISP_IN
     ;Calc icon position
     mov ecx, [xdi].ContentRect.bottom
     sub ecx, [xdi].ContentRect.top
-    sub ecx, XPT_ICON_SIZE
+    sub ecx, [xbx].dIconSize
     shr ecx, 1
     mov eax, [xdi].ContentRect.bottom
     sub eax, ecx
-    sub eax, XPT_ICON_SIZE
+    sub eax, [xbx].dIconSize
     mov [xdi].IconRect.top, eax                     ;ecx = Icon top
 
     mov edx, [xdi].ContentRect.left
-    add edx, XPT_MARGIN                             ;edx = Icon left
+    add edx, [xbx].dMargin
+    mov [xdi].IconRect.left, edx                    ;Icon left
     mov ecx, edx
-    add ecx, XPT_MARGIN
-    add ecx, XPT_ICON_SIZE
+    add ecx, [xbx].dMargin
+    add ecx, [xbx].dIconSize
     mov [xdi].TextRect.left, ecx                    ;TextRect.left
 
     ;Render the icon
-    invoke DrawIconEx, [xbx].hMemDC, edx, eax, [xsi].hIcon, \
-                       XPT_ICON_SIZE, XPT_ICON_SIZE, NULL, NULL, DI_NORMAL
+    invoke DrawIconEx, [xbx].hMemDC, [xdi].IconRect.left, [xdi].IconRect.top, [xsi].hIcon, \
+                       [xbx].dIconSize, [xbx].dIconSize, NULL, NULL, DI_NORMAL
 
     ;Set text and background colors
     .if xsi == [xbx].pSelectedNode
@@ -504,6 +588,40 @@ MethodEnd
 
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     XPT_PropertyNode.DpiChanged
+; Purpose:    (Re)create the node font for the DPI of the XPropertyTree.
+; Arguments:  Arg1: Old DPI (0 = first call from Init).
+;             Arg2: New DPI.
+; Return:     Nothing.
+
+Method XPT_PropertyNode.DpiChanged, uses xdi xsi, dOldDpi:DWORD, dNewDpi:DWORD
+  local hNewFont:HFONT, hPrvFont:HFONT, TxtMtr:TEXTMETRIC
+
+  SetObject xsi
+  mov xax, [xsi].pOwner
+  invoke DpiFontHeight, XPT_FONT_SIZE_PROP, [xax].$Obj(XPropertyTree).dDpi
+  mov XPT_LogFontText.lfHeight, eax
+  mov XPT_LogFontText.lfWeight, FW_NORMAL
+  mov hNewFont, $invoke(CreateFontIndirect, offset XPT_LogFontText)
+  .if xax != 0
+    .if [xsi].hFont != 0
+      invoke DeleteObject, [xsi].hFont
+    .endif
+    m2m [xsi].hFont, hNewFont, xax
+
+    ;Calculate font metrics
+    SetObject xdi, XPropertyTree, [xsi].pOwner
+    mov hPrvFont, $invoke(SelectObject, [xdi].hMemDC, [xsi].hFont)
+    invoke GetTextMetrics, [xdi].hMemDC, addr TxtMtr
+    mov eax, TxtMtr.tmAscent
+    add eax, TxtMtr.tmDescent
+    mov [xsi].dFontHeight, eax
+    m2m [xsi].dFontAveWidth, TxtMtr.tmAveCharWidth, ecx
+    invoke SelectObject, [xdi].hMemDC, hPrvFont
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     XPT_PropertyNode.Done
 ; Purpose:    Finalize the XPT_PropertyNode object and all childs in its branch.
 ; Arguments:  None.
@@ -517,6 +635,15 @@ Method XPT_PropertyNode.Done, uses xsi
   .endif
   .if [xsi].hIcon != 0
     invoke DestroyIcon, [xsi].hIcon
+  .endif
+  .ifBitSet [xsi].dPersistFlags, XPTN_OWNS_CAPTION
+    invoke StrDispose, [xsi].pCaption                   ;Allocated by Load
+  .endif
+  .ifBitSet [xsi].dPersistFlags, XPTN_OWNS_VARIABLE
+    MemFree [xsi].pVariable                             ;Allocated by Load
+  .endif
+  .ifBitSet [xsi].dPersistFlags, XPTN_OWNS_OPTIONS
+    MemFree [xsi].pOptions                              ;Allocated by Load
   .endif
   ACall xsi.Done
 MethodEnd
@@ -547,25 +674,7 @@ Method XPT_PropertyNode.Init, uses xdi xsi, pOwner:POINTER, hIcon:HICON, pCaptio
   m2m [xsi].pVariable, pVariable, xax
   m2m [xsi].dVarType, dVarType, ecx
   m2m [xsi].pOptions, pOptions, xax
-
-  ;Create the text font
-  SetObject xdi, XPropertyTree, [xsi].pOwner
-  invoke GetDeviceCaps, [xdi].hMemDC, LOGPIXELSY
-  invoke MulDiv, XPT_FONT_SIZE_PROP, eax, -72
-  mov XPT_LogFontText.lfHeight, eax
-  mov XPT_LogFontText.lfWeight, FW_NORMAL
-  mov [xsi].hFont, $invoke(CreateFontIndirect, offset XPT_LogFontText)
-
-  ;Calculate font metrics
-  mov hPrvFont, $invoke(SelectObject, [xdi].hMemDC, [xsi].hFont)
-  invoke GetTextMetrics, [xdi].hMemDC, addr TxtMtr
-  mov eax, TxtMtr.tmAscent
-  add eax, TxtMtr.tmDescent
-  mov [xsi].dFontHeight, eax
-  m2m [xsi].dFontAveWidth, TxtMtr.tmAveCharWidth, ecx
-
-  ;Housekeeing
-  invoke SelectObject, [xdi].hMemDC, hPrvFont
+  OCall xsi.DpiChanged, 0, 0                            ;Create the text font and its metrics
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -576,6 +685,97 @@ MethodEnd
 
 Method XPT_PropertyNode.CanDragMe,, dKeyFlags:DWORD
   xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XPT_PropertyNode.Load
+; Purpose:    Load the property node from a stream. The node gets its own storage for the value
+;             (pVariable). For XPT_VAR_TYPE_STRING and XPT_VAR_TYPE_LIST the options are restored,
+;             for all other types pOptions is NULL and must be set by the application if needed.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     eax = Error code.
+; Note:       The icon is not stored. If the owner (XPropertyTree) is not known yet, call
+;             SetTreeOwner on the root node after loading.
+
+Method XPT_PropertyNode.Load, uses xbx xdi xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object and child nodes
+  xor eax, eax
+  mov [xsi].hIcon, xax
+  mov [xsi].hFont, xax
+  mov [xsi].pVariable, xax
+  mov [xsi].pOptions, xax
+  mov [xsi].dPersistFlags, XPTN_OWNS_CAPTION
+  mov [xsi].pCaption, $OCall(pStream::Stream.StrRead)
+  mov [xsi].dVarType, $32($OCall(pStream::Stream.BinRead32))
+
+  ;Options
+  .if eax == XPT_VAR_TYPE_STRING
+    mov [xsi].pOptions, $OCall(pStream::Stream.BinReadX)  ;Max. string size incl. the ZTC
+  .elseif eax == XPT_VAR_TYPE_LIST
+    OCall pStream::Stream.BinRead32                     ;Size of the option list in BYTEs
+    mov ebx, eax
+    .if ebx != 0
+      MemAlloc ebx
+      .if xax == NULL
+        OCall xsi.ErrorReport, NULL, STM_OUT_OF_MEMORY
+        mov eax, STM_OUT_OF_MEMORY
+        ExitMethod
+      .endif
+      mov [xsi].pOptions, xax
+      or [xsi].dPersistFlags, XPTN_OWNS_OPTIONS
+      OCall pStream::Stream.BinRead, [xsi].pOptions, ebx
+    .endif
+  .endif
+
+  ;Variable
+  mov eax, [xsi].dVarType
+  .if eax == XPT_VAR_TYPE_STRING || eax == XPT_VAR_TYPE_CUSTOM || \
+      eax == XPT_VAR_TYPE_FILE || eax == XPT_VAR_TYPE_PATH
+    OCall pStream::Stream.StrRead                       ;xax -> String or NULL
+    mov xbx, xax
+    mov edi, MAX_PATH                                   ;Buffer size in characters
+    .if [xsi].dVarType == XPT_VAR_TYPE_STRING
+      mov edi, DWORD ptr [xsi].pOptions
+    .endif
+    .if xbx != NULL
+      invoke StrLength, xbx
+      inc eax                                           ;ZTC
+      .if eax > edi
+        mov edi, eax
+      .endif
+    .endif
+    .if edi == 0
+      inc edi
+    .endif
+    shl edi, $Log2(sizeof(CHR))
+    MemAlloc edi, MEM_INIT_ZERO
+    mov [xsi].pVariable, xax
+    .if xax != NULL
+      or [xsi].dPersistFlags, XPTN_OWNS_VARIABLE
+      .if xbx != NULL
+        invoke StrCopy, [xsi].pVariable, xbx
+      .endif
+    .endif
+    .if xbx != NULL
+      invoke StrDispose, xbx
+    .endif
+  .else
+    OCall pStream::Stream.BinRead32                     ;DWORD value
+    mov ebx, eax
+    MemAlloc sizeof(DWORD)
+    mov [xsi].pVariable, xax
+    .if xax != NULL
+      or [xsi].dPersistFlags, XPTN_OWNS_VARIABLE
+      mov DWORD ptr [xax], ebx
+    .endif
+  .endif
+
+  .if [xsi].pOwner != NULL
+    OCall xsi.DpiChanged, 0, 0                          ;Create the text font and its metrics
+  .endif
+  xor eax, eax                                          ;OBJ_OK
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -873,9 +1073,10 @@ Method XPT_PropertyNode.MouseHitDbl, uses xbx xdi xsi, dButton:DWORD, pPoint:PPO
           sub eax, [xdx].TextRect.left
           inc eax
           mov CtrlDef.dWidth, eax
-          mov CtrlDef.dHeight, XPT_COMBOBOX_SIZE
           m2m CtrlDef.sdPosY, [xdx].TextRect.top, ecx
           m2m CtrlDef.sdPosX, [xdx].TextRect.left, eax
+          invoke DpiScale, XPT_COMBOBOX_SIZE, [xbx].dDpi
+          mov CtrlDef.dHeight, eax
           .if [xbx].pCBxCtrl != NULL
             Destroy [xbx].pCBxCtrl
           .endif
@@ -912,9 +1113,10 @@ Method XPT_PropertyNode.MouseHitDbl, uses xbx xdi xsi, dButton:DWORD, pPoint:PPO
           sub eax, [xdx].TextRect.left
           inc eax
           mov CtrlDef.dWidth, eax
-          mov CtrlDef.dHeight, XPT_COMBOBOX_SIZE
           m2m CtrlDef.sdPosY, [xdx].TextRect.top, ecx
           m2m CtrlDef.sdPosX, [xdx].TextRect.left, eax
+          invoke DpiScale, XPT_COMBOBOX_SIZE, [xbx].dDpi
+          mov CtrlDef.dHeight, eax
           .if [xbx].pCBxCtrl != NULL
             Destroy [xbx].pCBxCtrl
           .endif
@@ -964,6 +1166,54 @@ Method XPT_PropertyNode.MouseHitDbl, uses xbx xdi xsi, dButton:DWORD, pPoint:PPO
 
   .else
     xor eax, eax
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XPT_PropertyNode.Store
+; Purpose:    Store the property node, its value and its child nodes in a stream.
+; Arguments:  Arg1: -> Stream object.
+; Return:     Nothing.
+
+Method XPT_PropertyNode.Store, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
+  SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object and child nodes
+  OCall pStream::Stream.StrWrite, [xsi].pCaption
+  OCall pStream::Stream.BinWrite32, [xsi].dVarType
+
+  ;Options
+  mov eax, [xsi].dVarType
+  .if eax == XPT_VAR_TYPE_STRING
+    OCall pStream::Stream.BinWriteX, [xsi].pOptions     ;Max. string size incl. the ZTC
+  .elseif eax == XPT_VAR_TYPE_LIST
+    xor ebx, ebx                                        ;Size of the double zero terminated list
+    mov xdi, [xsi].pOptions
+    .if xdi != NULL
+      .while CHR ptr [xdi] != 0
+        invoke StrSize, xdi
+        add xdi, xax
+        add ebx, eax
+      .endw
+      add ebx, sizeof(CHR)                              ;Final ZTC
+    .endif
+    OCall pStream::Stream.BinWrite32, ebx
+    .if ebx != 0
+      OCall pStream::Stream.BinWrite, [xsi].pOptions, ebx
+    .endif
+  .endif
+
+  ;Variable
+  mov eax, [xsi].dVarType
+  .if eax == XPT_VAR_TYPE_STRING || eax == XPT_VAR_TYPE_CUSTOM || \
+      eax == XPT_VAR_TYPE_FILE || eax == XPT_VAR_TYPE_PATH
+    OCall pStream::Stream.StrWrite, [xsi].pVariable
+  .else
+    xor ebx, ebx
+    mov xcx, [xsi].pVariable
+    .if xcx != NULL
+      mov ebx, DWORD ptr [xcx]
+    .endif
+    OCall pStream::Stream.BinWrite32, ebx
   .endif
 MethodEnd
 
@@ -1051,22 +1301,22 @@ Method XPT_PropertyNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXPTN_DISP_IN
     mov [xdi].CaptionRect.top, edx
     mov [xdi].TextRect.top, edx
     sub eax, edx
-    sub eax, XPT_ICON_SIZE
+    sub eax, [xbx].dIconSize
     shr eax, 1
     mov ecx, [xdi].CaptionRect.bottom
     sub ecx, eax
     mov [xdi].IconRect.bottom, ecx                      ;IconRect.bottom
-    sub ecx, XPT_ICON_SIZE
+    sub ecx, [xbx].dIconSize
     mov [xdi].IconRect.top, ecx                         ;IconRect.top
 
     mov edx, [xdi].ContentRect.left
     mov RRect.left, edx
-    add edx, XPT_MARGIN
+    add edx, [xbx].dMargin
     mov [xdi].IconRect.left, edx                        ;IconRect.left
     mov eax, edx
-    add eax, XPT_ICON_SIZE
+    add eax, [xbx].dIconSize
     mov [xdi].IconRect.right, eax                       ;IconRect.right
-    add eax, XPT_MARGIN
+    add eax, [xbx].dMargin
     mov [xdi].CaptionRect.left, eax                     ;CaptionRect.left
     mov RRect.right, eax
     add eax, [xsi].dWidth
@@ -1099,7 +1349,7 @@ Method XPT_PropertyNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXPTN_DISP_IN
 
     ;Render the icon
     invoke DrawIconEx, [xbx].hMemDC, [xdi].IconRect.left, [xdi].IconRect.top, [xsi].hIcon, \
-                       XPT_ICON_SIZE, XPT_ICON_SIZE, NULL, NULL, DI_NORMAL
+                       [xbx].dIconSize, [xbx].dIconSize, NULL, NULL, DI_NORMAL
 
     .if xsi == [xbx].pSelectedNode
       .if ([xbx].dState & XTVS_FOCUSED) || ([xsi].dState & XTVNS_FOCUSED)
@@ -1173,9 +1423,10 @@ Method XPT_PropertyNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXPTN_DISP_IN
         mov hBrush, $invoke(CreateSolidBrush, DWORD ptr [xcx])
         mov hPrevBrush, $invoke(SelectObject, [xbx].hMemDC, hBrush)
         mov ecx, [xdi].TextRect.left
-        lea eax, [xcx + XPT_MARGIN]
+        mov eax, ecx
+        add eax, [xbx].dMargin
         mov AuxRect.left, eax
-        lea eax, [xcx + XPT_MARGIN + XPT_ICON_SIZE]
+        add eax, [xbx].dIconSize
         mov AuxRect.right, eax
         invoke Rectangle, [xbx].hMemDC, \
                           AuxRect.left, [xdi].IconRect.top, \
@@ -1193,9 +1444,10 @@ Method XPT_PropertyNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXPTN_DISP_IN
         .endif
         mov hPrevBrush, $invoke(SelectObject, [xbx].hMemDC, hBrush)
         mov ecx, [xdi].TextRect.left
-        lea eax, [xcx + XPT_MARGIN]
+        mov eax, ecx
+        add eax, [xbx].dMargin
         mov AuxRect.left, eax
-        lea eax, [xcx + XPT_MARGIN + XPT_ICON_SIZE]
+        add eax, [xbx].dIconSize
         mov AuxRect.right, eax
         invoke Rectangle, [xbx].hMemDC, \
                           AuxRect.left, [xdi].IconRect.top, \
@@ -1205,8 +1457,11 @@ Method XPT_PropertyNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXPTN_DISP_IN
         ;In case the variable has an invalid system color index, then draw a cross inside the rect
         .if hBrush == 0
           mov ecx, [xdi].TextRect.left
-          lea eax, [xcx + XPT_MARGIN]                       ;left
-          lea edx, [xcx + XPT_MARGIN + XPT_ICON_SIZE - 1]   ;right
+          mov eax, ecx
+          add eax, [xbx].dMargin                        ;left
+          mov edx, eax
+          add edx, [xbx].dIconSize
+          dec edx                                       ;right
           mov ecx, [xdi].IconRect.bottom
           dec ecx
           mov AuxRect.left, eax
@@ -1253,7 +1508,10 @@ Method XPT_PropertyNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXPTN_DISP_IN
         fstp st(0)
 
       .elseif [xsi].dVarType == XPT_VAR_TYPE_COLOR
-        add OutputRect.left, 2*XPT_MARGIN + XPT_ICON_SIZE
+        mov eax, [xbx].dMargin
+        shl eax, 1
+        add eax, [xbx].dIconSize
+        add OutputRect.left, eax
         .ifBitSet [xsi].dState, XTVNS_FOCUSED
           mov ecx, [xdi].ButtonRect.right
           sub ecx, [xdi].ButtonRect.left
@@ -1293,7 +1551,10 @@ Method XPT_PropertyNode.RenderContent, uses xbx xdi xsi, pDispInfo:PXPTN_DISP_IN
         .endif
 
       .elseif [xsi].dVarType == XPT_VAR_TYPE_SYS_COLOR
-        add OutputRect.left, 2*XPT_MARGIN + XPT_ICON_SIZE
+        mov eax, [xbx].dMargin
+        shl eax, 1
+        add eax, [xbx].dIconSize
+        add OutputRect.left, eax
         .ifBitSet [xsi].dState, XTVNS_FOCUSED           ;If it has the focus, then
           mov ecx, [xdi].ButtonRect.right               ;  make room for the button
           sub ecx, [xdi].ButtonRect.left
@@ -1525,6 +1786,9 @@ Method XPropertyTree.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   mov hDC, $invoke(GetDC, [xsi].hWnd)
   mov [xsi].hMemDC, $invoke(CreateCompatibleDC, hDC)
   invoke ReleaseDC, [xsi].hWnd, hDC
+
+  ;Scale the 96 dpi metrics to the DPI of the window
+  OCall xsi.UpdateDpi
 
   ;Create pens to draw
   mov [xsi].hPenLine, $invoke(CreatePen, PS_SOLID, 0, [xsi].ColorLine)
@@ -1856,18 +2120,19 @@ Method XPropertyTree.OnDrawItem, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
         ;Render a colored rectangle
         mov eax, OutputRect.bottom                      ;Create the stack for the Rectangle API
         mov ecx, eax
-        sub eax, XPT_ICON_SIZE
+        sub eax, [xsi].dIconSize
         shr eax, 1
         sub ecx, eax
         mov AuxRect.bottom, ecx
         mov RRect.bottom, ecx
-        mov eax, XPT_MARGIN + XPT_ICON_SIZE
+        mov eax, [xsi].dMargin
+        add eax, [xsi].dIconSize
         mov AuxRect.right, eax
         mov RRect.right, eax
-        sub ecx, XPT_ICON_SIZE
+        sub ecx, [xsi].dIconSize
         mov AuxRect.top, ecx
         mov RRect.top, ecx
-        sub eax, XPT_ICON_SIZE
+        sub eax, [xsi].dIconSize
         mov AuxRect.left, eax
         mov RRect.left, eax
         invoke Rectangle, [xdi].hDC, AuxRect.left, AuxRect.top, AuxRect.right, AuxRect.bottom
@@ -1886,7 +2151,10 @@ Method XPropertyTree.OnDrawItem, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
         .endif
         invoke SelectObject, [xdi].hDC, hPrevBrush
 
-        mov TextRect.left, XPT_ICON_SIZE + 2*XPT_MARGIN
+        mov eax, [xsi].dMargin
+        shl eax, 1
+        add eax, [xsi].dIconSize
+        mov TextRect.left, eax
       .else
         m2z TextRect.left
       .endif
@@ -1993,20 +2261,24 @@ Method XPropertyTree.OnDrawItem, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
           invoke GetSysColorBrush, eax                  ;Don't delete this brush
           mov hPrevBrush, $invoke(SelectObject, [xdi].hDC, xax)
           mov eax, [xdi].rcItem.bottom
-          sub eax, XPT_MARGIN
+          sub eax, [xsi].dMargin
           mov Rct. bottom, eax
           mov eax, [xdi].rcItem.left
-          add eax, XPT_MARGIN + XPT_COLOR_RECT_SIZE
+          add eax, [xsi].dMargin
+          add eax, [xsi].dColorRectSize
           mov Rct.right, eax
           mov ecx, [xdi].rcItem.top
-          add ecx, XPT_MARGIN
+          add ecx, [xsi].dMargin
           mov Rct.top, ecx
-          sub eax, XPT_COLOR_RECT_SIZE
+          sub eax, [xsi].dColorRectSize
           mov Rct.left, eax
           invoke Rectangle, [xdi].hDC, Rct.left, Rct.top, Rct.right, Rct.bottom
           invoke SelectObject, [xdi].hDC, hPrevBrush
 
-          add [xdi].rcItem.left, XPT_COLOR_RECT_SIZE + 2*XPT_MARGIN
+          mov eax, [xsi].dMargin
+          shl eax, 1
+          add eax, [xsi].dColorRectSize
+          add [xdi].rcItem.left, eax
 
         .else
           mov eax, [xbx].dFontAveWidth
@@ -2308,10 +2580,15 @@ Method XPropertyTree.OnMeasureItem, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       .if [xcx].MEASUREITEMSTRUCT.itemID == -1          ;Edit control
         mov edx, [xax].XPTN_DISP_INFO.sdNodeBot
         sub edx, [xax].XPTN_DISP_INFO.sdNodeTop
-        sub edx, 6 + 1
+        sub edx, [xsi].dMargin
+        sub edx, [xsi].dMargin
+        dec edx
         mov [xcx].MEASUREITEMSTRUCT.itemHeight, edx
       .else
-        mov [xcx].MEASUREITEMSTRUCT.itemHeight, 2*XPT_MARGIN + XPT_COLOR_RECT_SIZE
+        mov edx, [xsi].dMargin
+        shl edx, 1
+        add edx, [xsi].dColorRectSize
+        mov [xcx].MEASUREITEMSTRUCT.itemHeight, edx
       .endif
     .endif
   .endif
@@ -2406,6 +2683,24 @@ Method XPropertyTree.ShowScrollbars, uses xsi
 
   invoke ShowScrollBar, [xsi].hWnd, SB_VERT, eax        ;Switch vertical scrollbar
   invoke ShowScrollBar, [xsi].hWnd, SB_HORZ, FALSE      ;Hide horizontal scrollbar
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XPropertyTree.UpdateDpi
+; Purpose:    Read the DPI of the window. If it changed, rescale the tree (XTreeView.UpdateDpi,
+;             which also recreates the node fonts) and the property tree metrics.
+; Arguments:  None.
+; Return:     eax = TRUE if the DPI changed, otherwise FALSE.
+
+Method XPropertyTree.UpdateDpi, uses xsi
+  SetObject xsi
+  ACall xsi.UpdateDpi
+  .if eax != FALSE
+    mov [xsi].dIconSize, $32($invoke(DpiScale, XPT_ICON_SIZE, [xsi].dDpi))
+    mov [xsi].dMargin, $32($invoke(DpiScale, XPT_MARGIN, [xsi].dDpi))
+    mov [xsi].dColorRectSize, $32($invoke(DpiScale, XPT_COLOR_RECT_SIZE, [xsi].dDpi))
+    mov eax, TRUE
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

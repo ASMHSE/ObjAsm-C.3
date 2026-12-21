@@ -98,7 +98,11 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA
       mov bComMethod, TRUE
       invoke TranslateReservedWord, pName, addr cTransBuffer
       mov pInnerName, xax
-      invoke wsprintfA, xdi, $OfsCStrA("COM_MTD_STD %hs"), pInnerName
+      .ifBitSet dQualifier, PTQ_CDECL
+        invoke wsprintfA, xdi, $OfsCStrA("COM_MTD_CDECL %hs"), pInnerName
+      .else
+        invoke wsprintfA, xdi, $OfsCStrA("COM_MTD_STD %hs"), pInnerName
+      .endif
       invoke IL_MethodBegin, pInnerName                 ;-f interface list
     .elseif ([xbx].$Obj(IncFile).bInsideInterface != FALSE);&& (dQualifier & PTQ_STDCALL || dQualifier & PTQ_FASTCALL)
       invoke TranslateReservedWord, pName, addr cTransBuffer
@@ -131,6 +135,11 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA
 
     .if CHRA ptr [xax] == '*'
       inc dPtrCount
+      .continue
+    .endif
+
+    .if CHRA ptr [xax] == '.'                           ;"..." => variable arguments
+      c2m pType, $OfsCStrA("vararg"), xax
       .continue
     .endif
 
@@ -242,6 +251,10 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA
       mov xax, pType
       .if xax != NULL && CHRA ptr [xax] != 0
         invoke TranslateReservedWord, pType, addr cTransBuffer
+        mov xcx, pType
+        .if $DoesStringMatchA?([xcx], <vararg>)         ;Reserved, but not a name here
+          mov xax, xcx
+        .endif
         mov xdi, $invoke(StrECopyA, xdi, xax)
       .else
         mov CHRA ptr [xdi], 0

@@ -1,9 +1,15 @@
 ; ==================================================================================================
 ; Title:      XTreeView.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of XTreeView objects.
-; Notes:      Version C.1.0, October 2017
+; Notes:      Version C.1.1, December 2026
+;               - Per monitor DPI: dDpi holds the DPI of the window (DpiGetForWindow). The text
+;                 font, toggler size, node indent, client offset, scroll activation area and the
+;                 scrollbar metrics follow it. Node sizes are pixels of the current DPI; UpdateDpi
+;                 rescales them and recomputes the branch metrics when the DPI changes
+;                 (WM_DPICHANGED_AFTERPARENT). A font set with WM_SETFONT is kept as is.
+;             Version C.1.0, October 2017
 ;               - Initial release.
 ; ==================================================================================================
 
@@ -138,6 +144,7 @@ Object XTreeViewNode, XTreeViewNodeID, Streamable
   VirtualMethod     CanDragMe,          DWORD
   VirtualMethod     CanDropHere,        $ObjPtr(XTreeViewNode), DWORD, DWORD
   VirtualMethod     ContextPopup,       DWORD, DWORD
+  VirtualMethod     DpiChanged,         DWORD, DWORD
   RedefineMethod    Done
   RedefineMethod    Init,               POINTER, DWORD, DWORD, DWORD
   VirtualMethod     MouseHit,           DWORD, PPOINT, PXTVN_DISP_INFO, DWORD
@@ -147,6 +154,9 @@ Object XTreeViewNode, XTreeViewNodeID, Streamable
   VirtualMethod     RenderText,         PXTVN_DISP_INFO, PSTRING
   VirtualMethod     RenderTreeStruc,    PXTVN_DISP_INFO
   VirtualMethod     Toggle
+  RedefineMethod    Load,               $ObjPtr(Stream), PDESER_INFO
+  RedefineMethod    Store,              $ObjPtr(Stream)
+  StaticMethod      SetTreeOwner,       POINTER
 
   DefineVariable    pParent,            $ObjPtr(XTreeViewNode),  NULL  ;-> Parent node
   DefineVariable    pNextSibling,       $ObjPtr(XTreeViewNode),  NULL  ;-> Next sibling node
@@ -229,6 +239,7 @@ Object XTreeView, XTreeViewID, WinPrimer
   VirtualMethod     SetDragCursor,      DWORD, DWORD
   VirtualMethod     ShowScrollbars
   StaticMethod      Startup
+  VirtualMethod     UpdateDpi
   VirtualMethod     WndProc,            DWORD, WPARAM, LPARAM
 
   VirtualEvent      OnKeyDown,          WM_KEYDOWN
@@ -260,6 +271,7 @@ Object XTreeView, XTreeViewID, WinPrimer
   VirtualEvent      OnNcDestroy,        WM_NCDESTROY
   VirtualEvent      OnGetDlgCode,       WM_GETDLGCODE
   VirtualEvent      OnSetRedraw,        WM_SETREDRAW
+  VirtualEvent      OnDpiChanged,       WM_DPICHANGED_AFTERPARENT
 
   DefineVariable    dState,             DWORD,              XTVS_VISIBLE
   DefineVariable    dFlags,             DWORD,              XTV_FLAGS
@@ -297,6 +309,9 @@ Object XTreeView, XTreeViewID, WinPrimer
   DefineVariable    hCursorNext,        HCURSOR,            0
   DefineVariable    dScrollActivation,  DWORD,              XTV_SCROLL_ACTIVATION
   DefineVariable    dDragMouseButton,   DWORD,              0
+  DefineVariable    dDpi,               DWORD,              96      ;DPI of the window
+  DefineVariable    dPrevDpi,           DWORD,              96      ;DPI before the last change
+  DefineVariable    dFontDpi,           DWORD,              0       ;DPI of own font, 0 = user font
 ;  DefineVariable    LogFontText,        LOGFONT,            {0, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, \
 ;                                                            OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, \
 ;                                                            DEFAULT_PITCH or FF_DONTCARE, {"A","R","I","A","L",0}}
@@ -475,6 +490,8 @@ endm
 
 if IMPLEMENT
 
+% include &ObjPath&DpiSupport.inc
+
 CStr cXTV_ClassName,   "XTreeView"
 CStr cXTV_CursorArrow, "CURSOR_XTV_ARROW"
 CStr cXTV_CursorNo,    "CURSOR_XTV_NO"
@@ -616,6 +633,17 @@ Method XTreeViewNode.ContextPopup,, dXPos:DWORD, dYPos:DWORD
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     XTreeViewNode.DpiChanged
+; Purpose:    Notification that the DPI of the XTreeView has changed. dHeight and dWidth are already
+;             rescaled. Derived nodes redefine it to recreate their DPI dependent resources.
+; Arguments:  Arg1: Old DPI.
+;             Arg2: New DPI.
+; Return:     Nothing.
+
+Method XTreeViewNode.DpiChanged,, dOldDpi:DWORD, dNewDpi:DWORD
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     XTreeViewNode.Done
 ; Purpose:    Finalize the XTreeViewNode object and all childs in its branch.
 ; Arguments:  None.
@@ -649,6 +677,56 @@ Method XTreeViewNode.Init, uses xsi, pOwner:POINTER, dWidth:DWORD, dHeight:DWORD
   m2m [xsi].dWidth, dWidth, eax
   m2m [xsi].dHeight, dHeight, ecx
   m2m [xsi].dState, dState, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XTreeViewNode.Load
+; Purpose:    Load the node and all its child nodes from a stream. The child nodes are created
+;             using Stream.Get and linked to this node.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     eax = Error code.
+; Note:       If the owner (the XTreeView) was not loaded from the same stream, the owner of the
+;             loaded nodes is NULL. Call SetTreeOwner on the root node before using the nodes.
+
+Method XTreeViewNode.Load, uses xbx xdi xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo                   ;Load ancestor object
+  mov [xsi].dState, $32($OCall(pStream::Stream.BinRead32))
+  mov [xsi].dWidth, $32($OCall(pStream::Stream.BinRead32))
+  mov [xsi].dHeight, $32($OCall(pStream::Stream.BinRead32))
+  mov [xsi].dBranchWidth, $32($OCall(pStream::Stream.BinRead32))
+  mov [xsi].dBranchHeight, $32($OCall(pStream::Stream.BinRead32))
+  xor eax, eax
+  mov [xsi].pFirstChild, xax
+  mov [xsi].pLastChild, xax
+
+  OCall pStream::Stream.BinRead32                       ;Number of child nodes
+  mov ebx, eax
+  .while ebx != 0
+    OCall pStream::Stream.Get, pDeserInfo               ;Create and load the child node
+    .if xax == NULL
+      OCall xsi.ErrorReport, NULL, STM_READ_ERROR
+      mov eax, STM_READ_ERROR
+      ExitMethod
+    .endif
+    mov xdi, xax
+    mov [xdi].$Obj(XTreeViewNode).pParent, xsi
+    mov [xdi].$Obj(XTreeViewNode).pNextSibling, NULL
+    mov xax, [xsi].pLastChild
+    mov [xdi].$Obj(XTreeViewNode).pPrevSibling, xax
+    .if xax != NULL
+      mov [xax].$Obj(XTreeViewNode).pNextSibling, xdi
+    .else
+      mov [xsi].pFirstChild, xdi
+    .endif
+    mov [xsi].pLastChild, xdi
+    .if [xdi].$Obj(XTreeViewNode).pOwner == NULL && [xsi].pOwner != NULL
+      OCall xdi::XTreeViewNode.SetTreeOwner, [xsi].pOwner ;Children use the owner of the parent
+    .endif
+    dec ebx
+  .endw
+  xor eax, eax                                          ;OBJ_OK
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1065,6 +1143,55 @@ Method XTreeViewNode.RenderTreeStruc, uses xbx xdi xsi, pDispInfo:PXTVN_DISP_INF
 
     assume xbx:NOTHING
   .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XTreeViewNode.SetTreeOwner
+; Purpose:    Set the owner (XTreeView) of this node and all its child nodes and notify them with
+;             DpiChanged(0, 0), so that they can create their DPI dependent resources.
+;             Use it after loading nodes from a stream.
+; Arguments:  Arg1: -> Owner (XTreeView).
+; Return:     Nothing.
+
+Method XTreeViewNode.SetTreeOwner, uses xbx xsi, pTreeOwner:POINTER
+  SetObject xsi
+  m2m [xsi].pOwner, pTreeOwner, xax
+  OCall xsi.DpiChanged, 0, 0
+  mov xbx, [xsi].pFirstChild
+  .while xbx != NULL
+    OCall xbx::XTreeViewNode.SetTreeOwner, pTreeOwner
+    mov xbx, [xbx].$Obj(XTreeViewNode).pNextSibling
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XTreeViewNode.Store
+; Purpose:    Store the node and all its child nodes in a stream.
+; Arguments:  Arg1: -> Stream object.
+; Return:     Nothing.
+
+Method XTreeViewNode.Store, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
+  SetObject xsi
+  ACall xsi.Store, pStream                              ;Store ancestor object
+  OCall pStream::Stream.BinWrite32, [xsi].dState
+  OCall pStream::Stream.BinWrite32, [xsi].dWidth
+  OCall pStream::Stream.BinWrite32, [xsi].dHeight
+  OCall pStream::Stream.BinWrite32, [xsi].dBranchWidth
+  OCall pStream::Stream.BinWrite32, [xsi].dBranchHeight
+
+  ;Count and store the child nodes
+  xor ebx, ebx
+  mov xdi, [xsi].pFirstChild
+  .while xdi != NULL
+    inc ebx
+    mov xdi, [xdi].$Obj(XTreeViewNode).pNextSibling
+  .endw
+  OCall pStream::Stream.BinWrite32, ebx
+  mov xdi, [xsi].pFirstChild
+  .while xdi != NULL
+    OCall pStream::Stream.Put, xdi
+    mov xdi, [xdi].$Obj(XTreeViewNode).pNextSibling
+  .endw
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1677,8 +1804,8 @@ MethodEnd
 Method XTreeView.GetMetrics, uses xsi
 ;  DbgText "GetMetrics"
   SetObject xsi
-  mov [xsi].ScrollbarMetric.x, $32($invoke(GetSystemMetrics, SM_CXVSCROLL))
-  mov [xsi].ScrollbarMetric.y, $32($invoke(GetSystemMetrics, SM_CYHSCROLL))
+  mov [xsi].ScrollbarMetric.x, $32($invoke(DpiGetSystemMetric, SM_CXVSCROLL, [xsi].dDpi))
+  mov [xsi].ScrollbarMetric.y, $32($invoke(DpiGetSystemMetric, SM_CYHSCROLL, [xsi].dDpi))
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -2150,12 +2277,15 @@ Method XTreeView.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   lea xcx, [xsi].DispInfoColl
   Override xcx::XWCollection.DestroyItem, DisplayInfoColl.DestroyItem
 
+  ;Scale the 96 dpi metrics to the DPI of the window
+  OCall xsi.UpdateDpi
+
   ;Create the text font
   mov hDC, $invoke(GetDC, [xsi].hWnd)
-  invoke GetDeviceCaps, hDC, LOGPIXELSY
-  invoke MulDiv, 10, eax, -72
+  invoke DpiFontHeight, 10, [xsi].dDpi
   mov XTV_LogFontText.lfHeight, eax
   mov [xsi].hFontText, $invoke(CreateFontIndirect, offset XTV_LogFontText)
+  m2m [xsi].dFontDpi, [xsi].dDpi, eax
   mov [xsi].hMemDC, $invoke(CreateCompatibleDC, hDC)
   invoke ReleaseDC, [xsi].hWnd, hDC
 
@@ -2171,6 +2301,33 @@ Method XTreeView.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   invoke SetScrollInfo, [xsi].hWnd, SB_VERT, addr ScrollInfo, FALSE
   invoke SetScrollInfo, [xsi].hWnd, SB_HORZ, addr ScrollInfo, FALSE
 
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XTreeView.OnDpiChanged
+; Purpose:    Event handler for WM_DPICHANGED_AFTERPARENT message.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method XTreeView.OnDpiChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local Rct:RECT
+
+  SetObject xsi
+  OCall xsi.UpdateDpi
+  .if eax != FALSE
+    OCall xsi.GetMetrics
+    ;While the window changes the monitor, SetScrollInfo can set WS_HSCROLL without recalculating
+    ;the frame. ShowScrollBar does nothing then, so the frame must be recalculated here.
+    invoke SetWindowPos, [xsi].hWnd, NULL, 0, 0, 0, 0, \
+                         SWP_FRAMECHANGED or SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE
+    invoke GetClientRect, [xsi].hWnd, addr Rct
+    Pnt2Reg32 eax, (POINT ptr Rct.right)
+    invoke SendMessage, [xsi].hWnd, WM_SIZE, SIZE_RESTORED, eax   ;Back buffer, offsets, redraw
+    OCall xsi.ShowScrollbars
+    OCall xsi.Draw
+  .endif
   xor eax, eax
 MethodEnd
 
@@ -3201,6 +3358,7 @@ Method XTreeView.OnSetFont, uses xsi, wParam:WPARAM, lParam:LPARAM
   .if [xsi].hFontText != 0
     invoke DeleteObject, [xsi].hFontText
     m2m [xsi].hFontText, wParam, xax
+    m2z [xsi].dFontDpi                                  ;User font: not rescaled on DPI changes
   .endif
   .if lParam != 0
     OCall xsi.Draw
@@ -3695,6 +3853,121 @@ Method XTreeView.Startup
   m2z WC.hIconSm
 
   invoke RegisterClassEx, addr WC
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  XtvRescaleBranch
+; Purpose:    Rescale the node sizes of a branch to a new DPI and recompute the branch metrics.
+; Arguments:  Arg1: -> First node of the branch.
+;             Arg2: -> XTreeView (dNodeIndent must already have the new DPI).
+;             Arg3: Old DPI.
+;             Arg4: New DPI.
+; Return:     eax = Height of the branch (expanded nodes include their branch height).
+;             edx = Width of the branch.
+; Note:       Same rules as XTreeView.Insert and XTreeViewNode.Toggle: the branch metrics of a
+;             node are kept even if it is collapsed.
+
+XtvRescaleBranch proc private uses xbx xdi pNode:POINTER, pXTV:POINTER, dOldDpi:DWORD, dNewDpi:DWORD
+  local dSumHeight:DWORD, dMaxWidth:DWORD
+
+  m2z dSumHeight
+  m2z dMaxWidth
+  mov xdi, pXTV
+  mov xbx, pNode
+  .while xbx != NULL
+    invoke DpiRescale, [xbx].$Obj(XTreeViewNode).dHeight, dOldDpi, dNewDpi
+    mov [xbx].$Obj(XTreeViewNode).dHeight, eax
+    invoke DpiRescale, [xbx].$Obj(XTreeViewNode).dWidth, dOldDpi, dNewDpi
+    mov [xbx].$Obj(XTreeViewNode).dWidth, eax
+    OCall xbx::XTreeViewNode.DpiChanged, dOldDpi, dNewDpi
+    invoke XtvRescaleBranch, [xbx].$Obj(XTreeViewNode).pFirstChild, pXTV, dOldDpi, dNewDpi
+    mov [xbx].$Obj(XTreeViewNode).dBranchHeight, eax
+    mov [xbx].$Obj(XTreeViewNode).dBranchWidth, edx
+    mov eax, [xbx].$Obj(XTreeViewNode).dHeight
+    mov ecx, [xbx].$Obj(XTreeViewNode).dWidth
+    .if XTV_IsExpanded(xbx)
+      add eax, [xbx].$Obj(XTreeViewNode).dBranchHeight
+      mov edx, [xbx].$Obj(XTreeViewNode).dBranchWidth
+      add edx, [xdi].$Obj(XTreeView).dNodeIndent
+      .if edx > ecx
+        mov ecx, edx
+      .endif
+    .endif
+    add dSumHeight, eax
+    .if ecx > dMaxWidth
+      mov dMaxWidth, ecx
+    .endif
+    mov xbx, [xbx].$Obj(XTreeViewNode).pNextSibling
+  .endw
+  mov eax, dSumHeight
+  mov edx, dMaxWidth
+  ret
+XtvRescaleBranch endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     XTreeView.UpdateDpi
+; Purpose:    Read the DPI of the window. If it changed, rescale the metrics, the nodes, the scroll
+;             position and the own font.
+; Arguments:  None.
+; Return:     eax = TRUE if the DPI changed, otherwise FALSE.
+; Note:       A derived object that keeps its own DPI dependent values redefines this method,
+;             calls the ancestor method first and reads the old DPI from dPrevDpi.
+
+Method XTreeView.UpdateDpi, uses xbx xsi
+  local dOldDpi:DWORD
+
+  SetObject xsi
+  invoke DpiGetForWindow, [xsi].hWnd
+  .if eax == [xsi].dDpi
+    xor eax, eax
+    ExitMethod
+  .endif
+  m2m dOldDpi, [xsi].dDpi, ecx
+  mov [xsi].dPrevDpi, ecx
+  mov [xsi].dDpi, eax
+
+  ;Fixed metrics
+  invoke DpiRescale, [xsi].dTogglerSize, dOldDpi, [xsi].dDpi
+  mov [xsi].dTogglerSize, eax
+  invoke DpiRescale, [xsi].dNodeIndent, dOldDpi, [xsi].dDpi
+  mov [xsi].dNodeIndent, eax
+  invoke DpiRescale, [xsi].ClientOffset.x, dOldDpi, [xsi].dDpi
+  mov [xsi].ClientOffset.x, eax
+  invoke DpiRescale, [xsi].ClientOffset.y, dOldDpi, [xsi].dDpi
+  mov [xsi].ClientOffset.y, eax
+  invoke DpiRescale, [xsi].dScrollActivation, dOldDpi, [xsi].dDpi
+  mov [xsi].dScrollActivation, eax
+
+  ;Nodes and total size
+  invoke XtvRescaleBranch, [xsi].pFirstChild, xsi, dOldDpi, [xsi].dDpi
+  mov [xsi].TotalSize.y, eax
+  add edx, [xsi].dNodeIndent
+  add edx, [xsi].ClientOffset.x
+  mov [xsi].TotalSize.x, edx
+  invoke DpiRescale, [xsi].TotalOffset.x, dOldDpi, [xsi].dDpi
+  mov [xsi].TotalOffset.x, eax
+  .if [xsi].pFirstChild != NULL
+    invoke DpiRescale, [xsi].TotalOffset.y, dOldDpi, [xsi].dDpi
+    mov ebx, eax
+    OCall xsi.Set1stVisibleNode, [xsi].pFirstChild      ;Search from the top
+    m2z [xsi].TotalOffset.y
+    m2z [xsi].dFirstOffset
+    OCall xsi.Find1stVisibleNode, ebx
+  .endif
+
+  ;Own font
+  .if [xsi].dFontDpi != 0 && [xsi].hFontText != 0
+    invoke DpiFontHeight, 10, [xsi].dDpi
+    mov XTV_LogFontText.lfHeight, eax
+    invoke CreateFontIndirect, offset XTV_LogFontText
+    .if xax != 0
+      mov xbx, xax
+      invoke DeleteObject, [xsi].hFontText
+      mov [xsi].hFontText, xbx
+      m2m [xsi].dFontDpi, [xsi].dDpi, eax
+    .endif
+  .endif
+  mov eax, TRUE
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

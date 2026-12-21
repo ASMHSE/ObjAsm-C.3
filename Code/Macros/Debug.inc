@@ -1726,7 +1726,7 @@ DbgBmp macro hBmp:req, Dest
     .if ??VarXBX == 0
       .ifBitSet dDbgOpt, DBG_OPT_SHOWINFO                 ;;This is to avoid popping up a text
         mov eax, DBG_EFFECT_NORMAL
-      .else 
+      .else
         mov eax, DBG_EFFECT_NEWLINE
       .endif
       invoke DbgOutTextA, $OfsCStrA("Invalid bitmap HANDLE"), \
@@ -1741,7 +1741,7 @@ DbgBmp macro hBmp:req, Dest
                           DbgColorError, DbgColorBackground, DBG_EFFECT_NORMAL, ??DbgDstWnd
     endif
     .endif
-    .ifBitSet dDbgOpt, DBG_OPT_SHOWINFO                 ;;This is to avoid popping up a text 
+    .ifBitSet dDbgOpt, DBG_OPT_SHOWINFO                 ;;This is to avoid popping up a text
       DbgShowSrcInfo ??DbgDstWnd                        ;;   Child window when no info is required
     .endif
     DbgLoadContext
@@ -3123,12 +3123,12 @@ DbgChtSeriesAdd macro SeriesID, VarX, VarY, Dest
     if TARGET_PLATFORM eq PLATFORM_WINDOWS
       DbgSaveContext
       DbgSetDestWnd Dest
-      
+
       lea xdx, DbgPlotPoint
       m2m [xdx].DBG_PLOT_POINT.dSeriesID, SeriesID, eax
 
       ??DbgDataSizeX = type(VarX)
-      if (??DbgDataSizeX ne 0) and (??DbgDataSizeX ne 4) and \ 
+      if (??DbgDataSizeX ne 0) and (??DbgDataSizeX ne 4) and \
          (??DbgDataSizeX ne 8) and (??DbgDataSizeX ne 10)
         .err <DbgChtAdd - wrong X argument type>
       else
@@ -3136,7 +3136,7 @@ DbgChtSeriesAdd macro SeriesID, VarX, VarY, Dest
           .err <DbgChtAdd - invalid X parameter>
         endif
       endif
-      
+
       ??DbgDataSizeY = type(VarY)
       if (??DbgDataSizeX ne 0) and (??DbgDataSizeY ne 4) and \
          (??DbgDataSizeY ne 8) and (??DbgDataSizeY ne 10)

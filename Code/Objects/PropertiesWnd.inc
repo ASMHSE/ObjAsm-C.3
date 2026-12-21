@@ -1,9 +1,13 @@
 ; ==================================================================================================
 ; Title:      PropertiesWnd.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of Properties window objects.
-; Notes:      Version C.1.0, October 2017
+; Notes:      Version C.1.1, December 2026
+;               - Per monitor DPI: icons (16 px at 96 dpi), the message font, the list columns and
+;                 the drop down height use the DPI of the window and follow
+;                 WM_DPICHANGED_AFTERPARENT.
+;             Version C.1.0, October 2017
 ;               - Initial release.
 ; ==================================================================================================
 
@@ -21,14 +25,19 @@ IDM_PROP_CLOSE  equ   202
 ; Purpose:  Implement a project window used as a control container on some apps.
 
 Object PropertiesWnd,, Window
+  StaticMethod      CreateDpiFont
   RedefineMethod    Done
   RedefineMethod    Init,             POINTER, HWND     ;-> Owner, Parent
+  StaticMethod      LoadIcons
   StaticMethod      Startup
 
   VirtualEvent      OnCreate,         WM_CREATE
+  VirtualEvent      OnDpiChanged,     WM_DPICHANGED_AFTERPARENT
   VirtualEvent      OnPaint,          WM_PAINT
 
   DefineVariable    dToolbarHeight,   DWORD,    0
+  DefineVariable    dDpi,             DWORD,    96        ;DPI of the window
+  DefineVariable    hFont,            HFONT,    0         ;Message font for dDpi
 
   Embed     TBar,           Toolbar
   Embed     LView,          ListView
@@ -40,6 +49,8 @@ ObjectEnd
 ; ==================================================================================================
 
 if IMPLEMENT
+
+% include &ObjPath&DpiSupport.inc
 
 CStr szPropertiesWnd, "PropertiesWnd"
 
@@ -75,6 +86,54 @@ PropComboBox DEF_COMBOBOX {100, PROPCBSTYLE, 0, NULL, {<0,0,0,0>}}
 
 .code
 ; --------------------------------------------------------------------------------------------------
+; Method:     PropertiesWnd.CreateDpiFont
+; Purpose:    (Re)create the message font for the DPI of the window and set it to the child
+;             controls.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method PropertiesWnd.CreateDpiFont, uses xbx xsi
+  local LogFnt:LOGFONT
+
+  SetObject xsi
+  invoke DpiGetMessageFont, addr LogFnt, [xsi].dDpi
+  invoke CreateFontIndirect, addr LogFnt
+  .if xax != 0
+    mov xbx, xax
+    invoke SendMessage, [xsi].LView.hWnd, WM_SETFONT, xbx, TRUE
+    invoke SendMessage, [xsi].CBox.hWnd, WM_SETFONT, xbx, TRUE
+    .if [xsi].hFont != 0
+      invoke DeleteObject, [xsi].hFont
+    .endif
+    mov [xsi].hFont, xbx
+
+    ;The list passes WM_SETFONT on to its header: make the bold header font again from the new font
+    .if [xsi].LView.hHeaderFont != 0
+      invoke DeleteObject, [xsi].LView.hHeaderFont      ;No longer used by the header
+      m2z [xsi].LView.hHeaderFont
+    .endif
+    OCall [xsi].LView::ListView.HeaderSetFontStyle, LVHDRFONTBOLD
+    m2m [xsi].LView.dDpi, [xsi].dDpi, eax               ;The font is already in the size of this DPI
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PropertiesWnd.LoadIcons
+; Purpose:    Load the icons into the image list in the size of the window DPI (16 px at 96 dpi).
+; Arguments:  None.
+; Return:     Nothing.
+
+Method PropertiesWnd.LoadIcons, uses xbx xsi
+  SetObject xsi
+  lea xbx, [xsi].IconImageList
+  invoke DpiScale, 16, [xsi].dDpi
+  invoke ImageList_SetIconSize, [xbx].$Obj(MaskedImageList).hImageList, eax, eax   ;Removes all
+  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_OPEN")
+  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_SAVE")
+  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_CLOSE")
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     PropertiesWnd.Done
 ; Purpose:    Finalize the PropertiesWnd object, freeing allocated resources.
 ; Arguments:  None.
@@ -86,6 +145,9 @@ Method PropertiesWnd.Done, uses xsi
   OCall [xsi].CBox::ComboBox.Done
   OCall [xsi].LView::ListView.Done
   OCall [xsi].TBar::Toolbar.Done
+  .if [xsi].hFont != 0
+    invoke DeleteObject, [xsi].hFont
+  .endif
   ACall xsi.Done
 MethodEnd
 
@@ -115,16 +177,20 @@ Method PropertiesWnd.OnCreate, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   local LVI:LV_ITEM
 
   SetObject xsi
+  mov [xsi].dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
   lea xbx, [xsi].IconImageList
-  OCall xbx::MaskedImageList.Init, xsi, 16, 16, 3
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_OPEN")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_SAVE")
-  OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_CLOSE")
+  invoke DpiScale, 16, [xsi].dDpi
+  OCall xbx::MaskedImageList.Init, xsi, eax, eax, 3
+  OCall xsi.LoadIcons
 
   lea xdi, [xsi].LView
   OCall xdi::ListView.Init, xsi, [xsi].hWnd, offset PropListView
   OCall xdi::ListView.HeaderSetFontStyle, LVHDRFONTBOLD;or LVHDRFONTITALIC
   OCall xdi::ListView.HeaderSetFlatStyle, TRUE
+  invoke DpiScale, 100, [xsi].dDpi                      ;Column widths at 96 dpi: 100, 46
+  invoke SendMessage, [xsi].LView.hWnd, LVM_SETCOLUMNWIDTH, 0, eax
+  invoke DpiScale, 46, [xsi].dDpi
+  invoke SendMessage, [xsi].LView.hWnd, LVM_SETCOLUMNWIDTH, 1, eax
 
   lea xdi, [xsi].TBar
   OCall xdi::Toolbar.Init, xsi, [xsi].hWnd, offset PropToolbar, xbx, NULL, NULL
@@ -150,8 +216,7 @@ Method PropertiesWnd.OnCreate, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   OCall [xsi].LView::ListView.CheckItem, 1, TRUE
 
   OCall [xsi].CBox::ComboBox.Init, xsi, [xsi].hWnd, offset PropComboBox
-  invoke SendMessage, [xsi].LView.hWnd, WM_GETFONT, 0, 0
-  invoke SendMessage, [xsi].CBox.hWnd, WM_SETFONT, eax, FALSE
+  OCall xsi.CreateDpiFont                               ;Font of the list and the combo box
 
   invoke SendMessage, [xsi].CBox.hWnd, CB_ADDSTRING, 0, $OfsCStr("First string")
   invoke SendMessage, [xsi].CBox.hWnd, CB_ADDSTRING, 0, $OfsCStr("Second string")
@@ -160,6 +225,38 @@ Method PropertiesWnd.OnCreate, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   invoke SendMessage, [xsi].CBox.hWnd, CB_SETCURSEL, 0, 0
 
   invoke DefWindowProc, [xsi].hWnd, WM_CREATE, wParam, lParam
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PropertiesWnd.OnDpiChanged
+; Purpose:    Event procedure for WM_DPICHANGED_AFTERPARENT message. Icons, fonts and the toolbar
+;             are recreated for the new DPI.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method PropertiesWnd.OnDpiChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local dOldDpi:DWORD
+
+  SetObject xsi
+  m2m dOldDpi, [xsi].dDpi, eax
+  invoke DpiGetForWindow, [xsi].hWnd
+  .if eax != dOldDpi
+    mov [xsi].dDpi, eax
+    OCall xsi.LoadIcons
+    invoke SendMessage, [xsi].TBar.hWnd, TB_SETIMAGELIST, 0, [xsi].IconImageList.hImageList
+    invoke SendMessage, [xsi].TBar.hWnd, TB_AUTOSIZE, 0, 0
+    mov [xsi].dToolbarHeight, $32($OCall([xsi].TBar::Toolbar.GetHeight))
+    OCall xsi.CreateDpiFont
+    invoke SendMessage, [xsi].LView.hWnd, LVM_GETCOLUMNWIDTH, 0, 0
+    invoke DpiRescale, eax, dOldDpi, [xsi].dDpi
+    invoke SendMessage, [xsi].LView.hWnd, LVM_SETCOLUMNWIDTH, 0, eax
+    invoke SendMessage, [xsi].LView.hWnd, LVM_GETCOLUMNWIDTH, 1, 0
+    invoke DpiRescale, eax, dOldDpi, [xsi].dDpi
+    invoke SendMessage, [xsi].LView.hWnd, LVM_SETCOLUMNWIDTH, 1, eax
+    invoke InvalidateRect, [xsi].hWnd, NULL, TRUE
+  .endif
+  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -178,7 +275,9 @@ Method PropertiesWnd.OnPaint, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
 
   mov eax, CtRect.right
   sub eax, CtRect.left
-  invoke MoveWindow, [xsi].CBox.hWnd, CtRect.left, CtRect.top, eax, 250, FALSE
+  mov ebx, eax
+  invoke DpiScale, 250, [xsi].dDpi                      ;Drop down height at 96 dpi
+  invoke MoveWindow, [xsi].CBox.hWnd, CtRect.left, CtRect.top, ebx, eax, FALSE
   OCall [xsi].CBox::ComboBox.GetHeight
   add CtRect.top, eax
 

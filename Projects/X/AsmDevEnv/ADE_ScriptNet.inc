@@ -252,36 +252,13 @@ HttpRequest proc uses xbx xdi xsi pLuaState:ptr lua_State
 HttpRequest endp
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  ScriptHexEncode / ScriptHexDecode
-; Purpose:    Convert bytes to a hexadecimal WIDE string and back.
+; Procedure:  ScriptHexDecode
+; Purpose:    Convert a hexadecimal WIDE string to bytes (the other direction is Mem2HexW of
+;             ObjMem).
+; Arguments:  Arg1: -> Destination bytes.
+;             Arg2: -> Hexadecimal WIDE string.
+; Return:     eax = Number of bytes written.
 
-ScriptHexEncode proc uses xbx xdi xsi pDest:POINTER, pSrc:POINTER, dCount:DWORD
-  mov xdi, pDest
-  mov xsi, pSrc
-  .while dCount != 0
-    movzx eax, BYTE ptr [xsi]
-    mov ebx, eax
-    shr eax, 4
-    add eax, "0"
-    .if eax > "9"
-      add eax, 7
-    .endif
-    mov CHRW ptr [xdi], ax
-    and ebx, 0Fh
-    add ebx, "0"
-    .if ebx > "9"
-      add ebx, 7
-    .endif
-    mov CHRW ptr [xdi + sizeof(CHRW)], bx
-    add xdi, 2*sizeof(CHRW)
-    inc xsi
-    dec dCount
-  .endw
-  mov CHRW ptr [xdi], 0
-  ret
-ScriptHexEncode endp
-
-;Return: eax = Number of bytes written.
 ScriptHexDecode proc uses xbx xdi xsi pDest:POINTER, pSrc:POINTER
   mov xdi, pDest
   mov xsi, pSrc
@@ -397,7 +374,7 @@ ApplicationSetSecret proc uses xbx xdi xsi pLuaState:ptr lua_State
       MemAlloc eax
       mov pHex, xax
       .if xax != NULL
-        invoke ScriptHexEncode, pHex, OutBlob.pbData, OutBlob.cbData
+        invoke Mem2HexW, pHex, OutBlob.pbData, OutBlob.cbData
         invoke WritePrivateProfileStringW, addr szSecretsSection, xsi, pHex, pIni
         mov dResult, eax
         MemFree pHex

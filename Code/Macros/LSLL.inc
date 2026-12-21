@@ -7,7 +7,7 @@
 ;             Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.1.1, January 2023
-;               - .ListForEach/.ListNext macros added. 
+;               - .ListForEach/.ListNext macros added.
 ; ==================================================================================================
 
 
@@ -95,7 +95,7 @@ endm
     @CatStr(<??LSLL_ForEach_Pointer_>, %??LSLL_ForEach_ID) textequ <IndexReg>
   endif
   mov xax, pFirstMember
-  .while xax != NULL 
+  .while xax != NULL
     mov @CatStr(<??LSLL_ForEach_Pointer_>, %??LSLL_ForEach_ID), xax
 endm
 
