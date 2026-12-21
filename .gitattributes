@@ -10,6 +10,9 @@
 *.cpp       text diff=cpp eol=crlf
 *.h         text diff=c eol=crlf
 *.md        text eol=crlf
+# UTF-16 files: no line end conversion (it would damage them). Must follow the *.ini rule.
+Projects/X/AsmDevEnv/ADE.ini              -text
+Projects/X/AsmDevEnv/Res/ADE_Default.ini  -text
 
 # Compiled files
 *.obj       binary
