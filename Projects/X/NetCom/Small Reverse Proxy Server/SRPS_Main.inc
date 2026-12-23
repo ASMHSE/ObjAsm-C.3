@@ -384,9 +384,9 @@ Method Application.CtlsSet, uses xbx xdi xsi
         mov xdi, [xbx].IP_ADAPTER_ADDRESSES.FirstUnicastAddress
         ;Iterate unicast addresses
         .while xdi != NULL
-          invoke getnameinfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
+          invoke GetNameInfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
                               [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.iSockaddrLength, \
-                              addr cBuffer, sizeof cBuffer, \
+                              addr cBuffer, lengthof cBuffer, \
                               NULL, 0, \
                               NI_NUMERICHOST
           .break .if eax != ERROR_SUCCESS
@@ -405,6 +405,7 @@ Method Application.CtlsSet, uses xbx xdi xsi
   ;Set "Client local port" edit control limits and value
   lea xbx, $ObjTmpl(NetComSrpsProtocol)
   invoke htons, [xbx].$Obj(NetComSrpsProtocol).ListeningAddr.wPort
+  movzx eax, ax                                         ;32 bit: the high WORD is undefined
   mov dPort, eax
   invoke SetDlgItemInt, [xsi].hWnd, IDC_EDT_CLIENT_LOCAL_PORT, dPort, FALSE   ;Update listening port
 
@@ -438,9 +439,9 @@ Method Application.CtlsSet, uses xbx xdi xsi
         mov xdi, [xbx].IP_ADAPTER_ADDRESSES.FirstUnicastAddress
         ;Iterate unicast addresses
         .while xdi != NULL
-          invoke getnameinfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
+          invoke GetNameInfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
                               [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.iSockaddrLength, \
-                              addr cBuffer, sizeof cBuffer, \
+                              addr cBuffer, lengthof cBuffer, \
                               NULL, 0, \
                               NI_NUMERICHOST
           .break .if eax != ERROR_SUCCESS
@@ -484,6 +485,7 @@ Method Application.CtlsSet, uses xbx xdi xsi
 
   ;Set "Server local port" edit control
   invoke htons, [xbx].$Obj(NetComSrpsProtocol).ServerRemoteAddr.wPort
+  movzx eax, ax                                         ;32 bit: the high WORD is undefined
   mov dPort, eax
   invoke SetDlgItemInt, [xsi].hWnd, IDC_EDT_SERVER_REMOTE_PORT, dPort, FALSE  ;Update Server port
 

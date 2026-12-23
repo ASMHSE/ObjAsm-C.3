@@ -115,6 +115,7 @@ Method NetComStressServer.Init, uses xsi
 
   ;Set application caption including host and listening info
   invoke htons, $ObjTmpl(NetComStressServerProtocol).ListeningAddr.wPort
+  movzx eax, ax                                         ;32 bit: the high WORD is undefined
   invoke udword2dec, addr cPortStr, eax
   invoke StrECopy, addr cCaption, offset szAppTitle
   invoke StrECopy, xax, $OfsCStr(" on ")

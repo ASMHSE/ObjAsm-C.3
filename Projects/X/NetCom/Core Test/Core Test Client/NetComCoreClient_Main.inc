@@ -487,9 +487,9 @@ Method SendDlg.CtlsSet, uses xbx xdi xsi
         mov xdi, [xbx].IP_ADAPTER_ADDRESSES.FirstUnicastAddress
         ;Iterate unicast addresses
         .while xdi != NULL
-          invoke getnameinfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
+          invoke GetNameInfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
                               [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.iSockaddrLength, \
-                              addr cBuffer, sizeof cBuffer, \
+                              addr cBuffer, lengthof cBuffer, \
                               NULL, 0, \
                               NI_NUMERICHOST
           .break .if eax != ERROR_SUCCESS
@@ -526,6 +526,7 @@ Method SendDlg.CtlsSet, uses xbx xdi xsi
 
   ;Set port and up/down control
   invoke htons, $ObjTmpl(NetComCoreClientProtocol).ServerRemoteAddr.wPort
+  movzx eax, ax                                         ;32 bit: the high WORD is undefined
   mov dPort, eax
   invoke udword2dec, addr cPortStr, dPort
   invoke SetDlgItemText, [xsi].hWnd, IDC_EDT_PORT, addr cPortStr

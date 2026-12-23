@@ -270,7 +270,8 @@ Method NetComSrpsProtocol.OnError, uses xbx xdi xsi, pConnection:$ObjPtr(NetComC
     mov eax, dError
     .if eax == WSAEADDRINUSE
       lea xbx, cBuffer
-      mov edi, $32($invoke(htons, [xsi].ListeningAddr.NETCOMADDR.wPort))
+      invoke htons, [xsi].ListeningAddr.NETCOMADDR.wPort
+      movzx edi, ax                                     ;32 bit: the high WORD is undefined
       WriteF xbx, "¦ST ¦UD.", $OfsCStr("There is another application listening port"), edi
       OCall xsi.ShowErrorBox, addr cBuffer, dError
     .else

@@ -305,6 +305,7 @@ Method NetComTLSServer.UpdateCaption, uses xsi
 
   SetObject xsi
   invoke htons, $ObjTmpl(NetComTLSServerProtocol).ListeningAddr.wPort
+  movzx eax, ax                                         ;32 bit: the high WORD is undefined
   invoke udword2dec, addr cPortStr, eax
   invoke StrECopy, addr cCaption, offset szAppTitle
   invoke StrECopy, xax, $OfsCStr(" on ")

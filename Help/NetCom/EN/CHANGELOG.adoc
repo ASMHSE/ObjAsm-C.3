@@ -138,6 +138,10 @@ New entries go under "Unreleased" first and get a date when they are merged. The
 
 === Fixed
 
+* NetCom programs in 32-bit builds: the default ports were wrong (65535 instead of 25772 / 25773, the
+  Reverse Proxy did not listen on its port). `htons` returns a WORD, its high WORD is undefined.
+* NetCom programs in WIDE builds: the lists of local addresses were garbled, `getnameinfo` always
+  returns ANSI. Now `GetNameInfo`.
 * `Disconnect` during the TLS handshake discarded the data that `QueueSend` had already accepted
   ("connect, send, disconnect" without waiting for `OnHandshakeComplete`). Now the disconnect is
   deferred (`NCC_DISCONNECT_DEFERRED`): the handshake completes, the held-back data is sent, then
