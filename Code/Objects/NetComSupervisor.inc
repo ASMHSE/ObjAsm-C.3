@@ -1,8 +1,11 @@
 ; ==================================================================================================
 ; Title:      NetComSupervisor.inc
 ; Author:     G. Friedrich
-; Version:    C.1.4
+; Version:    C.1.5
 ; Purpose:    ObjAsm support of NetComSupervisor objects.
+;             Version C.1.5, December 2026
+;               - The handshake and receive pause timeouts apply after QueueDestroy too, because
+;                 such a connection goes on receiving.
 ;             Version C.1.4, December 2026
 ;               - Merged with C.3: thread start through NetComSupervisorThread (a redefined
 ;                 WorkerJob is called), NetComEngine.UpdateRates every cycle.
@@ -192,7 +195,7 @@ Method NetComSupervisor.WorkerJob, uses xbx xdi xsi
           mov xcx, [xbx].$Obj(NetComConnection).pTLSContext
           .if xcx != NULL
             .if [xcx].$Obj(TLS_Context).bHandshakeDone == FALSE
-              .ifBitClr [xbx].$Obj(NetComConnection).dFlags, NCC_CLOSED or NCC_QUEUE_DESTROY
+              .ifBitClr [xbx].$Obj(NetComConnection).dFlags, NCC_CLOSED
                 .if ([xbx].$Obj(NetComConnection).StartTime.FILETIME.dwLowDateTime != 0 || \
                      [xbx].$Obj(NetComConnection).StartTime.FILETIME.dwHighDateTime != 0)
                   OCall [xbx].$Obj(NetComConnection).pTLSContext::TLS_Context.GetState
@@ -240,7 +243,7 @@ Method NetComSupervisor.WorkerJob, uses xbx xdi xsi
         ;timeout does not apply. The pause itself is limited instead (PauseTime).
         .ifBitSet [xbx].$Obj(NetComConnection).dFlags, NCC_RCV_PAUSED
           .if [xsi].dRcvPauseTimeout != 0
-            .ifBitClr [xbx].$Obj(NetComConnection).dFlags, NCC_CLOSED or NCC_QUEUE_DESTROY
+            .ifBitClr [xbx].$Obj(NetComConnection).dFlags, NCC_CLOSED
               invoke GetSystemTimeAsFileTime, addr TimeNow
               mov eax, TimeNow.FILETIME.dwLowDateTime
               sub eax, [xbx].$Obj(NetComConnection).PauseTime.FILETIME.dwLowDateTime

@@ -187,8 +187,9 @@ OnReceived(pIOJob)                                  [Worker, Connection gesperrt
   │    │       QueueDestroy + Close
   │    └─ ohne TLS → Disconnect(SD_RECEIVE)
   │
+  ├─ QueueReceive (nächster WSARecv; nicht bei Pause / geschlossen)
+  │
   ├─ TLS:
-  │    ├─ QueueReceive (nächster WSARecv; nicht bei Pause / geschlossen / Destroy)
   │    ├─ TLS_Context.ProcessReceived (CritSect gehalten):
   │    │     ReadReceived: completed IOJobs → Reassembly-Buffer → Handshake | Decrypt
   │    │     → DeliverPlaintext → PlaintextChain → IsDataComplete? → ProcessData
@@ -200,14 +201,17 @@ OnReceived(pIOJob)                                  [Worker, Connection gesperrt
        │    ├─ ERROR_BAD_PROTOCOL / ERROR_USER_QUIT → Disconnect, QueueDestroy, Close(TRUE)
        │    └─ n > 0 → Protocol.ProcessData(n) → konsumierte IOJobs freigeben
        │               (stoppt am ersten IOJob ohne IOF_JOB_COMPLETED)
-       ├─ CheckRcvLimit: mehr als dMaxRcvBuffered unkonsumiert
-       │    → OnError(NCCN_RCV_LIMIT_EXCEEDED) + QueueDestroy + Close(TRUE)
-       └─ QueueReceive – erst NACH dem Protokoll
+       └─ CheckRcvLimit: mehr als dMaxRcvBuffered unkonsumiert
+            → OnError(NCCN_RCV_LIMIT_EXCEEDED) + QueueDestroy + Close(TRUE)
 ----
 
-Pro Connection ist höchstens ein WSARecv ausstehend (`dRcvQueuedIOJobs`). Im Plain-Pfad wird der
-nächste erst nach dem Protokoll gepostet: Ein synchron abgeschlossener WSARecv läge sonst schon in
-der Chain, während seine Completion noch in der Queue steht.
+Pro Connection ist höchstens ein WSARecv ausstehend (`dRcvQueuedIOJobs`). Der nächste wird vor dem
+Aufruf des Protokolls gepostet, ein Protokoll kann sich also einen Zeiger auf den nächsten IOJob
+der Chain merken. Auch wenn dieser WSARecv synchron abschließt, hat sein IOJob kein
+`IOF_JOB_COMPLETED` und `dBytesConsumed` = 0, bis der Worker die Completion abgeholt hat.
+
+`QueueDestroy` beendet den Empfang nicht: Die Connection lebt, bis die Gegenstelle sie schließt,
+`Close` aufgerufen wird oder ein Timeout des Supervisors abläuft. Erst dann wird sie zerstört.
 
 === Sendepfad und Sende-Backpressure
 
@@ -566,7 +570,7 @@ Reihenfolge = TCP-Byte-Sequenz (Anhänge-Reihenfolge in `DoRcvIOJob`).
 
 * `DoRcvIOJob`: WSARecv posten + IOJob an Chain anhängen + dPendingIOJobs++
 * `QueueReceive`: postet höchstens einen WSARecv (`dRcvQueuedIOJobs`), nicht während einer Pause
-* `OnReceived` (Plain): erst `IsDataComplete?`/`ProcessData`, dann der nächste WSARecv
+* `OnReceived`: erst der nächste WSARecv, dann `IsDataComplete?`/`ProcessData`
 * Nur IOJobs mit `IOF_JOB_COMPLETED` enthalten gültige Daten; die Konsumier-Schleife und
   `IsDataComplete?` müssen beim ersten nicht abgeschlossenen IOJob stoppen
 * `OnError` (RECV): IOJob aus Chain entfernen + an Pool zurückgeben
@@ -717,6 +721,13 @@ erzeugten Connection – auf die des Lock-Owners. `pCritSect` wird einmal in `In
 Der Worker-Thread hält den Lock während der Verarbeitung einer Completion. Rekursiv betreten
 ihn `Close`, `Disconnect`, `QueueDestroy`, `QueueSend`, `QueueReceive`, `PauseReceive` und
 `ResumeReceive`. Pro Connection läuft damit immer nur ein Thread durch Protocol- und TLS-Code.
+
+Diese Methoden betreten den Lock mit `NetComConnection.EnterLock`. Ein Callback läuft mit
+gehaltenem Lock und darf einem Fenster eine Nachricht senden (`SendMessage`, `EnableWindow`,
+`SetWindowText`). Wartet der Thread dieses Fensters gerade auf den Lock, verarbeitet er währenddessen
+gesendete Nachrichten, damit beide weiterlaufen. Seine Fensterprozeduren können deshalb während
+eines solchen NetCom-Aufrufs aufgerufen werden. Sperren der Anwendung sind davon nicht erfasst:
+Keine halten, während NetCom aufgerufen wird, wenn ein Callback sie auch braucht.
 
 === Partner-Verbindungen (NewPartner)
 

@@ -251,7 +251,9 @@ mov xdx, pConnection
 
 IMPORTANT: In the `RcvIOJobChain` only IOJobs with `IOF_JOB_COMPLETED` in `wFlags` hold valid
 data. The scan must stop at the first IOJob without this flag (it belongs to a receive that is
-still pending). The `PlaintextChain` holds valid data only.
+still pending, its `dBytesConsumed` is 0). The next receive is already in the chain when
+`IsDataComplete?` is called, except while the receive is paused. The `PlaintextChain` holds valid
+data only.
 
 If a message stays incomplete, the chain grows. The protocol's `dMaxRcvBuffered` (default 1 MB,
 0 = no limit) bounds it: when exceeded, `OnError(NCCN_RCV_LIMIT_EXCEEDED)` follows and the
@@ -639,6 +641,9 @@ OCall Engine::NetComEngine.ConnectionsClose        ; Close sockets
 OCall pConnection::NetComConnection.Disconnect, SD_BOTH   ; TLS: close_notify, then FIN
 OCall pConnection::NetComConnection.QueueDestroy          ; Destroy when all IO is done
 ----
+
+`QueueDestroy` alone does not end the connection: data is still received and passed to the protocol
+until the peer closes the connection or `Close` is called.
 
 `Disconnect` during the handshake with held-back data is carried out after the data has been sent.
 The handshake timeout of the `NetComSupervisor` limits the wait.

@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      NetCom.inc
 ; Author:     G. Friedrich
-; Version:    C.1.5
+; Version:    C.1.6
 ; Purpose:    ObjAsm object cluster. Support of NetCom objects.
 ; Links:      - http://www.codeproject.com/KB/IP/jbsocketserver3.aspx
 ;             - http://msdn.microsoft.com/en-us/library/ms741394(VS.85).aspx
@@ -39,6 +39,9 @@
 ;
 ;             ServiceNames: look at %WINDIR%\system32\drivers\etc\services
 ;
+;             Version C.1.6, December 2026
+;               - NetComConnection.EnterLock: new. Programs written before the TLS merge work again
+;                 unchanged, see NetComConnection.inc C.1.12.
 ;             Version C.1.5, December 2026
 ;               - Merged with the C.3 changes: NetComEngine.UpdateRates, supervisor thread through
 ;                 the virtual WorkerJob, connection teardown in NetComEngine.Done.
@@ -485,6 +488,7 @@ Object NetComConnection, NetComConnectionID, Primer
   VirtualMethod   QueueDestroy
   StaticMethod    ReadyToDestroy?                       ;Destruction check (CritSect held)
   StaticMethod    NewPartner,         POINTER           ;-> Protocol; shares this CritSect
+  StaticMethod    EnterLock                             ;Enter pCritSect, window threads don't block
   StaticMethod    CheckSndQueueLow                      ;Protocol.OnSendQueueLow when drained
 
   ;Methods to place IO socket jobs or messages on the IOCP queue

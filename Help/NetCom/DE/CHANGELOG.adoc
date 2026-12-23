@@ -142,6 +142,13 @@ Die englische Fassung (`../EN/CHANGELOG.adoc`) wird gleichzeitig gepflegt.
 
 === Behoben
 
+* Programme, die vor der TLS-Zusammenführung für C.3 geschrieben wurden, laufen wieder unverändert.
+  Der nächste Receive wird vor `IsDataComplete?` gepostet, ein Protokoll kann sich also einen Zeiger
+  auf den nächsten IOJob merken; nach `QueueDestroy` wird weiter empfangen, bis die Verbindung
+  geschlossen ist; ein Fenster-Thread, der auf den Connection-Lock wartet, verarbeitet gesendete
+  Nachrichten, ein Callback darf also `SendMessage` oder `EnableWindow` verwenden
+  (`NetComConnection.EnterLock`). `NetCom.inc` C.1.6, `NetComConnection.inc` C.1.12,
+  `NetComEngine.inc` C.1.4, `NetComSupervisor.inc` C.1.5, `NetComProtocol.inc` C.1.5.
 * NetCom-Programme in 32-Bit-Builds: Die Standard-Ports waren falsch (65535 statt 25772 / 25773, der
   Reverse Proxy lauschte nicht auf seinem Port). `htons` liefert ein WORD, das High-WORD ist undefiniert.
 * NetCom-Programme in WIDE-Builds: Die Listen der lokalen Adressen waren unlesbar, `getnameinfo`

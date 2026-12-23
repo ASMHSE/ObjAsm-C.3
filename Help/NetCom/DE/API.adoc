@@ -254,7 +254,9 @@ mov xdx, pConnection
 
 IMPORTANT: In der `RcvIOJobChain` enthalten nur IOJobs mit `IOF_JOB_COMPLETED` in `wFlags`
 gültige Daten. Die Suche muss am ersten IOJob ohne dieses Flag stoppen (er gehört zu einem
-noch ausstehenden Receive). Die `PlaintextChain` enthält nur gültige Daten.
+noch ausstehenden Receive, sein `dBytesConsumed` ist 0). Der nächste Receive hängt beim Aufruf von
+`IsDataComplete?` schon in der Chain, außer der Empfang ist pausiert. Die `PlaintextChain` enthält
+nur gültige Daten.
 
 Bleibt eine Nachricht unvollständig, wächst die Chain. `dMaxRcvBuffered` des Protocols (Default
 1 MB, 0 = kein Limit) begrenzt das: Bei Überschreitung folgen `OnError(NCCN_RCV_LIMIT_EXCEEDED)`
@@ -638,6 +640,9 @@ es in weiteren Durchläufen.
 OCall pConnection::NetComConnection.Disconnect, SD_BOTH   ; TLS: close_notify, dann FIN
 OCall pConnection::NetComConnection.QueueDestroy          ; Zerstören, wenn alle IOs fertig
 ----
+
+`QueueDestroy` allein beendet die Verbindung nicht: Daten werden weiter empfangen und dem Protokoll
+übergeben, bis die Gegenstelle die Verbindung schließt oder `Close` aufgerufen wird.
 
 `Disconnect` während des Handshakes mit zurückgehaltenen Daten wird ausgeführt, nachdem die Daten
 gesendet sind. Das Handshake-Timeout des `NetComSupervisor` begrenzt die Wartezeit.

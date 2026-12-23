@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      NetComEngine.inc
 ; Author:     G. Friedrich
-; Version:    C.1.3
+; Version:    C.1.4
 ; Purpose:    ObjAsm support of NetComEngine objects.
-; Notes:      Version C.1.3, December 2026
+; Notes:      Version C.1.4, December 2026
+;               - AcquireConnection: a thread with windows processes sent messages while it waits
+;                 (see NetComConnection.EnterLock).
+;             Version C.1.3, December 2026
 ;               - Merged with C.3: UpdateRates; Done waits until the connections are destroyed,
 ;                 handles more than 64 workers and releases the remaining connections (partners
 ;                 before their lock owners).
@@ -149,7 +152,7 @@ MethodEnd
 ;             - Do not call it while holding the CritSect of another connection (it may wait).
 
 Method NetComEngine.AcquireConnection, uses xbx xdi xsi, pConnection:POINTER, dConnectionId:DWORD
-  local dResult:DWORD
+  local dResult:DWORD, Msg:MSG
 
   SetObject xsi
   .while TRUE
@@ -184,7 +187,14 @@ Method NetComEngine.AcquireConnection, uses xbx xdi xsi, pConnection:POINTER, dC
     .endif
     invoke LeaveCriticalSection, addr [xsi].ConnectionPool.CritSect
     .break .if dResult != -1
-    invoke Sleep, 0                                     ;Let the current owner finish
+    invoke IsGUIThread, FALSE
+    .if eax == FALSE
+      invoke Sleep, 0                                   ;Let the current owner finish
+    .else
+      ;The owner may wait for a window of this thread (see NetComConnection.EnterLock)
+      invoke MsgWaitForMultipleObjectsEx, 0, NULL, 1, QS_SENDMESSAGE, 0
+      invoke PeekMessageW, addr Msg, NULL, 0, 0, PM_NOREMOVE or PM_QS_SENDMESSAGE
+    .endif
   .endw
   mov eax, dResult
 MethodEnd

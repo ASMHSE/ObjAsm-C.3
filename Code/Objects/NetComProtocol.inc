@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      NetComProtocol.inc
 ; Author:     G. Friedrich
-; Version:    C.1.4
+; Version:    C.1.5
 ; Purpose:    ObjAsm support of NetComProtocol objects.
-; Notes:      Version C.1.4, November 2026
+; Notes:      Version C.1.5, December 2026
+;               - IsDataComplete?: the next receive is in the RcvIOJobChain already.
+;             Version C.1.4, November 2026
 ;               - OnDisconnected: TLS_SHUTDOWN_FAILED and the half-close cases documented.
 ;             Version C.1.3, November 2026
 ;               - OnDisconnected / OnHandshakeFailed: TLS_TRUNCATED documented.
@@ -114,9 +116,9 @@ MethodEnd
 ;                   Positive INT32     - This many bytes are valid buffer information.
 ;                   Zero               - We need more data.
 ; Note:       Zero length packets are NOT passed from the connection to the protocol.
-;             Non-TLS: while IsDataComplete? and ProcessData run, the RcvIOJobChain holds only
-;             completed IOJobs (the next receive is queued afterwards). Code that scans the chain
-;             at any other time must skip IOJobs without IOF_JOB_COMPLETED.
+;             Non-TLS: the next receive is queued before IsDataComplete? is called. Its IOJob is
+;             the last one in the RcvIOJobChain (none while the receive is paused). It has no
+;             IOF_JOB_COMPLETED and dBytesConsumed = 0, a scan of the chain must stop there.
 ;             TLS: the decrypted data is in the PlaintextChain; the RcvIOJobChain holds ciphertext.
 
 Method NetComProtocol.IsDataComplete?,, pConnection:$ObjPtr(NetComConnection), pIOJob:PIOJOB

@@ -1,9 +1,20 @@
 ; ==================================================================================================
 ; Title:      NetComConnection.inc
 ; Author:     G. Friedrich
-; Version:    C.1.11
+; Version:    C.1.12
 ; Purpose:    ObjAsm support of NetComConnection objects.
-; Notes:      Version C.1.11, December 2026
+; Notes:      Version C.1.12, December 2026
+;               - OnReceived: the next receive is queued before IsDataComplete? is called, as in
+;                 C.3 before the TLS merge. Protocols that keep a pointer to the next IOJob found
+;                 none, so a request received in several parts was not recognized.
+;               - DoRcvIOJob: WSARecv no longer writes to dBytesConsumed. It stays 0 until the
+;                 worker has dequeued the completion.
+;               - Receiving goes on after QueueDestroy, until the peer closes the connection or
+;                 Close is called. CheckRcvLimit applies there too.
+;               - EnterLock: new, enters the CritSect of the connection. A thread with windows
+;                 processes sent messages while it waits (deadlock with a protocol callback that
+;                 sends a message to one of its windows).
+;             Version C.1.11, December 2026
 ;               - Disconnect during the TLS handshake: data accepted by QueueSend and still held
 ;                 back is no longer dropped. Disconnect is deferred (NCC_DISCONNECT_DEFERRED) until
 ;                 the handshake is complete and the data was sent, then close_notify follows. If
@@ -173,8 +184,8 @@ Method NetComConnection.CheckRcvLimit, uses xbx xdi xsi
     mov edx, [xcx].$Obj(NetComProtocol).dMaxRcvBuffered
     .if edx != 0
       mov dLimit, edx
-      invoke EnterCriticalSection, [xsi].pCritSect
-      .ifBitClr [xsi].dFlags, NCC_CLOSED or NCC_QUEUE_DESTROY
+      OCall xsi.EnterLock
+      .ifBitClr [xsi].dFlags, NCC_CLOSED
         xor edx, edx                                    ;edx = unconsumed BYTEs
 
         ;Completed IOJobs in the RcvIOJobChain (a pending receive has no data yet)
@@ -227,7 +238,7 @@ Method NetComConnection.Close, uses xsi, dAbortive:DWORD
   local Linger:linger
 
   SetObject xsi
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
   .ifBitClr [xsi].dFlags, NCC_CLOSED
 ;    DbgText "NetComConnection.Close", addr [xsi].wName
 
@@ -289,7 +300,7 @@ Method NetComConnection.Disconnect, uses xsi, dDirection:DWORD
   SetObject xsi
 ;  DbgText "NetComConnection.Disconnect", addr [xsi].wName
   mov dRetValue, NO_ERROR
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
   .ifBitClr [xsi].dFlags, NCC_CLOSED
 
     ;A paused receive would block the graceful close: the peer's FIN or close_notify response
@@ -402,7 +413,7 @@ Method NetComConnection.DoRcvIOJob, uses xbx xdi xsi, pIOJob:PIOJOB
   SDLL_Append xax, xcx                                  ;Link this IOJob to the IO list
   mov dRcvFlags, 0
   invoke WSARecv, [xsi].hSocket, addr [xdi].IOJOB.WSABuf, 1, \
-                  addr [xdi].IOJOB.dBytesConsumed, addr dRcvFlags, xdi, NULL
+                  NULL, addr dRcvFlags, xdi, NULL       ;dBytesConsumed is set by the worker
   .if eax != NO_ERROR                                   ;Did read IO complete synchronously?
     invoke WSAGetLastError                              ;No, check if it is a pending state
     .if eax == ERROR_IO_PENDING
@@ -433,7 +444,7 @@ Method NetComConnection.DoSndIOJob, uses xbx xdi xsi, pIOJob:PIOJOB
   SetObject xsi
 ;  DbgText "NetComConnection.DoSndIOJob", addr [xsi].wName
   mov xdi, pIOJob
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
   ;Count the IOJob before it is issued. Both sides of a proxy pair share one CritSect (NewPartner),
   ;so holding it here cannot deadlock two workers.
   lock inc [xsi].dPendingIOJobs
@@ -465,6 +476,43 @@ Method NetComConnection.DoSndIOJob, uses xbx xdi xsi, pIOJob:PIOJOB
   invoke LeaveCriticalSection, [xsi].pCritSect
 
   mov eax, ebx
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NetComConnection.EnterLock
+; Purpose:    Enter the CritSect of the connection (pCritSect). Leave it with LeaveCriticalSection.
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       A worker holds the CritSect while it runs a protocol callback. If the callback sends a
+;             message to a window (SendMessage, EnableWindow, SetWindowText, ...), it waits for the
+;             thread of that window. If this thread waited here without processing the message, both
+;             would wait forever. A thread with windows therefore processes sent messages (and only
+;             these) while it waits.
+
+Method NetComConnection.EnterLock, uses xbx xsi
+  local Msg:MSG
+
+  SetObject xsi
+  invoke TryEnterCriticalSection, [xsi].pCritSect
+  .if eax == FALSE
+    invoke IsGUIThread, FALSE
+    .if eax == FALSE
+      invoke EnterCriticalSection, [xsi].pCritSect
+    .else
+      mov ebx, 200                                      ;Short waits end without a timer tick
+      .while TRUE
+        invoke TryEnterCriticalSection, [xsi].pCritSect
+        .break .if eax != FALSE
+        .if ebx != 0
+          dec ebx
+          invoke SwitchToThread
+        .else
+          invoke MsgWaitForMultipleObjectsEx, 0, NULL, 1, QS_SENDMESSAGE, 0
+          invoke PeekMessageW, addr Msg, NULL, 0, 0, PM_NOREMOVE or PM_QS_SENDMESSAGE
+        .endif
+      .endw
+    .endif
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -973,17 +1021,21 @@ Method NetComConnection.OnReceived, uses xbx xdi xsi, pIOJob:PIOJOB
   .else
 ;    DbgText "NetComConnection.OnReceived", addr [xsi].wName
 
+    ;The next receive is queued before the data is processed: protocols may keep a pointer to the
+    ;next IOJob of the RcvIOJobChain (pNextItem), so it must be linked already. Until the worker
+    ;has dequeued its completion it has no IOF_JOB_COMPLETED and dBytesConsumed = 0, even if the
+    ;receive completed synchronously, and it is neither consumed nor freed.
+    ;Receiving goes on after QueueDestroy: the connection lives until the peer closes it or
+    ;Close is called. While the receive is paused, ResumeReceive queues it later.
+    .ifBitClr [xsi].dFlags, NCC_CLOSED
+      OCall xsi.QueueReceive                            ;Only if not paused and none pending
+    .endif
+
     ;=== TLS Dispatch ===
     .if [xsi].pTLSContext != NULL
-      ;The next receive is queued before the TLS processing. ReadReceived moves only completed
-      ;IOJobs, so a receive that completes synchronously cannot be consumed too early.
-      ;While the receive is paused, ResumeReceive queues it later.
-      .ifBitClr [xsi].dFlags, NCC_CLOSED or NCC_QUEUE_DESTROY
-        OCall xsi.QueueReceive                          ;Only if not paused and none pending
-      .endif
       ;TLS record state machine (handshake, decryption, close_notify) of the TLS context. It
       ;reads the data with ReadReceived and delivers the plaintext with DeliverPlaintext.
-      invoke EnterCriticalSection, [xsi].pCritSect
+      OCall xsi.EnterLock
       OCall [xsi].pTLSContext::TLS_Context.ProcessReceived, xsi
       invoke LeaveCriticalSection, [xsi].pCritSect
       OCall xsi.CheckRcvLimit                           ;Abort if too much data is unconsumed
@@ -991,9 +1043,6 @@ Method NetComConnection.OnReceived, uses xbx xdi xsi, pIOJob:PIOJOB
     .endif
 
     ;=== Non-TLS path ===
-    ;The protocol scans the RcvIOJobChain, so the next receive is queued only after it has run.
-    ;A receive queued before could complete synchronously: its data would be in the chain while
-    ;its completion is still queued (IOF_JOB_COMPLETED not set) and could be consumed and freed.
     OCall [xsi].pProtocol::NetComProtocol.IsDataComplete?, xsi, pIOJob
     .if eax == ERROR_BAD_PROTOCOL || eax == ERROR_USER_QUIT
       ;The IOJob stays linked in the RcvIOJobChain, FreeRessources releases it
@@ -1030,9 +1079,6 @@ Method NetComConnection.OnReceived, uses xbx xdi xsi, pIOJob:PIOJOB
       .endif
     .endif
     OCall xsi.CheckRcvLimit                             ;Abort if too much data is unconsumed
-    .ifBitClr [xsi].dFlags, NCC_CLOSED or NCC_QUEUE_DESTROY
-      OCall xsi.QueueReceive                            ;Only if not paused and none pending
-    .endif
   .endif
 MethodEnd
 
@@ -1090,7 +1136,7 @@ MethodEnd
 
 Method NetComConnection.PauseReceive, uses xsi
   SetObject xsi
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
   .ifBitClr [xsi].dFlags, NCC_RCV_PAUSED
     BitSet [xsi].dFlags, NCC_RCV_PAUSED
     invoke GetSystemTimeAsFileTime, addr [xsi].PauseTime
@@ -1109,12 +1155,12 @@ MethodEnd
 
 Method NetComConnection.ResumeReceive, uses xsi
   SetObject xsi
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
   .ifBitSet [xsi].dFlags, NCC_RCV_PAUSED
     BitClr [xsi].dFlags, NCC_RCV_PAUSED
     invoke GetSystemTimeAsFileTime, addr [xsi].LastTime ;The pause was no peer inactivity
     ;No receive after a peer FIN (would report it twice) or a local receive shutdown
-    .ifBitClr [xsi].dFlags, NCC_CLOSED or NCC_QUEUE_DESTROY or NCC_SHUTDOWN_SND_REMOTE or \
+    .ifBitClr [xsi].dFlags, NCC_CLOSED or NCC_SHUTDOWN_SND_REMOTE or \
                             NCC_SHUTDOWN_RCV_LOCAL
       OCall xsi.QueueReceive                            ;Posts only if none is outstanding
     .endif
@@ -1145,7 +1191,7 @@ Method NetComConnection.QueueAccept, uses xbx xdi xsi, pListener:PLISTENER
   .endif
   mov xdi, xax
 
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
 
   invoke MemZero, addr [xdi].IOJOB.DataBuffer.ACCEPT_DATA.LocalAddr, sizeof(ACCEPT_DATA.LocalAddr)
   invoke MemZero, addr [xdi].IOJOB.DataBuffer.ACCEPT_DATA.RemoteAddr, sizeof(ACCEPT_DATA.RemoteAddr)
@@ -1193,7 +1239,7 @@ MethodEnd
 Method NetComConnection.QueueDestroy, uses xsi
   SetObject xsi
 ;  DbgText "NetComConnection.QueueDestroy", addr [xsi].wName
-  invoke EnterCriticalSection, [xsi].pCritSect      ;dFlags is changed by the workers too
+  OCall xsi.EnterLock                               ;dFlags is changed by the workers too
   BitSet [xsi].dFlags, NCC_QUEUE_DESTROY
   invoke LeaveCriticalSection, [xsi].pCritSect
 MethodEnd
@@ -1286,7 +1332,7 @@ Method NetComConnection.QueueConnect, uses xbx xdi xsi, pRemoteAddr:PNETCOMADDR,
   .endif
   mov xdi, xax
 
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
 
   m2z [xdi].IOJOB.WSABuf.len                            ;Size MUST be zero
   BitClr [xsi].dFlags, NCE_CONNECT
@@ -1336,7 +1382,7 @@ Method NetComConnection.QueueReceive, uses xsi
   SetObject xsi
 ;  DbgText "NetComConnection.QueueReceive", addr [xsi].wName
   mov dResult, 0
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
   .ifBitClr [xsi].dFlags, NCC_RCV_PAUSED
     .if [xsi].dRcvQueuedIOJobs == 0
       mov xcx, [xsi].pOwner
@@ -1379,7 +1425,7 @@ Method NetComConnection.QueueSend, uses xbx xdi xsi, pData:POINTER, dSize:DWORD
 
   ; === TLS Dispatch ===
   .if [xsi].pTLSContext != NULL
-    invoke EnterCriticalSection, [xsi].pCritSect
+    OCall xsi.EnterLock
     mov dResult, 0
     OCall [xsi].pTLSContext::TLS_Context.GetState
     .ifBitSet [xsi].dFlags, NCC_DISCONNECT_DEFERRED
@@ -1432,7 +1478,7 @@ Method NetComConnection.QueueSend, uses xbx xdi xsi, pData:POINTER, dSize:DWORD
   .endif
 
   ; --- Non-TLS ---
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
   mov dResult, 0
   .ifBitClr [xsi].dFlags, NCC_SND_PAUSED                ;Backpressure check
     OCall xsi.QueueSendRaw, pData, dSize
@@ -1465,7 +1511,7 @@ Method NetComConnection.QueueSendRaw, uses xbx xdi xsi, pData:POINTER, dSize:DWO
 
   ; Application threads call this too: the CritSect keeps the chunks of one call together and
   ; lets OnError (immediate send failure) run serialized with the workers (recursive CritSect)
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
   .while edi != 0
     ;Nothing is sent after Close. NCC_SND_PAUSED is checked by QueueSend for application data
     ;only: SSPI tokens (handshake, close_notify) must never be dropped.
@@ -1563,7 +1609,7 @@ Method NetComConnection.ReadReceived, uses xbx xdi xsi, pDest:POINTER, dMaxSize:
   local dCopied:DWORD, dChunk:DWORD, pItem:PIOJOB
 
   SetObject xsi
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
   mov dCopied, 0
   lea xdi, [xsi].RcvIOJobChain                          ;xdi -> Sentinel
   mov xbx, [xdi].SDLL_SENTINEL.pFirstItem               ;xbx -> first chain item (SDLL_ITEM)
@@ -1626,7 +1672,7 @@ MethodEnd
 Method NetComConnection.ShutdownSend, uses xbx xsi, dResult:DWORD, dDirection:DWORD
   SetObject xsi
   xor ebx, ebx                                          ;ebx = FALSE: not posted by this call
-  invoke EnterCriticalSection, [xsi].pCritSect
+  OCall xsi.EnterLock
   BitClr [xsi].dFlags, NCC_TLS_SHUTDOWN_PENDING or NCC_DISCONNECT_DEFERRED
   .ifBitClr [xsi].dFlags, NCC_CLOSED
     invoke shutdown, [xsi].hSocket, SD_SEND             ;Error ignored (e.g. peer reset)
