@@ -97,6 +97,8 @@ Method NetComStressServer.Init, uses xsi
   invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL          ;Show the window
   invoke UpdateWindow, [xsi].hWnd                       ;Force window update
 
+  ;Server connections are supervised (inactivity + TLS handshake timeout), same as the client
+  mov $ObjTmpl(NetComSupervisor).dInactivityTimeout, 60*10000000  ;60 seconds
   OCall [xsi].Server::NetComEngine.Init, xsi, offset $ObjTmpl(NetComSupervisor), \
                                          50, 1000, MSS_ETHERNET_IPVX  ;Initialize network engine
   .if eax == 0
@@ -113,6 +115,7 @@ Method NetComStressServer.Init, uses xsi
 
   ;Set application caption including host and listening info
   invoke htons, $ObjTmpl(NetComStressServerProtocol).ListeningAddr.wPort
+  movzx eax, ax                                         ;32 bit: the high WORD is undefined
   invoke udword2dec, addr cPortStr, eax
   invoke StrECopy, addr cCaption, offset szAppTitle
   invoke StrECopy, xax, $OfsCStr(" on ")

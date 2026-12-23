@@ -412,12 +412,6 @@
       "Group":11
     },
     {
-      "DispName":"SRPS_Supervisor.inc",
-      "FileName":".\\SRPS_Supervisor.inc",
-      "Type":2,
-      "Group":8
-    },
-    {
       "DispName":"SRPS_AboutDlg.rc",
       "FileName":".\\Res\\SRPS_AboutDlg.rc",
       "Type":2,

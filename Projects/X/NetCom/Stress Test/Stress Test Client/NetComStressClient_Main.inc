@@ -44,6 +44,7 @@ Object SendDlg,, DialogModal
 
   DefineVariable    ServerAddr,     NETCOMADDR, {}      ;Remote server network address
   DefineVariable    pConnection,    $ObjPtr(NetComConnection),  NULL ;-> NetComConnection
+  DefineVariable    dConnectionId,  DWORD,      0   ;Its ID (NetComEngine.AcquireConnection)
   DefineVariable    dFlags,         DWORD,      SDF_CTRLS_ENABLED or SDF_STOP   ;Dialog flags
   DefineVariable    dFrameCount,    DWORD,      0
   DefineVariable    hWorker,        HANDLE,     0
@@ -505,9 +506,9 @@ Method SendDlg.CtlsSet, uses xbx xdi xsi
         mov xdi, [xbx].IP_ADAPTER_ADDRESSES.FirstUnicastAddress
         ;Iterate unicast addresses
         .while xdi != NULL
-          invoke getnameinfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
+          invoke GetNameInfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
                               [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.iSockaddrLength, \
-                              addr cBuffer, sizeof cBuffer, \
+                              addr cBuffer, lengthof cBuffer, \
                               NULL, 0, \
                               NI_NUMERICHOST
           .break .if eax != ERROR_SUCCESS
@@ -544,6 +545,7 @@ Method SendDlg.CtlsSet, uses xbx xdi xsi
 
   ;Set port and up/down controls
   invoke htons, $ObjTmpl(NetComStressClientProtocol).ServerRemoteAddr.wPort
+  movzx eax, ax                                         ;32 bit: the high WORD is undefined
   mov dPort, eax
   invoke udword2dec, addr cPortStr, dPort
   invoke SetDlgItemText, [xsi].hWnd, IDC_EDT_PORT, addr cPortStr
@@ -582,12 +584,14 @@ Method SendDlg.OnCommand, uses xdi xsi, wParam:WPARAM, lParam:LPARAM
   LoWord wParam                                         ;Get command ID
   .if eax == IDC_BTN_CONNECT
     .if $OCall(xsi.CtlsGet) != FALSE                    ;Get input values
+      OCall xsi.StopConnection, FALSE                   ;Sender of a connection closed by the library
       BitClr [xsi].dFlags, SDF_STOP or SDF_ERROR 
       OCall [xdi].$Obj(NetComStressClient).Client::NetComEngine.ConnectTo, \
                                         offset $ObjTmpl(NetComStressClientProtocol), \
                                         offset $ObjTmpl(NetComStressClientProtocol).ServerRemoteAddr, \
                                         offset $ObjTmpl(NetComStressClientProtocol).ClientLocalAddr
       .if xax != NULL
+        mov [xsi].dConnectionId, edx                    ;ID of the connection (AcquireConnection)
         mov [xsi].pConnection, xax                      ;Store connection
         mov [xsi].hWorker, $invoke(CreateThread, NULL, 0, $MethodAddr(SendDlg.Worker), xsi, 0, NULL)
         OCall xsi.CtlsEnable, FALSE                     ;Disable controls
@@ -646,7 +650,7 @@ MethodEnd
 ; Arguments:  Arg1: TRUE = shut down sending before closing.
 ; Return:     Nothing.
 
-Method SendDlg.StopConnection, uses xbx xsi, dDisconnect:DWORD
+Method SendDlg.StopConnection, uses xbx xdi xsi, dDisconnect:DWORD
   SetObject xsi
   BitSet [xsi].dFlags, SDF_STOP
   .if [xsi].hWorker != 0
@@ -657,11 +661,18 @@ Method SendDlg.StopConnection, uses xbx xsi, dDisconnect:DWORD
   xor ebx, ebx
   xchg xbx, [xsi].pConnection                           ;Claim the connection (see OnClosed)
   .if xbx != NULL
-    .if dDisconnect != FALSE
-      OCall xbx::NetComConnection.Disconnect, SD_SEND
+    ;The engine may have destroyed the connection already (error, peer close)
+    mov xdi, [xsi].pOwner
+    OCall [xdi].$Obj(NetComStressClient).Client::NetComEngine.AcquireConnection, \
+          xbx, [xsi].dConnectionId
+    .if eax != FALSE
+      .if dDisconnect != FALSE
+        OCall xbx::NetComConnection.Disconnect, SD_SEND
+      .endif
+      OCall xbx::NetComConnection.QueueDestroy          ;The supervisor frees it
+      OCall xbx::NetComConnection.Close, FALSE
+      OCall [xdi].$Obj(NetComStressClient).Client::NetComEngine.ReleaseConnection, xbx
     .endif
-    OCall xbx::NetComConnection.QueueDestroy            ;The supervisor frees it
-    OCall xbx::NetComConnection.Close, FALSE
   .endif
 MethodEnd
 
@@ -673,7 +684,7 @@ MethodEnd
 
 Method SendDlg.Worker, uses xbx xdi xsi
   local hNewBmp:HBITMAP, hPrvBmp:HBITMAP, hScreenDC:HDC, hMemDC:HANDLE
-  local dSizeX:DWORD, dSizeY:DWORD, BMI:BITMAPINFO, pMem:POINTER, dMemSize:DWORD
+  local dSizeX:DWORD, dSizeY:DWORD, BMI:BITMAPINFO, pMem:POINTER, dMemSize:DWORD, dQueued:DWORD
 
   SetObject xsi                                         ;Bind object context
   mov xdi, [xsi].pConnection                            ;Get connection
@@ -683,7 +694,16 @@ Method SendDlg.Worker, uses xbx xdi xsi
     .while TRUE
       test [xsi].dFlags, SDF_STOP
       jnz @@Exit                                        ;Stopped or connect failed
-      test [xdi].$Obj(NetComConnection).dFlags, NCC_CONNECTED
+      mov xcx, [xsi].pOwner
+      OCall [xcx].$Obj(NetComStressClient).Client::NetComEngine.AcquireConnection, \
+            xdi, [xsi].dConnectionId
+      .if eax == FALSE
+        jmp @@Exit                                      ;Connection is gone
+      .endif
+      m2m dQueued, [xdi].$Obj(NetComConnection).dFlags, eax
+      mov xcx, [xsi].pOwner
+      OCall [xcx].$Obj(NetComStressClient).Client::NetComEngine.ReleaseConnection, xdi
+      test dQueued, NCC_CONNECTED
       .break .if !ZERO?
       invoke Sleep, 10
     .endw
@@ -722,9 +742,19 @@ Method SendDlg.Worker, uses xbx xdi xsi
         .ifBitSet [xsi].dFlags, SDF_STOP
           .break
         .endif
-        
+
+        ;The engine may destroy the connection at any time (error, peer close): use it only while
+        ;it is acquired. The screen capture below runs without holding it.
+        mov xcx, [xsi].pOwner
+        OCall [xcx].$Obj(NetComStressClient).Client::NetComEngine.AcquireConnection, \
+              xdi, [xsi].dConnectionId
+        .break .if eax == FALSE                         ;Connection is gone
+        m2m dQueued, [xdi].$Obj(NetComConnection).dSndQueuedIOJobs, eax
+        mov xcx, [xsi].pOwner
+        OCall [xcx].$Obj(NetComStressClient).Client::NetComEngine.ReleaseConnection, xdi
+
         ;Wait until no more IOJobs are on the wire
-        .if [xdi].$Obj(NetComConnection).dSndQueuedIOJobs != 0
+        .if dQueued != 0
           invoke Sleep, 100
           .continue
         .endif
@@ -736,7 +766,14 @@ Method SendDlg.Worker, uses xbx xdi xsi
         add xax, sizeof(DWORD) + sizeof(BMI)            ;Size of BYTE count and BMI header
         ;Retrieve bitmap bits
         invoke GetDIBits, hMemDC, hNewBmp, 0, BMI.bmiHeader.biHeight, xax, xbx, DIB_RGB_COLORS
+
+        mov xcx, [xsi].pOwner
+        OCall [xcx].$Obj(NetComStressClient).Client::NetComEngine.AcquireConnection, \
+              xdi, [xsi].dConnectionId
+        .break .if eax == FALSE                         ;Connection is gone
         OCall xdi::NetComConnection.QueueSend, pMem, dMemSize  ;Send image
+        mov xcx, [xsi].pOwner
+        OCall [xcx].$Obj(NetComStressClient).Client::NetComEngine.ReleaseConnection, xdi
       .endw
       MemFree pMem                                      ;Free memory
     .else

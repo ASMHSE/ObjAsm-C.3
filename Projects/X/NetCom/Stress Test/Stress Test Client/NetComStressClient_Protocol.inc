@@ -49,16 +49,14 @@ Method NetComStressClientProtocol.OnClosed, uses xbx xsi, pConnection:$ObjPtr(Ne
   SetObject xsi
   mov xbx, [xsi].pOwner
   ;If the dialog still owns this connection, it was closed by the library (e.g. inactivity
-  ;timeout). Claim it and stop the sender before the supervisor frees the connection.
+  ;timeout). Claim it and tell the sender to stop. Do not wait for it here: it may wait for the
+  ;CritSect of this connection, which this worker holds. It uses the connection only while it is
+  ;acquired (NetComEngine.AcquireConnection), so the supervisor can free it at any time.
   mov xax, pConnection
   xor ecx, ecx
   lock cmpxchg [xbx].$Obj(NetComStressClient).SndDlg.pConnection, xcx
   .if ZERO?
     BitSet [xbx].$Obj(NetComStressClient).SndDlg.dFlags, SDF_STOP
-    mov xax, [xbx].$Obj(NetComStressClient).SndDlg.hWorker
-    .if xax != 0
-      invoke WaitForSingleObject, xax, 4000
-    .endif
   .endif
   mov xax, [xbx].$Obj(NetComStressClient).SndDlg.hWnd
   .if xax != 0
@@ -93,7 +91,7 @@ Method NetComStressClientProtocol.OnError, uses xbx xsi, pConnection:$ObjPtr(Net
     .endif
   .endif
   ;ACall xsi.OnError, pConnection, pIOSockJob, dError
-  mov eax, PROT_CMD_NONE
+  mov eax, PROT_CMD_DESTROY                             ;Abort the failed connection
 MethodEnd
 
 endif

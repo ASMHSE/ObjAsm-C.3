@@ -55,6 +55,9 @@ SRVPROTDATA ends
 ;             - All protocol state is released when the connection is closed.
 
 Object NetComStressServerProtocol,, NetComProtocol
+  ;A transmission is processed only when it is complete, so the receive limit must hold a whole
+  ;one (the default of 1 MB aborted every one)
+  RedefineVariable dMaxRcvBuffered,   STRESS_MAX_TX_SIZE + 1024*1024
   RedefineMethod  Allocate,           $ObjPtr(NetComConnection)
   RedefineMethod  IsDataComplete?,    $ObjPtr(NetComConnection), PIOJOB
   RedefineMethod  OnAccepted,         $ObjPtr(NetComConnection)

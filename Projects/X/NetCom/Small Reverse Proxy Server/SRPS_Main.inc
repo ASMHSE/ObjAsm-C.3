@@ -80,7 +80,6 @@ ObjectEnd
 
 
 include SRPS_Protocol.inc
-include SRPS_Supervisor.inc
 include SRPS_About.inc
 
 TIMER_ID  equ   126985
@@ -340,7 +339,7 @@ Method Application.CtlsGet, uses xdi xbx xsi
     xor eax, eax
     ExitMethod
   .endif
-  lea xbx, $ObjTmpl(NetComSrpsSupervisor)
+  lea xbx, $ObjTmpl(NetComSupervisor)
   mov ecx, 10000000                                     ;Convert into 100ns units
   imul ecx
   mov [xbx].$Obj(NetComSupervisor).dInactivityTimeout, eax
@@ -385,9 +384,9 @@ Method Application.CtlsSet, uses xbx xdi xsi
         mov xdi, [xbx].IP_ADAPTER_ADDRESSES.FirstUnicastAddress
         ;Iterate unicast addresses
         .while xdi != NULL
-          invoke getnameinfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
+          invoke GetNameInfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
                               [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.iSockaddrLength, \
-                              addr cBuffer, sizeof cBuffer, \
+                              addr cBuffer, lengthof cBuffer, \
                               NULL, 0, \
                               NI_NUMERICHOST
           .break .if eax != ERROR_SUCCESS
@@ -406,6 +405,7 @@ Method Application.CtlsSet, uses xbx xdi xsi
   ;Set "Client local port" edit control limits and value
   lea xbx, $ObjTmpl(NetComSrpsProtocol)
   invoke htons, [xbx].$Obj(NetComSrpsProtocol).ListeningAddr.wPort
+  movzx eax, ax                                         ;32 bit: the high WORD is undefined
   mov dPort, eax
   invoke SetDlgItemInt, [xsi].hWnd, IDC_EDT_CLIENT_LOCAL_PORT, dPort, FALSE   ;Update listening port
 
@@ -439,9 +439,9 @@ Method Application.CtlsSet, uses xbx xdi xsi
         mov xdi, [xbx].IP_ADAPTER_ADDRESSES.FirstUnicastAddress
         ;Iterate unicast addresses
         .while xdi != NULL
-          invoke getnameinfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
+          invoke GetNameInfo, [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.lpSockaddr, \
                               [xdi].IP_ADAPTER_UNICAST_ADDRESS.Address.iSockaddrLength, \
-                              addr cBuffer, sizeof cBuffer, \
+                              addr cBuffer, lengthof cBuffer, \
                               NULL, 0, \
                               NI_NUMERICHOST
           .break .if eax != ERROR_SUCCESS
@@ -485,6 +485,7 @@ Method Application.CtlsSet, uses xbx xdi xsi
 
   ;Set "Server local port" edit control
   invoke htons, [xbx].$Obj(NetComSrpsProtocol).ServerRemoteAddr.wPort
+  movzx eax, ax                                         ;32 bit: the high WORD is undefined
   mov dPort, eax
   invoke SetDlgItemInt, [xsi].hWnd, IDC_EDT_SERVER_REMOTE_PORT, dPort, FALSE  ;Update Server port
 
@@ -495,7 +496,7 @@ Method Application.CtlsSet, uses xbx xdi xsi
   invoke SendMessage, xdi, UDM_SETPOS32, 0, dPort
 
   ;Set timeout edit control
-  lea xbx, $ObjTmpl(NetComSrpsSupervisor)
+  lea xbx, $ObjTmpl(NetComSupervisor)
   mov eax, [xbx].$Obj(NetComSupervisor).dInactivityTimeout
   cdiv 10000000
   mov dTimeout, edx
@@ -556,8 +557,8 @@ Method Application.Init, uses xbx xsi
       invoke ExitProcess, 1                               ;Exit program with failure
     .endif
   .endif
-  OCall [xsi].RevProxy::NetComEngine.Init, xsi, offset $ObjTmpl(NetComSrpsSupervisor), \
-                                           50, 1000, MSS_ETHERNET_IPVX ;Init network engine
+  OCall [xsi].RevProxy::NetComEngine.Init, xsi, offset $ObjTmpl(NetComSupervisor), \
+                                           50, 1000, SRPS_IOJOB_BUFFER_SIZE ;Init network engine
   .if eax != 0
     invoke MessageBox, [xsi].hWnd, $OfsCStr("Failed to start the NetCom engine"), \
                        addr cError, MB_OK or MB_ICONERROR ;Show error
