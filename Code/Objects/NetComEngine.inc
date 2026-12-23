@@ -10,6 +10,10 @@
 ;                 end, together with the data of its protocol. An application thread may call
 ;                 QueueDestroy before it has received the answer and Close afterwards.
 ;                 ReleaseRetained: new, destroys these connections if there is no supervisor.
+;               - WorkerJob: a failed accept (e.g. the client aborted before it was accepted) is
+;                 replaced by a new acceptor (ReplaceAcceptor, new). After as many failures as
+;                 there were acceptors, the server did not answer any more.
+;               - Done: closes the HANDLEs of the worker threads.
 ;             Version C.1.3, December 2026
 ;               - Merged with C.3: UpdateRates; Done waits until the connections are destroyed,
 ;                 handles more than 64 workers and releases the remaining connections (partners
@@ -495,6 +499,9 @@ Method NetComEngine.Done, uses xbx xdi xsi
   .endw
   invoke LeaveCriticalSection, addr [xsi].ConnectionPool.CritSect
 
+  .ColForEach [xsi].Workers
+    invoke CloseHandle, xax                             ;Thread HANDLE
+  .ColNext
   OCall [xsi].Workers::XWCollection.Done
 
   ; No completion can refer to a closed listener any more
@@ -752,6 +759,28 @@ Method NetComEngine.NewAcceptor, uses xbx xsi, pListener:PLISTENER, pProtocol:$O
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NetComEngine.ReplaceAcceptor
+; Purpose:    Creates a new acceptor for one that has completed or failed, unless the listener was
+;             closed (StopListening / Done).
+; Arguments:  Arg1: -> Listener.
+;             Arg2: -> NetComProtocol.
+; Return:     Nothing.
+; Note:       AcceptEx itself can fail at once with WSAECONNRESET if the next waiting client has
+;             aborted already. The next one can be fine, so it is tried again.
+
+Method NetComEngine.ReplaceAcceptor, uses xbx xsi, pListener:PLISTENER, pProtocol:$ObjPtr(NetComProtocol)
+  SetObject xsi
+  mov ebx, NCE_ACCEPT_MAX_RETRIES
+  .while ebx != 0
+    mov xcx, pListener
+    .break .if [xcx].LISTENER.hSocket == INVALID_SOCKET
+    OCall xsi.NewAcceptor, pListener, pProtocol
+    .break .if eax != WSAECONNRESET
+    dec ebx
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NetComEngine.CreateConnection
 ; Purpose:    Creates a NetComConnection and registers its socket with the IOCP.
 ; Arguments:  Arg1: -> protocol object.
@@ -966,6 +995,7 @@ Method NetComEngine.WorkerJob, uses xbx xdi xsi
   local pIOJob:PIOJOB, xCompletionKey:XWORD, dBytesTransfered:DWORD
   local dFlags:DWORD, dBytesConsumed:DWORD, dOvrResult:DWORD, dError:DWORD
   local pEngine:POINTER, dWaitTime:DWORD
+  local pListener:PLISTENER, pProtocol:$ObjPtr(NetComProtocol)
 
   SetObject xsi
   mov pEngine, xsi
@@ -1122,7 +1152,22 @@ Method NetComEngine.WorkerJob, uses xbx xdi xsi
           .elseif eax == IOJOB_RECV
             lock dec [xdi].$Obj(NetComConnection).dRcvQueuedIOJobs
           .endif
+
+          mov pListener, NULL
+          movzx eax, [xbx].IOJOB.wOperation
+          .if eax == IOJOB_ACCEPT
+            m2m pListener, [xbx].IOJOB.DataBuffer.ACCEPT_DATA.pListener, xax   ;OnError frees the IOJob
+            m2m pProtocol, [xdi].$Obj(NetComConnection).pProtocol, xax
+          .endif
           OCall xdi::NetComConnection.OnError, xbx, dError
+
+          ;A failed acceptor is of no use any more, whatever the protocol returned. Replace it,
+          ;otherwise nobody accepts the next connections.
+          .if pListener != NULL
+            OCall xdi::NetComConnection.QueueDestroy
+            OCall xdi::NetComConnection.Close, TRUE
+            OCall xsi.ReplaceAcceptor, pListener, pProtocol
+          .endif
         .endif
 
       .endif

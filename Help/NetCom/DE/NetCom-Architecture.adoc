@@ -166,6 +166,7 @@ WorkerJob (Schleife)
        ├─ Fehler:  SEND → dSndQueuedIOJobs--, CheckSndQueueLow
        │           RECV → dRcvQueuedIOJobs--
        │           → OnError(pIOJob, dError)
+       │           ACCEPT → danach schließen, ReplaceAcceptor (neuer Acceptor)
        └─ LeaveConnection
             ├─ mit Supervisor: nur Leave
             └─ ohne Supervisor: ReadyToDestroy? → zerstören (auch den wartenden Lock-Owner)

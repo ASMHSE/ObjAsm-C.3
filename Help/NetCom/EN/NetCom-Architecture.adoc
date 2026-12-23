@@ -166,6 +166,7 @@ WorkerJob (loop)
        ├─ error:   SEND → dSndQueuedIOJobs--, CheckSndQueueLow
        │           RECV → dRcvQueuedIOJobs--
        │           → OnError(pIOJob, dError)
+       │           ACCEPT → afterwards close it, ReplaceAcceptor (new acceptor)
        └─ LeaveConnection
             ├─ with supervisor: Leave only
             └─ without supervisor: ReadyToDestroy? → destroy (also the waiting lock owner)

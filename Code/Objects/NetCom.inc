@@ -44,6 +44,7 @@
 ;                 unchanged, see NetComConnection.inc C.1.12.
 ;               - NetComEngine.dReleaseDelay: new. A connection created with ConnectTo stays valid
 ;                 for this time after its end, see NetComEngine.inc C.1.4.
+;               - A failed accept no longer reduces the number of acceptors.
 ;             Version C.1.5, December 2026
 ;               - Merged with the C.3 changes: NetComEngine.UpdateRates, supervisor thread through
 ;                 the virtual WorkerJob, connection teardown in NetComEngine.Done.
@@ -338,6 +339,8 @@ NCE_APPLY_CLOSE               equ   0
 NCE_APPLY_DESTROY             equ   1
 NCE_APPLY_DISCONNECT          equ   2
 NCE_APPLY_MAX_PASSES          equ   100     ;Passes (10 ms apart) while connections are busy
+
+NCE_ACCEPT_MAX_RETRIES        equ   1000    ;Attempts while waiting clients have aborted
 
 ;Time a connection created with ConnectTo stays valid after its end
 NCE_RELEASE_DELAY_DEFAULT     equ   5000    ;ms
@@ -669,6 +672,7 @@ Object NetComEngine, NetComEngineID, Primer
   StaticMethod    ReleaseRetained                       ;Destroys connections after dReleaseDelay
   VirtualMethod   NewConnection,      $ObjPtr(NetComProtocol)
   VirtualMethod   NewAcceptor,        PLISTENER, $ObjPtr(NetComProtocol)
+  StaticMethod    ReplaceAcceptor,    PLISTENER, $ObjPtr(NetComProtocol)
   StaticMethod    WorkerJob
   StaticMethod    Supervisor
   StaticMethod    Startup

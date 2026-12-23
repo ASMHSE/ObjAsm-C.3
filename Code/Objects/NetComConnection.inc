@@ -16,6 +16,7 @@
 ;                 sends a message to one of its windows).
 ;               - ReadyToDestroy?: a connection is not destroyed while a thread waits in EnterLock,
 ;                 and a connection created with ConnectTo only after NetComEngine.dReleaseDelay.
+;               - OnAccepted: the acceptor is replaced also if it was flagged with QueueDestroy.
 ;             Version C.1.11, December 2026
 ;               - Disconnect during the TLS handshake: data accepted by QueueSend and still held
 ;                 back is no longer dropped. Disconnect is deferred (NCC_DISCONNECT_DEFERRED) until
@@ -775,12 +776,11 @@ Method NetComConnection.OnAccepted, uses xbx xdi xsi, pIOJob:PIOJOB
     ; Notify the NetComConnection's Protocol handler
     OCall [xsi].pProtocol::NetComProtocol.OnAccepted, xsi
 
-    ;Create a new acceptor, unless the listener was closed (StopListening / engine Done)
-    mov xax, [xbx].IOJOB.DataBuffer.ACCEPT_DATA.pListener
-    .if [xax].LISTENER.hSocket != INVALID_SOCKET
-      OCall xdi::NetComEngine.NewAcceptor, xax, [xsi].pProtocol
-    .endif
   .endif
+
+  ;Create a new acceptor, unless the listener was closed (StopListening / engine Done)
+  OCall xdi::NetComEngine.ReplaceAcceptor, [xbx].IOJOB.DataBuffer.ACCEPT_DATA.pListener, \
+                                           [xsi].pProtocol
 
   OCall [xdi].$Obj(NetComEngine).IOJobPool::NetComIOJobPool.FreeItem, xbx
 MethodEnd

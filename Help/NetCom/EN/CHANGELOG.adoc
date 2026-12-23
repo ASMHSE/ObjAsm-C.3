@@ -138,6 +138,10 @@ New entries go under "Unreleased" first and get a date when they are merged. The
 
 === Fixed
 
+* `NetComEngine.Done` closes the handles of the worker threads. `NetComEngine.inc` C.1.4.
+* A server no longer stops answering after clients have aborted before they were accepted: a failed
+  accept is replaced by a new acceptor (`NetComEngine.ReplaceAcceptor`). Before, each one reduced
+  the number of acceptors given to `StartListening`. `NetComEngine.inc` C.1.4.
 * Programs written for C.3 before the TLS merge work again unchanged. The next receive is queued
   before `IsDataComplete?`, so a protocol can keep a pointer to the next IOJob; receiving goes on
   after `QueueDestroy` until the connection is closed; a window thread waiting for the connection

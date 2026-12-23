@@ -142,6 +142,11 @@ Die englische Fassung (`../EN/CHANGELOG.adoc`) wird gleichzeitig gepflegt.
 
 === Behoben
 
+* `NetComEngine.Done` schließt die Handles der Worker-Threads. `NetComEngine.inc` C.1.4.
+* Ein Server antwortet auch dann weiter, wenn Clients abgebrochen haben, bevor sie angenommen wurden:
+  Ein fehlgeschlagener Accept wird durch einen neuen Acceptor ersetzt
+  (`NetComEngine.ReplaceAcceptor`). Bisher verringerte jeder die an `StartListening` übergebene
+  Anzahl der Acceptors. `NetComEngine.inc` C.1.4.
 * Programme, die vor der TLS-Zusammenführung für C.3 geschrieben wurden, laufen wieder unverändert.
   Der nächste Receive wird vor `IsDataComplete?` gepostet, ein Protokoll kann sich also einen Zeiger
   auf den nächsten IOJob merken; nach `QueueDestroy` wird weiter empfangen, bis die Verbindung
