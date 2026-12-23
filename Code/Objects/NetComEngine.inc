@@ -6,6 +6,10 @@
 ; Notes:      Version C.1.4, December 2026
 ;               - AcquireConnection: a thread with windows processes sent messages while it waits
 ;                 (see NetComConnection.EnterLock).
+;               - A connection created with ConnectTo stays valid for dReleaseDelay (5 s) after its
+;                 end, together with the data of its protocol. An application thread may call
+;                 QueueDestroy before it has received the answer and Close afterwards.
+;                 ReleaseRetained: new, destroys these connections if there is no supervisor.
 ;             Version C.1.3, December 2026
 ;               - Merged with C.3: UpdateRates; Done waits until the connections are destroyed,
 ;                 handles more than 64 workers and releases the remaining connections (partners
@@ -312,6 +316,9 @@ MethodEnd
 ;             edx = Its connection ID (0 if failed). An application thread that keeps the pointer
 ;                   must keep the ID with it and use the connection only through
 ;                   AcquireConnection / ReleaseConnection: the engine may destroy it at any time.
+; Note:       A connection flagged with QueueDestroy is destroyed dReleaseDelay ms after its end (all
+;             IO done and OnClosed delivered). Within this time the pointer can be used without
+;             AcquireConnection too, and the protocol data is still allocated.
 
 Method NetComEngine.ConnectTo, uses xbx xsi, pProtocol:$ObjPtr(NetComProtocol), \
                                              pRemoteAddr:PNETCOMADDR, pLocalAddr:PNETCOMADDR
@@ -326,6 +333,7 @@ Method NetComEngine.ConnectTo, uses xbx xsi, pProtocol:$ObjPtr(NetComProtocol), 
     mov xbx, xax
     ;Read the ID before any IO is queued: from then on the engine may destroy the connection
     m2m dConnectionId, [xbx].$Obj(NetComConnection).dConnectionId, eax
+    mov [xbx].$Obj(NetComConnection).dAppPointer, TRUE
     OCall xbx::NetComConnection.QueueConnect, pRemoteAddr, pLocalAddr
     .if eax != NO_ERROR
       DbgText "ConnectTo failed"
@@ -375,6 +383,7 @@ MethodEnd
 
 Method NetComEngine.Done, uses xbx xdi xsi
   local dThreadExitCode:DWORD, dWaitResult:DWORD, dPass:DWORD, pConnection:POINTER
+  local dReleaseDelay:DWORD
 
   SetObject xsi
 ;  DbgText "NetComEngine.Done"
@@ -390,6 +399,8 @@ Method NetComEngine.Done, uses xbx xdi xsi
 
   ;Closing the sockets cancels the pending IOJobs. Let the supervisor destroy the connections
   ;while the workers still process the completions.
+  m2m dReleaseDelay, [xsi].dReleaseDelay, eax           ;Restored below for a new Init
+  mov [xsi].dReleaseDelay, 0                            ;No application thread may use them now
   mov ebx, 100                                          ;Wait at most 100 x 20 ms
   .while ebx != 0
     lea xax, [xsi].ConnectionChain
@@ -397,6 +408,8 @@ Method NetComEngine.Done, uses xbx xdi xsi
     mov xax, [xsi].pSupervisor
     .if xax != NULL
       invoke SetEvent, [xax].$Obj(NetComSupervisor).WaitHandles[NCS_EVENT_INDEX_RUN*sizeof(HANDLE)]
+    .else
+      OCall xsi.ReleaseRetained
     .endif
     invoke Sleep, 20
     dec ebx
@@ -486,6 +499,8 @@ Method NetComEngine.Done, uses xbx xdi xsi
 
   ; No completion can refer to a closed listener any more
   OCall [xsi].RetiredListeners::DataCollection.Done
+
+  m2m [xsi].dReleaseDelay, dReleaseDelay, eax
 
   ; Destroy IOCP
   invoke CloseHandle, [xsi].hIOCP
@@ -659,6 +674,50 @@ Method NetComEngine.LeaveConnection, uses xbx xdi xsi, pConnection:$ObjPtr(NetCo
     .endif
   .endif
   invoke LeaveCriticalSection, xdi
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NetComEngine.ReleaseRetained
+; Purpose:    Destroys the connections that were kept by NetComConnection.ReadyToDestroy? and can be
+;             destroyed now. Only used without a supervisor (otherwise it destroys them).
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       The caller must not hold the CritSect of a connection. The protocol (Release) is called
+;             without the pool lock.
+
+Method NetComEngine.ReleaseRetained, uses xbx xdi xsi
+  local pConnection:$ObjPtr(NetComConnection)
+
+  SetObject xsi
+  mov eax, TRUE
+  xchg [xsi].dReleasing, eax
+  .if eax == FALSE                                      ;One thread is enough
+    .while TRUE
+      mov pConnection, NULL
+      invoke EnterCriticalSection, addr [xsi].ConnectionPool.CritSect
+      lea xdi, [xsi].ConnectionChain                    ;xdi -> SENTINEL
+      mov xbx, [xdi].SDLL_SENTINEL.pFirstItem
+      .while xbx != xdi
+        lea xcx, [xbx - offset($Obj(NetComConnection).ChainItem)]
+        mov xbx, [xbx].SDLL_ITEM.pNextItem
+        .if [xcx].$Obj(NetComConnection).dReleaseTick != 0
+          mov pConnection, xcx
+          invoke TryEnterCriticalSection, [xcx].$Obj(NetComConnection).pCritSect
+          .if eax != FALSE
+            OCall pConnection::NetComConnection.ReadyToDestroy?
+            .break .if eax != FALSE                     ;Its CritSect stays entered
+            mov xcx, pConnection
+            invoke LeaveCriticalSection, [xcx].$Obj(NetComConnection).pCritSect
+          .endif
+          mov pConnection, NULL
+        .endif
+      .endw
+      invoke LeaveCriticalSection, addr [xsi].ConnectionPool.CritSect
+      .break .if pConnection == NULL
+      OCall xsi.LeaveConnection, pConnection            ;Destroys it
+    .endw
+    mov [xsi].dReleasing, FALSE
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -906,11 +965,25 @@ MethodEnd
 Method NetComEngine.WorkerJob, uses xbx xdi xsi
   local pIOJob:PIOJOB, xCompletionKey:XWORD, dBytesTransfered:DWORD
   local dFlags:DWORD, dBytesConsumed:DWORD, dOvrResult:DWORD, dError:DWORD
-  local pEngine:POINTER
+  local pEngine:POINTER, dWaitTime:DWORD
 
   SetObject xsi
   mov pEngine, xsi
   .while TRUE
+    ;Without a supervisor, the workers destroy the connections that were kept for dReleaseDelay.
+    ;The worker that keeps one comes back here, so at least one worker waits with a time limit.
+    mov dWaitTime, INFINITE
+    .if [xsi].dRetainedConns != 0 && [xsi].pSupervisor == NULL
+      mov dWaitTime, NCE_RELEASE_CHECK_TIME
+      invoke GetTickCount
+      mov ecx, eax
+      sub ecx, [xsi].dReleaseCheckTick
+      .if ecx >= NCE_RELEASE_CHECK_TIME
+        mov [xsi].dReleaseCheckTick, eax
+        OCall xsi.ReleaseRetained
+      .endif
+    .endif
+
     ;The GetQueuedCompletionStatus API call will return two useful pieces of information.
     ;One is the "completion key" of the completed IO, the other is a POINTER to the IOJob
     ;which represents the IO operation which was completed.
@@ -918,7 +991,7 @@ Method NetComEngine.WorkerJob, uses xbx xdi xsi
     mov pIOJob, NULL                                    ;Both are not written if no packet
     mov xCompletionKey, 0                               ;is dequeued
     invoke GetQueuedCompletionStatus, [xsi].hIOCP, addr dBytesTransfered, addr xCompletionKey, \
-                                      addr pIOJob, INFINITE
+                                      addr pIOJob, dWaitTime
     .if eax == FALSE && pIOJob == NULL
       ;No packet was dequeued (a failed IO has pIOJob != NULL): the key is not valid
       invoke GetLastError

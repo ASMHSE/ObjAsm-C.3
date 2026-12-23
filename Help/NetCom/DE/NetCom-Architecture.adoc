@@ -211,7 +211,10 @@ der Chain merken. Auch wenn dieser WSARecv synchron abschließt, hat sein IOJob 
 `IOF_JOB_COMPLETED` und `dBytesConsumed` = 0, bis der Worker die Completion abgeholt hat.
 
 `QueueDestroy` beendet den Empfang nicht: Die Connection lebt, bis die Gegenstelle sie schließt,
-`Close` aufgerufen wird oder ein Timeout des Supervisors abläuft. Erst dann wird sie zerstört.
+`Close` aufgerufen wird oder ein Timeout des Supervisors abläuft. Erst dann wird sie zerstört, eine
+mit `ConnectTo` erzeugte erst nach `NetComEngine.dReleaseDelay`. Ohne Supervisor erledigen das die
+Worker (`NetComEngine.ReleaseRetained`). Eine Connection wird nie zerstört, solange ein Thread in
+`EnterLock` auf ihren Lock wartet.
 
 === Sendepfad und Sende-Backpressure
 

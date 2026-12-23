@@ -211,7 +211,10 @@ Even if this WSARecv completes synchronously, its IOJob has no `IOF_JOB_COMPLETE
 `dBytesConsumed` = 0 until the worker has dequeued the completion.
 
 `QueueDestroy` does not end the receiving: the connection lives until the peer closes it, `Close`
-is called or a timeout of the supervisor expires. Only then it is destroyed.
+is called or a timeout of the supervisor expires. Only then it is destroyed, and a connection
+created with `ConnectTo` only after `NetComEngine.dReleaseDelay`. Without a supervisor, the workers
+do this (`NetComEngine.ReleaseRetained`). A connection is never destroyed while a thread waits for
+its lock in `EnterLock`.
 
 === Send Path and Send Backpressure
 

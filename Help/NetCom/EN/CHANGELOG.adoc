@@ -142,7 +142,9 @@ New entries go under "Unreleased" first and get a date when they are merged. The
   before `IsDataComplete?`, so a protocol can keep a pointer to the next IOJob; receiving goes on
   after `QueueDestroy` until the connection is closed; a window thread waiting for the connection
   lock processes sent messages, so a callback may use `SendMessage` or `EnableWindow`
-  (`NetComConnection.EnterLock`). `NetCom.inc` C.1.6, `NetComConnection.inc` C.1.12,
+  (`NetComConnection.EnterLock`); a connection created with `ConnectTo` and the data of its protocol
+  stay valid for `NetComEngine.dReleaseDelay` (5 s) after its end, so an application thread may
+  call `Close` after the peer has closed the connection. `NetCom.inc` C.1.6, `NetComConnection.inc` C.1.12,
   `NetComEngine.inc` C.1.4, `NetComSupervisor.inc` C.1.5, `NetComProtocol.inc` C.1.5.
 * NetCom programs in 32-bit builds: the default ports were wrong (65535 instead of 25772 / 25773, the
   Reverse Proxy did not listen on its port). `htons` returns a WORD, its high WORD is undefined.

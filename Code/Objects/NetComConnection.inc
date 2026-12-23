@@ -14,6 +14,8 @@
 ;               - EnterLock: new, enters the CritSect of the connection. A thread with windows
 ;                 processes sent messages while it waits (deadlock with a protocol callback that
 ;                 sends a message to one of its windows).
+;               - ReadyToDestroy?: a connection is not destroyed while a thread waits in EnterLock,
+;                 and a connection created with ConnectTo only after NetComEngine.dReleaseDelay.
 ;             Version C.1.11, December 2026
 ;               - Disconnect during the TLS handshake: data accepted by QueueSend and still held
 ;                 back is no longer dropped. Disconnect is deferred (NCC_DISCONNECT_DEFERRED) until
@@ -493,6 +495,7 @@ Method NetComConnection.EnterLock, uses xbx xsi
   local Msg:MSG
 
   SetObject xsi
+  lock inc [xsi].dLockWaiters                           ;The connection is not destroyed meanwhile
   invoke TryEnterCriticalSection, [xsi].pCritSect
   .if eax == FALSE
     invoke IsGUIThread, FALSE
@@ -513,6 +516,7 @@ Method NetComConnection.EnterLock, uses xbx xsi
       .endw
     .endif
   .endif
+  lock dec [xsi].dLockWaiters
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -574,6 +578,13 @@ Method NetComConnection.FreeRessources, uses xbx xdi xsi
   .if xcx != NULL
     dec [xcx].$Obj(NetComConnection).dLockUsers
     mov [xsi].pLockOwner, NULL
+  .endif
+
+  .if [xsi].dReleaseTick != 0                           ;Set by ReadyToDestroy?
+    mov [xsi].dReleaseTick, 0
+    mov xcx, [xsi].pOwner                               ;xcx -> NetComConnectionPool
+    mov xcx, [xcx].$Obj(NetComConnectionPool).pOwner    ;xcx -> NetComEngine
+    lock dec [xcx].$Obj(NetComEngine).dRetainedConns
   .endif
 MethodEnd
 
@@ -1250,13 +1261,14 @@ MethodEnd
 ;             is pending and the posted OnDisconnected/OnClosed completions have been delivered.
 ;             A connection that is not closed yet is closed here (Close posts these completions),
 ;             it can be destroyed by a later check. A lock owner additionally waits until no
-;             partner (NewPartner) uses its CritSect any more.
+;             partner (NewPartner) uses its CritSect any more. A connection created with ConnectTo
+;             is kept for NetComEngine.dReleaseDelay.
 ; Arguments:  None.
 ; Return:     eax = TRUE if the connection can be destroyed, otherwise FALSE.
 ; Note:       Must be called with the connection CritSect held. FreeRessources must only follow a
 ;             TRUE result, otherwise its Close would post completions for a released connection.
 
-Method NetComConnection.ReadyToDestroy?, uses xsi
+Method NetComConnection.ReadyToDestroy?, uses xbx xsi
   SetObject xsi
   xor eax, eax
   .ifBitSet [xsi].dFlags, NCC_QUEUE_DESTROY
@@ -1276,7 +1288,43 @@ Method NetComConnection.ReadyToDestroy?, uses xsi
       @@Ready:
         cmp [xsi].dLockUsers, 0                         ;A partner still uses our CritSect
         jne @@Exit
-        mov eax, TRUE
+        cmp [xsi].dConnectionId, 0                      ;Is being destroyed already
+        je @@Exit
+        ;Keep it while a thread waits in EnterLock, and for dReleaseDelay if the application got
+        ;the pointer from ConnectTo: it may still use the connection and its protocol data
+        mov xcx, [xsi].pOwner                           ;xcx -> NetComConnectionPool
+        mov xbx, [xcx].$Obj(NetComConnectionPool).pOwner  ;xbx -> NetComEngine
+        .if [xsi].dReleaseTick == 0
+          mov ecx, [xsi].dAppPointer
+          .if ecx != FALSE
+            mov ecx, [xbx].$Obj(NetComEngine).dReleaseDelay
+          .endif
+          .if ecx != 0 || [xsi].dLockWaiters != 0
+            invoke GetTickCount
+            or eax, 1                                   ;0 = not retained
+            mov [xsi].dReleaseTick, eax
+            lock inc [xbx].$Obj(NetComEngine).dRetainedConns
+            xor eax, eax
+          .else
+            mov eax, TRUE
+          .endif
+        .else
+          xor eax, eax
+          .if [xsi].dLockWaiters == 0
+            .if [xsi].dAppPointer != FALSE
+              invoke GetTickCount
+              or eax, 1
+              sub eax, [xsi].dReleaseTick
+              .if eax < [xbx].$Obj(NetComEngine).dReleaseDelay
+                xor eax, eax
+              .else
+                mov eax, TRUE
+              .endif
+            .else
+              mov eax, TRUE
+            .endif
+          .endif
+        .endif
       .endif
     .endif
   .endif

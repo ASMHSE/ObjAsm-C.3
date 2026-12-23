@@ -42,6 +42,8 @@
 ;             Version C.1.6, December 2026
 ;               - NetComConnection.EnterLock: new. Programs written before the TLS merge work again
 ;                 unchanged, see NetComConnection.inc C.1.12.
+;               - NetComEngine.dReleaseDelay: new. A connection created with ConnectTo stays valid
+;                 for this time after its end, see NetComEngine.inc C.1.4.
 ;             Version C.1.5, December 2026
 ;               - Merged with the C.3 changes: NetComEngine.UpdateRates, supervisor thread through
 ;                 the virtual WorkerJob, connection teardown in NetComEngine.Done.
@@ -337,6 +339,10 @@ NCE_APPLY_DESTROY             equ   1
 NCE_APPLY_DISCONNECT          equ   2
 NCE_APPLY_MAX_PASSES          equ   100     ;Passes (10 ms apart) while connections are busy
 
+;Time a connection created with ConnectTo stays valid after its end
+NCE_RELEASE_DELAY_DEFAULT     equ   5000    ;ms
+NCE_RELEASE_CHECK_TIME        equ   250     ;ms, workers without a supervisor
+
 AcceptEx proto WIN_STD_CALL_CONV :SOCKET,:SOCKET,:PVOID,:DWORD,:DWORD,:DWORD,:LPDWORD,:LPOVERLAPPED
 GetAcceptExSockaddrs proto WIN_STD_CALL_CONV :PVOID,:DWORD,:DWORD,:DWORD,:POINTER,:POINTER,:POINTER,:POINTER
 TYPE_CONNECTEX typedef proto :HANDLE, :POINTER, :DWORD, :POINTER, :DWORD, :POINTER, :LPOVERLAPPED
@@ -554,6 +560,9 @@ Object NetComConnection, NetComConnectionID, Primer
   DefineVariable  pLockOwner,         POINTER,          NULL  ;Partner: connection owning the CritSect
   DefineVariable  dLockUsers,         DWORD,            0     ;Partners using the own CritSect
   DefineVariable  dConnectionId,      DWORD,            0     ;Unique, 0 = destroyed (AcquireConnection)
+  DefineVariable  dLockWaiters,       DWORD,            0     ;Threads in EnterLock
+  DefineVariable  dAppPointer,        DWORD,            FALSE ;TRUE: ConnectTo returned the pointer
+  DefineVariable  dReleaseTick,       DWORD,            0     ;Ready to be destroyed since, 0 = no
   DefineVariable  wName,              CHRW,             28 dup(?) ;Used for DebugCenter Wnd Caption
 ObjectEnd
 
@@ -657,6 +666,7 @@ Object NetComEngine, NetComEngineID, Primer
   RedefineMethod  Done
   RedefineMethod  Init,               POINTER, POINTER, DWORD, DWORD, DWORD
   StaticMethod    LeaveConnection,    $ObjPtr(NetComConnection)
+  StaticMethod    ReleaseRetained                       ;Destroys connections after dReleaseDelay
   VirtualMethod   NewConnection,      $ObjPtr(NetComProtocol)
   VirtualMethod   NewAcceptor,        PLISTENER, $ObjPtr(NetComProtocol)
   StaticMethod    WorkerJob
@@ -680,6 +690,10 @@ Object NetComEngine, NetComEngineID, Primer
   DefineVariable  dRateBytesOut,      DWORD,          0       ;dBytesOut at the last sample
   DefineVariable  pLocalHostName,     PSTRING,        NULL
   DefineVariable  dNextConnectionId,  DWORD,          0       ;Source of NetComConnection.dConnectionId
+  DefineVariable  dReleaseDelay,      DWORD,          NCE_RELEASE_DELAY_DEFAULT ;ms, see ConnectTo
+  DefineVariable  dRetainedConns,     DWORD,          0       ;Connections with dReleaseTick != 0
+  DefineVariable  dReleaseCheckTick,  DWORD,          0       ;GetTickCount of the last check
+  DefineVariable  dReleasing,         DWORD,          FALSE   ;A worker runs ReleaseRetained
 
   Embed ConnectionPool, NetComConnectionPool            ;Pool of NetComConnections
   Embed IOJobPool,      NetComIOJobPool                 ;IOJob Pool

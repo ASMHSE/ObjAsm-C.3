@@ -645,6 +645,12 @@ OCall pConnection::NetComConnection.QueueDestroy          ; Destroy when all IO 
 `QueueDestroy` alone does not end the connection: data is still received and passed to the protocol
 until the peer closes the connection or `Close` is called.
 
+A connection created with `ConnectTo` is destroyed `NetComEngine.dReleaseDelay` milliseconds after
+its end (default 5000), with and without a supervisor. Until then the pointer and the data
+allocated by the protocol (`Allocate`) stay valid. An application thread may therefore call
+`QueueDestroy`, wait for the answer and call `Close` afterwards. If it can take longer, call
+`QueueDestroy` directly before `Close`, use `AcquireConnection`, or increase `dReleaseDelay`.
+
 `Disconnect` during the handshake with held-back data is carried out after the data has been sent.
 The handshake timeout of the `NetComSupervisor` limits the wait.
 
