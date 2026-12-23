@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      TVector.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    ObjAsm support of TVector object template.
 ; Notes:      Version C.1.0, September 2021
 ;               - Initial release.
@@ -11,6 +11,8 @@
 ;               - InsertAt bug detected by HSE corrected.
 ;               - TVector extended to support .VecForEach(Rev) of dif. element sizes simultaneously.
 ;               - Automatic symbol definitions for ItemType, PVecProc & MaxCapacity.
+;             Version C.1.3, December 2026
+;               - PutAt: wrong address in 32 bit and wrong REAL4/REAL8 values in 64 bit corrected.
 ; ==================================================================================================
 
 
@@ -558,13 +560,11 @@ MethodEnd
 ; Return:     eax = TRUE if succeeded, otherwise FALSE.
 
 %Method TVectorName.PutAt,, dIndex:DWORD, xItem:TVEC_ITEM_TYPE
-  ArgReg xItem:$SubReg(r8, type(TVEC_ITEM_TYPE))
-
   SetObject xcx
   ?mov edx, dIndex
   .if edx < [xcx].dCount
     mov xcx, [xcx].pItems
-    m2m [xcx + sizeof(TVEC_ITEM_TYPE)*xdx], $ArgReg(xItem), xdx
+    mrm [xcx + sizeof(TVEC_ITEM_TYPE)*xdx], xItem, xax
     mov eax, TRUE
   .else
     OCall xcx.ErrorReport, NULL, VEC_INDEX_ERROR
