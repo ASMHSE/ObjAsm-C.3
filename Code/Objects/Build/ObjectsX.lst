@@ -44,6 +44,9 @@ Json
 XmlDocument
 SharedMemoryObject
 Splash
+Spline
+Spline2D
+Spline3D
 StopWatch
 TickCounter
 WindowBackground

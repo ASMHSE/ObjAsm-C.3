@@ -271,6 +271,17 @@ AutobufferID                      equ     0000000720
 ;HashMap object
 HashMapID                         equ     0000000730
 
+;Splines
+SplineID                          equ     0000000740
+SplineAltID                       equ     0000000741        ;Not selected objects, see Spline.inc
+SplineAlt2ID                      equ     0000000742
+Spline2DID                        equ     0000000743
+Spline2DAltID                     equ     0000000744
+Spline2DAlt2ID                    equ     0000000745
+Spline3DID                        equ     0000000746
+Spline3DAltID                     equ     0000000747
+Spline3DAlt2ID                    equ     0000000748
+
 
 ;COM specific objects
 ComponentID                       equ     0000010000
