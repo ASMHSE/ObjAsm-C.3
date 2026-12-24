@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      StrIFilterA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Different characters that are not letters no longer match.
 ; ==================================================================================================
 
 
@@ -36,12 +38,12 @@ StrIFilterA proc pStringA:POINTER, pFilterA:POINTER
       .if ah != al
         .if (ah >= "A" && ah <= "Z") || (ah >= "a" && ah <= "z")
           xor ah, 20h
-          .if ah != al
-            xor eax, eax
-            pop esi
-            pop edi
-            ret 8
-          .endif
+        .endif
+        .if ah != al
+          xor eax, eax
+          pop esi
+          pop edi
+          ret 8
         .endif
       .endif
     .endif
@@ -73,12 +75,12 @@ StrIFilterA proc pStringA:POINTER, pFilterA:POINTER
       .if ah != al
         .if (ah >= "A" && ah <= "Z") || (ah >= "a" && ah <= "z")
           xor ah, 20h
-          .if ah != al
-            mov edi, ecx
-            mov esi, edx
-            inc ecx
-            .continue
-          .endif
+        .endif
+        .if ah != al
+          mov edi, ecx
+          mov esi, edx
+          inc ecx
+          .continue
         .endif
       .endif
       inc edi

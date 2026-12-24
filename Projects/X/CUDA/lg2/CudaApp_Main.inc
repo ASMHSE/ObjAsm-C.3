@@ -56,19 +56,35 @@ CStr szErrorFormat, "CUDA calculation failed.", 10, 10, "%s: error %u", 10, "%hs
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  LoadPtxRes
-; Purpose:    Load a PTX from a resource.
+; Purpose:    Load a PTX from a resource and append the terminating zero that CUDA expects.
 ; Arguments:  Arg1: Module instance handle where the resource is placed.
 ;             Arg2: -> Resource name.
-; Return:     eax -> PTX.
+; Return:     xax -> PTX or NULL if failed. The caller releases it with HeapFree.
 
-LoadPtxRes proc hInst:HANDLE, pResName:PSTRING
+LoadPtxRes proc uses xbx xdi hInst:HANDLE, pResName:PSTRING
+  local hRes:HRSRC, dSize:DWORD
+
   invoke FindResource, hInst, pResName, $OfsCStr("PTX")
   test xax, xax
   jz @F
-  invoke LoadResource, hInst, xax
+  mov hRes, xax
+  invoke SizeofResource, hInst, hRes
+  mov dSize, eax
+  invoke LoadResource, hInst, hRes
   test xax, xax
   jz @F
   invoke LockResource, xax
+  test xax, xax
+  jz @F
+  mov xbx, xax
+  mov edi, dSize
+  inc edi                                               ;Room for the terminating zero
+  invoke HeapAlloc, $invoke(GetProcessHeap), HEAP_ZERO_MEMORY, xdi
+  test xax, xax
+  jz @F
+  mov xdi, xax
+  invoke MemClone, xdi, xbx, dSize
+  mov xax, xdi
 @@:
   ret
 LoadPtxRes endp
@@ -90,7 +106,7 @@ endm
 
 Method Application.Init, uses xbx xdi xsi
   local CudaDevice:CUdevice, CudaModule:CUmodule, CudaFunction:CUfunction
-  local CudaContext:CUcontext, CudaContextversion:DWORD
+  local CudaContext:CUcontext, pPtx:POINTER, Params[2]:POINTER, dCount:DWORD
   local NumberArray       [256]:REAL4
   local LogNumberArray    [256]:REAL4
   local CudaLogNumberArray[256]:REAL4, pCudaNumberArray:CUdeviceptr
@@ -101,7 +117,7 @@ Method Application.Init, uses xbx xdi xsi
 
   xor eax, eax                                            ;Nothing to release yet
   mov CudaContext, xax
-  mov pCudaNumberArray, xax                               ;API 3.1 sets only the lower 32 bits
+  mov pCudaNumberArray, xax
 
   ;Fill in NumberArray and LogNumberArray with x87 calculations for comparision
   fld1
@@ -128,49 +144,51 @@ Method Application.Init, uses xbx xdi xsi
   CudaCheckResult cuInit
   invoke cuDeviceGet, addr CudaDevice, 0                  ;Returns a handle to a compute device
   CudaCheckResult cuDeviceGet
-  invoke cuCtxCreate, addr CudaContext, CU_CTX_SCHED_SPIN or CU_CTX_MAP_HOST, CudaDevice  ;Get a CUDA context
+  invoke cuCtxCreate_v2, addr CudaContext, CU_CTX_SCHED_SPIN, CudaDevice  ;Get a CUDA context
   CudaCheckResult cuCtxCreate
-  invoke cuCtxGetApiVersion, CudaContext, addr CudaContextversion
-  CudaCheckResult cuCtxGetApiVersion
 
   ;Setup
-  invoke cuMemAlloc, addr pCudaNumberArray, 256*sizeof(REAL4) ;Allocates n bytes of linear memory on the device
+  invoke cuMemAlloc_v2, addr pCudaNumberArray, 256*sizeof(REAL4) ;Allocates n bytes of linear memory on the device
   CudaCheckResult cuMemAlloc
   if TARGET_BITNESS eq 32
     invoke LoadPtxRes, hInstance, $OfsCStr("LOG2_32")
   else
     invoke LoadPtxRes, hInstance, $OfsCStr("LOG2_64")
   endif
-  invoke cuModuleLoadData, addr CudaModule, xax           ;offset @CatStr(<PTX_Log2_>, %TARGET_BITNESS)
+  .if xax == NULL
+    mov eax, CUDA_ERROR_NOT_FOUND
+    CudaCheckResult LoadPtxRes
+  .endif
+  mov pPtx, xax
+  invoke cuModuleLoadData, addr CudaModule, pPtx
+  mov ebx, eax
+  invoke HeapFree, $invoke(GetProcessHeap), 0, pPtx       ;CUDA keeps its own copy
+  mov eax, ebx
   CudaCheckResult cuModuleLoadData
   invoke cuModuleGetFunction, addr CudaFunction, CudaModule, $OfsCStrA("log_2")
   CudaCheckResult cuModuleGetFunction
-  invoke cuMemcpyHtoD, pCudaNumberArray, addr NumberArray, 256*sizeof(REAL4)
+  invoke cuMemcpyHtoD_v2, pCudaNumberArray, addr NumberArray, 256*sizeof(REAL4)
   CudaCheckResult cuMemcpyHtoD
-  mov edi, sizeof(POINTER) + sizeof(DWORD)                ;Size of first & second agument
-  invoke cuParamSetSize, CudaFunction, edi
-  CudaCheckResult cuParamSetSize
-  m2m POINTER ptr [Message + 0], pCudaNumberArray, xax    ;Fill in the arguments
-  mov DWORD ptr [Message + sizeof(POINTER)], 256
-  invoke cuParamSetv, CudaFunction, 0, addr Message, edi  ;Adds data to the function's argument list
-  CudaCheckResult cuParamSetv
-  invoke cuFuncSetBlockShape, CudaFunction, 256, 1, 1     ;Sets the block-dimensions for the function
-  CudaCheckResult cuFuncSetBlockShape
+  mov dCount, 256
+  lea xax, pCudaNumberArray                               ;Fill in the pointers to the arguments
+  mov Params[0*sizeof(POINTER)], xax
+  lea xax, dCount
+  mov Params[1*sizeof(POINTER)], xax
 
   ;Calculate
-  invoke cuLaunchGrid, CudaFunction, 1, 1                 ;Invokes the kernel on a 1 x 1 x 1 grid of blocks
-  CudaCheckResult cuLaunchGrid
+  invoke cuLaunchKernel, CudaFunction, 1, 1, 1, 256, 1, 1, 0, 0, addr Params, NULL  ;1 block of 256 threads
+  CudaCheckResult cuLaunchKernel
   invoke cuCtxSynchronize                                 ;Blocks until the device has completed all preceding requested tasks
   CudaCheckResult cuCtxSynchronize
-  invoke cuMemcpyDtoH, addr CudaLogNumberArray, pCudaNumberArray, 256*sizeof(REAL4)
+  invoke cuMemcpyDtoH_v2, addr CudaLogNumberArray, pCudaNumberArray, 256*sizeof(REAL4)
   CudaCheckResult cuMemcpyDtoH
 
   ;Clean up
-  invoke cuMemFree, pCudaNumberArray                      ;Frees device memory
+  invoke cuMemFree_v2, pCudaNumberArray                   ;Frees device memory
   CudaCheckResult cuMemFree
   mov xbx, CudaContext
   m2z CudaContext                                         ;Don't destroy it a second time on failure
-  invoke cuCtxDestroy, xbx                                ;Destroy a CUDA context
+  invoke cuCtxDestroy_v2, xbx                             ;Destroy a CUDA context
   CudaCheckResult cuCtxDestroy
 
   ;Build output message
@@ -219,7 +237,7 @@ CudaFailed:
   invoke cuGetErrorString, dResult, addr pErrStr
   invoke wsprintf, addr Message, offset szErrorFormat, pFuncName, dResult, pErrStr
   .if CudaContext != 0
-    invoke cuCtxDestroy, CudaContext                      ;Releases the device memory and the module
+    invoke cuCtxDestroy_v2, CudaContext                   ;Releases the device memory and the module
   .endif
 
 ShowDialog:

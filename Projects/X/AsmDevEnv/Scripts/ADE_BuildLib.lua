@@ -11,7 +11,8 @@
 --            "asm"   OA_ASM.cmd                 assemble only (.obj)
 --            "rc"    OA_PRE, OA_MIDL, OA_RES    resources only (deletes the previous build files)
 --            "link"  OA_LINK.cmd                link only (needs the .obj)
---            OA_TARGET.cmd and OA_SET.cmd run before the scripts of these three steps.
+--            OA_TARGET.cmd, OA_SET.cmd and the BUILD_PRE.cmd of the project (if any) run before the
+--            scripts of these three steps, as in OA_BUILD.cmd.
 --          Bld.Menu(): choose a step of an EXE project, Bld.MenuDLL(): of a DLL project (without
 --            "run" and "debug").
 --          Bld.Start(): start the executable of the project without building it.
@@ -20,6 +21,9 @@
 --
 --          - Project: the folder of the active file (or a parent folder) with a Make.cmd or a main
 --            .asm file of the solution.
+--          - Executable: <Name><TARGET_SUFFIX_STR>.exe. The suffix comes from SysSetup (SUFFIX) or
+--            from BUILD_PRE.cmd, e.g. App64.exe, Tests_64W_RLS.exe. The newest one is used, i.e.
+--            the one of the last build (see FindExecutable).
 --          - Changed files are saved first. The step runs behind the busy curtain, Esc aborts it.
 --          - Self-build: an executable that is running (e.g. ADE.exe built from ADE) can not be
 --            overwritten by the linker. It is renamed to <Name>_old.exe first (Windows allows to
@@ -43,7 +47,7 @@
 --            Error and warning lines are kept as the tools write them (keyword "Error",
 --            "Warning", "error", "warning"), so line marks can be based on them.
 -- Author: G. Friedrich
--- Version 2.6, November 2026
+-- Version 2.7, December 2026
 
 local M = {}
 
@@ -253,8 +257,30 @@ function M.SaveAll()
   end
 end
 
+-- Executable of the project: <Name><TARGET_SUFFIX_STR>.exe (OA_LINK.cmd). The suffix is known only
+--   to the build chain (SysSetup SUFFIX, BUILD_PRE.cmd, arguments of Make.cmd), so the newest file
+--   with a valid name is taken. Valid suffixes: none, or 32/64 with an optional "_" in front and
+--   any further text that does not start with a digit (64, _32, _64W, _64_SSE2_DBG). Renamed
+--   copies (_old, see FreeExecutable) are skipped.
+-- Return: file name without extension or nil
+function M.FindExecutable(sDir, sName)
+  local _, sList = Application.RunCommand('dir /b /a-d /o-d /t:w "' .. sName .. '*.exe"', sDir)
+  for sLine in (sList or ""):gmatch("[^\r\n]+") do       -- Newest first
+    local sBase = sLine:match("^(.*)%.[eE][xX][eE]%s*$")
+    if sBase and sBase:sub(1, #sName):lower() == sName:lower() then
+      local sSuffix = sBase:sub(#sName + 1):lower()
+      local bOld = sSuffix:find("_old$") or sSuffix:find("_old_%d+$")
+      if not bOld and (sSuffix == "" or sSuffix:find("^_?32%f[%D]") or sSuffix:find("^_?64%f[%D]")) then
+        return sBase
+      end
+    end
+  end
+  return nil
+end
+
 -- Self-build: a running executable can not be overwritten, but renamed.
--- Return: note for the output or nil
+-- sName: name of the executable without extension
+-- Return: note for the output or nil, path of the renamed file or nil
 local function FreeExecutable(sDir, sName)
   local sExe = sDir .. "\\" .. sName .. ".exe"
   if not M.FileExists(sExe) then return nil end
@@ -269,7 +295,7 @@ local function FreeExecutable(sDir, sName)
     end
   end
   return sName .. ".exe is running: renamed to " .. M.NameOf(sOld) .. ", the new " ..
-         sName .. ".exe is used at the next start.", true
+         sName .. ".exe is used at the next start.", sOld
 end
 
 -- ---------------------------------------------------------------------------------------------------
@@ -430,14 +456,17 @@ end
 -- Run the command of a step in a project folder behind the busy curtain (BusyStart, the caller
 --   calls BusyStop). sBusy: text of the curtain or nil for the default text.
 -- Return: sText (tool output), tResult, tNotes, bSelf (the executable was renamed: self-build)
+--   tResult.exe: name of the linked executable without extension, nil if there is none
 local function Execute(tStep, sStep, sDir, sName, sBusyText)
   -- Steps that write the executable: free it if it is running (self-build)
   local tNotes = {}
-  local bSelf = false
+  local sFreed, sOld                                    -- Renamed executable: old name, new path
   if sStep == "all" or sStep == "run" or sStep == "debug" or sStep == "link" or sStep == "rc" then
-    local sNote, bRenamed = FreeExecutable(sDir, sName)
+    -- "rc" (OA_PRE.cmd) only deletes the executable without suffix
+    sFreed = (sStep ~= "rc") and M.FindExecutable(sDir, sName) or sName
+    local sNote
+    sNote, sOld = FreeExecutable(sDir, sFreed)
     if sNote then tNotes[#tNotes + 1] = sNote end
-    bSelf = bRenamed or false
   end
 
   -- Command
@@ -450,11 +479,18 @@ local function Execute(tStep, sStep, sDir, sName, sBusyText)
   else
     -- The OA_*.cmd scripts are parts of OA_BUILD.cmd: they need ProjectName, no LogFile (output to
     --   the console), echo off (/q) and delayed expansion (/v:on). The first failure ends the step.
-    local tBat = { "OA_TARGET.cmd", "OA_SET.cmd" }
-    for _, sBat in ipairs(STEP_SCRIPTS[sStep]) do tBat[#tBat + 1] = sBat end
-    for i, sBat in ipairs(tBat) do
-      tBat[i] = 'call "%OBJASM_PATH%\\Build\\' .. sBat .. '" NOPAUSE'
+    local function OaCall(sBat)
+      return 'call "%OBJASM_PATH%\\Build\\' .. sBat .. '" NOPAUSE'
     end
+    local tBat = { OaCall("OA_TARGET.cmd"), OaCall("OA_SET.cmd") }
+    if M.FileExists(sDir .. "\\BUILD_PRE.cmd") then
+      -- It may change the targets (TARGET_BITNESS, TARGET_SUFFIX_STR, ...). It may also write to
+      --   !LogFile!, which must not be empty then.
+      tBat[#tBat + 1] = 'set "LogFile=nul"'
+      tBat[#tBat + 1] = 'call .\\BUILD_PRE.cmd NOPAUSE'
+      tBat[#tBat + 1] = 'set "LogFile="'
+    end
+    for _, sBat in ipairs(STEP_SCRIPTS[sStep]) do tBat[#tBat + 1] = OaCall(sBat) end
     sCmd = 'set "ProjectName=' .. sName .. '"& set "LogFile="& cmd /d /q /v:on /s /c "' ..
            table.concat(tBat, " && ") .. '"'
     sBusy = tStep.name .. " " .. sName .. " ..."
@@ -484,6 +520,20 @@ local function Execute(tStep, sStep, sDir, sName, sBusyText)
     end
   end
   tResult.failed = (dExit ~= 0) or sText:find("%*%*%*%* ERROR %*%*%*%*") ~= nil
+
+  -- OA_LINK.cmd: "Linking object modules to EXE-file ...". Without it (DLL, LIB) an executable in
+  --   the folder is not a result of this build.
+  if not tResult.failed and not bAborted and sText:find("to EXE-file", 1, true) then
+    tResult.exe = M.FindExecutable(sDir, sName)
+  end
+
+  -- The renamed executable was not written again (other suffix, failed build): undo the renaming
+  if sOld and not M.FileExists(sDir .. "\\" .. sFreed .. ".exe") and
+     os.rename(sOld, sDir .. "\\" .. sFreed .. ".exe") then
+    tNotes[#tNotes] = nil
+    sOld = nil
+  end
+  local bSelf = (sOld ~= nil) and tResult.exe ~= nil and tResult.exe:lower() == sFreed:lower()
   return sText, tResult, tNotes, bSelf
 end
 
@@ -511,33 +561,33 @@ function M.Run(sStep)
   local bAborted = tResult.aborted
 
   -- Start the executable ("run")
+  local sExeName = tResult.exe                          -- With suffix, nil: no executable built
   if sStep == "run" and not tResult.failed and not bAborted then
-    local sExe = sDir .. "\\" .. sName .. ".exe"
-    if bSelf then
-      tNotes[#tNotes + 1] = sName .. ".exe is this program: restart it to use the new build."
-    elseif M.FileExists(sExe) then
-      Application.RunCommand('start "" "' .. sExe .. '"', sDir)
-      tNotes[#tNotes + 1] = "Started " .. sName .. ".exe"
-    else
+    if not sExeName then
       tNotes[#tNotes + 1] = "No " .. sName .. ".exe to start (DLL or LIB project?)."
+    elseif bSelf then
+      tNotes[#tNotes + 1] = sExeName .. ".exe is this program: restart it to use the new build."
+    else
+      Application.RunCommand('start "" "' .. sDir .. "\\" .. sExeName .. '.exe"', sDir)
+      tNotes[#tNotes + 1] = "Started " .. sExeName .. ".exe"
     end
   end
 
   -- Open the executable in the Visual Studio debugger ("debug")
   if sStep == "debug" and not tResult.failed and not bAborted then
-    local sExe = sDir .. "\\" .. sName .. ".exe"
-    if not M.FileExists(sExe) then
+    if not sExeName then
       tNotes[#tNotes + 1] = "No " .. sName .. ".exe to debug (DLL or LIB project?)."
     else
+      local sExe = sDir .. "\\" .. sExeName .. ".exe"
       local sDevenv = M.FindDebugger(sDir)
       if not sDevenv then
         tNotes[#tNotes + 1] = "Visual Studio (devenv.exe) was not found (OA_SET.cmd, vswhere)."
       else
         -- start: the debugger runs on its own, ADE does not wait for it
         Application.RunCommand('start "" "' .. sDevenv .. '" /debugexe "' .. sExe .. '"', sDir)
-        tNotes[#tNotes + 1] = sName .. ".exe opened in the Visual Studio debugger (F5 starts it)."
+        tNotes[#tNotes + 1] = sExeName .. ".exe opened in the Visual Studio debugger (F5 starts it)."
         if bSelf then
-          tNotes[#tNotes + 1] = "The new " .. sName .. ".exe runs as a second instance."
+          tNotes[#tNotes + 1] = "The new " .. sExeName .. ".exe runs as a second instance."
         end
       end
     end
@@ -554,21 +604,22 @@ function M.Run(sStep)
   end
 end
 
--- Start the executable of the project (no build). The project is found like for a build step.
+-- Start the executable of the project (no build): the one of the last build, if there are several
+--   (32/64 bit, ...). The project is found like for a build step.
 function M.Start()
   local sDir, sName = M.FindProject()
   if not sDir then
     Application.MsgBox(sName, "Run", 48)
     return
   end
-  local sExe = sDir .. "\\" .. sName .. ".exe"
-  if not M.FileExists(sExe) then
+  local sExeName = M.FindExecutable(sDir, sName)
+  if not sExeName then
     Application.MsgBox("No " .. sName .. ".exe found in\r\n" .. sDir .. "\r\n\r\n" ..
                        "Build the project first (DLL or LIB project?).", "Run", 48)
     return
   end
   -- start: the program runs on its own, ADE does not wait for it
-  Application.RunCommand('start "" "' .. sExe .. '"', sDir)
+  Application.RunCommand('start "" "' .. sDir .. "\\" .. sExeName .. '.exe"', sDir)
 end
 
 -- Choose a step from a list and run it. tSteps: steps to show (see M.STEPS)

@@ -16,7 +16,7 @@ LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
 
 
 // Icons -------------------------------------------------------------------------------------------
-ICON_APP                ICON DISCARDABLE "ICO\DebugCenter.ico"
+ICON_APP                ICON DISCARDABLE "Res\\DebugCenter.ico"
 ICON_APP_CHILD_TXT      ICON DISCARDABLE "Res\\Portrait_16-64_32.ico"
 ICON_APP_CHILD_BMP      ICON DISCARDABLE "Res\\Brush_16-64_32.ico"
 ICON_APP_CHILD_CHT      ICON DISCARDABLE "Res\\ChartXY_16-64_32.ico"
@@ -29,7 +29,6 @@ ICON_FILE_PAGESETUP     ICON DISCARDABLE "Res\\PageSetup_16-64_32.ico"
 ICON_FILE_PRINTERSETUP  ICON DISCARDABLE "Res\\PrinterSetup_16-64_32.ico"
 ICON_FILE_PRINT         ICON DISCARDABLE "Res\\Print_16-64_32.ico"
 ICON_FILE_PIN           ICON DISCARDABLE "Res\\Pin_16-64_32.ico"
-ICON_FILE_SETUP         ICON DISCARDABLE "Res\\Setup_16-64_32.ico"
 ICON_FILE_EXIT          ICON DISCARDABLE "Res\\Exit_16-64_32.ico"
 
 ICON_EDIT_CUT           ICON DISCARDABLE "Res\\Cut_16-64_32.ico"
@@ -81,7 +80,7 @@ ICON_SERIESBAR          ICON DISCARDABLE "Res\\SeriesBar_16-64_32.ico"
 #include "Res\ChartTabSeriesBarDlg.rc"
 
 // Cursors -----------------------------------------------------------------------------------------
-CURSOR_HAND             CURSOR DISCARDABLE "CUR\Hand.cur"      ;Used by Hyperlink
+//Hyperlink uses the Windows hand cursor when CURSOR_HAND is missing (smaller EXE)
 
 
 // Bitmaps -----------------------------------------------------------------------------------------

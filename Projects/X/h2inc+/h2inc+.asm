@@ -40,6 +40,19 @@
 ;                 COM_MTD_CDECL for __cdecl methods (STDMETHODV, variable arguments).
 ;               - New switches: -n (H2I_WinAPI.lst), -t (H2I_WinStructs.lst) and
 ;                 -f (H2I_WinIfcs.lst) for ADE.
+;             Version C.2.3, December 2026
+;               - "#if" lines between bitfields: the common fields are repeated in every branch.
+;               - Too long RECORD lines (UASM limit) are written with a short name.
+;               - sizeof("text") replaced by its value.
+;               - C macros that MASM can't evaluate raise an error when they are used.
+;               - Unresolved types listed in H2I_Report.txt (-r switch).
+;               - Bitfields with more than 64 bits are split into several RECORDs.
+;               - Base structures (struct X : public Y) translated.
+;               - Bugfixes: last enumerator before a PP line, "long int", "unsigned long long int".
+;               - Enumerators with values that depend on "#if" lines.
+;               - Enumerator values in parentheses, e.g. "A = (B + 1)", are no longer lost.
+;               - Several bitfield groups in a structure: X_REC, X_REC_2, ...
+;               - Bitfields with multi word types, e.g. "unsigned long long a:40".
 ; ==================================================================================================
 
 ;void proto WIN_STD_CALL_CONV :ptr __RPC_USER
@@ -212,6 +225,7 @@ Object IncFile,, Primer
   DefineVariable  bCondResult,        BYTE,     MAX_COND_LEVEL dup(0) ;If result stack
   DefineVariable  bCondHistory,       BYTE,     MAX_COND_LEVEL dup(0) ;If history stack
   DefineVariable  bCondEmitted,       BYTE,     MAX_COND_LEVEL dup(0) ;"if" written for level
+  DefineVariable  dCondId,            DWORD,    MAX_COND_LEVEL dup(0) ;ID of the "#if" block of a level
   DefineVariable  bEOF,               BYTE,     FALSE
   DefineVariable  bPragmaOnce,        BYTE,     FALSE   ;"#pragma once" found => include guard
   DefineVariable  bForwardContainer,  BYTE,     FALSE   ;"struct X Y;" with X not yet defined

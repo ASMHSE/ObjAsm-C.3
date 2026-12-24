@@ -66,6 +66,579 @@
 ;4. Start a new allocation unit and repeat the process from step 2 to the first field.
 
 
+;Conditional PP lines inside of a bitfield run:
+;  A bitfield run is a sequence of bitfields that shares allocation units, e.g. psapi.h
+;    ULONG_PTR Protection : 5;
+;    ULONG_PTR Reserved : 7;
+;  #if defined(_WIN64)
+;    ULONG_PTR VirtualPage : 52;
+;  #else
+;    ULONG_PTR VirtualPage : 20;
+;  #endif
+;  A RECORD can't contain conditional lines and closing it at the "#if" would start a new
+;  allocation unit. => The fields before and after the conditional block are repeated in each
+;  branch, so that each branch contains the complete run:
+;  #if defined(_WIN64)
+;    ULONG_PTR Protection : 5; ULONG_PTR Reserved : 7; ULONG_PTR VirtualPage : 52;
+;  #else
+;    ULONG_PTR Protection : 5; ULONG_PTR Reserved : 7; ULONG_PTR VirtualPage : 20;
+;  #endif
+;  This is done in the token stream before it is translated. Only the first conditional block of
+;  a run is resolved. The following and the nested ones are resolved when their branch is reached.
+
+MAX_ASM_LINE      equ 1000                              ;UASM limit is 1023 characters
+COND_NONE   equ 0                                       ;Not a conditional PP command
+COND_IF     equ 1                                       ;#if, #ifdef, #ifndef
+COND_ELSE   equ 2                                       ;#elif, #else
+COND_ENDIF  equ 3                                       ;#endif
+
+.code
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      TS_NextToken
+; Purpose:    Move a register to the next token of the token stream.
+; Arguments:  Arg1: Register -> token.
+
+TS_NextToken macro Reg:req
+  .while CHRA ptr [Reg] != 0
+    inc Reg
+  .endw
+  inc Reg
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  TS_SkipNonCode
+; Purpose:    Skip end of line, comment and ignored tokens.
+; Arguments:  Arg1: -> Token.
+; Return:     xax -> Token.
+
+TS_SkipNonCode proc pToken:PTOKEN
+  mov xax, pToken
+  .while TRUE
+    mov cl, [xax]
+    .break .if cl != PCT_EOL && cl != PCT_WEAKEOL && cl != PCT_COMMENT && cl != PCT_IGNORE
+    TS_NextToken xax
+  .endw
+  ret
+TS_SkipNonCode endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  TS_SkipLine
+; Purpose:    Skip all tokens up to the end of the line.
+; Arguments:  Arg1: -> Token.
+; Return:     xax -> First token of the next line or the stream terminator.
+
+TS_SkipLine proc pToken:PTOKEN
+  mov xax, pToken
+  .while CHRA ptr [xax] != 0
+    mov cl, [xax]
+    TS_NextToken xax
+    .break .if cl == PCT_EOL
+  .endw
+  ret
+TS_SkipLine endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  TS_CountEoL
+; Purpose:    Count the source lines between two tokens.
+; Arguments:  Arg1: -> First token.
+;             Arg2: -> End token (not included).
+; Return:     eax = Line count.
+
+TS_CountEoL proc pToken:PTOKEN, pEnd:PTOKEN
+  xor eax, eax
+  mov xdx, pToken
+  .while xdx < pEnd
+    mov cl, [xdx]
+    .if cl == PCT_EOL || cl == PCT_WEAKEOL
+      inc eax
+    .endif
+    TS_NextToken xdx
+  .endw
+  ret
+TS_CountEoL endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  TS_GetCondType
+; Purpose:    Check if a PP line is a conditional command.
+; Arguments:  Arg1: -> '#' token.
+; Return:     eax = COND_xxx.
+
+TS_GetCondType proc uses xsi pToken:PTOKEN
+  mov xsi, pToken
+  TS_NextToken xsi                                      ;xsi -> PP command
+  .if $DoesStringMatchA?([xsi], <if>)
+    mov eax, COND_IF
+    ret
+  .endif
+  .if $DoesStringMatchA?([xsi], <ifdef>)
+    mov eax, COND_IF
+    ret
+  .endif
+  .if $DoesStringMatchA?([xsi], <ifndef>)
+    mov eax, COND_IF
+    ret
+  .endif
+  .if $DoesStringMatchA?([xsi], <elif>)
+    mov eax, COND_ELSE
+    ret
+  .endif
+  .if $DoesStringMatchA?([xsi], <else>)
+    mov eax, COND_ELSE
+    ret
+  .endif
+  .if $DoesStringMatchA?([xsi], <endif>)
+    mov eax, COND_ENDIF
+    ret
+  .endif
+  mov eax, COND_NONE
+  ret
+TS_GetCondType endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  BF_SkipField
+; Purpose:    Check if a declaration is a bitfield and skip it, e.g. "DWORD a : 1, b : 2;".
+; Arguments:  Arg1: -> First token of the declaration.
+; Return:     xax -> Token after ';' or NULL if it is something else.
+
+BF_SkipField proc uses xsi pToken:PTOKEN
+  local bColon:DWORD
+
+  mov bColon, FALSE
+  mov xsi, pToken
+  .while TRUE
+    mov cl, [xsi]
+    .if cl == 0 || cl == '#' || cl == '{' || cl == '}' || cl == '['
+      jmp @NoBitField
+    .endif
+    .if cl == ';'
+      cmp bColon, FALSE
+      je @NoBitField
+      TS_NextToken xsi
+      mov xax, xsi
+      ret
+    .endif
+    .if bColon == FALSE
+      .if cl == '(' || cl == '*'                        ;Function, macro, pointer, etc.
+        jmp @NoBitField
+      .endif
+      .if cl == ':' && CHRA ptr [xsi + 1] == 0
+        mov bColon, TRUE
+      .endif
+    .endif
+    TS_NextToken xsi
+  .endw
+@NoBitField:
+  xor eax, eax
+  ret
+BF_SkipField endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  BF_SkipCondBlock
+; Purpose:    Skip a conditional block "#if ... #endif" that contains only bitfields.
+; Arguments:  Arg1: -> '#' token of the "#if" line.
+; Return:     xax -> First token after the "#endif" line or NULL if it contains something else.
+;             edx = Number of bitfield declarations found.
+
+BF_SkipCondBlock proc uses xsi pToken:PTOKEN
+  local dDepth:DWORD, dFields:DWORD
+
+  mov dDepth, 0
+  mov dFields, 0
+  mov xsi, pToken
+  .while TRUE
+    mov xsi, $invoke(TS_SkipNonCode, xsi)
+    .if CHRA ptr [xsi] == '#'
+      invoke TS_GetCondType, xsi
+      .if eax == COND_NONE                              ;#define, #pragma, etc.
+        xor eax, eax
+        ret
+      .elseif eax == COND_IF
+        inc dDepth
+      .elseif eax == COND_ENDIF
+        dec dDepth
+      .endif
+      mov xsi, $invoke(TS_SkipLine, xsi)
+      .break .if dDepth == 0
+    .else
+      invoke BF_SkipField, xsi
+      .if xax == NULL
+        ret
+      .endif
+      mov xsi, xax
+      inc dFields
+    .endif
+  .endw
+  mov xax, xsi
+  mov edx, dFields
+  ret
+BF_SkipCondBlock endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  TS_Replace
+; Purpose:    Replace tokens of the token stream.
+; Arguments:  Arg1: -> First token to replace.
+;             Arg2: -> End token (not included).
+;             Arg3: -> New tokens.
+;             Arg4: -> End of the new tokens.
+;             xbx -> IncFile.
+; Return:     eax = TRUE if succeeded, FALSE if the stream buffer is too small.
+; Note:       The tokens behind Arg2 are moved!
+
+TS_Replace proc uses xdi xsi pBeg:PTOKEN, pEnd:PTOKEN, pNew:POINTER, pNewEnd:POINTER
+  local dLength:DWORD, dTail:DWORD
+
+  mov xax, pNewEnd
+  sub xax, pNew
+  mov dLength, eax                                      ;Size of the new tokens
+  mov xsi, pEnd
+  .while CHRA ptr [xsi] != 0                            ;Search the stream terminator
+    TS_NextToken xsi
+  .endw
+  inc xsi
+  sub xsi, pEnd
+  mov dTail, esi                                        ;Size of the remaining stream
+
+  mov eax, dLength
+  add xax, pBeg
+  mov xdi, xax                                          ;xdi -> new position of the tail
+  mov ecx, dTail
+  add xax, xcx
+  mov ecx, [xbx].$Obj(IncFile).dStmBufSize1
+  add xcx, [xbx].$Obj(IncFile).pStmBuffer1
+  sub xcx, 16
+  .if xax > xcx
+    xor eax, eax
+    ret
+  .endif
+  invoke MemShift, xdi, pEnd, dTail
+  invoke MemClone, pBeg, pNew, dLength
+  mov eax, TRUE
+  ret
+TS_Replace endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  BF_GetRecordNumber
+; Purpose:    Get the number of a RECORD, needed if a container has several RECORDs with the same
+;             name, e.g. "DWORD a:3; DWORD b:29; UINT c; DWORD d:32;". RECORDs located in different
+;             branches of the same "#if" block get the same number, since only one is assembled.
+; Arguments:  Arg1: -> RECORD name.
+;             xbx -> IncFile.
+; Return:     eax = Number, starting with 1.
+
+MAX_RECORDS       equ 128                               ;RECORDs of a top level container
+
+RECORD_INFO struct
+  dNumber         DWORD     ?
+  dLevel          DWORD     ?                           ;"#if" nesting level
+  dCondId         DWORD     MAX_COND_LEVEL dup(?)
+  bBranch         BYTE      MAX_COND_LEVEL dup(?)
+  cName           CHRA      256 dup(?)
+RECORD_INFO ends
+
+.data?
+RecordTable       RECORD_INFO   MAX_RECORDS dup({})
+
+.data
+dRecordCount      DWORD     0
+
+.code
+
+BF_GetRecordNumber proc uses xdi xsi pRecName:PSTRINGA
+  local dNumber:DWORD, dIndex:DWORD, dLevel:DWORD
+
+  movzx eax, [xbx].$Obj(IncFile).bCondIfLevel
+  mov dLevel, eax
+  mov dNumber, 1
+
+@Retry:
+  mov dIndex, 0
+  lea xsi, RecordTable
+  .while TRUE
+    mov eax, dIndex
+    .break .if eax >= dRecordCount
+    mov eax, dNumber
+    .if eax == [xsi].RECORD_INFO.dNumber
+      invoke StrCompA, addr [xsi].RECORD_INFO.cName, pRecName
+      .if eax == 0
+        ;Same name and number. Are they located in different branches of the same block?
+        xor ecx, ecx
+        .while ecx < dLevel && ecx < [xsi].RECORD_INFO.dLevel
+          mov eax, [xbx].$Obj(IncFile).dCondId[4*xcx]
+          .break .if eax != [xsi].RECORD_INFO.dCondId[4*xcx]
+          mov al, [xbx].$Obj(IncFile).bCondElseLevel[xcx]
+          cmp al, [xsi].RECORD_INFO.bBranch[xcx]
+          jne @Next
+          inc ecx
+        .endw
+        inc dNumber
+        jmp @Retry
+      .endif
+    .endif
+@Next:
+    add xsi, sizeof(RECORD_INFO)
+    inc dIndex
+  .endw
+
+  ;xsi -> free entry
+  .if dRecordCount < MAX_RECORDS
+    inc dRecordCount
+    m2m [xsi].RECORD_INFO.dNumber, dNumber, eax
+    m2m [xsi].RECORD_INFO.dLevel, dLevel, eax
+    xor ecx, ecx
+    .while ecx < dLevel
+      mov eax, [xbx].$Obj(IncFile).dCondId[4*xcx]
+      mov [xsi].RECORD_INFO.dCondId[4*xcx], eax
+      mov al, [xbx].$Obj(IncFile).bCondElseLevel[xcx]
+      mov [xsi].RECORD_INFO.bBranch[xcx], al
+      inc ecx
+    .endw
+    invoke StrCCopyA, addr [xsi].RECORD_INFO.cName, pRecName, 255
+  .endif
+  mov eax, dNumber
+  ret
+BF_GetRecordNumber endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  BF_CopyTokens
+; Purpose:    Copy tokens. End of line tokens are only copied for PP lines, where they are needed.
+; Arguments:  Arg1: -> Destination.
+;             Arg2: -> First token.
+;             Arg3: -> End token (not included).
+;             Arg4: TRUE to copy the comments too.
+; Return:     xax -> End of the destination.
+
+BF_CopyTokens proc uses xdi xsi pDest:POINTER, pToken:PTOKEN, pEnd:PTOKEN, bComments:DWORD
+  local bInsidePP:DWORD
+
+  mov bInsidePP, FALSE
+  mov xdi, pDest
+  mov xsi, pToken
+  .while xsi < pEnd
+    mov cl, [xsi]
+    .if cl == PCT_EOL
+      .if bInsidePP != FALSE
+        mov bInsidePP, FALSE
+        mov ax, PCT_EOL
+        stosw
+      .endif
+      TS_NextToken xsi
+    .elseif cl == PCT_COMMENT && bComments == FALSE
+      TS_NextToken xsi
+    .else
+      .if cl == '#' && bInsidePP == FALSE
+        mov bInsidePP, TRUE
+        mov ax, PCT_EOL                                 ;A PP line must start on a new line
+        stosw
+      .endif
+      .repeat
+        lodsb
+        stosb
+      .until al == 0
+    .endif
+  .endw
+  mov xax, xdi
+  ret
+BF_CopyTokens endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ExpandBitFieldIfs
+; Purpose:    Resolve the first conditional block of the bitfield run that starts at the current
+;             input position or behind the PP lines located there, by repeating the surrounding bitfields in each branch (see above).
+; Arguments:  Arg1: -> Container name or NULL.
+;             xbx -> IncFile.
+; Return:     eax = TRUE if the token stream was changed, otherwise FALSE.
+
+ExpandBitFieldIfs proc uses xdi xsi pBlockName:PSTRINGA
+  local pRunBeg:PTOKEN, pRunEnd:PTOKEN, pIfBeg:PTOKEN, pIfEnd:PTOKEN, pBranch:PTOKEN
+  local pBuffer:POINTER, dBufSize:DWORD, bElse:DWORD, dDepth:DWORD, dCondType:DWORD
+  local dCount:DWORD
+
+  mov pRunBeg, $invoke(TS_SkipNonCode, [xbx].$Obj(IncFile).pStmInpPos)
+@TryRun:
+  ;Fields before the conditional block --------------------------------------------------
+  mov xsi, pRunBeg
+  .while TRUE
+    mov xsi, $invoke(TS_SkipNonCode, xsi)
+    .break .if CHRA ptr [xsi] == '#'
+    invoke BF_SkipField, xsi
+    .if xax == NULL
+      ret                                               ;No conditional block in this run
+    .endif
+    mov xsi, xax
+  .endw
+  mov pIfBeg, xsi
+
+  ;Conditional block --------------------------------------------------------------------
+  invoke TS_GetCondType, xsi
+  cmp eax, COND_IF
+  jne @NoCondBlock
+  invoke BF_SkipCondBlock, xsi
+  test xax, xax
+  jz @NoCondBlock
+  test edx, edx
+  jz @NoCondBlock
+  mov pIfEnd, xax
+  mov xsi, xax
+
+  ;Fields and further conditional blocks behind -----------------------------------------
+  .while TRUE
+    mov pRunEnd, xsi
+    mov xsi, $invoke(TS_SkipNonCode, xsi)
+    .if CHRA ptr [xsi] == '#'
+      invoke TS_GetCondType, xsi
+      .break .if eax != COND_IF
+      invoke BF_SkipCondBlock, xsi
+      .break .if xax == NULL || edx == 0
+    .else
+      invoke BF_SkipField, xsi
+      .break .if xax == NULL
+    .endif
+    mov xsi, xax
+  .endw
+
+  mov xax, pRunBeg
+  mov xcx, pRunEnd
+  .if xax == pIfBeg && xcx == pIfEnd                    ;Nothing to repeat
+@NoCondBlock:
+    mov xax, pRunBeg
+    .if xax == pIfBeg                                   ;The next run can start behind a PP line
+      invoke TS_SkipLine, xax
+      mov pRunBeg, $invoke(TS_SkipNonCode, xax)
+      jmp @TryRun
+    .endif
+    xor eax, eax
+    ret
+  .endif
+
+  ;Allocate a buffer for the new tokens -------------------------------------------------
+  mov dCount, 2                                         ;Number of PP lines + implicit "#else"
+  mov xsi, pIfBeg
+  .while xsi < pIfEnd
+    .if CHRA ptr [xsi] == '#'
+      inc dCount
+    .endif
+    TS_NextToken xsi
+  .endw
+  mov xax, pRunEnd
+  sub xax, pRunBeg
+  add eax, 64
+  shl eax, 1                                            ;Reserve for additional EOL tokens
+  mul dCount
+  .if edx != 0 || eax > 1000000h
+    invoke Report, $OfsCStrA("bitfield with too many #if, not merged"), NULL
+    xor eax, eax
+    ret
+  .endif
+  mov dBufSize, eax
+  MemAlloc dBufSize
+  .if xax == NULL
+    ret
+  .endif
+  mov pBuffer, xax
+  mov xdi, xax
+
+  ;Write "#if" + fields before + branch + fields behind, "#else" + ... ------------------
+  mov bElse, FALSE
+  mov xsi, pIfBeg
+  .while TRUE                                           ;xsi -> '#' of a line of this block
+    invoke TS_GetCondType, xsi
+    mov dCondType, eax
+    .if eax == COND_ENDIF
+      .if bElse == FALSE                                ;No "#else" => the run without the branch
+        mov ax, PCT_EOL
+        stosw
+        FillStringA [xdi], <#>
+        add xdi, 2
+        FillStringA [xdi], <else>
+        add xdi, 5
+        mov ax, PCT_EOL
+        stosw
+        mov xdi, $invoke(BF_CopyTokens, xdi, pRunBeg, pIfBeg, FALSE)
+        mov xdi, $invoke(BF_CopyTokens, xdi, pIfEnd, pRunEnd, FALSE)
+      .endif
+      mov xdi, $invoke(BF_CopyTokens, xdi, xsi, pIfEnd, TRUE)
+      .break
+    .endif
+    .if eax == COND_ELSE
+      mov xcx, xsi
+      TS_NextToken xcx
+      .if $DoesStringMatchA?([xcx], <else>)
+        mov bElse, TRUE
+      .endif
+    .endif
+
+    ;Search the end of this branch
+    mov pBranch, $invoke(TS_SkipLine, xsi)
+    mov xdi, $invoke(BF_CopyTokens, xdi, xsi, pBranch, TRUE)
+    mov xsi, pBranch
+    mov dDepth, 1
+    .while TRUE
+      mov xsi, $invoke(TS_SkipNonCode, xsi)
+      .if CHRA ptr [xsi] == '#'
+        invoke TS_GetCondType, xsi
+        .if eax == COND_IF
+          inc dDepth
+        .elseif eax == COND_ENDIF
+          dec dDepth
+          .break .if ZERO?
+        .else
+          .break .if dDepth == 1
+        .endif
+        mov xsi, $invoke(TS_SkipLine, xsi)
+      .else
+        TS_NextToken xsi
+      .endif
+    .endw
+
+    xor ecx, ecx
+    .if dCondType == COND_IF
+      inc ecx                                           ;Write the comments only once
+    .endif
+    mov dCondType, ecx
+    mov xdi, $invoke(BF_CopyTokens, xdi, pRunBeg, pIfBeg, dCondType)
+    mov xdi, $invoke(BF_CopyTokens, xdi, pBranch, xsi, TRUE)
+    mov xdi, $invoke(BF_CopyTokens, xdi, pIfEnd, pRunEnd, dCondType)
+  .endw
+
+  ;Keep the line count, needed for messages
+  invoke TS_CountEoL, pRunBeg, pRunEnd
+  mov dCount, eax
+  invoke TS_CountEoL, pBuffer, xdi
+  sub dCount, eax
+  .while SDWORD ptr dCount > 0
+    mov ax, PCT_EOL
+    stosw
+    dec dCount
+  .endw
+
+  mov xsi, $invoke(TS_Replace, pRunBeg, pRunEnd, pBuffer, xdi)
+  MemFree pBuffer
+  .if esi == FALSE
+    invoke Report, $OfsCStrA("bitfield with #if not merged, buffer too small"), NULL
+    xor eax, eax
+    ret
+  .endif
+  invoke Report, $OfsCStrA("bitfield with #if, fields repeated in each branch"), \
+                 pBlockName
+  mov eax, TRUE
+  ret
+ExpandBitFieldIfs endp
+
+.const
+;Words of the basic C types, ZTC separated
+BasicTypeWords label CHRA
+  CHRA "unsigned", 0
+  CHRA "signed", 0
+  CHRA "long", 0
+  CHRA "short", 0
+  CHRA "int", 0
+  CHRA "char", 0
+  CHRA "__int8", 0
+  CHRA "__int16", 0
+  CHRA "__int32", 0
+  CHRA "__int64", 0
+  CHRA 0
 
 .code
 
@@ -88,7 +661,11 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
   local cSeparator:CHRA, InpStat:INP_STAT, dAnonymousFieldCounter:DWORD
   local dNextTypeSize:DWORD, bInpStatSaved:DWORD, pEndToken:PTOKEN
   local cExprBuffer[4096]:CHRA, pExprFree:PSTRINGA, pExprStart:PSTRINGA, dExprTokens:DWORD
-  local bSymbolicWidth:DWORD
+  local bSymbolicWidth:DWORD, OutStat:STMOUT_STAT
+  local cTypeBuffer[128]:CHRA
+  local bSplit:DWORD, dUnitNumber:DWORD, cBaseName[1024]:CHRA
+  local bShortName:DWORD, cReport[256]:CHRA
+  local pFieldType:PSTRINGA, pNextFieldType:PSTRINGA, dFirstChar:DWORD
 
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("RenderBitField")
   ;Build the RECORD name ----------------------------------------------------------------
@@ -102,9 +679,11 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
   mov dAnonymousFieldCounter, 0
   mov pEndToken, NULL
   mov bSymbolicWidth, FALSE
+  mov bShortName, FALSE
   lea xax, cExprBuffer
   mov pExprFree, xax
   mov cSeparator, ';'
+  m2m pFieldType, pType, xax
   mov bMultipleAllocUnits, FALSE
   mov pFieldStackList, $Create@Stacklist()
   mov xax, pType
@@ -163,6 +742,14 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
       .else
         Add@Stacklist pFieldStackList, xax, xcx         ;Numeric width
         Add@Stacklist pFieldStackList, NULL, xcx        ;No expression
+        mov eax, $GetCount@Stacklist(pFieldStackList)
+        lea edx, [eax - 3]
+        mov xax, $GetItem@Stacklist(pFieldStackList, edx)  ;-> Name or NULL
+        mov pExprStart, xax
+        mov eax, $GetCount@Stacklist(pFieldStackList)
+        lea edx, [eax - 2]
+        mov xax, $GetItem@Stacklist(pFieldStackList, edx)  ;Numeric width
+        invoke SL_AddField, pExprStart, pFieldType, NULL, eax ;-t structure list
       .endif
     .else
       .if dExprTokens == 0
@@ -172,30 +759,75 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
       mov bSymbolicWidth, TRUE                          ;MASM has to evaluate it
       Add@Stacklist pFieldStackList, 0, xcx
       Add@Stacklist pFieldStackList, pExprStart, xcx
+      mov eax, $GetCount@Stacklist(pFieldStackList)
+      lea edx, [eax - 3]
+      mov xax, $GetItem@Stacklist(pFieldStackList, edx)    ;-> Name or NULL
+      invoke SL_AddField, xax, pFieldType, pExprStart, 0   ;-t structure list
     .endif
 
     mov xax, pToken                                     ;';' or ','
     mov bInpStatSaved, FALSE
     mov dNextTypeSize, 0
+    m2m pNextFieldType, pFieldType, xcx
     mov cl, [xax]
     .if cl == ';'
       mov pEndToken, xax                                ;Save token for exit
       .break .if cSeparator == ','
+      ;The run ends at the end of a conditional branch (see ExpandBitFieldIfs)
+      invoke TS_SkipNonCode, [xbx].$Obj(IncFile).pStmInpPos
+      .if CHRA ptr [xax] == '#'
+        invoke TS_GetCondType, xax
+        .break .if eax == COND_ELSE || eax == COND_ENDIF
+      .endif
       OCall xbx::IncFile.PeekNextTokenLogicC
       test xax, xax
       jz @ErrorEoF
       .break .if CHRA ptr [xax] == '}'                  ;End of block detected
       OCall xbx::IncFile.InputStatusSave, addr InpStat
       mov bInpStatSaved, TRUE
+      StmOutSave OutStat                                ;PP lines can write to the output stream
       OCall xbx::IncFile.GetNextTokenC
       test xax, xax
       jz @ErrorEoF
-      .if $DoesStringMatchA?([xax], <unsigned>)         ;Skip it
-        OCall xbx::IncFile.GetNextTokenC
-        test xax, xax
-        jz @ErrorEoF
+      movzx ecx, [xbx].$Obj(IncFile).bCondIfLevel
+      .if cl > InpStat.bCondIfLevel && [xbx].$Obj(IncFile).bCondEmitted[xcx - 1] != FALSE
+        ;An "if" was written, that can't be part of a RECORD => the run ends here
+        OCall xbx::IncFile.InputStatusLoad, addr InpStat
+        StmOutLoad OutStat
+        mov CHRA ptr [xax], 0
+        .break
       .endif
-      invoke TranslateType, xax
+      mov pNextFieldType, xax
+      movzx ecx, CHRA ptr [xax]
+      mov dFirstChar, ecx
+      invoke IsInNameList?, offset BasicTypeWords, xax
+      .if eax != FALSE
+        ;C type with one or more words, e.g. "unsigned long long"
+        invoke StrECopyA, addr cTypeBuffer, pNextFieldType
+        mov xdi, xax                                    ;xdi -> ZTC
+        .while TRUE
+          mov xsi, $invoke(TS_SkipNonCode, [xbx].$Obj(IncFile).pStmInpPos)
+          invoke IsInNameList?, offset BasicTypeWords, xsi
+          .break .if eax == FALSE
+          lea xcx, cTypeBuffer[sizeof(cTypeBuffer) - 16]
+          .if xdi > xcx
+            jmp @ErrorSyntax
+          .endif
+          OCall xbx::IncFile.GetNextTokenC
+          test xax, xax
+          jz @ErrorEoF
+          mov CHRA ptr [xdi], SPC
+          inc xdi
+          mov xdi, $invoke(StrECopyA, xdi, xax)
+        .endw
+        invoke TranslateType, addr cTypeBuffer
+        mov pNextFieldType, xax
+      .else
+        invoke TranslateType, pNextFieldType
+        .if dFirstChar >= 'a'                           ;C type, e.g. int => SDWORD
+          mov pNextFieldType, xax
+        .endif
+      .endif
       invoke GetTypeSize, xax
       shl eax, 3                                        ;Convert to bit size
       mov dNextTypeSize, eax                            ;Used only if it is a bitfield
@@ -217,6 +849,8 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
       .if CHRA ptr [xax] != ':'                         ;Not a bitfield
         .if bInpStatSaved != FALSE
           OCall xbx::IncFile.InputStatusLoad, addr InpStat  ;Restore => regular member
+          StmOutLoad OutStat                                ;The PP lines are processed again
+          mov CHRA ptr [xax], 0
         .else
           mov pEndToken, xax                            ;e.g. "a:1, b;" => b is lost
         .endif
@@ -224,32 +858,53 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
       .endif
     .endif
     ;It is a bitfield => now the allocation unit can be enlarged
+    m2m pFieldType, pNextFieldType, xax
     mov eax, dNextTypeSize
     .if eax > dAllocUnitSize
       mov dAllocUnitSize, eax
     .endif
   .endw
 
-  ;-t structure list: add the fields in C order (3 StackList items per field) -----------
-  .if $ObjTmpl(Application).Options.bStructList != FALSE
-    xor esi, esi
+  ;Create the RECORD in memory ----------------------------------------------------------
+
+  ;The assembler can't handle RECORDs with more than 64 bits. In this case, a RECORD is written for
+  ;each allocation unit. The first one keeps its name, the others get the suffix _2, _3, ...
+  mov bSplit, FALSE
+  mov dUnitNumber, 1
+  mov dIndexLower, 0
+  .if bSymbolicWidth == FALSE
+    mov dCummulatedSize, 0
+    mov esi, 1                                          ;-> Numeric width
     .while TRUE
       mov eax, $GetCount@Stacklist(pFieldStackList)
       .break .if esi >= eax
-      mov xax, $GetItem@Stacklist(pFieldStackList, esi)    ;-> Name or NULL
-      mov pExprStart, xax
-      lea edx, [esi + 2]
-      mov xax, $GetItem@Stacklist(pFieldStackList, edx)    ;-> Width expression or NULL
-      mov pExprFree, xax
-      lea edx, [esi + 1]
-      mov xax, $GetItem@Stacklist(pFieldStackList, edx)    ;Numeric width
-      invoke SL_AddField, pExprStart, pType, pExprFree, eax
+      mov xdx, $GetItem@Stacklist(pFieldStackList, esi)
+      mov eax, dCummulatedSize
+      add eax, edx
+      .if eax > dAllocUnitSize && dCummulatedSize != 0
+        inc dUnitNumber
+        mov eax, edx
+      .endif
+      mov dCummulatedSize, eax
       add esi, 3
     .endw
+    mov eax, dUnitNumber
+    mul dAllocUnitSize
+    .if eax > 64 && dUnitNumber > 1
+      mov bSplit, TRUE
+    .endif
+  .endif
+  invoke StrCopyA, addr cBaseName, addr cRecName
+
+@NextRecord:
+  invoke BF_GetRecordNumber, addr cBaseName
+  mov dUnitNumber, eax
+  .if eax > 1
+    lea xdi, cRecName
+    WriteFA xdi, "吁A_各D", addr cBaseName, dUnitNumber
   .endif
 
-  ;Create the RECORD in memory ----------------------------------------------------------
-
+@WriteRecord:
   lea xdi, cLineBuffer
   WriteFA xdi, "吁A record ", addr cRecName
 
@@ -277,6 +932,34 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
       WriteFA xdi, "各D, ", edx
     .endif
   endm
+
+  .if bSplit != FALSE
+    ;Find the fields of this allocation unit
+    mov dCummulatedSize, 0
+    mov esi, dIndexLower
+    .while TRUE
+      mov eax, $GetCount@Stacklist(pFieldStackList)
+      .break .if esi >= eax
+      lea edx, [esi + 1]
+      mov xdx, $GetItem@Stacklist(pFieldStackList, edx) ;Numeric width
+      add edx, dCummulatedSize
+      .break .if edx > dAllocUnitSize && dCummulatedSize != 0
+      mov dCummulatedSize, edx
+      add esi, 3
+    .endw
+    mov dIndexUpper, esi
+    mov esi, dAllocUnitSize
+    .if esi > dCummulatedSize
+      sub esi, dCummulatedSize
+      WriteFA xdi, "吁A_Filler:各D, ", addr cRecName, esi
+    .endif
+    mov esi, dIndexUpper
+    .while esi != dIndexLower
+      sub esi, 3
+      BF_WriteField
+    .endw
+    jmp @RecordReady
+  .endif
 
   mov esi, $GetCount@Stacklist(pFieldStackList)        ;3 items per field
   mov dIndexUpper, esi
@@ -339,7 +1022,27 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
       mov dIndexUpper, eax
     .until eax == 0
   .endif
+@RecordReady:
   mov DCHRA ptr [xdi - 2*sizeof(CHRA)], 0               ;Delete last comma and SPC
+
+  ;UASM can't read lines longer than MAX_ASM_LINE characters (A2061), and a line continuation
+  ;doesn't help. In this case the RECORD is written again with a short name.
+  lea xax, cLineBuffer
+  sub xdi, xax
+  mov eax, [xbx].$Obj(IncFile).dIndentation
+  lea eax, [edi + 2*eax]
+  .if eax > MAX_ASM_LINE && bShortName == FALSE
+    mov bShortName, TRUE
+    lea xdi, cReport
+    WriteFA xdi, "record line too long, name shortened to REC各D", $ObjTmpl(Application).dRecordNameSuffix
+    invoke Report, addr cReport, addr cRecName
+    lea xdi, cRecName
+    WriteFA xdi, "REC各D", $ObjTmpl(Application).dRecordNameSuffix ;Make unique
+    inc $ObjTmpl(Application).dRecordNameSuffix
+    mov dAnonymousFieldCounter, 0
+    mov bMultipleAllocUnits, FALSE
+    jmp @WriteRecord
+  .endif
 
   ;Declare the RECORD -------------------------------------------------------------------
   OCall xbx::IncFile.StmWrite, addr cLineBuffer
@@ -351,11 +1054,24 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
   .if pContainerName == NULL
     WriteFA xdi, "吁A \[\]", addr cRecName
   .else
-    WriteFA xdi, "吁A_BITS 吁A \[\]", pContainerName, addr cRecName
+    .if dUnitNumber == 1
+      WriteFA xdi, "吁A_BITS 吁A \[\]", pContainerName, addr cRecName
+    .else
+      WriteFA xdi, "吁A_BITS_各D 吁A \[\]", pContainerName, dUnitNumber, addr cRecName
+    .endif
   .endif
   OCall xbx::IncFile.StmWrite, addr cLineBuffer
   OCall xbx::IncFile.StmWriteComment
   OCall xbx::IncFile.StmWriteEoL
+
+  .if bSplit != FALSE
+    mov eax, $GetCount@Stacklist(pFieldStackList)
+    .if dIndexUpper < eax                               ;Next allocation unit
+      m2m dIndexLower, dIndexUpper, eax
+      mov bShortName, FALSE
+      jmp @NextRecord
+    .endif
+  .endif
 
   ;Exit ---------------------------------------------------------------------------------
   Destroy@Stacklist pFieldStackList

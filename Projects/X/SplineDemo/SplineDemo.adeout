@@ -1,0 +1,20 @@
+# Build and run SplineDemo   [$(ObjAsmDir)\Projects\Experimental\SplineDemo]
+! Started SplineDemo64.exe
+> Building SplineDemo project ...
+
+  Platform:       WINDOWS
+  User Interface: GUI
+  Binary Format:  EXE
+  Bitness:        64
+  OOP support:    ENABLED
+  String Type:    WIDE
+  Mode:           RELEASE
+
+  Selected bitness: 64
+> BuildInfo is processing SplineDemo_Shared.inc ...
+> Inc2RC is converting SplineDemo_Shared.inc ...
+> Compiling SplineDemo.rc resources ... (RC 10.0.10011.16384)
+> Assembling SplineDemo.asm project ... (UASM v2.63)
+> Linking object modules to EXE-file ... (Linker 14.44.35230.0)
+= Build and run succeeded   Warnings: 0   Time: 6 s
+

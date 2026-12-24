@@ -1,0 +1,17 @@
+body { margin: 0; background: #f0f0f0; color: #202020; font: 16px/1.5 "Segoe UI", sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+header { display: flex; gap: 16px; align-items: center; margin-bottom: 24px; }
+header p { margin: 0; color: #606060; }
+h1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; }
+h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+section { background: #fff; border: 1px solid #d9d9d9; border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; }
+section p { margin: 8px 0 0; color: #606060; }
+section .value { margin: 0; color: #202020; font-size: 26px; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 6px 12px 6px 0; border-bottom: 1px solid #ececec; text-align: left; vertical-align: top; }
+th { font-weight: 400; color: #606060; }
+td { white-space: pre-wrap; overflow-wrap: anywhere; }
+label { display: block; margin: 8px 0 4px; }
+input, textarea { box-sizing: border-box; width: 100%; padding: 8px; border: 1px solid #b5b5b5; border-radius: 4px; font: inherit; }
+button { margin-top: 12px; padding: 8px 20px; border: 0; border-radius: 4px; background: #107cbe; color: #fff; font: inherit; cursor: pointer; }
+a { color: #0b5f93; }

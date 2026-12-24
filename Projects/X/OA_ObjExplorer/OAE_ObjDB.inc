@@ -6,7 +6,7 @@
 ; ==================================================================================================
 
 
-BASE_VERSION                equ   2
+BASE_VERSION                equ   3                   ;3: new COM interface formats
 if TARGET_BITNESS eq 32
   DATABASE_BITNESS_FLAG     equ   0
 else
@@ -63,6 +63,33 @@ CStrA bBeginInterface,      "BEGIN_INTERFACE"
 CStrA bEndInterface,        "END_INTERFACE"
 CStrA bStdMethod,           "STDMETHOD"
 CStrA bDispMethod,          "DISPMETHOD"
+CStrA bComInterfaceBeg,     "COM_INTERFACE_BEG"
+CStrA bComInterfaceEnd,     "COM_INTERFACE_END"
+CStrA bComMtdStd,           "COM_MTD_STD"
+CStrA bComMtdDsp,           "COM_MTD_DSP"
+CStrA bComMtdThis,          "COM_MTD_THIS"
+CStrA bComMtdCDecl,         "COM_MTD_CDECL"
+CStrA bDeclareInterface,    "DECLARE_INTERFACE"
+CStrA bDeclareInterface_,   "DECLARE_INTERFACE_"
+CStrA bDeclareIntIID,       "DECLARE_INTERFACE_IID"
+CStrA bDeclareIntIID_,      "DECLARE_INTERFACE_IID_"
+CStrA bEndDeclareInterface, "END_DECLARE_INTERFACE"
+CStrA bIntMarker,           "??Interface"
+CStrA bStd_Method,          "STD_METHOD"
+CStrA bEqu,                 "equ"
+CStrA bVtbl,                "Vtbl"
+
+;Interface definition formats
+INTFMT_NONE                 equ   0
+INTFMT_NAME                 equ   1               ;Only the interface name is available
+INTFMT_ANCESTOR             equ   2               ;Interface name and ancestor name
+INTFMT_MARKER               equ   3               ;??Interface equ <NameVtbl>
+
+;Interface method formats
+MTDFMT_NONE                 equ   0
+MTDFMT_STANDARD             equ   1
+MTDFMT_DISPATCH             equ   2
+MTDFMT_EXPLICIT_SELF        equ   3               ;Standard method, the first argument is pSelf
 
 
 ; --------------------------------------------------------------------------------------------------
@@ -567,6 +594,85 @@ endif
   ret
 StrNewFromA endp
 
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GetIntFormat
+; Purpose:    Checks if a word starts an interface definition.
+; Arguments:  Arg1: -> Word (ANSI, not zero terminated).
+;             Arg2: Word length.
+; Return:     eax = INTFMT_xxx.
+; Notes:      Supported formats:
+;               - BEGIN_INTERFACE Name, Ancestor                      (old ObjAsm format)
+;               - COM_INTERFACE_BEG Name, Ancestor, <IID>             (Code\Inc\COM)
+;               - DECLARE_INTERFACE[_IID]_ Name, Ancestor[, IID]      (Code\Inc\Windows)
+;               - DECLARE_INTERFACE[_IID] Name[, IID]                 (Code\Inc\Windows)
+;               - ??Interface equ <NameVtbl>                          (Code\Inc\Windows)
+
+CheckIntWord macro ThisWord, ThisValue
+  .if dLength == lengthof ThisWord
+    invoke StrCCompA, pStrA, offset ThisWord, dLength
+    .if eax == 0
+      mov eax, ThisValue
+      ret
+    .endif
+  .endif
+endm
+
+align ALIGN_CODE
+GetIntFormat proc pStrA:PSTRINGA, dLength:DWORD
+  CheckIntWord bIntMarker,           INTFMT_MARKER
+  CheckIntWord bComInterfaceBeg,     INTFMT_ANCESTOR
+  CheckIntWord bBeginInterface,      INTFMT_ANCESTOR
+  CheckIntWord bDeclareInterface_,   INTFMT_ANCESTOR
+  CheckIntWord bDeclareIntIID_,      INTFMT_ANCESTOR
+  CheckIntWord bDeclareInterface,    INTFMT_NAME
+  CheckIntWord bDeclareIntIID,       INTFMT_NAME
+  xor eax, eax                                          ;INTFMT_NONE
+  ret
+GetIntFormat endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  IsIntEnd
+; Purpose:    Checks if a word terminates an interface definition.
+; Arguments:  Arg1: -> Word (ANSI, not zero terminated).
+;             Arg2: Word length.
+; Return:     eax = TRUE or FALSE.
+
+align ALIGN_CODE
+IsIntEnd proc pStrA:PSTRINGA, dLength:DWORD
+  CheckIntWord bIntMarker,           TRUE               ;"??Interface equ <>"
+  CheckIntWord bComInterfaceEnd,     TRUE
+  CheckIntWord bEndInterface,        TRUE
+  .if dLength >= lengthof bEndDeclareInterface          ;All END_DECLARE_INTERFACExxx variants
+    invoke StrCCompA, pStrA, offset bEndDeclareInterface, lengthof bEndDeclareInterface
+    .if eax == 0
+      mov eax, TRUE
+      ret
+    .endif
+  .endif
+  xor eax, eax
+  ret
+IsIntEnd endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GetIntMtdFormat
+; Purpose:    Checks if a word starts an interface method definition.
+; Arguments:  Arg1: -> Word (ANSI, not zero terminated).
+;             Arg2: Word length.
+; Return:     eax = MTDFMT_xxx.
+
+align ALIGN_CODE
+GetIntMtdFormat proc pStrA:PSTRINGA, dLength:DWORD
+  CheckIntWord bStd_Method,          MTDFMT_EXPLICIT_SELF
+  CheckIntWord bComMtdStd,           MTDFMT_STANDARD
+  CheckIntWord bComMtdDsp,           MTDFMT_DISPATCH
+  CheckIntWord bComMtdThis,          MTDFMT_STANDARD
+  CheckIntWord bComMtdCDecl,         MTDFMT_STANDARD
+  CheckIntWord bStdMethod,           MTDFMT_STANDARD
+  CheckIntWord bDispMethod,          MTDFMT_DISPATCH
+  xor eax, eax                                          ;MTDFMT_NONE
+  ret
+GetIntMtdFormat endp
+
 FileNotListed proc pFileNameInCollection:PSTRING, pTestFileName:PSTRING, xDummy:XWORD
   invoke StrIComp, pFileNameInCollection, pTestFileName
   ret
@@ -577,6 +683,7 @@ Method OA_ObjDB.ScanFile, uses xbx xdi xsi, pFileName:PSTRING, LastWriteTime:FIL
   local pWord:PSTRINGA, dWordLength:DWORD
   local pName:POINTER, dNameLength:DWORD
   local dIncludeLength:DWORD, pExtension:PSTRING, dFlags:DWORD
+  local dIntFormat:DWORD, dMtdFormat:DWORD
   local pFileInfo:PFILEINFORMATION, TextSrc:$Obj(TextSource)
 
   ;DbgText "OA_ObjDB.ScanFile"
@@ -826,20 +933,42 @@ Method OA_ObjDB.ScanFile, uses xbx xdi xsi, pFileName:PSTRING, LastWriteTime:FIL
         .endif
 
       ;-- Interface definition --------------------------------------------------
-      .elseif ecx == lengthof bBeginInterface
-        invoke StrCCompA, pWord, offset bBeginInterface, dWordLength
-        .if eax == 0
-          OCall TextSrc::TextSource.GetNextWord         ;Get interface name
-          mov pWord, xax
-          mov dWordLength, ecx
+      .else
+        invoke GetIntFormat, pWord, dWordLength         ;Don't call it in an .elseif line!
+        .continue .if eax == INTFMT_NONE
+        mov dIntFormat, eax
+        OCall TextSrc::TextSource.GetNextWord           ;Get interface name
+        .if dIntFormat == INTFMT_MARKER                 ;"??Interface equ <NameVtbl>"
+          .continue .if ecx != lengthof bEqu
+          invoke StrCICompA, offset bEqu, xax, lengthof bEqu
+          .continue .if eax != 0
+          OCall TextSrc::TextSource.GetNextWord
+          .if ecx > lengthof(bVtbl)
+            mov edx, ecx
+            .if DWORD ptr [xax + xdx - 4] == 6C627456h  ;"Vtbl" => remove suffix
+              sub ecx, lengthof(bVtbl)
+            .endif
+          .endif
+        .endif
+        mov pWord, xax
+        mov dWordLength, ecx
+        .if xax != NULL
           .if ecx != 0
             .if ecx == lengthof bMacro
               invoke StrCICompA, offset bMacro, pWord, dWordLength
+              .continue .if eax == 0
+            .elseif ecx == lengthof bEqu                ;Skip "BEGIN_INTERFACE equ <>"
+              invoke StrCICompA, offset bEqu, pWord, dWordLength
               .continue .if eax == 0
             .endif
             ;Interface name OK => create a new entry in the interface collection
             invoke StrNewFromA, pWord, dWordLength
             mov pName, xax
+            ;Some interfaces are declared in several files => keep only the first declaration
+            .if $OCall([xsi].InterfaceColl::IntInfoCollection.Search, pName) != FALSE
+              invoke StrDispose, pName
+              .continue
+            .endif
             mov xbx, $MemAlloc(sizeof(INTERFACEINFORMATION))
             m2m [xbx].INTERFACEINFORMATION.pName, pName, xdx
             mov edx, dInfoFlags
@@ -850,7 +979,11 @@ Method OA_ObjDB.ScanFile, uses xbx xdi xsi, pFileName:PSTRING, LastWriteTime:FIL
             m2z [xbx].INTERFACEINFORMATION.pHelpData
             m2z [xbx].INTERFACEINFORMATION.dHelpLineCount
 
-            OCall TextSrc::TextSource.GetNextWord       ;Get interface ancestor
+            xor eax, eax
+            xor ecx, ecx
+            .if dIntFormat == INTFMT_ANCESTOR
+              OCall TextSrc::TextSource.GetNextWord     ;Get interface ancestor
+            .endif
             mov pWord, xax
             mov dWordLength, ecx
             .if ecx != 0
@@ -874,21 +1007,33 @@ Method OA_ObjDB.ScanFile, uses xbx xdi xsi, pFileName:PSTRING, LastWriteTime:FIL
               .if ecx != 0
                 mov pWord, xax
                 mov dWordLength, ecx
-                .if dWordLength == lengthof bEndInterface
-                  invoke StrCCompA, pWord, offset bEndInterface, dWordLength
-                  .break .if eax == 0
-                .endif
+                invoke IsIntEnd, pWord, dWordLength
+                .break .if eax != FALSE
 
-                .if dWordLength == lengthof bStdMethod
-                  invoke StrCCompA, pWord, offset bStdMethod, dWordLength
-                  mov dFlags, METHODTYPE_STANDARD
-                .elseif dWordLength == lengthof bDispMethod
-                  invoke StrCCompA, pWord, offset bDispMethod, dWordLength
-                  mov dFlags, METHODTYPE_DISPATCH
-                .endif
-
-                .if eax == 0
-                  OCall TextSrc::TextSource.GetNextWord    ;Get method name
+                mov dMtdFormat, $32($invoke(GetIntMtdFormat, pWord, dWordLength))
+                .if eax != MTDFMT_NONE || dIntFormat == INTFMT_MARKER
+                  .if eax == MTDFMT_DISPATCH
+                    mov dFlags, METHODTYPE_DISPATCH
+                  .else
+                    mov dFlags, METHODTYPE_STANDARD
+                  .endif
+                  .if eax == MTDFMT_NONE
+                    ;Structure member form: "Name PxxxVtbl_Name ?". The arguments are not available.
+                    OCall TextSrc::TextSource.GetNextWord
+                    .if ecx > dWordLength && CHRA ptr [xax] == "P"
+                      ;The type name must end with the method name
+                      sub ecx, dWordLength
+                      add xax, xcx
+                      invoke StrCCompA, xax, pWord, dWordLength
+                      .continue .if eax != 0
+                    .else
+                      .continue
+                    .endif
+                    mov xax, pWord
+                    mov ecx, dWordLength
+                  .else
+                    OCall TextSrc::TextSource.GetNextWord  ;Get method name
+                  .endif
                   .if ecx != 0
                     mov edx, ecx
                     mov xbx, $invoke(StrNewFromA, xax, edx)
@@ -897,18 +1042,32 @@ Method OA_ObjDB.ScanFile, uses xbx xdi xsi, pFileName:PSTRING, LastWriteTime:FIL
                     mov xbx, xax
                     mov [xbx].INTMTDINFORMATION.pInterfaceName, $invoke(StrNew, pName)
                     m2m [xbx].INTMTDINFORMATION.dFlags, dFlags, edx
+                    m2m [xbx].INTMTDINFORMATION.dLineNumber, TextSrc.dLineNumber, ecx
                     m2m [xbx].INTMTDINFORMATION.pFileInfo, pFileInfo, xdx  ;From FilesCollection
                     m2z [xbx].INTMTDINFORMATION.pHelpData   ;Ignore this now
                     m2z [xbx].INTMTDINFORMATION.dHelpLineCount
 
-                    OCall TextSrc::TextSource.GetNextWord
+                    xor eax, eax
+                    .if dMtdFormat != MTDFMT_NONE
+                      OCall TextSrc::TextSource.GetNextWord
+                    .endif
                     mov pWord, xax
-                    mov dWordLength, ecx
                     .if xax != NULL
                       invoke StrRScanA, xax, ';'  ;Look for a remark at the end of line
                       .if xax != NULL
                         m2z CHRA ptr [xax]        ;Set ZTC to ignore the remark
                         invoke StrRTrimA, pWord, pWord
+                      .endif
+                      .if dMtdFormat == MTDFMT_EXPLICIT_SELF
+                        ;The first argument is pSelf => skip it, like in the other formats
+                        invoke StrLScanA, pWord, ","
+                        .if xax != NULL
+                          inc xax
+                          .while CHRA ptr [xax] == " " || CHRA ptr [xax] == 9
+                            inc xax
+                          .endw
+                        .endif
+                        mov pWord, xax
                       .endif
                     .endif
                     mov [xbx].INTMTDINFORMATION.pArguments, $invoke(StrNewFromA, pWord, -1)

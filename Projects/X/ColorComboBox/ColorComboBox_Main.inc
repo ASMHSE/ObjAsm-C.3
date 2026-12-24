@@ -93,14 +93,18 @@ Method Application.Init, uses xsi
   mov DefCombo.dHeight, 24
   OCall [xsi].ComboBack::ColorComboBox.Init, xsi, [xsi].hWnd, addr DefCombo
 
-  ;Text color combo box, with a custom button caption
+  ;Text color combo box, with a translated button text
   mov [xsi].ComboText.Color, $RGB(000,000,128)
   or [xsi].ComboText.dDialogFlags, CC_FULLOPEN
   mov DefCombo.xCtlID, IDC_COLORCOMBO_TEXT
-  c2m DefCombo.pTitle, $OfsCStr("Custom color..."), xax
+  m2z DefCombo.pTitle                                   ;The button text is set below
   mov DefCombo.sdPosX, 110
   mov DefCombo.sdPosY, 56
   OCall [xsi].ComboText::ColorComboBox.Init, xsi, [xsi].hWnd, addr DefCombo
+
+  ;Translate the button text of the second control (German). It is copied, so a buffer filled with
+  ;LoadString can be used too. For controls of a dialog resource, send CCBM_SETLABEL instead.
+  OCall [xsi].ComboText::ColorComboBox.SetLabel, CCB_LABEL_MORE, $OfsCStr("Weitere Farben...")
 
   ;Scale the window to the DPI of its monitor (positions above are 96 DPI values)
   OCall [xsi].ComboBack::ColorComboBox.GetDpi

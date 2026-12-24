@@ -165,6 +165,7 @@ RgnButtonID                       equ     0000000302
 
 ColorButtonID                     equ     0000000305
 ColorComboBoxID                   equ     0000000306
+ColorComboBoxExID                 equ     0000000307
 
 ;GIFs
 GifDecoderID                      equ     0000000350
@@ -240,6 +241,13 @@ NTFileCompressorID                equ     0000000640
 
 ;Pixelmap
 PixelmapID                        equ     0000000660
+PixelmapAltID                     equ     0000000661        ;Not selected objects, see Pixelmap.inc
+PixelmapAlt2ID                    equ     0000000662
+
+;PixelCanvas
+PixelCanvasID                     equ     0000000663
+PixelCanvasAltID                  equ     0000000664        ;Not selected objects, see PixelCanvas.inc
+PixelCanvasAlt2ID                 equ     0000000665
 
 ;DataPool
 DataPoolID                        equ     0000000670

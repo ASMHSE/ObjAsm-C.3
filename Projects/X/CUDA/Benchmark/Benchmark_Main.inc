@@ -556,6 +556,8 @@ Method Application.RunBench, uses xbx xdi xsi
     TextLine "Not enough host memory."
     jmp @@Done
   .endif
+  invoke MemZero, pYg, VEC_COUNT*sizeof(REAL4)          ;Commit the pages before measuring
+  invoke MemZero, pCg, MAT_SIZE*MAT_SIZE*sizeof(REAL4)
 
   ;Device memory
   OCall [xsi].Cuda::CudaContext.Alloc, addr DevX, VEC_COUNT*sizeof(REAL4)

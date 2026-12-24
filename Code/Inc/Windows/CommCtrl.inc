@@ -6319,7 +6319,7 @@ ifndef _INC_COMMCTRL
           TDN_EXPANDO_BUTTON_CLICKED equ 10
           _TASKDIALOG_NOTIFICATIONS typedef TASKDIALOG_NOTIFICATIONS
           
-          TASKDIALOG_BUTTON struct
+          TASKDIALOG_BUTTON struct 1
             nButtonID SDWORD ?
             pszButtonText PCWSTR ?
           TASKDIALOG_BUTTON ends
@@ -6336,10 +6336,10 @@ ifndef _INC_COMMCTRL
           TDIE_ICON_FOOTER equ 1
           _TASKDIALOG_ICON_ELEMENTS typedef TASKDIALOG_ICON_ELEMENTS
           
-          TD_WARNING_ICON equ MAKEINTRESOURCEW(- 1)
-          TD_ERROR_ICON equ MAKEINTRESOURCEW(- 2)
-          TD_INFORMATION_ICON equ MAKEINTRESOURCEW(- 3)
-          TD_SHIELD_ICON equ MAKEINTRESOURCEW(- 4)
+          TD_WARNING_ICON equ MAKEINTRESOURCEW(0FFFFh)
+          TD_ERROR_ICON equ MAKEINTRESOURCEW(0FFFEh)
+          TD_INFORMATION_ICON equ MAKEINTRESOURCEW(0FFFDh)
+          TD_SHIELD_ICON equ MAKEINTRESOURCEW(0FFFCh)
         endif
         if (NTDDI_VERSION ge NTDDI_VISTA)
           _TASKDIALOG_COMMON_BUTTON_FLAGS typedef SDWORD
@@ -6351,7 +6351,7 @@ ifndef _INC_COMMCTRL
           TDCBF_CLOSE_BUTTON equ 0020h
           
           TASKDIALOG_COMMON_BUTTON_FLAGS typedef SDWORD
-          TASKDIALOGCONFIG struct
+          TASKDIALOGCONFIG struct 1
             cbSize UINT ?
             hwndParent HWND ?
             hInstance HINSTANCE ?

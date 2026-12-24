@@ -87,7 +87,7 @@ ObjectEnd
 CStr cIntPropClass, "OAC_IntPropWnd"                    ;Interface Property Window
 
 Object IntPropWnd, OAE_IntPropWndID, PropWnd
-;  RedefineMethod    CreateMarkupText
+  RedefineMethod    CreateMarkupText
   RedefineMethod    Done
   RedefineMethod    Init,               $ObjPtr(ClientWnd), PSTRING, PINTERFACEINFORMATION
   RedefineMethod    Gather

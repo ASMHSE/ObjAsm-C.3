@@ -17,12 +17,7 @@ SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU);, DEBUG(WND)            ;Load O
 % includelib &LibPath&Windows\shell32.lib
 % includelib &LibPath&Windows\shlwapi.lib
 
-CUDA_FORCE_API_VERSION EQU 3010
-CUdeviceptr typedef POINTER
-
-% include &IncPath&CUDA\cuda.inc
-% includelib &LibPath&CUDA\cuda.lib
-
+include ..\Common\CudaDriver.inc
 
 ;Load or build the following objects
 MakeObjects Primer, Stream, WinPrimer, Window

@@ -24,8 +24,17 @@ RenderBlock proc uses xsi pBlockName:PSTRINGA, dBlockType:DWORD
   mov ah, [xbx].$Obj(IncFile).bCondElseLevel[xax - 1]
   mov wIf, ax
 
+  .if dBlockType == RBT_ENUM
+    invoke PrepareEnum                                  ;Resolve "#if" lines between enumerators
+  .endif
+
   mov esi, 1                                            ;Block nesting level = 1
   .repeat
+    .if dBlockType == RBT_CONTAINER && [xbx].$Obj(IncFile).bUsePrevToken == FALSE
+      .repeat                                           ;Resolve "#if" lines between bitfields
+        invoke ExpandBitFieldIfs, pBlockName            ;  (also the nested ones)
+      .until eax == FALSE
+    .endif
     OCall xbx::IncFile.GetNextTokenC                    ;xax -> First token after '{'
     test xax, xax
     jz @ErrorEoF

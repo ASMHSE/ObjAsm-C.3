@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      StrIFilterW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Different characters that are not letters no longer match.
 ; ==================================================================================================
 
 
@@ -37,13 +39,13 @@ StrIFilterW proc pStringW:POINTER, pFilterW:POINTER
       .if bx != ax
         .if (bx >= "A" && bx <= "Z") || (bx >= "a" && bx <= "z")
           xor bx, 20h
-          .if bx != ax
-            xor eax, eax
-            pop esi
-            pop edi
-            pop ebx
-            ret 8
-          .endif
+        .endif
+        .if bx != ax
+          xor eax, eax
+          pop esi
+          pop edi
+          pop ebx
+          ret 8
         .endif
       .endif
     .endif
@@ -76,12 +78,12 @@ StrIFilterW proc pStringW:POINTER, pFilterW:POINTER
       .if bx != ax
         .if (bx >= "A" && bx <= "Z") || (bx >= "a" && bx <= "z")
           xor bx, 20h
-          .if bx != ax
-            mov edi, ecx
-            mov esi, edx
-            add ecx, 2
-            .continue
-          .endif
+        .endif
+        .if bx != ax
+          mov edi, ecx
+          mov esi, edx
+          add ecx, 2
+          .continue
         .endif
       .endif
       add edi, 2

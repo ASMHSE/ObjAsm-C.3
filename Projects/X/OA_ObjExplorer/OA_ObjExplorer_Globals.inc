@@ -59,6 +59,9 @@ CStr  cOpen,          "open"
 MarkupText MTXT_NAME,           "{PA 20,Z}", \
                         "[H+2,HI 20]", \
                           "[H+3][B][U]Object Name[~]:[~]     "
+MarkupText MTXT_INT_NAME,       "{PA 20,Z}", \
+                        "[H+2,HI 20]", \
+                          "[H+3][B][U]Interface Name[~]:[~]     "
 MarkupText MTXT_END,              "[~]{P}{P}", \
                         "[~]", 0
 MarkupText MTXT_FILES,          "{P}[H+1,B][U]Files[~]:[~]{B}{TABCLR}{TL 30}{TL 165}{TC 800}{TC 950}", \
@@ -94,6 +97,8 @@ MarkupText MTXT_CHECK,          "[F'OA Controls',C#007F00]{#F633}[~]"      ;chec
 MarkupText MTXT_LASTUPDATE,     "Last update: [%02hu/%02hu/%02hu %02hu:%02hu:%02hu]{T}"
 MarkupText MTXT_MTDS,           "[H+1,B][U]Member Methods[~]:[~]        "
 MarkupText MTXT_MTDS_HEADER,    "{P}{TABCLR}{TL 30}{TC 550}{TC 750}{TC 950}[B]{T}Name{T}Type{T}Implementation{T}Status[~]{P}"
+MarkupText MTXT_INT_MTDS,       "[H+1,B][U]Interface Methods[~]:[~]"
+MarkupText MTXT_INT_MTDS_HEAD,  "{P}{TABCLR}{TL 30}{TL 420}{TL 520}[B]{T}Name{T}Type{T}Arguments[~]{P}"
 MarkupText MTXT_VARS,           "[H+1,B][U]Member Variables[~]:[~]       "
 MarkupText MTXT_VARS_HEADER,    "{P}{TABCLR}{TL 30}{TC 550}{TC 750}{TC 950}[B]{T}Name{T}Type{T}Value{T}Status[~]{P}"
 MarkupText MTXT_NO_INFO,        "[I]No information available[~]"

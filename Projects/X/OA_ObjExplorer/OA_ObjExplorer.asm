@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      OA_ObjExplorer.asm
 ; Author:     G. Friedrich
-; Version:    2.1.0
+; Version:    2.1.1
 ; Purpose:    ObjAsm Object Explorer Application.
 ; Notes:      Version 1.0.0, December 2017
 ;               - Initial release.
@@ -20,9 +20,11 @@
 ;                 names are converted to CHR strings when they are stored in the database.
 ;               - Embedded font "OA Controls" (Res\OAControls.ttf, subset of Bootstrap Icons, MIT
 ;                 License) replaces Wingdings 2, which is part of Microsoft Office, not of Windows.
+;             Version 2.1.1, December 2026
+;               - COM interfaces are recognized again: COM_INTERFACE_BEG, DECLARE_INTERFACExxx and
+;                 ??Interface formats. Interface property window implemented.
 ;
 ; Todos:      - Namespaces need better handling
-;             - Interfaces are not recognized --> API convention change! See h2incX project
 ;             - HelpLines are not collected nor displayed
 ;             - Set some information on the StatusBar from resources
 ;             - Context menu is not used. Code remains for future use

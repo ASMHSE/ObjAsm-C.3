@@ -1,0 +1,46 @@
+; ==================================================================================================
+; Title:      SplineDemo.rc
+; Author:     G. Friedrich
+; Version:    See SplineDemo.asm
+; Purpose:    ObjAsm Spline demo resource file.
+; ==================================================================================================
+
+
+#include "Resource.h"               //Windows resource definitions
+#include "SplineDemo_Shared.rc"    //Application shared definitions
+#include "VER\Version.rc"           //Application version definition
+#include "MFT\Manifest_Invoker.rc"  //Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+
+// Icons ------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "ICO\OA.ICO"
+
+
+// Dialogs ----------------------------------------------------------------------------------------
+#include "DLG\DialogAbout.rc"
+
+
+// Menus ------------------------------------------------------------------------------------------
+MENU_APP MENUEX DISCARDABLE
+BEGIN
+  POPUP "&File", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Exit", IDM_EXIT,   MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&View", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&B-spline\tB",        IDM_BSPLINE, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Catmull-Rom\tC",     IDM_CATMULL, MFT_STRING, MFS_ENABLED
+    MENUITEM "Connecting &lines\tL", IDM_LINES,  MFT_STRING, MFS_ENABLED
+    MENUITEM "Cl&osed curve\tO",    IDM_LOOP,    MFT_STRING, MFS_ENABLED
+    MENUITEM "&Pause\tSpace",       IDM_PAUSE,   MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "&Reset\tR",           IDM_RESET,   MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Help", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&About", IDM_ABOUT, MFT_STRING, MFS_ENABLED
+  END
+END

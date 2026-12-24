@@ -259,6 +259,30 @@ CountEditorWnd proc hChildWnd:HWND, pCount:POINTER
   ret
 CountEditorWnd endp
 
+; --------------------------------------------------------------------------------------------------
+; Procedure:  FindSkipFile
+; Purpose:    Check if a file of the project or solution has to be skipped by Find and Replace all,
+;             because it can not be opened as text (icons, bitmaps, executables, ...).
+; Arguments:  Arg1: -> Application.
+;             Arg2: -> File name.
+; Return:     eax = TRUE to skip the file, otherwise FALSE. A missing file is not skipped, so that
+;             LaunchEditor reports it.
+
+FindSkipFile proc uses xbx pApp:POINTER, pFileName:PSTRING
+  .if pFileName == NULL
+    mov eax, TRUE
+    ret
+  .endif
+  mov xbx, pApp
+  OCall [xbx].$Obj(Application).FileTypes::FileTypeCollection.GetFileTypeInfo, pFileName
+  .if xax == NULL                                       ;Neither a known nor a perceived text type
+    mov eax, TRUE
+    ret
+  .endif
+  invoke AdeIsBinaryFile, pFileName                     ;Binary data with the extension of a text file
+  ret
+FindSkipFile endp
+
 Method FindDialog.Find, uses xbx xdi xsi
   local cFindStr[2024]:CHR, hComboBox:HWND, dRetValue:DWORD, dWasOpen:DWORD, Item:TVITEM
   local hActive:HWND, pItemFile:PSTRING, dScope:DWORD
@@ -465,6 +489,15 @@ Method FindDialog.Find, uses xbx xdi xsi
       ;File names can be relative to the project directory
       OCall [xbx].$Obj(Application).SlnMgr::SolutionManager.GetItemFullFileName, [xsi].hFileItem
       mov pItemFile, xax
+      .if [xsi].dContinueSameEditor == FALSE
+        invoke FindSkipFile, xbx, pItemFile
+        .if eax != FALSE                                ;Binary file => continue with the next file
+          .if pItemFile != NULL
+            invoke StrDispose, pItemFile
+          .endif
+          jmp @B
+        .endif
+      .endif
       OCall xbx::Application.LaunchEditor, pItemFile, SW_HIDE
       mov xdi, xax
       mov dWasOpen, ecx
@@ -1409,10 +1442,18 @@ Method FindDialog.ReplaceAll, uses xbx xdi xsi
         .break .if eax != FALSE                         ;Aborted
         OCall [xbx].$Obj(Application).SlnMgr::SolutionManager.GetItemFullFileName, hFileItem
         mov pItemFile, xax
-        OCall xbx::Application.LaunchEditor, pItemFile, SW_HIDE
-        mov xdi, xax                                    ;xdi -> Editor
-        mov dWasOpen, ecx                               ;TRUE if the Editor was already open
-        invoke StrDispose, pItemFile
+        invoke FindSkipFile, xbx, pItemFile
+        .if eax != FALSE                                ;Binary file => continue with the next file
+          xor edi, edi
+          mov dWasOpen, FALSE
+        .else
+          OCall xbx::Application.LaunchEditor, pItemFile, SW_HIDE
+          mov xdi, xax                                  ;xdi -> Editor
+          mov dWasOpen, ecx                             ;TRUE if the Editor was already open
+        .endif
+        .if pItemFile != NULL
+          invoke StrDispose, pItemFile
+        .endif
         .if dWasOpen != FALSE && [xsi].Choices.dScope == FDS_ALL_FILES
           xor edi, edi                                  ;Already processed as an open file
         .endif

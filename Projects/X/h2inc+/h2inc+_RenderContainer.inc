@@ -25,6 +25,8 @@
 ;
 ;} MEM_EXTENDED_PARAMETER, *PMEM_EXTENDED_PARAMETER;
 
+MAX_BASES         equ 8                                 ;C++ base structures of a container
+
 .code
 
 ; --------------------------------------------------------------------------------------------------
@@ -42,6 +44,7 @@ RenderContainer proc uses xdi pContainerType:PSTRINGA, dEmbedded:DWORD
   local pName:PSTRINGA, pTagName:PSTRINGA, pEndToken:PTOKEN
   local bSkipName:DWORD
   local cName[256]:CHRA, cTagName[256]:CHRA, cWorkBuffer[MAX_NAME_CHARS]:CHRA
+  local pBases[MAX_BASES]:PTOKEN, dBaseCount:DWORD, dIndex:DWORD
 
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("RenderContainer")
   ;Initialization -----------------------------------------------------------------------
@@ -50,6 +53,10 @@ RenderContainer proc uses xdi pContainerType:PSTRINGA, dEmbedded:DWORD
   mov cName, 0
   mov pTagName, NULL
   mov pName, NULL
+  mov dBaseCount, 0
+  .if dEmbedded == FALSE
+    mov dRecordCount, 0                                 ;See BF_GetRecordNumber
+  .endif
 
   OCall xbx::IncFile.GetNextTokenC
   test xax, xax
@@ -69,6 +76,30 @@ RenderContainer proc uses xdi pContainerType:PSTRINGA, dEmbedded:DWORD
     OCall xbx::IncFile.GetNextTokenC
     test xax, xax
     jz @ErrorEoF
+
+    ;C++ base structures: "struct X : public Y {...}" => Y becomes the first (unnamed) member
+    .if CHRA ptr [xax] == ':'
+      .while TRUE
+        OCall xbx::IncFile.GetNextTokenC
+        test xax, xax
+        jz @ErrorEoF
+        .break .if CHRA ptr [xax] == '{'
+        .if CHRA ptr [xax] == ';'
+          jmp @ErrorSyntax
+        .endif
+        .continue .if CHRA ptr [xax] == ','
+        .continue .if $DoesStringMatchA?([xax], <public>)
+        .continue .if $DoesStringMatchA?([xax], <protected>)
+        .continue .if $DoesStringMatchA?([xax], <private>)
+        .continue .if $DoesStringMatchA?([xax], <struct>)
+        mov ecx, dBaseCount
+        .if ecx >= MAX_BASES
+          jmp @ErrorSyntax
+        .endif
+        mov pBases[xcx*sizeof(PTOKEN)], xax
+        inc dBaseCount
+      .endw
+    .endif
   .endif
 
   .if CHRA ptr [xax] == '{'
@@ -107,6 +138,14 @@ RenderContainer proc uses xdi pContainerType:PSTRINGA, dEmbedded:DWORD
     .else
       lea xdx, cName
       mov pName, $invoke(TranslateReservedWord, xax, xdx)
+      ;The name can be located behind the block. Use a copy, since the token stream can be moved
+      ;while the block is rendered (see ExpandBitFieldIfs).
+      lea xcx, cName
+      .if xax != xcx
+        invoke StrCCopyA, addr cName, pName, lengthof(cName) - 1
+        lea xax, cName
+        mov pName, xax
+      .endif
       .if dEmbedded == FALSE                              ;Embedded containers must be skipped
         IsStructure? pName
         .if eax == FALSE
@@ -189,6 +228,17 @@ RenderContainer proc uses xdi pContainerType:PSTRINGA, dEmbedded:DWORD
     ;Entry: Next token after '{'
     ;Exit: Next Token after '}'
     invoke SL_Begin, pName, pContainerType, dEmbedded   ;-t structure list
+    mov dIndex, 0
+    .while TRUE
+      mov ecx, dIndex
+      .break .if ecx >= dBaseCount
+      mov xdi, pBases[xcx*sizeof(PTOKEN)]
+      OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs ", 3Ch, 3Eh), xdi
+      OCall xbx::IncFile.StmWriteEoL
+      invoke UseType, xdi, 0                            ;-r: unresolved types
+      invoke SL_AddMember, $OfsCStrA("?"), xdi, NULL, 0 ;-t structure list
+      inc dIndex
+    .endw
     invoke RenderBlock, pName, RBT_CONTAINER
     mov pEndToken, xax
     invoke SL_End

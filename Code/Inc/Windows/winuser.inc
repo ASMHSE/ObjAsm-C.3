@@ -7243,12 +7243,12 @@ ifndef _WINUSER_
           PTITLEBARINFOEX typedef ptr TITLEBARINFOEX
           LPTITLEBARINFOEX typedef ptr TITLEBARINFOEX
         endif
-        MENUBARINFO struct
+        MENUBARINFO struct 8
           cbSize DWORD ?
           rcBar RECT <>
           hMenu HMENU ?
           hwndMenu HWND ?
-          MENUBARINFO_??50 record fBarFocused_??50:1, fFocused_??50:1
+          MENUBARINFO_??50 record fUnused_??50:30, fFocused_??50:1, fBarFocused_??50:1
           MENUBARINFO_??50 <>
         MENUBARINFO ends
         tagMENUBARINFO typedef MENUBARINFO
@@ -7676,7 +7676,7 @@ ifndef _WINUSER_
     GID_PRESSANDTAP equ 7
     GID_ROLLOVER equ <GID_PRESSANDTAP>
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      GESTUREINFO struct
+      GESTUREINFO struct 8
         cbSize UINT ?
         dwFlags DWORD ?
         dwID DWORD ?

@@ -572,6 +572,7 @@ ComWriteHeader proc uses xdi xsi pIID:PSTRINGA
 
   lea xsi, [xbx].$Obj(IncFile).cComIfc
   lea xdi, [xbx].$Obj(IncFile).cComAnc
+  invoke DefType, xsi
   invoke IL_Begin, xsi, xdi, addr cIID                  ;-f interface list
   OCall xbx::IncFile.StmWriteF, $OfsCStrA("COM_INTERFACE_BEG %hs"), xsi
   .if CHRA ptr [xdi] != 0

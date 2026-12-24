@@ -1,9 +1,13 @@
 ; ==================================================================================================
 ; Title:      TextBadge.inc
 ; Author:     G. Friedrich
-; Version:    C.2.1
+; Version:    C.2.2
 ; Purpose:    ObjAsm support of TextBadge objects.
-; Notes:      Version C.2.1, December 2026
+; Notes:      Version C.2.2, December 2026
+;               - Done deletes the internal bitmap.
+;               - Draw keeps the alpha values of the antialiased edge. Large badges had dark pixels.
+;               - Draw shows the "&" character (DT_NOPREFIX).
+;             Version C.2.1, December 2026
 ;               - Per monitor DPI: Draw creates the font for the DPI of hWnd (DpiGetForWindow),
 ;                 not for the system DPI. Calling Draw again after WM_DPICHANGED rescales the badge.
 ;             Version C.2.0, November 2025
@@ -109,7 +113,7 @@ MethodEnd
 
 Method TextBadge.Done, uses xsi
   SetObject xsi
-  invoke SelectObject, [xsi].hMemDC, [xsi].hPrvMemBmp
+  invoke DeleteObject, $invoke(SelectObject, [xsi].hMemDC, [xsi].hPrvMemBmp)  ;Delete the current BMP
   invoke DeleteDC, [xsi].hMemDC
   ACall xsi.Done
 MethodEnd
@@ -152,7 +156,7 @@ Method TextBadge.Draw, uses xbx xdi xsi, pText:PSTRING
       mov [xsi].BmpSize.x, ebx
       mov [xsi].BmpSize.y, ebx
     .else
-      invoke DrawText, [xsi].hMemDC, pText, dTextLength, addr CalcRect, DT_CALCRECT or DT_SINGLELINE
+      invoke DrawText, [xsi].hMemDC, pText, dTextLength, addr CalcRect, DT_CALCRECT or DT_SINGLELINE or DT_NOPREFIX
       mov ebx, CalcRect.bottom
       add ebx, 2*TB_BORDER
       mov eax, CalcRect.right
@@ -198,6 +202,18 @@ Method TextBadge.Draw, uses xbx xdi xsi, pText:PSTRING
     invoke DrawRoundedRect, [xsi].hMemDC, 0, 0, [xsi].BmpSize.x, [xsi].BmpSize.y, edi, [xsi].BackColor
 
     .if dTextLength != 0
+      ;GDI sets the alpha value of the text pixels to 0. To restore them without changing the
+      ;antialiased edge, all alpha values are inverted before and after drawing the text.
+      ;This way, opaque pixels and text pixels result in alpha = 255.
+      invoke GdiFlush                                   ;Finish drawing before accessing the pixels
+      mov xdi, pPixels
+      mov ecx, bmi.bmiHeader.biSizeImage
+      .while ecx != 0
+        xor COLORREF ptr [xdi], 0FF000000h
+        add xdi, sizeof(COLORREF)
+        dec ecx
+      .endw
+
       mov eax, [xsi].BmpSize.x
       sub eax, CalcRect.right
       shr eax, 1
@@ -212,26 +228,19 @@ Method TextBadge.Draw, uses xbx xdi xsi, pText:PSTRING
 
       mov dPrvBkMode, $32($invoke(SetBkMode, [xsi].hMemDC, TRANSPARENT))
       mov PrvTextColor, $32($invoke(SetTextColor, [xsi].hMemDC, [xsi].ForeColor))
-      invoke DrawText, [xsi].hMemDC, pText, dTextLength, addr CalcRect, DT_SINGLELINE or DT_NOCLIP or DT_VCENTER
+      invoke DrawText, [xsi].hMemDC, pText, dTextLength, addr CalcRect, \
+                       DT_SINGLELINE or DT_NOCLIP or DT_VCENTER or DT_NOPREFIX
       invoke SetTextColor, [xsi].hMemDC, PrvTextColor
       invoke SetBkMode, [xsi].hMemDC, dPrvBkMode
 
-      ;Fill the alpha value under the text
-      mov ebx, CalcRect.top
-      .while ebx < CalcRect.bottom
-        mov edi, CalcRect.left
-        dec edi
-        mov eax, ebx
-        mul [xsi].BmpSize.x
-        add eax, edi
-        mov xdx, pPixels
-        lea xcx, [xdx + sizeof(COLORREF)*xax]
-        .while edi <= CalcRect.right
-          or COLORREF ptr [xcx], 0FF000000h
-          add xcx, sizeof(COLORREF)
-          inc edi
-        .endw
-        inc ebx
+      ;Invert the alpha values back
+      invoke GdiFlush                                   ;Finish drawing before accessing the pixels
+      mov xdi, pPixels
+      mov ecx, bmi.bmiHeader.biSizeImage
+      .while ecx != 0
+        xor COLORREF ptr [xdi], 0FF000000h
+        add xdi, sizeof(COLORREF)
+        dec ecx
       .endw
     .endif
 

@@ -33,6 +33,8 @@
 ;               - Sidebar (December 2026): width and bitmap follow the DPI of the window. If the scaling
 ;                 is not 100%, the bitmap resource <name>_HD is used when it exists (72 pixels wide
 ;                 for 400%), otherwise the normal bitmap is stretched.
+;               - OnDrawItem (December 2026): WM_DRAWITEM of owner-drawn controls was forwarded to the
+;                 window with xbx instead of lParam, which crashed 64-bit programs.
 ; ==================================================================================================
 
 
@@ -1543,7 +1545,7 @@ Method XMenu.OnDrawItem, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       invoke CallWindowProc, [xsi].pPrevWndProc, [xsi].hWnd, WM_DRAWITEM, wParam, xbx
     .endif
   .else
-    invoke CallWindowProc, [xsi].pPrevWndProc, [xsi].hWnd, WM_DRAWITEM, wParam, xbx
+    invoke CallWindowProc, [xsi].pPrevWndProc, [xsi].hWnd, WM_DRAWITEM, wParam, lParam
   .endif
 MethodEnd
 

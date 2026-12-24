@@ -10,14 +10,14 @@
 APP_TITLE                     textequ   <Object Explorer>
 ABOUT_TEXT                    textequ   <ObjAsm - Object Explorer>
 COPYRIGHT                     textequ   <G. Friedrich   October 2021>
-VER_FILEVERSION               equ       2,1,0,0
+VER_FILEVERSION               equ       2,1,1,0
 VER_FILEVERSION_STR           textequ   <2.1>
-VER_PRODUCTVERSION            equ       2,1,0,0
-VER_PRODUCTVERSION_STR        textequ   <2.1.0>
+VER_PRODUCTVERSION            equ       2,1,1,0
+VER_PRODUCTVERSION_STR        textequ   <2.1.1>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       99
-BUILD_DATE_STR                textequ   <2026-12-21>
+BUILD_NUMBER                  equ       102
+BUILD_DATE_STR                textequ   <2026-12-23>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       RLS
 

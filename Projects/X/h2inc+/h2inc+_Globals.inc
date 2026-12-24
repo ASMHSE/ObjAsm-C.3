@@ -78,6 +78,30 @@ SymDefine               proto :PSTRINGA, :DWORD
 ClassifyDefine          proto
 WriteOverride           proto :PSTRINGA
 LoadOverrides           proto
+TS_SkipNonCode          proto :PTOKEN
+TS_SkipLine             proto :PTOKEN
+TS_CountEoL             proto :PTOKEN, :PTOKEN
+TS_GetCondType          proto :PTOKEN
+BF_SkipField            proto :PTOKEN
+BF_SkipCondBlock        proto :PTOKEN
+BF_GetRecordNumber      proto :PSTRINGA
+BF_CopyTokens           proto :POINTER, :PTOKEN, :PTOKEN, :DWORD
+TS_Replace              proto :PTOKEN, :PTOKEN, :POINTER, :POINTER
+TS_SkipCondBlock        proto :PTOKEN
+TS_SkipPPLines          proto :PTOKEN
+IsNameChar?             proto :DWORD
+EN_FindEnd              proto :PTOKEN, :DWORD
+IsCast?                 proto
+ExpandEnumIfs           proto :PTOKEN, :PTOKEN
+PrepareEnum             proto
+ExpandBitFieldIfs       proto :PSTRINGA
+ReplaceSizeofStr        proto
+IsMacroBodyC?           proto
+UseType                 proto :PSTRINGA, :DWORD
+DefType                 proto :PSTRINGA
+IsTypeDefined?          proto :PSTRINGA
+WriteReportLine         proto :PSTRINGA, :PSTRINGA, :PSTRINGA
+ReportUnresolved        proto
 
 ;#define body classes (ClassifyDefine)
 DBC_NORMAL              equ 0       ;Equate
@@ -401,6 +425,8 @@ DefListSetup  RunStructs,      1000, 100, CF_SNG,           <RunStructs>;Structs
 DefListSetup  PendingAliases,  100,  100, CF_CNV,           <Pending>   ;Alias=Struct, deferred
 DefListSetup  RunSymbols,      4000, 1000, CF_ATR,          <RunSymbols>;Name=SYM_xxx, this run
 DefListSetup  Overrides,       100,  100, CF_SNG,           <Overrides> ;Names in .\Overrides\*.inc
+DefListSetup  UsedTypes,       2000, 1000, CF_CNV,          <UsedTypes> ;Type=file(line), -r switch
+DefListSetup  RunTypes,        2000, 1000, CF_SNG,          <RunTypes>  ;Further types, -r switch
 
 
 .const
@@ -874,7 +900,7 @@ String cUsageText,  "Usage: h2inc+ [Options] Filespec", CRLF
   ExtendString      "      2: typedefs", CRLF
   ExtendString      "      3: structs/unions", CRLF
   ExtendString      "      4: externals", CRLF
-  ExtendString      "    -r: write skipped, replaced and guarded items to H2I_Report.txt", CRLF
+  ExtendString      "    -r: write skipped, replaced, guarded and unresolved items to H2I_Report.txt", CRLF
   ExtendString      "    -t: write the structures of this run to H2I_WinStructs.lst", CRLF
   ExtendString      "    -V[0|1|2|3]: verbosity (default = 0)", CRLF
   ExtendString      "      0: Silent", CRLF

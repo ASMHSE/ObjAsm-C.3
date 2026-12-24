@@ -91,10 +91,12 @@ ReportDevices proc uses xbx xdi
       .if dMinor == 0
         mov eax, 64
       .endif
-    .elseif dMajor >= 7
+    .elseif dMajor == 7
       mov eax, 64
-      .if dMajor == 8 && dMinor != 0
-        mov eax, 128
+    .elseif dMajor >= 8
+      mov eax, 128
+      .if dMajor == 8 && dMinor == 0
+        mov eax, 64
       .endif
     .endif
     imul eax, ebx
@@ -263,6 +265,7 @@ Method Application.Init, uses xbx xdi xsi
     jmp @@Show
   .endif
   invoke MemZero, pHostX, COPY_SIZE                     ;Commit the pages before measuring
+  invoke MemZero, pHostY, COPY_SIZE
 
   OCall [xsi].Cuda::CudaContext.Alloc, addr DevX, COPY_SIZE
   OCall [xsi].Cuda::CudaContext.Alloc, addr DevY, COPY_SIZE

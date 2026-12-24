@@ -54,6 +54,7 @@ WriteContainerMember proc pName:PTOKEN, pType:PTOKEN, pDupList:POINTER, dPtrCoun
 
     ;Write member type and initializer -------------------------------------------------
     .if pType != NULL
+      invoke UseType, pType, 0                          ;-r: unresolved types
       OCall xbx::IncFile.StmWriteChar, SPC
       invoke TranslateReservedWord, pType, addr cTransBuffer
       OCall xbx::IncFile.StmWrite, xax

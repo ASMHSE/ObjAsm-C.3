@@ -242,6 +242,7 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA
         invoke IL_Arg, pArgName, dPtrCount, pType       ;-f interface list
       .endif
 
+      invoke UseType, pType, dPtrCount                  ;-r: unresolved types
       .while dPtrCount != 0
         FillStringA [xdi], <ptr >
         add xdi, ??StrLen
@@ -295,6 +296,14 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA
   mov pToken, xax
 
   .if pName != NULL
+    .if [xbx].$Obj(IncFile).bInsideInterface == FALSE
+      .if pParent != NULL
+        invoke wsprintfA, addr cType, $OfsCStrA("P%hs_%hs"), pParent, pName
+        invoke DefType, addr cType
+      .else
+        invoke DefType, pName
+      .endif
+    .endif
     OCall xbx::IncFile.StmWrite, addr cPrototype
     OCall xbx::IncFile.StmDeleteLastSpace
     OCall xbx::IncFile.StmWriteEoL

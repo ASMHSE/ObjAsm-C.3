@@ -150,6 +150,7 @@ RenderPrototype proc uses xdi pProcName:PSTRINGA, pImportSpec:PSTRINGA
           .endif
           add dParamBytes, eax
         .endif
+        invoke UseType, pType, dPtrCount                ;-r: unresolved types
         WritePtr                                        ;On exit, dPtrCount = 0
         mov xax, pType
         .if xax != NULL && CHRA ptr [xax] != 0

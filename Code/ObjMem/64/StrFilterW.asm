@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      StrFilterW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Uninitialized register r10w in the first loop corrected.
 ; ==================================================================================================
 
 
@@ -22,16 +24,14 @@ OPTION PROC:NONE
 .code
 align ALIGN_CODE
 StrFilterW proc pStringW:POINTER, pFilterW:POINTER
-  push rbx
-  ;rcx -> StringA, rdx -> FilterA
+  ;rcx -> StringW, rdx -> FilterW
   .while TRUE
-    mov bx, [rdx]
-    .break .if bx == "*"
+    mov r10w, [rdx]
+    .break .if r10w == "*"
     mov ax, [rcx]
     .break .if ax == 0
     .if (r10w != ax) && (r10w != "?")
       xor eax, eax
-      pop rbx
       ret
     .endif
     add rcx, 2
@@ -48,7 +48,6 @@ StrFilterW proc pStringW:POINTER, pFilterW:POINTER
       .if r10w == 0
         xor eax, eax
         inc eax
-        pop rbx
         ret
       .endif
       mov r8, rcx
@@ -73,7 +72,6 @@ StrFilterW proc pStringW:POINTER, pFilterW:POINTER
     inc eax
   .endif
 
-  pop rbx
   ret
 StrFilterW endp
 

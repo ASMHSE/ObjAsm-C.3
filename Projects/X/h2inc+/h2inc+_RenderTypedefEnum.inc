@@ -82,7 +82,15 @@ RenderTypedefEnum proc uses xbx bIsTypedef:BOOL
     test xax, xax
     cmovz xax, pTag                                   ;if no name found, use the tag
     .if xax != NULL
+      ;The name can be located behind the block. Use a copy, since the token stream can be moved
+      ;while the block is rendered (see PrepareEnum).
+      lea xcx, cWorkBuffer
+      .if xax != xcx
+        invoke StrCCopyA, addr cWorkBuffer, xax, lengthof(cWorkBuffer) - 1
+        lea xax, cWorkBuffer
+      .endif
       mov pName, xax
+      invoke DefType, pName
       OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs typedef %hs"), pName, pType
       OCall xbx::IncFile.StmWriteEoL
     .endif
@@ -96,6 +104,7 @@ RenderTypedefEnum proc uses xbx bIsTypedef:BOOL
     .if xax != NULL && pTag != NULL
       invoke StrCompA, pName, pTag
       .if eax != 0
+        invoke DefType, pTag
         OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs typedef %hs"), pTag, pName
         OCall xbx::IncFile.StmWriteEoL
       .endif
@@ -130,7 +139,8 @@ RenderTypedefEnum proc uses xbx bIsTypedef:BOOL
     IsValidName? xax
     mov xcx, pCurrToken
     .if eax != FALSE
-      OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs typedef %hs"), xcx, pType
+      invoke DefType, pCurrToken
+      OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs typedef %hs"), pCurrToken, pType
       OCall xbx::IncFile.StmWriteEoL
       mov eax, TRUE
     .elseif CHRA ptr [xcx] == '*'

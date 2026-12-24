@@ -1,0 +1,87 @@
+Nanoseconds per call, areas of Size x Size pixels, gains in %
+Operation               ; Size;       SCL;      SSE2;      AVX2;SCL/SSE2;SSE2/AVX2
+Blit, copy              ;    8;       138;        66;       103;   209;    64
+Blit, constant alpha    ;    8;       329;       182;       113;   181;   161
+Blit, source alpha      ;    8;       329;       165;       113;   199;   146
+Blit, premultiplied     ;    8;       461;       190;       168;   243;   113
+Blit, color key         ;    8;       334;       171;       162;   195;   106
+Blit, add               ;    8;       527;       145;       141;   363;   103
+Blit, subtract          ;    8;       401;       144;       105;   278;   137
+BlitTint                ;    8;       292;       144;       101;   203;   143
+BlitTile, 16x16, copy   ;    8;       129;       107;       109;   121;    98
+BlitTile, 16x16, alpha  ;    8;       377;       210;       159;   180;   132
+FillArea, copy          ;    8;        59;        46;        50;   128;    92
+FillArea, blend         ;    8;       196;        85;        63;   231;   135
+FillArea, add           ;    8;       180;        51;        48;   353;   106
+FillArea, xor           ;    8;        70;        47;        46;   149;   102
+Smooth line, width 3    ;    8;      1249;       883;      1007;   141;    88
+Smooth line, width 30   ;    8;      6455;      3300;      2929;   196;   113
+Smooth Bezier, width 3  ;    8;      3746;      3212;      3230;   117;    99
+Blit, copy              ;   15;       166;       132;       127;   126;   104
+Blit, constant alpha    ;   15;       963;       603;       504;   160;   120
+Blit, source alpha      ;   15;       961;       606;       505;   159;   120
+Blit, premultiplied     ;   15;      1335;       683;       566;   195;   121
+Blit, color key         ;   15;       948;       605;       505;   157;   120
+Blit, add               ;   15;      1210;       508;       437;   238;   116
+Blit, subtract          ;   15;      1163;       507;       437;   229;   116
+BlitTint                ;   15;       841;       540;       458;   156;   118
+BlitTile, 16x16, copy   ;   15;       322;       277;       303;   116;    91
+BlitTile, 16x16, alpha  ;   15;      1133;       770;       647;   147;   119
+FillArea, copy          ;   15;       127;       114;       106;   111;   108
+FillArea, blend         ;   15;       556;       259;       192;   215;   135
+FillArea, add           ;   15;       520;       121;       106;   430;   114
+FillArea, xor           ;   15;       153;       121;       106;   126;   114
+Smooth line, width 3    ;   15;      2107;      1382;      1601;   152;    86
+Smooth line, width 30   ;   15;     10130;      4854;      4244;   209;   114
+Smooth Bezier, width 3  ;   15;      5780;      4539;      4495;   127;   101
+Blit, copy              ;   32;       594;       305;       254;   195;   120
+Blit, constant alpha    ;   32;      4189;      1663;       926;   252;   180
+Blit, source alpha      ;   32;      4192;      1665;       928;   252;   179
+Blit, premultiplied     ;   32;      5823;      1878;      1050;   310;   179
+Blit, color key         ;   32;      4035;      1664;       929;   242;   179
+Blit, add               ;   32;      5366;      1374;       811;   391;   169
+Blit, subtract          ;   32;      5133;      1375;       812;   373;   169
+BlitTint                ;   32;      3694;      1474;       843;   251;   175
+BlitTile, 16x16, copy   ;   32;      1020;       755;       765;   135;    99
+BlitTile, 16x16, alpha  ;   32;      4584;      2626;      2036;   175;   129
+FillArea, copy          ;   32;       494;       206;       198;   240;   104
+FillArea, blend         ;   32;      2314;       675;       357;   343;   189
+FillArea, add           ;   32;      2166;       257;       198;   843;   130
+FillArea, xor           ;   32;       480;       256;       194;   188;   132
+Smooth line, width 3    ;   32;      3915;      2599;      3010;   151;    86
+Smooth line, width 30   ;   32;     20603;      9056;      7442;   228;   122
+Smooth Bezier, width 3  ;   32;     11194;      8957;      8283;   125;   108
+Blit, copy              ;  128;      4176;      3288;      2908;   127;   113
+Blit, constant alpha    ;  128;     63975;     28353;     13408;   226;   211
+Blit, source alpha      ;  128;     66812;     29173;     13845;   229;   211
+Blit, premultiplied     ;  128;    150612;     29456;     15762;   511;   187
+Blit, color key         ;  128;     65925;     28516;     13868;   231;   206
+Blit, add               ;  128;     87025;     21972;     12255;   396;   179
+Blit, subtract          ;  128;     82650;     21842;     12230;   378;   179
+BlitTint                ;  128;     59869;     23688;     12900;   253;   184
+BlitTile, 16x16, copy   ;  128;     14257;      9577;      9253;   149;   104
+BlitTile, 16x16, alpha  ;  128;     73325;     33925;     22184;   216;   153
+FillArea, copy          ;  128;      4025;      2569;      2351;   157;   109
+FillArea, blend         ;  128;     38984;     11098;      5221;   351;   213
+FillArea, add           ;  128;     36434;      2994;      2465;  1217;   121
+FillArea, xor           ;  128;      7292;      3014;      2460;   242;   123
+Smooth line, width 3    ;  128;     15012;      9898;     11086;   152;    89
+Smooth line, width 30   ;  128;     81681;     36769;     27136;   222;   135
+Smooth Bezier, width 3  ;  128;     70038;     35828;     32584;   195;   110
+Blit, copy              ; 1000;    370750;    332625;    324100;   111;   103
+Blit, constant alpha    ; 1000;   4035200;   1709000;    820700;   236;   208
+Blit, source alpha      ; 1000;   4019600;   1731900;    865300;   232;   200
+Blit, premultiplied     ; 1000;   9775500;   1788900;    917900;   546;   195
+Blit, color key         ; 1000;   3970800;   1670800;    814350;   238;   205
+Blit, add               ; 1000;   5014600;   1198900;    653650;   418;   183
+Blit, subtract          ; 1000;   4713100;   1200800;    668300;   392;   180
+BlitTint                ; 1000;   3370600;   1312300;    701000;   257;   187
+BlitTile, 16x16, copy   ; 1000;    778500;    565250;    553650;   138;   102
+BlitTile, 16x16, alpha  ; 1000;   4287800;   1865400;   1204600;   230;   155
+FillArea, copy          ; 1000;    152462;    151425;    153650;   101;    99
+FillArea, blend         ; 1000;   2174000;    623800;    312100;   349;   200
+FillArea, add           ; 1000;   2034300;    193325;    180388;  1052;   107
+FillArea, xor           ; 1000;    405575;    200338;    190212;   202;   105
+Smooth line, width 3    ; 1000;    122162;     77200;     83838;   158;    92
+Smooth line, width 30   ; 1000;    678000;    295300;    217950;   230;   135
+Smooth Bezier, width 3  ; 1000;   1063100;    755900;    604450;   141;   125

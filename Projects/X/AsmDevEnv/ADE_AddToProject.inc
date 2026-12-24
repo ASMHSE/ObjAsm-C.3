@@ -6,6 +6,8 @@
 ; Notes:      - The submenu (IDM_ATP_POPUP) is rebuilt on WM_INITMENUPOPUP: one popup per project of
 ;               the solution, containing its groups. Each group has the command IDM_ATP_FIRST + n,
 ;               the group HTREEITEMs are kept in AtpGroups.
+;             - If the solution has only one project, its groups are listed directly in the submenu
+;               (no project popup). Solution groups stay in their own popup, above a separator.
 ;             - The command adds the file of the active Editor to the group, like
 ;               "Add active file" of the Solution Manager.
 ; ==================================================================================================
@@ -96,25 +98,17 @@ AtpMenuClear proc uses xbx pXMenu:POINTER, hPopup:HMENU
 AtpMenuClear endp
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  AtpAppendScope
-; Purpose:    Append a popup "Name" with the groups of a project or of the solution.
-; Arguments:  Arg1: -> XMenu.
-;             Arg2: Popup menu HANDLE.
-;             Arg3: TreeView HANDLE.
-;             Arg4: Project or solution HTREEITEM.
-;             Arg5: -> Name.
-;             Arg6: TRUE to omit the popup if there is no group (solution).
-; Return:     Nothing.
+; Procedure:  AtpAppendGroups
+; Purpose:    Append the groups of a project or of the solution to a popup and register their commands.
+; Arguments:  Arg1: Popup menu HANDLE.
+;             Arg2: TreeView HANDLE.
+;             Arg3: Project or solution HTREEITEM.
+; Return:     eax = Number of appended groups.
 
-AtpAppendScope proc uses xbx pXMenu:POINTER, hPopup:HMENU, hTView:HWND, hScope:HTREEITEM, \
-                    pName:PSTRING, dOmitEmpty:DWORD
-  local hItem:HTREEITEM, hScopeMenu:HMENU, dGroups:DWORD, xCmdID:XWORD
+AtpAppendGroups proc hPopup:HMENU, hTView:HWND, hScope:HTREEITEM
+  local hItem:HTREEITEM, dGroups:DWORD, xCmdID:XWORD
   local cText[2*ATP_NAME_CHARS + 8]:CHR
 
-  mov hScopeMenu, $invoke(CreatePopupMenu)
-  .if xax == 0
-    ret
-  .endif
   mov dGroups, 0
   invoke SendMessage, hTView, TVM_GETNEXTITEM, TVGN_CHILD, hScope
   .while xax != 0
@@ -130,11 +124,36 @@ AtpAppendScope proc uses xbx pXMenu:POINTER, hPopup:HMENU, hTView:HWND, hScope:H
       mov xCmdID, xax
       inc dAtpCount
       inc dGroups
-      invoke AppendMenu, hScopeMenu, MF_STRING, xCmdID, addr cText
+      invoke AppendMenu, hPopup, MF_STRING, xCmdID, addr cText
     .endif
     invoke SendMessage, hTView, TVM_GETNEXTITEM, TVGN_NEXT, hItem
   .endw
-  .if dGroups == 0
+  mov eax, dGroups
+  ret
+AtpAppendGroups endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  AtpAppendScope
+; Purpose:    Append a popup "Name" with the groups of a project or of the solution.
+; Arguments:  Arg1: -> XMenu.
+;             Arg2: Popup menu HANDLE.
+;             Arg3: TreeView HANDLE.
+;             Arg4: Project or solution HTREEITEM.
+;             Arg5: -> Name.
+;             Arg6: TRUE to omit the popup if there is no group (solution).
+; Return:     Nothing.
+
+AtpAppendScope proc uses xbx pXMenu:POINTER, hPopup:HMENU, hTView:HWND, hScope:HTREEITEM, \
+                    pName:PSTRING, dOmitEmpty:DWORD
+  local hScopeMenu:HMENU
+  local cText[2*ATP_NAME_CHARS + 8]:CHR
+
+  mov hScopeMenu, $invoke(CreatePopupMenu)
+  .if xax == 0
+    ret
+  .endif
+  invoke AtpAppendGroups, hScopeMenu, hTView, hScope
+  .if eax == 0
     .if dOmitEmpty != FALSE
       invoke DestroyMenu, hScopeMenu
       ret
@@ -157,6 +176,7 @@ AtpAppendScope endp
 
 AtpInitMenuPopup proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
   local MII:MENUITEMINFO, hTView:HWND, hProject:HTREEITEM, pScopeName:PSTRING
+  local hSolution:HTREEITEM, hSingle:HTREEITEM, dProjects:DWORD
   local cText[2*ATP_NAME_CHARS + 8]:CHR
 
   mov xsi, pApp
@@ -183,22 +203,48 @@ AtpInitMenuPopup proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
   m2m hTView, [xsi].$Obj(Application).SlnMgr.TView.hWnd, xax
   .ifBitClr [xsi].$Obj(Application).SlnMgr.dFlags, SMF_EMPTY
     invoke SendMessage, hTView, TVM_GETNEXTITEM, TVGN_ROOT, 0
-    mov hProject, xax
-    invoke AtpItemData, hTView, hProject
+    mov hSolution, xax
+    invoke AtpItemData, hTView, hSolution
     .if xax != NULL
       m2m pScopeName, [xax].PROJECTITEM.pDispName, xcx
-      invoke AtpAppendScope, xdi, hPopup, hTView, hProject, pScopeName, TRUE
+      invoke AtpAppendScope, xdi, hPopup, hTView, hSolution, pScopeName, TRUE
     .endif
-    invoke SendMessage, hTView, TVM_GETNEXTITEM, TVGN_CHILD, hProject
+
+    ;Count the projects
+    mov dProjects, 0
+    invoke SendMessage, hTView, TVM_GETNEXTITEM, TVGN_CHILD, hSolution
     .while xax != 0
       mov hProject, xax
       invoke AtpItemData, hTView, hProject
       .if xax != NULL && [xax].PROJECTITEM.dType == PIT_PROJECT
-        m2m pScopeName, [xax].PROJECTITEM.pDispName, xcx
-        invoke AtpAppendScope, xdi, hPopup, hTView, hProject, pScopeName, FALSE
+        m2m hSingle, hProject, xax
+        inc dProjects
       .endif
       invoke SendMessage, hTView, TVM_GETNEXTITEM, TVGN_NEXT, hProject
     .endw
+
+    .if dProjects == 1
+      ;Only one project: its groups directly, no project selection
+      invoke GetMenuItemCount, hPopup
+      .if eax != 0                                      ;Popup of the solution groups
+        invoke AppendMenu, hPopup, MF_STRING or MF_DISABLED, 0, $OfsCStr("-|")
+      .endif
+      invoke AtpAppendGroups, hPopup, hTView, hSingle
+      .if eax == 0
+        invoke AppendMenu, hPopup, MF_STRING or MF_GRAYED, 0, $OfsCStr("$186") ;No groups
+      .endif
+    .else
+      invoke SendMessage, hTView, TVM_GETNEXTITEM, TVGN_CHILD, hSolution
+      .while xax != 0
+        mov hProject, xax
+        invoke AtpItemData, hTView, hProject
+        .if xax != NULL && [xax].PROJECTITEM.dType == PIT_PROJECT
+          m2m pScopeName, [xax].PROJECTITEM.pDispName, xcx
+          invoke AtpAppendScope, xdi, hPopup, hTView, hProject, pScopeName, FALSE
+        .endif
+        invoke SendMessage, hTView, TVM_GETNEXTITEM, TVGN_NEXT, hProject
+      .endw
+    .endif
   .endif
 
   invoke GetMenuItemCount, hPopup

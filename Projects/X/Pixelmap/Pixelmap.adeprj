@@ -23,11 +23,11 @@
     },
     {
       "Name":"Added",
-      "Expanded":true
+      "Expanded":false
     },
     {
       "Name":"Dialogs",
-      "Expanded":true
+      "Expanded":false
     },
     {
       "Name":"Assembly",
@@ -43,7 +43,7 @@
     },
     {
       "Name":"Objects",
-      "Expanded":false
+      "Expanded":true
     },
     {
       "Name":"Miscellaneous",
@@ -75,7 +75,7 @@
     },
     {
       "DispName":"OA_Tools (focused)",
-      "FileName":"$(ObjAsmDir)\\Projects\\X\\OA_Tools\\OA_Tools.exe /any /all $(FilePath)",
+      "FileName":"$(ObjAsmDir)\\Projects\\X\\OA_Tools\\OA_Tools.exe \/any \/all $(FilePath)",
       "Type":3,
       "Group":1
     },
@@ -134,14 +134,14 @@
       "Group":2
     },
     {
-      "DispName":"Convert Tabs to Spaces",
-      "FileName":"$(AdeDir)\\Scripts\\ADE_Tab2Spc.lua",
+      "DispName":"Convert Spaces to Tabs",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_Spc2Tab.lua",
       "Type":4,
       "Group":2
     },
     {
-      "DispName":"Convert Spaces to Tabs",
-      "FileName":"$(AdeDir)\\Scripts\\ADE_Spc2Tab.lua",
+      "DispName":"Convert Tabs to Spaces",
+      "FileName":"$(AdeDir)\\Scripts\\ADE_Tab2Spc.lua",
       "Type":4,
       "Group":2
     },
@@ -370,10 +370,10 @@
       "Group":7
     },
     {
-      "DispName":"PixelmapApp.rc",
-      "FileName":".\\PixelmapApp.rc",
+      "DispName":"Pixelmap.inc",
+      "FileName":"%OBJASM_PATH%\\Code\\Objects\\Pixelmap.inc",
       "Type":2,
-      "Group":11
+      "Group":8
     },
     {
       "DispName":"PixelmapApp_Globals.inc",
@@ -382,16 +382,34 @@
       "Group":8
     },
     {
+      "DispName":"PixelmapApp_Shared.inc",
+      "FileName":".\\PixelmapApp_Shared.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"Pixelmap_SCL.inc",
+      "FileName":"%OBJASM_PATH%\\Code\\Objects\\Pixelmap_SCL.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"Pixelmap_SSE2.inc",
+      "FileName":"%OBJASM_PATH%\\Code\\Objects\\Pixelmap_SSE2.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
       "DispName":"PixelmapApp_Main.inc",
       "FileName":".\\PixelmapApp_Main.inc",
       "Type":2,
       "Group":10
     },
     {
-      "DispName":"PixelmapApp_Shared.inc",
-      "FileName":".\\PixelmapApp_Shared.inc",
+      "DispName":"PixelmapApp.rc",
+      "FileName":".\\PixelmapApp.rc",
       "Type":2,
-      "Group":8
+      "Group":11
     },
     {
       "DispName":"PixelmapApp_Shared.rc",

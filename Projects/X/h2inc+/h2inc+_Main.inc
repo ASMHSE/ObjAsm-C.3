@@ -18,8 +18,19 @@
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method Application.Done, uses xbx xsi
+Method Application.Done, uses xbx xdi xsi
+  local cMessage[128]:CHR
+
   SetObject xbx
+
+  ;Report the types that are used but not defined (-r)
+  .if [xbx].bTerminate == FALSE && hReportFile != INVALID_HANDLE_VALUE
+    invoke ReportUnresolved
+    mov esi, eax
+    lea xdi, cMessage
+    WriteF xdi, "Unresolved types = ¦UD (see H2I_Report.txt)", esi
+    OCall xbx.ShowInfo, VERBOSITY_IMPORTANT, addr cMessage
+  .endif
 
   .if [xbx].bTerminate == FALSE
     ;Save new content lists only
@@ -69,6 +80,12 @@ Method Application.Done, uses xbx xsi
   .endif
   .if Overrides.pList != NULL
     Destroy Overrides.pList::List.Done
+  .endif
+  .if UsedTypes.pList != NULL
+    Destroy UsedTypes.pList::List.Done
+  .endif
+  .if RunTypes.pList != NULL
+    Destroy RunTypes.pList::List.Done
   .endif
   .if hReportFile != INVALID_HANDLE_VALUE
     invoke CloseHandle, hReportFile
@@ -445,6 +462,10 @@ Method Application.Init, uses xbx xdi xsi
   OCall xax::List.Init, NULL, RunSymbols.dAlloc, RunSymbols.dIncr, RunSymbols.dFlags
   mov Overrides.pList, $New(List)
   OCall xax::List.Init, NULL, Overrides.dAlloc, Overrides.dIncr, Overrides.dFlags
+  mov UsedTypes.pList, $New(List)
+  OCall xax::List.Init, NULL, UsedTypes.dAlloc, UsedTypes.dIncr, UsedTypes.dFlags
+  mov RunTypes.pList, $New(List)
+  OCall xax::List.Init, NULL, RunTypes.dAlloc, RunTypes.dIncr, RunTypes.dFlags
   invoke LoadOverrides                                  ;.\Overrides\*.inc
 
   ;Report file (-r)

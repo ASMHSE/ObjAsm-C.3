@@ -243,6 +243,7 @@ Method IncFile.PeekNextTokenLogicC, uses xbx xdi
           .break .if xax == NULL
           DoesStringMatchA? [xax], <endif>
           .if ZERO?
+            inc [xbx].bSkipLinePP                       ;Peek only: don't write following PP lines
             OCall xbx.GetNextTokenC
             .break
           .endif

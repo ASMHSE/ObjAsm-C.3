@@ -1,10 +1,14 @@
 ; ==================================================================================================
 ; Title:      ColorComboBox.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of drop-down color combo box objects.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - SetLabel, GetLabel and CCBM_SETLABEL added to translate the popup button text.
+;               - The popup widens to show the whole button text.
+;               - WM_SETTEXT closes an open popup.
 ; ==================================================================================================
 
 
@@ -19,6 +23,10 @@ CCBN_CLOSEUP      equ   8                               ;The drop-down was close
 ;Messages
 CCBM_GETCUSTCOLORS  equ   WM_USER + 110                 ;Return -> 16 COLORREF custom colors
 CCBM_SETCUSTCOLORS  equ   WM_USER + 111                 ;lParam -> 16 COLORREF, NULL = shared array
+CCBM_SETLABEL       equ   WM_USER + 116                 ;wParam = CCB_LABEL_xxx, lParam -> text
+
+;Label indices used by SetLabel, GetLabel and CCBM_SETLABEL
+CCB_LABEL_MORE    equ   0                               ;Text of the popup button = window caption
 
 CCB_COLS          equ   8                               ;Palette columns
 CCB_ROWS          equ   6                               ;Palette rows
@@ -30,6 +38,7 @@ CCB_CELL_SIZE     equ   16                              ;Swatch size at 96 DPI
 CCB_CELL_STEP     equ   18                              ;Swatch + gap at 96 DPI
 CCB_MARGIN        equ   6                               ;Popup margin at 96 DPI
 CCB_BUTTON_HEIGHT equ   24                              ;"More colors..." button height at 96 DPI
+CCB_TEXT_PADDING  equ   8                               ;Space beside the button text at 96 DPI
 
 CCBF_BTN_DOWN     equ   BIT00                           ;Left mouse button is down in the popup
 
@@ -55,6 +64,14 @@ CCBF_BTN_DOWN     equ   BIT00                           ;Left mouse button is do
 ;
 ; Notes:      - The window caption is used as the text of the popup button. If it is empty,
 ;               "More colors..." is shown.
+;             - Translation: set the button text after Init with the SetLabel method, or with
+;               CCBM_SETLABEL (wParam = CCB_LABEL_MORE, lParam -> text) if only the window HANDLE is
+;               known, e.g. for a control of a dialog resource. Both return TRUE, or FALSE if the
+;               index is not valid. The text is copied, so a LoadString buffer can be reused at once.
+;               NULL or an empty text restores the default English text. An open popup is closed.
+;               DEF_COLORCOMBOBOX.pTitle, the caption in a dialog resource and SetWindowText set the
+;               same text. Windows translates the color dialog.
+;             - The popup widens to show the whole button text. The palette is centered.
 ;             - The parent receives WM_COMMAND with CCBN_SELCHANGE, CCBN_DROPDOWN and CCBN_CLOSEUP.
 ;             - BM_GETCOLOR / BM_SETCOLOR (lParam = COLORREF) read and set the color.
 ;             - Keyboard: F4, Alt+Down, Space or Down open the popup. While it is open, the arrow
@@ -74,6 +91,8 @@ Object ColorComboBox, ColorComboBoxID, Button
   VirtualMethod     CloseDropDown
   VirtualMethod     DropDown
   VirtualMethod     GetDpi
+  VirtualMethod     GetLabel,       DWORD
+  VirtualMethod     GetTextWidth,   PSTRING
   VirtualMethod     HitTest,        SDWORD, SDWORD
   VirtualMethod     MoveHotItem,    DWORD
   VirtualMethod     PaintPopup,     HDC
@@ -81,6 +100,7 @@ Object ColorComboBox, ColorComboBoxID, Button
   VirtualMethod     PickItem,       SDWORD
   VirtualMethod     SendNotification, DWORD
   VirtualMethod     SetHotItem,     SDWORD
+  VirtualMethod     SetLabel,       DWORD, PSTRING
   VirtualMethod     ShowColorDialog
   VirtualMethod     UpdateDpi
   RedefineMethod    OnCreate,       WPARAM, LPARAM
@@ -93,6 +113,7 @@ Object ColorComboBox, ColorComboBoxID, Button
   RedefineMethod    OnLButtonUp,    WPARAM, LPARAM
   RedefineMethod    OnPaint,        WPARAM, LPARAM
   RedefineMethod    OnSetFont,      WPARAM, LPARAM
+  RedefineMethod    OnSetText,      WPARAM, LPARAM
   StaticMethod      PopupProc,      DWORD, WPARAM, LPARAM
   StaticMethod      Startup
   RedefineMethod    WndProc,        DWORD, WPARAM, LPARAM
@@ -102,6 +123,7 @@ Object ColorComboBox, ColorComboBoxID, Button
   VirtualEvent      OnGetCustColors,  CCBM_GETCUSTCOLORS
   VirtualEvent      OnSetColor,     BM_SETCOLOR
   VirtualEvent      OnSetCustColors,  CCBM_SETCUSTCOLORS
+  VirtualEvent      OnSetLabel,     CCBM_SETLABEL
   VirtualEvent      OnSize,         WM_SIZE
   VirtualEvent      OnSysKeyDown,   WM_SYSKEYDOWN
 
@@ -290,10 +312,18 @@ Method ColorComboBox.DropDown, uses xbx xdi xsi
       sub eax, ebx
       mov dGridHeight, eax
 
-      ;Popup width = max(grid + 2 * margin, control width)
-      mov eax, dMargin
-      shl eax, 1
-      add eax, dGridWidth
+      ;Popup width = max(grid, button text + 2 * padding) + 2 * margin, >= control width
+      OCall xsi.GetLabel, CCB_LABEL_MORE
+      mov xdi, xax
+      OCall xsi.GetTextWidth, xdi
+      mov ebx, eax
+      invoke MulDiv, 2*CCB_TEXT_PADDING, dDpi, 96
+      add eax, ebx
+      .if eax < dGridWidth
+        mov eax, dGridWidth
+      .endif
+      mov ecx, dMargin
+      lea eax, [eax + 2*ecx]
       mov dWidth, eax
       invoke GetWindowRect, [xsi].hWnd, addr CtlRect
       mov eax, CtlRect.right
@@ -399,6 +429,41 @@ Method ColorComboBox.GetDpi, uses xsi
   SetObject xsi
   OCall xsi.UpdateDpi
   mov eax, [xsi].dDpi
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ColorComboBox.GetLabel
+; Purpose:    Return the text of a label.
+; Arguments:  Arg1: Label index (CCB_LABEL_MORE).
+; Return:     xax -> Text in use (own copy or default text), NULL if the index is not valid.
+; Note:       The POINTER is valid until the label is changed.
+
+Method ColorComboBox.GetLabel, uses xsi, dIndex:DWORD
+  SetObject xsi
+  .if dIndex == CCB_LABEL_MORE
+    mov xax, [xsi].pTextBuffer
+    .if (xax == NULL) || (CHR ptr [xax] == 0)
+      mov xax, offset szColorComboBoxMore
+    .endif
+  .else
+    xor eax, eax
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ColorComboBox.GetTextWidth
+; Purpose:    Measure a text with the font of the control, which is already DPI scaled.
+; Arguments:  Arg1: -> Text.
+; Return:     eax = Width in pixels.
+
+Method ColorComboBox.GetTextWidth, uses xsi, pText:PSTRING
+  local TextExtent:POINT, dChars:DWORD
+
+  SetObject xsi
+  m2z TextExtent.x
+  mov dChars, $32($invoke(StrLength, pText))
+  invoke GetTextExtentPoint32, [xsi].hMemDC, pText, dChars, addr TextExtent
+  mov eax, TextExtent.x
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -844,6 +909,31 @@ Method ColorComboBox.OnSetFont, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     ColorComboBox.OnSetLabel
+; Purpose:    Event procedure for CCBM_SETLABEL message.
+; Arguments:  Arg1: First message parameter = Label index (CCB_LABEL_xxx).
+;             Arg2: Second message parameter = -> Text or NULL for the default text.
+; Return:     eax = TRUE if succeeded, otherwise FALSE.
+
+Method ColorComboBox.OnSetLabel, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  OCall xsi.SetLabel, DWORD ptr wParam, lParam
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ColorComboBox.OnSetText
+; Purpose:    Event procedure for WM_SETTEXT message. The caption is the text of the popup button.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter = -> Text.
+; Return:     eax = TRUE.
+
+Method ColorComboBox.OnSetText, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  OCall xsi.CloseDropDown                               ;Its layout depends on the text width
+  ACall xsi.OnSetText, wParam, lParam
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     ColorComboBox.OnSize
 ; Purpose:    Event procedure for WM_SIZE message. Resize the memory bitmap.
 ; Arguments:  Arg1: First message parameter.
@@ -978,10 +1068,8 @@ Method ColorComboBox.PaintPopup, uses xbx xdi xsi, hDC:HDC
   .ifBitSet dState, DFCS_PUSHED
     MoveRect Rct, 1
   .endif
-  mov xdi, [xsi].pTextBuffer
-  .if (xdi == NULL) || (CHR ptr [xdi] == 0)
-    mov xdi, offset szColorComboBoxMore
-  .endif
+  OCall xsi.GetLabel, CCB_LABEL_MORE
+  mov xdi, xax
   invoke DrawTextEx, hDC, xdi, -1, addr Rct, DT_CENTER or DT_VCENTER or DT_SINGLELINE, NULL
   .if [xsi].sdHotItem == CCB_ITEM_MORE
     GrowRect Rct, -3
@@ -1156,6 +1244,30 @@ Method ColorComboBox.SetHotItem, uses xsi, sdItem:SDWORD
     .if [xsi].hPopup != 0
       invoke InvalidateRect, [xsi].hPopup, NULL, FALSE
     .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ColorComboBox.SetLabel
+; Purpose:    Set the text of a label, e.g. to translate it. An open popup is closed.
+; Arguments:  Arg1: Label index (CCB_LABEL_MORE).
+;             Arg2: -> Text. It is copied. NULL or an empty text restores the default text.
+; Return:     eax = TRUE if succeeded, otherwise FALSE.
+; Note:       Call it after Init. CCB_LABEL_MORE is stored as the window caption.
+
+Method ColorComboBox.SetLabel, uses xdi xsi, dIndex:DWORD, pText:PSTRING
+  local cEmpty:CHR
+
+  SetObject xsi
+  mov cEmpty, 0
+  mov xdi, pText
+  .if xdi == NULL
+    lea xdi, cEmpty
+  .endif
+  .if ([xsi].hWnd != 0) && (dIndex == CCB_LABEL_MORE)
+    invoke SendMessage, [xsi].hWnd, WM_SETTEXT, 0, xdi  ;OnSetText closes the popup
+  .else
+    xor eax, eax
   .endif
 MethodEnd
 

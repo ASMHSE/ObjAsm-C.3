@@ -1,0 +1,18 @@
+{
+  "Identification":{
+    "Description":"Assembler Development Environment - Solution file",
+    "Version":"1.0"
+  },
+  "Solution":{
+    "Name":"Radio Solution",
+    "Zoom":1024
+  },
+  "Groups":[],
+  "Files":[],
+  "Projects":[
+    {
+      "FileName":".\\Radio.adeprj",
+      "Expanded":true
+    }
+  ]
+}

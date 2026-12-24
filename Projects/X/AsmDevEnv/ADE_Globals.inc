@@ -132,6 +132,7 @@ PrnSelLines           proto :POINTER
 AcTry                 proto :POINTER
 UdoLoad               proto :POINTER, :PSTRING
 UdoSave               proto :POINTER, :PSTRING
+AdeIsBinaryFile       proto :PSTRING                    ;Implemented in ADE_Editor.inc
 BmClearAll            proto :POINTER
 BmDone                proto :POINTER
 BmMenuTrack           proto :POINTER, :HMENU, :SDWORD, :SDWORD

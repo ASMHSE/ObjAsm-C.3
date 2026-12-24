@@ -26,6 +26,7 @@ PPCH_Define proc uses xdi xsi
   OCall xbx::IncFile.GetNextTokenPP                     ;Get the name of constant/macro
   .if xax != NULL
     mov pName, xax
+    invoke ReplaceSizeofStr                             ;sizeof("text") => number
 
     ;Names provided by WinAsm.inc (list "Skip Defines") are not translated
     OCall pKnwSkipDefines::List.Search, pName
@@ -40,6 +41,15 @@ PPCH_Define proc uses xdi xsi
     ;Hand-written replacement in .\Overrides\<Name>.inc?
     invoke WriteOverride, pName
     .if eax != FALSE
+      mov xax, [xbx].$Obj(IncFile).pStmInpPos
+      .if WORD ptr [xax] == PCT_MACRO                   ;Other lines can use this macro
+        invoke IsMacro?, pName
+        .if eax == 0
+          invoke StrLengthA, pName
+          invoke InsertAttr, pNewMacros, pName, eax, MCF_HAS_PARAMS
+        .endif
+        invoke SymDefine, pName, SYM_MACRO
+      .endif
       SkipPPLine
       jmp @Exit
     .endif
@@ -144,8 +154,20 @@ PPCH_Define proc uses xdi xsi
         invoke InsertAttr, pNewMacros, pName, dSize, eax
       .endif
 
-      OCall xbx::IncFile.StmWrite, $OfsCStrA("  exitm ", 3Ch)   ;"  exitm <", incl. 2 spc 4 indent.
       invoke SkipCasts
+      invoke IsMacroBodyC?
+      .if eax != FALSE
+        ;MASM can't evaluate this C expression => keep the name defined, but stop with a clear
+        ;message if the macro is used. A hand-written version can be placed in .\Overrides.
+        OCall xbx::IncFile.StmWriteF, $OfsCStrA("  .err ", 3Ch, "%hs: C code, not translated", 3Eh), \
+                                      pName
+        OCall xbx::IncFile.StmWriteEoL
+        invoke Report, $OfsCStrA("macro with C code not translated"), pName
+        OCall xbx::IncFile.StmWrite, $OfsCStrA("  exitm ", 3Ch, "0")
+        SkipPPLine
+        jmp @EndOfMacro
+      .endif
+      OCall xbx::IncFile.StmWrite, $OfsCStrA("  exitm ", 3Ch)   ;"  exitm <", incl. 2 spc 4 indent.
 
       mov bAddSpace, TRUE
       mov bFirstParam, TRUE
@@ -185,10 +207,14 @@ PPCH_Define proc uses xdi xsi
         .endw
         .if edx == FALSE || edi == 0                    ;No translation
           invoke TranslateNumOperator, xsi              ;  => try to handle it as an numeric operator
+          .if edx == FALSE
+            invoke TranslateLogOperator, xax            ;  or as a logical operator
+          .endif
         .endif
         OCall xbx::IncFile.StmWrite, xax
         mov bFirstParam, FALSE
       .endw
+@EndOfMacro:
       Destroy@Stacklist pArgStack
 
       OCall xbx::IncFile.StmWriteChar, 3Eh              ;>

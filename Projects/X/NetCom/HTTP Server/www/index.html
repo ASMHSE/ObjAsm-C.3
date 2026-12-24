@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>NetCom HTTP Server</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="/logo.png" alt="" width="64" height="64">
+    <div>
+      <h1>NetCom HTTP Server</h1>
+      <p>This page comes from a server written in assembly language with ObjAsm.</p>
+    </div>
+  </header>
+
+  <section>
+    <h2>Server time</h2>
+    <p class="value" id="time">...</p>
+    <p>Address: <a href="/time">/time</a></p>
+  </section>
+
+  <section>
+    <h2>Server status</h2>
+    <table id="status"></table>
+    <p>Address: <a href="/status">/status</a></p>
+  </section>
+
+  <section>
+    <h2>Send a form</h2>
+    <form action="/form" method="post">
+      <label for="name">Name</label>
+      <input id="name" name="name" maxlength="80">
+      <label for="message">Message</label>
+      <textarea id="message" name="message" rows="4" maxlength="2000"></textarea>
+      <button>Send</button>
+    </form>
+  </section>
+</main>
+<script src="/page.js"></script>
+</body>
+</html>

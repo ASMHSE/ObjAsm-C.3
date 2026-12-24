@@ -1,0 +1,18 @@
+{
+  "Identification":{
+    "Description":"Assembler Development Environment - Solution file",
+    "Version":"1.0"
+  },
+  "Solution":{
+    "Name":"PixelCanvas Solution",
+    "Zoom":1024
+  },
+  "Groups":[],
+  "Files":[],
+  "Projects":[
+    {
+      "FileName":".\\PixelCanvas.adeprj",
+      "Expanded":true
+    }
+  ]
+}

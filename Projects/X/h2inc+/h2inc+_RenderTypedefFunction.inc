@@ -25,6 +25,7 @@ RenderTypedefFunction proc pName:PSTRINGA
   ;Parse function header ----------------------------------------------------
   mov bFirstParam, FALSE
   mov pName, $invoke(TranslateReservedWord, pName, addr cTransBuffer)
+  invoke DefType, pName
   OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs typedef proto "), pName
 
   ;Parse function parameters ------------------------------------------------
@@ -84,6 +85,7 @@ RenderTypedefFunction proc pName:PSTRINGA
           .endif
           OCall xbx::IncFile.StmWriteChar, ':'
         .endif
+        invoke UseType, pType, dPtrCount                ;-r: unresolved types
         WritePtr
         .if pType != NULL
           OCall xbx::IncFile.StmWrite, pType

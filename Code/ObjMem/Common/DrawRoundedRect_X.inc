@@ -1,10 +1,14 @@
 ; ==================================================================================================
 ; Title:      DrawRoundedRect_X.inc
 ; Author:     G. Friedrich
-; Version:    C.2.0
+; Version:    C.2.2
 ; Notes:      Version C.2.0, November 2025.
 ;               - Initial release.
 ;               - Bitness neutral code.
+;             Version C.2.1, December 2026.
+;               - Antialiasing of corners with radius 1 to 3 corrected.
+;             Version C.2.2, December 2026.
+;               - Radius limited to half width. Narrow shapes crashed.
 ; ==================================================================================================
 
 
@@ -63,6 +67,11 @@ endif
   shr eax, 1                                            ;Divide height by 2
   .if eax < $ArgReg(dRadius)
     mov $ArgReg(dRadius), eax                           ;Clamp radius to half height
+  .endif
+  mov eax, dWidth
+  shr eax, 1                                            ;Divide width by 2
+  .if eax < $ArgReg(dRadius)
+    mov $ArgReg(dRadius), eax                           ;Clamp radius to half width
   .endif
 
   ;Create DibSection to gain access to the pixels
@@ -152,6 +161,9 @@ endif
     add edi, edi
     sub edi, ebx
     sub edi, 3
+    .if SIGN?                                           ;Radius 1..3 => negative start
+      xor edi, edi
+    .endif
     .while edi < $ArgReg(dRadius)                       ;Loop X
       mov eax, $ArgReg(dRadius)
       sub eax, edi

@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      MovingThrobber.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    ObjAsm implementation of MovingThrobber objects.
 ; Notes:      Version C.1.0, August 2022
 ;               - Initial release.
@@ -10,6 +10,9 @@
 ;               - AddPngFromRes and AddPngFromResList release the stream, AddPngFromRes shuts GDI+
 ;                 down.
 ;               - The class name is defined only once, to allow LoadObjects.
+;             Version C.1.3, December 2026
+;               - The start animation ends with full opacity.
+;               - A Start or Stop that comes in while an animation ends is no longer lost.
 ;             Require an addition to the manifest to enable WS_EX_LAYERED style on child windows
 ;             <application>
 ;               <!--The ID below indicates app support for Windows 8 -->
@@ -462,7 +465,10 @@ Method MovingThrobber.Animate, uses xbx xsi
           fcom
           fGetFlags
           .if CARRY?
-            mov [xsi].dStatus, TBR_STATUS_RUNNING
+            mov [xsi].dAlpha, 255                       ;Full opacity at the end of the start
+            mov ecx, TBR_STATUS_RUNNING
+            mov eax, TBR_STATUS_STARTING
+            lock cmpxchg [xsi].dStatus, ecx             ;Only if no Stop came in meanwhile
             fstp [xsi].r4Scaling                        ;1.0
             fUnload
           .else
@@ -485,7 +491,9 @@ Method MovingThrobber.Animate, uses xbx xsi
           fcom
           fGetFlags
           .if !CARRY?                                   ;Carry if st(0) < source
-            mov [xsi].dStatus, TBR_STATUS_STOPPED
+            mov ecx, TBR_STATUS_STOPPED
+            mov eax, TBR_STATUS_STOPPING
+            lock cmpxchg [xsi].dStatus, ecx             ;Only if no Start came in meanwhile
             fstp [xsi].r4Scaling
             fUnload 3
             jmp @F

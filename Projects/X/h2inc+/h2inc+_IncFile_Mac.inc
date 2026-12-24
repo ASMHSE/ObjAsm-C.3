@@ -279,6 +279,7 @@ IncIfLevel macro
     inc [xbx].$Obj(IncFile).bCondIfLevel
     movzx eax, [xbx].$Obj(IncFile).bCondIfLevel
     mov [xbx].$Obj(IncFile).bCondElseLevel[xax - 1], 0
+    inc [xbx].$Obj(IncFile).dCondId[4*xax - 4]          ;Distinguish the "#if" blocks of a level
     mov [xbx].$Obj(IncFile).bCondResult[xax - 1], PPR_FALSE
     mov [xbx].$Obj(IncFile).bCondHistory[xax - 1], PPR_FALSE
     mov [xbx].$Obj(IncFile).bCondEmitted[xax - 1], FALSE   ;"if" not written (yet)

@@ -1,0 +1,336 @@
+// =================================================================================================
+// Title:      Radio.rc
+// Author:     G. Friedrich
+// Purpose:    Resource script for this ObjAsm application.
+// Version:    See Radio.asm
+// =================================================================================================
+
+
+#include "Resource.h"                                   // Windows resource definitions
+#include "Radio_Shared.rc"                              // Application shared definitions
+#include "VER\Version.rc"                               // Application version definition
+#include "MFT\Manifest_Invoker_PMv2.rc"                 // Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+#include "Radio_Lang.rc"                                // Texts in all languages, UTF-16
+
+// Icons -------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "Radio.ico"
+ICON_OBJASM  ICON DISCARDABLE "Icons\\ObjAsm.ico"
+
+// Menu icons, drawn by Icons\MakeIcons.ps1. The second set is for dark menus ---------------------
+2000  ICON DISCARDABLE "Icons\\Play.ico"
+2001  ICON DISCARDABLE "Icons\\Stop.ico"
+2002  ICON DISCARDABLE "Icons\\Address.ico"
+2003  ICON DISCARDABLE "Icons\\FindStations.ico"
+2004  ICON DISCARDABLE "Icons\\FindAddress.ico"
+2005  ICON DISCARDABLE "Icons\\Restore.ico"
+2006  ICON DISCARDABLE "Icons\\Remove.ico"
+2007  ICON DISCARDABLE "Icons\\Exit.ico"
+2008  ICON DISCARDABLE "Icons\\Equalizer.ico"
+2009  ICON DISCARDABLE "Icons\\Output.ico"
+2010  ICON DISCARDABLE "Icons\\Songs.ico"
+2011  ICON DISCARDABLE "Icons\\Copy.ico"
+2012  ICON DISCARDABLE "Icons\\WebSearch.ico"
+2013  ICON DISCARDABLE "Icons\\About.ico"
+2014  ICON DISCARDABLE "Icons\\AddStation.ico"
+2015  ICON DISCARDABLE "Icons\\VolumeUp.ico"
+2016  ICON DISCARDABLE "Icons\\VolumeDown.ico"
+2017  ICON DISCARDABLE "Icons\\Compact.ico"
+2018  ICON DISCARDABLE "Icons\\Full.ico"
+2019  ICON DISCARDABLE "Icons\\Sort.ico"
+2020  ICON DISCARDABLE "Icons\\Timer.ico"
+2021  ICON DISCARDABLE "Icons\\TimerMore.ico"
+2022  ICON DISCARDABLE "Icons\\Mute.ico"
+2023  ICON DISCARDABLE "Icons\\Language.ico"
+2100  ICON DISCARDABLE "Icons\\Play_Light.ico"
+2101  ICON DISCARDABLE "Icons\\Stop_Light.ico"
+2102  ICON DISCARDABLE "Icons\\Address_Light.ico"
+2103  ICON DISCARDABLE "Icons\\FindStations_Light.ico"
+2104  ICON DISCARDABLE "Icons\\FindAddress_Light.ico"
+2105  ICON DISCARDABLE "Icons\\Restore_Light.ico"
+2106  ICON DISCARDABLE "Icons\\Remove_Light.ico"
+2107  ICON DISCARDABLE "Icons\\Exit_Light.ico"
+2108  ICON DISCARDABLE "Icons\\Equalizer_Light.ico"
+2109  ICON DISCARDABLE "Icons\\Output_Light.ico"
+2110  ICON DISCARDABLE "Icons\\Songs_Light.ico"
+2111  ICON DISCARDABLE "Icons\\Copy_Light.ico"
+2112  ICON DISCARDABLE "Icons\\WebSearch_Light.ico"
+2113  ICON DISCARDABLE "Icons\\About_Light.ico"
+2114  ICON DISCARDABLE "Icons\\AddStation_Light.ico"
+2115  ICON DISCARDABLE "Icons\\VolumeUp_Light.ico"
+2116  ICON DISCARDABLE "Icons\\VolumeDown_Light.ico"
+2117  ICON DISCARDABLE "Icons\\Compact_Light.ico"
+2118  ICON DISCARDABLE "Icons\\Full_Light.ico"
+2119  ICON DISCARDABLE "Icons\\Sort_Light.ico"
+2120  ICON DISCARDABLE "Icons\\Timer_Light.ico"
+2121  ICON DISCARDABLE "Icons\\TimerMore_Light.ico"
+2122  ICON DISCARDABLE "Icons\\Mute_Light.ico"
+2123  ICON DISCARDABLE "Icons\\Language_Light.ico"
+
+// Main dialog -------------------------------------------------------------------------------------
+#define LV_STYLE  LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP
+
+IDD_DLG_MAIN DIALOGEX 0, 0, 300, 344
+STYLE DS_CENTER | DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_THICKFRAME | WS_CLIPCHILDREN
+CAPTION APP_TITLE
+MENU IDM_MAIN
+FONT 9, "Segoe UI", 400, 0
+BEGIN
+  CONTROL         "", IDC_DISPLAY, "Static", SS_OWNERDRAW, 0, 0, 300, 76
+
+  // Filter
+  LTEXT           "&Country", IDC_LBL_COUNTRY, 8, 84, 100, 9
+  COMBOBOX        IDC_COUNTRY, 8, 94, 100, 200, CBS_DROPDOWNLIST | CBS_SORT | WS_VSCROLL | WS_TABSTOP
+  LTEXT           "S&tyle", IDC_LBL_STYLE, 114, 84, 72, 9
+  COMBOBOX        IDC_STYLE, 114, 94, 72, 200, CBS_DROPDOWNLIST | CBS_SORT | WS_VSCROLL | WS_TABSTOP
+  LTEXT           "Station na&me", IDC_LBL_NAME, 192, 84, 100, 9
+  EDITTEXT        IDC_NAME, 192, 94, 100, 13, ES_AUTOHSCROLL
+
+  CONTROL         "Stations", IDC_STATIONS, "SysListView32", LV_STYLE | LVS_OWNERDATA, 8, 115, 284, 179
+  RTEXT           "", IDC_TXT_COUNT, 150, 298, 142, 9
+
+  // New stations, shown in place of the station list
+  LTEXT           "", IDC_TXT_RESULTS, 8, 115, 284, 18, SS_NOPREFIX | NOT WS_VISIBLE
+  CONTROL         "New stations", IDC_RESULTS, "SysListView32", (LV_STYLE & ~LVS_SINGLESEL) | NOT WS_VISIBLE, 8, 135, 284, 150
+  PUSHBUTTON      "Add to my &list", IDC_BTN_ADD, 8, 291, 84, 16, NOT WS_VISIBLE
+  PUSHBUTTON      "Find mor&e stations", IDC_BTN_MORE, 108, 291, 84, 16, NOT WS_VISIBLE
+  PUSHBUTTON      "Bac&k to my list", IDC_BTN_BACK, 208, 291, 84, 16, NOT WS_VISIBLE
+
+  // Choice of a new address, shown in place of the station list
+  LTEXT           "", IDC_TXT_FOUND, 8, 115, 284, 18, SS_NOPREFIX | NOT WS_VISIBLE
+  CONTROL         "Found stations", IDC_FOUND, "SysListView32", LV_STYLE | NOT WS_VISIBLE, 8, 135, 284, 150
+  PUSHBUTTON      "&Use this one", IDC_BTN_USE, 8, 291, 84, 16, NOT WS_VISIBLE
+  PUSHBUTTON      "&None of these", IDC_BTN_NONE, 208, 291, 84, 16, NOT WS_VISIBLE
+
+  DEFPUSHBUTTON   "&Play", IDC_BTN_PLAY, 8, 320, 84, 16
+  PUSHBUTTON      "Mute", IDC_BTN_MUTE, 130, 320, 16, 16       // Before the label: Alt+V is the slider
+  LTEXT           "&Volume", IDC_LBL_VOLUME, 101, 324, 26, 9
+  CONTROL         "", IDC_VOLUME, "msctls_trackbar32", TBS_HORZ | TBS_NOTICKS | WS_TABSTOP, 148, 321, 118, 15
+  RTEXT           "", IDC_TXT_VOLUME, 268, 324, 24, 9
+END
+
+// Menus. The state of the items is set in RadioMenu.inc --------------------------------------------
+// The English texts of menus and dialogs are translated with Radio_Lang.rc when they are shown.
+// XMenu syntax: icon index | text ~ shortcut. "#" is a check box, "o" a radio button, "-" a separator
+IDM_MAIN MENUEX
+BEGIN
+  POPUP "St&ation", IDM_BAR_STATION, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "00|&Play", IDC_BTN_PLAY, MFT_STRING, MFS_ENABLED
+    MENUITEM "02|Play a&ddress...~Alt+D", IDC_BTN_ADDRESS, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP1, MFT_STRING, MFS_ENABLED
+    MENUITEM "03|Find mor&e stations~Alt+E", IDC_BTN_MORE, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP2, MFT_STRING, MFS_ENABLED
+    MENUITEM "04|&Find new address~Alt+F", IDC_BTN_FIND, MFT_STRING, MFS_ENABLED
+    MENUITEM "05|Restore &old address", IDC_BTN_RESTORE, MFT_STRING, MFS_ENABLED
+    MENUITEM "06|Remove stat&ion...~Alt+I", IDC_BTN_REMOVE, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP3, MFT_STRING, MFS_ENABLED
+    MENUITEM "07|E&xit~Alt+F4", IDM_EXIT, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "So&und", IDM_BAR_SOUND, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "22|Mut&e~Ctrl+M", IDC_BTN_MUTE, MFT_STRING, MFS_ENABLED
+    MENUITEM "15|Volume &up~Ctrl+Up", IDM_VOL_UP, MFT_STRING, MFS_ENABLED
+    MENUITEM "16|Volume &down~Ctrl+Down", IDM_VOL_DOWN, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP4, MFT_STRING, MFS_ENABLED
+    MENUITEM "08|E&qualizer...~Alt+Q", IDC_BTN_EQ, MFT_STRING, MFS_ENABLED
+    MENUITEM "09|&Output...", IDC_BTN_OUT, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP11, MFT_STRING, MFS_ENABLED
+    MENUITEM "20|Stop &timer...~Ctrl+T", IDM_TIMER, MFT_STRING, MFS_ENABLED
+    MENUITEM "21|15 &minutes more", IDM_TIMER_MORE, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "Son&gs", IDM_BAR_SONGS, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "10|&Recently played...~Alt+R", IDC_BTN_SONGS, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP5, MFT_STRING, MFS_ENABLED
+    MENUITEM "11|&Copy title", IDM_SONG_COPY, MFT_STRING, MFS_ENABLED
+    MENUITEM "12|&Search on the web", IDM_SONG_SEARCH, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Options", IDM_BAR_OPTIONS, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "17|&Compact view~F11", IDM_COMPACT, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|Always on &top", IDM_ONTOP, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|Show station l&ogo on TV", IDM_LOGO, MFT_STRING, MFS_ENABLED
+    POPUP "19|&Sort by", IDM_BAR_SORT, MFT_STRING, MFS_ENABLED
+    BEGIN
+      MENUITEM "o|&My order", IDM_SORT_OWN, MFT_STRING, MFS_ENABLED
+      MENUITEM "-|", IDM_SEP9, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|&Station", IDM_SORT_1, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|&Country", IDM_SORT_2, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|St&yle", IDM_SORT_3, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|&Address", IDM_SORT_4, MFT_STRING, MFS_ENABLED
+      MENUITEM "-|", IDM_SEP10, MFT_STRING, MFS_ENABLED
+      MENUITEM "#|&Descending", IDM_SORT_DOWN, MFT_STRING, MFS_ENABLED
+    END
+    POPUP "23|Lan&guage", IDM_BAR_LANG, MFT_STRING, MFS_ENABLED
+    BEGIN
+      MENUITEM "o|English", IDM_LANG_EN, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|German", IDM_LANG_DE, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|Spanish", IDM_LANG_ES, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|Portuguese", IDM_LANG_PT, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|Italian", IDM_LANG_IT, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|Russian", IDM_LANG_RU, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|Chinese", IDM_LANG_ZH, MFT_STRING, MFS_ENABLED
+    END
+    MENUITEM "-|", IDM_SEP6, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|Start with &Windows", IDC_CHK_AUTOSTART, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|Play the &last station at start", IDC_CHK_AUTOPLAY, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Help", IDM_BAR_HELP, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "13|A&bout Radio...~Alt+B", IDC_BTN_ABOUT, MFT_STRING, MFS_ENABLED
+  END
+END
+
+IDM_CONTEXT MENUEX
+BEGIN
+  POPUP "Station", IDM_BAR_STATION, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "00|&Play~Enter", IDM_PLAY_THIS, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP7, MFT_STRING, MFS_ENABLED
+    MENUITEM "04|&Find new address~Alt+F", IDC_BTN_FIND, MFT_STRING, MFS_ENABLED
+    MENUITEM "05|Restore &old address", IDC_BTN_RESTORE, MFT_STRING, MFS_ENABLED
+    MENUITEM "06|Remove stat&ion...~Alt+I", IDC_BTN_REMOVE, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "New station", IDM_BAR_SOUND, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "00|&Play~Enter", IDM_PLAY_THIS, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP8, MFT_STRING, MFS_ENABLED
+    MENUITEM "14|Add to my &list", IDC_BTN_ADD, MFT_STRING, MFS_ENABLED
+  END
+END
+
+// Recently played ----------------------------------------------------------------------------------
+IDD_DLG_SONGS DIALOGEX 0, 0, 380, 232
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
+CAPTION "Recently Played"
+FONT 9, "Segoe UI", 400, 0
+BEGIN
+  LTEXT           "", IDC_SONG_TEXT, 8, 8, 364, 9
+  CONTROL         "Songs", IDC_SONG_LIST, "SysListView32", LVS_REPORT | LVS_OWNERDATA | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP, 8, 20, 364, 181
+  PUSHBUTTON      "&Copy", IDC_SONG_COPY, 8, 209, 60, 15
+  PUSHBUTTON      "&Search on the web", IDC_SONG_SEARCH, 74, 209, 84, 15
+  PUSHBUTTON      "C&lear...", IDC_SONG_CLEAR, 164, 209, 60, 15
+  PUSHBUTTON      "Close", IDCANCEL, 312, 209, 60, 15
+END
+
+// Address ------------------------------------------------------------------------------------------
+IDD_DLG_ADDRESS DIALOGEX 0, 0, 240, 62
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Play Address"
+FONT 9, "Segoe UI", 400, 0
+BEGIN
+  LTEXT           "&Address of a station:", IDC_ADR_LABEL, 8, 8, 224, 9
+  EDITTEXT        IDC_ADR_TEXT, 8, 19, 224, 13, ES_AUTOHSCROLL
+  DEFPUSHBUTTON   "&Play", IDOK, 108, 40, 60, 15
+  PUSHBUTTON      "Cancel", IDCANCEL, 172, 40, 60, 15
+END
+
+// Equalizer ---------------------------------------------------------------------------------------
+#define EQ_STYLE  TBS_VERT | TBS_BOTH | TBS_AUTOTICKS | WS_TABSTOP
+
+IDD_DLG_EQ DIALOGEX 0, 0, 300, 190
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
+CAPTION "Equalizer"
+FONT 9, "Segoe UI", 400, 0
+BEGIN
+  AUTOCHECKBOX    "Equalizer &on", IDC_EQ_ON, 8, 10, 80, 11
+  LTEXT           "&Preset", IDC_EQ_LABEL, 100, 11, 30, 9
+  COMBOBOX        IDC_EQ_PRESET, 132, 9, 90, 200, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  PUSHBUTTON      "&Reset", IDC_EQ_RESET, 232, 8, 60, 15
+
+  CTEXT           "80 Hz", -1, 5, 136, 29, 9
+  CONTROL         "80 Hz", IDC_EQ_SLIDER + 0, "msctls_trackbar32", EQ_STYLE, 7, 42, 25, 92
+  CTEXT           "", IDC_EQ_VALUE + 0, 5, 32, 29, 9
+  CTEXT           "140 Hz", -1, 34, 136, 29, 9
+  CONTROL         "140 Hz", IDC_EQ_SLIDER + 1, "msctls_trackbar32", EQ_STYLE, 36, 42, 25, 92
+  CTEXT           "", IDC_EQ_VALUE + 1, 34, 32, 29, 9
+  CTEXT           "250 Hz", -1, 63, 136, 29, 9
+  CONTROL         "250 Hz", IDC_EQ_SLIDER + 2, "msctls_trackbar32", EQ_STYLE, 65, 42, 25, 92
+  CTEXT           "", IDC_EQ_VALUE + 2, 63, 32, 29, 9
+  CTEXT           "450 Hz", -1, 92, 136, 29, 9
+  CONTROL         "450 Hz", IDC_EQ_SLIDER + 3, "msctls_trackbar32", EQ_STYLE, 94, 42, 25, 92
+  CTEXT           "", IDC_EQ_VALUE + 3, 92, 32, 29, 9
+  CTEXT           "800 Hz", -1, 121, 136, 29, 9
+  CONTROL         "800 Hz", IDC_EQ_SLIDER + 4, "msctls_trackbar32", EQ_STYLE, 123, 42, 25, 92
+  CTEXT           "", IDC_EQ_VALUE + 4, 121, 32, 29, 9
+  CTEXT           "1.4 kHz", -1, 150, 136, 29, 9
+  CONTROL         "1.4 kHz", IDC_EQ_SLIDER + 5, "msctls_trackbar32", EQ_STYLE, 152, 42, 25, 92
+  CTEXT           "", IDC_EQ_VALUE + 5, 150, 32, 29, 9
+  CTEXT           "2.5 kHz", -1, 179, 136, 29, 9
+  CONTROL         "2.5 kHz", IDC_EQ_SLIDER + 6, "msctls_trackbar32", EQ_STYLE, 181, 42, 25, 92
+  CTEXT           "", IDC_EQ_VALUE + 6, 179, 32, 29, 9
+  CTEXT           "4.5 kHz", -1, 208, 136, 29, 9
+  CONTROL         "4.5 kHz", IDC_EQ_SLIDER + 7, "msctls_trackbar32", EQ_STYLE, 210, 42, 25, 92
+  CTEXT           "", IDC_EQ_VALUE + 7, 208, 32, 29, 9
+  CTEXT           "8 kHz", -1, 237, 136, 29, 9
+  CONTROL         "8 kHz", IDC_EQ_SLIDER + 8, "msctls_trackbar32", EQ_STYLE, 239, 42, 25, 92
+  CTEXT           "", IDC_EQ_VALUE + 8, 237, 32, 29, 9
+  CTEXT           "14 kHz", -1, 266, 136, 29, 9
+  CONTROL         "14 kHz", IDC_EQ_SLIDER + 9, "msctls_trackbar32", EQ_STYLE, 268, 42, 25, 92
+  CTEXT           "", IDC_EQ_VALUE + 9, 266, 32, 29, 9
+
+  LTEXT           "", IDC_EQ_STATUS, 8, 154, 216, 28, SS_NOPREFIX
+  PUSHBUTTON      "Close", IDCANCEL, 232, 167, 60, 15
+END
+
+// Output ------------------------------------------------------------------------------------------
+IDD_DLG_OUT DIALOGEX 0, 0, 300, 218
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
+CAPTION "Output"
+FONT 9, "Segoe UI", 400, 0
+BEGIN
+  LTEXT           "Play on &these devices, one or several at once:", IDC_OUT_LBL_LIST, 8, 8, 284, 9
+  CONTROL         "", IDC_OUT_LIST, "SysListView32", LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP, 8, 20, 284, 92
+  LTEXT           "&Volume of the selected device", IDC_OUT_LBL_VOLUME, 8, 122, 106, 9
+  CONTROL         "", IDC_OUT_VOLUME, "msctls_trackbar32", TBS_HORZ | TBS_NOTICKS | WS_TABSTOP, 114, 119, 148, 15
+  RTEXT           "", IDC_OUT_PERCENT, 264, 122, 28, 9
+  LTEXT           "", IDC_OUT_HINT, 8, 138, 284, 18
+  LTEXT           "", IDC_OUT_SEARCH, 8, 163, 216, 9
+  PUSHBUTTON      "&Search again", IDC_OUT_AGAIN, 232, 160, 60, 15
+  LTEXT           "TV not found? Its &IP address:", IDC_OUT_LBL_ADDRESS, 8, 183, 104, 9
+  EDITTEXT        IDC_OUT_ADDRESS, 114, 180, 80, 13, ES_AUTOHSCROLL
+  PUSHBUTTON      "&Add", IDC_OUT_ADD, 200, 179, 40, 15
+  PUSHBUTTON      "Close", IDCANCEL, 232, 197, 60, 15
+END
+
+// Stop timer --------------------------------------------------------------------------------------
+#define TMR_SPIN  UDS_AUTOBUDDY | UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_WRAP
+
+IDD_DLG_TIMER DIALOGEX 0, 0, 236, 184
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Stop Timer"
+FONT 9, "Segoe UI", 400, 0
+BEGIN
+  AUTORADIOBUTTON "&After", IDC_TMR_AFTER, 8, 10, 40, 11, WS_GROUP | WS_TABSTOP
+  AUTORADIOBUTTON "A&t", IDC_TMR_AT, 8, 50, 40, 11
+  EDITTEXT        IDC_TMR_HOURS, 50, 9, 32, 13, ES_NUMBER | ES_RIGHT | WS_GROUP
+  CONTROL         "", IDC_TMR_SPIN_H, "msctls_updown32", TMR_SPIN, 0, 0, 10, 13
+  LTEXT           "h", IDC_TMR_LBL_H, 86, 11, 12, 9
+  EDITTEXT        IDC_TMR_MINUTES, 100, 9, 32, 13, ES_NUMBER | ES_RIGHT
+  CONTROL         "", IDC_TMR_SPIN_M, "msctls_updown32", TMR_SPIN, 0, 0, 10, 13
+  LTEXT           "min", IDC_TMR_LBL_M, 136, 11, 20, 9
+  PUSHBUTTON      "&15 min", IDC_TMR_15, 50, 27, 42, 14
+  PUSHBUTTON      "&30 min", IDC_TMR_30, 95, 27, 42, 14
+  PUSHBUTTON      "&60 min", IDC_TMR_60, 140, 27, 42, 14
+  PUSHBUTTON      "&90 min", IDC_TMR_90, 185, 27, 42, 14
+  CONTROL         "", IDC_TMR_TIME, "SysDateTimePick32", 0x0009 | WS_TABSTOP, 50, 49, 60, 13
+  AUTOCHECKBOX    "Close &Radio afterwards", IDC_TMR_CLOSE, 8, 70, 150, 11
+  LTEXT           "", IDC_TMR_RESULT, 8, 88, 220, 9
+  LTEXT           "", IDC_TMR_STATE, 8, 100, 220, 9
+  LTEXT           "While the timer runs and something plays, the PC does not go to sleep by itself. If you put it to sleep, a TV plays on until the PC is awake again. Closing Radio ends the timer.", IDC_TMR_NOTE, 8, 117, 220, 36
+  DEFPUSHBUTTON   "&Start", IDOK, 36, 161, 60, 15
+  PUSHBUTTON      "&Cancel timer", IDC_TMR_CANCEL, 102, 161, 60, 15
+  PUSHBUTTON      "Close", IDCANCEL, 168, 161, 60, 15
+END
+
+// About dialog ------------------------------------------------------------------------------------
+IDD_DLG_ABOUT DIALOGEX 0, 0, 250, 200
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "About Radio"
+FONT 9, "Segoe UI", 400, 0
+BEGIN
+  DEFPUSHBUTTON   "OK", IDOK, 192, 179, 50, 15
+END

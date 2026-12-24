@@ -39,89 +39,91 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  ShowIntMtd
-; Purpose:    Emits HTML codes to render interface method member information.
+; Purpose:    Emits markup codes to render interface method member information.
 ; Arguments:  Arg1: -> MEMBERDATA.
 ;             Arg2: -> IntPropWnd.
 ;             Arg3: Dummy.
 ; Return:     Nothing.
 
 ShowIntMtd proc uses xbx xdi xsi pMemberData:PMEMBERDATA, pSelf:$ObjPtr(IntPropWnd), xDummy:XWORD
-  local dBytesWritten:DWORD;, hHtmlFile:HANDLE
-
+  mov xdi, pSelf
   mov xsi, pMemberData
-  lea xdi, dBytesWritten
-  mov xbx, [xsi].MEMBERDATA.pMemberInfo               ;ebx -> INTMTDINFORMATION
+  mov xbx, [xsi].MEMBERDATA.pMemberInfo                 ;xbx -> INTMTDINFORMATION
   .ifBitSet [xsi].MEMBERDATA.dFlags, MDT_UNKNOWN
-;    invoke WriteFile, hHtmlFile, offset HTML_SEPARATOR, sizeof HTML_SEPARATOR, xdi, NULL
-;    invoke WriteFile, hHtmlFile, offset HTML_MIS_00, HTML_MIS_00_SIZE, xdi, NULL
-;    ;Attention: In this case ebx -> INTERFACEINFORMATION
-;    invoke StrLength, [xbx].INTERFACEINFORMATION.pAncestorName
-;    invoke WriteFile, hHtmlFile, [xbx].INTERFACEINFORMATION.pAncestorName, eax, xdi, NULL
-;    invoke WriteFile, hHtmlFile, offset HTML_MIS_01, offset HTML_MIS_01_SIZE, xdi, NULL
-;    invoke WriteFile, hHtmlFile, offset HTML_SEPARATOR, sizeof HTML_SEPARATOR, xdi, NULL
-;    invoke WriteFile, hHtmlFile, offset HTML_MIS_02, offset HTML_MIS_02_SIZE, xdi, NULL
+    ;Attention: in this case xbx -> INTERFACEINFORMATION
+    OCall [xdi].$Obj(IntPropWnd).MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_TAB)
+    OCall xdi::PropWnd.WriteString, [xbx].INTERFACEINFORMATION.pAncestorName
+    OCall [xdi].$Obj(IntPropWnd).MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_TAB)
+    OCall [xdi].$Obj(IntPropWnd).MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_UNKNOWN)
+    OCall [xdi].$Obj(IntPropWnd).MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_BREAK)
   .else
-    mov xcx, pSelf
-    .if [xcx].$Obj(IntPropWnd).dShowRedefMtds == FALSE
-      .ifBitClr [xsi].MEMBERDATA.dFlags, MDT_FINAL
-        ret
-      .endif
+    ;Skip methods that are declared again by a derived interface
+    .ifBitClr [xsi].MEMBERDATA.dFlags, MDT_FINAL
+      ret
     .endif
-
-;    invoke WriteFile, hHtmlFile, offset HTML_IMD_01, HTML_IMD_01_SIZE, xdi, NULL
-;    .if [xbx].INTMTDINFORMATION.dFlags == METHODTYPE_STANDARD
-;      invoke WriteFile, hHtmlFile, offset HTML_INTMTD, sizeof HTML_INTMTD, xdi, NULL
-;    .else
-;      invoke WriteFile, hHtmlFile, offset HTML_INTDSP, sizeof HTML_INTDSP, xdi, NULL
-;    .endif
-;    invoke WriteFile, hHtmlFile, offset HTML_IMD_02, HTML_IMD_02_SIZE, xdi, NULL
-;    .ifBitSet [xsi].MEMBERDATA.dFlags, MDT_FINAL
-;      invoke WriteFile, hHtmlFile, offset HTML_COLOR_BLACK, sizeof HTML_COLOR_BLACK, xdi, NULL
-;    .else
-;      invoke WriteFile, hHtmlFile, offset HTML_COLOR_GRAY, sizeof HTML_COLOR_GRAY, xdi, NULL
-;    .endif
-;    invoke StrLength, [xbx].INTMTDINFORMATION.pInterfaceName
-;    invoke WriteFile, hHtmlFile, [xbx].INTMTDINFORMATION.pInterfaceName, eax, xdi, NULL
-;    invoke WriteFile, hHtmlFile, offset HTML_OMD_06, HTML_OMD_06_SIZE, xdi, NULL
-;    .ifBitSet [xsi].MEMBERDATA.dFlags, MDT_FINAL
-;      invoke WriteFile, hHtmlFile, offset HTML_OPEN_BOLD, sizeof HTML_OPEN_BOLD, xdi, NULL
-;    .endif
-;    mov ecx, [xbx].INTMTDINFORMATION.dFlags
-;    invoke StrLength, [xbx].INTMTDINFORMATION.pName
-;    invoke WriteFile, hHtmlFile, [xbx].INTMTDINFORMATION.pName, eax, xdi, NULL
-;    mov ecx, [xbx].INTMTDINFORMATION.dFlags
-;    .ifBitSet [xsi].MEMBERDATA.dFlags, MDT_FINAL
-;      invoke WriteFile, hHtmlFile, offset HTML_CLOSE_BOLD, sizeof HTML_CLOSE_BOLD, xdi, NULL
-;    .endif
-;    invoke WriteFile, hHtmlFile, offset HTML_OMD_07, HTML_OMD_07_SIZE, xdi, NULL
-;    invoke WriteFile, hHtmlFile, offset HTML_OMD_08, HTML_OMD_08_SIZE, xdi, NULL
-;    .ifBitSet [xsi].MEMBERDATA.dFlags, MDT_FINAL
-;      invoke WriteFile, hHtmlFile, offset HTML_COLOR_BLACK, sizeof HTML_COLOR_BLACK, xdi, NULL
-;    .else
-;      invoke WriteFile, hHtmlFile, offset HTML_COLOR_GRAY, sizeof HTML_COLOR_GRAY, xdi, NULL
-;    .endif
-;    invoke WriteFile, hHtmlFile, offset HTML_SEPARATOR, sizeof HTML_SEPARATOR, xdi, NULL
-;    mov eax, [xbx].INTMTDINFORMATION.dFlags
-;    lea xcx, OMT_TEXT_TABLE
-;    mov xbx, PSTRING ptr [xcx + sizeof(PSTRING)*xax]
-;    invoke StrLength, xbx
-;    invoke WriteFile, hHtmlFile, xbx, eax, xdi, NULL
-;    invoke WriteFile, hHtmlFile, offset HTML_SEPARATOR, sizeof HTML_SEPARATOR, xdi, NULL
-;    invoke WriteFile, hHtmlFile, offset HTML_OMD_10, HTML_OMD_10_SIZE, xdi, NULL
-;    invoke WriteFile, hHtmlFile, offset HTML_OMD_11, HTML_OMD_11_SIZE, xdi, NULL
-;    .ifBitSet [xsi].MEMBERDATA.dFlags, MDT_SHOWDETAIL
-;      invoke WriteFile, hHtmlFile, offset HTML_OMC_00, HTML_OMC_00_SIZE, xdi, NULL
-;      .ifBitSet [xsi].MEMBERDATA.dFlags, MDT_FINAL
-;        invoke WriteFile, hHtmlFile, offset HTML_COLOR_BLACK, sizeof HTML_COLOR_BLACK, xdi, NULL
-;      .else
-;        invoke WriteFile, hHtmlFile, offset HTML_COLOR_GRAY, sizeof HTML_COLOR_GRAY, xdi, NULL
-;      .endif
-;      invoke WriteFile, hHtmlFile, offset bCRLF, 2, xdi, NULL
-;      invoke WriteFile, hHtmlFile, offset HTML_OMC_01, HTML_OMC_01_SIZE, xdi, NULL
-;    .endif
+    OCall [xdi].$Obj(IntPropWnd).MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_TAB)
+    OCall xdi::PropWnd.WriteString, [xbx].INTMTDINFORMATION.pInterfaceName
+    OCall [xdi].$Obj(IntPropWnd).MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_DOT)
+    OCall [xdi].$Obj(IntPropWnd).MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_STYLE_BOLD)
+    OCall xdi::PropWnd.WriteString, [xbx].INTMTDINFORMATION.pName
+    OCall [xdi].$Obj(IntPropWnd).MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_STYLE_CLOSE)
+    OCall [xdi].$Obj(IntPropWnd).MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_TAB)
+    .if [xbx].INTMTDINFORMATION.dFlags == METHODTYPE_DISPATCH
+      OCall xdi::PropWnd.WriteString, $OfsCStr("Dispatch")
+    .else
+      OCall xdi::PropWnd.WriteString, $OfsCStr("Standard")
+    .endif
+    OCall [xdi].$Obj(IntPropWnd).MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_TAB)
+    .if [xbx].INTMTDINFORMATION.pArguments != NULL
+      OCall xdi::PropWnd.WriteString, [xbx].INTMTDINFORMATION.pArguments
+    .endif
+    OCall [xdi].$Obj(IntPropWnd).MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_BREAK)
   .endif
   ret
 ShowIntMtd endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     IntPropWnd.CreateMarkupText
+; Purpose:    Creates the markup text shown in the interface property window.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method IntPropWnd.CreateMarkupText, uses xbx xsi
+  local LastWriteTime:FILETIME
+
+  SetObject xsi
+  OCall [xsi].MarkupStream::MemoryStream.Seek, QWORD ptr 0, STM_BEGIN
+  OCall [xsi].LinkInfos::DataCollection.DisposeAll
+
+  ;Show the interface name
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_INT_NAME)
+  mov xbx, [xsi].pInfo
+  OCall xsi.WriteString, [xbx].INTERFACEINFORMATION.pName
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_PARA)
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_STYLE_CLOSE)
+
+  ;Show the definition file
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_FILES)
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_FILE_INC)
+  mov xdx, [xbx].INTERFACEINFORMATION.pFileInfo
+  OCall xsi.ShowFileInfo, [xdx].FILEINFORMATION.pFileName, FALSE, 0, addr LastWriteTime, NULL, NULL
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_PARA)
+
+  ;Show the inheritance path
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_INHER)
+  OCall xsi.ShowInheritance, xbx, FALSE
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_PARA)
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_PARA)
+
+  ;Show method information
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_INT_MTDS)
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_INT_MTDS_HEAD)
+  OCall [xsi].Methods::DataCollection.ForEach, offset ShowIntMtd, xsi, NULL
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_PARA)
+
+  ;Finalize markup text
+  OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_END)
+MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Macro:      OutputFileInfo
@@ -202,6 +204,30 @@ Method IntPropWnd.Gather, uses xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  HideInheritedMtd
+; Purpose:    Resets the MDT_FINAL flag of a method inherited from an ancestor if the derived
+;             interface declares it again. The Windows headers repeat all inherited methods.
+; Arguments:  Arg1: -> Iterated MEMBERDATA.
+;             Arg2: -> INTMTDINFORMATION of the derived interface.
+;             Arg3: Dummy.
+; Return:     Nothing.
+
+HideInheritedMtd proc uses xbx xdi pMemberData:PMEMBERDATA, pIntMtdInfo:PINTMTDINFORMATION, xDummy:XWORD
+  mov xbx, pMemberData
+  .ifBitClr [xbx].MEMBERDATA.dFlags, MDT_UNKNOWN
+    mov xdi, [xbx].MEMBERDATA.pMemberInfo
+    mov xdx, pIntMtdInfo
+    .if $invoke(StrComp, [xdi].INTMTDINFORMATION.pName, [xdx].INTMTDINFORMATION.pName) == 0
+      mov xdx, pIntMtdInfo
+      .if $invoke(StrComp, [xdi].INTMTDINFORMATION.pInterfaceName, [xdx].INTMTDINFORMATION.pInterfaceName) != 0
+        BitClr [xbx].MEMBERDATA.dFlags, MDT_FINAL
+      .endif
+    .endif
+  .endif
+  ret
+HideInheritedMtd endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  GatherIntMtds
 ; Purpose:    Recursion procedure used to collect interface method information.
 ; Arguments:  Arg1: -> INTMTDINFORMATION.
@@ -217,9 +243,7 @@ GatherIntMtds proc uses xbx xdi xsi pIntMtdInfo:PINTMTDINFORMATION, pInterfaceNa
     mov [xdi].MEMBERDATA.pMemberInfo, xbx
     mov [xdi].MEMBERDATA.dFlags, MDT_FINAL
     m2z [xdi].MEMBERDATA.pDefinition
-    .if [xbx].INTMTDINFORMATION.dFlags == METHODTYPE_REDEFINED
-      OCall [xsi].Methods::DataCollection.LastThatNot, offset FindFinalMember, xdi, NULL
-    .endif
+    OCall [xsi].Methods::DataCollection.ForEach, offset HideInheritedMtd, xbx, NULL
     OCall [xsi].Methods::DataCollection.Insert, xdi
   .endif
   ret
@@ -264,43 +288,20 @@ MethodEnd
 ;             Arg2: Flag to signal if the current item should generate a link.
 ; Return:     Nothing.
 
-Method IntPropWnd.ShowInheritance, uses xbx xdi xsi, pInterfaceInfo:PINTERFACEINFORMATION, dLink:DWORD
-  local dBytesWritten:DWORD;, cHexBuffer[12]:CHR
-
+Method IntPropWnd.ShowInheritance, uses xbx xsi, pInterfaceInfo:PINTERFACEINFORMATION, dLink:DWORD
   SetObject xsi
-  lea xdi, dBytesWritten
   mov xcx, pInterfaceInfo
   mov xbx, [xcx].INTERFACEINFORMATION.pAncestorName
   .if xbx != NULL
     OCall $ObjTmpl(Application)::Application.FindIntInfo, xbx
     .if xax != NULL
       OCall xsi::IntPropWnd.ShowInheritance, xax, TRUE
-    .else
-      ;Stop recursion
-;      invoke WriteFile, [xsi].hHtmlFile, offset HTML_ANF_00, HTML_ANF_00_SIZE, xdi, NULL
-;      invoke StrLength, xbx
-;      invoke WriteFile, [xsi].hHtmlFile, xbx, eax, xdi, NULL
-;      invoke WriteFile, [xsi].hHtmlFile, offset HTML_ANF_01, HTML_ANF_01_SIZE, xdi, NULL
+      OCall [xsi].MarkupStream::MemoryStream.BinWrite, $OfsSze(MTXT_ARROW)
     .endif
-;    invoke WriteFile, [xsi].hHtmlFile, offset HTML_INH_04, HTML_INH_04_SIZE, xdi, NULL
   .endif
 
-  mov xcx, pInterfaceInfo
-  mov xbx, [xcx].INTERFACEINFORMATION.pName
-;  .if dLink != FALSE
-;    invoke WriteFile, [xsi].hHtmlFile, offset HTML_INH_01, HTML_INH_01_SIZE, xdi, NULL
-;    invoke xword2hex, addr cHexBuffer, pInterfaceInfo
-;    invoke WriteFile, [xsi].hHtmlFile, addr cHexBuffer, TARGET_BITNESS/4, xdi, NULL
-;    invoke WriteFile, [xsi].hHtmlFile, offset HTML_INH_02, HTML_INH_02_SIZE, xdi, NULL
-;    invoke StrLength, xbx
-;    invoke WriteFile, [xsi].hHtmlFile, xbx, eax, xdi, NULL
-;    invoke WriteFile, [xsi].hHtmlFile, offset HTML_INH_03, HTML_INH_03_SIZE, xdi, NULL
-;  .else
-;    invoke WriteFile, [xsi].hHtmlFile, offset HTML_INH_05, HTML_INH_05_SIZE, xdi, NULL
-;    invoke StrLength, xbx
-;    invoke WriteFile, [xsi].hHtmlFile, xbx, eax, xdi, NULL
-;    invoke WriteFile, [xsi].hHtmlFile, offset HTML_INH_06, HTML_INH_06_SIZE, xdi, NULL
-;  .endif
+  mov xbx, pInterfaceInfo
+  OCall xsi::PropWnd.WriteString, [xbx].INTERFACEINFORMATION.pName
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

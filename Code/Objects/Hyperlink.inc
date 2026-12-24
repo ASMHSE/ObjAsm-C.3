@@ -1,12 +1,15 @@
 ; ==================================================================================================
 ; Title:      Hyperlink.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of Hyperlink objects.
 ; Notes:      Version C.1.1, December 2026
 ;               - Per monitor DPI: the icon size and the text separation follow the DPI of the
 ;                 control. WM_DPICHANGED_AFTERPARENT reloads the icon, WM_SIZE recomputes the
 ;                 layout and the memory bitmap. The font is set by the parent (WM_SETFONT).
+;             Version C.1.2, December 2026
+;               - The Windows hand cursor (IDC_HAND) is used when the application has no
+;                 CURSOR_HAND resource.
 ;             Version C.1.0, October 2017
 ;               - Initial release.
 ; ==================================================================================================
@@ -637,7 +640,11 @@ Method Hyperlink.Startup
   m2z WC.lpszMenuName
   c2m WC.lpszClassName, offset szHyperlinkClassName, xax
   m2z WC.hIcon
-  mov WC.hCursor, $invoke(LoadCursor, hInstance, $OfsCStr("CURSOR_HAND"))
+  invoke LoadCursor, hInstance, $OfsCStr("CURSOR_HAND")
+  .if xax == 0
+    invoke LoadCursor, 0, IDC_HAND                      ;No own resource: Windows hand cursor
+  .endif
+  mov WC.hCursor, xax
   m2z WC.hIconSm
 
   invoke RegisterClassEx, addr WC

@@ -80,6 +80,7 @@ RenderFurtherTypes proc uses xdi pType:PSTRINGA, pTag:PSTRINGA, pToken:PTOKEN
             jmp @NextAlias
           .endif
           invoke SymDefine, pName, SYM_TYPE             ;Run symbol table
+          invoke UseType, xdi, dPtrCount                ;-r: unresolved types
           OCall xbx::IncFile.StmWrite, pName
           OCall xbx::IncFile.StmWrite, $OfsCStrA(" typedef ")
           WritePtr

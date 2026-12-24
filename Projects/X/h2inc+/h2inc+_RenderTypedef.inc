@@ -181,6 +181,8 @@ RenderTypedef proc
           .endif
 
           ;If there is an array index, create a 'struct' instead of a 'typedef'!
+          invoke UseType, pType, dPtrCount              ;-r: unresolved types
+          invoke DefType, pName
           .if pDup != NULL && dPtrCount == 0
             OCall xbx::IncFile.StmWrite, pName
             OCall xbx::IncFile.StmWrite, $OfsCStrA(" struct")

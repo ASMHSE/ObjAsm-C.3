@@ -2375,6 +2375,323 @@ ClassifyDefine proc uses xdi xsi
 ClassifyDefine endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  ReplaceSizeofStr
+; Purpose:    Replace sizeof("text") by its value in the rest of the PP line, since the assembler
+;             can't evaluate the size of a string literal, e.g. commctrl.h:
+;               #define L_MAX_URL_LENGTH (2048 + 32 + sizeof("://"))
+; Arguments:  xbx -> IncFile.
+; Return:     Nothing.
+
+ReplaceSizeofStr proc uses xdi xsi
+  local dChars:DWORD, dCharSize:DWORD, cNumber[16]:CHRA
+
+  mov xsi, [xbx].$Obj(IncFile).pStmInpPos
+  .while CHRA ptr [xsi] != 0 && CHRA ptr [xsi] != PCT_EOL
+    .if $DoesStringMatchA?([xsi], <sizeof>)
+      lea xdi, [xsi + 7]                                ;Token behind "sizeof"
+      .if WORD ptr [xdi] == '('
+        add xdi, 2
+        mov dChars, 1                                   ;ZTC
+        mov dCharSize, sizeof(CHRA)
+        .while TRUE                                     ;Adjacent literals are concatenated
+          mov ax, [xdi]
+          .break .if ax == ')'
+          .if al == 'L' && ah == '('                    ;L("text")
+            mov dCharSize, sizeof(CHRW)
+            add xdi, 2
+          .elseif al != '"' && (al < '0' || al > '9')   ;Not a string => leave it unchanged
+            jmp @NextToken
+          .endif
+          ;Count the characters. Format: "text", "a""b", 0Dh,0Ah,"text"
+          .while CHRA ptr [xdi] != 0 && CHRA ptr [xdi] != ')'
+            .if CHRA ptr [xdi] == '"'
+              inc xdi
+              .while CHRA ptr [xdi] != 0
+                .if CHRA ptr [xdi] == '"'
+                  inc xdi
+                  .break .if CHRA ptr [xdi] != '"'      ;Closing quotation mark
+                .endif
+                inc dChars
+                inc xdi
+              .endw
+            .else
+              inc dChars                                ;Number
+              .while CHRA ptr [xdi] != 0 && CHRA ptr [xdi] != ',' && CHRA ptr [xdi] != ')'
+                inc xdi
+              .endw
+            .endif
+            .if CHRA ptr [xdi] == ','
+              inc xdi
+            .endif
+          .endw
+          .if CHRA ptr [xdi] == ')'                     ;End of L(...)
+            inc xdi
+          .endif
+          inc xdi                                       ;Skip ZTC
+        .endw
+
+        ;Write the number over "sizeof" and ignore the remaining tokens
+        mov eax, dChars
+        mul dCharSize
+        invoke wsprintfA, addr cNumber, $OfsCStrA("%u"), eax
+        .if eax < 5
+          mov ecx, eax
+          lea xdx, cNumber
+          push xsi
+          push xdi
+          mov xdi, xsi
+          mov xsi, xdx
+          rep movsb
+          pop xdi
+          pop xsi
+          lea xcx, [xsi + xax]
+          mov CHRA ptr [xcx], 0
+          inc xcx
+          mov CHRA ptr [xcx], PCT_IGNORE                ;Rest of the token "sizeof"
+          lea xcx, [xsi + 7]
+          .while xcx <= xdi
+            mov CHRA ptr [xcx], PCT_IGNORE
+            .while CHRA ptr [xcx] != 0
+              inc xcx
+            .endw
+            inc xcx
+          .endw
+        .endif
+      .endif
+    .endif
+@NextToken:
+    .while CHRA ptr [xsi] != 0
+      inc xsi
+    .endw
+    inc xsi
+  .endw
+  ret
+ReplaceSizeofStr endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  IsMacroBodyC?
+; Purpose:    Check if the body of a function-like macro contains C code that the assembler can't
+;             evaluate: "->", "?:", assignments, statements, "#", "##", "++", "--", "&x", "*p",
+;             pointer casts and C keywords.
+; Arguments:  xbx -> IncFile. The input stream is positioned at the macro body.
+; Return:     eax = TRUE if C code was found, otherwise FALSE. The input stream is not changed.
+
+IsMacroBodyC? proc uses xdi xsi
+  local InpStat:INP_STAT, dResult:DWORD
+
+  OCall xbx::IncFile.InputStatusSave, addr InpStat
+  mov dResult, TRUE
+  mov edi, '('                                          ;edi = previous single char token
+  .while TRUE
+    OCall xbx::IncFile.GetNextTokenPP
+    .if xax == NULL
+      mov dResult, FALSE
+      .break
+    .endif
+    mov xsi, xax
+    mov ax, [xsi]
+    .if ah == 0                                         ;Single char
+      .break .if al == ';' || al == '=' || al == '#' || al == '?'
+      .if al == '&' || al == '*'
+        .break .if edi == '(' || edi == ','             ;Address of, indirection
+      .endif
+      .if al == ')'
+        .break .if edi == '*'                           ;Pointer cast
+      .endif
+      movzx edi, al
+    .else
+      xor edi, edi
+      .if CHRA ptr [xsi + 2] == 0                       ;2 chars
+        .break .if al == '-' && ah == '>'
+        .break .if al == '#' || al == '?'
+        .break .if al == ':' && ah == ':'
+        .break .if (al == '+' && ah == '+') || (al == '-' && ah == '-')
+        .if ah == '='
+          .break .if al == '+' || al == '-' || al == '*' || al == '/' || al == '%'
+          .break .if al == '&' || al == '|' || al == '^'
+        .endif
+      .endif
+      .break .if $DoesStringMatchA?([xsi], <const>)
+      .break .if $DoesStringMatchA?([xsi], <return>)
+      .break .if $DoesStringMatchA?([xsi], <do>)
+      .break .if $DoesStringMatchA?([xsi], <while>)
+      .break .if $DoesStringMatchA?([xsi], <if>)
+      .break .if $DoesStringMatchA?([xsi], <for>)
+      .break .if $DoesStringMatchA?([xsi], <struct>)
+      .break .if $DoesStringMatchA?([xsi], <union>)
+      .break .if $DoesStringMatchA?([xsi], <typedef>)
+      .break .if $DoesStringMatchA?([xsi], <extern>)
+      .break .if $DoesStringMatchA?([xsi], <static>)
+      .break .if $DoesStringMatchA?([xsi], <static_cast>)
+      .break .if $DoesStringMatchA?([xsi], <reinterpret_cast>)
+    .endif
+  .endw
+  OCall xbx::IncFile.InputStatusLoad, addr InpStat
+  mov eax, dResult
+  ret
+IsMacroBodyC? endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  UseType
+; Purpose:    Remember where a type is used by value for the first time (-r switch). Pointers to
+;             undefined types are not a problem for the assembler and are ignored.
+; Arguments:  Arg1: -> Type name or NULL.
+;             Arg2: Pointer indirection count.
+;             xbx -> IncFile.
+; Return:     Nothing.
+
+UseType proc pType:PSTRINGA, dPtrCount:DWORD
+  local cPlace[MAX_PATH + 32]:CHRA, dSize:DWORD
+
+  .if hReportFile == INVALID_HANDLE_VALUE || dPtrCount != 0 || pType == NULL
+    ret
+  .endif
+  IsValidName? pType
+  .if eax == FALSE
+    ret
+  .endif
+  OCall pUsedTypes::List.Search, pType
+  .if eax == FALSE
+    invoke wsprintfA, addr cPlace, $OfsCStrA("%.255ls(%u)"), \
+                      [xbx].$Obj(IncFile).pHeaderFileName, [xbx].$Obj(IncFile).dLineNumber
+    inc eax
+    mov dSize, eax                                      ;Size including ZTC
+    invoke StrLengthA, pType
+    invoke InsertEqui, pUsedTypes, pType, eax, addr cPlace, dSize
+  .endif
+  ret
+UseType endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  DefType
+; Purpose:    Remember a type definition that is not recorded in the run symbol table (-r switch).
+; Arguments:  Arg1: -> Type name.
+;             xbx -> IncFile.
+; Return:     Nothing.
+
+DefType proc pType:PSTRINGA
+  .if hReportFile != INVALID_HANDLE_VALUE && pType != NULL
+    invoke StrLengthA, pType
+    .if eax != 0
+      invoke InsertStrg, pRunTypes, pType, eax
+    .endif
+  .endif
+  ret
+DefType endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  IsTypeDefined?
+; Purpose:    Check if a type is defined in this run or provided by the assembler or WinAsm.inc.
+; Arguments:  Arg1: -> Type name.
+; Return:     eax = TRUE if defined, otherwise FALSE.
+
+IsTypeDefined? proc pType:PSTRINGA
+  OCall pRunSymbols::List.Search, pType
+  .if eax == FALSE
+    OCall pRunTypes::List.Search, pType
+  .endif
+  .if eax == FALSE
+    OCall pRunStructs::List.Search, pType
+  .endif
+  .if eax == FALSE
+    OCall pKnwTypeSize::List.Search, pType
+  .endif
+  .if eax == FALSE
+    OCall pKnwSkipDefines::List.Search, pType           ;REFIID, REFGUID, etc.
+  .endif
+  .if eax == FALSE
+    invoke IsReservedWord?, pType                       ;Assembler types
+  .endif
+  .if eax == FALSE
+    invoke IsInNameList?, addr WinAsmTypes, pType
+  .endif
+  ret
+IsTypeDefined? endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  WriteReportLine
+; Purpose:    Write a line to the report file: <Arg1>: <Arg2>: <Arg3>
+; Arguments:  Arg1: -> Place.
+;             Arg2: -> Message.
+;             Arg3: -> Name.
+; Return:     Nothing.
+
+WriteReportLine proc pPlace:PSTRINGA, pMessage:PSTRINGA, pName:PSTRINGA
+  local cLine[1024]:CHRA, dWritten:DWORD
+
+  invoke wsprintfA, addr cLine, $OfsCStrA("%.300hs: %.200hs: %.400hs", 13, 10), \
+                    pPlace, pMessage, pName
+  mov dWritten, eax                                     ;Line length
+  invoke WriteFile, hReportFile, addr cLine, dWritten, addr dWritten, NULL
+  ret
+WriteReportLine endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ReportUnresolved
+; Purpose:    Report the types used by value that are not defined, and the typedefs that could not
+;             be written because their struct is not defined (-r switch).
+; Arguments:  None.
+; Return:     eax = Number of reported items.
+
+ReportUnresolved proc uses xbx xdi xsi
+  local pText:PSTRINGA
+
+  xor ebx, ebx                                          ;Counter
+  mov xsi, pPendingAliases
+  .ColForEach [xsi]
+    mov xdi, xax                                        ;xdi -> Alias
+    OCall pRunStructs::List.Search, xdi
+    .if eax == FALSE
+      mov edx, [xdi - sizeof(DWORD)]
+      lea xax, [xdi + xdx + sizeof(DWORD)]
+      mov pText, xax                                    ;pText -> Struct
+      OCall pRunStructs::List.Search, pText
+      .if eax == FALSE
+        invoke WriteReportLine, xdi, $OfsCStrA("typedef not written, undefined struct"), pText
+        inc ebx
+      .endif
+    .endif
+  .ColNext
+
+  mov xsi, pUsedTypes
+  .ColForEach [xsi]
+    mov xdi, xax                                        ;xdi -> Type
+    invoke IsTypeDefined?, xdi
+    .if eax == FALSE
+      mov edx, [xdi - sizeof(DWORD)]
+      lea xax, [xdi + xdx + sizeof(DWORD)]
+      mov pText, xax                                    ;pText -> Place of the first use
+      invoke WriteReportLine, pText, $OfsCStrA("unresolved type"), xdi
+      inc ebx
+    .endif
+  .ColNext
+  mov eax, ebx
+  ret
+ReportUnresolved endp
+
+.const
+;Types provided by the assembler or WinAsm.inc, ZTC separated
+WinAsmTypes label CHRA
+  CHRA "REAL4", 0
+  CHRA "REAL8", 0
+  CHRA "REAL10", 0
+  CHRA "POINTER", 0
+  CHRA "HANDLE", 0
+  CHRA "XWORD", 0
+  CHRA "SXWORD", 0
+  CHRA "size_t", 0
+  CHRA "__w64", 0
+  CHRA "_TP_CALLBACK_INSTANCE", 0
+  CHRA "_TP_POOL", 0
+  CHRA "_TP_WORK", 0
+  CHRA "_TP_CLEANUP_GROUP", 0
+  CHRA "_TP_TIMER", 0
+  CHRA "_TP_WAIT", 0
+  CHRA "_TP_IO", 0
+  CHRA 0
+.code
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  LoadOverrides
 ; Purpose:    Collect the names of the hand-written replacements .\Overrides\<Name>.inc.
 ; Arguments:  None.

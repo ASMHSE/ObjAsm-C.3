@@ -210,6 +210,16 @@ RenderMacroCall proc uses xsi pMacroName:PSTRINGA, dMacroFlags:DWORD, bWriteLF:D
       OCall xbx::IncFile.StmWriteChar, 29h              ;')'
     .endif
 
+    ;DECLARE_HANDLE(Name) and the like define a type
+    mov xax, pMacroName
+    .if $DoesTextMatchA?([xax], <DECLARE_>)
+      mov eax, $GetCount@Stacklist(pArgStack)
+      .if eax != 0
+        mov xax, $GetItem@Stacklist(pArgStack, 0)
+        invoke DefType, xax
+      .endif
+    .endif
+
     ;Up to now we processed MacroName(...). Now comes the rest of the line.
 @ComParams:
     .ifBitSet dMacroFlags, MCF_COPY_LINE                ;Rest of line belongs to macro invocation
@@ -239,6 +249,7 @@ RenderMacroCall proc uses xsi pMacroName:PSTRINGA, dMacroFlags:DWORD, bWriteLF:D
             cmovz xax, pName
             .if xax != NULL
               mov pStr, xax
+              invoke UseType, pStr, dPtrCount           ;-r: unresolved types
               .if bComMtd != FALSE                      ;-f interface list
                 mov xcx, pName
                 .if pType == NULL

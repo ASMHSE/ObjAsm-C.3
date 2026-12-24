@@ -1304,6 +1304,62 @@ IsBinaryData proc pData:POINTER, dSize:DWORD
 IsBinaryData endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  AdeIsBinaryFile
+; Purpose:    Check if a file holds binary data (icon, bitmap, executable, ...). Only the first 4 KB
+;             are read.
+; Arguments:  Arg1: -> File name (environment variables are expanded).
+; Return:     eax = TRUE if the file is binary, FALSE if it is text or can not be read.
+; Note:       Data with an UTF-8 or UTF-16 LE BOM is text. UTF-16 LE text has no NUL chars, while the
+;             headers of icons, bitmaps and executables contain them. IsUtf16LeText alone is not
+;             sufficient, it can take an icon header for UTF-16 text.
+
+AdeIsBinaryFile proc uses xbx xdi pFileName:PSTRING
+  local pExpName:PSTRING, hFile:HANDLE, dBytesRead:DWORD
+
+  xor ebx, ebx                                          ;Return value
+  mov pExpName, $invoke(CreateExpFullFileName, pFileName)
+  .if xax != NULL
+    invoke CreateFile, pExpName, GENERIC_READ, FILE_SHARE_READ or FILE_SHARE_WRITE, NULL, \
+                       OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0
+    .if xax != INVALID_HANDLE_VALUE
+      mov hFile, xax
+      MemAlloc 4096
+      .if xax != NULL
+        mov xdi, xax
+        mov dBytesRead, 0
+        invoke ReadFile, hFile, xdi, 4096, addr dBytesRead, NULL
+        .if eax != FALSE && dBytesRead >= 2
+          .if WORD ptr [xdi] != 0FEFFh && WORD ptr [xdi] != 0BBEFh  ;No BOM
+            invoke IsBinaryData, xdi, dBytesRead
+            .if eax != FALSE
+              inc ebx                                   ;NULs => binary, if it is not UTF-16 LE
+              invoke IsUtf16LeText, xdi, dBytesRead
+              .if eax != FALSE
+                xor ebx, ebx
+                mov ecx, dBytesRead                     ;Even size, checked by IsUtf16LeText
+                xor edx, edx
+                .while edx < ecx
+                  .if WORD ptr [xdi + xdx] == 0         ;NUL char => no text
+                    mov ebx, TRUE
+                    .break
+                  .endif
+                  add edx, 2
+                .endw
+              .endif
+            .endif
+          .endif
+        .endif
+        MemFree xdi
+      .endif
+      invoke CloseHandle, hFile
+    .endif
+    invoke StrDispose, pExpName
+  .endif
+  mov eax, ebx
+  ret
+AdeIsBinaryFile endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  IsUtf8Text
 ; Purpose:    Check if 8 bit data without BOM is UTF-8: it has at least one multi-byte sequence and
 ;             all sequences are valid (2..4 bytes, no overlong 2 byte forms).

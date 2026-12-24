@@ -1,0 +1,59 @@
+; ==================================================================================================
+; Title:      NetComHttpServer.rc
+; Author:     G. Friedrich
+; Version:    See NetComHttpServer.asm
+; ==================================================================================================
+
+
+#include "Resource.h"                   //Windows resource definitions
+#include "NetComHttpServer_Shared.rc"   //Application shared definitions
+#include "VER\Version.rc"               //Application version definition
+#include "MFT\Manifest_Invoker.rc"      //Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+
+// Icons ------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "Res\NetComHttpServer.ico"
+
+
+// Images -----------------------------------------------------------------------------------------
+PNG_APPL  IMAGE DISCARDABLE "Res\NetComHttpServer.png"
+
+
+// Dialogs ----------------------------------------------------------------------------------------
+#include "Res\AboutDlg.rc"
+#include "Res\SettingsDlg.rc"
+
+
+// Menus ------------------------------------------------------------------------------------------
+MENU_APP MENUEX DISCARDABLE
+BEGIN
+  POPUP "&File", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Copy server URL",            IDM_COPYURL,     MFT_STRING, MFS_ENABLED
+    MENUITEM "&Open in browser (HTTP)",     IDM_OPENHTTP,    MFT_STRING, MFS_ENABLED
+    MENUITEM "Open in browser (HTTP&S)",    IDM_OPENHTTPS,   MFT_STRING, MFS_ENABLED
+    MENUITEM "Open web &folder",            IDM_OPENFOLDER,  MFT_STRING, MFS_ENABLED
+    MENUITEM "",                            0,               MFT_SEPARATOR
+    MENUITEM "C&lear activity log",         IDM_CLEARLOG,    MFT_STRING, MFS_ENABLED
+    MENUITEM "",                            0,               MFT_SEPARATOR
+    MENUITEM "E&xit",                       IDM_EXIT,        MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Server", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Start",                      IDM_STARTSTOP,   MFT_STRING, MFS_ENABLED
+    MENUITEM "",                            0,               MFT_SEPARATOR
+    MENUITEM "S&ettings...",                IDM_SETTINGS,    MFT_STRING, MFS_ENABLED
+    MENUITEM "Create test &certificate...", IDM_CERTIFICATE, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&View", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "Always on &top",              IDM_TOPMOST,     MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Help", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Help",                       IDM_HELP,        MFT_STRING, MFS_ENABLED
+    MENUITEM "&About",                      IDM_ABOUT,       MFT_STRING, MFS_ENABLED
+  END
+END

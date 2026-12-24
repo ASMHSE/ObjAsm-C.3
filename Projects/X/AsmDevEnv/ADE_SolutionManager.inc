@@ -1985,6 +1985,43 @@ SlnCmdIcon proc uses xbx xdi xsi pSlnMgr:POINTER, hItem:HTREEITEM
 SlnCmdIcon endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  SlnItemTypeCheck
+; Purpose:    Correct the type of a loaded item: a file item (PIT_FILE) that is neither a text file
+;             type nor holds text (icon, bitmap, ...) becomes a command item (PIT_COMMAND), like
+;             FileAdd creates it. The new type is stored the next time the project is saved.
+; Arguments:  Arg1: -> SolutionManager.
+;             Arg2: HTREEITEM or 0.
+; Return:     xax = HTREEITEM (Arg2).
+
+SlnItemTypeCheck proc uses xbx xdi xsi pSlnMgr:POINTER, hItem:HTREEITEM
+  .if hItem != 0
+    mov xsi, pSlnMgr
+    OCall xsi::SolutionManager.GetItemData, hItem
+    .if xax != NULL
+      mov xbx, xax
+      .if [xbx].PROJECTITEM.dType == PIT_FILE
+        OCall xsi::SolutionManager.GetItemFullFileName, hItem
+        .if xax != NULL
+          mov xdi, xax
+          mov xax, [xsi].$Obj(SolutionManager).pOwner
+          OCall [xax].$Obj(Application).FileTypes::FileTypeCollection.GetFileTypeInfo, xdi
+          .if xax == NULL                               ;Neither a known nor a perceived text type
+            invoke AdeIsBinaryFile, xdi
+            .if eax != FALSE
+              mov [xbx].PROJECTITEM.dType, PIT_COMMAND
+              invoke SlnCmdIcon, xsi, hItem             ;Associated icon of the file
+            .endif
+          .endif
+          invoke StrDispose, xdi
+        .endif
+      .endif
+    .endif
+  .endif
+  mov xax, hItem
+  ret
+SlnItemTypeCheck endp
+
+; --------------------------------------------------------------------------------------------------
 ; Command variables: the file name of any item may contain $(Name). Names are not case-sensitive.
 ;   Folders (also in files and scripts, e.g. "$(AdeDir)\Scripts\ADE_BuildEXE.lua"):
 ;     $(AdeDir)     Folder of ADE.exe
@@ -5490,6 +5527,7 @@ Method SolutionManager.ProjectLoadFrom, uses xbx xdi xsi, pConfigFileName:PSTRIN
         mov dImage, ICON_INDEX_SCP
       .endif
       OCall xsi.ProjItemInsert, hParent, TVI_SORT, pDispName, pFileName, dType, dImage, 0
+      invoke SlnItemTypeCheck, xsi, xax                 ;Binary file => command
       invoke KeyItemLoad, xsi, xax, xbx, pChild              ;"Key"
     .endw
   .endif
@@ -6435,6 +6473,7 @@ Method SolutionManager.SolutionLoadFrom, uses xbx xdi xsi, pFileName:PSTRING
           mov dImage, ICON_INDEX_SCP
         .endif
         OCall xsi.ProjItemInsert, hProject, TVI_SORT, pGrpName, pItemFile, dType, dImage, 0
+        invoke SlnItemTypeCheck, xsi, xax               ;Binary file => command
         invoke KeyItemLoad, xsi, xax, xbx, pChild            ;"Key"
       .endw
     .endif

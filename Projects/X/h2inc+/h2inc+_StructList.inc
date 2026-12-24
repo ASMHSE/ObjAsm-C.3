@@ -222,7 +222,10 @@ SL_AddMember proc uses xdi xsi pName:PSTRINGA, pType:PSTRINGA, pDupList:POINTER,
   .endif
 
   lea xdi, cItem
-  invoke TranslateReservedWord, pName, addr cTransBuffer
+  mov xax, pName
+  .if CHRA ptr [xax] != '?'                             ;'?' = unnamed member (C++ base structure)
+    invoke TranslateReservedWord, xax, addr cTransBuffer
+  .endif
   invoke StrCCopyA, xdi, xax, MAX_NAME_CHARS - 1
   invoke StrEndA, xdi
   mov xdi, xax
@@ -286,7 +289,7 @@ SL_AddMember endp
 ;             Arg4: Numeric width (if Arg3 is NULL).
 ; Return:     Nothing.
 
-SL_AddField proc pName:PSTRINGA, pType:PSTRINGA, pWidth:PSTRINGA, dWidth:DWORD
+SL_AddField proc uses xsi pName:PSTRINGA, pType:PSTRINGA, pWidth:PSTRINGA, dWidth:DWORD
   local pLevel:POINTER, cItem[SL_ITEM_CHARS]:CHRA, cTransBuffer[128]:CHRA
 
   .if $ObjTmpl(Application).Options.bStructList == FALSE
@@ -316,6 +319,26 @@ SL_AddField proc pName:PSTRINGA, pType:PSTRINGA, pWidth:PSTRINGA, dWidth:DWORD
     .endif
   .else
     invoke wsprintfA, addr cItem, $OfsCStrA("%hs:%hs:%u"), pName, pType, dWidth
+  .endif
+  ;A field can be found more than once if its run contains "#if" lines (see ExpandBitFieldIfs)
+  .if cItem != '?'
+    mov xsi, pLevel
+    lea xsi, [xsi].SL_LEVEL.cMembers
+    .while TRUE
+      invoke StrPosA, xsi, addr cItem
+      .break .if xax == NULL
+      mov xsi, xax
+      invoke StrLengthA, addr cItem
+      mov cl, [xsi + xax]                               ;Char behind
+      .if cl == 0 || cl == ','
+        mov xax, pLevel
+        lea xax, [xax].SL_LEVEL.cMembers
+        .if xsi == xax || CHRA ptr [xsi - 1] == ' '
+          ret                                           ;Already in the list
+        .endif
+      .endif
+      inc xsi
+    .endw
   .endif
   invoke SL_Append, pLevel, addr cItem
   ret
