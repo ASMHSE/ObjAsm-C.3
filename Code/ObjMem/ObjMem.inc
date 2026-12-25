@@ -65,7 +65,16 @@ endif
 ;Memory management procedures
 MemFillB proto :POINTER, :DWORD, :BYTE
 MemFillW proto :POINTER, :DWORD, :WORD
-MemClone proto :POINTER, :POINTER, :DWORD
+MemClone_SCL proto :POINTER, :POINTER, :DWORD
+MemClone_SSE2 proto :POINTER, :POINTER, :DWORD
+MemClone_AVX proto :POINTER, :POINTER, :DWORD
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  MemClone textequ <MemClone_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  MemClone textequ <MemClone_SSE2>
+else
+  MemClone textequ <MemClone_SCL>
+endif
 MemComp proto :POINTER, :POINTER, :DWORD
 MemShift proto :POINTER, :POINTER, :DWORD
 MemSwap proto :POINTER, :POINTER, :DWORD
