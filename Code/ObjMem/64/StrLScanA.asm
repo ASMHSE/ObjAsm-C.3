@@ -1,38 +1,37 @@
 ; ==================================================================================================
 ; Title:      StrLScanA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrLScanA_SCL, StrLScanA_SSE2 and StrLScanA_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrLScanA.
+;               - Only the symbol StrLScanA is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrLScanA_SCL proto :PTR, :BYTE
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrLScanA
-; Purpose:    Scan for a character from the beginning of an ANSI string. 
-; Arguments:  Arg1: -> Source ANSI string.
-;             Arg2: Character to search.
-; Return:     rax -> Character address or NULL if not found.
+; Purpose:    Scan from the beginning of a string for a character.
+; Arguments:  Arg1: -> String.
+;             Arg2: Character to search for.
+; Return:     rax -> Character address or NULL if not found. The ZTC is never found.
+
+OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrLScanA proc uses rbx rdi pStringA:POINTER, bChar:CHRA
-  mov bl, dl
-  mov rdi, rcx
-  invoke StrLengthA, rcx                                ;pStringA
-  test eax, eax                                         ;Lenght = 0 ?
-  jz @F                                                 ;Return NULL
-  mov rcx, rax                                          ;rcx (counter) = length
-  mov al, bl                                            ;Load bChar
-  repne scasb
-  mov rax, NULL                                         ;Dont't change flags!
-  jne @F
-  lea rax, [rdi - sizeof(CHRA)]
-@@:
-  ret
+align 16
+StrLScanA proc pString:PTR, cChar:BYTE
+  jmp StrLScanA_SCL
 StrLScanA endp
+
+OPTION PROC:DEFAULT
 
 end

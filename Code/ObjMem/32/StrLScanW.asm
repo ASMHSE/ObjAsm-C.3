@@ -1,42 +1,35 @@
 ; ==================================================================================================
 ; Title:      StrLScanW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrLScanW_SCL, StrLScanW_SSE2 and StrLScanW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrLScanW.
+;               - Only the symbol StrLScanW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrLScanW_SCL proto :PTR, :WORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrLScanW
-; Purpose:    Scan for a character from the beginning of a WIDE string.
-; Arguments:  Arg1: -> Source WIDE string.
+; Purpose:    Scan from the beginning of a string for a character.
+; Arguments:  Arg1: -> String.
 ;             Arg2: Character to search for.
-; Return:     eax -> Character address or NULL if not found.
+; Return:     eax -> Character address or NULL if not found. The ZTC is never found.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrLScanW proc pStringW:POINTER, cChar:CHRW
-  invoke StrLengthW, [esp + 4]                          ;pStringW
-  test eax, eax                                         ;Lenght = 0 ?
-  jz @@Exit                                             ;Return NULL
-  mov ecx, eax                                          ;ecx (counter) = length
-  mov ax, [esp + 8]                                     ;Load Char
-  push edi                                              ;Save edi onto stack
-  mov edi, [esp + 8]                                    ;pStringW
-  repne scasw
-  mov eax, 0                                            ;Dont't change flags!
-  jne @F
-  lea eax, [edi - sizeof(CHRW)]
-@@:
-  pop edi                                               ;Recover edi
-@@Exit:
-  ret 8
+align 16
+StrLScanW proc pString:PTR, cChar:WORD
+  jmp StrLScanW_SCL
 StrLScanW endp
 
 OPTION PROC:DEFAULT

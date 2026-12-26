@@ -1,42 +1,37 @@
 ; ==================================================================================================
 ; Title:      StrRScanA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrRScanA_SCL, StrRScanA_SSE2 and StrRScanA_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrRScanA.
+;               - Only the symbol StrRScanA is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrRScanA_SCL proto :PTR, :BYTE
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrRScanA
-; Purpose:    Scan from the end of an ANSI string for a character.
-; Arguments:  Arg1: -> Source ANSI string.
+; Purpose:    Scan from the end of a string for a character.
+; Arguments:  Arg1: -> String.
 ;             Arg2: Character to search for.
-; Return:     rax -> Character address or NULL if not found.
+; Return:     rax -> Character address or NULL if not found. The ZTC is never found.
+
+OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrRScanA proc uses rbx rdi pStringA:POINTER, bChar:CHRA
-  mov rdi, rcx                                          ;rdi -> StringA
-  mov rbx, rdx
-  invoke StrLengthA, rcx                                ;pStringA
-  test rax, rax
-  je @@Exit                                             ;Lenght = 0
-  std
-  mov rcx, rax
-  lea rdi, [rdi + rax - 1]
-  mov al, bl                                            ;al = bChar
-  repne scasb
-  mov rax, NULL                                         ;Don't change flags!
-  jne @F
-  lea rax, [rdi + sizeof(CHRA)]
-@@:
-  cld
-@@Exit:
-  ret
+align 16
+StrRScanA proc pString:PTR, cChar:BYTE
+  jmp StrRScanA_SCL
 StrRScanA endp
+
+OPTION PROC:DEFAULT
 
 end

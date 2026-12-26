@@ -1,45 +1,35 @@
 ; ==================================================================================================
 ; Title:      StrRScanW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrRScanW_SCL, StrRScanW_SSE2 and StrRScanW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrRScanW.
+;               - Only the symbol StrRScanW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrRScanW_SCL proto :PTR, :WORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrRScanW
-; Purpose:    Scan from the end of a WIDE string for a character.
-; Arguments:  Arg1: -> Source WIDE string.
+; Purpose:    Scan from the end of a string for a character.
+; Arguments:  Arg1: -> String.
 ;             Arg2: Character to search for.
-; Return:     eax -> Character address or NULL if not found.
+; Return:     eax -> Character address or NULL if not found. The ZTC is never found.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrRScanW proc pStringW:POINTER, cChar:CHRW
-  invoke StrLengthW, [esp + 4]                          ;pStringW
-  test eax, eax
-  je @@Exit                                             ;Lenght = 0
-  push edi
-  std
-  mov edi, [esp + 8]                                    ;edi -> StringW
-  mov ecx, eax
-  lea edi, [edi + 2*eax - 2]
-  mov ax, [esp + 12]                                    ;ax = cChar
-  repne scasw
-  mov eax, 0                                            ;Don't change flags!
-  jne @F
-  lea eax, [edi + 2]
-@@:
-  cld
-  pop edi
-@@Exit:
-    ret 8
+align 16
+StrRScanW proc pString:PTR, cChar:WORD
+  jmp StrRScanW_SCL
 StrRScanW endp
 
 OPTION PROC:DEFAULT

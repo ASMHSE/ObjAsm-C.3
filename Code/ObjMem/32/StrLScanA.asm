@@ -1,42 +1,35 @@
 ; ==================================================================================================
 ; Title:      StrLScanA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrLScanA_SCL, StrLScanA_SSE2 and StrLScanA_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrLScanA.
+;               - Only the symbol StrLScanA is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrLScanA_SCL proto :PTR, :BYTE
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrLScanA
-; Purpose:    Scan for a character from the beginning of an ANSI string.
-; Arguments:  Arg1: -> Source ANSI string.
-;             Arg2: Character to search.
-; Return:     eax -> Character address or NULL if not found.
+; Purpose:    Scan from the beginning of a string for a character.
+; Arguments:  Arg1: -> String.
+;             Arg2: Character to search for.
+; Return:     eax -> Character address or NULL if not found. The ZTC is never found.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrLScanA proc pStringA:POINTER, cChar:CHRA
-  invoke StrLengthA, [esp + 4]                          ;pStringA
-  test eax, eax                                         ;Lenght = 0 ?
-  jz @@Exit                                             ;Return NULL
-  mov ecx, eax                                          ;ecx (counter) = length
-  mov al, [esp + 8]                                     ;Load Char
-  push edi                                              ;Save edi onto stack
-  mov edi, [esp + 8]                                    ;edi -> STRINGA
-  repne scasb
-  mov eax, 0                                            ;Dont't change flags!
-  jne @F
-  lea eax, [edi - sizeof(CHRA)]
-@@:
-  pop edi                                               ;Recover edi
-@@Exit:
-  ret 8
+align 16
+StrLScanA proc pString:PTR, cChar:BYTE
+  jmp StrLScanA_SCL
 StrLScanA endp
 
 OPTION PROC:DEFAULT
