@@ -1,32 +1,38 @@
 ; ==================================================================================================
 ; Title:      StrECopyA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrECopyA_SCL, StrECopyA_SSE2 and StrECopyA_AVX. ObjMem.inc selects
+;                 one of them for the base name StrECopyA.
+;               - Only the symbol StrECopyA is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrECopyA_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrECopyA
 ; Purpose:    Copy an ANSI string to a buffer and return the address of the ZTC.
 ;             Source and destination strings may overlap.
-; Arguments:  Arg1: -> Destination ANSI character string.
+; Arguments:  Arg1: -> Destination ANSI string buffer.
 ;             Arg2: -> Source ANSI string.
 ; Return:     rax -> ZTC.
 
+OPTION PROC:NONE
+
 .code
-align ALIGN_CODE
-StrECopyA proc uses rbx pDstStrA:POINTER, pSrcStrA:POINTER
-  invoke StrSizeA, rdx                                  ;pSrcStrA
-  mov rbx, rax
-  invoke MemShift, pDstStrA, pSrcStrA, eax
-  mov rcx, pDstStrA
-  lea rax, [rcx + rbx - sizeof CHRA]
-  ret
+align 16
+StrECopyA proc pDstStr:PTR, pSrcStr:PTR
+  jmp StrECopyA_SCL
 StrECopyA endp
+
+OPTION PROC:DEFAULT
 
 end

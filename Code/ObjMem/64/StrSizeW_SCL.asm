@@ -1,11 +1,13 @@
 ; ==================================================================================================
 ; Title:      StrSizeW_SCL.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.2.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.2.0, May 2026
 ;               - ~30% faster than C.1.0 on typical workloads.
+;             Version C.2.1, December 2026
+;               - Strings on odd addresses return the correct size.
 ; ==================================================================================================
 
 
@@ -29,6 +31,8 @@ OR_MASKS_W  DQ 0000000000000000h   ;WCHR offset 0: all 4 WCHARs belong to string
 OPTION PROC:NONE
 align ALIGN_CODE
 StrSizeW_SCL proc pStringW:POINTER
+  test cl, 1                                            ;Odd address => WCHARs are never aligned
+  jnz @@Odd
   mov rdx, rcx                                          ;rdx -> StringW
   mov r10, rcx                                          ;r10 -> StringW
   and rdx, 0FFFFFFFFFFFFFFF8h                           ;Align down to QWORD boundary
@@ -72,6 +76,17 @@ endm
   shr r8d, 3                                            ;Convert bit index to BYTE index within QWORD: 0, 2, 4, 6  
   lea rax, [rdx + r8 + 1]                               ;One past null terminator (BYTE address + 1)          
   sub rax, rcx                                          ;Size in BYTEs including null terminator              
+  ret
+
+align ALIGN_CODE
+@@Odd:
+  mov rax, rcx
+@@:
+  movzx edx, WORD ptr [rax]
+  add rax, sizeof(CHRW)
+  test edx, edx
+  jnz @B
+  sub rax, rcx
   ret
 StrSizeW_SCL endp
 OPTION PROC:DEFAULT

@@ -1,11 +1,13 @@
 ; ==================================================================================================
 ; Title:      StrSizeW_SCL.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.2.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.2.0, May 2026
 ;               - ~30% faster than C.1.0 on typical workloads.
+;             Version C.2.1, December 2026
+;               - Strings on odd addresses return the correct size.
 ; ==================================================================================================
 
 
@@ -21,9 +23,9 @@
 .const
 align 4
 OR_MASKS_W  DD 000000000h                               ;Misalign 0: DWORD-aligned, no masking
-            DD 000000000h                               ;Misalign 1: illegal WCHR ptr, treat as 0
+            DD 000000000h                               ;Misalign 1: not used, see @@Odd
             DD 00000FFFFh                               ;Misalign 2: low WORD precedes string
-            DD 00000FFFFh                               ;Misalign 3: illegal WCHR ptr, treat as 2
+            DD 00000FFFFh                               ;Misalign 3: not used, see @@Odd
 
 .code
 OPTION PROC:NONE
@@ -31,6 +33,8 @@ align ALIGN_CODE
 StrSizeW_SCL proc pStringW:POINTER
   mov eax, [esp + 4]                                    ;eax -> StringW
   mov ecx, eax                                          ;ecx -> StringW
+  test al, 1                                            ;Odd address => WCHARs are never aligned
+  jnz @@Odd
   and ecx, 3                                            ;BYTE misalignment 0..3 from DWORD boundary
   and eax, 0FFFFFFFCh                                   ;Align down to DWORD boundary
   mov edx, [OR_MASKS_W + ecx*sizeof(DWORD)]             ;Preload mask
@@ -68,6 +72,15 @@ endm
   shr ecx, 3                                            ;BYTE offset: 0 or 2
   lea eax, [eax + ecx + 1]                              ;End address + 2
   sub eax, edx                                          ;eax = BYTE count including ZTC
+  ret 4
+
+align ALIGN_CODE
+@@Odd:
+  movzx edx, WORD ptr [eax]
+  add eax, sizeof(CHRW)
+  test edx, edx
+  jnz @@Odd
+  sub eax, ecx
   ret 4
 StrSizeW_SCL endp
 OPTION PROC:DEFAULT

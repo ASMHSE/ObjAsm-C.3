@@ -1,36 +1,36 @@
 ; ==================================================================================================
 ; Title:      StrECopyW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrECopyW_SCL, StrECopyW_SSE2 and StrECopyW_AVX. ObjMem.inc selects
+;                 one of them for the base name StrECopyW.
+;               - Only the symbol StrECopyW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrECopyW_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrECopyW
-; Purpose:    Copy a WIDE to a buffer and return the address of the ZTC.
+; Purpose:    Copy a WIDE string to a buffer and return the address of the ZTC.
 ;             Source and destination strings may overlap.
-; Arguments:  Arg1: -> Destination WIDE character buffer.
+; Arguments:  Arg1: -> Destination WIDE string buffer.
 ;             Arg2: -> Source WIDE string.
 ; Return:     eax -> ZTC.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrECopyW proc pBuffer:POINTER, pSrcStringW:POINTER
-  invoke StrLengthW, [esp + 8]                          ;pSrcStringW
-  shl eax, 1                                            ;Calc number of BYTEs
-  push eax                                              ;Save it
-  add eax, 2                                            ;Include ZTC
-  invoke MemShift, [esp + 16], [esp + 16], eax          ;pBuffer, pSrcStringW
-  pop eax                                               ;Restore
-  add eax, [esp + 4]                                    ;Add pDstStringW
-  ret 8
+align 16
+StrECopyW proc pDstStr:PTR, pSrcStr:PTR
+  jmp StrECopyW_SCL
 StrECopyW endp
 
 OPTION PROC:DEFAULT
