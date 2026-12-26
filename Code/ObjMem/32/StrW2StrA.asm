@@ -1,50 +1,41 @@
 ; ==================================================================================================
 ; Title:      StrW2StrA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrW2StrA_SCL, StrW2StrA_SSE2 and StrW2StrA_AVX2. ObjMem.inc selects
+;                 one of them for the base name StrW2StrA.
+;               - If a character is greater than 0FFh, the destination gets a ZTC.
+;               - Only the symbol StrW2StrA is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrW2StrA_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrW2StrA
-; Purpose:    Convert a WIDE string into an ANSI string. Wide characters are converted to BYTEs by
-;             decimation of the high byte.
-; Arguments:  Arg1: -> Destination ANSI character buffer.
+; Purpose:    Convert a WIDE string into an ANSI string. The high BYTE of each character is removed,
+;             no code page is used.
+; Arguments:  Arg1: -> Destination ANSI string buffer.
 ;             Arg2: -> Source WIDE string.
-; Return:     Nothing.
+; Return:     eax = Number of characters, including the ZTC, or
+;             0 if a character is greater than 0FFh. In this case the destination contains the
+;             characters in front of it and a ZTC.
+; Note:       The buffers may overlap if the destination doesn't start above the source, so a string
+;             can be converted in place.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrW2StrA proc pBuffer:POINTER, pSrcStringW:POINTER
-  push edi
-  push esi
-  mov edi, [esp + 12]                                   ;edi -> Buffer
-  mov esi, [esp + 16]                                   ;esi -> SrcStringW
-
-align ALIGN_CODE
-@@1:
-  lodsw
-  or ah, ah                                             ;check high order byte if it is zero
-  jz @@2
-  xor eax, eax                                          ;No convertion is possible!
-  jmp @@Exit
-@@2:
-  stosb
-  or ax, ax                                             ;Check for ZTC
-  jne @@1
-  sub edi, [esp + 12]                                   ;pBuffer
-  mov eax, edi                                          ;Return number of chars
-@@Exit:
-  pop esi
-  pop edi
-  ret 8
+align 16
+StrW2StrA proc pDstStrA:PTR, pSrcStrW:PTR
+  jmp StrW2StrA_SCL
 StrW2StrA endp
 
 OPTION PROC:DEFAULT

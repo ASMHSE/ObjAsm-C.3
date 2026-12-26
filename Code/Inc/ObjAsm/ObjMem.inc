@@ -864,8 +864,22 @@ else
   echo Warning: incompatible TARGET_STR_TYPE
 endif
 
-StrW2StrA proto :POINTER, :POINTER
-StrA2StrW proto :POINTER, :POINTER
+StrW2StrA_SCL proto :POINTER, :POINTER
+StrW2StrA_SSE2 proto :POINTER, :POINTER
+StrW2StrA_AVX2 proto :POINTER, :POINTER
+StrA2StrW_SCL proto :POINTER, :POINTER
+StrA2StrW_SSE2 proto :POINTER, :POINTER
+StrA2StrW_AVX2 proto :POINTER, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrW2StrA textequ <StrW2StrA_AVX2>
+  StrA2StrW textequ <StrA2StrW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrW2StrA textequ <StrW2StrA_SSE2>
+  StrA2StrW textequ <StrA2StrW_SSE2>
+else
+  StrW2StrA textequ <StrW2StrA_SCL>
+  StrA2StrW textequ <StrA2StrW_SCL>
+endif
 
 BStr2StrA textequ <StrW2StrA>
 BStr2StrW textequ <StrCopyW>
