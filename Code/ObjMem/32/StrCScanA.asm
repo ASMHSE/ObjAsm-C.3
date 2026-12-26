@@ -1,52 +1,29 @@
 ; ==================================================================================================
 ; Title:      StrCScanA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - The string is only measured up to dMaxCount. The code is now in the file
+;                 StrCScan_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrCScanA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrCScanA
-; Purpose:    Scan from the beginning of ANSI string for a character with length limitation.
-; Arguments:  Arg1: -> Source ANSI string.
+; Purpose:    Scan from the beginning of a string for a character with length limitation.
+; Arguments:  Arg1: -> Source string.
 ;             Arg2: Maximal character count.
-;             Arg3: ANSI character to search for.
+;             Arg3: Character to search for.
 ; Return:     eax -> Character address or NULL if not found.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-StrCScanA proc pStringA:POINTER, dMaxCount:DWORD, cChar:CHRA
-  invoke StrLengthA, [esp + 4]                          ;pStringA
-  test eax, eax                                         ;Lenght = 0 ?
-  jz @@Exit                                             ;Return NULL
-  mov ecx, eax                                          ;ecx (counter) = length
-  mov eax, [esp + 8]                                    ;eax = dMaxCount
-  cmp ecx, eax
-  sbb edx, edx
-  and ecx, edx
-  not edx
-  and eax, edx
-  or ecx, eax                                           ;ecx = min(ecx, eax)
-  mov al, [esp + 12]                                    ;load cChar
-  push edi                                              ;Save edi onto stack
-  mov edi, [esp + 8]                                    ;pStringA
-  repne scasb
-  mov eax, 0                                            ;Dont't change flags!
-  jne @F
-  lea eax, [edi - 1]
-@@:
-  pop edi                                               ;Recover edi
-@@Exit:
-  ret 12
-StrCScanA endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\StrCScan_TX.inc
 
 end

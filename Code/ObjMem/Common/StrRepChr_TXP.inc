@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      StrRepChr_TXP.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.1, May 2020
 ;               - Initial release.
-;               - Character, bitness and platform independent code. 
+;               - Character, bitness and platform independent code.
+;             Version C.1.2, December 2026
+;               - The ANSI version no longer writes 1 BYTE beyond the new string.
 ; ==================================================================================================
 
 
@@ -29,7 +31,7 @@ ProcName proc uses xbx cChar:CHR, dReps:DWORD
       add xcx, sizeof(CHR)
       dec edx
     .endw
-    m2z CHRW ptr [xcx]                                  ;Set ZTC
+    m2z CHR ptr [xcx]                                   ;Set ZTC
   .endif
   ret
 ProcName endp

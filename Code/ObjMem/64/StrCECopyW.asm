@@ -1,36 +1,42 @@
 ; ==================================================================================================
 ; Title:      StrCECopyW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrCECopyW_SCL, StrCECopyW_SSE2 and StrCECopyW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrCECopyW.
+;               - Only the symbol StrCECopyW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrCECopyW_SCL proto :PTR, :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrCECopyW
-; Purpose:    Copy the the source WIDE string with length limitation and return the ZTC address.
-;             The destination buffer should hold the maximum number of characters + 1.
-;             Source and destination strings may overlap.
-; Arguments:  Arg1: -> Destination WIDE character buffer.
-;             Arg2: -> Source WIDE string.
-;             Arg3: Maximal number of characters not including the ZTC.
+; Purpose:    Copy a string to a destination buffer with length limitation and return the
+;             address of the ZTC.
+;             The destination buffer must have enough room for dMaxChars characters + ZTC or, if the
+;             source string is shorter, for the source string including the ZTC.
+;             Source and destination may overlap.
+; Arguments:  Arg1: -> Destination buffer.
+;             Arg2: -> Source string.
+;             Arg3: Maximal number of characters to copy, excluding the ZTC.
 ; Return:     rax -> ZTC.
 
+OPTION PROC:NONE
+
 .code
-align ALIGN_CODE
-StrCECopyW proc uses rbx pDstStrW:POINTER, pSrcStrW:POINTER, dMaxChars:DWORD
-  invoke StrCLengthW, rdx, r8d                          ;pSrcStrW, dMaxChars
-  shl rax, 1
-  mov rbx, rax
-  invoke MemShift, pDstStrW, pSrcStrW, eax
-  mov rcx, pDstStrW
-  lea rax, [rcx + rbx]
-  m2z CHRW ptr [rax]                                    ;Set ZTC after mem shifting
-  ret
+align 16
+StrCECopyW proc pDstStr:PTR, pSrcStr:PTR, dMaxChars:DWORD
+  jmp StrCECopyW_SCL
 StrCECopyW endp
+
+OPTION PROC:DEFAULT
 
 end

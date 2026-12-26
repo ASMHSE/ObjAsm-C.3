@@ -1,29 +1,39 @@
 ; ==================================================================================================
 ; Title:      StrCNewW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrCNewW_SCL, StrCNewW_SSE2 and StrCNewW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrCNewW.
+;               - Only the symbol StrCNewW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-TARGET_STR_TYPE = STR_TYPE_WIDE
-% include &ObjMemPath&ObjMemWin.cop
 
-ProcName textequ <StrCNewW>
+StrCNewW_SCL proto :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrCNewW
-; Purpose:    Allocate a new copy of the source WIDE string with length limitation.
-;             If the pointer to the source string is NULL or points to an empty string, StrCNewW
-;             returns NULL and doesn't allocate any heap space. Otherwise, StrCNewW makes a
-;             duplicate of the source string. The maximal size of the new string is limited to the
-;             second parameter.
-; Arguments:  Arg1: -> Source WIDE string.
+; Purpose:    Allocate a new copy of the source string with length limitation.
+;             If the pointer to the source string is NULL, StrCNew returns NULL and doesn't allocate
+;             any memory space. The allocated memory space is the limited length + ZTC.
+; Arguments:  Arg1: -> Source string.
 ;             Arg2: Maximal character count.
-; Return:     rax -> New WIDE string copy.
+; Return:     rax -> New string copy or NULL if failed.
 
-% include &ObjMemPath&Common\StrCNew_T64P.inc
+OPTION PROC:NONE
+
+.code
+align 16
+StrCNewW proc pString:PTR, dMaxChars:DWORD
+  jmp StrCNewW_SCL
+StrCNewW endp
+
+OPTION PROC:DEFAULT
 
 end

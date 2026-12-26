@@ -1,41 +1,38 @@
 ; ==================================================================================================
 ; Title:      StrCECatW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrCECatW_SCL, StrCECatW_SSE2 and StrCECatW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrCECatW.
+;               - Only the symbol StrCECatW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrCECatW_SCL proto :PTR, :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrCECatW
-; Purpose:    Concatenate 2 WIDE strings with length limitation and return the ending zero character
-;             address. The destination string buffer should have at least enough room for the
-;             maximum number of characters + 1.
-; Arguments:  Arg1: -> Destination WIDE character buffer.
-;             Arg2: -> Source WIDE string.
-;             Arg3: Maximal number of charachters that the destination string can hold including the
-;                   ZTC.
+; Purpose:    Append a string to another with length limitation and return the address of the ZTC.
+;             The destination buffer must have enough room for dMaxChars characters + ZTC.
+;             Nothing is changed if the destination string already has dMaxChars or more characters.
+; Arguments:  Arg1: -> Destination string.
+;             Arg2: -> Source string.
+;             Arg3: Maximal number of characters of the destination string, excluding the ZTC.
 ; Return:     eax -> ZTC.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrCECatW proc pBuffer:POINTER, pSrcStringW:POINTER, dMaxChars:DWORD
-  invoke StrEndW, [esp + 4]                             ;pBuffer
-  mov ecx, [esp + 12]                                   ;ecx = dMaxChars
-  shl ecx, 1
-  add ecx, [esp + 4]                                    ;pBuffer
-  sub ecx, eax
-  jbe @@Exit                                            ;Destination is too small!
-  shr ecx, 1
-  invoke StrCECopyW, eax, [esp + 12], ecx               ;pSrcStringW
-@@Exit:
-  ret 12
+align 16
+StrCECatW proc pDstStr:PTR, pSrcStr:PTR, dMaxChars:DWORD
+  jmp StrCECatW_SCL
 StrCECatW endp
 
 OPTION PROC:DEFAULT

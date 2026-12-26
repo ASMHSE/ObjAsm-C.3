@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      StrCNew_T32P.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, June 2022
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - The ANSI version no longer writes 1 BYTE beyond the new string.
+;               - Only used by the UEFI versions now.
 ; ==================================================================================================
 
 
@@ -38,7 +41,7 @@ ProcName proc pString:POINTER, dMaxChars:DWORD
   if TARGET_STR_TYPE eq STR_TYPE_WIDE
     shl ecx, 1
   endif
-  m2z WORD ptr [eax + ecx]                              ;Set termination zero
+  m2z CHR ptr [eax + ecx]                               ;Set termination zero
   push eax
   invoke MemClone, eax, [esp + 12], ecx                 ;Copy the source string
   pop eax

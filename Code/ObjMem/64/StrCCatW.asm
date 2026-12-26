@@ -1,44 +1,42 @@
 ; ==================================================================================================
 ; Title:      StrCCatW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.1.1, July 2022
 ;               - Return value added.
+;             Version C.1.2, December 2026
+;               - Replaced by StrCCatW_SCL, StrCCatW_SSE2 and StrCCatW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrCCatW.
+;               - Only the symbol StrCCatW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrCCatW_SCL proto :PTR, :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrCCatW
-; Purpose:    Concatenate 2 WIDE strings with length limitation.
-;             The destination string buffer should have at least enough room for the maximum number
-;             of characters + 1.
-; Arguments:  Arg1: -> Destination WIDE character buffer.
-;             Arg2: -> Source WIDE string.
-;             Arg3: Maximal number of charachters that the destination string can hold including the
-;                   ZTC.
-; Return:     rax = Number of added BYTEs.
+; Purpose:    Append a string to another with length limitation.
+;             The destination buffer must have enough room for dMaxChars characters + ZTC.
+;             Nothing is changed if the destination string already has dMaxChars or more characters.
+; Arguments:  Arg1: -> Destination string.
+;             Arg2: -> Source string.
+;             Arg3: Maximal number of characters of the destination string, excluding the ZTC.
+; Return:     eax = Number of added BYTEs.
+
+OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrCCatW proc pDstStringW:POINTER, pSrcStringW:POINTER, dMaxChars:DWORD
-  invoke StrEndW, rcx
-  mov r8d, dMaxChars
-  shl r8, 1
-  add r8, pDstStringW
-  sub r8, rax
-  jbe @F                                                ;Destination is too small!
-  shr r8, 1
-  invoke StrCCopyW, rax, pSrcStringW, r8d
-  sub rax, sizeof(CHRW)                                 ;Exclude ZTC
-  ret
-@@:
-  xor eax, eax
-  ret
+align 16
+StrCCatW proc pDstStr:PTR, pSrcStr:PTR, dMaxChars:DWORD
+  jmp StrCCatW_SCL
 StrCCatW endp
+
+OPTION PROC:DEFAULT
 
 end
