@@ -189,17 +189,23 @@ MethodEnd
 ; Purpose:    Event procedure for WM_GETTEXT message.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
-; Return:     eax = The return value is the number of characters copied including zero termnator.
+; Return:     eax = Number of characters copied, excluding the ZTC.
 
 Method Button.OnGetText,, wParam:WPARAM, lParam:LPARAM
   ;DbgText "Button.OnGetText"
   SetObject xdx
   .if (lParam != NULL) && (wParam > 0)
-    mov xax, wParam
-    dec xax                                             ;Leave place for the ZTC
-    invoke StrCCopy, lParam, [xdx].pTextBuffer, eax
-    inc edx
-    mov eax, edx
+    .if [xdx].pTextBuffer != NULL
+      mov xax, wParam
+      dec xax                                           ;Leave place for the ZTC
+      invoke StrCCopy, lParam, [xdx].pTextBuffer, eax   ;eax = BYTEs, including the ZTC
+      shr eax, $Log2(sizeof(CHR))                       ;BYTEs -> characters
+      dec eax                                           ;Exclude the ZTC
+    .else
+      mov xax, lParam
+      m2z CHR ptr [xax]                                 ;Return an empty string
+      xor eax, eax
+    .endif
   .else
     xor eax, eax
   .endif
