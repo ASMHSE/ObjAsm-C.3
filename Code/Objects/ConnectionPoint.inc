@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      IConnectionPoint.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of COM Interface IConnectionPoint and related code.
 ;             Version C.1.0, October 2017
 ;               - Initial release.
@@ -9,6 +9,17 @@
 ;               - IEnumConnections.Next: always returned 0 connections (wrong register compared).
 ;               - IEnumConnections.Next: AddRef is called for each returned sink interface.
 ;               - IEnumConnections.Next: a missing pFetched is detected before anything is changed.
+;             Version C.1.2, December 2026
+;               - Advise/Unadvise: the cookie is a DWORD number and no longer a memory address. In 64
+;                 bit, Advise wrote 8 bytes into the DWORD of the caller and Unadvise crashed.
+;               - Unadvise: an unknown cookie returns CONNECT_E_NOCONNECTION.
+;               - Advise: the sink is released if the connection can't be stored. dMaxCapacity
+;                 connections are possible (was dMaxCapacity - 1).
+;               - GetConnectionPointContainer: AddRef is called for the returned interface.
+;               - ConnectionPoint.Done: sinks that are still connected are released.
+;               - EnumConnections: keeps the ConnectionPoint and its container alive.
+;               - IEnumConnections.Skip: returns S_FALSE if there are not enough connections left.
+;               - IEnumConnections.Clone: the new object got the wrong owner.
 ; ==================================================================================================
 
 
@@ -42,6 +53,7 @@ Object ConnectionPoint, ConnectionPointID, Component
   DynamicAbstract   FireNow,                  DWORD
 
   DefineVariable    pSinkIID,                 REFIID,    NULL         ;-> Sink IID
+  DefineVariable    dLastCookie,              DWORD,     0            ;Last cookie used by Advise
 
   Embed             ConnectedInterfaces,      DataCollection
 ObjectEnd
@@ -65,8 +77,10 @@ ObjectEnd
 ;          This object is used to enumerate connections between COM objects.
 
 Object EnumConnections, EnumConnectionsID, Component
+  RedefineMethod    Done
   RedefineMethod    Init,                     POINTER
 
+  DefineVariable    pIContainer,              POINTER,    NULL        ;-> IConnectionPointContainer
   DefineVariable    pConnections,             $ObjPtr(DataCollection),   NULL
   DefineVariable    dCurrentIndex,            DWORD,      0
 ObjectEnd
@@ -113,50 +127,97 @@ Method IConnectionPoint.GetConnectionPointContainer,, ppCPContainer:POINTER
   .if xdx == NULL
     mov eax, E_POINTER                                ;Error!
   .else
+    m2z POINTER ptr [xdx]
     mov xax, pSelf
     mov xcx, [xax].$Obj(IConnectionPoint).pOwner      ;xcx -> ConnectionPoint
     mov xax, [xcx].$Obj(ConnectionPoint).pOwner       ;xax -> Collection
-    m2m [xdx], [xax].$Obj(Collection).pOwner, xcx     ;[xdx] -> IConnectionPointContainer
-    xor eax, eax                                      ;Return S_OK
+    .if xax != NULL
+      mov xax, [xax].$Obj(Collection).pOwner          ;xax -> IConnectionPointContainer
+    .endif
+    .if xax == NULL
+      mov eax, E_UNEXPECTED                           ;Not inserted in a container
+    .else
+      mov POINTER ptr [xdx], xax
+      ICall xax::IUnknown.AddRef                      ;The caller has to release it
+      xor eax, eax                                    ;Return S_OK
+    .endif
   .endif
 MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  (Iterator) ConnectionPoint_CheckCookie
+; Purpose:    Compare the cookie of a connection with a given cookie.
+; Arguments:  Arg1: -> CONNECTDATA.
+;             Arg2: Cookie.
+;             Arg3: Unused.
+; Return:     eax = Zero if equal, otherwise non zero.
+
+ConnectionPoint_CheckCookie proc pConnectData:POINTER, xCookie:XWORD, xUnused:XWORD
+  ?mov xcx, pConnectData
+  ?mov xdx, xCookie
+  mov eax, [xcx].CONNECTDATA.dwCookie
+  sub eax, edx
+  ret
+ConnectionPoint_CheckCookie endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     IConnectionPoint.Advise
 ; Purpose:    Establish a connection between the connection point object and the client's sink.
 ; Arguments:  Arg1: -> Unknown Interface.
-;             Arg2: -> Token (DWORD) that uniquely identifies this connection.
+;             Arg2: -> Token (DWORD) that uniquely identifies this connection. It is never 0 for a
+;                   valid connection and is set to 0 on failure.
 ; Return:     eax = HRESULT.
 
-Method IConnectionPoint.Advise, uses xbx xsi, pIUnknown:POINTER, pCookie:POINTER
+Method IConnectionPoint.Advise, uses xbx xdi xsi, pIUnknown:POINTER, pCookie:POINTER
   local pSinkInterface:POINTER
 
   DbgText "IConnectionPoint.Advise", "IConnectionPoint"
   .if (pIUnknown == NULL) || (pCookie == NULL)
     mov eax, E_POINTER                                  ;Error!
   .else
+    mov xdx, pCookie
+    m2z DWORD ptr [xdx]                                 ;Cookie value in case of failure
     mov xax, pSelf
     SetObject xsi, ConnectionPoint, [xax].$Obj(IConnectionPoint).pOwner
     ICall pIUnknown::IUnknown.QueryInterface, [xsi].pSinkIID, addr pSinkInterface
     .if SUCCEEDED(eax)
-      mov eax, [xsi].ConnectedInterfaces.dMaxCapacity
-      dec eax
-      .if [xsi].ConnectedInterfaces.dCount != eax
-        mov xbx, $MemAlloc(sizeof(CONNECTDATA))         ;Get memory for Info-Structure
-        mov xdx, pCookie
-        mov POINTER ptr [xdx], xbx                      ;Return Cookie value = alloc ptr
-        mov [xbx].CONNECTDATA.dwCookie, ebx
-        m2m [xbx].CONNECTDATA.pUnk, pSinkInterface, xdx
-        OCall [xsi].ConnectedInterfaces::DataCollection.Insert, xbx  ;Add this connection
-        xor eax, eax                                    ;Return S_OK
+      mov eax, [xsi].ConnectedInterfaces.dCount
+      .if eax < [xsi].ConnectedInterfaces.dMaxCapacity
+        ;Find the next free cookie. A repetition is only possible after 2^32 connections.
+        mov ebx, [xsi].dLastCookie
+        .repeat
+          inc ebx
+          .if ZERO?
+            inc ebx                                     ;0 is never used
+          .endif
+          OCall [xsi].ConnectedInterfaces::DataCollection.FirstThatNot, \
+                                           offset ConnectionPoint_CheckCookie, xbx, NULL
+        .until xax == NULL
+
+        mov xdi, $MemAlloc(sizeof(CONNECTDATA))         ;Get memory for Info-Structure
+        .if xdi != NULL
+          mov [xdi].CONNECTDATA.dwCookie, ebx
+          m2m [xdi].CONNECTDATA.pUnk, pSinkInterface, xdx
+          OCall [xsi].ConnectedInterfaces::DataCollection.Insert, xdi  ;Add this connection
+          .if xax == NULL
+            MemFree xdi
+            xor edi, edi
+          .endif
+        .endif
+        .if xdi != NULL
+          mov [xsi].dLastCookie, ebx
+          mov xdx, pCookie
+          mov DWORD ptr [xdx], ebx                      ;Return Cookie value
+          xor eax, eax                                  ;Return S_OK
+        .else
+          ICall pSinkInterface::IUnknown.Release
+          mov eax, E_OUTOFMEMORY
+        .endif
       .else
-        mov xdx, pCookie
-        m2z POINTER ptr [xdx]
+        ICall pSinkInterface::IUnknown.Release
         mov eax, CONNECT_E_ADVISELIMIT                  ;No more connections are possible!
       .endif
     .else
-      mov xdx, pCookie
-      m2z POINTER ptr [xdx]
       mov eax, CONNECT_E_CANNOTCONNECT                  ;Sink GUID not supported!
     .endif
   .endif
@@ -166,16 +227,25 @@ MethodEnd
 ; Method:     IConnectionPoint.Unadvise
 ; Purpose:    Disconnect the previous connection established by IConnectionPoint.Advise.
 ; Arguments:  Arg1: Connection token (DWORD) previously returned from IConnectionPoint.Advise.
-; Return:     eax = HRESULT.
+; Return:     eax = HRESULT. CONNECT_E_NOCONNECTION if the token is unknown.
 
-Method IConnectionPoint.Unadvise,, dPrvCookie:Dword
+Method IConnectionPoint.Unadvise, uses xbx xsi, dPrvCookie:DWORD
   DbgText "IConnectionPoint.Unadvise", "IConnectionPoint"
-  mov xax, POINTER ptr dPrvCookie
-  ICall [xax].CONNECTDATA.pUnk::IUnknown.Release
   mov xax, pSelf
-  mov xcx, [xax].$Obj(IConnectionPoint).pOwner          ;xcx -> ConnectionPoint
-  OCall [xcx].$Obj(ConnectionPoint).ConnectedInterfaces::DataCollection.Dispose, POINTER ptr dPrvCookie
-  xor eax, eax                                          ;Return S_OK
+  SetObject xsi, ConnectionPoint, [xax].$Obj(IConnectionPoint).pOwner
+  mov ebx, dPrvCookie
+  OCall [xsi].ConnectedInterfaces::DataCollection.FirstThatNot, \
+                                   offset ConnectionPoint_CheckCookie, xbx, NULL
+  .if xax == NULL
+    mov eax, CONNECT_E_NOCONNECTION                     ;Unknown cookie!
+  .else
+    mov xbx, xax                                        ;xbx -> CONNECTDATA
+    OCall [xsi].ConnectedInterfaces::DataCollection.Delete, xbx
+    mov xsi, [xbx].CONNECTDATA.pUnk
+    MemFree xbx
+    ICall xsi::IUnknown.Release                         ;Last step, it may destroy other objects
+    xor eax, eax                                        ;Return S_OK
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -209,27 +279,37 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     ConnectionPoint.Done
-; Purpose:    Finalize the ConnectionPoint object.
+; Purpose:    Finalize the ConnectionPoint object. Sinks that are still connected are released.
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method ConnectionPoint.Done
+Method ConnectionPoint.Done, uses xbx xdi xsi
   DbgText "ConnectionPoint.Done", "ConnectionPoint"
-  SetObject xcx
+  SetObject xsi
   if DEBUGGING
-    .if [xcx].ConnectedInterfaces.dCount != 0
+    .if [xsi].ConnectedInterfaces.dCount != 0
       DbgWarning "There exist unreleased connections associated with this ConnectionPoint"
-      DbgWarning "This will cause instabilities in the client using them."
+      DbgWarning "They are released now."
     .endif
   endif
-  OCall [xcx].ConnectedInterfaces::DataCollection.Done
-  ACall Done
+  .while [xsi].ConnectedInterfaces.dCount != 0
+    mov edx, [xsi].ConnectedInterfaces.dCount
+    dec edx
+    OCall [xsi].ConnectedInterfaces::DataCollection.DeleteAt, edx
+    mov xbx, xax                                        ;xbx -> CONNECTDATA
+    mov xdi, [xbx].CONNECTDATA.pUnk
+    MemFree xbx
+    ICall xdi::IUnknown.Release
+  .endw
+  OCall [xsi].ConnectedInterfaces::DataCollection.Done
+  ACall xsi.Done
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     ConnectionPoint.Init
 ; Purpose:    Initialize the ConnectionPoint object.
-; Arguments:  Arg1: -> Owner object.
+; Arguments:  Arg1: -> Owner object: NULL or the ConnectionPoints collection of the
+;                   IConnectionPointContainer. IConnectionPointContainer.Insert sets it.
 ;             Arg2: -> Sink IID.
 ; Return:     Nothing.
 
@@ -323,15 +403,25 @@ MethodEnd
 ; Method:     IEnumConnections.Skip
 ; Purpose:    Increment the internal counter.
 ; Arguments:  Arg1: Increment value.
-; Return:     eax = HRESULT.
+; Return:     eax = HRESULT. S_FALSE if there were fewer elements left than requested.
 
 Method IEnumConnections.Skip,, dIncrement:DWORD
   DbgText "IEnumConnections.Skip", "IEnumConnections"
   mov xax, pSelf
   mov xcx, [xax].$Obj(IEnumConnections).pOwner          ;xcx -> EnumConnections
-  mov edx, dIncrement
-  add [xcx].$Obj(EnumConnections).dCurrentIndex, edx    ;Increment
-  xor eax, eax                                          ;Return S_OK
+  mov xax, [xcx].$Obj(EnumConnections).pConnections
+  mov edx, [xax].$Obj(Collection).dCount
+  sub edx, [xcx].$Obj(EnumConnections).dCurrentIndex    ;edx = remaining elements
+  .if CARRY?
+    xor edx, edx                                        ;Some of them were removed
+  .endif
+  xor eax, eax                                          ;Return S_OK (0)
+  .if edx < dIncrement
+    inc eax                                             ;Return S_FALSE (1), go to the end
+  .else
+    mov edx, dIncrement
+  .endif
+  add [xcx].$Obj(EnumConnections).dCurrentIndex, edx
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -359,14 +449,19 @@ Method IEnumConnections.Clone, uses xsi, pEnumInt:POINTER
   local pEnuCon:$ObjPtr(EnumConnections)
 
   DbgText "IEnumConnections.Clone", "IEnumConnections"
-  SetObject xsi
-  mov pEnuCon, $New(EnumConnections)
-  OCall xax::EnumConnections.Init, [xsi].pOwner
-  mov xcx, [xsi].pOwner                                 ;xcx -> original EnumConnections
-  mov xax, pEnuCon
-  m2m [xax].$Obj(EnumConnections).dCurrentIndex, \
-      [xcx].$Obj(EnumConnections).dCurrentIndex, edx
-  OCall xax::EnumConnections.GetInterface, offset IID_IEnumConnections, pEnumInt
+  .if pEnumInt == NULL
+    mov eax, E_POINTER                                  ;Error!
+  .else
+    SetObject xsi
+    mov pEnuCon, $New(EnumConnections)
+    mov xdx, [xsi].pOwner                               ;xdx -> original EnumConnections
+    OCall xax::EnumConnections.Init, [xdx].$Obj(EnumConnections).pOwner  ;-> ConnectionPoint
+    mov xcx, [xsi].pOwner                               ;xcx -> original EnumConnections
+    mov xax, pEnuCon
+    m2m [xax].$Obj(EnumConnections).dCurrentIndex, \
+        [xcx].$Obj(EnumConnections).dCurrentIndex, edx
+    OCall xax::EnumConnections.GetInterface, offset IID_IEnumConnections, pEnumInt
+  .endif
 MethodEnd
 
 
@@ -376,8 +471,27 @@ MethodEnd
 ; ==================================================================================================
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     EnumConnections.Done
+; Purpose:    Finalize the EnumConnections object.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method EnumConnections.Done, uses xbx xdi xsi
+  DbgText "EnumConnections.Done", "EnumConnections"
+  SetObject xsi
+  mov xbx, [xsi].pOwner                                 ;xbx -> ConnectionPoint
+  mov xdi, [xsi].pIContainer                            ;xdi -> IConnectionPointContainer
+  ACall xsi.Done
+  OCall [xbx].$Obj(ConnectionPoint).IUnkNoDelegate::IUnknownNoDelegate.Release
+  .if xdi != NULL
+    ICall xdi::IUnknown.Release                         ;Last step, it may destroy the container
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     EnumConnections.Init
-; Purpose:    Initialize the EnumConnections object.
+; Purpose:    Initialize the EnumConnections object. It holds a reference to the ConnectionPoint and
+;             to its container, since the container destroys the ConnectionPoint.
 ; Arguments:  Arg1: -> Owner ConnectionPoint object.
 ; Return:     Nothing.
 
@@ -388,9 +502,20 @@ Method EnumConnections.Init, uses xsi, pOwner:POINTER
   mov xcx, pOwner                                       ;xcx -> ConnectionPoint
   lea xdx, [xcx].$Obj(ConnectionPoint).ConnectedInterfaces
   mov [xsi].pConnections, xdx
+  OCall [xcx].$Obj(ConnectionPoint).IUnkNoDelegate::IUnknownNoDelegate.AddRef
+
+  mov xcx, pOwner                                       ;xcx -> ConnectionPoint
+  mov xax, [xcx].$Obj(ConnectionPoint).pOwner           ;xax -> Collection
+  .if xax != NULL
+    mov xax, [xax].$Obj(Collection).pOwner              ;xax -> IConnectionPointContainer
+    mov [xsi].pIContainer, xax
+    .if xax != NULL
+      ICall xax::IUnknown.AddRef
+    .endif
+  .endif
 
   New IEnumConnections                                  ;Create IEnumConnections interface
-  OCall [xsi].Interfaces::Collection.Insert, xax  ;Add it to the supported interfaces
+  OCall [xsi].Interfaces::Collection.Insert, xax        ;Add it to the supported interfaces
   OCall xax::IEnumConnections.Init, xsi
 MethodEnd
 

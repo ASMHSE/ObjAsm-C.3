@@ -1,10 +1,18 @@
 ; ==================================================================================================
 ; Title:      IConnectionPointContainer.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of COM Interface IConnectionPointContainer.
 ;             Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Insert: sets the owner of the ConnectionPoint.
+;               - FindConnectionPoint: tests the whole pointer in 64 bit.
+;               - EnumConnectionPoints: keeps the container alive.
+;               - IEnumConnectionPoints.Next: returns S_FALSE at the end also without pFetched. A
+;                 missing pFetched is detected before anything is changed.
+;               - IEnumConnectionPoints.Skip: returns S_FALSE if there are not enough elements left.
+;               - IEnumConnectionPoints.Clone: the new object got the wrong owner.
 ; ==================================================================================================
 
 
@@ -48,6 +56,7 @@ ObjectEnd
 ; Purpose: Implement the EnumConnectionPoints COM object.
 
 Object EnumConnectionPoints, EnumConnectionPointsID, Component
+  RedefineMethod    Done
   RedefineMethod    Init,                   POINTER
 
   DefineVariable    pConnectionPoints,      POINTER,    NULL      ;-> Collection
@@ -101,6 +110,9 @@ MethodEnd
 Method IConnectionPointContainer.Insert,, pConnectionPoint:POINTER
   DbgText "IConnectionPointContainer.Insert", "IConnectionPointContainer"
   SetObject xcx
+  lea xdx, [xcx].ConnectionPoints
+  mov xax, pConnectionPoint
+  mov [xax].$Obj(ConnectionPoint).pOwner, xdx           ;See GetConnectionPointContainer
   OCall [xcx].ConnectionPoints::Collection.Insert, pConnectionPoint
 MethodEnd
 
@@ -169,7 +181,7 @@ Method IConnectionPointContainer.FindConnectionPoint,, pReqIID:POINTER, ppConPnt
       mov xcx, pSelf
       OCall [xcx].$Obj(IConnectionPointContainer).ConnectionPoints::Collection.FirstThatNot, \
                                             offset ConnectionPoint_CheckIID, pReqIID, NULL
-      .if eax == NULL                                   ;Not found!
+      .if xax == NULL                                   ;Not found!
         DbgText "ConnectionPoint not supported", "IConnectionPointContainer"
         mov xdx, ppConPnt
         m2z POINTER ptr [xdx]                           ;Return ConPntPtr = NULL
@@ -202,43 +214,33 @@ externdef IID_IConnectionPoint:GUID
 ; Return:     eax = HRESULT.
 
 Method IEnumConnectionPoints.Next, uses xbx xdi xsi, dReqCount:DWORD, pBuffer:POINTER, pFetched:POINTER
-  local dCount:DWORD
-
   DbgText "IEnumConnectionPoints.Next", "IEnumConnectionPoints"
   SetObject xsi
   .if pBuffer == NULL
     mov eax, E_POINTER                                  ;Error!
+  .elseif (pFetched == NULL) && (dReqCount > 1)
+    mov eax, E_POINTER                                  ;Error!
   .else
     mov xdi, [xsi].pOwner                               ;xdi -> EnumConnectionPoints
-    mov ebx, [xdi].$Obj(EnumConnectionPoints).dCurrentIndex
-    m2m dCount, dReqCount, eax                          ;Save requested count
-    add dReqCount, ebx
+    xor ebx, ebx                                        ;Reset counter
     .while ebx < dReqCount
       mov xax, [xdi].$Obj(EnumConnectionPoints).pConnectionPoints
-      .break .if ebx >= [xax].$Obj(Collection).dCount   ;break if no more ConnectionPoints
-      OCall xax::Collection.ItemAt, ebx
+      mov edx, [xdi].$Obj(EnumConnectionPoints).dCurrentIndex
+      .break .if edx >= [xax].$Obj(Collection).dCount   ;break if no more ConnectionPoints
+      OCall xax::Collection.ItemAt, edx
       OCall xax::ConnectionPoint.GetInterface, addr IID_IConnectionPoint, pBuffer
       add pBuffer, sizeof POINTER
+      inc [xdi].$Obj(EnumConnectionPoints).dCurrentIndex
       inc ebx
     .endw
-    mov eax, [xdi].$Obj(EnumConnectionPoints).dCurrentIndex
-    mov [xdi].$Obj(EnumConnectionPoints).dCurrentIndex, ebx
-    mov ecx, dCount                                     ;Restore requested count in ecx
 
-    .if pFetched == NULL
-      .if ecx > 1
-        mov eax, E_POINTER
-      .else
-        xor eax, eax                                    ;Return S_OK (0)
-      .endif
-    .else
+    .if pFetched != NULL
       mov xdx, pFetched
-      sub ebx, eax
       mov DWORD ptr [xdx], ebx
-      xor eax, eax                                      ;Return S_OK (0)
-      cmp ebx, ecx
-      setne al                                          ;Return S_FALSE (1) if different
     .endif
+    xor eax, eax                                        ;Return S_OK (0)
+    cmp ebx, dReqCount
+    setne al                                            ;Return S_FALSE (1) if different
   .endif
 MethodEnd
 
@@ -246,15 +248,25 @@ MethodEnd
 ; Method:     IEnumConnectionPoints.Skip
 ; Purpose:    Increment the internal counter.
 ; Arguments:  Arg1: Increment value.
-; Return:     eax = HRESULT.
+; Return:     eax = HRESULT. S_FALSE if there were fewer elements left than requested.
 
 Method IEnumConnectionPoints.Skip,, dIncrement:DWORD
   DbgText "IEnumConnectionPoints.Skip", "IEnumConnectionPoints"
   mov xax, pSelf
   mov xcx, [xax].$Obj(IEnumConnectionPoints).pOwner     ;xcx -> EnumConnectionPoints
-  mov edx, dIncrement
-  add [xcx].$Obj(EnumConnectionPoints).dCurrentIndex, edx ;Increment
-  xor eax, eax                                          ;Return S_OK
+  mov xax, [xcx].$Obj(EnumConnectionPoints).pConnectionPoints
+  mov edx, [xax].$Obj(Collection).dCount
+  sub edx, [xcx].$Obj(EnumConnectionPoints).dCurrentIndex ;edx = remaining elements
+  .if CARRY?
+    xor edx, edx                                        ;Some of them were removed
+  .endif
+  xor eax, eax                                          ;Return S_OK (0)
+  .if edx < dIncrement
+    inc eax                                             ;Return S_FALSE (1), go to the end
+  .else
+    mov edx, dIncrement
+  .endif
+  add [xcx].$Obj(EnumConnectionPoints).dCurrentIndex, edx
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -282,14 +294,19 @@ Method IEnumConnectionPoints.Clone, uses xsi, pEnumInt:POINTER
   local pEnuConPnts:POINTER
 
   DbgText "IEnumConnectionPoints.Clone", "IEnumConnectionPoints"
-  SetObject xsi
-  mov pEnuConPnts, $New(EnumConnectionPoints)           ;xax -> new EnumConnectionPoints
-  OCall xax::EnumConnectionPoints.Init, [xsi].pOwner
-  mov xcx, [xsi].pOwner                                 ;xcx -> original EnumConnectionPoints
-  mov xax, pEnuConPnts
-  m2m [xax].$Obj(EnumConnectionPoints).dCurrentIndex, \
-      [xcx].$Obj(EnumConnectionPoints).dCurrentIndex, edx
-  OCall xax::EnumConnectionPoints.GetInterface, offset IID_IEnumConnectionPoints, pEnumInt
+  .if pEnumInt == NULL
+    mov eax, E_POINTER                                  ;Error!
+  .else
+    SetObject xsi
+    mov pEnuConPnts, $New(EnumConnectionPoints)         ;xax -> new EnumConnectionPoints
+    mov xdx, [xsi].pOwner                               ;xdx -> original EnumConnectionPoints
+    OCall xax::EnumConnectionPoints.Init, [xdx].$Obj(EnumConnectionPoints).pOwner  ;-> Container
+    mov xcx, [xsi].pOwner                               ;xcx -> original EnumConnectionPoints
+    mov xax, pEnuConPnts
+    m2m [xax].$Obj(EnumConnectionPoints).dCurrentIndex, \
+        [xcx].$Obj(EnumConnectionPoints).dCurrentIndex, edx
+    OCall xax::EnumConnectionPoints.GetInterface, offset IID_IEnumConnectionPoints, pEnumInt
+  .endif
 MethodEnd
 
 
@@ -299,9 +316,23 @@ MethodEnd
 ; ==================================================================================================
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     EnumConnectionPoints.Done
+; Purpose:    Finalize the EnumConnectionPoints object.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method EnumConnectionPoints.Done, uses xbx xsi
+  DbgText "EnumConnectionPoints.Done", "EnumConnectionPoints"
+  SetObject xsi
+  mov xbx, [xsi].pOwner                                 ;xbx -> IConnectionPointContainer
+  ACall xsi.Done
+  ICall xbx::IUnknown.Release                           ;Last step, it may destroy the container
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     EnumConnectionPoints.Init
-; Purpose:    Initialize the EnumConnectionPoints object.
-; Arguments:  Arg1: -> Owner object.
+; Purpose:    Initialize the EnumConnectionPoints object. It holds a reference to the container.
+; Arguments:  Arg1: -> Owner IConnectionPointContainer.
 ; Return:     Nothing.
 
 Method EnumConnectionPoints.Init, uses xsi, pOwner:POINTER
@@ -311,6 +342,7 @@ Method EnumConnectionPoints.Init, uses xsi, pOwner:POINTER
   mov xcx, pOwner                                       ;ecx -> IConnectionPointContainer
   lea xdx, [xcx].$Obj(IConnectionPointContainer).ConnectionPoints
   mov [xsi].pConnectionPoints, xdx
+  ICall xcx::IUnknown.AddRef                            ;Released in Done
 
   New IEnumConnectionPoints                             ;Create IEnumConnectionPoints interface
   OCall [xsi].Interfaces::Collection.Insert, xax        ;Add it to the supported interfaces
