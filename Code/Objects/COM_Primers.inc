@@ -1,10 +1,14 @@
 ; ==================================================================================================
 ; Title:      COM_Primers.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of COM Primer objects.
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - IUnknown_CheckIID, IUnknown_CheckAggrIID: the 64 bit versions returned a QWORD
+;                 difference, but the iterator checks only eax. IIDs that differ in the upper half
+;                 of a QWORD were taken as equal.
 ; ==================================================================================================
 
 
@@ -465,8 +469,9 @@ else
     jnz @F
     mov rax, [rcx + sizeof(QWORD)]
     sub rax, [rdx + sizeof(QWORD)]
-    jnz @F
   @@:
+    setnz al                                            ;The caller checks eax, not rax
+    movzx eax, al
     ret
   IUnknown_CheckIID endp
 
@@ -518,8 +523,9 @@ else
     jnz @F
     mov rax, [rcx + sizeof(QWORD)]
     sub rax, [rdx + sizeof(QWORD)]
-    jnz @F
   @@:
+    setnz al                                            ;The caller checks eax, not rax
+    movzx eax, al
     ret
   IUnknown_CheckAggrIID endp
 

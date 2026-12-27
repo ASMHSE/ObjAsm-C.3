@@ -1,10 +1,14 @@
 ; ==================================================================================================
 ; Title:      ClassFactory.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of ClassFactory COM object.
 ; Notes:      Version C.1.0, November 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - IClassFactory.CreateInstance: crash with an outer object corrected. It returns
+;                 S_OK in this case, E_NOINTERFACE if the requested IID is not IID_IUnknown, and the
+;                 returned interface pointer is NULL on failure.
 ; ==================================================================================================
 
 
@@ -55,10 +59,12 @@ if IMPLEMENT
 
 Method IClassFactory.CreateInstance, uses xbx xdi xsi, pIUnkOuter:POINTER, pReqIID:REFIID, ppInterface:POINTER
   DbgText "IClassFactory.CreateInstance"
+  mov xax, ppInterface
+  mov POINTER ptr [xax], NULL                           ;Return NULL in case of an error
   .if pIUnkOuter != NULL                                ;A component can only be aggregated
     GuidComp offset IID_IUnknown, pReqIID               ;  if pIUnkOuter != NULL and
     .if eax != 0                                        ;  the requested IID is IID_IUnknown.
-      mov eax, E_INVALIDARG                             ;  Note: the returned Interface pointer is the
+      mov eax, E_NOINTERFACE                            ;  Note: the returned Interface pointer is the
       ExitMethod                                        ;    non delegating IUnknown interface pointer!
     .endif                                              ;    It must be stored by the outer component
   .endif                                                ;    to control the component live cycle.
@@ -86,9 +92,10 @@ Method IClassFactory.CreateInstance, uses xbx xdi xsi, pIUnkOuter:POINTER, pReqI
     .endif
   .else
     mov xcx, ppInterface
-    lea xdx, [xbx].$Obj(Component).IUnkNoDelegate
+    lea xdx, [xdi].$Obj(Component).IUnkNoDelegate
     mov POINTER ptr [xcx], xdx                          ;Save the non delegating IUnknown
     OCall xdx::IUnknownNoDelegate.AddRef
+    xor eax, eax                                        ;Return S_OK
   .endif
 MethodEnd
 
