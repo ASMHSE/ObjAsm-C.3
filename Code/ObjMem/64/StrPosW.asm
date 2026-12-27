@@ -1,59 +1,37 @@
 ; ==================================================================================================
 ; Title:      StrPosW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrPosW_SCL, StrPosW_SSE2 and StrPosW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrPosW.
+;               - Only the symbol StrPosW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrPosW_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrPosW
-; Purpose:    Find the occurence of string2 into string1.
-; Arguments:  Arg1: -> Source WIDE string.
-;             Arg2: -> Searched WIDE string.
-; Return:     rax -> String occurence or NULL if not found.
+; Purpose:    Find the first occurrence of string 2 in string 1.
+; Arguments:  Arg1: -> WIDE string to look in.
+;             Arg2: -> WIDE string to search for.
+; Return:     rax -> Occurrence or NULL if not found or if string 2 is empty.
+
+OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrPosW proc uses rbx rdi rsi pString1W:POINTER, pString2W:POINTER
-  mov rdi, rcx                                          ;rdi -> String1W
-  mov rsi, rdx                                          ;rsi -> String2W
-
-  invoke StrLengthW, rdx                                ;pString2W -> searched string
-  test rax, rax
-  je @@Exit                                             ;Returns eax = NULL
-  mov rbx, rax                                          ;rbx = length of the searched string
-
-  invoke StrLengthW, rdi                                ;pString1W -> string to look in
-  mov rcx, rax
-  sub rcx, rbx
-  inc rcx
-  jb @@2
-  mov rdx, rsi
-
-@@1:
-  mov rsi, rdx
-  lodsw                                                 ;rsi -> pString2W
-  repne scasw                                           ;Search for first character
-  jne @@2                                               ;Not found => Exit
-  mov r8, rdi
-  mov r9, rcx
-  lea rcx, [rbx - 1]
-  repe cmpsw                                            ;Check for the rest of the string
-  mov rcx, r9
-  mov rdi, r8
-  jne @@1                                               ;Not equal => try next character
-  lea rax, [rdi - sizeof(CHRW)]                         ;Found, return position
-  jmp @@Exit
-
-@@2:
-  xor eax, eax
-@@Exit:
-  ret
+align 16
+StrPosW proc pString1:PTR, pString2:PTR
+  jmp StrPosW_SCL
 StrPosW endp
+
+OPTION PROC:DEFAULT
 
 end

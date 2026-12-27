@@ -609,9 +609,33 @@ else
   echo Warning: incompatible TARGET_STR_TYPE
 endif
 
-BStrComp proto :POINTER, :POINTER
-StrCompA proto :POINTER, :POINTER
-StrCompW proto :POINTER, :POINTER
+BStrComp_SCL proto :POINTER, :POINTER
+BStrComp_SSE2 proto :POINTER, :POINTER
+BStrComp_AVX2 proto :POINTER, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  BStrComp textequ <BStrComp_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  BStrComp textequ <BStrComp_SSE2>
+else
+  BStrComp textequ <BStrComp_SCL>
+endif
+
+StrCompA_SCL proto :POINTER, :POINTER
+StrCompA_SSE2 proto :POINTER, :POINTER
+StrCompA_AVX2 proto :POINTER, :POINTER
+StrCompW_SCL proto :POINTER, :POINTER
+StrCompW_SSE2 proto :POINTER, :POINTER
+StrCompW_AVX2 proto :POINTER, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrCompA textequ <StrCompA_AVX2>
+  StrCompW textequ <StrCompW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrCompA textequ <StrCompA_SSE2>
+  StrCompW textequ <StrCompW_SSE2>
+else
+  StrCompA textequ <StrCompA_SCL>
+  StrCompW textequ <StrCompW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrComp textequ <StrCompA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -621,8 +645,22 @@ else
 endif
 
 BStrCComp textequ <StrCCompW>
-StrCCompA proto :POINTER, :POINTER, :DWORD
-StrCCompW proto :POINTER, :POINTER, :DWORD
+StrCCompA_SCL proto :POINTER, :POINTER, :DWORD
+StrCCompA_SSE2 proto :POINTER, :POINTER, :DWORD
+StrCCompA_AVX2 proto :POINTER, :POINTER, :DWORD
+StrCCompW_SCL proto :POINTER, :POINTER, :DWORD
+StrCCompW_SSE2 proto :POINTER, :POINTER, :DWORD
+StrCCompW_AVX2 proto :POINTER, :POINTER, :DWORD
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrCCompA textequ <StrCCompA_AVX2>
+  StrCCompW textequ <StrCCompW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrCCompA textequ <StrCCompA_SSE2>
+  StrCCompW textequ <StrCCompW_SSE2>
+else
+  StrCCompA textequ <StrCCompA_SCL>
+  StrCCompW textequ <StrCCompW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrCComp textequ <StrCCompA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -632,8 +670,22 @@ else
 endif
 
 BStrIComp textequ <StrICompW>
-StrICompA proto :POINTER, :POINTER
-StrICompW proto :POINTER, :POINTER
+StrICompA_SCL proto :POINTER, :POINTER
+StrICompA_SSE2 proto :POINTER, :POINTER
+StrICompA_AVX2 proto :POINTER, :POINTER
+StrICompW_SCL proto :POINTER, :POINTER
+StrICompW_SSE2 proto :POINTER, :POINTER
+StrICompW_AVX2 proto :POINTER, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrICompA textequ <StrICompA_AVX2>
+  StrICompW textequ <StrICompW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrICompA textequ <StrICompA_SSE2>
+  StrICompW textequ <StrICompW_SSE2>
+else
+  StrICompA textequ <StrICompA_SCL>
+  StrICompW textequ <StrICompW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrIComp textequ <StrICompA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -643,8 +695,22 @@ else
 endif
 
 BStrCIComp textequ <StrCICompW>
-StrCICompA proto :POINTER, :POINTER, :DWORD
-StrCICompW proto :POINTER, :POINTER, :DWORD
+StrCICompA_SCL proto :POINTER, :POINTER, :DWORD
+StrCICompA_SSE2 proto :POINTER, :POINTER, :DWORD
+StrCICompA_AVX2 proto :POINTER, :POINTER, :DWORD
+StrCICompW_SCL proto :POINTER, :POINTER, :DWORD
+StrCICompW_SSE2 proto :POINTER, :POINTER, :DWORD
+StrCICompW_AVX2 proto :POINTER, :POINTER, :DWORD
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrCICompA textequ <StrCICompA_AVX2>
+  StrCICompW textequ <StrCICompW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrCICompA textequ <StrCICompA_SSE2>
+  StrCICompW textequ <StrCICompW_SSE2>
+else
+  StrCICompA textequ <StrCICompA_SCL>
+  StrCICompW textequ <StrCICompW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrCIComp textequ <StrCICompA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -729,8 +795,22 @@ else
 endif
 
 BStrPos textequ <StrPosW>
-StrPosA proto :POINTER, :POINTER
-StrPosW proto :POINTER, :POINTER
+StrPosA_SCL proto :POINTER, :POINTER
+StrPosA_SSE2 proto :POINTER, :POINTER
+StrPosA_AVX2 proto :POINTER, :POINTER
+StrPosW_SCL proto :POINTER, :POINTER
+StrPosW_SSE2 proto :POINTER, :POINTER
+StrPosW_AVX2 proto :POINTER, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrPosA textequ <StrPosA_AVX2>
+  StrPosW textequ <StrPosW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrPosA textequ <StrPosA_SSE2>
+  StrPosW textequ <StrPosW_SSE2>
+else
+  StrPosA textequ <StrPosA_SCL>
+  StrPosW textequ <StrPosW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrPos textequ <StrPosA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -740,8 +820,22 @@ else
 endif
 
 BStrCPos textequ <StrCPosW>
-StrCPosA proto :POINTER, :POINTER, :DWORD
-StrCPosW proto :POINTER, :POINTER, :DWORD
+StrCPosA_SCL proto :POINTER, :POINTER, :DWORD
+StrCPosA_SSE2 proto :POINTER, :POINTER, :DWORD
+StrCPosA_AVX2 proto :POINTER, :POINTER, :DWORD
+StrCPosW_SCL proto :POINTER, :POINTER, :DWORD
+StrCPosW_SSE2 proto :POINTER, :POINTER, :DWORD
+StrCPosW_AVX2 proto :POINTER, :POINTER, :DWORD
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrCPosA textequ <StrCPosA_AVX2>
+  StrCPosW textequ <StrCPosW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrCPosA textequ <StrCPosA_SSE2>
+  StrCPosW textequ <StrCPosW_SSE2>
+else
+  StrCPosA textequ <StrCPosA_SCL>
+  StrCPosW textequ <StrCPosW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrCPos textequ <StrCPosA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE

@@ -1,10 +1,13 @@
 ; ==================================================================================================
 ; Title:      aCRC32C_XP.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.2
 ; Notes:      Version C.1.1, March 2022
 ;               - Initial release.
 ;               - Bitness and platform independent code.
+;             Version C.1.2, December 2026
+;               - Bug corrected: the XWORD behind the memory block was read if no BYTEs
+;                 were left. This crashed at the end of a page.
 ; ==================================================================================================
 
 
@@ -47,6 +50,8 @@ endif
 
 align ALIGN_CODE
 @@DigestPosBytes:
+  test edx, edx
+  jz @@Digest0PosBytes                                  ;Nothing left, don't read behind the block
   mov xbx, [xcx]
   mov xcx, offset DigestPosBytesJumpTableA
   jmp POINTER ptr [xcx + xdx*sizeof(POINTER)]           ;Jump to the pos BYTEs digest handler

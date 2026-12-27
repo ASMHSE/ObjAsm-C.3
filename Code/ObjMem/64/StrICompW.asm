@@ -1,14 +1,21 @@
 ; ==================================================================================================
 ; Title:      StrICompW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrICompW_SCL, StrICompW_SSE2 and StrICompW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrICompW.
+;               - Only the symbol StrICompW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrICompW_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrICompW
@@ -22,45 +29,9 @@
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrICompW proc pStr1W:POINTER, pStr2W:POINTER
-  xor r8, r8
-  xor eax, eax
-@@Char:
-  mov ax, [rcx + r8]                                    ;Load char to compare
-  test ax, ax                                           ;Test if end of string
-  jz @@Eq?                                              ;Compute result
-  cmp ax, [rdx + r8]                                    ;Compare with the char of the other string
-  jnz @@ICmp                                            ;Chars are not equal, check if for capitals
-  add r8, sizeof(CHRW)                                  ;Goto for next char
-  jmp @@Char
-@@ICmp:
-  cmp ax, 'z'                                           ;Check range 'A'..'Z' or 'a'..'z'
-  ja @@Eq?
-  cmp ax, 'A'
-  jb @@Eq?
-  cmp ax, 'a'
-  jae @@1
-  cmp ax, 'Z'
-  ja @@Eq?
-@@1:
-  xor ax, 20h                                           ;Swap lowercase - uppercase
-  cmp ax, [rdx + r8]                                    ;Compare again
-  jne @@2                                               ;If not equal, compute result
-  add r8, sizeof(CHRW)                                  ;Goto for next char
-  jmp @@Char
-@@2:
-  and ax, not 20h                                       ;Make uppercase
-@@Eq?:
-  movzx ecx, WORD ptr [rdx + r8]                        ;Get char
-  cmp cx, 'a'                                           ;Check range 'a'..'z'
-  jb @@Exit
-  cmp cx, 'z'
-  ja @@Exit
-  and cx, not 20h                                       ;Make uppercase
-@@Exit:
-  sub eax, ecx                                          ;Subtract to see which is smaller
-  ret
+align 16
+StrICompW proc pString1:PTR, pString2:PTR
+  jmp StrICompW_SCL
 StrICompW endp
 
 OPTION PROC:DEFAULT

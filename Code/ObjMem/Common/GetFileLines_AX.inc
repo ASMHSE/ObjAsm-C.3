@@ -1,8 +1,11 @@
 ; ==================================================================================================
 ; Title:      GetFileLines_AX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
-; Notes:      Version C.1.1, December 2020
+; Version:    C.1.2
+; Notes:      Version C.1.2, December 2026
+;               - Bug corrected: the list was reallocated for each further line if MemReAlloc
+;                 had enlarged it in place.
+;             Version C.1.1, December 2020
 ;               - Completely reworked and 64-bit version added.
 ;             Version C.1.0, October 2017
 ;               - Initial release.
@@ -158,22 +161,21 @@ GetFileLinesA proc uses xbx xdi xsi hFile:HANDLE
               ;Extend the list by the factor GFL_LIST_SIZE_GROW
               add dListSize, GFL_LIST_SIZE_GROW
               MemReAlloc pListBeg, dListSize
-              .if xax != pListBeg                       ;Not in place?
-                .if xax != NULL
-                  ;Operation succeeded but not in place => update internal values
-                  sub xdi, pListBeg                     ;Calc the current offset in the list
-                  mov pListBeg, xax
-                  add xdi, xax                          ;Calc new offset position = xdi
-                  mov ecx, dListSize
-                  add xax, xcx
-                  mov pListEnd, xax
-                .else
-                  ;Operation failed => release allocated resources and exit
-                  MemFree pListBeg
-                  MemFree pBufferBeg
-                  xor eax, eax
-                  ret
-                .endif
+              .if xax != NULL
+                ;Operation succeeded, in place or not => update internal values
+                sub xdi, pListBeg                       ;Calc the current offset in the list
+                mov pListBeg, xax
+                add xdi, xax                            ;Calc new offset position = xdi
+                mov ecx, dListSize
+                add xax, xcx
+                mov pListEnd, xax
+              .else
+                ;Operation failed => release allocated resources and exit
+                MemFree pListBeg
+                MemFree pBufferBeg
+                xor eax, eax
+                xor ecx, ecx
+                ret
               .endif
             .endif
 

@@ -1,14 +1,21 @@
 ; ==================================================================================================
 ; Title:      StrCompW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrCompW_SCL, StrCompW_SSE2 and StrCompW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrCompW.
+;               - Only the symbol StrCompW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrCompW_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrCompW
@@ -22,21 +29,9 @@
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrCompW proc pString1W:POINTER, pString2W:POINTER
-  push edi
-  push esi
-  invoke StrLengthW, [esp + 12]                         ;pString1W
-  lea ecx, [eax + 1]                                    ;Include the ZTC
-  mov edi, [esp + 12]                                   ;edi -> String1W
-  mov esi, [esp + 16]                                   ;esi -> String2W
-  repe cmpsw
-  movzx eax, WORD ptr [edi - 2]
-  movzx ecx, WORD ptr [esi - 2]
-  sub eax, ecx
-  pop esi
-  pop edi
-  ret 8
+align 16
+StrCompW proc pString1:PTR, pString2:PTR
+  jmp StrCompW_SCL
 StrCompW endp
 
 OPTION PROC:DEFAULT

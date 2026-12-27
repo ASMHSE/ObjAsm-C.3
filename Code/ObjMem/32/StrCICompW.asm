@@ -1,20 +1,29 @@
 ; ==================================================================================================
 ; Title:      StrCICompW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrCICompW_SCL, StrCICompW_SSE2 and StrCICompW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrCICompW.
+;               - Only the symbol StrCICompW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrCICompW_SCL proto :PTR, :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrCICompW
-; Purpose:    Compare 2 WIDE strings without case sensitivity and length limitation.
-; Arguments:  Arg1: -> Wide string 1.
-;             Arg2: -> Wide string 2.
+; Purpose:    Compare 2 WIDE strings without case sensitivity up to a maximal number of
+;             characters.
+; Arguments:  Arg1: -> WIDE string 1.
+;             Arg2: -> WIDE string 2.
+;             Arg3: Maximal number of characters to compare. -1 = no limitation.
 ; Return:     If string 1 < string 2, then eax < 0.
 ;             If string 1 = string 2, then eax = 0.
 ;             If string 1 > string 2, then eax > 0.
@@ -22,61 +31,9 @@
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrCICompW proc pString1W:POINTER, pString2W:POINTER, dMaxLen:DWORD
-  push ebx                                              ;Save ebx
-  mov ecx, [esp + 8]                                    ;ecx -> String1W
-  xor eax, eax                                          
-  mov edx, [esp + 12]                                   ;edx -> String2W
-  mov ebx, [esp + 16]                                   
-  inc ebx                                               
-align ALIGN_CODE                                        
-@@Char:                                                 
-  dec ebx                                               
-  jnz @@Next                                            
-  xor eax, eax                                          ;eax = 0 (same string)
-  pop ebx                                               ;Restore ebx
-  ret 12                                                ;Return
-align ALIGN_CODE                                        
-@@Next:                                                 
-  mov ax, [ecx]                                         ;Load char to compare
-  test ax, ax                                           ;Test if end of string
-  jz @@Eq?                                              ;Compute result
-  cmp ax, [edx]                                         ;Compare with the char of the other string
-  jnz @@ICmp                                            ;Chars are not equal, check if for capitals
-  add ecx, 2                                            ;Goto for next char
-  add edx, 2                                            
-  jmp @@Char                                            
-align ALIGN_CODE                                        
-@@ICmp:                                                 
-  cmp ax, 'z'                                           ;Check range 'A'..'Z' or 'a'..'z'
-  ja @@Eq?                                              
-  cmp ax, 'A'                                           
-  jb @@Eq?                                              
-  cmp ax, 'a'                                           
-  jae @@1                                               
-  cmp ax, 'Z'                                           
-  ja @@Eq?                                              
-@@1:                                                    
-  xor ax, 20h                                           ;Swap lowercase - uppercase
-  cmp ax, [edx]                                         ;Compare again
-  jne @@2                                               ;If not equal, compute result
-  add ecx, 2                                            ;Goto for next char
-  add edx, 2                                            
-  jmp @@Char                                            
-@@2:                                                    
-  and ax, not 20h                                       ;Make uppercase
-@@Eq?:                                                  
-  movzx ecx, WORD ptr [edx]                             ;Get char
-  cmp cx, 'a'                                           ;Check range 'a'..'z'
-  jb @@Exit                                             
-  cmp cx, 'z'                                           
-  ja @@Exit                                             
-  and cx, not 20h                                       ;Make uppercase
-@@Exit:                                                 
-  sub eax, ecx                                          ;Subtract to see which is smaller
-  pop ebx
-  ret 12
+align 16
+StrCICompW proc pString1:PTR, pString2:PTR, dMaxChars:DWORD
+  jmp StrCICompW_SCL
 StrCICompW endp
 
 OPTION PROC:DEFAULT

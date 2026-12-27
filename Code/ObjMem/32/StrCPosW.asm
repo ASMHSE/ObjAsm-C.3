@@ -1,65 +1,36 @@
 ; ==================================================================================================
 ; Title:      StrCPosW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrCPosW_SCL, StrCPosW_SSE2 and StrCPosW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrCPosW.
+;               - Only the symbol StrCPosW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrCPosW_SCL proto :PTR, :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrCPosW
-; Purpose:    Scan from the beginning of a WIDE string for a character.
-; Arguments:  Arg1: -> Source WIDE string.
-;             Arg2: Character to search for.
-; Return:     eax -> Character position or NULL if not found.
+; Purpose:    Find the first occurrence of string 2 in string 1 with length limitation.
+; Arguments:  Arg1: -> WIDE string to look in.
+;             Arg2: -> WIDE string to search for.
+;             Arg3: Maximal character count of string 1. -1 = no limitation.
+; Return:     eax -> Occurrence or NULL if not found or if string 2 is empty.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrCPosW proc pString1W:POINTER, pString2W:POINTER, dMaxChars:DWORD
-  push edi
-  push esi
-  push ebx
-  invoke StrLengthW, [esp + 20]                         ;pString2W -> searched string
-  test eax, eax
-  je @@Exit                                             ;Returns eax = NULL
-  mov ebx, eax                                          ;ebx = length of the searched string
-
-  invoke StrCLengthW, [esp + 20], [esp + 24]            ;pString1W -> string to look in
-  mov ecx, eax
-  sub ecx, ebx
-  inc ecx
-  jb @@2
-
-  mov edi, [esp + 16]                                   ;edi -> String1W
-@@1:
-  mov esi, [esp + 20]                                   ;esi -> String2W
-  lodsw
-  repne scasw                                           ;Search for first character
-  jne @@2                                               ;Not found => Exit
-  push edi
-  push ecx
-  lea ecx, [ebx - 1]
-  repe cmpsw                                            ;Check for the rest of the string
-  pop ecx
-  pop edi
-  jne @@1                                               ;Not equal => try next character
-  lea eax, [edi - 2]                                    ;Found, return position
-  jmp @@Exit
-
-align ALIGN_CODE
-@@2:
-  xor eax, eax
-@@Exit:
-  pop ebx
-  pop esi
-  pop edi
-  ret 12
+align 16
+StrCPosW proc pString1:PTR, pString2:PTR, dMaxChars:DWORD
+  jmp StrCPosW_SCL
 StrCPosW endp
 
 OPTION PROC:DEFAULT

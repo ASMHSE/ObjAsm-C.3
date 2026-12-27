@@ -1,14 +1,21 @@
 ; ==================================================================================================
 ; Title:      StrCompA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrCompA_SCL, StrCompA_SSE2 and StrCompA_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrCompA.
+;               - Only the symbol StrCompA is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrCompA_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrCompA
@@ -22,28 +29,9 @@
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrCompA proc pString1A:POINTER, pString2A:POINTER
-  mov ecx, [esp + 4]
-  mov edx, [esp + 8]
-  push edi
-  xor edi, edi
-  xor eax, eax
-align ALIGN_CODE
-@@Char:
-  mov al, [edi + ecx]
-  test al, al
-  jz @@Eq?
-  cmp al, [edi + edx]
-  jnz @@Eq?
-  inc edi
-  jmp @@Char
-align ALIGN_CODE
-@@Eq?:
-  movzx ecx, BYTE ptr [edi + edx]
-  sub eax, ecx
-  pop edi
-  ret 8
+align 16
+StrCompA proc pString1:PTR, pString2:PTR
+  jmp StrCompA_SCL
 StrCompA endp
 
 OPTION PROC:DEFAULT
