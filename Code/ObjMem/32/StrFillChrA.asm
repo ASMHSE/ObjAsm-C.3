@@ -1,17 +1,21 @@
 ; ==================================================================================================
 ; Title:      StrFillChrA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Notes:      Version C.1.2, December 2020
 ;               - Initial release.
+;             Version C.1.3, December 2026
+;               - Replaced by StrFillChrA_SCL, StrFillChrA_SSE2 and StrFillChrA_AVX.
+;                 ObjMem.inc selects one of them for the base name StrFillChrA.
+;               - Only the symbol StrFillChrA is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-TARGET_STR_TYPE = STR_TYPE_ANSI
-% include &ObjMemPath&ObjMemWin.cop
 
-ProcName textequ <StrFillChrA>
+StrFillChrA_SCL proto :PTR, :DWORD, :BYTE
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrFillChrA
@@ -22,6 +26,14 @@ ProcName textequ <StrFillChrA>
 ; Return:     Nothing.
 ; Note:       The procedure sets after dCount chars a ZTC.
 
-% include &ObjMemPath&Common\StrFillChr_TXP.inc
+OPTION PROC:NONE
+
+.code
+align 16
+StrFillChrA proc pString:PTR, dCount:DWORD, cChar:BYTE
+  jmp StrFillChrA_SCL
+StrFillChrA endp
+
+OPTION PROC:DEFAULT
 
 end

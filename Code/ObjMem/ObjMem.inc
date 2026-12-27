@@ -750,9 +750,33 @@ else
   echo Warning: incompatible TARGET_STR_TYPE
 endif
 
-BStrFillChr proto :POINTER, :DWORD, :CHRW
-StrFillChrA proto :POINTER, :DWORD, :CHRA
-StrFillChrW proto :POINTER, :DWORD, :CHRW
+BStrFillChr_SCL proto :POINTER, :DWORD, :CHRW
+BStrFillChr_SSE2 proto :POINTER, :DWORD, :CHRW
+BStrFillChr_AVX proto :POINTER, :DWORD, :CHRW
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  BStrFillChr textequ <BStrFillChr_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  BStrFillChr textequ <BStrFillChr_SSE2>
+else
+  BStrFillChr textequ <BStrFillChr_SCL>
+endif
+
+StrFillChrA_SCL proto :POINTER, :DWORD, :CHRA
+StrFillChrA_SSE2 proto :POINTER, :DWORD, :CHRA
+StrFillChrA_AVX proto :POINTER, :DWORD, :CHRA
+StrFillChrW_SCL proto :POINTER, :DWORD, :CHRW
+StrFillChrW_SSE2 proto :POINTER, :DWORD, :CHRW
+StrFillChrW_AVX proto :POINTER, :DWORD, :CHRW
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  StrFillChrA textequ <StrFillChrA_AVX>
+  StrFillChrW textequ <StrFillChrW_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrFillChrA textequ <StrFillChrA_SSE2>
+  StrFillChrW textequ <StrFillChrW_SSE2>
+else
+  StrFillChrA textequ <StrFillChrA_SCL>
+  StrFillChrW textequ <StrFillChrW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrFillChr textequ <StrFillChrA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
