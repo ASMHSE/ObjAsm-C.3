@@ -4,6 +4,9 @@
 ; Purpose:    ObjAsm support of ISupportErrorInfo interfaces.
 ; Version:    Version 1.0.0, September 2006
 ;               - Initial release.
+;             Version 1.0.1, December 2026
+;               - InterfaceSupportsErrorInfo returned S_OK if any other IID was supported, since
+;                 MemComp returns 0 for equal GUIDs.
 ; ==================================================================================================
 
 
@@ -70,8 +73,8 @@ Method ISupportErrorInfo.InterfaceSupportsErrorInfo,, pRefIID:POINTER
   DbgText "ISupportErrorInfo.InterfaceSupportsErrorInfo", "ISupportErrorInfo"
   SetObject xcx
   .if pRefIID != NULL
-    OCall [xcx].pSupportedIIDs::Collection.FirstThat, \
-                                offset MemComp, pRefIID, sizeof(GUID)  ;pRefIID
+    OCall [xcx].pSupportedIIDs::Collection.FirstThatNot, \
+                                offset MemComp, pRefIID, sizeof(GUID)  ;0 = equal
     .if xax == NULL
       mov xax, S_FALSE
     .else

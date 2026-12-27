@@ -75,7 +75,16 @@ elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
 else
   MemClone textequ <MemClone_SCL>
 endif
-MemComp proto :POINTER, :POINTER, :DWORD
+MemComp_SCL proto :POINTER, :POINTER, :DWORD
+MemComp_SSE2 proto :POINTER, :POINTER, :DWORD
+MemComp_AVX2 proto :POINTER, :POINTER, :DWORD
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  MemComp textequ <MemComp_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  MemComp textequ <MemComp_SSE2>
+else
+  MemComp textequ <MemComp_SCL>
+endif
 MemShift_SCL proto :POINTER, :POINTER, :DWORD
 MemShift_SSE2 proto :POINTER, :POINTER, :DWORD
 MemShift_AVX proto :POINTER, :POINTER, :DWORD

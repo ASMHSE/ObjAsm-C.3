@@ -1,10 +1,13 @@
 ; ==================================================================================================
 ; Title:      BStrEndsWith_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.1, April 2020.
 ;               - Initial release.
 ;               - Bitness neutral code.
+;             Version C.1.2, December 2026
+;               - Returns FALSE if the suffix is longer than the string. Before, the memory in front
+;                 of the string was compared.
 ; ==================================================================================================
 
 
@@ -21,6 +24,8 @@ BStrEndsWith proc pString:POINTER, pSuffix:POINTER
   ?mov xdx, pSuffix
   mov xax, pString
   mov ecx, [xax - 4]                                    ;Byte count of the analized BSTR without ZTC
+  cmp ecx, [xdx - 4]
+  jb @F                                                 ;The suffix is longer than the string
   add xcx, xax
   mov eax, [xdx - 4]
   sub xcx, xax

@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      GetOption_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, July 2024
 ;               - Initial release.
 ;               - Bitness neutral code.
+;             Version C.1.1, December 2026
+;               - Nothing is read beyond the ZTC of the argument.
 ; ==================================================================================================
 
 
@@ -39,8 +41,16 @@ GetOption proc uses xbx xdi xsi, pOptDefTable:POPTION_ENTRY, pStorage:POINTER, p
     .if [xsi].OPTION_ENTRY.bType == OPT_IS_BOOL
       add ebx, sizeof CHRW                              ;Include the ZTC to make sure that nothing
     .endif                                              ;   else comes after it
-    invoke MemComp, pOption, xdx, ebx
-    .break .if eax == 0
+    mov xax, pOption
+    mov ecx, ebx
+    .while ecx != 0                                     ;Compare the switch with the argument, but
+      movzx edi, CHRW ptr [xax]                         ;  don't read beyond the ZTC of the argument
+      .break .if di != [xdx]
+      add xax, sizeof CHRW
+      add xdx, sizeof CHRW
+      sub ecx, sizeof CHRW
+    .endw
+    .break .if ecx == 0                                 ;All characters are equal => found
     add xsi, sizeof(OPTION_ENTRY)
   .endw
 
@@ -57,10 +67,12 @@ GetOption proc uses xbx xdi xsi, pOptDefTable:POPTION_ENTRY, pStorage:POINTER, p
     jmp @@Exit
 
   @CatStr(<@@>, OPT_IS_BIT):
-    mov ecx, DCHRW ptr [xsi + xbx]                      ;Include the next char too, should be the ZTC
+    movzx ecx, CHRW ptr [xsi + xbx]
     sub ecx, "0"
-    cmp ecx, 10                                         ;If it is not the ZTC, then ecx > 10
+    cmp ecx, 10
     jae @@Error                                         ;Unsigned
+    cmp CHRW ptr [xsi + xbx + sizeof CHRW], 0           ;Only a single digit is allowed
+    jne @@Error
     mov eax, 1
     shl eax, cl
     or DWORD ptr [xdi], eax
