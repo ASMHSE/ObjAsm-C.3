@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      COM_Primers.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of COM Primer objects.
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
@@ -9,6 +9,14 @@
 ;               - IUnknown_CheckIID, IUnknown_CheckAggrIID: the 64 bit versions returned a QWORD
 ;                 difference, but the iterator checks only eax. IIDs that differ in the upper half
 ;                 of a QWORD were taken as equal.
+;             Version C.1.2, December 2026
+;               - Aggregation corrected:
+;                 - Component.GetInterface: right IID and only one reference for aggregated interfaces.
+;                 - IUnknownNoDelegate.QueryInterface: returns itself for IID_IUnknown, if the
+;                   component is aggregated.
+;                 - IUnknownNoDelegate.Release: destroys the component with the last reference, once,
+;                   also if its destruction causes further AddRef/Release calls. Callers must not
+;                   destroy the component themselves.
 ; ==================================================================================================
 
 
@@ -19,6 +27,8 @@ if MAKETEMPL eq TRUE                                    ;If we are building the 
 endif
 
 externdef IID_IUnknown:GUID
+
+COM_DESTROY_GUARD   equ   10000000h                     ;Added to dRefCount during the destruction
 
 ; --------------------------------------------------------------------------------------------------
 ; Object:     IUnknown
@@ -233,6 +243,8 @@ endif
 
 if IMPLEMENT
 
+IUnknown_CheckIID proto :$ObjPtr(IUnknown), :REFGUID, :XWORD
+
 ; ==================================================================================================
 ;    IUnknown Implementation
 ; ==================================================================================================
@@ -292,35 +304,32 @@ MethodEnd
 ; Arguments:  None.
 ; Return:     eax = (optional) Current reference count.
 
-Method IUnknown.Release, uses xsi
+Method IUnknown.Release, uses xbx xsi
 ;  DbgText "IUnknown.Release", "IUnkown"
   SetObject xsi
   mov xdx, [xsi].pOwner                                 ;Component
+  or eax, -1
+  lock xadd [xsi].dRefCount, eax                        ;Decrement interface reference count
+  lea ebx, [eax - 1]                                    ;ebx = Interface reference count (debug)
   .if [xdx].$Obj(Component).pIUnkOuter == NULL
+    if DEBUGGING
+      .if [xdx].$Obj(Component).IUnkNoDelegate.dRefCount <= 1
+        invoke PrintRefCounters, xsi, $RGB(255,128,0), $OfsCStrW("IUnkown")
+        mov xdx, [xsi].pOwner
+      .endif
+    endif
     OCall [xdx].$Obj(Component).IUnkNoDelegate::IUnknownNoDelegate.Release
-    .if eax == 0
-      if DEBUGGING
-        lock dec [xsi].dRefCount                        ;Decrement interface reference count
+    if DEBUGGING
+      .if eax != 0
         invoke PrintRefCounters, xsi, $RGB(255,128,0), $OfsCStrW("IUnkown")
-      endif
-      DbgHex [xsi].pOwner, "Destroying component and all associated interfaces"
-      Destroy [xsi].pOwner                              ;Destroy the component (owner of interface)
-      xor eax, eax                                      ;Return zero
-    .else
-      lock dec [xsi].dRefCount                          ;Decrement interface reference count
-      if DEBUGGING
-        invoke PrintRefCounters, xsi, $RGB(255,128,0), $OfsCStrW("IUnkown")
-      endif
-      mov eax, [xsi].dRefCount                          ;Return interface reference count (debug)
-    .endif
+        mov eax, TRUE
+      .endif
+    endif
   .else
     ICall [xdx].$Obj(Component).pIUnkOuter::IUnknown.Release
-    .if eax == 0
-      xor eax, eax                                      ;Return zero
-    .else
-      lock dec [xsi].dRefCount                          ;Decrement interface reference count
-      mov eax, [xsi].dRefCount                          ;Return interface reference count (debug)
-    .endif
+  .endif
+  .if eax != 0                                          ;Zero => this object is already destroyed
+    mov eax, ebx                                        ;Return interface reference count (debug)
   .endif
 MethodEnd
 
@@ -341,7 +350,22 @@ Method IUnknownNoDelegate.QueryInterface,, pReqIID:REFIID, ppInterface:POINTER
 ;  DbgText "IUnknownNoDelegate.QueryInterface", "IUnknownNoDelegate"
 ;  DbgGUID pReqIID,, "IUnknownNoDelegate"
   SetOwner xax, Component
-  OCall xax::Component.GetInterface, pReqIID, ppInterface
+  .if [xax].pIUnkOuter != NULL                          ;Aggregated: the interfaces of the component
+    lea xdx, [xax].IUnkNoDelegate                       ;  return the outer IUnknown. Only this one
+    .if xdx == pSelf                                    ;  identifies the inner component
+      invoke IUnknown_CheckIID, pSelf, pReqIID, NULL
+      .if eax == 0
+        mov xcx, ppInterface
+        mov xax, pSelf
+        mov POINTER ptr [xcx], xax
+        OCall xax::IUnknownNoDelegate.AddRef
+        xor eax, eax                                    ;Return S_OK
+        ExitMethod
+      .endif
+    .endif
+  .endif
+  SetOwner xcx, Component
+  OCall xcx::Component.GetInterface, pReqIID, ppInterface
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -359,20 +383,35 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     IUnknownNoDelegate.Release
-; Purpose:    Decrement the internal component reference count.
+; Purpose:    Decrement the internal component reference count. The component is destroyed with its
+;             last reference.
 ; Arguments:  None.
-; Return:     eax = Current component reference count.
+; Return:     eax = Current component reference count. Zero if the component is destroyed.
+; Note:       COM_DESTROY_GUARD keeps the count above zero while the component is destroyed, so that
+;             further AddRef/Release calls can't destroy it again.
 
-Method IUnknownNoDelegate.Release
+Method IUnknownNoDelegate.Release, uses xbx xsi
 ;  DbgText "IUnknownNoDelegate.Release", "IUnknownNoDelegate"
-  SetObject xcx
-  .if [xcx].dRefCount == 0                              ;Component reference count
-    OCall xcx.ErrorReport, NULL, COM_INTERFACE_REF_ERROR
-    xor eax, eax                                        ;Return component reference count = 0
+  SetObject xsi
+  mov xbx, [xsi].pOwner                                 ;xbx -> Component
+  .if [xsi].dRefCount == 0                              ;Component reference count
+    OCall xsi.ErrorReport, NULL, COM_INTERFACE_REF_ERROR
+    .if [xbx].$Obj(Component).pIUnkOuter != NULL
+      xor eax, eax                                      ;Return component reference count = 0
+      ExitMethod
+    .endif
   .else
-    lock dec [xcx].dRefCount
-    mov eax, [xcx].dRefCount
+    or eax, -1
+    lock xadd [xsi].dRefCount, eax
+    dec eax
+    .if !ZERO?
+      ExitMethod                                        ;Return component reference count
+    .endif
   .endif
+  DbgHex xbx, "Destroying component and all associated interfaces"
+  lock add [xsi].dRefCount, COM_DESTROY_GUARD
+  Destroy xbx                                           ;This object is destroyed too
+  xor eax, eax                                          ;Return zero
 MethodEnd
 
 
@@ -413,6 +452,7 @@ Method Component.Done, uses xsi
 ;  DbgText "Component.Done", "Component"
   SetObject xsi
 ;  DbgHex xsi,, "Component"
+  lock add [xsi].IUnkNoDelegate.dRefCount, COM_DESTROY_GUARD  ;No destruction by Release from here
   OCall [xsi].Interfaces::Collection.Done               ;Destroys all interfaces of this component
   OCall [xsi].AggrInterfaces::DataCollection.Done
   OCall [xsi].IUnkNoDelegate::IUnknownNoDelegate.Done   ;This interface is not contained in the
@@ -421,6 +461,7 @@ Method Component.Done, uses xsi
   .else
     lock dec dDllRefCount                               ;Decrement the DLL reference count
   .endif
+  lock sub [xsi].IUnkNoDelegate.dRefCount, COM_DESTROY_GUARD
   ACall Done
 MethodEnd
 
@@ -538,7 +579,7 @@ endif
 ;             Arg2: -> Variable that will hold the interface pointer.
 ; Return:     eax = HRESULT.
 
-Method Component.GetInterface, uses xsi, pReqIID:REFIID, ppInterface:POINTER
+Method Component.GetInterface, uses xbx xsi, pReqIID:REFIID, ppInterface:POINTER
   local pInterface:POINTER
 
 ;  DbgText "Component.GetInterface", "Component"
@@ -551,10 +592,19 @@ Method Component.GetInterface, uses xsi, pReqIID:REFIID, ppInterface:POINTER
     OCall [xsi].AggrInterfaces::DataCollection.FirstThatNot, \
                                      offset IUnknown_CheckAggrIID, pReqIID, NULL
     .if xax != NULL
-      mov pInterface, xax
-      mov xdx, [xax].AggregatedInterfaceData.pIUnkND
-      ICall xdx::IUnknown.QueryInterface, [xdx].AggregatedInterfaceData.pIID, addr pInterface
-      mov xax, pInterface
+      mov xbx, xax                                      ;xbx -> AggregatedInterfaceData
+      mov pInterface, NULL
+      ICall [xbx].AggregatedInterfaceData.pIUnkND::IUnknown.QueryInterface, \
+                                     [xbx].AggregatedInterfaceData.pIID, addr pInterface
+      mov xcx, ppInterface
+      mov xdx, pInterface
+      mov POINTER ptr [xcx], xdx                        ;The reference is already counted
+      .if xdx == NULL
+        mov eax, E_NOINTERFACE
+      .else
+        xor eax, eax                                    ;Return S_OK
+      .endif
+      ExitMethod
     .endif
   .endif
   mov xcx, ppInterface

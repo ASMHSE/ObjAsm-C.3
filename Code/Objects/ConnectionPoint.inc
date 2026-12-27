@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      IConnectionPoint.inc
 ; Author:     G. Friedrich
-; Version:    C.1.3
+; Version:    C.1.4
 ; Purpose:    ObjAsm support of COM Interface IConnectionPoint and related code.
 ;             Version C.1.0, October 2017
 ;               - Initial release.
@@ -27,6 +27,8 @@
 ;                 alive (new object IConnectionPointUnknown).
 ;               - The container is only known after IConnectionPointContainer.Insert. The owner given to
 ;                 Init can be any object, it isn't used to find the container.
+;             Version C.1.4, December 2026
+;               - Adapted to IUnknownNoDelegate.Release of COM_Primers C.1.2, that destroys the source.
 ; ==================================================================================================
 
 
@@ -343,17 +345,18 @@ Method IConnectionPointUnknown.Release, uses xbx xsi
   SetOwner xsi, ConnectionPoint
   invoke ConnectionPoint_GetSource, xsi
   mov xbx, xax                                          ;xbx -> Source component
-  OCall [xsi].IUnkNoDelegate::IUnknownNoDelegate.Release
+  .if [xsi].IUnkNoDelegate.dRefCount == 0
+    OCall [xsi].IUnkNoDelegate::IUnknownNoDelegate.Release  ;Reports the error
+  .else
+    lock dec [xsi].IUnkNoDelegate.dRefCount             ;Only counted, the container destroys it
+  .endif
   .if xbx == NULL
     mov eax, [xsi].IUnkNoDelegate.dRefCount
   .else
     .if [xbx].$Obj(Component).pIUnkOuter == NULL
       OCall [xbx].$Obj(Component).IUnkNoDelegate::IUnknownNoDelegate.Release
-      .if eax == 0
-        Destroy xbx                                     ;Last step, this object is destroyed too
-        xor eax, eax                                    ;Return zero
-      .else
-        mov eax, [xsi].IUnkNoDelegate.dRefCount
+      .if eax != 0                                      ;Zero => the source and this object are
+        mov eax, [xsi].IUnkNoDelegate.dRefCount         ;  already destroyed
       .endif
     .else
       ICall [xbx].$Obj(Component).pIUnkOuter::IUnknown.Release

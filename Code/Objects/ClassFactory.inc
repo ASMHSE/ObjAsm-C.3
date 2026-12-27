@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      ClassFactory.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of ClassFactory COM object.
 ; Notes:      Version C.1.0, November 2017
 ;               - Initial release.
@@ -9,6 +9,9 @@
 ;               - IClassFactory.CreateInstance: crash with an outer object corrected. It returns
 ;                 S_OK in this case, E_NOINTERFACE if the requested IID is not IID_IUnknown, and the
 ;                 returned interface pointer is NULL on failure.
+;             Version C.1.2, December 2026
+;               - IClassFactory.CreateInstance: returns E_POINTER if there is no variable for the
+;                 interface pointer and E_OUTOFMEMORY if the object can't be allocated.
 ; ==================================================================================================
 
 
@@ -60,6 +63,10 @@ if IMPLEMENT
 Method IClassFactory.CreateInstance, uses xbx xdi xsi, pIUnkOuter:POINTER, pReqIID:REFIID, ppInterface:POINTER
   DbgText "IClassFactory.CreateInstance"
   mov xax, ppInterface
+  .if xax == NULL
+    mov eax, E_POINTER
+    ExitMethod
+  .endif
   mov POINTER ptr [xax], NULL                           ;Return NULL in case of an error
   .if pIUnkOuter != NULL                                ;A component can only be aggregated
     GuidComp offset IID_IUnknown, pReqIID               ;  if pIUnkOuter != NULL and
@@ -75,6 +82,10 @@ Method IClassFactory.CreateInstance, uses xbx xdi xsi, pIUnkOuter:POINTER, pReqI
   mov xsi, [xcx].pTemplate                              ;xsi -> object dynamic template
   mov ebx, [xsi - sizeof(XWORD)]                        ;ebx = object dynamic template size
   mov xdi, $MemAlloc(ebx)                               ;rdi -> new object instance
+  .if xdi == NULL
+    mov eax, E_OUTOFMEMORY
+    ExitMethod
+  .endif
   invoke MemClone, xdi, xsi, ebx                        ;Initialize object members
 
   ;Initialize it
