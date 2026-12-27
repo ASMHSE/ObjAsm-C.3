@@ -1,48 +1,35 @@
 ; ==================================================================================================
 ; Title:      StrLTrimW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrLTrimW_SCL, StrLTrimW_SSE2 and StrLTrimW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrLTrimW.
+;               - Only the symbol StrLTrimW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrLTrimW_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrLTrimW
-; Purpose:    Trim blank characters from the beginning of a WIDE string.
-; Arguments:  Arg1: -> Destination WIDE character buffer.
-;             Arg2: -> Source WIDE string.
-; Return:     Nothing.
+; Purpose:    Trim blank and tab characters from the beginning of a string.
+; Arguments:  Arg1: -> Destination character buffer.
+;             Arg2: -> Source string. It may overlap the destination in any way.
+; Return:     eax = Number of characters in the destination buffer, excluding the ZTC.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrLTrimW proc pBuffer:POINTER, pSrcStringW:POINTER
-  mov ecx, [esp + 8]                                    ;ecx -> SrcStringW
-@@1:
-  mov ax, [ecx]
-  add ecx, 2
-  cmp ax, ' '                                           ;Loop if space
-  je @@1
-  cmp ax, 9                                             ;Loop if tab
-  je @@1
-  cmp ax, 0                                             ;Return empty string if zero
-  jne @@2
-  mov edx, [esp + 4]                                    ;edx -> Buffer
-  mov [edx], ax
-  ret 8
-align ALIGN_CODE
-@@2:
-  sub ecx, 2
-  push ecx
-  invoke StrSizeW, ecx
-  pop ecx
-  invoke MemClone, POINTER ptr [esp + 12], ecx, eax
-  ret 8
+align 16
+StrLTrimW proc p1:PTR, p2:PTR
+  jmp StrLTrimW_SCL
 StrLTrimW endp
 
 OPTION PROC:DEFAULT

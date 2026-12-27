@@ -1,29 +1,37 @@
 ; ==================================================================================================
 ; Title:      StrCatCharW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrCatCharW_SCL, StrCatCharW_SSE2 and StrCatCharW_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrCatCharW.
+;               - Only the symbol StrCatCharW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrCatCharW_SCL proto :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrCatCharW
-; Purpose:    Append a character to the end of an WIDE string.
-; Arguments:  Arg1: Destrination ANSI buffer.
-;             Arg2: WIDE character.
+; Purpose:    Append a character to the end of a string.
+; Arguments:  Arg1: -> Destination string.
+;             Arg2: Character.
 ; Return:     Nothing.
 
+OPTION PROC:NONE
+
 .code
-align ALIGN_CODE
-StrCatCharW proc pBuffer:POINTER, wChar:CHRW
-  invoke StrEndW, rcx                                   ;pBuffer
-  movzx ecx, wChar                                      ;wChar
-  mov DCHRW ptr [rax], ecx                              ;Writes cChar and ZTC
-  ret
+align 16
+StrCatCharW proc p1:PTR, dChar:DWORD
+  jmp StrCatCharW_SCL
 StrCatCharW endp
+
+OPTION PROC:DEFAULT
 
 end

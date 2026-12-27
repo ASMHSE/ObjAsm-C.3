@@ -502,8 +502,22 @@ else
 endif
 
 BStrCatChar proto :POINTER, :CHRW
-StrCatCharA proto :POINTER, :CHRA
-StrCatCharW proto :POINTER, :CHRW
+StrCatCharA_SCL proto :POINTER, :CHRA
+StrCatCharA_SSE2 proto :POINTER, :CHRA
+StrCatCharA_AVX2 proto :POINTER, :CHRA
+StrCatCharW_SCL proto :POINTER, :CHRW
+StrCatCharW_SSE2 proto :POINTER, :CHRW
+StrCatCharW_AVX2 proto :POINTER, :CHRW
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrCatCharA textequ <StrCatCharA_AVX2>
+  StrCatCharW textequ <StrCatCharW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrCatCharA textequ <StrCatCharA_SSE2>
+  StrCatCharW textequ <StrCatCharW_SSE2>
+else
+  StrCatCharA textequ <StrCatCharA_SCL>
+  StrCatCharW textequ <StrCatCharW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrCatChar textequ <StrCatCharA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -524,8 +538,22 @@ else
 endif
 
 BStrCCatChar proto :POINTER, :CHRW, :DWORD
-StrCCatCharA proto :POINTER, :CHRA, :DWORD
-StrCCatCharW proto :POINTER, :CHRW, :DWORD
+StrCCatCharA_SCL proto :POINTER, :CHRA, :DWORD
+StrCCatCharA_SSE2 proto :POINTER, :CHRA, :DWORD
+StrCCatCharA_AVX2 proto :POINTER, :CHRA, :DWORD
+StrCCatCharW_SCL proto :POINTER, :CHRW, :DWORD
+StrCCatCharW_SSE2 proto :POINTER, :CHRW, :DWORD
+StrCCatCharW_AVX2 proto :POINTER, :CHRW, :DWORD
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrCCatCharA textequ <StrCCatCharA_AVX2>
+  StrCCatCharW textequ <StrCCatCharW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrCCatCharA textequ <StrCCatCharA_SSE2>
+  StrCCatCharW textequ <StrCCatCharW_SSE2>
+else
+  StrCCatCharA textequ <StrCCatCharA_SCL>
+  StrCCatCharW textequ <StrCCatCharW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrCCatChar textequ <StrCCatCharA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -902,8 +930,22 @@ else
 endif
 
 BStrLRTrim proto :POINTER, :POINTER
-StrLRTrimA proto :POINTER, :POINTER
-StrLRTrimW proto :POINTER, :POINTER
+StrLRTrimA_SCL proto :POINTER, :POINTER
+StrLRTrimA_SSE2 proto :POINTER, :POINTER
+StrLRTrimA_AVX2 proto :POINTER, :POINTER
+StrLRTrimW_SCL proto :POINTER, :POINTER
+StrLRTrimW_SSE2 proto :POINTER, :POINTER
+StrLRTrimW_AVX2 proto :POINTER, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrLRTrimA textequ <StrLRTrimA_AVX2>
+  StrLRTrimW textequ <StrLRTrimW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrLRTrimA textequ <StrLRTrimA_SSE2>
+  StrLRTrimW textequ <StrLRTrimW_SSE2>
+else
+  StrLRTrimA textequ <StrLRTrimA_SCL>
+  StrLRTrimW textequ <StrLRTrimW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrLRTrim textequ <StrLRTrimA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -913,8 +955,22 @@ else
 endif
 
 BStrLTrim proto :POINTER, :POINTER
-StrLTrimA proto :POINTER, :POINTER
-StrLTrimW proto :POINTER, :POINTER
+StrLTrimA_SCL proto :POINTER, :POINTER
+StrLTrimA_SSE2 proto :POINTER, :POINTER
+StrLTrimA_AVX2 proto :POINTER, :POINTER
+StrLTrimW_SCL proto :POINTER, :POINTER
+StrLTrimW_SSE2 proto :POINTER, :POINTER
+StrLTrimW_AVX2 proto :POINTER, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrLTrimA textequ <StrLTrimA_AVX2>
+  StrLTrimW textequ <StrLTrimW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrLTrimA textequ <StrLTrimA_SSE2>
+  StrLTrimW textequ <StrLTrimW_SSE2>
+else
+  StrLTrimA textequ <StrLTrimA_SCL>
+  StrLTrimW textequ <StrLTrimW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrLTrim textequ <StrLTrimA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -924,8 +980,22 @@ else
 endif
 
 BStrRTrim proto :POINTER, :POINTER
-StrRTrimA proto :POINTER, :POINTER
-StrRTrimW proto :POINTER, :POINTER
+StrRTrimA_SCL proto :POINTER, :POINTER
+StrRTrimA_SSE2 proto :POINTER, :POINTER
+StrRTrimA_AVX2 proto :POINTER, :POINTER
+StrRTrimW_SCL proto :POINTER, :POINTER
+StrRTrimW_SSE2 proto :POINTER, :POINTER
+StrRTrimW_AVX2 proto :POINTER, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrRTrimA textequ <StrRTrimA_AVX2>
+  StrRTrimW textequ <StrRTrimW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrRTrimA textequ <StrRTrimA_SSE2>
+  StrRTrimW textequ <StrRTrimW_SSE2>
+else
+  StrRTrimA textequ <StrRTrimA_SCL>
+  StrRTrimW textequ <StrRTrimW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrRTrim textequ <StrRTrimA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -1051,8 +1121,22 @@ else
 endif
 
 BStrStartsWith proto :POINTER, :POINTER
-StrStartsWithA proto :POINTER, :POINTER
-StrStartsWithW proto :POINTER, :POINTER
+StrStartsWithA_SCL proto :POINTER, :POINTER
+StrStartsWithA_SSE2 proto :POINTER, :POINTER
+StrStartsWithA_AVX2 proto :POINTER, :POINTER
+StrStartsWithW_SCL proto :POINTER, :POINTER
+StrStartsWithW_SSE2 proto :POINTER, :POINTER
+StrStartsWithW_AVX2 proto :POINTER, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrStartsWithA textequ <StrStartsWithA_AVX2>
+  StrStartsWithW textequ <StrStartsWithW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  StrStartsWithA textequ <StrStartsWithA_SSE2>
+  StrStartsWithW textequ <StrStartsWithW_SSE2>
+else
+  StrStartsWithA textequ <StrStartsWithA_SCL>
+  StrStartsWithW textequ <StrStartsWithW_SCL>
+endif
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   StrStartsWith textequ <StrStartsWithA>
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE

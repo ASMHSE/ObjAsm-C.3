@@ -1,65 +1,35 @@
 ; ==================================================================================================
 ; Title:      StrLRTrimA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrLRTrimA_SCL, StrLRTrimA_SSE2 and StrLRTrimA_AVX2.
+;                 ObjMem.inc selects one of them for the base name StrLRTrimA.
+;               - Only the symbol StrLRTrimA is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it
+;                 redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+StrLRTrimA_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrLRTrimA
-; Purpose:    Trim blank characters from the beginning and the end of an ANSI string.
-; Arguments:  Arg1: -> Destination ANSI character buffer.
-;             Arg2: -> Source ANSI string.
-; Return:     Nothing.
+; Purpose:    Trim blank and tab characters from the beginning and the end of a string.
+; Arguments:  Arg1: -> Destination character buffer.
+;             Arg2: -> Source string. It may overlap the destination in any way.
+; Return:     eax = Number of characters in the destination buffer, excluding the ZTC.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-StrLRTrimA proc pBuffer:POINTER, pSrcStringA:POINTER
-  mov ecx, [esp + 8]                                    ;ecx -> SrcStringA
-@@1:
-  mov al, [ecx]
-  inc ecx
-  cmp al, ' '                                           ;Loop if space
-  je @@1
-  cmp al, 9                                             ;Loop if tab
-  je @@1
-  cmp al, 0                                             ;Return empty string if zero
-  jne @@2
-  mov edx, [esp + 4]                                    ;edx -> Buffer
-  mov [edx], al
-  ret 8
-align ALIGN_CODE
-@@2:
-  dec ecx
-  push ecx
-  invoke StrEndA, ecx
-align ALIGN_CODE
-@@3:
-  dec eax
-  mov cl, [eax]
-  cmp cl, ' '                                           ;Loop if space
-  je @@3
-  cmp cl, 9                                             ;Loop if tab
-  je @@3
-  pop ecx
-  sub eax, ecx
-  inc eax
-  mov edx, [esp + 4]
-  .if edx != ecx
-    push eax
-    invoke MemClone, edx, ecx, eax
-    pop eax
-  .endif
-  add eax, [esp + 4]
-  m2z BYTE ptr [eax]                                    ;Set ZTC
-  ret 8
+align 16
+StrLRTrimA proc p1:PTR, p2:PTR
+  jmp StrLRTrimA_SCL
 StrLRTrimA endp
 
 OPTION PROC:DEFAULT
