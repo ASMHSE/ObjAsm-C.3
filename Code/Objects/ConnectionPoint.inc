@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      IConnectionPoint.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    ObjAsm support of COM Interface IConnectionPoint and related code.
 ;             Version C.1.0, October 2017
 ;               - Initial release.
@@ -20,11 +20,22 @@
 ;               - EnumConnections: keeps the ConnectionPoint and its container alive.
 ;               - IEnumConnections.Skip: returns S_FALSE if there are not enough connections left.
 ;               - IEnumConnections.Clone: the new object got the wrong owner.
+;             Version C.1.3, December 2026
+;               - FireEvent: sinks can call Advise and Unadvise or release the source during an event.
+;               - FireEvent: stack pointer corrected after FireNow in 32 bit.
+;               - A client that holds an interface of the ConnectionPoint keeps the source component
+;                 alive (new object IConnectionPointUnknown).
+;               - The container is only known after IConnectionPointContainer.Insert. The owner given to
+;                 Init can be any object, it isn't used to find the container.
 ; ==================================================================================================
 
 
 externdef IID_IConnectionPoint:GUID
 externdef IID_IEnumConnections:GUID
+
+ifndef IConnectionPointUnknownID
+  IConnectionPointUnknownID       equ     0000010027
+endif
 
 ; --------------------------------------------------------------------------------------------------
 ; Object:  IConnectionPoint
@@ -42,6 +53,17 @@ Object IConnectionPoint, IConnectionPointID, IUnknown
 ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Object:  IConnectionPointUnknown
+; Purpose: IUnknown that controls the life time of a ConnectionPoint. All interfaces of the
+;          ConnectionPoint delegate to it. Each reference counts for the ConnectionPoint and for the
+;          source component, that is the owner of the IConnectionPointContainer.
+
+Object IConnectionPointUnknown, IConnectionPointUnknownID, IUnknownNoDelegate
+  RedefineMethod    AddRef
+  RedefineMethod    Release
+ObjectEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Object:  ConnectionPoint
 ; Purpose: Implementation of the ConnectionPoint COM object.
 ;          This object is used to connect COM objects.
@@ -53,9 +75,11 @@ Object ConnectionPoint, ConnectionPointID, Component
   DynamicAbstract   FireNow,                  DWORD
 
   DefineVariable    pSinkIID,                 REFIID,    NULL         ;-> Sink IID
+  DefineVariable    pIContainer,              POINTER,   NULL         ;-> IConnectionPointContainer
   DefineVariable    dLastCookie,              DWORD,     0            ;Last cookie used by Advise
 
   Embed             ConnectedInterfaces,      DataCollection
+  Embed             IUnkSource,               IConnectionPointUnknown
 ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -80,7 +104,6 @@ Object EnumConnections, EnumConnectionsID, Component
   RedefineMethod    Done
   RedefineMethod    Init,                     POINTER
 
-  DefineVariable    pIContainer,              POINTER,    NULL        ;-> IConnectionPointContainer
   DefineVariable    pConnections,             $ObjPtr(DataCollection),   NULL
   DefineVariable    dCurrentIndex,            DWORD,      0
 ObjectEnd
@@ -130,10 +153,7 @@ Method IConnectionPoint.GetConnectionPointContainer,, ppCPContainer:POINTER
     m2z POINTER ptr [xdx]
     mov xax, pSelf
     mov xcx, [xax].$Obj(IConnectionPoint).pOwner      ;xcx -> ConnectionPoint
-    mov xax, [xcx].$Obj(ConnectionPoint).pOwner       ;xax -> Collection
-    .if xax != NULL
-      mov xax, [xax].$Obj(Collection).pOwner          ;xax -> IConnectionPointContainer
-    .endif
+    mov xax, [xcx].$Obj(ConnectionPoint).pIContainer  ;xax -> IConnectionPointContainer
     .if xax == NULL
       mov eax, E_UNEXPECTED                           ;Not inserted in a container
     .else
@@ -274,6 +294,79 @@ MethodEnd
 
 
 ; ==================================================================================================
+;    IConnectionPointUnknown implementation
+; ==================================================================================================
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ConnectionPoint_GetSource
+; Purpose:    Find the source component of a ConnectionPoint.
+; Arguments:  Arg1: -> ConnectionPoint.
+; Return:     xax -> Component or NULL if the ConnectionPoint is not inserted in a container.
+
+ConnectionPoint_GetSource proc pConnectionPoint:POINTER
+  ?mov xcx, pConnectionPoint
+  mov xax, [xcx].$Obj(ConnectionPoint).pIContainer      ;xax -> IConnectionPointContainer
+  .if xax != NULL
+    mov xax, [xax].$Obj(IUnknown).pOwner                ;xax -> Component
+  .endif
+  ret
+ConnectionPoint_GetSource endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     IConnectionPointUnknown.AddRef
+; Purpose:    Add a reference to the ConnectionPoint and to the source component.
+; Arguments:  None.
+; Return:     eax = Current reference count of the ConnectionPoint.
+
+Method IConnectionPointUnknown.AddRef, uses xsi
+  SetOwner xsi, ConnectionPoint
+  OCall [xsi].IUnkNoDelegate::IUnknownNoDelegate.AddRef
+  invoke ConnectionPoint_GetSource, xsi
+  .if xax != NULL
+    .if [xax].$Obj(Component).pIUnkOuter == NULL
+      OCall [xax].$Obj(Component).IUnkNoDelegate::IUnknownNoDelegate.AddRef
+    .else
+      ICall [xax].$Obj(Component).pIUnkOuter::IUnknown.AddRef
+    .endif
+  .endif
+  mov eax, [xsi].IUnkNoDelegate.dRefCount
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     IConnectionPointUnknown.Release
+; Purpose:    Release a reference to the ConnectionPoint and to the source component. The source is
+;             destroyed with its last reference. It destroys the ConnectionPoint too.
+; Arguments:  None.
+; Return:     eax = Current reference count of the ConnectionPoint, 0 if the source is destroyed.
+
+Method IConnectionPointUnknown.Release, uses xbx xsi
+  SetOwner xsi, ConnectionPoint
+  invoke ConnectionPoint_GetSource, xsi
+  mov xbx, xax                                          ;xbx -> Source component
+  OCall [xsi].IUnkNoDelegate::IUnknownNoDelegate.Release
+  .if xbx == NULL
+    mov eax, [xsi].IUnkNoDelegate.dRefCount
+  .else
+    .if [xbx].$Obj(Component).pIUnkOuter == NULL
+      OCall [xbx].$Obj(Component).IUnkNoDelegate::IUnknownNoDelegate.Release
+      .if eax == 0
+        Destroy xbx                                     ;Last step, this object is destroyed too
+        xor eax, eax                                    ;Return zero
+      .else
+        mov eax, [xsi].IUnkNoDelegate.dRefCount
+      .endif
+    .else
+      ICall [xbx].$Obj(Component).pIUnkOuter::IUnknown.Release
+      .if eax != 0
+        mov eax, [xsi].IUnkNoDelegate.dRefCount
+      .endif
+    .endif
+  .endif
+MethodEnd
+
+
+
+; ==================================================================================================
 ;    ConnectionPoint implementation
 ; ==================================================================================================
 
@@ -302,14 +395,15 @@ Method ConnectionPoint.Done, uses xbx xdi xsi
     ICall xdi::IUnknown.Release
   .endw
   OCall [xsi].ConnectedInterfaces::DataCollection.Done
+  OCall [xsi].IUnkSource::IConnectionPointUnknown.Done
   ACall xsi.Done
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     ConnectionPoint.Init
 ; Purpose:    Initialize the ConnectionPoint object.
-; Arguments:  Arg1: -> Owner object: NULL or the ConnectionPoints collection of the
-;                   IConnectionPointContainer. IConnectionPointContainer.Insert sets it.
+; Arguments:  Arg1: -> Owner object. It is replaced by IConnectionPointContainer.Insert, that has
+;                   to be called to add this object to its container.
 ;             Arg2: -> Sink IID.
 ; Return:     Nothing.
 
@@ -320,6 +414,9 @@ Method ConnectionPoint.Init, uses xsi, pOwner:POINTER, pSinkIID:REFIID
 
   inc [xsi].IUnkNoDelegate.dRefCount                    ;Increment RefCount to prevent premature
                                                         ;  destruction of this component!
+  OCall [xsi].IUnkSource::IConnectionPointUnknown.Init, xsi
+  lea xax, [xsi].IUnkSource
+  mov [xsi].pIUnkOuter, xax                             ;All interfaces delegate to IUnkSource
   OCall [xsi].ConnectedInterfaces::DataCollection.Init, xsi, 1, 1, COL_MAX_CAPACITY
   m2m [xsi].pSinkIID, pSinkIID, xdx
 
@@ -331,15 +428,92 @@ MethodEnd
 ; --------------------------------------------------------------------------------------------------
 ; Method:     ConnectionPoint.FireEvent
 ; Purpose:    Fire an Event for each active connection in this ConnectionPoint. It calls FireNow,
-;             which has th be redefined to allow proper behaviour for each Sink Interface.
+;             which has to be redefined to allow proper behaviour for each Sink Interface.
 ; Arguments:  Arg1: Parameter.
 ; Return:     Nothing.
+; Notes:      - FireNow is called like an iterator: pSelf is a pointer to a CONNECTDATA structure and
+;               NOT to the ConnectionPoint object. It is a copy that is valid until FireNow returns.
+;             - Sinks can call Advise, Unadvise and FireEvent or release the source during the event.
+;               A sink that was disconnected before its turn isn't called. A sink that is connected
+;               during the event gets the next event.
 
-Method ConnectionPoint.FireEvent, uses xsi, dParameter:DWORD
+Method ConnectionPoint.FireEvent, uses xbx xdi xsi, dParameter:DWORD
+  local pCopy:POINTER, pFireNow:POINTER, xParameter:XWORD, dCount:DWORD, dKeepAlive:DWORD
+  if TARGET_BITNESS eq 32
+    local dStackPtr:DWORD
+  endif
+
   DbgText "ConnectionPoint.FireEvent", "ConnectionPoint"
   SetObject xsi
-  mov xdx, $MethodAddr(xsi::ConnectionPoint.FireNow)
-  OCall [xsi].ConnectedInterfaces::DataCollection.ForEach, xdx, XWORD ptr dParameter, NULL
+  mov dKeepAlive, FALSE
+  mov eax, [xsi].ConnectedInterfaces.dCount
+  mov dCount, eax
+  .if eax != 0
+    imul eax, eax, sizeof(CONNECTDATA)
+    mov pCopy, $MemAlloc(eax)
+    .if xax != NULL
+      ;Copy all connections
+      mov xdi, pCopy
+      mov xcx, [xsi].ConnectedInterfaces.pItems
+      xor ebx, ebx
+      .while ebx < dCount
+        mov xax, [xcx + sizeof(POINTER)*xbx]            ;xax -> CONNECTDATA
+        mrm [xdi].CONNECTDATA.dwCookie, [xax].CONNECTDATA.dwCookie, edx
+        mrm [xdi].CONNECTDATA.pUnk, [xax].CONNECTDATA.pUnk, xdx
+        add xdi, sizeof(CONNECTDATA)
+        inc ebx
+      .endw
+
+      ;Keep the source and this object alive. A source that isn't used over COM has no references. It
+      ;would be destroyed by the Release at the end.
+      invoke ConnectionPoint_GetSource, xsi
+      .if xax != NULL
+        .if ([xax].$Obj(Component).IUnkNoDelegate.dRefCount != 0) || \
+            ([xax].$Obj(Component).pIUnkOuter != NULL)
+          ICall [xsi].pIUnkOuter::IUnknown.AddRef
+          mov dKeepAlive, TRUE
+        .endif
+      .endif
+
+      ;Keep all sinks alive
+      mov xdi, pCopy
+      xor ebx, ebx
+      .while ebx < dCount
+        ICall [xdi].CONNECTDATA.pUnk::IUnknown.AddRef
+        add xdi, sizeof(CONNECTDATA)
+        inc ebx
+      .endw
+
+      mov xax, $MethodAddr(xsi::ConnectionPoint.FireNow)
+      mov pFireNow, xax
+      mov eax, dParameter                               ;Zero extended in 64 bit
+      mov xParameter, xax
+      mov xdi, pCopy
+      .while dCount != 0
+        mov ebx, [xdi].CONNECTDATA.dwCookie
+        OCall [xsi].ConnectedInterfaces::DataCollection.FirstThatNot, \
+                                         offset ConnectionPoint_CheckCookie, xbx, NULL
+        .if xax != NULL                                 ;Still connected
+          mov xbx, pFireNow
+          if TARGET_BITNESS eq 32
+            mov dStackPtr, esp                          ;The redefined method may have fewer arguments
+          endif
+          invoke PColProc ptr xbx, xdi, xParameter, NULL
+          if TARGET_BITNESS eq 32
+            mov esp, dStackPtr
+          endif
+        .endif
+        ICall [xdi].CONNECTDATA.pUnk::IUnknown.Release
+        add xdi, sizeof(CONNECTDATA)
+        dec dCount
+      .endw
+      MemFree pCopy
+
+      .if dKeepAlive != FALSE
+        ICall [xsi].pIUnkOuter::IUnknown.Release        ;Last step, it may destroy this object
+      .endif
+    .endif
+  .endif
 MethodEnd
 
 
@@ -476,22 +650,19 @@ MethodEnd
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method EnumConnections.Done, uses xbx xdi xsi
+Method EnumConnections.Done, uses xbx xsi
   DbgText "EnumConnections.Done", "EnumConnections"
   SetObject xsi
   mov xbx, [xsi].pOwner                                 ;xbx -> ConnectionPoint
-  mov xdi, [xsi].pIContainer                            ;xdi -> IConnectionPointContainer
   ACall xsi.Done
-  OCall [xbx].$Obj(ConnectionPoint).IUnkNoDelegate::IUnknownNoDelegate.Release
-  .if xdi != NULL
-    ICall xdi::IUnknown.Release                         ;Last step, it may destroy the container
-  .endif
+  mov xax, [xbx].$Obj(ConnectionPoint).pIUnkOuter
+  ICall xax::IUnknown.Release                           ;Last step, it may destroy the source
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     EnumConnections.Init
 ; Purpose:    Initialize the EnumConnections object. It holds a reference to the ConnectionPoint and
-;             to its container, since the container destroys the ConnectionPoint.
+;             to its source component, see IConnectionPointUnknown.
 ; Arguments:  Arg1: -> Owner ConnectionPoint object.
 ; Return:     Nothing.
 
@@ -502,17 +673,7 @@ Method EnumConnections.Init, uses xsi, pOwner:POINTER
   mov xcx, pOwner                                       ;xcx -> ConnectionPoint
   lea xdx, [xcx].$Obj(ConnectionPoint).ConnectedInterfaces
   mov [xsi].pConnections, xdx
-  OCall [xcx].$Obj(ConnectionPoint).IUnkNoDelegate::IUnknownNoDelegate.AddRef
-
-  mov xcx, pOwner                                       ;xcx -> ConnectionPoint
-  mov xax, [xcx].$Obj(ConnectionPoint).pOwner           ;xax -> Collection
-  .if xax != NULL
-    mov xax, [xax].$Obj(Collection).pOwner              ;xax -> IConnectionPointContainer
-    mov [xsi].pIContainer, xax
-    .if xax != NULL
-      ICall xax::IUnknown.AddRef
-    .endif
-  .endif
+  ICall [xcx].$Obj(ConnectionPoint).pIUnkOuter::IUnknown.AddRef  ;Released in Done
 
   New IEnumConnections                                  ;Create IEnumConnections interface
   OCall [xsi].Interfaces::Collection.Insert, xax        ;Add it to the supported interfaces

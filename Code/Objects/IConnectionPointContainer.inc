@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      IConnectionPointContainer.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of COM Interface IConnectionPointContainer.
 ;             Version C.1.0, October 2017
 ;               - Initial release.
@@ -13,6 +13,9 @@
 ;                 missing pFetched is detected before anything is changed.
 ;               - IEnumConnectionPoints.Skip: returns S_FALSE if there are not enough elements left.
 ;               - IEnumConnectionPoints.Clone: the new object got the wrong owner.
+;             Version C.1.2, December 2026
+;               - Insert: existing references to the ConnectionPoint are added to the source component,
+;                 see IConnectionPointUnknown.
 ; ==================================================================================================
 
 
@@ -107,13 +110,29 @@ MethodEnd
 ; Arguments:  Arg1: -> new ConnectionPoint.
 ; Return:     Nothing.
 
-Method IConnectionPointContainer.Insert,, pConnectionPoint:POINTER
+Method IConnectionPointContainer.Insert, uses xbx xdi xsi, pConnectionPoint:POINTER
   DbgText "IConnectionPointContainer.Insert", "IConnectionPointContainer"
-  SetObject xcx
-  lea xdx, [xcx].ConnectionPoints
-  mov xax, pConnectionPoint
-  mov [xax].$Obj(ConnectionPoint).pOwner, xdx           ;See GetConnectionPointContainer
-  OCall [xcx].ConnectionPoints::Collection.Insert, pConnectionPoint
+  SetObject xsi
+  mov xdi, pConnectionPoint
+  .if [xdi].$Obj(ConnectionPoint).pIContainer != xsi
+    mov [xdi].$Obj(ConnectionPoint).pIContainer, xsi    ;See ConnectionPoint_GetSource
+    lea xcx, [xsi].ConnectionPoints
+    mov [xdi].$Obj(ConnectionPoint).pOwner, xcx
+    .if [xsi].pOwner != NULL
+      ;Each reference to the ConnectionPoint, except its own one, is also a reference to the source
+      mov ebx, [xdi].$Obj(ConnectionPoint).IUnkNoDelegate.dRefCount
+      .while ebx > 1
+        mov xax, [xsi].pOwner                           ;xax -> Source component
+        .if [xax].$Obj(Component).pIUnkOuter == NULL
+          OCall [xax].$Obj(Component).IUnkNoDelegate::IUnknownNoDelegate.AddRef
+        .else
+          ICall [xax].$Obj(Component).pIUnkOuter::IUnknown.AddRef
+        .endif
+        dec ebx
+      .endw
+    .endif
+  .endif
+  OCall [xsi].ConnectionPoints::Collection.Insert, xdi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
