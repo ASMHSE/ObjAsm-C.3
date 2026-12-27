@@ -1,10 +1,14 @@
 ; ==================================================================================================
 ; Title:      IConnectionPoint.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of COM Interface IConnectionPoint and related code.
 ;             Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - IEnumConnections.Next: always returned 0 connections (wrong register compared).
+;               - IEnumConnections.Next: AddRef is called for each returned sink interface.
+;               - IEnumConnections.Next: a missing pFetched is detected before anything is changed.
 ; ==================================================================================================
 
 
@@ -282,6 +286,8 @@ Method IEnumConnections.Next, uses xbx xdi xsi, dReqCount:DWORD, pBuffer:POINTER
   mov xdi, pBuffer
   .if pBuffer == NULL
     mov eax, E_POINTER                                  ;Error!
+  .elseif (pFetched == NULL) && (dReqCount > 1)
+    mov eax, E_POINTER                                  ;Error!
   .else
     mov xdi, pBuffer
     mov xcx, [xsi].pOwner                               ;xcx -> EnumConnections
@@ -291,23 +297,19 @@ Method IEnumConnections.Next, uses xbx xdi xsi, dReqCount:DWORD, pBuffer:POINTER
       mov xdx, [xsi].pOwner                             ;xcx -> EnumConnections
       mov xax, [xdx].$Obj(EnumConnections).pConnections
       mov edx, dIndex
-      .break .if ecx >= [xax].$Obj(Collection).dCount   ;break if no more Connections
+      .break .if edx >= [xax].$Obj(Collection).dCount   ;break if no more Connections
       OCall xax::Collection.ItemAt, edx
       inc dIndex
       inc ebx
       lea xcx, [xdi]
       invoke MemClone, xdi, xax, sizeof CONNECTDATA
+      ICall [xdi].CONNECTDATA.pUnk::IUnknown.AddRef     ;The caller has to release it
       add xdi, sizeof CONNECTDATA
     .endw
     mov xcx, [xsi].pOwner                               ;xcx -> EnumConnections
     add [xcx].$Obj(EnumConnections).dCurrentIndex, ebx
 
-    .if pFetched == NULL
-      .if dReqCount > 1
-        mov eax, E_POINTER                              ;Error!
-        ExitMethod
-      .endif
-    .else
+    .if pFetched != NULL
       mov xdx, pFetched
       mov DWORD ptr [xdx], ebx
     .endif

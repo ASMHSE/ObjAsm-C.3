@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      Array.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    ObjAsm support of array objects.
 ; Notes:      Version C.1.0, November 2017
 ;               - Initial release.
@@ -9,6 +9,10 @@
 ;               - Indexing bug in 64-bit corrected.
 ;             Version C.1.2 September 2023
 ;               - DimResize bug corrected.
+;             Version C.1.3 December 2026
+;               - DimResize: preserving data crashed in 64-bit and copied only the first block if a
+;                 dimension with other dimensions behind it was resized.
+;               - DimResize: the dimension keeps its size if the memory allocation fails.
 ; ==================================================================================================
 
 
@@ -144,8 +148,8 @@ MethodEnd
 ; Return:     Nothing.
 
 Method Array.DimResize, uses xbx xdi xsi, dIndex:DWORD, dNewWidth:DWORD, dFlags:DWORD
-  local dOldWidth:DWORD, pNewMemBlock:POINTER, dNewMemSize:DWORD
-  local dStepOld:DWORD, dStepNew:DWORD, dCopyWidth:DWORD, dSubDimStride:DWORD
+  local dOldWidth:DWORD, pNewMemBlock:POINTER
+  local dStepOld:DWORD, dStepNew:DWORD, dCopyWidth:DWORD, dSubDimStride:DWORD, dBlockCount:DWORD
 
   SetObject xsi
   mov eax, dIndex
@@ -154,44 +158,53 @@ Method Array.DimResize, uses xbx xdi xsi, dIndex:DWORD, dNewWidth:DWORD, dFlags:
   m2m dOldWidth, DWORD ptr [xax], edx
   m2m DWORD ptr [xax], dNewWidth, edx
   OCall xsi.CalcMemReq
-  mov dNewMemSize, eax
   .ifBitSet dFlags, ARR_MEM_ZERO
     mov pNewMemBlock, $MemAlloc(eax, MEM_INIT_ZERO)
   .else
     mov pNewMemBlock, $MemAlloc(eax)
   .endif
   .if pNewMemBlock == NULL
+    mov eax, dIndex
+    shl xax, $Log2(sizeof(DWORD))
+    add xax, [xsi].pDims
+    m2m DWORD ptr [xax], dOldWidth, edx                 ;The old data remains valid
     OCall xsi.ErrorReport, NULL, ARR_OUT_OF_MEMORY
   .else
     .if [xsi].pData != NULL
       .ifBitSet dFlags, ARR_PRESERVE
 ;-------- Preservation algorythm ----------------------
-        xor eax, eax
-        xor ecx, ecx
-        inc eax
+        ;The data consists of dBlockCount blocks of dStepOld BYTEs => dStepNew BYTEs
         mov xbx, [xsi].pDims
-        xor edx, edx
-        .while ecx < dIndex
-          mul DWORD ptr [xbx]
+        xor ecx, ecx
+        mov eax, [xsi].dItemSize
+        .while ecx < dIndex                             ;Dimensions in front of dIndex
+          mul DWORD ptr [xbx + sizeof(DWORD)*xcx]
           inc ecx
         .endw
         mov dSubDimStride, eax
         mul dNewWidth
-        mul [xsi].dItemSize
         mov dStepNew, eax
         mov eax, dSubDimStride
         mul dOldWidth
-        mul [xsi].dItemSize
         mov dStepOld, eax
         mov dCopyWidth, $uMin(eax, dStepNew)
+        mov eax, 1
+        mov ecx, dIndex
+        inc ecx
+        .while ecx < [xsi].dDimCount                    ;Dimensions behind dIndex
+          mul DWORD ptr [xbx + sizeof(DWORD)*xcx]
+          inc ecx
+        .endw
+        mov dBlockCount, eax
         mov xbx, [xsi].pData                            ;Source
         mov xdi, pNewMemBlock                           ;Destination
-        mov ecx, dNewMemSize
-        add xcx, xdi                                    ;Last byte
-        .while xdi < xcx
+        .while dBlockCount != 0
           invoke MemClone, xdi, xbx, dCopyWidth
-          add ebx, dStepOld
-          add edi, dStepNew
+          mov eax, dStepOld                             ;Zero extended in 64-bit
+          add xbx, xax
+          mov eax, dStepNew
+          add xdi, xax
+          dec dBlockCount
         .endw
 ;------------------------------------------------------
       .endif
