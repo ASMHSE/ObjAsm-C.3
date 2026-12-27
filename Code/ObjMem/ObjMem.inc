@@ -2213,19 +2213,127 @@ SLR_DATA ends
 PSLR_DATA typedef ptr SLR_DATA
 
 SLR_Init            proto :PSLR_DATA
-SLR_Calc_AB_DW      proto :PSLR_DATA
-SLR_Calc_AB_QW      proto :PSLR_DATA
-SLR_Calc_AB_R4      proto :PSLR_DATA
-SLR_Calc_AB_R8      proto :PSLR_DATA
-SLR_Calc_AB_MSE_DW  proto :PSLR_DATA
-SLR_Calc_AB_MSE_QW  proto :PSLR_DATA
-SLR_Calc_AB_MSE_R4  proto :PSLR_DATA
-SLR_Calc_AB_MSE_R8  proto :PSLR_DATA
+SLR_Calc_AB_DW_SCL proto :PSLR_DATA
+SLR_Calc_AB_DW_SSE2 proto :PSLR_DATA
+SLR_Calc_AB_DW_AVX proto :PSLR_DATA
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  SLR_Calc_AB_DW textequ <SLR_Calc_AB_DW_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  SLR_Calc_AB_DW textequ <SLR_Calc_AB_DW_SSE2>
+else
+  SLR_Calc_AB_DW textequ <SLR_Calc_AB_DW_SCL>
+endif
+SLR_Calc_AB_QW_SCL proto :PSLR_DATA
+SLR_Calc_AB_QW_SSE2 proto :PSLR_DATA
+SLR_Calc_AB_QW_AVX proto :PSLR_DATA
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  SLR_Calc_AB_QW textequ <SLR_Calc_AB_QW_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  SLR_Calc_AB_QW textequ <SLR_Calc_AB_QW_SSE2>
+else
+  SLR_Calc_AB_QW textequ <SLR_Calc_AB_QW_SCL>
+endif
+SLR_Calc_AB_R4_SCL proto :PSLR_DATA
+SLR_Calc_AB_R4_SSE2 proto :PSLR_DATA
+SLR_Calc_AB_R4_AVX proto :PSLR_DATA
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  SLR_Calc_AB_R4 textequ <SLR_Calc_AB_R4_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  SLR_Calc_AB_R4 textequ <SLR_Calc_AB_R4_SSE2>
+else
+  SLR_Calc_AB_R4 textequ <SLR_Calc_AB_R4_SCL>
+endif
+SLR_Calc_AB_R8_SCL proto :PSLR_DATA
+SLR_Calc_AB_R8_SSE2 proto :PSLR_DATA
+SLR_Calc_AB_R8_AVX proto :PSLR_DATA
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  SLR_Calc_AB_R8 textequ <SLR_Calc_AB_R8_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  SLR_Calc_AB_R8 textequ <SLR_Calc_AB_R8_SSE2>
+else
+  SLR_Calc_AB_R8 textequ <SLR_Calc_AB_R8_SCL>
+endif
+SLR_Calc_AB_MSE_DW_SCL proto :PSLR_DATA
+SLR_Calc_AB_MSE_DW_SSE2 proto :PSLR_DATA
+SLR_Calc_AB_MSE_DW_AVX proto :PSLR_DATA
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  SLR_Calc_AB_MSE_DW textequ <SLR_Calc_AB_MSE_DW_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  SLR_Calc_AB_MSE_DW textequ <SLR_Calc_AB_MSE_DW_SSE2>
+else
+  SLR_Calc_AB_MSE_DW textequ <SLR_Calc_AB_MSE_DW_SCL>
+endif
+SLR_Calc_AB_MSE_QW_SCL proto :PSLR_DATA
+SLR_Calc_AB_MSE_QW_SSE2 proto :PSLR_DATA
+SLR_Calc_AB_MSE_QW_AVX proto :PSLR_DATA
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  SLR_Calc_AB_MSE_QW textequ <SLR_Calc_AB_MSE_QW_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  SLR_Calc_AB_MSE_QW textequ <SLR_Calc_AB_MSE_QW_SSE2>
+else
+  SLR_Calc_AB_MSE_QW textequ <SLR_Calc_AB_MSE_QW_SCL>
+endif
+SLR_Calc_AB_MSE_R4_SCL proto :PSLR_DATA
+SLR_Calc_AB_MSE_R4_SSE2 proto :PSLR_DATA
+SLR_Calc_AB_MSE_R4_AVX proto :PSLR_DATA
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  SLR_Calc_AB_MSE_R4 textequ <SLR_Calc_AB_MSE_R4_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  SLR_Calc_AB_MSE_R4 textequ <SLR_Calc_AB_MSE_R4_SSE2>
+else
+  SLR_Calc_AB_MSE_R4 textequ <SLR_Calc_AB_MSE_R4_SCL>
+endif
+SLR_Calc_AB_MSE_R8_SCL proto :PSLR_DATA
+SLR_Calc_AB_MSE_R8_SSE2 proto :PSLR_DATA
+SLR_Calc_AB_MSE_R8_AVX proto :PSLR_DATA
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  SLR_Calc_AB_MSE_R8 textequ <SLR_Calc_AB_MSE_R8_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  SLR_Calc_AB_MSE_R8 textequ <SLR_Calc_AB_MSE_R8_SSE2>
+else
+  SLR_Calc_AB_MSE_R8 textequ <SLR_Calc_AB_MSE_R8_SCL>
+endif
 
-CalcVarianceDW    proto :POINTER, :XWORD, :POINTER
-CalcVarianceQW    proto :POINTER, :XWORD, :POINTER
-CalcVarianceR4    proto :POINTER, :XWORD, :POINTER
-CalcVarianceR8    proto :POINTER, :XWORD, :POINTER
+CalcVarianceDW_SCL proto :POINTER, :XWORD, :POINTER
+CalcVarianceDW_SSE2 proto :POINTER, :XWORD, :POINTER
+CalcVarianceDW_AVX proto :POINTER, :XWORD, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  CalcVarianceDW textequ <CalcVarianceDW_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  CalcVarianceDW textequ <CalcVarianceDW_SSE2>
+else
+  CalcVarianceDW textequ <CalcVarianceDW_SCL>
+endif
+CalcVarianceQW_SCL proto :POINTER, :XWORD, :POINTER
+CalcVarianceQW_SSE2 proto :POINTER, :XWORD, :POINTER
+CalcVarianceQW_AVX proto :POINTER, :XWORD, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  CalcVarianceQW textequ <CalcVarianceQW_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  CalcVarianceQW textequ <CalcVarianceQW_SSE2>
+else
+  CalcVarianceQW textequ <CalcVarianceQW_SCL>
+endif
+CalcVarianceR4_SCL proto :POINTER, :XWORD, :POINTER
+CalcVarianceR4_SSE2 proto :POINTER, :XWORD, :POINTER
+CalcVarianceR4_AVX proto :POINTER, :XWORD, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  CalcVarianceR4 textequ <CalcVarianceR4_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  CalcVarianceR4 textequ <CalcVarianceR4_SSE2>
+else
+  CalcVarianceR4 textequ <CalcVarianceR4_SCL>
+endif
+CalcVarianceR8_SCL proto :POINTER, :XWORD, :POINTER
+CalcVarianceR8_SSE2 proto :POINTER, :XWORD, :POINTER
+CalcVarianceR8_AVX proto :POINTER, :XWORD, :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  CalcVarianceR8 textequ <CalcVarianceR8_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  CalcVarianceR8 textequ <CalcVarianceR8_SSE2>
+else
+  CalcVarianceR8 textequ <CalcVarianceR8_SCL>
+endif
 
 externdef BASE32_DEFAULT_ALPHABET:CHRA
 externdef BASE32_DEFAULT_DECODE_TABLE:BYTE

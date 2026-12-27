@@ -1,33 +1,37 @@
 ; ==================================================================================================
 ; Title:      SLR_Calc_AB_QW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.1, July 2022
 ;               - Initial release.
+;             Version C.1.2, December 2026
+;               - Replaced by SLR_Calc_AB_QW_SCL, SLR_Calc_AB_QW_SSE2 and
+;                 SLR_Calc_AB_QW_AVX. ObjMem.inc selects one of them for the base name.
+;               - Only the symbol SLR_Calc_AB_QW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it redefines
+;                 the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
 
-SRC_TYPE textequ <QWORD>
-ProcName textequ <SLR_Calc_AB_QW>
+SLR_Calc_AB_QW_SCL proto :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  SLR_Calc_AB_QW
 ; Purpose:    Calculate the Slope (A) and Intercept (B) values of the linear equation y = A*x + B
-;             that minimize mean squared error (MSE) of a QWORD array.
-; Arguments:  Arg1: -> SLR_DATA structure.
+;             that minimize mean squared error (MSE) of an array of SQWORDs.
+; Arguments:  Arg1: -> SLR_DATA structure, prepared with SLR_Init.
 ; Return:     eax = TRUE is succeeded, otherwise FALSE.
-; Links:      https://en.wikipedia.org/wiki/1_%2B_2_%2B_3_%2B_4_%2B_%E2%8B%AF
-;             https://mathschallenge.net/library/number/sum_of_squares
-;             https://www.freecodecamp.org/news/machine-learning-mean-squared-error-regression-line-c7dde9a26b93/
-; Note:       Since X ranges from [0..N-1], the known formulas have to be adjusted accordingly by
-;             replacing N with N-1.
-;             If an FPU exception occurs, the results are NaN.
-; Formulas:   A = (XY*N-X*Y)/Q
-;             B = (Y-A*X)/N
 
-% include &ObjMemPath&Common\SLR_Calc_AB_XP.inc
+OPTION PROC:NONE
+
+.code
+align 16
+SLR_Calc_AB_QW proc pSlrData:PTR
+  jmp SLR_Calc_AB_QW_SCL
+SLR_Calc_AB_QW endp
+
+OPTION PROC:DEFAULT
 
 end

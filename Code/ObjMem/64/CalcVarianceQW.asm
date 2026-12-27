@@ -1,30 +1,38 @@
 ; ==================================================================================================
 ; Title:      CalcVarianceQW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.1, July 2022
 ;               - Initial release.
+;             Version C.1.2, December 2026
+;               - Replaced by CalcVarianceQW_SCL, CalcVarianceQW_SSE2 and
+;                 CalcVarianceQW_AVX. ObjMem.inc selects one of them for the base name.
+;               - Only the symbol CalcVarianceQW is left here, for object libraries that were built
+;                 before the variants existed. ObjMem.inc must not be included, since it redefines
+;                 the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
 
-SRC_TYPE equ <QWORD>
-ProcName textequ <CalcVarianceQW>
+CalcVarianceQW_SCL proto :PTR, :QWORD, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  CalcVarianceQW
-; Purpose:    Calculate the MSE of an array of QWORDs.
-; Arguments:  Arg1: -> Array of QWORDs.
-;             Arg2: QWORD Array count.
-;             Arg3: -> Variance.
+; Purpose:    Calculate the population variance of an array of SQWORDs.
+; Arguments:  Arg1: -> Array of SQWORDs.
+;             Arg2: Array count.
+;             Arg3: -> REAL8 Variance.
 ; Return:     eax = TRUE is succeeded, otherwise FALSE.
-; Links:      https://www.mun.ca/biology/scarr/Simplified_calculation_of_variance.html#:~:text=A%20more%20straightforward%20calculation%20recognizes,i2%20)%20%2F%20n%20%2D%202
-;             https://www.mun.ca/biology/scarr/Mean_&_Variance.html#:~:text=easily%20calculated%20as
-; Formulas:   Var = Y2/N-(Y/N)^2  or  (Y2*N-Y^2)/N^2
-;             where Y: Sum(y), Y2: Sum(y^2), N:Population count = Array size.
 
-% include &ObjMemPath&Common\CalcVariance_XP.inc
+OPTION PROC:NONE
+
+.code
+align 16
+CalcVarianceQW proc pArray:PTR, xCount:QWORD, pVariance:PTR
+  jmp CalcVarianceQW_SCL
+CalcVarianceQW endp
+
+OPTION PROC:DEFAULT
 
 end
