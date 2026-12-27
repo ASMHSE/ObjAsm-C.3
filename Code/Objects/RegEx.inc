@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      RegEx.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of RegEx objects.
 ; Link:       http://www.pcre.org
 ;             https://www.pcre.org/original/doc/html/
@@ -25,6 +25,9 @@
 ;                 HAVE_STRERROR, HAVE_STRTOLL, HAVE__STRTOI64, SUPPORT_PCRE8, SUPPORT_PCRE16,
 ;                 SUPPORT_JIT, SUPPORT_UTF, SUPPORT_UCP, HAVE_LONG_LONG, HAVE_UNSIGNED_LONG_LONG
 ;
+;             Version C.1.2, December 2026
+;               - RegEx can be used with and without a leading %.
+;               - Include moved out of the if block.
 ;             Version C.1.1, December 2020
 ;               - Updated to version 8.44
 ;             Version C.1.0, October 2017
@@ -102,10 +105,12 @@
 
 if TARGET_STR_TYPE eq STR_TYPE_ANSI
   RegEx textequ <RegExA>
-  %include &ObjPath&RegExA.inc
 elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
   RegEx textequ <RegExW>
-  %include &ObjPath&RegExW.inc
 else
   echo <Warning: incompatible TARGET_STR_TYPE>
 endif
+
+$Obj(RegEx) textequ $Obj(%RegEx)                        ;Alias of the mangled object name
+
+%include &ObjPath&&RegEx&.inc

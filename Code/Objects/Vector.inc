@@ -1,10 +1,14 @@
 ; ==================================================================================================
 ; Title:      Vector.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support for the Vector base object.
 ; Notes:      Version C.1.0, February 2024
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - XWordVector and PointerVector aliases moved here from ObjMem.inc. They can be used
+;                 with and without a leading %.
+;               - XVEC_MAX_CAPACITY and PTRVEC_MAX_CAPACITY corrected (object prefix was missing).
 ; ==================================================================================================
 
 
@@ -71,6 +75,22 @@ Object Vector, VectorID, Streamable
   DefineVariable    dMaxCapacity,   DWORD,        0
   DefineVariable    ObjLock,        OBJECT_LOCK,  {}      ;Locking struct for multithreaded access
 ObjectEnd
+
+
+;Aliases of the vector that holds pointer sized items
+if TARGET_BITNESS eq 64
+  XWordVector   textequ <QWordVector>
+  PointerVector textequ <QWordVector>
+else
+  XWordVector   textequ <DWordVector>
+  PointerVector textequ <DWordVector>
+endif
+
+$Obj(XWordVector)   textequ $Obj(%XWordVector)          ;Aliases of the mangled object names
+$Obj(PointerVector) textequ $Obj(%PointerVector)
+
+XVEC_MAX_CAPACITY   textequ @CatStr(%$Obj(%XWordVector), <_MaxCapacity>)
+PTRVEC_MAX_CAPACITY textequ @CatStr(%$Obj(%PointerVector), <_MaxCapacity>)
 
 
 ; ==================================================================================================

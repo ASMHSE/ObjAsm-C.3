@@ -2511,19 +2511,6 @@ _alloca_8  equ _alloca_probe_8
 _alloca_16 equ _alloca_probe_16
 
 
-;Objects
-if TARGET_BITNESS eq 64
-  PointerVector textequ <QWordVector>
-  PTRVEC_MAX_CAPACITY equ QWordVector_MaxCapacity
-  XWordVector textequ <QWordVector>
-  XVEC_MAX_CAPACITY equ QWordVector_MaxCapacity
-else
-  PointerVector textequ <DWordVector>
-  PTRVEC_MAX_CAPACITY equ DWordVector_MaxCapacity
-  XWordVector textequ <DWordVector>
-  XVEC_MAX_CAPACITY equ DWordVector_MaxCapacity
-endif
-
 OPT_IS_BOOL     equ 0
 OPT_IS_BIT      equ 1
 OPT_IS_CHAR     equ 2
