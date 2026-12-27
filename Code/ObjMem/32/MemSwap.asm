@@ -1,65 +1,39 @@
 ; ==================================================================================================
 ; Title:      MemSwap.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by MemSwap_SCL, MemSwap_SSE2 and MemSwap_AVX. ObjMem.inc selects one of
+;                 them for the base name MemSwap.
+;               - Only the symbol MemSwap is left here, for object libraries that were built before
+;                 the variants existed. ObjMem.inc must not be included, since it redefines the
+;                 name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+MemSwap_SCL proto :PTR, :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MemSwap
-; Purpose:    Exchange the memory content from a memory buffer to another.
-;             They must NOT overlap.
-;             Both buffers must be at least as large as number of BYTEs to exchange, otherwise a
+; Purpose:    Exchange the content of 2 memory blocks.
+;             The blocks must NOT overlap, but both pointers can be equal.
+;             Both blocks must be at least as large as the number of BYTEs to exchange, otherwise a
 ;             fault may be triggered.
-; Arguments:  Arg1: -> Memory buffer 1.
-;             Arg2: -> Memory buffer 2.
+; Arguments:  Arg1: -> Memory block 1.
+;             Arg2: -> Memory block 2.
 ;             Arg3: Number of BYTEs to exchange.
 ; Return:     Nothing.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-MemSwap proc pMem1:POINTER, pMem2:POINTER, dCount:DWORD
-  push edi
-  push esi
-  mov esi, [esp + 12]                                   ;esi -> Mem1
-  mov edi, [esp + 16]                                   ;edi -> pMem2
-  mov ecx, [esp + 20]                                   ;ecx = dCount
-  shr ecx, 2
-  test ecx, ecx
-  jmp @@02
-@@01:
-  mov eax, DWORD ptr [esi]
-  mov edx, DWORD ptr [edi]
-  mov DWORD ptr [esi], edx
-  mov DWORD ptr [edi], eax
-  add esi, 4
-  add edi, 4
-  dec ecx
-@@02:
-  jne @@01
-  mov ecx, [esp + 20]                                   ;ecx = dCount
-  and ecx, 3
-  jmp @@04
-@@03:
-  mov al, BYTE ptr [esi]
-  mov dl, BYTE ptr [edi]
-  mov BYTE ptr [esi], dl
-  mov BYTE ptr [edi], al
-  inc esi
-  inc edi
-  dec ecx
-@@04:
-  jne @@03
-  pop esi
-  pop edi
-  ret 12
+align 16
+MemSwap proc pMem1:PTR, pMem2:PTR, dCount:DWORD
+  jmp MemSwap_SCL
 MemSwap endp
 
 OPTION PROC:DEFAULT

@@ -1,78 +1,40 @@
 ; ==================================================================================================
 ; Title:      MemFillB.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by MemFillB_SCL, MemFillB_SSE2 and MemFillB_AVX. ObjMem.inc selects one of
+;                 them for the base name MemFillB.
+;               - Only the symbol MemFillB is left here, for object libraries that were built before
+;                 the variants existed. ObjMem.inc must not be included, since it redefines the
+;                 name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+MemFillB_SCL proto :PTR, :DWORD, :BYTE
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MemFillB
-; Purpose:    Fill a memory block with a given byte value.
-;             Destination buffer must be at least as large as number of BYTEs to fill, otherwise a
+; Purpose:    Fill a memory block with a given BYTE value.
+;             The memory block must be at least as large as the number of BYTEs to fill, otherwise a
 ;             fault may be triggered.
-; Arguments:  Arg1: -> Destination memory block.
-;             Arg2: Memory block size in BYTEs.
-;             Arg3: Byte value to fill.
+; Arguments:  Arg1: -> Memory block.
+;             Arg2: Number of BYTEs to fill.
+;             Arg3: BYTE value to fill with.
 ; Return:     Nothing.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-MemFillB proc pMem:POINTER, dCount:DWORD, bFillByte:BYTE
-  mov al, [esp + 12]                                    ;al = FillByte
-  shl eax, 8                                            ;ah = FillByte
-  mov al, ah
-  mov cx, ax
-  shl eax, 16
-  mov ax, cx
-
-  mov ecx, [esp + 8]                                    ;ecx = dCount
-  mov edx, [esp + 4]                                    ;edx -> Memory block
-  shr ecx, 2
-  jz @@1
-@@:
-  mov [edx], eax
-  add edx, 4
-  dec ecx
-  jnz @B
-@@1:
-  mov ecx, [esp + 8]                                    ;ecx = dCount
-  test ecx, 2
-  jz @F
-  mov [edx], ax
-  add edx, 2
-@@:
-  test ecx, 1
-  jz @F
-  mov [edx], al
-@@:
-  ret 12
+align 16
+MemFillB proc pMem:PTR, dCount:DWORD, bFillByte:BYTE
+  jmp MemFillB_SCL
 MemFillB endp
 
 OPTION PROC:DEFAULT
-
-; Old Procedure Version 1.0.1
-;MemFillB proc uses edi pMem:POINTER, dCount:DWORD, bFillByte:BYTE
-;    mov al, bFillByte
-;    shl eax, 8
-;    mov al, bFillByte
-;    push ax
-;    shl eax, 16
-;    pop ax
-;    mov edi, pMem
-;    mov ecx, dCount
-;    shr ecx, 2
-;    rep stosd
-;    mov ecx, dCount
-;    and ecx, 3
-;    rep stosb
-;    ret
-;MemFillB endp
 
 end

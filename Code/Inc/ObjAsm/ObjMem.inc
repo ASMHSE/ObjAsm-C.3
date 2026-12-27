@@ -63,8 +63,26 @@ endif
 
 
 ;Memory management procedures
-MemFillB proto :POINTER, :DWORD, :BYTE
-MemFillW proto :POINTER, :DWORD, :WORD
+MemFillB_SCL proto :POINTER, :DWORD, :BYTE
+MemFillB_SSE2 proto :POINTER, :DWORD, :BYTE
+MemFillB_AVX proto :POINTER, :DWORD, :BYTE
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  MemFillB textequ <MemFillB_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  MemFillB textequ <MemFillB_SSE2>
+else
+  MemFillB textequ <MemFillB_SCL>
+endif
+MemFillW_SCL proto :POINTER, :DWORD, :WORD
+MemFillW_SSE2 proto :POINTER, :DWORD, :WORD
+MemFillW_AVX proto :POINTER, :DWORD, :WORD
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  MemFillW textequ <MemFillW_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  MemFillW textequ <MemFillW_SSE2>
+else
+  MemFillW textequ <MemFillW_SCL>
+endif
 MemClone_SCL proto :POINTER, :POINTER, :DWORD
 MemClone_SSE2 proto :POINTER, :POINTER, :DWORD
 MemClone_AVX proto :POINTER, :POINTER, :DWORD
@@ -95,8 +113,26 @@ elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
 else
   MemShift textequ <MemShift_SCL>
 endif
-MemSwap proto :POINTER, :POINTER, :DWORD
-MemZero proto :POINTER, :DWORD
+MemSwap_SCL proto :POINTER, :POINTER, :DWORD
+MemSwap_SSE2 proto :POINTER, :POINTER, :DWORD
+MemSwap_AVX proto :POINTER, :POINTER, :DWORD
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  MemSwap textequ <MemSwap_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  MemSwap textequ <MemSwap_SSE2>
+else
+  MemSwap textequ <MemSwap_SCL>
+endif
+MemZero_SCL proto :POINTER, :DWORD
+MemZero_SSE2 proto :POINTER, :DWORD
+MemZero_AVX proto :POINTER, :DWORD
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+  MemZero textequ <MemZero_AVX>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  MemZero textequ <MemZero_SSE2>
+else
+  MemZero textequ <MemZero_SCL>
+endif
 
 
 ;String procedures

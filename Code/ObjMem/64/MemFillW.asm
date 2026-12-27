@@ -1,59 +1,38 @@
 ; ==================================================================================================
 ; Title:      MemFillW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Notes:      Version C.1.2, December 2020
 ;               - Initial release.
+;             Version C.1.3, December 2026
+;               - Replaced by MemFillW_SCL, MemFillW_SSE2 and MemFillW_AVX. ObjMem.inc selects one of
+;                 them for the base name MemFillW.
+;               - Only the symbol MemFillW is left here, for object libraries that were built before
+;                 the variants existed. ObjMem.inc must not be included, since it redefines the
+;                 name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+MemFillW_SCL proto :PTR, :DWORD, :WORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MemFillW
-; Purpose:    Fill a memory block with a given word value.
-;             Destination buffer must be at least as large as number of BYTEs to fill, otherwise a
+; Purpose:    Fill a memory block with a given WORD value.
+;             The memory block must be at least as large as the number of BYTEs to fill, otherwise a
 ;             fault may be triggered.
-; Arguments:  Arg1: -> Destination memory block.
+; Arguments:  Arg1: -> Memory block.
 ;             Arg2: Number of WORDs to fill.
-;             Arg3: Word value to fill with.
+;             Arg3: WORD value to fill with.
 ; Return:     Nothing.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-MemFillW proc pMem:POINTER, dCount:DWORD, wFillText:WORD
-  ;rcx -> Memory block, edx = dCount; r8w = fill WORD
-  xor r9, r9
-  mov ax, r8w
-  mov r9w, ax
-  shl eax, 16
-  mov ax, r9w
-  mov r9d, eax
-  shl rax, 32
-  or rax, r9
-
-  mov r9d, edx
-  shr rdx, 2
-  jz @@1
-@@:
-  mov [rcx], rax
-  add rcx, 8
-  dec rdx
-  jnz @B
-@@1:
-  test r9d, 2
-  jz @F
-  mov [rcx], eax
-  add rcx, 4
-@@:
-  test r9d, 1
-  jz @F
-  mov [rcx], ax
-@@:
-  ret
+align 16
+MemFillW proc pMem:PTR, dCount:DWORD, wFillWord:WORD
+  jmp MemFillW_SCL
 MemFillW endp
 
 OPTION PROC:DEFAULT

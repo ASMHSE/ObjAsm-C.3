@@ -1,71 +1,39 @@
 ; ==================================================================================================
 ; Title:      MemSwap.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by MemSwap_SCL, MemSwap_SSE2 and MemSwap_AVX. ObjMem.inc selects one of
+;                 them for the base name MemSwap.
+;               - Only the symbol MemSwap is left here, for object libraries that were built before
+;                 the variants existed. ObjMem.inc must not be included, since it redefines the
+;                 name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+MemSwap_SCL proto :PTR, :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MemSwap
-; Purpose:    Exchange the memory content from a memory buffer to another.
-;             They must NOT overlap.
-;             Both buffers must be at least as large as number of BYTEs to exchange, otherwise a
+; Purpose:    Exchange the content of 2 memory blocks.
+;             The blocks must NOT overlap, but both pointers can be equal.
+;             Both blocks must be at least as large as the number of BYTEs to exchange, otherwise a
 ;             fault may be triggered.
-; Arguments:  Arg1: -> Memory buffer 1.
-;             Arg2: -> Memory buffer 2.
+; Arguments:  Arg1: -> Memory block 1.
+;             Arg2: -> Memory block 2.
 ;             Arg3: Number of BYTEs to exchange.
 ; Return:     Nothing.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-MemSwap proc pMem1:POINTER, pMem2:POINTER, dCount:DWORD
-  mov r10, rdx
-  mov r9d, r8d
-  shr r8d, 3
-  jz @@2
-@@1:
-  mov rax, [rcx]
-  mov rdx, [r10]
-  mov [rcx], rdx
-  mov [r10], rax
-  add rcx, 8
-  add r10, 8
-  dec r8d
-  jnz @@1
-@@2:
-  test r9d, 4
-  jz @F
-  mov eax, [rcx]
-  mov edx, [r10]
-  mov [rcx], edx
-  mov [r10], eax
-  add rcx, 4
-  add r10, 4
-@@:
-  test r9d, 2
-  jz @F
-  mov ax, [rcx]
-  mov dx, [r10]
-  mov [rcx], dx
-  mov [r10], ax
-  add rcx, 2
-  add r10, 2
-@@:
-  test r9d, 1
-  jz @F
-  mov al, [rcx]
-  mov dl, [r10]
-  mov [rcx], dl
-  mov [r10], al
-@@:
-  ret
+align 16
+MemSwap proc pMem1:PTR, pMem2:PTR, dCount:DWORD
+  jmp MemSwap_SCL
 MemSwap endp
 
 OPTION PROC:DEFAULT

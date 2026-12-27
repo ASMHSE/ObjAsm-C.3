@@ -1,55 +1,37 @@
 ; ==================================================================================================
 ; Title:      MemZero.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by MemZero_SCL, MemZero_SSE2 and MemZero_AVX. ObjMem.inc selects one of
+;                 them for the base name MemZero.
+;               - Only the symbol MemZero is left here, for object libraries that were built before
+;                 the variants existed. ObjMem.inc must not be included, since it redefines the
+;                 name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+MemZero_SCL proto :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MemZero
-; Purpose:    Fill a memory block with zeros. A bit faster than MemFillB.
-;             The memory buffer must be at least as large as number of BYTEs to zero, otherwise a
+; Purpose:    Fill a memory block with zeros.
+;             The memory block must be at least as large as the number of BYTEs to fill, otherwise a
 ;             fault may be triggered.
-; Arguments:  Arg1: -> Memory buffer.
+; Arguments:  Arg1: -> Memory block.
 ;             Arg2: Number of BYTEs to zero.
 ; Return:     Nothing.
 
 OPTION PROC:NONE
 
 .code
-align ALIGN_CODE
-MemZero proc pMem:POINTER, dCount:DWORD
-  ;rcx -> Memory block, edx = dCount
-  xor eax, eax
-  mov r9d, edx
-  shr rdx, 3
-  jz @@2
-@@1:
-  mov [rcx], rax
-  add rcx, 8
-  dec rdx
-  jnz @@1
-@@2:
-  test r9d, 4
-  jz @F
-  mov [rcx], eax
-  add rcx, 4
-@@:
-  test r9d, 2
-  jz @F
-  mov [rcx], ax
-  add rcx, 2
-@@:
-  test r9d, 1
-  jz @F
-  mov [rcx], al
-@@:
-  ret
+align 16
+MemZero proc pMem:PTR, dCount:DWORD
+  jmp MemZero_SCL
 MemZero endp
 
 OPTION PROC:DEFAULT
