@@ -1,0 +1,30 @@
+; ==================================================================================================
+; Title:      StrRPosA_SCL.asm
+; Author:     G. Friedrich
+; Version:    C.1.0
+; Notes:      Version C.1.0, December 2026
+;               - Initial release.
+; ==================================================================================================
+
+
+% include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
+% include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrRPosA_SCL>
+SIMD_SUFFIX textequ <_SCL>
+FIND_ICASE = FALSE
+FIND_LIMITED = FALSE
+FIND_LAST = TRUE
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  StrRPosA_SCL
+; Purpose:    Find the last occurrence of a string in another string with case sensitivity.
+; Arguments:  Arg1: -> Source string.
+;             Arg2: -> Searched string.
+; Return:     eax -> Last occurrence or NULL if not found.
+; Notes:      If the searched string is empty, NULL is returned, like StrPos does.
+
+% include &ObjMemPath&Common\StrFind_SCL_TX.inc
+
+end
