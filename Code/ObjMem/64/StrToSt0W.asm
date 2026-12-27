@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      StrToSt0W.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrToSt0_WX.inc.
 ; ==================================================================================================
 
 
@@ -19,14 +21,6 @@
 ; Note:      - Based on the work of Raymond Filiatreault (FpuLib).
 ;            - Source string should not be greater than 19 chars + zero terminator.
 
-.code
-align ALIGN_CODE
-StrToSt0W proc pSource:POINTER
-  local bBuffer[50]:CHRA
-
-  invoke StrW2StrA, addr bBuffer, pSource
-  invoke StrToSt0A, addr bBuffer
-  ret
-StrToSt0W endp
+% include &ObjMemPath&Common\StrToSt0_WX.inc
 
 end

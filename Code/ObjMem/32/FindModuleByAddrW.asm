@@ -1,16 +1,19 @@
 ; ==================================================================================================
 ; Title:      FindModuleByAddrW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release. Code from E. Hansen.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\FindModuleByAddr_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
 
-% include &IncPath&Windows\Psapi.inc
+ProcName textequ <FindModuleByAddrW>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  FindModuleByAddrW
@@ -19,99 +22,6 @@
 ;             Arg2: -> WIDE module name buffer.
 ; Return:     eax = Number of characters copied into the buffer.
 
-.code
-align ALIGN_CODE
-FindModuleByAddrW proc uses edi esi ebx pAddress:POINTER, pModuleNameW:POINTER
-  local dPID:DWORD
-  local hProcess:HANDLE
-  local hMods[1024]:HANDLE
-  local cbNeeded:DWORD
-  local ModInfo:MODULEINFO
-  local hModule:HANDLE
-  local hLib:HANDLE
-  local pEnumProcessModules:POINTER
-  local pGetModuleInformation:POINTER
-  local cModName[MAX_PATH]:CHRW
-
-  invoke GetModuleHandle, 0                             ;Important to ensure that
-  invoke LoadLibraryW, $OfsCStrW("psapi.dll")           ;  LoadLibrary works well
-  test eax, eax
-  jnz @F
-  ret
-@@:
-  mov hLib,eax
-  invoke GetProcAddress, hLib, $OfsCStrA("EnumProcessModules")
-  mov pEnumProcessModules, eax
-  test eax, eax
-  jnz @F
-  ret
-@@:
-  invoke GetProcAddress, hLib, $OfsCStrA("GetModuleInformation")
-  mov [pGetModuleInformation], eax
-  test eax, eax
-  jnz @F
-  ret
-@@:
-
-  mov eax, pModuleNameW
-  m2z CHRW ptr [eax]                                    ;Set terminating zero
-
-  mov ebx, pAddress
-  invoke GetCurrentProcessId
-  mov dPID, eax
-  invoke OpenProcess, PROCESS_QUERY_INFORMATION + PROCESS_VM_READ, FALSE, dPID
-  mov hProcess, eax
-
-  lea eax, cbNeeded
-  push eax
-  push sizeof(hMods)                                    ;Array size in BYTEs
-  lea eax, hMods
-  push eax
-  push hProcess
-  call pEnumProcessModules
-  test eax, eax
-  jz @@Done
-    mov edi, cbNeeded
-    shr edi, 2
-    lea eax, hMods
-    mov esi, eax
-@@L1:
-    mov eax, [esi]
-    mov hModule, eax
-    add esi, 4
-
-    push sizeof MODULEINFO
-    lea eax, ModInfo
-    push eax
-    push hModule
-    push hProcess
-    call pGetModuleInformation
-    test eax, eax
-    jz @@Done
-    cmp ebx, ModInfo.lpBaseOfDll
-    jae @@L2
-      dec edi
-      test edi, edi
-      jz @@Done
-      jmp @@L1
-@@L2:
-      mov eax, ModInfo.SizeOfImage
-      add eax, ModInfo.lpBaseOfDll
-      cmp ebx, eax
-      jb @@L3
-      dec edi
-      test edi, edi
-      jz @@Done
-      jmp @@L1
-@@L3:
-    invoke GetModuleFileNameW, hModule, addr cModName, lengthof cModName
-    invoke GetFileTitleW, addr cModName, pModuleNameW, lengthof cModName
-
-@@Done:
-  invoke CloseHandle, hProcess
-  invoke FreeLibrary, hLib
-  invoke StrLengthW, pModuleNameW
-  ret
-FindModuleByAddrW endp
+% include &ObjMemPath&Common\FindModuleByAddr_TX.inc
 
 end

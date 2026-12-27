@@ -1,16 +1,16 @@
 ; ==================================================================================================
 ; Title:      StrDispose.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrDispose_X.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
 % include &ObjMemPath&ObjMemWin.cop
-
-% include &IncPath&Windows\Windows.inc
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrDispose
@@ -20,17 +20,6 @@
 ; Arguments:  Arg1: -> String.
 ; Return:     Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-StrDispose proc pString:POINTER
-  .if POINTER ptr [esp + 4] != NULL
-    invoke GlobalFree, [esp + 4]
-  .endif
-  ret 4
-StrDispose endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\StrDispose_X.inc
 
 end

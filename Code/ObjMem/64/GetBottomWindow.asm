@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      GetBottomWindow.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\GetBottomWindow_X.inc.
 ; ==================================================================================================
 
 
@@ -14,19 +16,8 @@
 ; Procedure:  GetBottomWindow
 ; Purpose:    Get the Z order bottom child window HANDLE.
 ; Arguments:  Arg1: Parent HWND.
-; Return:     eax =  Z order bottom child window HANDLE.
+; Return:     rax = Z order bottom child window HANDLE.
 
-.code
-align ALIGN_CODE
-GetBottomWindow proc uses rdi hWnd:HANDLE
-  xor edi, edi                                          ;Return 0 if there is no child window
-  invoke GetTopWindow, hWnd
-  .while rax != 0
-    mov rdi, rax
-    invoke GetWindow, rax, GW_HWNDNEXT
-  .endw
-  mov rax, rdi
-  ret
-GetBottomWindow endp
+% include &ObjMemPath&Common\GetBottomWindow_X.inc
 
 end

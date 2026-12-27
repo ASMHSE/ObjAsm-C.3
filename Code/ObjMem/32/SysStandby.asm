@@ -1,16 +1,16 @@
 ; ==================================================================================================
 ; Title:      SysStandby.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\SysStandby_X.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
 % include &ObjMemPath&ObjMemWin.cop
-
-CStrW wSysStandby_SeShutdownPrivilege, "SeShutdownPrivilege"
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  SysStandby
@@ -18,22 +18,6 @@ CStrW wSysStandby_SeShutdownPrivilege, "SeShutdownPrivilege"
 ; Arguments:  None.
 ; Return:     Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-SysStandby proc
-  invoke GetCurrentProcess
-  push eax
-  invoke SetPrivilegeTokenW, eax, offset wSysStandby_SeShutdownPrivilege, TRUE
-  .if eax != FALSE
-    invoke SetSystemPowerState, TRUE, TRUE
-  .endif
-  pop eax
-  invoke SetPrivilegeTokenW, eax, offset wSysStandby_SeShutdownPrivilege, FALSE
-  ret
-SysStandby endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\SysStandby_X.inc
 
 end

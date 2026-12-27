@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      StrDispose.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrDispose_X.inc.
 ; ==================================================================================================
 
 
@@ -18,13 +20,6 @@
 ; Arguments:  Arg1: -> String.
 ; Return:     Nothing.
 
-.code
-align ALIGN_CODE
-StrDispose proc pString:POINTER
-  .if rcx != NULL
-    invoke GlobalFree, rcx
-  .endif
-  ret
-StrDispose endp
+% include &ObjMemPath&Common\StrDispose_X.inc
 
 end

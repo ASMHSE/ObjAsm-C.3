@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      GetLogProcCount.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\GetLogProcCount_X.inc.
 ; Links:      - http://software.intel.com/en-us/articles/multi-core-detect
 ;             - http://cache-www.intel.com/cd/00/00/27/66/276613_276613.pdf
 ;             - http://cache-www.intel.com/cd/00/00/27/66/276611_276611.txt
@@ -22,45 +24,6 @@
 ;                   processor or NULL.
 ; Return:     eax = Number of logical processors.
 
-.code
-align ALIGN_CODE
-GetLogProcCount proc uses ebx edi esi pMaskTable:POINTER
-  local dProcessAffinity:DWORD, dSystemAffinity:DWORD, hCurrentProcessHandle:HANDLE
-
-  invoke GetCurrentProcess
-  mov hCurrentProcessHandle, eax
-  invoke GetProcessAffinityMask, hCurrentProcessHandle, \
-                                 addr dProcessAffinity, addr dSystemAffinity
-  .if eax != FALSE
-    xor edi, edi
-    xor ebx, ebx
-    inc edi
-    mov esi, pMaskTable
-@@:
-    test edi, dSystemAffinity
-    .if !ZERO?
-      ;Check if this logical processor is available to this process
-      invoke SetProcessAffinityMask, hCurrentProcessHandle, edi
-      .if eax != 0
-        .if esi != NULL
-          mov DWORD ptr [esi + 4*ebx], edi
-        .endif
-        invoke Sleep, 0                                 ;Give OS time to switch CPU
-        inc ebx
-      .endif
-    .endif
-    shl edi, 1                                          ;Prepare mask for the next logical processor
-    jz @F                                               ;Exit if the mask is above 32
-    cmp edi, dSystemAffinity
-    jbe @B
-@@:
-    ;Set previous process affinity mask
-    invoke SetProcessAffinityMask, hCurrentProcessHandle, dProcessAffinity
-
-    mov eax, ebx
-  .endif                                                ;Return 0 if GetProcessAffinityMask failed
-
-  ret
-GetLogProcCount endp
+% include &ObjMemPath&Common\GetLogProcCount_X.inc
 
 end

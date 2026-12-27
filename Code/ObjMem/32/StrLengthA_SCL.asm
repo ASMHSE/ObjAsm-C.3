@@ -1,16 +1,22 @@
 ; ==================================================================================================
 ; Title:      StrLengthA_SCL.asm
 ; Author:     G. Friedrich
-; Version:    C.2.0
+; Version:    C.2.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.2.0, May 2026
 ;               - ~50% faster than C.1.0 on typical workloads.
+;             Version C.2.1, December 2026
+;               - Code moved to Common\StrLength_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrLengthA_SCL>
+SIMD_SUFFIX textequ <_SCL>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure: StrLengthA_SCL (scalar)
@@ -18,76 +24,6 @@
 ; Arguments: Arg1: -> Source ANSI string.
 ; Return:    eax = Length of the string in characters.
 
-.code
-OPTION PROC:NONE
-align ALIGN_CODE
-StrLengthA_SCL proc pStringA:POINTER
-  invoke StrSizeA, POINTER ptr [esp + 4]
-  dec eax
-  ret 4
-StrLengthA_SCL endp
-OPTION PROC:DEFAULT
-
-
-;.code
-;OPTION PROC:NONE
-;align ALIGN_CODE
-;StrLengthA_SCL proc pStringA:POINTER
-;  mov eax, DWORD ptr [esp + 4]
-;  mov edx, eax
-;  and eax, 0FFFFFFFCh                                   ;Remove the last 2 bits to align the addr
-;  sub edx, eax                                          ;edx = 0..3
-;  mov ecx, DWORD ptr [eax]
-;  lea edx, [offset @@0 + 8*edx]                         ;Jump forward to skip non string BYTEs
-;  jmp edx
-;
-;  align ALIGN_CODE
-;@@0:
-;  test ecx, 0000000FFh
-;  jz @0
-;@@1:
-;  test ecx, 00000FF00h
-;  jz @1
-;@@2:
-;  test ecx, 000FF0000h
-;  jz @2
-;@@3:
-;  test ecx, 0FF000000h
-;  jz @3
-;  add eax, 4
-;  mov ecx, DWORD ptr [eax]
-;
-;  repeat 3
-;    test cl, cl
-;    jz @0
-;    test ch, ch
-;    jz @1
-;    test ecx, 000FF0000h
-;    jz @2
-;    test ecx, 0FF000000h
-;    jz @3
-;    add eax, 4
-;    mov ecx, DWORD ptr [eax]
-;  endm
-;
-;  jmp @@0
-;
-;@0:
-;  sub eax, [esp + 4]
-;  ret 4
-;@1:
-;  sub eax, [esp + 4]
-;  add eax, 1
-;  ret 4
-;@2:
-;  sub eax, [esp + 4]
-;  add eax, 2
-;  ret 4
-;@3:
-;  sub eax, [esp + 4]
-;  add eax, 3
-;  ret 4
-;StrLengthA_SCL endp
-;OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\StrLength_TX.inc
 
 end

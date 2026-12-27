@@ -1,14 +1,19 @@
 ; ==================================================================================================
 ; Title:      ActivatePrevInstanceA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\ActivatePrevInstance_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <ActivatePrevInstanceA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  ActivatePrevInstanceA
@@ -17,23 +22,6 @@
 ;             Arg2: -> ANSI class name.
 ; Return:     rax = TRUE if activated, otherwise FALSE.
 
-.code
-align ALIGN_CODE
-ActivatePrevInstanceA proc uses rdi pStringIDA:POINTER, pClassNameA:POINTER
-  invoke GetPrevInstanceA, rcx, rdx                     ;pStringIDA, pClassNameA
-  test rax, rax
-  jz @@Exit
-  mov rdi, rax                                          ;rdi = hMainWnd or hPopupWnd
-  invoke IsIconic, rdi                                  ;If the window is minimized
-  .if rax == FALSE
-    invoke SetForegroundWindow, rdi                     ;Activate the window
-  .else
-    invoke ShowWindow, rdi, SW_RESTORE                  ;Restore wnd to its normal placement
-  .endif
-  xor eax, eax
-  inc rax                                               ;Return TRUE
-@@Exit:
-  ret
-ActivatePrevInstanceA endp
+% include &ObjMemPath&Common\ActivatePrevInstance_TX.inc
 
 end

@@ -1,17 +1,16 @@
 ; ==================================================================================================
 ; Title:      AreVisualStylesEnabled.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\AreVisualStylesEnabled_X.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
 % include &ObjMemPath&ObjMemWin.cop
-
-IsThemeActive proto                                     ;Win64 calling convention (no stdcall
-IsAppThemed proto                                       ;  decoration, uxtheme exports undecorated names)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  AreVisualStylesEnabled
@@ -19,13 +18,6 @@ IsAppThemed proto                                       ;  decoration, uxtheme e
 ; Arguments:  None.
 ; Return:     rax = TRUE if the application is themed, otherwise FALSE.
 
-.code
-align ALIGN_CODE
-AreVisualStylesEnabled proc
-  .if $invoke(IsThemeActive) != 0
-    invoke IsAppThemed
-  .endif
-  ret
-AreVisualStylesEnabled endp
+% include &ObjMemPath&Common\AreVisualStylesEnabled_X.inc
 
 end

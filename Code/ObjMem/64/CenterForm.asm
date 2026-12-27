@@ -1,12 +1,14 @@
 ; ==================================================================================================
 ; Title:      CenterForm.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.1.1, November 2026
 ;               - A window larger than the screen returned a huge value (unsigned shift of a
 ;                 negative difference), placing the window at 32767. Now 0 is returned.
+;             Version C.1.2, December 2026
+;               - Code moved to Common\CenterForm_X.inc.
 ; ==================================================================================================
 
 
@@ -20,20 +22,6 @@
 ;             Arg2: Screen size in pixel.
 ; Return:     eax = Starting point in pixel, 0 if the window is larger than the screen.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-CenterForm proc dWindowSize:DWORD, dScreenSize:DWORD
-  mov eax, edx                                          ;Screen size
-  sub eax, ecx                                          ;Window size
-  jns @F                                                ;Window fits on the screen
-  xor eax, eax                                          ;Larger than the screen => 0
-@@:
-  shr eax, 1
-  ret
-CenterForm endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\CenterForm_X.inc
 
 end

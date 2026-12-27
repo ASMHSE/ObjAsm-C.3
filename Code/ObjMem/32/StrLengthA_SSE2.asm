@@ -1,15 +1,21 @@
 ; ==================================================================================================
 ; Title:      StrLengthA_SSE2.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, May 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrLength_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
-TARGET_CPU_SIMD_FEATURES = TARGET_CPU_SIMD_FEATURES or CPU_FEATURE_SIMD_SSE2
+TARGET_CPU_SIMD_FEATURES = CPU_FEATURE_SIMD_SSE2
+
+ProcName textequ <StrLengthA_SSE2>
+SIMD_SUFFIX textequ <_SSE2>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure: StrLengthA_SSE2
@@ -17,14 +23,6 @@ TARGET_CPU_SIMD_FEATURES = TARGET_CPU_SIMD_FEATURES or CPU_FEATURE_SIMD_SSE2
 ; Arguments: Arg1: -> Source ANSI string.
 ; Return:    eax = Length of the string in characters.
 
-.code
-OPTION PROC:NONE
-align ALIGN_CODE
-StrLengthA_SSE2 proc pStringA:POINTER
-  invoke StrSizeA_SSE2, POINTER ptr [esp + 4]
-  dec eax
-  ret 4
-StrLengthA_SSE2 endp
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\StrLength_TX.inc
 
 end
