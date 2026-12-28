@@ -2728,10 +2728,34 @@ Random32 proto :DWORD
 IsGUIDEqual proto :POINTER, :POINTER
 IsHardwareFeaturePresent proto :BYTE
 NewObjInst proto :DWORD
-UTF8ToWide proto :POINTER, :POINTER, :DWORD
-UTF8ToWideSize proto :POINTER
-WideToUTF8 proto :POINTER, :POINTER, :DWORD
-WideToUTF8Size proto :POINTER
+UTF8ToWide_SCL proto :POINTER, :POINTER, :DWORD
+UTF8ToWide_SSE2 proto :POINTER, :POINTER, :DWORD
+UTF8ToWide_AVX2 proto :POINTER, :POINTER, :DWORD
+UTF8ToWideSize_SCL proto :POINTER
+UTF8ToWideSize_SSE2 proto :POINTER
+UTF8ToWideSize_AVX2 proto :POINTER
+WideToUTF8_SCL proto :POINTER, :POINTER, :DWORD
+WideToUTF8_SSE2 proto :POINTER, :POINTER, :DWORD
+WideToUTF8_AVX2 proto :POINTER, :POINTER, :DWORD
+WideToUTF8Size_SCL proto :POINTER
+WideToUTF8Size_SSE2 proto :POINTER
+WideToUTF8Size_AVX2 proto :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  UTF8ToWide textequ <UTF8ToWide_AVX2>
+  UTF8ToWideSize textequ <UTF8ToWideSize_AVX2>
+  WideToUTF8 textequ <WideToUTF8_AVX2>
+  WideToUTF8Size textequ <WideToUTF8Size_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
+  UTF8ToWide textequ <UTF8ToWide_SSE2>
+  UTF8ToWideSize textequ <UTF8ToWideSize_SSE2>
+  WideToUTF8 textequ <WideToUTF8_SSE2>
+  WideToUTF8Size textequ <WideToUTF8Size_SSE2>
+else
+  UTF8ToWide textequ <UTF8ToWide_SCL>
+  UTF8ToWideSize textequ <UTF8ToWideSize_SCL>
+  WideToUTF8 textequ <WideToUTF8_SCL>
+  WideToUTF8Size textequ <WideToUTF8Size_SCL>
+endif
 Real4ToHalf proto :REAL4
 
 
