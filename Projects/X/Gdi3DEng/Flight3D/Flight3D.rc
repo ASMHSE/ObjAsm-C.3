@@ -1,0 +1,94 @@
+; ==================================================================================================
+; Title:      Flight3D.rc
+; Author:     G. Friedrich
+; Version:    See Flight3D.asm
+; Purpose:    ObjAsm Flight3D resource file.
+; ==================================================================================================
+
+
+#include "Resource.h"               //Windows resource definitions
+#include "Flight3D_Shared.rc"         //Application shared definitions
+#include "VER\Version.rc"           //Application version definition
+#include "MFT\Manifest_Invoker_PMv2.rc"  //Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+
+// Icons ------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "ICO\OA.ICO"
+
+
+// Textures ---------------------------------------------------------------------------------------
+TEX_FIELD0     PNG "Res/Field0.jpg"
+TEX_FIELD1     PNG "Res/Field1.jpg"
+TEX_FIELD2     PNG "Res/Field2.jpg"
+TEX_FIELD3     PNG "Res/Field3.jpg"
+TEX_FIELD4     PNG "Res/Field4.jpg"
+TEX_FIELD5     PNG "Res/Field5.jpg"
+TEX_GRASS      PNG "Res/Grass.png"
+TEX_ASPHALT    PNG "Res/Asphalt.png"
+TEX_RUNWAY     PNG "Res/Runway.png"
+TEX_RUN36      PNG "Res/Run36.png"
+TEX_RUN18      PNG "Res/Run18.png"
+TEX_HULL       PNG "Res/Hull.png"
+PIC_SKY        PNG "Res/Sky.jpg"           //GDI+ reads JPG too
+PIC_DETAIL     PNG "Res/Detail.png"
+PIC_WAVES      PNG "Res/Waves.png"
+PIC_TREEFORM   PNG "Res/TreeForm.png"
+PIC_TREEMASK   PNG "Res/TreeMask.png"
+PIC_COCKPIT0   PNG "Res/Cockpit0.jpg"
+PIC_COCKPITA0  PNG "Res/CockpitA0.png"
+PIC_COCKPIT1   PNG "Res/Cockpit1.jpg"
+PIC_COCKPITA1  PNG "Res/CockpitA1.png"
+PIC_COCKPIT2   PNG "Res/Cockpit2.jpg"
+PIC_COCKPITA2  PNG "Res/CockpitA2.png"
+PIC_COCKPIT3   PNG "Res/Cockpit3.jpg"
+PIC_COCKPITA3  PNG "Res/CockpitA3.png"
+PIC_COCKPIT4   PNG "Res/Cockpit4.jpg"
+PIC_COCKPITA4  PNG "Res/CockpitA4.png"
+PIC_COCKPIT5   PNG "Res/Cockpit5.jpg"
+PIC_COCKPITA5  PNG "Res/CockpitA5.png"
+PIC_COCKPITS   PNG "Res/CockpitS.jpg"
+
+
+// Shapes, masks and places of the trees -----------------------------------------------------------
+MODELS      RCDATA "Res/Models.bin"
+SPRITES     RCDATA "Res/Sprites.bin"
+TREES       RCDATA "Res/Trees.bin"
+
+
+// Dialogs ----------------------------------------------------------------------------------------
+#include "DLG\DialogAbout.rc"
+
+
+// Menus ------------------------------------------------------------------------------------------
+MENU_APP MENUEX DISCARDABLE
+BEGIN
+  POPUP "&Flight", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Menu", IDM_MENU, MFT_STRING, MFS_ENABLED
+    MENUITEM "&New flight\tF2", IDM_RESTART, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Pause\tEsc", IDM_PAUSE, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "Begin on the &runway", 1030, MFT_STRING, MFS_ENABLED
+    MENUITEM "Begin on the &approach", 1031, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "&Easy\tF7", 1020, MFT_STRING, MFS_ENABLED
+    MENUITEM "Rea&listic\tF7", 1021, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Up key = nose down", IDM_INVERT, MFT_STRING, MFS_ENABLED
+    MENUITEM "S&ound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "E&xit\tAlt+F4", IDM_EXIT,   MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&View", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Cockpit or from behind\tC", IDM_VIEW, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Full screen\tF11", IDM_FULL_SCREEN, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Help", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&How to fly\tF1", IDM_HELP_PAGE, MFT_STRING, MFS_ENABLED
+    MENUITEM "&About", IDM_ABOUT, MFT_STRING, MFS_ENABLED
+  END
+END

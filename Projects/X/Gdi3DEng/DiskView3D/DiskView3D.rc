@@ -1,0 +1,131 @@
+; ==================================================================================================
+; Title:      DiskView3D.rc
+; Author:     G. Friedrich
+; Version:    See DiskView3D.asm
+; Purpose:    ObjAsm DiskView3D resource file.
+; ==================================================================================================
+
+
+#include "Resource.h"               //Windows resource definitions
+#include "DiskView3D_Shared.rc"         //Application shared definitions
+#include "VER\Version.rc"           //Application version definition
+#include "MFT\Manifest_Invoker_PMv2.rc"  //Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+
+// Icons ------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "ICO\OA.ICO"
+
+
+// Textures ---------------------------------------------------------------------------------------
+TEX_PLAIN   PNG "Res/Plain.png"
+
+
+// Dialogs ----------------------------------------------------------------------------------------
+#include "DLG\DialogAbout.rc"
+
+
+// Menu icons, see Icons\MakeIcons.ps1. The number of a menu item is the position in this list ------
+2000  ICON DISCARDABLE "Icons\\ChooseFolder.ico"
+2001  ICON DISCARDABLE "Icons\\Drives.ico"
+2002  ICON DISCARDABLE "Icons\\ReadAgain.ico"
+2003  ICON DISCARDABLE "Icons\\Exit.ico"
+2004  ICON DISCARDABLE "Icons\\FirstLevel.ico"
+2005  ICON DISCARDABLE "Icons\\FolderAbove.ico"
+2006  ICON DISCARDABLE "Icons\\Overview.ico"
+2007  ICON DISCARDABLE "Icons\\List.ico"
+2008  ICON DISCARDABLE "Icons\\Search.ico"
+2009  ICON DISCARDABLE "Icons\\ColorType.ico"
+2010  ICON DISCARDABLE "Icons\\ColorAge.ico"
+2011  ICON DISCARDABLE "Icons\\Speed.ico"
+2012  ICON DISCARDABLE "Icons\\FullScreen.ico"
+2013  ICON DISCARDABLE "Icons\\Keys.ico"
+2014  ICON DISCARDABLE "Icons\\About.ico"
+2015  ICON DISCARDABLE "Icons\\OpenFile.ico"
+2016  ICON DISCARDABLE "Icons\\GoInto.ico"
+2017  ICON DISCARDABLE "Icons\\Explorer.ico"
+2018  ICON DISCARDABLE "Icons\\CopyPath.ico"
+2019  ICON DISCARDABLE "Icons\\ReadAll.ico"
+2020  ICON DISCARDABLE "Icons\\Follow.ico"
+2021  ICON DISCARDABLE "Icons\\Contrast.ico"
+2100  ICON DISCARDABLE "Icons\\ChooseFolder_Light.ico"
+2101  ICON DISCARDABLE "Icons\\Drives_Light.ico"
+2102  ICON DISCARDABLE "Icons\\ReadAgain_Light.ico"
+2103  ICON DISCARDABLE "Icons\\Exit_Light.ico"
+2104  ICON DISCARDABLE "Icons\\FirstLevel_Light.ico"
+2105  ICON DISCARDABLE "Icons\\FolderAbove_Light.ico"
+2106  ICON DISCARDABLE "Icons\\Overview_Light.ico"
+2107  ICON DISCARDABLE "Icons\\List_Light.ico"
+2108  ICON DISCARDABLE "Icons\\Search_Light.ico"
+2109  ICON DISCARDABLE "Icons\\ColorType_Light.ico"
+2110  ICON DISCARDABLE "Icons\\ColorAge_Light.ico"
+2111  ICON DISCARDABLE "Icons\\Speed_Light.ico"
+2112  ICON DISCARDABLE "Icons\\FullScreen_Light.ico"
+2113  ICON DISCARDABLE "Icons\\Keys_Light.ico"
+2114  ICON DISCARDABLE "Icons\\About_Light.ico"
+2115  ICON DISCARDABLE "Icons\\OpenFile_Light.ico"
+2116  ICON DISCARDABLE "Icons\\GoInto_Light.ico"
+2117  ICON DISCARDABLE "Icons\\Explorer_Light.ico"
+2118  ICON DISCARDABLE "Icons\\CopyPath_Light.ico"
+2119  ICON DISCARDABLE "Icons\\ReadAll_Light.ico"
+2120  ICON DISCARDABLE "Icons\\Follow_Light.ico"
+2121  ICON DISCARDABLE "Icons\\Contrast_Light.ico"
+
+
+// Menus, in the syntax of XMenu: icon, "|", text, "~", key ----------------------------------------
+MENU_APP MENUEX DISCARDABLE
+BEGIN
+  POPUP "&Disk", IDM_BAR_DISK, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "00|&Choose folder...~Ctrl+O", IDM_CHOOSE, MFT_STRING, MFS_ENABLED
+    MENUITEM "01|&List of drives", IDM_START, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP7, MFT_STRING, MFS_ENABLED
+    MENUITEM "02|&Read this folder again~F5", IDM_LEVEL, MFT_STRING, MFS_ENABLED
+    MENUITEM "19|Read &everything again~Ctrl+F5", IDM_READ, MFT_STRING, MFS_ENABLED
+    MENUITEM "20|&Follow changes on the disk", IDM_WATCH, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP1, MFT_STRING, MFS_ENABLED
+    MENUITEM "03|E&xit~Alt+F4", IDM_EXIT, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&View", IDM_BAR_VIEW, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "04|&First level~Ctrl+Home", IDM_TOP, MFT_STRING, MFS_ENABLED
+    MENUITEM "05|Folder &above~Backspace", IDM_UP, MFT_STRING, MFS_ENABLED
+    MENUITEM "06|&Overview~Home", IDM_OVERVIEW, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP2, MFT_STRING, MFS_ENABLED
+    MENUITEM "07|&Largest files~L", IDM_LIST, MFT_STRING, MFS_ENABLED
+    MENUITEM "08|&Search...~Ctrl+F", IDM_FIND, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP3, MFT_STRING, MFS_ENABLED
+    MENUITEM "09|Color = &type~C", IDM_TYPE, MFT_STRING, MFS_ENABLED
+    MENUITEM "10|Color = a&ge~C", IDM_AGE, MFT_STRING, MFS_ENABLED
+    MENUITEM "21|&High contrast~H", IDM_CONTRAST, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP4, MFT_STRING, MFS_ENABLED
+    MENUITEM "11|S&peed information~F3", IDM_INFO, MFT_STRING, MFS_ENABLED
+    MENUITEM "12|F&ull screen~F11", IDM_FULL_SCREEN, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Help", IDM_BAR_HELP, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "13|&Keys and mouse~F1", IDM_KEYS, MFT_STRING, MFS_ENABLED
+    MENUITEM "14|&About", IDM_ABOUT, MFT_STRING, MFS_ENABLED
+  END
+END
+
+//Right mouse button: the first menu is for files, the second one for folders
+IDM_CONTEXT MENUEX DISCARDABLE
+BEGIN
+  POPUP "File", IDM_BAR_FILE, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "15|&Open~Double click", IDP_OPEN, MFT_STRING, MFS_DEFAULT
+    MENUITEM "-|", IDM_SEP5, MFT_STRING, MFS_ENABLED
+    MENUITEM "17|&Show in Explorer", IDP_EXPLORER, MFT_STRING, MFS_ENABLED
+    MENUITEM "18|&Copy path", IDP_COPY, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "Folder", IDM_BAR_FOLDER, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "16|&Go into the folder~Click", IDP_ENTER, MFT_STRING, MFS_DEFAULT
+    MENUITEM "02|&Read again", IDP_READ, MFT_STRING, MFS_ENABLED
+    MENUITEM "-|", IDM_SEP6, MFT_STRING, MFS_ENABLED
+    MENUITEM "17|&Show in Explorer", IDP_EXPLORER, MFT_STRING, MFS_ENABLED
+    MENUITEM "18|&Copy path", IDP_COPY, MFT_STRING, MFS_ENABLED
+  END
+END

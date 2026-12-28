@@ -1,0 +1,61 @@
+; Hover3D track. The numbers are meters. All commands are explained in Track1.txt and here:
+;
+; theme   desert, city or ice
+; gap     from  to                                      Part without road [percent of the lap]: a jump
+; tunnel  from  to                                      [percent of the lap]
+
+name Ice World
+theme ice
+
+point   -430    -80    16    28     0
+point   -430     90    18    28     2
+point   -400    245    24    28    14
+point   -305    340    30    28    14
+point   -200    360    33    28     0
+point   -130    362    40    28     0
+point    -95    362    38    28     0
+point    -50    362    28    28     0
+point     20    362    24    28     0
+point    130    375    24    28     0
+point    260    415    28    28     6
+point    390    385    32    26    18
+point    445    270    30    26    14
+point    425    140    24    26    12
+point    335     55    18    26    12
+point    205     40    16    26    -6
+point     95     90    18    26   -12
+point    -20    140    24    26    -6
+point   -130    115    28    26   -14
+point   -180     15    24    26   -16
+point   -140    -85    18    26   -14
+point    -40   -125    17    28    -4
+point     30   -132    23    28     0
+point     62   -134    22    28     0
+point    105   -136    13    28     0
+point    180   -138    12    28     0
+point    300   -145    14    28     4
+point    410   -185    18    26    14
+point    455   -285    20    26    18
+point    390   -390    18    26    14
+point    255   -420    14    28     2
+point    100   -400    14    28     0
+point    -60   -385    16    28     0
+point   -210   -395    20    28     0
+point   -340   -400    22    28    12
+point   -420   -310    18    28    16
+point   -436   -195    16    28     4
+
+gap 15.85 16.45
+gap 59.4 60.1
+tunnel 80.5 87.5
+
+boost   3  0
+boost  13  0
+boost  34 -0.4
+boost  57.2 0
+boost  82  0
+shield  6  0.5
+shield 20 -0.5
+shield 42  0.5
+shield 63 -0.5
+shield 78  0.5

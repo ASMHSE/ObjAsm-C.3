@@ -1,0 +1,54 @@
+; Hover3D track. The numbers are meters.
+;
+; name    Name of the track
+; point   x (east)  z (north)  height  width  bank      The track is a smooth closed curve through all points.
+;                                                       bank: [degrees], positive = the right side is lower.
+;                                                       The first point is the start line.
+; boost   place  side                                   place: [percent of the lap], side: -1 = left edge, 0 = middle,
+; shield  place  side                                     1 = right edge
+;
+; Limits: 4 to 64 points, x and z from -500 to 500, 32 fields. Parts of the track that lie side by side
+; need a distance of 70 meters, there are no bridges.
+
+name Desert Canyon
+
+point   -430   -330    14    26     0
+point   -430   -190    14    26     0
+point   -430    -50    14    26     0
+point   -412     90    17    26     5
+point   -345    215    24    26    14
+point   -225    285    33    26    16
+point    -95    262    38    24    17
+point    -15    155    33    24    10
+point     20     25    20    24    -6
+point    100    -80    14    24   -17
+point    225    -85    14    26   -18
+point    305     15    20    26   -14
+point    300    150    33    26    -9
+point    250    280    42    24     4
+point    270    400    40    24    18
+point    375    440    36    24    20
+point    455    350    32    26    16
+point    468    210    24    26     3
+point    462     60    16    26     2
+point    455    -90    21    26     2
+point    440   -240    12    26     8
+point    365   -365     8    24    15
+point    235   -410     8    24    10
+point    100   -380    12    24    -8
+point    -20   -300    16    24    -6
+point   -140   -265    20    24     8
+point   -215   -340    20    24    -4
+point   -270   -450    15    24    14
+point   -375   -455    14    26    18
+
+boost   6  0
+boost  17 -0.5
+boost  35  0.5
+boost  58  0
+boost  64  0.4
+boost  79 -0.4
+shield 12  0.6
+shield 45 -0.6
+shield 67 -0.5
+shield 84  0.5

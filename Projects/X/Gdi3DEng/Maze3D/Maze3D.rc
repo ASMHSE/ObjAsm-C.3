@@ -1,0 +1,73 @@
+; ==================================================================================================
+; Title:      Maze3D.rc
+; Author:     G. Friedrich
+; Version:    See Maze3D.asm
+; Purpose:    ObjAsm Maze3D resource file.
+; ==================================================================================================
+
+
+#include "Resource.h"               //Windows resource definitions
+#include "Maze3D_Shared.rc"         //Application shared definitions
+#include "VER\Version.rc"           //Application version definition
+#include "MFT\Manifest_Invoker_PMv2.rc"  //Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+
+// Icons ------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "ICO\OA.ICO"
+
+
+// Textures ----------------------------------------------------------------------------------------
+TEX_BRICK   PNG "Res/Brick.jpg"           //GDI+ reads JPG too
+TEX_STONE   PNG "Res/Stone.jpg"
+TEX_WOOD    PNG "Res/Wood.jpg"
+TEX_METAL   PNG "Res/Metal.jpg"
+TEX_TILES   PNG "Res/Tiles.jpg"
+TEX_SLABS   PNG "Res/Slabs.jpg"
+TEX_CEILING PNG "Res/Ceiling.jpg"
+TEX_LAMP    PNG "Res/Lamp.jpg"
+TEX_DOOR    PNG "Res/Door.jpg"
+TEX_LOCKED  PNG "Res/DoorLocked.jpg"
+TEX_EXIT    PNG "Res/Exit.jpg"
+MODELS      RCDATA "Res/Models.bin"        //Hands, see Common\SceneModels.inc
+TEX_SHINE   PNG "Res/Shine.jpg"           //Robots, weapons and items
+
+
+// Levels -----------------------------------------------------------------------------------------
+LEVEL_1     RCDATA "Level1.txt"
+LEVEL_2     RCDATA "Level2.txt"
+LEVEL_3     RCDATA "Level3.txt"
+LEVEL_4     RCDATA "Level4.txt"
+
+
+// Dialogs ----------------------------------------------------------------------------------------
+#include "DLG\DialogAbout.rc"
+
+
+// Menus ------------------------------------------------------------------------------------------
+MENU_APP MENUEX DISCARDABLE
+BEGIN
+  POPUP "&Game", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Restart\tF2", IDM_RESTART, MFT_STRING, MFS_ENABLED
+    MENUITEM "Level &1", IDM_LEVEL_1, MFT_STRING, MFS_ENABLED
+    MENUITEM "Level &2", IDM_LEVEL_2, MFT_STRING, MFS_ENABLED
+    MENUITEM "Level &3", IDM_LEVEL_3, MFT_STRING, MFS_ENABLED
+    MENUITEM "Level &4", IDM_LEVEL_4, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "&Sound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "&Exit\tAlt+F4", IDM_EXIT,   MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&View", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Map\tM", IDM_MAP, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Full screen\tF11", IDM_FULL_SCREEN, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Help", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&About", IDM_ABOUT, MFT_STRING, MFS_ENABLED
+  END
+END

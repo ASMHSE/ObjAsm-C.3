@@ -127,6 +127,7 @@ ChartBar
 ChartPolar
 
 D3Engine
+D3RasterCamera
 
 Database
 

@@ -1,0 +1,53 @@
+; Hover3D track. The numbers are meters. All commands are explained in Track1.txt and here:
+;
+; theme   desert, city or ice
+; gap     from  to                                      Part without road [percent of the lap]: a jump
+; tunnel  from  to                                      [percent of the lap]
+
+name Night City
+theme city
+
+point   -380   -230    12    28     0
+point   -380    -60    12    28     0
+point   -380    110    14    28     0
+point   -355    250    18    28    12
+point   -265    335    24    28    14
+point   -130    345    28    28     8
+point    -20    300    26    26    14
+point     25    190    18    26     6
+point     32     60    11    26    -4
+point     75    -50     9    26   -15
+point    175    -90     9    26   -16
+point    275    -40    13    26   -14
+point    308     70    19    26    -4
+point    312    205    25    26     4
+point    345    320    26    26    16
+point    425    335    22    26    18
+point    475    240    15    26     8
+point    478     70     9    28     0
+point    478   -120     9    28     0
+point    462   -290    12    28    10
+point    385   -385    17    26    15
+point    250   -405    20    26     6
+point    110   -385    17    26     4
+point     15   -300    12    26    -8
+point    -55   -215    10    26   -10
+point   -150   -205    12    26   -12
+point   -238   -390    16    26    12
+point   -270   -440    14    26    18
+point   -322   -455    13    26    18
+point   -365   -420    12    26    18
+point   -382   -340    12    28     6
+
+tunnel 55 61.5
+
+boost   4  0
+boost  18  0.4
+boost  43 -0.4
+boost  57  0
+boost  73  0.3
+shield  8  0.5
+shield 27 -0.5
+shield 53  0.5
+shield 64 -0.5
+shield 79  0.5

@@ -1,0 +1,1138 @@
+; ==================================================================================================
+; Title:      Flight3D_Game.inc
+; Author:     G. Friedrich
+; Version:    See Flight3D.asm
+; Purpose:    The flight: airfield, views, obstacles, smoke, sounds and hints for the pilot.
+; Notes:      - The runway goes from south (z = -600) to north (z = 600). Its number is 36.
+;             - Four lamps left of the runway show the height during the approach: two white and two red
+;               ones are right, more red ones mean too low.
+; ==================================================================================================
+
+
+FlightGameID        equ   900045                        ;Used only in this application
+
+STATE_FLY           equ   0
+STATE_CRASH         equ   1
+
+START_RUNWAY        equ   0
+START_APPROACH      equ   1
+START_DEMO          equ   2                             ;Background of the menu
+
+VIEW_COCKPIT        equ   0
+VIEW_BEHIND         equ   1
+
+HINT_FULL           equ   0                             ;Texts of the hints, see Flight3D_Main.inc
+HINT_STRAIGHT       equ   1
+HINT_PULL           equ   2
+HINT_CLIMB          equ   3
+HINT_CRUISE         equ   4
+HINT_LAMPS          equ   5
+HINT_LOW            equ   6
+HINT_HIGH           equ   7
+HINT_FLARE          equ   8
+HINT_BRAKE          equ   9
+HINT_SLOW           equ   10
+HINT_PARKED         equ   11
+HINT_NONE           equ   -1
+
+SMOKE_COUNT         equ   28
+
+SMOKEPUFF struc
+  Pos           D3Vector  {}
+  r4Age         REAL4     ?                             ;[s], negative = not used
+  r4Size        REAL4     ?
+SMOKEPUFF ends
+
+FIELDPROP struc
+  dModel        DWORD     ?
+  r4X           REAL4     ?
+  r4Z           REAL4     ?
+  r4Yaw         REAL4     ?
+  r4Reach       REAL4     ?                             ;Radius and height for the check of collisions
+  r4Tall        REAL4     ?
+FIELDPROP ends
+
+Object FlightGame, FlightGameID, Primer
+  StaticMethod    CheckHits
+  StaticMethod    Crash,            POINTER
+  VirtualMethod   CastShadow,       POINTER
+  VirtualMethod   Draw,             $ObjPtr(D3RasterCamera)
+  StaticMethod    DrawCockpit,      $ObjPtr(D3RasterCamera)
+  StaticMethod    DrawField,        $ObjPtr(D3RasterCamera)
+  StaticMethod    DrawPlane,        $ObjPtr(D3RasterCamera)
+  VirtualMethod   DrawSprites,      $ObjPtr(D3RasterCamera)
+  StaticMethod    FindHint
+  RedefineMethod  Init,             POINTER, POINTER, POINTER, POINTER
+  StaticMethod    MakeSounds
+  VirtualMethod   PlaceCamera,      $ObjPtr(D3RasterCamera), REAL4
+  VirtualMethod   Start,            DWORD
+  VirtualMethod   Update,           REAL4
+
+  DefineVariable  pLand,            POINTER,      NULL
+  DefineVariable  pModels,          POINTER,      NULL
+  DefineVariable  pCabin,           POINTER,      NULL    ;-> FlightCabin
+  DefineVariable  pSound,           POINTER,      NULL    ;NULL = silent
+  DefineVariable  pMasks,           POINTER,      NULL    ;Resource Sprites.bin
+  DefineVariable  dState,           DWORD,        STATE_FLY
+  DefineVariable  r4State,          REAL4,        0.0     ;Time since the last change [s]
+  DefineVariable  dStart,           DWORD,        START_RUNWAY
+  DefineVariable  dView,            DWORD,        VIEW_COCKPIT
+  DefineVariable  dHint,            DWORD,        HINT_NONE
+  DefineVariable  bFlown,           DWORD,        FALSE   ;The plane has been in the air
+  DefineVariable  bLanded,          DWORD,        FALSE
+  DefineVariable  r4Sink,           REAL4,        0.0     ;Speed of the last touch [m/s]
+  DefineVariable  r4Message,        REAL4,        0.0     ;Remaining time of the text
+  DefineVariable  pMessage,         POINTER,      NULL
+  DefineVariable  r4LookX,          REAL4,        0.0     ;Direction of the head: to the right [rad]
+  DefineVariable  r4LookY,          REAL4,        0.0     ;Up
+  DefineVariable  CamDir,           D3Vector,     {}      ;View from behind: smooth direction
+  DefineVariable  bCamReset,        DWORD,        TRUE
+  DefineVariable  r4Orbit,          REAL4,        0.0     ;Menu: the camera moves around the plane
+  DefineVariable  r4Turned,         REAL4,        0.0     ;Angle of the propeller
+  DefineVariable  r4NextPuff,       REAL4,        0.0
+  DefineVariable  dNextPuff,        DWORD,        0
+  DefineVariable  dSeed,            DWORD,        77      ;Any number
+  DefineVariable  dWasWheels,       DWORD,        0
+  DefineVariable  dWasFlaps,        DWORD,        0
+  DefineVariable  Puffs,            SMOKEPUFF,    SMOKE_COUNT dup({})
+  Embed   Plane,  FlightPlane
+ObjectEnd
+
+.const
+r4GmField       REAL4     24.0                          ;Height of the airfield above the lakes [m]
+r4GmLampZ       REAL4     -430.0                        ;Place of the 4 lamps
+
+FieldProps      FIELDPROP {MODEL_HANGAR, 214.0, 70.0, -1.5708, 16.0, 9.0}   ;Doors to the west
+                FIELDPROP {MODEL_HANGAR, 214.0, 28.0, -1.5708, 16.0, 9.0}
+                FIELDPROP {MODEL_HANGAR, 214.0, -60.0, -1.5708, 16.0, 9.0}
+                FIELDPROP {MODEL_TOWER, 200.0, -16.0, -1.5708, 6.0, 15.0}
+                FIELDPROP {MODEL_SOCK, 40.0, -330.0, 0.6, 0.6, 6.0}
+                FIELDPROP {MODEL_SOCK, 40.0, 420.0, 0.6, 0.6, 6.0}
+                FIELDPROP {MODEL_PLANE, 166.0, 52.0, -1.2, 5.0, 2.6}
+                FIELDPROP {MODEL_PLANE, 166.0, 34.0, -1.2, 5.0, 2.6}
+                FIELDPROP {MODEL_PLANE, 166.0, -46.0, -1.9, 5.0, 2.6}
+                FIELDPROP {MODEL_TRUCK, 176.0, 8.0, 0.3, 3.0, 2.8}
+FIELD_PROPS     equ       10
+
+;Radius and height of the models, for the check of collisions. In the order of MODEL_xxx
+ModelReach      REAL4     0.0, 0.0,  0.0, 0.0,  0.0, 0.0,  16.0, 9.0,  6.0, 15.0,  0.6, 6.0
+                REAL4     5.5, 6.0,  8.0, 8.0,  8.0, 13.0
+
+CStr szGmWater,   "The plane is in the water"
+CStr szGmTree,    "The plane has touched a tree"
+CStr szGmHouse,   "The plane has touched a building"
+CStr szGmHard,    "The landing was too hard"
+CStr szGmBody,    "The plane has touched the ground"
+CStr szGmLanded,  "Landed. Well done!"
+CStr szGmField,   "Landed on the runway. Well done!"
+
+.code
+GmLoud macro dNumber:req, r4Loud:req, r4High:=<1.0>
+  .if [xsi].pSound != NULL
+    mov xax, [xsi].pSound
+    OCall xax::SoundMixer.Play, dNumber, $CReal4(r4Loud), $CReal4(0.0), $CReal4(r4High)
+  .endif
+endm
+
+; ==================================================================================================
+;    FlightGame implementation
+; ==================================================================================================
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.CheckHits
+; Purpose:    Check if the plane has touched the water, trees, buildings or the ground too hard.
+; Arguments:  None.
+; Return:     Nothing.
+
+NearThing macro ThingX:req, ThingZ:req, r4Range:req     ;;CARRY if the plane is nearer than the range in memory
+  movss xmm0, [xsi].Plane.Pos.r4X
+  subss xmm0, ThingX
+  mulss xmm0, xmm0
+  movss xmm1, [xsi].Plane.Pos.r4Z
+  subss xmm1, ThingZ
+  mulss xmm1, xmm1
+  addss xmm0, xmm1
+  movss xmm1, r4Range
+  addss xmm1, $CReal4(2.0)                              ;;The plane itself [m]. Its thin wings may pass
+  mulss xmm1, xmm1
+  comiss xmm0, xmm1
+endm
+
+Method FlightGame.CheckHits, uses xbx xdi xsi
+  local sdCol:SDWORD, sdRow:SDWORD, dLeft:DWORD, r4Low:REAL4, r4Limit:REAL4
+
+  SetObject xsi
+  movss xmm0, [xsi].Plane.Pos.r4Y
+  subss xmm0, $CReal4(0.9)                              ;Lowest part [m]
+  movss r4Low, xmm0
+  xorps xmm1, xmm1
+  comiss xmm0, xmm1
+  .if CARRY?
+    OCall xsi.Crash, offset szGmWater
+    ExitMethod
+  .endif
+
+  ;Limits of the plane. It is stronger if the flight is easy
+  m2m r4Limit, $CReal4(4.2), eax                        ;[m/s]
+  .if [xsi].Plane.bEasy != FALSE
+    m2m r4Limit, $CReal4(6.5), eax
+  .endif
+  movss xmm0, [xsi].Plane.r4HitGear
+  comiss xmm0, r4Limit
+  .if !CARRY?
+    OCall xsi.Crash, offset szGmHard
+    ExitMethod
+  .endif
+  movss xmm0, [xsi].Plane.r4HitBody
+  movss xmm1, [xsi].Plane.r4Scrape
+  comiss xmm0, $CReal4(2.5)                             ;[m/s]
+  .if CARRY?
+    comiss xmm1, $CReal4(9.0)                           ;A slow scratch is allowed [m/s]
+  .endif
+  .if !CARRY?
+    OCall xsi.Crash, offset szGmBody
+    ExitMethod
+  .endif
+
+  ;Buildings of the airfield
+  lea xbx, FieldProps
+  mov dLeft, FIELD_PROPS
+  .while dLeft != 0
+    movss xmm0, [xbx].FIELDPROP.r4Tall
+    addss xmm0, r4GmField
+    comiss xmm0, r4Low
+    .if !CARRY?
+      NearThing [xbx].FIELDPROP.r4X, [xbx].FIELDPROP.r4Z, [xbx].FIELDPROP.r4Reach
+      .if CARRY?
+        OCall xsi.Crash, offset szGmHouse
+        ExitMethod
+      .endif
+    .endif
+    add xbx, sizeof FIELDPROP
+    dec dLeft
+  .endw
+
+  ;Farms and villages
+  for Item, <X, Z>
+    movss xmm0, [xsi].Plane.Pos.r4&Item
+    addss xmm0, r4LdHalf
+    mulss xmm0, $CReal4(0.00078125)                     ;1/1280: far chunk
+    LandFloor
+    ifidn <Item>, <X>
+      mov sdCol, eax
+    else
+      mov sdRow, eax
+    endif
+  endm
+  mov xdi, $invoke(LandChunkAt, [xsi].pLand, sdCol, sdRow, LAND_FAR)
+  mov eax, sdCol
+  mov ecx, sdRow
+  .if eax == [xdi].LANDCHUNK.sdCol && ecx == [xdi].LANDCHUNK.sdRow
+    m2m dLeft, [xdi].LANDCHUNK.dPropCount, eax
+    lea xbx, [xdi].LANDCHUNK.Props
+    .while dLeft != 0
+      mov eax, [xbx].LANDPROP.dModel
+      lea xdi, ModelReach
+      lea xdi, [xdi + 8*xax]                            ;2 REAL4 per model
+      movss xmm0, REAL4 ptr [xdi + 4]
+      addss xmm0, [xbx].LANDPROP.Pos.r4Y
+      comiss xmm0, r4Low
+      .if !CARRY?
+        NearThing [xbx].LANDPROP.Pos.r4X, [xbx].LANDPROP.Pos.r4Z, REAL4 ptr [xdi]
+        .if CARRY?
+          OCall xsi.Crash, offset szGmHouse
+          ExitMethod
+        .endif
+      .endif
+      add xbx, sizeof LANDPROP
+      dec dLeft
+    .endw
+  .endif
+
+  ;Trees
+  for Item, <X, Z>
+    movss xmm0, [xsi].Plane.Pos.r4&Item
+    addss xmm0, r4LdHalf
+    mulss xmm0, $CReal4(0.003125)                       ;1/320: near chunk
+    LandFloor
+    ifidn <Item>, <X>
+      mov sdCol, eax
+    else
+      mov sdRow, eax
+    endif
+  endm
+  mov xdi, $invoke(LandChunkAt, [xsi].pLand, sdCol, sdRow, LAND_NEAR)
+  mov eax, sdCol
+  mov ecx, sdRow
+  .if eax == [xdi].LANDCHUNK.sdCol && ecx == [xdi].LANDCHUNK.sdRow
+    m2m dLeft, [xdi].LANDCHUNK.dTrees, eax
+    mov xbx, [xdi].LANDCHUNK.pTrees
+    .while dLeft != 0
+      movss xmm0, [xbx].LANDTREE.r4Size                 ;Top
+      mulss xmm0, $CReal4(1.5)
+      addss xmm0, [xbx].LANDTREE.Pos.r4Y
+      comiss xmm0, r4Low
+      .if !CARRY?
+        NearThing [xbx].LANDTREE.Pos.r4X, [xbx].LANDTREE.Pos.r4Z, r4MtHalf
+        .if CARRY?
+          OCall xsi.Crash, offset szGmTree
+          ExitMethod
+        .endif
+      .endif
+      add xbx, sizeof LANDTREE
+      dec dLeft
+    .endw
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.Crash
+; Purpose:    End the flight.
+; Arguments:  Arg1: -> Text with the reason.
+; Return:     Nothing.
+
+Method FlightGame.Crash, uses xsi, pText:POINTER
+  SetObject xsi
+  mov [xsi].dState, STATE_CRASH
+  m2z [xsi].r4State
+  m2m [xsi].pMessage, pText, xax
+  mov [xsi].dHint, HINT_NONE
+  mov [xsi].Plane.bRunning, FALSE
+  m2z [xsi].Plane.r4Rps
+  mov [xsi].dView, VIEW_BEHIND                          ;Look at it from outside
+  mov [xsi].bCamReset, TRUE
+  m2z [xsi].r4NextPuff
+  GmLoud SND_CRASH, 1.0
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.Draw
+; Purpose:    Draw plane, airfield, buildings and landscape. PlaceCamera must be called before.
+; Arguments:  Arg1: -> D3RasterCamera.
+; Return:     Nothing.
+
+Method FlightGame.Draw, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera)
+  local Pose:MODELPOSE, dLeft:DWORD, pLast:POINTER, pChunk:POINTER
+
+  SetObject xsi
+  mov xdi, pCam
+  .if [xsi].dView == VIEW_COCKPIT
+    OCall xsi.DrawCockpit, xdi
+  .else
+    OCall xdi::D3RasterCamera.BeginScene
+    OCall xsi.DrawPlane, xdi
+  .endif
+  OCall xsi.DrawField, xdi
+
+  ;Farms and villages
+  mov xbx, [xsi].pLand
+  lea xbx, [xbx].$Obj(FlightLand).Chunks[NEAR_CHUNKS*sizeof(LANDCHUNK)]
+  mov dLeft, FAR_CHUNKS
+  .while dLeft != 0
+    .if [xbx].LANDCHUNK.sdCol != LAND_EMPTY && [xbx].LANDCHUNK.dPropCount != 0
+      movss xmm0, [xbx].LANDCHUNK.Middle.r4X
+      subss xmm0, [xdi].$Obj(D3RasterCamera).Displacement.r4X
+      mulss xmm0, xmm0
+      movss xmm1, [xbx].LANDCHUNK.Middle.r4Z
+      subss xmm1, [xdi].$Obj(D3RasterCamera).Displacement.r4Z
+      mulss xmm1, xmm1
+      addss xmm0, xmm1
+      comiss xmm0, $CReal4(2.0e7)                       ;4.5 km
+      .if CARRY?
+        mov pChunk, xbx
+        imul eax, [xbx].LANDCHUNK.dPropCount, sizeof LANDPROP
+        lea xcx, [xbx].LANDCHUNK.Props
+        add xax, xcx
+        mov pLast, xax
+        mov xbx, xcx
+        .while xbx < pLast
+          invoke PoseInit, addr Pose, addr [xbx].LANDPROP.Pos, r4MtOne
+          invoke PoseAngles, addr Pose, [xbx].LANDPROP.r4Yaw, $CReal4(0.0), $CReal4(0.0)
+          mov xcx, [xsi].pModels
+          OCall xcx::FlightModels.Draw, xdi, [xbx].LANDPROP.dModel, addr Pose
+          add xbx, sizeof LANDPROP
+        .endw
+        mov xbx, pChunk
+      .endif
+    .endif
+    add xbx, sizeof LANDCHUNK
+    dec dLeft
+  .endw
+  mov xax, [xsi].pLand
+  OCall xax::FlightLand.Draw, xdi
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.CastShadow
+; Purpose:    Calculate the shadow of the own plane.
+; Arguments:  Arg1: -> FlightLight.
+; Return:     Nothing.
+
+Method FlightGame.CastShadow, uses xbx xdi xsi, pLight:POINTER
+  local Pose:MODELPOSE, r4Part:REAL4, r4Slope:REAL4, Diff:D3Vector, pVerts:POINTER, pIndices:POINTER, dTris:DWORD
+
+  SetObject xsi
+  ;Shadow: the plane, projected to the ground along the light of the sun
+  movss xmm0, [xsi].Plane.r4Clear
+  comiss xmm0, $CReal4(120.0)                           ;[m]
+  .if CARRY?
+    s2s Pose, [xsi].Plane.Pose, xmm0, xmm1, xax, xcx
+    lea xbx, LandTheme
+    VDot [xbx].LANDTHEME.Sun, [xsi].Plane.Normal
+    movss xmm3, r4MtMinusOne
+    divss xmm3, xmm0
+    movss r4Slope, xmm3
+    for Axis_, <AxisX, AxisY, AxisZ>
+      VDot Pose.Axis_, [xsi].Plane.Normal
+      mulss xmm0, r4Slope
+      movss r4Part, xmm0
+      VMad Pose.Axis_, Pose.Axis_, [xbx].LANDTHEME.Sun, r4Part
+    endm
+    VSub Diff, Pose.Pos, [xsi].Plane.Spot
+    VDot Diff, [xsi].Plane.Normal
+    mulss xmm0, r4Slope
+    movss r4Part, xmm0
+    VMad Pose.Pos, Pose.Pos, [xbx].LANDTHEME.Sun, r4Part
+    mov xax, [xsi].pModels
+    mov xdi, [xax].$Obj(FlightModels).pData
+    if MODEL_PLANE ne 0
+      .err <The shape of the plane must be the first one>
+    endif
+    mov ecx, [xdi + 4].MODELHEADER.dVertOffset          ;4 = sizeof DWORD, number of models
+    add xcx, xdi
+    mov pVerts, xcx
+    mov ecx, [xdi + 4].MODELHEADER.dIndexOffset
+    add xcx, xdi
+    mov pIndices, xcx
+    m2m dTris, [xdi + 4].MODELHEADER.dTris, eax
+    movss xmm0, [xsi].Plane.r4Clear                     ;Weaker far above the ground
+    mulss xmm0, $CReal4(0.0083333)                      ;1/120 m
+    movss xmm1, r4MtOne
+    subss xmm1, xmm0
+    mulss xmm1, $CReal4(0.58)
+    movss r4Part, xmm1
+    mov xcx, pLight
+    OCall xcx::FlightLight.MakeShadow, pVerts, sizeof MODELVERTEX, pIndices, dTris, addr Pose, r4Part
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.DrawCockpit
+; Purpose:    Begin the picture with the cockpit.
+; Arguments:  Arg1: -> D3RasterCamera.
+; Return:     Nothing.
+; Note:       The REAL4 numbers of the landscape are too coarse for parts that are 0.8 m away from the
+;             eye. So the cockpit is drawn as if the camera were at the point 0, 0, 0.
+
+Method FlightGame.DrawCockpit, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera)
+  local Pose:MODELPOSE, Eye:D3Vector, dTris:DWORD, pTexture:POINTER
+
+  SetObject xsi
+  mov xdi, pCam
+  VCopy Eye, [xdi].$Obj(D3RasterCamera).Displacement
+  VCopy [xdi].$Obj(D3RasterCamera).Displacement, MtZero
+  OCall xdi::D3RasterCamera.BeginScene
+  s2s Pose, [xsi].Plane.Pose, xmm0, xmm1, xax, xcx
+  VMad Pose.Pos, MtZero, Pose.AxisY, $CReal4(-0.52)     ;EYE_Y
+  VMad Pose.Pos, Pose.Pos, Pose.AxisZ, $CReal4(0.05)    ;EYE_Z
+  mov xcx, [xsi].pModels
+  m2z [xcx].$Obj(FlightModels).r4Material               ;MAT_NONE: no haze
+  mov xax, [xsi].pLand
+  m2m [xcx].$Obj(FlightModels).pTexture, [xax].$Obj(FlightLand).pTextures[TEX_HULL*sizeof(POINTER)], xdx
+  m2m pTexture, [xcx].$Obj(FlightModels).pTexture, xax
+  mov xcx, [xsi].pCabin
+  OCall xcx::FlightCabin.DrawCover, pCam, addr Pose, pTexture
+  mov xcx, [xsi].pModels
+  OCall xcx::FlightModels.Draw, xdi, MODEL_COWL, addr Pose
+  mov xcx, [xsi].pModels
+  m2m [xcx].$Obj(FlightModels).r4Material, $CReal4(128.0), eax  ;MAT_MODEL
+  m2m dTris, [xdi].$Obj(D3RasterCamera).dTriCount, eax
+  VCopy [xdi].$Obj(D3RasterCamera).Displacement, Eye
+  OCall xdi::D3RasterCamera.BeginScene                  ;Uses the new place, the triangles still exist
+  m2m [xdi].$Obj(D3RasterCamera).dTriCount, dTris, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.DrawField
+; Purpose:    Draw buildings, parked planes and lamps of the airfield.
+; Arguments:  Arg1: -> D3RasterCamera.
+; Return:     Nothing.
+
+Method FlightGame.DrawField, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera)
+  local Pose:MODELPOSE, Place:D3Vector, dLeft:DWORD, r4Angle:REAL4
+
+  SetObject xsi
+  mov xdi, pCam
+  VDot [xdi].$Obj(D3RasterCamera).Displacement, [xdi].$Obj(D3RasterCamera).Displacement
+  comiss xmm0, $CReal4(4.9e7)                           ;Nothing to see from 7 km
+  .if !CARRY?
+    ExitMethod
+  .endif
+  m2m Place.r4Y, r4GmField, eax
+  lea xbx, FieldProps
+  mov dLeft, FIELD_PROPS
+  .while dLeft != 0
+    m2m Place.r4X, [xbx].FIELDPROP.r4X, eax
+    m2m Place.r4Z, [xbx].FIELDPROP.r4Z, eax
+    invoke PoseInit, addr Pose, addr Place, r4MtOne
+    invoke PoseAngles, addr Pose, [xbx].FIELDPROP.r4Yaw, $CReal4(0.0), $CReal4(0.0)
+    .if [xbx].FIELDPROP.dModel == MODEL_PLANE
+      movss xmm0, Pose.Pos.r4Y
+      addss xmm0, $CReal4(1.27)                         ;On its wheels
+      movss Pose.Pos.r4Y, xmm0
+      movss xmm0, $CReal4(0.62)                         ;Another color
+      movss Pose.r4TintR, xmm0
+    .endif
+    mov xcx, [xsi].pModels
+    OCall xcx::FlightModels.Draw, xdi, [xbx].FIELDPROP.dModel, addr Pose
+    add xbx, sizeof FIELDPROP
+    dec dLeft
+  .endw
+
+  ;Lights at both edges of the runway, every 100 m
+  invoke PoseInit, addr Pose, addr Place, r4MtOne
+  invoke PoseAngles, addr Pose, $CReal4(0.0), $CReal4(0.0), $CReal4(0.0)
+  mov dLeft, 0
+  .while dLeft < 26
+    mov eax, dLeft
+    shr eax, 1
+    sub eax, 6
+    imul eax, eax, 100
+    cvtsi2ss xmm0, eax
+    movss Pose.Pos.r4Z, xmm0
+    movss xmm0, $CReal4(16.5)
+    test dLeft, 1
+    .if ZERO?
+      xorps xmm0, OWORD ptr Mt16Sign
+    .endif
+    movss Pose.Pos.r4X, xmm0
+    mov xcx, [xsi].pModels
+    OCall xcx::FlightModels.Draw, xdi, MODEL_LIGHT, addr Pose
+    inc dLeft
+  .endw
+
+  ;Four lamps for the approach. Each one has another angle: 2.8, 3.6, 4.4 and 5.2 degrees
+  fld [xdi].$Obj(D3RasterCamera).Displacement.r4Y
+  fsub r4GmField
+  fld r4GmLampZ
+  fsub [xdi].$Obj(D3RasterCamera).Displacement.r4Z
+  fpatan
+  fmul r4PnDeg
+  fstp r4Angle
+  mov dLeft, 0
+  m2m Pose.Pos.r4Z, r4GmLampZ, eax
+  .while dLeft < 4
+    cvtsi2ss xmm0, dLeft
+    mulss xmm0, $CReal4(4.0)
+    subss xmm0, $CReal4(38.0)                           ;Left of the runway [m]
+    movss Pose.Pos.r4X, xmm0
+    cvtsi2ss xmm0, dLeft                                ;The right one becomes white last
+    mulss xmm0, $CReal4(0.8)
+    addss xmm0, $CReal4(2.8)
+    m2m Pose.r4TintR, $CReal4(1.0), eax
+    m2m Pose.r4TintG, $CReal4(0.10), eax                ;Red
+    m2m Pose.r4TintB, $CReal4(0.06), eax
+    comiss xmm0, r4Angle
+    .if CARRY?
+      m2m Pose.r4TintG, r4MtOne, eax                    ;White
+      m2m Pose.r4TintB, r4MtOne, eax
+    .endif
+    ;Larger in the distance, so that they can be seen
+    movss xmm0, r4GmLampZ
+    subss xmm0, [xdi].$Obj(D3RasterCamera).Displacement.r4Z
+    mulss xmm0, $CReal4(0.0011)
+    maxss xmm0, r4MtOne
+    minss xmm0, $CReal4(3.0)
+    movss Pose.Scale.r4X, xmm0
+    movss Pose.Scale.r4Y, xmm0
+    movss Pose.Scale.r4Z, xmm0
+    mov xcx, [xsi].pModels
+    OCall xcx::FlightModels.Draw, xdi, MODEL_LAMP, addr Pose
+    inc dLeft
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.DrawPlane
+; Purpose:    Draw the own plane.
+; Arguments:  Arg1: -> D3RasterCamera.
+; Return:     Nothing.
+
+Method FlightGame.DrawPlane, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera)
+  local Pose:MODELPOSE, r4Sine:REAL4, r4Cosine:REAL4
+
+  SetObject xsi
+  mov xdi, pCam
+  mov xcx, [xsi].pModels
+  OCall xcx::FlightModels.Draw, xdi, MODEL_PLANE, addr [xsi].Plane.Pose
+  movss xmm0, [xsi].Plane.r4Rps
+  comiss xmm0, $CReal4(9.0)                             ;Faster: DrawSprites
+  .if CARRY?
+    s2s Pose, [xsi].Plane.Pose, xmm0, xmm1, xax, xcx
+    SinCos [xsi].r4Turned, r4Sine, r4Cosine
+    VMad Pose.Pos, Pose.Pos, Pose.AxisZ, $CReal4(2.40)  ;Place of the propeller
+    VMad Pose.AxisX, MtZero, [xsi].Plane.Pose.AxisX, r4Cosine
+    VMad Pose.AxisX, Pose.AxisX, [xsi].Plane.Pose.AxisY, r4Sine
+    VCross Pose.AxisY, Pose.AxisZ, Pose.AxisX
+    mov xcx, [xsi].pModels
+    OCall xcx::FlightModels.Draw, xdi, MODEL_PROP, addr Pose
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.DrawSprites
+; Purpose:    Mix the turning propeller and the smoke into the finished picture.
+; Arguments:  Arg1: -> D3RasterCamera.
+; Return:     Nothing.
+
+Method FlightGame.DrawSprites, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera)
+  local Point:D3Vector, Pt[4]:REAL4, r4Wide:REAL4, r4High:REAL4, dLeft:DWORD, sdPower:SDWORD, pMask:POINTER
+
+  SetObject xsi
+  mov xdi, pCam
+  .if [xsi].dView == VIEW_BEHIND
+    movss xmm0, [xsi].Plane.r4Rps
+    comiss xmm0, $CReal4(9.0)
+    .if !CARRY?
+      invoke PosePoint, addr Point, addr [xsi].Plane.Pose, $CReal4(0.0), $CReal4(0.02), $CReal4(2.40)
+      .if $invoke(ScreenPoint, xdi, addr Point, addr Pt) != FALSE
+        ;From the side the disc is narrow. Its radius is 0.95 m
+        VSub Point, Point, [xdi].$Obj(D3RasterCamera).Displacement
+        VNormal Point
+        VDot Point, [xsi].Plane.Pose.AxisZ
+        andps xmm0, OWORD ptr Mt16Abs
+        maxss xmm0, $CReal4(0.08)
+        movss xmm1, Pt[12]
+        mulss xmm1, $CReal4(0.95)
+        movss r4High, xmm1
+        mulss xmm0, xmm1
+        movss r4Wide, xmm0
+        mov xax, [xsi].pMasks
+        add xax, MASK_PROP*MASK_BYTES
+        mov pMask, xax
+        invoke SpriteDraw, xdi, pMask, Pt[0], Pt[4], r4Wide, r4High, Pt[8], 00303034h, 110, FALSE
+      .endif
+    .endif
+  .endif
+
+  lea xbx, [xsi].Puffs
+  mov dLeft, SMOKE_COUNT
+  .while dLeft != 0
+    movss xmm0, [xbx].SMOKEPUFF.r4Age
+    xorps xmm1, xmm1
+    comiss xmm0, xmm1
+    .if !CARRY?
+      .if $invoke(ScreenPoint, xdi, addr [xbx].SMOKEPUFF.Pos, addr Pt) != FALSE
+        movss xmm0, Pt[12]
+        mulss xmm0, [xbx].SMOKEPUFF.r4Size
+        movss r4Wide, xmm0
+        movss xmm0, $CReal4(7.0)                        ;Life of a puff [s]
+        subss xmm0, [xbx].SMOKEPUFF.r4Age
+        mulss xmm0, $CReal4(26.0)                       ;Strength at the start: 182 of 256
+        cvttss2si eax, xmm0
+        mov sdPower, eax
+        m2m pMask, [xsi].pMasks, xax
+        invoke SpriteDraw, xdi, pMask, Pt[0], Pt[4], r4Wide, r4Wide, Pt[8], 0055565Ah, sdPower, FALSE
+      .endif
+    .endif
+    add xbx, sizeof SMOKEPUFF
+    dec dLeft
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.FindHint
+; Purpose:    Choose the next advice for the pilot.
+; Arguments:  None.
+; Return:     Nothing. dHint = HINT_xxx.
+
+Method FlightGame.FindHint, uses xsi
+  local r4Angle:REAL4, r4Out:REAL4
+
+  SetObject xsi
+  mov [xsi].dHint, HINT_NONE
+  .if [xsi].dState != STATE_FLY || [xsi].dStart == START_DEMO
+    ExitMethod
+  .endif
+  movss xmm2, [xsi].Plane.r4Speed
+  movss xmm3, [xsi].Plane.r4Throttle
+  movss xmm4, [xsi].Plane.r4Clear
+  .if [xsi].bFlown == FALSE
+    comiss xmm3, $CReal4(0.95)
+    .if CARRY?
+      mov [xsi].dHint, HINT_FULL
+      ExitMethod
+    .endif
+    mov [xsi].dHint, HINT_STRAIGHT
+    comiss xmm2, $CReal4(28.0)                          ;[m/s]
+    .if !CARRY?
+      mov [xsi].dHint, HINT_PULL
+    .endif
+    ExitMethod
+  .endif
+
+  .if [xsi].Plane.dWheels != 0
+    mov [xsi].dHint, HINT_BRAKE
+    comiss xmm2, $CReal4(1.0)
+    .if CARRY?
+      mov [xsi].dHint, HINT_PARKED
+    .endif
+    ExitMethod
+  .endif
+
+  comiss xmm2, $CReal4(29.0)                            ;Almost too slow
+  .if CARRY?
+    comiss xmm4, $CReal4(12.0)
+    .if !CARRY?
+      mov [xsi].dHint, HINT_SLOW
+      ExitMethod
+    .endif
+  .endif
+
+  ;Approach: behind the beginning of the runway, in its direction, less than 5 km
+  movss xmm0, r4GmLampZ
+  subss xmm0, [xsi].Plane.Pos.r4Z
+  movss r4Out, xmm0
+  xorps xmm1, xmm1
+  comiss xmm0, xmm1
+  .if !CARRY?
+    comiss xmm0, $CReal4(5000.0)
+    .if CARRY?
+      mulss xmm0, $CReal4(0.35)                         ;In a sector of 20 degrees to each side
+      addss xmm0, $CReal4(20.0)
+      movss xmm1, [xsi].Plane.Pos.r4X
+      andps xmm1, OWORD ptr Mt16Abs
+      comiss xmm1, xmm0
+      .if CARRY?
+        movss xmm0, [xsi].Plane.Pose.AxisZ.r4Z
+        comiss xmm0, $CReal4(0.8)
+        .if !CARRY?
+          comiss xmm4, $CReal4(9.0)
+          .if CARRY?
+            mov [xsi].dHint, HINT_FLARE
+            ExitMethod
+          .endif
+          fld [xsi].Plane.Pos.r4Y
+          fsub r4GmField
+          fld r4Out
+          fpatan
+          fmul r4PnDeg
+          fstp r4Angle
+          movss xmm0, r4Angle
+          mov [xsi].dHint, HINT_LAMPS
+          comiss xmm0, $CReal4(2.8)
+          .if CARRY?
+            mov [xsi].dHint, HINT_LOW
+          .else
+            comiss xmm0, $CReal4(5.2)
+            .if !CARRY?
+              mov [xsi].dHint, HINT_HIGH
+            .endif
+          .endif
+          ExitMethod
+        .endif
+      .endif
+    .endif
+  .endif
+
+  comiss xmm4, $CReal4(9.0)
+  .if CARRY?
+    movss xmm0, [xsi].Plane.Pos.r4X
+    andps xmm0, OWORD ptr Mt16Abs
+    comiss xmm0, $CReal4(20.0)
+    .if CARRY?
+      comiss xmm3, $CReal4(0.5)
+      .if CARRY?
+        mov [xsi].dHint, HINT_FLARE                     ;Above the runway without power
+        ExitMethod
+      .endif
+    .endif
+  .endif
+  .if [xsi].dStart == START_RUNWAY
+    movss xmm0, [xsi].Plane.r4InAir
+    comiss xmm0, $CReal4(25.0)                          ;[s]
+    .if CARRY?
+      mov [xsi].dHint, HINT_CLIMB
+    .else
+      comiss xmm0, $CReal4(45.0)
+      .if CARRY?
+        mov [xsi].dHint, HINT_CRUISE
+      .endif
+    .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.Init
+; Purpose:    Initialize the object.
+; Arguments:  Arg1: -> Owner object.
+;             Arg2: -> FlightLand.
+;             Arg3: -> FlightModels.
+;             Arg4: -> SoundMixer or NULL.
+; Return:     Nothing. pMasks = NULL if it failed.
+
+Method FlightGame.Init, uses xsi, pOwner:POINTER, pGround:POINTER, pShapes:POINTER, pMixer:POINTER
+  SetObject xsi
+  ACall xsi.Init, pOwner
+  m2m [xsi].pLand, pGround, xax
+  m2m [xsi].pModels, pShapes, xax
+  m2m [xsi].pSound, pMixer, xax
+  OCall [xsi].Plane::FlightPlane.Init, xsi, pGround
+  invoke FindResource, 0, $OfsCStr("SPRITES"), RT_RCDATA
+  .if xax != 0
+    invoke LoadResource, 0, xax
+    invoke LockResource, xax
+    mov [xsi].pMasks, xax
+  .endif
+  mov xax, [xsi].pModels
+  OCall xax::FlightModels.SetLight, offset LandTheme
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.MakeSounds
+; Purpose:    Set the lasting sounds: engine, wind, stall warning and wheels.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method FlightGame.MakeSounds, uses xbx xsi
+  local r4Loud:REAL4, r4High:REAL4
+
+  SetObject xsi
+  mov xbx, [xsi].pSound
+  .if xbx == NULL
+    ExitMethod
+  .endif
+  ;Engine: the pitch follows the propeller
+  movss xmm0, [xsi].Plane.r4Rps
+  mulss xmm0, $CReal4(0.0263)                           ;1.0 at 38 turns per second
+  movss r4High, xmm0
+  movss xmm0, [xsi].Plane.r4Throttle
+  mulss xmm0, $CReal4(0.34)
+  addss xmm0, $CReal4(0.20)
+  .if [xsi].Plane.bRunning == FALSE
+    xorps xmm0, xmm0
+  .endif
+  movss r4Loud, xmm0
+  OCall xbx::SoundMixer.PlayLoop, 0, SND_ENGINE, r4Loud, $CReal4(0.0), r4High
+
+  ;Wind: with the square of the speed
+  movss xmm0, [xsi].Plane.r4Speed
+  mulss xmm0, $CReal4(0.0143)                           ;1.0 at 70 m/s
+  movss xmm1, xmm0
+  mulss xmm0, xmm0
+  mulss xmm0, $CReal4(0.55)
+  minss xmm0, $CReal4(0.8)
+  mulss xmm1, $CReal4(0.6)
+  addss xmm1, $CReal4(0.6)
+  .if [xsi].dState != STATE_FLY
+    xorps xmm0, xmm0
+  .endif
+  movss r4Loud, xmm0
+  movss r4High, xmm1
+  OCall xbx::SoundMixer.PlayLoop, 1, SND_WIND, r4Loud, $CReal4(0.0), r4High
+
+  ;Horn shortly before the stall
+  m2z r4Loud
+  .if [xsi].Plane.dWheels == 0 && [xsi].dState == STATE_FLY
+    movss xmm0, [xsi].Plane.r4Flap
+    mulss xmm0, $CReal4(-0.045)
+    addss xmm0, $CReal4(0.225)                          ;[rad], the stall begins at 0.275
+    comiss xmm0, [xsi].Plane.r4Alpha
+    .if CARRY?
+      m2m r4Loud, $CReal4(0.35), eax
+    .endif
+  .endif
+  OCall xbx::SoundMixer.PlayLoop, 2, SND_HORN, r4Loud, $CReal4(0.0), $CReal4(1.0)
+
+  ;Wheels
+  xorps xmm0, xmm0
+  .if [xsi].Plane.dWheels != 0 && [xsi].dState == STATE_FLY
+    movss xmm0, [xsi].Plane.r4Speed
+    mulss xmm0, $CReal4(0.022)
+    minss xmm0, $CReal4(0.6)
+  .endif
+  movss r4Loud, xmm0
+  addss xmm0, $CReal4(0.6)
+  movss r4High, xmm0
+  OCall xbx::SoundMixer.PlayLoop, 3, SND_ROLL, r4Loud, $CReal4(0.0), r4High
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.PlaceCamera
+; Purpose:    Set the view: from the seat of the pilot or from behind.
+; Arguments:  Arg1: -> D3RasterCamera.
+;             Arg2: Time since the last picture.
+; Return:     Nothing.
+
+Method FlightGame.PlaceCamera, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera), r4Time:REAL4
+  local Pose:MODELPOSE, Head:MODELPOSE, Eye:D3Vector, r4Yaw:REAL4, r4Pitch:REAL4, r4Step:REAL4, r4Out:REAL4
+
+  SetObject xsi
+  mov xdi, pCam
+  .if [xsi].dView == VIEW_COCKPIT
+    m2m [xdi].$Obj(D3RasterCamera).r4ViewTan, $CReal4(0.60), eax ;Half of the picture = 31 degrees
+    movss xmm0, [xsi].r4LookY
+    subss xmm0, $CReal4(0.0872665)                      ;The normal view is 5 degrees down
+    movss r4Pitch, xmm0
+    invoke PoseInit, addr Head, addr [xsi].Plane.Pos, r4MtOne
+    invoke PoseAngles, addr Head, [xsi].r4LookX, r4Pitch, $CReal4(0.0)
+    ;From the system of the plane to the world
+    for Axis_, <AxisX, AxisY, AxisZ>
+      VMad Pose.Axis_, MtZero, [xsi].Plane.Pose.AxisX, Head.Axis_.r4X
+      VMad Pose.Axis_, Pose.Axis_, [xsi].Plane.Pose.AxisY, Head.Axis_.r4Y
+      VMad Pose.Axis_, Pose.Axis_, [xsi].Plane.Pose.AxisZ, Head.Axis_.r4Z
+    endm
+    VMad Eye, [xsi].Plane.Pos, [xsi].Plane.Pose.AxisY, $CReal4(0.52)  ;EYE_Y
+    VMad Eye, Eye, [xsi].Plane.Pose.AxisZ, $CReal4(-0.05)             ;EYE_Z
+  .else
+    m2m [xdi].$Obj(D3RasterCamera).r4ViewTan, $CReal4(0.55), eax
+    m2m r4Step, r4Time, eax
+    .if [xsi].bCamReset != FALSE
+      mov [xsi].bCamReset, FALSE
+      m2m r4Step, $CReal4(100.0), eax                   ;At once
+    .endif
+    for Axis_, <r4X, r4Y, r4Z>                          ;A direction instead of angles: no jump between north-west and north-east
+      Toward [xsi].CamDir.Axis_, [xsi].Plane.Pose.AxisZ.Axis_, $CReal4(2.6), r4Step
+    endm
+    fld [xsi].CamDir.r4X
+    fld [xsi].CamDir.r4Z
+    fpatan
+    fadd [xsi].r4LookX
+    fadd [xsi].r4Orbit
+    fstp r4Yaw
+    movss xmm0, [xsi].CamDir.r4Y
+    mulss xmm0, $CReal4(0.7)
+    addss xmm0, [xsi].r4LookY
+    subss xmm0, $CReal4(0.12)
+    maxss xmm0, $CReal4(-1.4)
+    minss xmm0, $CReal4(1.2)
+    movss r4Pitch, xmm0
+    invoke PoseInit, addr Pose, addr [xsi].Plane.Pos, r4MtOne
+    invoke PoseAngles, addr Pose, r4Yaw, r4Pitch, $CReal4(0.0)
+    VMad Eye, [xsi].Plane.Pos, Pose.AxisZ, $CReal4(-15.0) ;Distance [m]
+    movss xmm0, Eye.r4Y
+    addss xmm0, $CReal4(1.5)
+    movss Eye.r4Y, xmm0
+    invoke LandGround, [xsi].pLand, Eye.r4X, Eye.r4Z
+    addss xmm0, $CReal4(1.4)
+    maxss xmm0, Eye.r4Y
+    movss Eye.r4Y, xmm0
+  .endif
+  VCopy [xdi].$Obj(D3RasterCamera).Displacement, Eye
+  VCopy [xdi].$Obj(D3RasterCamera).VectronX.Vt, Pose.AxisX
+  VCopy [xdi].$Obj(D3RasterCamera).VectronY.Vt, Pose.AxisY
+  VCopy [xdi].$Obj(D3RasterCamera).VectronZ.Vt, Pose.AxisZ
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.Start
+; Purpose:    Begin a flight.
+; Arguments:  Arg1: START_xxx.
+; Return:     Nothing.
+
+Method FlightGame.Start, uses xbx xsi, dPlace:DWORD
+  SetObject xsi
+  m2m [xsi].dStart, dPlace, eax
+  .if eax == START_RUNWAY
+    OCall [xsi].Plane::FlightPlane.Place, $CReal4(0.0), $CReal4(25.2), $CReal4(-575.0), $CReal4(0.0), $CReal4(0.0)
+  .elseif eax == START_APPROACH                         ;2.7 km before the lamps, 4 degrees
+    OCall [xsi].Plane::FlightPlane.Place, $CReal4(0.0), $CReal4(214.0), $CReal4(-3130.0), $CReal4(0.0), $CReal4(35.0)
+    mov [xsi].Plane.dFlaps, 2
+    m2m [xsi].Plane.r4Flap, $CReal4(0.66), eax
+    m2m [xsi].Plane.r4Throttle, $CReal4(0.22), eax      ;Easy: the nose stays level
+    .if [xsi].Plane.bEasy == FALSE
+      m2m [xsi].Plane.r4Throttle, $CReal4(0.40), eax    ;Keeps 34 m/s with this trim
+    .endif
+    m2m [xsi].Plane.r4Rps, $CReal4(32.0), eax
+    m2m [xsi].Plane.r4Trim, $CReal4(0.20), eax
+  .else
+    OCall [xsi].Plane::FlightPlane.Place, $CReal4(-900.0), $CReal4(190.0), $CReal4(-300.0), $CReal4(0.6), $CReal4(48.0)
+    m2m [xsi].Plane.r4Throttle, $CReal4(0.68), eax
+    m2m [xsi].Plane.r4HoldRoll, $CReal4(0.32), eax
+  .endif
+  mov [xsi].dState, STATE_FLY
+  m2z [xsi].r4State
+  mov [xsi].dView, VIEW_COCKPIT
+  .if dPlace == START_DEMO
+    mov [xsi].dView, VIEW_BEHIND
+  .endif
+  xor eax, eax
+  .if dPlace != START_RUNWAY
+    inc eax
+  .endif
+  mov [xsi].bFlown, eax
+  mov [xsi].bLanded, FALSE
+  mov [xsi].bCamReset, TRUE
+  for Item, <r4LookX, r4LookY, r4Orbit, r4Message, r4Sink, dWasWheels>
+    m2z [xsi].Item
+  endm
+  m2m [xsi].dWasFlaps, [xsi].Plane.dFlaps, eax
+  mov [xsi].dHint, HINT_NONE
+  lea xax, [xsi].Puffs
+  mov ecx, SMOKE_COUNT
+  .while ecx != 0
+    m2m [xax].SMOKEPUFF.r4Age, r4MtMinusOne, edx
+    add xax, sizeof SMOKEPUFF
+    dec ecx
+  .endw
+  mov xbx, [xsi].pLand
+  OCall xbx::FlightLand.Prepare, [xsi].Plane.Pos.r4X, [xsi].Plane.Pos.r4Z, LAND_CHUNKS
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     FlightGame.Update
+; Purpose:    Advance the flight.
+; Arguments:  Arg1: Time since the last picture.
+; Return:     Nothing.
+
+Method FlightGame.Update, uses xbx xsi, r4Time:REAL4
+  local r4Goal:REAL4
+
+  SetObject xsi
+  movss xmm0, [xsi].r4State
+  addss xmm0, r4Time
+  movss [xsi].r4State, xmm0
+  CountDown [xsi].r4Message, r4Time
+  mov xbx, [xsi].pLand
+  OCall xbx::FlightLand.Prepare, [xsi].Plane.Pos.r4X, [xsi].Plane.Pos.r4Z, 4
+  movss xmm0, [xbx].$Obj(FlightLand).r4Clock
+  addss xmm0, r4Time
+  movss [xbx].$Obj(FlightLand).r4Clock, xmm0
+
+  .if [xsi].dState == STATE_FLY
+    .if [xsi].dStart == START_DEMO                      ;A wide turn at 190 m
+      movss xmm0, $CReal4(190.0)
+      subss xmm0, [xsi].Plane.Pos.r4Y
+      mulss xmm0, $CReal4(0.004)
+      maxss xmm0, $CReal4(-0.15)
+      minss xmm0, $CReal4(0.15)
+      movss [xsi].Plane.r4HoldPitch, xmm0
+      m2m [xsi].Plane.r4HoldRoll, $CReal4(0.32), eax
+      movss xmm0, r4Time
+      mulss xmm0, $CReal4(0.09)                         ;One turn of the camera in 70 s
+      addss xmm0, [xsi].r4Orbit
+      movss [xsi].r4Orbit, xmm0
+    .endif
+    OCall [xsi].Plane::FlightPlane.Update, r4Time
+    .if [xsi].dStart != START_DEMO
+      OCall xsi.CheckHits
+    .endif
+    .if [xsi].dState == STATE_FLY
+      movss xmm0, [xsi].Plane.r4InAir
+      comiss xmm0, $CReal4(2.0)
+      .if !CARRY?
+        mov [xsi].bFlown, TRUE
+        mov [xsi].bLanded, FALSE
+      .endif
+      .if [xsi].Plane.dWheels != 0
+        .if [xsi].dWasWheels == 0 && [xsi].bFlown != FALSE
+          movss xmm0, [xsi].Plane.r4HitGear
+          comiss xmm0, $CReal4(0.15)
+          .if !CARRY?
+            movss [xsi].r4Sink, xmm0
+            GmLoud SND_TOUCH, 0.7
+          .endif
+        .endif
+        .if [xsi].bFlown != FALSE && [xsi].bLanded == FALSE && [xsi].Plane.dWheels == 3
+          movss xmm0, [xsi].Plane.r4Speed
+          comiss xmm0, r4MtOne
+          .if CARRY?                                    ;The plane stands
+            mov [xsi].bLanded, TRUE
+            m2m [xsi].r4Message, $CReal4(8.0), eax      ;[s]
+            c2m [xsi].pMessage, offset szGmLanded, xax
+            movss xmm0, [xsi].Plane.Pos.r4X
+            andps xmm0, OWORD ptr Mt16Abs
+            comiss xmm0, $CReal4(17.0)                  ;Half of the runway and a little more [m]
+            .if CARRY?
+              movss xmm0, [xsi].Plane.Pos.r4Z
+              andps xmm0, OWORD ptr Mt16Abs
+              comiss xmm0, $CReal4(605.0)
+              .if CARRY?
+                c2m [xsi].pMessage, offset szGmField, xax
+              .endif
+            .endif
+            GmLoud SND_WELL, 0.6
+          .endif
+        .endif
+      .endif
+      m2m [xsi].dWasWheels, [xsi].Plane.dWheels, eax
+      mov eax, [xsi].Plane.dFlaps
+      .if eax != [xsi].dWasFlaps
+        mov [xsi].dWasFlaps, eax
+        GmLoud SND_FLAPS, 0.5
+      .endif
+    .endif
+  .else
+    ;Smoke rises from the plane for some time
+    movss xmm0, [xsi].r4State
+    comiss xmm0, $CReal4(25.0)                          ;[s]
+    .if CARRY?
+      movss xmm0, [xsi].r4NextPuff
+      subss xmm0, r4Time
+      movss [xsi].r4NextPuff, xmm0
+      xorps xmm1, xmm1
+      comiss xmm0, xmm1
+      .if CARRY?
+        m2m [xsi].r4NextPuff, $CReal4(0.27), eax        ;A puff lives 7 s: 26 at the same time
+        imul eax, [xsi].dNextPuff, sizeof SMOKEPUFF
+        lea xbx, [xsi + xax].$Obj(FlightGame).Puffs
+        inc [xsi].dNextPuff
+        .if [xsi].dNextPuff == SMOKE_COUNT
+          mov [xsi].dNextPuff, 0
+        .endif
+        m2z [xbx].SMOKEPUFF.r4Age
+        m2m [xbx].SMOKEPUFF.r4Size, $CReal4(0.8), eax
+        VCopy [xbx].SMOKEPUFF.Pos, [xsi].Plane.Pos
+        for Item, <r4X, r4Z>
+          invoke MtRandom, addr [xsi].dSeed, $CReal4(-0.6), $CReal4(0.6)
+          addss xmm0, [xbx].SMOKEPUFF.Pos.Item
+          movss [xbx].SMOKEPUFF.Pos.Item, xmm0
+        endm
+      .endif
+    .endif
+  .endif
+
+  ;The propeller, turns in one direction
+  fld [xsi].Plane.r4Rps
+  fmul $CReal4(6.2831853)                               ;2*pi
+  fmul r4Time
+  fadd [xsi].r4Turned
+  fld $CReal4(6.2831853)
+  fxch
+  fprem
+  fstp [xsi].r4Turned
+  fstp st(0)
+
+  ;Smoke moves up and with the wind
+  lea xbx, [xsi].Puffs
+  mov ecx, SMOKE_COUNT
+  .while ecx != 0
+    movss xmm0, [xbx].SMOKEPUFF.r4Age
+    xorps xmm1, xmm1
+    comiss xmm0, xmm1
+    .if !CARRY?
+      movss xmm2, r4Time
+      addss xmm0, xmm2
+      comiss xmm0, $CReal4(7.0)                         ;[s]
+      .if !CARRY?
+        movss xmm0, r4MtMinusOne
+      .endif
+      movss [xbx].SMOKEPUFF.r4Age, xmm0
+      movss xmm1, xmm2
+      mulss xmm1, $CReal4(2.4)
+      addss xmm1, [xbx].SMOKEPUFF.Pos.r4Y
+      movss [xbx].SMOKEPUFF.Pos.r4Y, xmm1
+      movss xmm1, xmm2
+      mulss xmm1, $CReal4(1.1)
+      addss xmm1, [xbx].SMOKEPUFF.Pos.r4X
+      movss [xbx].SMOKEPUFF.Pos.r4X, xmm1
+      mulss xmm2, $CReal4(0.55)
+      addss xmm2, [xbx].SMOKEPUFF.r4Size
+      movss [xbx].SMOKEPUFF.r4Size, xmm2
+    .endif
+    add xbx, sizeof SMOKEPUFF
+    dec ecx
+  .endw
+  OCall xsi.MakeSounds
+  OCall xsi.FindHint
+MethodEnd

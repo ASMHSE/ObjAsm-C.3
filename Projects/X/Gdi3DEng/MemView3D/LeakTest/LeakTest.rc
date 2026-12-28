@@ -1,0 +1,15 @@
+; ==================================================================================================
+; Title:      LeakTest.rc
+; Author:     G. Friedrich
+; Version:    See LeakTest.asm
+; Purpose:    ObjAsm LeakTest resource file.
+; ==================================================================================================
+
+
+#include "Resource.h"               //Windows resource definitions
+#include "LeakTest_Shared.rc"       //Application shared definitions
+#include "VER\Version.rc"           //Application version definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+ICON_APP  ICON DISCARDABLE "ICO\OA.ICO"

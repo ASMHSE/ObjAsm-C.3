@@ -206,6 +206,7 @@ D3CameraID                        equ     0000000403
 D3LightID                         equ     0000000404
 D3SceneID                         equ     0000000405
 D3StreamID                        equ     0000000406
+D3RasterCameraID                  equ     0000000407
 
 ;Ole Data Base
 OleDBID                           equ     0000000450

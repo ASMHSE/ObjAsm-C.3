@@ -1,0 +1,101 @@
+; ==================================================================================================
+; Title:      Hover3D.rc
+; Author:     G. Friedrich
+; Version:    See Hover3D.asm
+; Purpose:    ObjAsm Hover3D resource file.
+; ==================================================================================================
+
+
+#include "Resource.h"               //Windows resource definitions
+#include "Hover3D_Shared.rc"         //Application shared definitions
+#include "VER\Version.rc"           //Application version definition
+#include "MFT\Manifest_Invoker_PMv2.rc"  //Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+
+// Icons ------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "ICO\OA.ICO"
+
+
+// Textures ----------------------------------------------------------------------------------------
+TEX_SOIL         PNG "../Common/Res/Soil.jpg"      //GDI+ reads JPG too
+TEX_CLIFF        PNG "../Common/Res/Cliff.jpg"
+TEX_METAL        PNG "../Common/Res/Metal.png"
+TEX_ROAD         PNG "Res/Road.png"
+TEX_BARRIER      PNG "Res/Barrier.png"
+TEX_BOOST        PNG "Res/Boost.png"
+TEX_SHIELD       PNG "Res/Shield.png"
+TEX_ARROW        PNG "Res/Arrow.png"
+TEX_CHECKER      PNG "Res/Checker.png"
+TEX_PLANT        PNG "Res/Plant.png"
+TEX_LAMP         PNG "Res/Lamp.png"
+TEX_SNOW         PNG "Res/Snow.png"
+TEX_TUNNEL       PNG "Res/Tunnel.png"
+TEX_CITY_WALL    PNG "Res/CityWall.png"
+TEX_CITY_ROAD    PNG "Res/CityRoad.png"
+TEX_CITY_BARRIER PNG "Res/CityBarrier.png"
+TEX_ICE_ROAD     PNG "Res/IceRoad.png"
+TEX_ICE_BARRIER  PNG "Res/IceBarrier.png"
+PIC_SKY_DESERT   PNG "../Common/Res/SkyDesert.jpg"  //See Common\SceneLight.inc
+PIC_SKY_NIGHT    PNG "../Common/Res/SkyNight.jpg"
+PIC_SKY_ALPINE   PNG "../Common/Res/SkyAlpine.jpg"
+PIC_RELIEF       PNG "../Common/Res/Relief.png"
+PIC_ROCK         PNG "../Common/Res/Rock.png"
+PIC_WAVES        PNG "../Common/Res/Waves.png"
+PIC_TREEFORM     PNG "../Common/Res/TreeForm.png"
+PIC_TREEMASK     PNG "../Common/Res/TreeMask.png"
+MODELS           RCDATA "Res/Models.bin"            //See Common\SceneModels.inc
+
+
+// Track -------------------------------------------------------------------------------------------
+TRACK_1     RCDATA "Track1.txt"
+TRACK_2     RCDATA "Track2.txt"
+TRACK_3     RCDATA "Track3.txt"
+
+
+// Dialogs ----------------------------------------------------------------------------------------
+#include "DLG\DialogAbout.rc"
+
+
+// Menus ------------------------------------------------------------------------------------------
+MENU_APP MENUEX DISCARDABLE
+BEGIN
+  POPUP "&Race", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Menu", IDM_MENU, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Restart\tF2", IDM_RESTART, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Pause\tEsc", IDM_PAUSE, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "&Single race", 1010, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Time trial", 1011, MFT_STRING, MFS_ENABLED
+    MENUITEM "C&up: all tracks", 1012, MFT_STRING, MFS_ENABLED
+    POPUP "Trac&k", 0, MFT_STRING, MFS_ENABLED
+    BEGIN
+      MENUITEM "&Desert", 1030, MFT_STRING, MFS_ENABLED
+      MENUITEM "&City at night", 1031, MFT_STRING, MFS_ENABLED
+      MENUITEM "&Ice world", 1032, MFT_STRING, MFS_ENABLED
+    END
+    POPUP "&Difficulty", 0, MFT_STRING, MFS_ENABLED
+    BEGIN
+      MENUITEM "&Easy", 1020, MFT_STRING, MFS_ENABLED
+      MENUITEM "&Medium", 1021, MFT_STRING, MFS_ENABLED
+      MENUITEM "&Hard", 1022, MFT_STRING, MFS_ENABLED
+    END
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "&Computer drives\tF6", IDM_PILOT, MFT_STRING, MFS_ENABLED
+    MENUITEM "S&ound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "&Exit\tAlt+F4", IDM_EXIT,   MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&View", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Map\tM", IDM_MAP, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Full screen\tF11", IDM_FULL_SCREEN, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Help", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&About", IDM_ABOUT, MFT_STRING, MFS_ENABLED
+  END
+END

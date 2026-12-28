@@ -1,0 +1,56 @@
+; ==================================================================================================
+; Title:      MemView3D.rc
+; Author:     G. Friedrich
+; Version:    See MemView3D.asm
+; Purpose:    ObjAsm MemView3D resource file.
+; ==================================================================================================
+
+
+#include "Resource.h"               //Windows resource definitions
+#include "MemView3D_Shared.rc"         //Application shared definitions
+#include "VER\Version.rc"           //Application version definition
+#include "MFT\Manifest_Invoker_PMv2.rc"  //Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+
+// Icons ------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "ICO\OA.ICO"
+
+
+// Textures ---------------------------------------------------------------------------------------
+TEX_PLAIN   PNG "Res/Plain.png"
+
+
+// Dialogs ----------------------------------------------------------------------------------------
+#include "DLG\DialogAbout.rc"
+
+
+// Menus ------------------------------------------------------------------------------------------
+MENU_APP MENU DISCARDABLE
+BEGIN
+  POPUP "&Program"
+  BEGIN
+    MENUITEM "&Choose another program\tBackspace", IDM_START
+    MENUITEM SEPARATOR
+    MENUITEM "E&xit\tAlt+F4", IDM_EXIT
+  END
+  POPUP "&View"
+  BEGIN
+    MENUITEM "&Overview\tHome", IDM_OVERVIEW
+    MENUITEM "Set the &mark to the present\tM", IDM_MARK
+    MENUITEM SEPARATOR
+    MENUITEM "Height = &size\tG", IDM_SIZE
+    MENUITEM "Height = &growth since the mark\tG", IDM_GROW
+    MENUITEM SEPARATOR
+    MENUITEM "&List of the blocks\tL", IDM_LIST
+    MENUITEM "&High contrast\tH", IDM_CONTRAST
+    MENUITEM "S&peed information\tF3", IDM_INFO
+    MENUITEM "F&ull screen\tF11", IDM_FULL_SCREEN
+  END
+  POPUP "&Help"
+  BEGIN
+    MENUITEM "&Keys and mouse\tF1", IDM_KEYS
+    MENUITEM "&About", IDM_ABOUT
+  END
+END

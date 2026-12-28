@@ -1,0 +1,84 @@
+; ==================================================================================================
+; Title:      Canyon3D.rc
+; Author:     G. Friedrich
+; Version:    See Canyon3D.asm
+; Purpose:    ObjAsm Canyon3D resource file.
+; ==================================================================================================
+
+
+#include "Resource.h"               //Windows resource definitions
+#include "Canyon3D_Shared.rc"         //Application shared definitions
+#include "VER\Version.rc"           //Application version definition
+#include "MFT\Manifest_Invoker_PMv2.rc"  //Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+
+// Icons ------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "ICO\OA.ICO"
+
+
+// Textures ---------------------------------------------------------------------------------------
+TEX_GROUND     PNG "../Common/Res/Soil.jpg"      //GDI+ reads JPG too
+TEX_CLIFF      PNG "../Common/Res/Cliff.jpg"
+TEX_HULL       PNG "Res/Hull.png"
+TEX_PLAIN      PNG "Res/Plain.png"
+PIC_SKY_SUNSET PNG "../Common/Res/SkySunset.jpg"  //See Common\SceneLight.inc
+PIC_SKY_ALPINE PNG "../Common/Res/SkyAlpine.jpg"
+PIC_SKY_STORM  PNG "../Common/Res/SkyStorm.jpg"
+PIC_RELIEF     PNG "../Common/Res/Relief.png"
+PIC_ROCK       PNG "../Common/Res/Rock.png"
+PIC_WAVES      PNG "../Common/Res/Waves.png"
+PIC_TREEFORM   PNG "../Common/Res/TreeForm.png"
+PIC_TREEMASK   PNG "../Common/Res/TreeMask.png"
+
+
+// Shapes and masks -------------------------------------------------------------------------------
+MODELS      RCDATA "Res/Models.bin"
+SPRITES     RCDATA "Res/Sprites.bin"
+
+
+// Dialogs ----------------------------------------------------------------------------------------
+#include "DLG\DialogAbout.rc"
+
+
+// Menus ------------------------------------------------------------------------------------------
+MENU_APP MENUEX DISCARDABLE
+BEGIN
+  POPUP "&Game", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Menu", IDM_MENU, MFT_STRING, MFS_ENABLED
+    MENUITEM "&New game\tF2", IDM_RESTART, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Pause\tEsc", IDM_PAUSE, MFT_STRING, MFS_ENABLED
+    MENUITEM "&High scores", IDM_SCORES, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    POPUP "&Begin in", 0, MFT_STRING, MFS_ENABLED
+    BEGIN
+      MENUITEM "&Red canyon", 1030, MFT_STRING, MFS_ENABLED
+      MENUITEM "&Snowy mountains", 1031, MFT_STRING, MFS_ENABLED
+      MENUITEM "&Dark gorge", 1032, MFT_STRING, MFS_ENABLED
+    END
+    POPUP "&Difficulty", 0, MFT_STRING, MFS_ENABLED
+    BEGIN
+      MENUITEM "&Easy", 1020, MFT_STRING, MFS_ENABLED
+      MENUITEM "&Medium", 1021, MFT_STRING, MFS_ENABLED
+      MENUITEM "&Hard", 1022, MFT_STRING, MFS_ENABLED
+    END
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "&Up key = nose down", IDM_INVERT, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Computer flies\tF6", IDM_PILOT, MFT_STRING, MFS_ENABLED
+    MENUITEM "S&ound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "&Exit\tAlt+F4", IDM_EXIT,   MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&View", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Full screen\tF11", IDM_FULL_SCREEN, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Help", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&How to fly\tF1", IDM_HELP_PAGE, MFT_STRING, MFS_ENABLED
+    MENUITEM "&About", IDM_ABOUT, MFT_STRING, MFS_ENABLED
+  END
+END
