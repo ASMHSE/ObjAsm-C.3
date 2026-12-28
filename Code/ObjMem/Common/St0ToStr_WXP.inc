@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      St0ToStr_WXP.inc
 ; Author:     G. Friedrich
-; Version:    C.2.0
+; Version:    C.2.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;               - Bitness and platform independent code.
@@ -10,6 +10,11 @@
 ;             Version C.2.0, January 2023
 ;               - "-" sign positioning error corrected.
 ;               - Edge case 0.99999... corrected.
+;             Version C.2.1, December 2026
+;               - Padding: the sign character is counted only if there is one. St0ToStrA and
+;                 St0ToStrW give the same text.
+;               - The sign got lost if the number was padded and rounding gave one more digit, e.g.
+;                 -999.99 without decimals and a padding of 12.
 ; ==================================================================================================
 
 
@@ -17,8 +22,8 @@
 ; Procedure:  St0ToStrW
 ; Purpose:    Create a WIDE string representation of the content of the st(0) FPU register.
 ; Arguments:  Arg1: -> Destination buffer.
-;             Arg2: Minimal number of places from the start of string up to the decimal point.
-;                   (f_NOR only)
+;             Arg2: Minimal number of places from the start of string up to the decimal point,
+;                   including the sign (f_NOR only).
 ;             Arg3: Number of decimal places after the decimal point.
 ;             Arg4: Format flag (f_NOR, f_SCI, f_TRIM, f_ALIGNED) defined in fMath.inc
 ; Return:     eax = Result code f_OK, f_ERROR, f_NAN, ...
@@ -165,7 +170,14 @@ St0ToStrW proc uses xdi xsi pBuffer:POINTER, dPadding:DWORD, dDecimals:DWORD, dF
     test ecx, ecx
     jz @@NoPadding
 
-    mov edx, 2                                          ;At least 1 integer + sign
+    mov edx, 1                                          ;At least 1 integer digit
+    .if BYTE ptr [xsi] != " "                           ;Sign character
+      inc edx
+    .else
+      .ifBitSet dFlags, f_ALIGN                         ;Space instead of the sign
+        inc edx
+      .endif
+    .endif
     mov eax, dExponent
     test eax, eax
     .if !SIGN?                                          ;Only 1 integer digit if size is < 1
@@ -204,6 +216,10 @@ St0ToStrW proc uses xdi xsi pBuffer:POINTER, dPadding:DWORD, dDecimals:DWORD, dF
       popfx                                             ;Retrieve padding flags
       jle @F                                            ;No padding was necessary
       sub xdi, 2                                        ;Adjust for one less padding byte
+      movzx eax, bUnpacked
+      .if eax != " "                                    ;Move the sign too
+        mov CHRW ptr [xdi - 2], ax
+      .endif
     .else
       add xsp, @WordSize                                ;Free the stack
     .endif

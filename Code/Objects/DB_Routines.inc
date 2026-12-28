@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      DB_Routines.inc
 ; Author:     G. Friedrich
-; Version:    C.1.5
+; Version:    C.1.6
 ; Purpose:    ObjAsm Database general purpose routines.
 ; Notes:      Version C.1.1, August 2019
 ;             - Initial release.
@@ -42,6 +42,8 @@
 ;             - WIDE texts with a character > 0FFh are not a number. StrToSt0W ignores the rest of the
 ;               text from this character on.
 ;             - An invalid number made the conversion of all following texts fail.
+;             Version C.1.6, December 2026
+;             - MUT_FpuToChrW: padding adapted to St0ToStr C.2.1, positive numbers keep their column.
 ; ==================================================================================================
 
 
@@ -1947,7 +1949,7 @@ MUT_FpuToChrA proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTAT
     invoke MUT_FpuToText, addr cText, ebx, pMutInfo     ;eax = Text length
     sub xdi, xax                                        ;Right aligned
   .else
-    ;15 places in front of the decimal point
+    ;15 places in front of the decimal point, including the sign
     lea ecx, [ebx - 15]
     mov dDecimals, ecx
     mov xdi, pOut
@@ -2011,7 +2013,7 @@ MUT_FpuToChrW proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTAT
       dec ebx
     .endw
   .else
-    ;15 places in front of the decimal point
+    ;14 places in front of the decimal point, including the sign
     lea ecx, [ebx - 15]
     .if ebx <= 17
       mov ecx, 15
@@ -2024,7 +2026,7 @@ MUT_FpuToChrW proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTAT
       mov ebx, 35
     .endif
     fSetPrec64 wOldCW, wNewCW
-    invoke St0ToStrW, addr wText, 15, dDecimals, f_NOR
+    invoke St0ToStrW, addr wText, 14, dDecimals, f_NOR
     fldcw wOldCW
     fUnload
     invoke StrLengthW, addr wText
