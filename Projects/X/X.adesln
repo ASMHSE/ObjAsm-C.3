@@ -27,7 +27,15 @@
   ],
   "Projects":[
     {
-      "FileName":".\\Api3DEng\\Api3DEng.adeprj",
+      "FileName":".\\Gdi3DEng\\Animation3D\\Animation3D.adeprj",
+      "Expanded":false
+    },
+    {
+      "FileName":".\\Gdi3DEng\\Hover3D\\Hover3D.adeprj",
+      "Expanded":false
+    },
+    {
+      "FileName":".\\Gdi3DEng\\Maze3D\\Maze3D.adeprj",
       "Expanded":false
     },
     {
