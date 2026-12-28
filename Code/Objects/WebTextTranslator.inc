@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      WebTextTranslator.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    ObjAsm support of WebTextTranslator objects.
 ; Notes:      Version C.1.0, November 2022
 ;               - Initial release.
@@ -17,6 +17,14 @@
 ;             Version C.1.2, December 2026
 ;               - Translate: a character that is cut off at the end of the receive buffer no longer
 ;                 makes the conversion fail. A completely received translation is found now.
+;             Version C.1.3, December 2026
+;               - Translate: pages of up to RCV_BUFFER_LIMIT bytes are read. The limit was 16 KB.
+;                 The text in front of an invalid UTF-8 sequence is always searched.
+;               - Translate: a stored translation is only used for the same text, hint and languages.
+;                 An empty hint is the same as no hint.
+;               - Load, Store: the languages are stored behind the collection. Older streams can
+;                 still be loaded. Their translations are used for all languages.
+;               - Translate: HTML character references in the translation are decoded.
 ;             Note: this object requires WIDE strings (Compare, KeyOf and PutItem use them).
 ; ==================================================================================================
 
@@ -25,6 +33,8 @@ WTT_TRANSLATION struct
   pText         PSTRINGW  ?
   pHint         PSTRINGW  ?
   pTranslation  PSTRINGW  ?
+  pDstLang      PSTRINGW  ?                             ;NULL = unknown (loaded from an old stream)
+  pSrcLang      PSTRINGW  ?                             ;NULL = unknown
 WTT_TRANSLATION ends
 PWTT_TRANSLATION typedef ptr WTT_TRANSLATION
 
@@ -43,6 +53,8 @@ Object WebTextTranslator, WebTextTranslatorID, SortedCollection
   RedefineMethod    GetItem,            $ObjPtr(Stream), PDESER_INFO        ;-> Stream, -> DESER_INFO
   RedefineMethod    PutItem,            $ObjPtr(Stream), PWTT_TRANSLATION   ;-> Stream, -> Item
   RedefineMethod    KeyOf,              PWTT_TRANSLATION
+  RedefineMethod    Load,               $ObjPtr(Stream), PDESER_INFO        ;-> Stream, -> DESER_INFO
+  RedefineMethod    Store,              $ObjPtr(Stream)                     ;-> Stream
 
   DefineVariable    pSrcLang,           PSTRING,      NULL
   DefineVariable    pDstLang,           PSTRING,      NULL
@@ -61,7 +73,9 @@ if TARGET_STR_TYPE ne STR_TYPE_WIDE
   echo <Warning: WebTextTranslator requires WIDE strings>
 endif
 
-RCV_BUFFER_SIZE equ 4*PAGESIZE         ;Reserve 4 pages, should be enough
+RCV_BUFFER_STEP   equ 4*PAGESIZE        ;The receive buffer grows in steps of this size
+RCV_BUFFER_LIMIT  equ 64*RCV_BUFFER_STEP  ;1 MB, the rest of a longer page is ignored
+WTT_LANGUAGES     equ 80000000h         ;Bit in the stored dDuplicates: languages follow
 
 WTT_DELIMITERS struct
   dBegSize      DWORD     ?
@@ -78,6 +92,20 @@ WTT_DELIMITER_LIST label WTT_DELIMITERS
   WTT_DELIMITERS  {02, $OfsTStrW(300Ch),    02, $OfsTStrW(300Dh)}
   WTT_DELIMITERS  {02, $OfsTStrW(201Eh),    02, $OfsTStrW(201Ch)}
   WTT_DELIMITERS  {00, NULL,                00, NULL}
+
+WTT_ENTITY struct
+  dChar         DWORD     ?
+  pName         PSTRINGW  ?
+WTT_ENTITY ends
+
+WTT_ENTITY_LIST label WTT_ENTITY
+  WTT_ENTITY  {26h,  $OfsTStrW("amp;")}
+  WTT_ENTITY  {3Ch,  $OfsTStrW("lt;")}
+  WTT_ENTITY  {3Eh,  $OfsTStrW("gt;")}
+  WTT_ENTITY  {22h,  $OfsTStrW("quot;")}
+  WTT_ENTITY  {27h,  $OfsTStrW("apos;")}
+  WTT_ENTITY  {0A0h, $OfsTStrW("nbsp;")}
+  WTT_ENTITY  {0,    NULL}
 
 .code
 ; --------------------------------------------------------------------------------------------------
@@ -189,6 +217,201 @@ _WTT_UrlEncode_ proc uses xbx xdi xsi, pDest:PSTRINGW, pSrc:PSTRINGW
 _WTT_UrlEncode_ endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  _WTT_DecodeHtml_
+; Purpose:    Decode the HTML character references of a WIDE string in place, each of them once:
+;             &amp; &lt; &gt; &quot; &apos; &nbsp; and the numeric forms &#n; and &#xn;
+; Arguments:  Arg1: -> WIDE string.
+; Return:     Nothing.
+; Note:       Unknown, incomplete and invalid references remain unchanged.
+
+_WTT_DecodeHtml_ proc uses xbx xdi xsi, pText:PSTRINGW
+  mov xsi, pText
+  mov xdi, xsi
+  .while TRUE
+    movzx eax, CHRW ptr [xsi]
+    .if eax == 26h                                      ;"&"
+      xor ecx, ecx                                      ;ecx = code point, 0 = not found
+      lea xdx, [xsi + sizeof(CHRW)]
+      .if CHRW ptr [xdx] == 23h                         ;"#"
+        add xdx, sizeof(CHRW)
+        movzx eax, CHRW ptr [xdx]
+        .if eax == 'x' || eax == 'X'
+          .while TRUE
+            add xdx, sizeof(CHRW)
+            movzx eax, CHRW ptr [xdx]
+            .if eax >= '0' && eax <= '9'
+              sub eax, '0'
+            .else
+              or eax, 20h                               ;Lower case
+              .break .if eax < 'a' || eax > 'f'
+              sub eax, 'a' - 10
+            .endif
+            shl ecx, 4
+            add ecx, eax
+            .if ecx > 10FFFFh
+              mov ecx, 110000h                          ;Remains invalid, no overflow
+            .endif
+          .endw
+        .else
+          .while eax >= '0' && eax <= '9'
+            imul ecx, ecx, 10
+            lea ecx, [xcx + xax - '0']
+            .if ecx > 10FFFFh
+              mov ecx, 110000h
+            .endif
+            add xdx, sizeof(CHRW)
+            movzx eax, CHRW ptr [xdx]
+          .endw
+        .endif
+        .if CHRW ptr [xdx] != 3Bh || ecx > 10FFFFh || (ecx >= 0D800h && ecx < 0E000h)
+          xor ecx, ecx
+        .endif
+      .else
+        mov xbx, offset WTT_ENTITY_LIST
+        .while [xbx].WTT_ENTITY.dChar != 0
+          push xsi
+          push xdi
+          mov xsi, xdx
+          mov xdi, [xbx].WTT_ENTITY.pName
+          .repeat
+            movzx eax, CHRW ptr [xdi]
+            .break .if eax == 0 || CHRW ptr [xsi] != ax
+            add xdi, sizeof(CHRW)
+            add xsi, sizeof(CHRW)
+          .until FALSE
+          .if eax == 0
+            mov ecx, [xbx].WTT_ENTITY.dChar
+            lea xdx, [xsi - sizeof(CHRW)]               ;xdx -> ";"
+          .endif
+          pop xdi
+          pop xsi
+          .break .if ecx != 0
+          add xbx, sizeof WTT_ENTITY
+        .endw
+      .endif
+      .if ecx != 0
+        lea xsi, [xdx + sizeof(CHRW)]                   ;Continue behind the ";"
+        .if ecx >= 10000h
+          sub ecx, 10000h
+          mov eax, ecx
+          shr eax, 10
+          add eax, 0D800h                               ;High surrogate
+          mov CHRW ptr [xdi], ax
+          add xdi, sizeof(CHRW)
+          and ecx, 3FFh
+          add ecx, 0DC00h                               ;Low surrogate
+        .endif
+        mov CHRW ptr [xdi], cx
+        add xdi, sizeof(CHRW)
+        .continue
+      .endif
+      mov eax, 26h
+    .endif
+    mov CHRW ptr [xdi], ax
+    add xsi, sizeof(CHRW)
+    add xdi, sizeof(CHRW)
+    .break .if eax == 0
+  .endw
+  ret
+_WTT_DecodeHtml_ endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  _WTT_SameStr_
+; Purpose:    Check if two WIDE strings are equal. NULL and an empty string are the same.
+; Arguments:  Arg1: -> First WIDE string or NULL.
+;             Arg2: -> Second WIDE string or NULL.
+; Return:     eax = TRUE if equal, otherwise FALSE.
+
+_WTT_SameStr_ proc uses xbx xdi, pStr1:PSTRINGW, pStr2:PSTRINGW
+  mov xbx, pStr1
+  mov xdi, pStr2
+  .if xbx == NULL
+    mov xbx, $OfsCStrW(0)
+  .endif
+  .if xdi == NULL
+    mov xdi, $OfsCStrW(0)
+  .endif
+  invoke StrCompW, xbx, xdi
+  test eax, eax
+  sete al
+  movzx eax, al
+  ret
+_WTT_SameStr_ endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  _WTT_FindItem_
+; Purpose:    Find the item of a text, a hint and the languages of the object. Items with the same
+;             text are neighbours in the collection.
+; Arguments:  Arg1: -> WebTextTranslator.
+;             Arg2: -> Text.
+;             Arg3: -> Hint or NULL.
+; Return:     xax -> Item or NULL if not found.
+;             ecx = Insertion index for a new item.
+; Notes:      - An item with unknown languages (old stream) is used for all languages.
+;             - An object with unknown or two equal languages can't translate. It uses the stored
+;               translations of all languages, e.g. to show the content of a loaded stream.
+;             - Items with exactly the same languages are preferred.
+
+_WTT_FindItem_ proc uses xbx xdi xsi, pWTT:$ObjPtr(WebTextTranslator), pText:PSTRINGW, pHint:PSTRINGW
+  local dAnyLang:DWORD, pAnyItem:PWTT_TRANSLATION, pEmptyItem:PWTT_TRANSLATION
+
+  mov xsi, pWTT
+  xor eax, eax
+  mov pAnyItem, xax
+  mov pEmptyItem, xax
+  mov dAnyLang, TRUE
+  .if [xsi].$Obj(WebTextTranslator).pDstLang != NULL && [xsi].$Obj(WebTextTranslator).pSrcLang != NULL
+    invoke _WTT_SameStr_, [xsi].$Obj(WebTextTranslator).pDstLang, [xsi].$Obj(WebTextTranslator).pSrcLang
+    mov dAnyLang, eax
+  .endif
+
+  OCall xsi::WebTextTranslator.Search, pText
+  mov edi, ecx
+  .if eax != FALSE
+    .while edi != 0                                     ;Go to the first item with this text
+      mov xax, [xsi].$Obj(WebTextTranslator).pItems
+      mov xbx, [xax + sizeof(POINTER)*xdi - sizeof(POINTER)]
+      OCall xsi::WebTextTranslator.Compare, [xbx].WTT_TRANSLATION.pText, pText
+      .break .if eax != 0
+      dec edi
+    .endw
+    .while edi < [xsi].$Obj(WebTextTranslator).dCount
+      mov xax, [xsi].$Obj(WebTextTranslator).pItems
+      mov xbx, [xax + sizeof(POINTER)*xdi]
+      OCall xsi::WebTextTranslator.Compare, [xbx].WTT_TRANSLATION.pText, pText
+      .break .if eax != 0
+      invoke _WTT_SameStr_, [xbx].WTT_TRANSLATION.pHint, pHint
+      .if eax != FALSE
+        invoke _WTT_SameStr_, [xbx].WTT_TRANSLATION.pDstLang, [xsi].$Obj(WebTextTranslator).pDstLang
+        .if eax != FALSE
+          invoke _WTT_SameStr_, [xbx].WTT_TRANSLATION.pSrcLang, [xsi].$Obj(WebTextTranslator).pSrcLang
+        .endif
+        .if eax != FALSE
+          .if [xbx].WTT_TRANSLATION.pTranslation != NULL
+            mov xax, xbx
+            mov ecx, edi
+            ret
+          .endif
+          mov pEmptyItem, xbx                           ;To be requested again
+        .elseif [xbx].WTT_TRANSLATION.pTranslation != NULL && pAnyItem == NULL
+          .if dAnyLang != FALSE || [xbx].WTT_TRANSLATION.pDstLang == NULL || \
+              [xbx].WTT_TRANSLATION.pSrcLang == NULL
+            mov pAnyItem, xbx
+          .endif
+        .endif
+      .endif
+      inc edi
+    .endw
+  .endif
+  mov xax, pAnyItem
+  .if xax == NULL
+    mov xax, pEmptyItem
+  .endif
+  mov ecx, edi
+  ret
+_WTT_FindItem_ endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     WebTextTranslator.Compare
 ; Purpose:    Compare the WIDE strings Key1 and Key2.
 ; Arguments:  Arg1: -> First key.
@@ -213,6 +436,8 @@ Method WebTextTranslator.DestroyItem, uses xbx, pItem:PWTT_TRANSLATION
     invoke StrDispose, [xbx].WTT_TRANSLATION.pText
     invoke StrDispose, [xbx].WTT_TRANSLATION.pHint
     invoke StrDispose, [xbx].WTT_TRANSLATION.pTranslation
+    invoke StrDispose, [xbx].WTT_TRANSLATION.pDstLang
+    invoke StrDispose, [xbx].WTT_TRANSLATION.pSrcLang
     MemFree xbx
   .endif
 MethodEnd
@@ -251,6 +476,8 @@ Method WebTextTranslator.GetItem, uses xbx, pStream:$ObjPtr(Stream), pDeserInfo:
   MemAlloc sizeof WTT_TRANSLATION
   .if xax != NULL
     mov xbx, xax
+    m2z [xbx].WTT_TRANSLATION.pDstLang                  ;Load reads the languages later
+    m2z [xbx].WTT_TRANSLATION.pSrcLang
     mov [xbx].WTT_TRANSLATION.pText, $OCall(pStream::Stream.StrReadW)
     mov [xbx].WTT_TRANSLATION.pHint, $OCall(pStream::Stream.StrReadW)
     mov [xbx].WTT_TRANSLATION.pTranslation, $OCall(pStream::Stream.StrReadW)
@@ -304,10 +531,11 @@ Method WebTextTranslator.Init, uses xsi, pOwner:POINTER, pDstLang:PSTRING, pSrcL
     .if xax != 0
       mov [xsi].hConnect, xax
 
-      invoke VirtualAlloc, NULL, RCV_BUFFER_SIZE, MEM_COMMIT, PAGE_READWRITE
+      ;Reserve the address space only. Translate commits the memory it needs, Done releases it.
+      invoke VirtualAlloc, NULL, RCV_BUFFER_LIMIT, MEM_RESERVE, PAGE_READWRITE
       .if xax != NULL
         mov [xsi].pRcvBufferUTF8, xax
-        invoke VirtualAlloc, NULL, sizeof(CHRW)*RCV_BUFFER_SIZE, MEM_COMMIT, PAGE_READWRITE
+        invoke VirtualAlloc, NULL, sizeof(CHRW)*RCV_BUFFER_LIMIT, MEM_RESERVE, PAGE_READWRITE
         .if xax != NULL
           mov [xsi].pRcvBufferW, xax
         .endif
@@ -329,23 +557,76 @@ Method WebTextTranslator.KeyOf,, pItem:PWTT_TRANSLATION
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     WebTextTranslator.Load
+; Purpose:    Load the translations from a stream. The languages of the object remain unchanged.
+; Arguments:  Arg1: -> Stream object.
+;             Arg2: -> DESER_INFO.
+; Return:     eax = OBJ_OK or error code.
+
+Method WebTextTranslator.Load, uses xbx xdi xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_INFO
+  SetObject xsi
+  ACall xsi.Load, pStream, pDeserInfo
+  .if eax == OBJ_OK
+    .if [xsi].dDuplicates & WTT_LANGUAGES               ;Otherwise it is an old stream
+      and [xsi].dDuplicates, not WTT_LANGUAGES
+      xor edi, edi
+      .while edi < [xsi].dCount
+        mov xax, [xsi].pItems
+        mov xbx, [xax + sizeof(POINTER)*xdi]
+        mov [xbx].WTT_TRANSLATION.pDstLang, $OCall(pStream::Stream.StrReadW)
+        mov [xbx].WTT_TRANSLATION.pSrcLang, $OCall(pStream::Stream.StrReadW)
+        inc edi
+      .endw
+    .endif
+    xor eax, eax                                        ;Return OBJ_OK
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     WebTextTranslator.Store
+; Purpose:    Store the translations in a stream. The languages follow behind the data of the
+;             ancestor, so that the items have the same format as in older versions.
+; Arguments:  Arg1: -> Stream object.
+; Return:     Nothing.
+
+Method WebTextTranslator.Store, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
+  SetObject xsi
+  or [xsi].dDuplicates, WTT_LANGUAGES
+  ACall xsi.Store, pStream
+  and [xsi].dDuplicates, not WTT_LANGUAGES
+  xor edi, edi
+  .while edi < [xsi].dCount
+    mov xax, [xsi].pItems
+    mov xbx, [xax + sizeof(POINTER)*xdi]
+    OCall pStream::Stream.StrWriteW, [xbx].WTT_TRANSLATION.pDstLang
+    OCall pStream::Stream.StrWriteW, [xbx].WTT_TRANSLATION.pSrcLang
+    inc edi
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     WebTextTranslator.Translate
 ; Purpose:    Translates a given text. For a better translation, a hint text can be supplied, e.g.
-;             a context keyword. Translations are cached using the text as key.
+;             a context keyword. Translations are cached using the text, the hint and the languages as
+;             key. HTML character references in the translation are decoded.
 ; Arguments:  Arg1: -> Text to be translated.
-;             Arg2: -> Text hint or NULL.
+;             Arg2: -> Text hint or NULL. An empty hint is the same as NULL.
 ; Return:     xax -> Translated WIDE text or NULL if failed. The returned string belongs to the
 ;                    object and must NOT be freed. It is valid until the object is destroyed.
 
 Method WebTextTranslator.Translate, uses xbx xdi xsi, pSrcText:PSTRING, pHint:PSTRING
   local hRequest:HINTERNET, pURI:PSTRINGW, pItem:PWTT_TRANSLATION
-  local dBytesRead:DWORD, pStartChar:POINTER
+  local dBytesRead:DWORD, pStartChar:POINTER, dBufferSize:DWORD
 
   SetObject xsi
-  OCall xsi.Search, pSrcText
-  .if eax != FALSE
-    mov edx, ecx
-    OCall xsi.ItemAt, edx
+  mov xax, pHint
+  .if xax != NULL
+    .if CHRW ptr [xax] == 0
+      m2z pHint
+    .endif
+  .endif
+  invoke _WTT_FindItem_, xsi, pSrcText, pHint
+  .if xax != NULL
     mov pItem, xax
     mov xax, [xax].WTT_TRANSLATION.pTranslation
     test xax, xax
@@ -362,7 +643,16 @@ Method WebTextTranslator.Translate, uses xbx xdi xsi, pSrcText:PSTRING, pHint:PS
     mov [xbx].WTT_TRANSLATION.pText, $invoke(StrNew, pSrcText)
     mov [xbx].WTT_TRANSLATION.pHint, $invoke(StrNew, pHint)
     m2z [xbx].WTT_TRANSLATION.pTranslation
-    .if [xbx].WTT_TRANSLATION.pText == NULL
+    mov [xbx].WTT_TRANSLATION.pDstLang, $invoke(StrNewW, [xsi].pDstLang)
+    mov [xbx].WTT_TRANSLATION.pSrcLang, $invoke(StrNewW, [xsi].pSrcLang)
+    mov xax, pHint
+    .if xax != NULL
+      mov xax, [xbx].WTT_TRANSLATION.pHint
+      test xax, xax
+      setz al                                           ;al = 1: no memory for the hint
+    .endif
+    .if al != 0 || [xbx].WTT_TRANSLATION.pText == NULL || \
+        [xbx].WTT_TRANSLATION.pDstLang == NULL || [xbx].WTT_TRANSLATION.pSrcLang == NULL
       OCall xsi.DestroyItem, xbx
       jmp @@Fail
     .endif
@@ -418,9 +708,24 @@ Method WebTextTranslator.Translate, uses xbx xdi xsi, pSrcText:PSTRING, pHint:PS
   .if hRequest != 0
     invoke HttpSendRequest, hRequest, NULL, 0, NULL, 0
     .if eax != FALSE
+      ;Read the page. The search is done in the received part if the page is too long, if there is
+      ;no more memory or if the connection breaks.
+      m2z dBufferSize
       mov xdi, [xsi].pRcvBufferUTF8
-      mov ebx, RCV_BUFFER_SIZE - 1
+      xor ebx, ebx                                      ;ebx = free bytes in the buffer
       .repeat
+        .if ebx == 0
+          .break .if dBufferSize == RCV_BUFFER_LIMIT
+          mov eax, dBufferSize
+          add xax, [xsi].pRcvBufferUTF8
+          invoke VirtualAlloc, xax, RCV_BUFFER_STEP, MEM_COMMIT, PAGE_READWRITE
+          .break .if xax == NULL
+          mov ebx, RCV_BUFFER_STEP
+          .if dBufferSize == 0
+            dec ebx                                     ;Room for the ZTC
+          .endif
+          add dBufferSize, RCV_BUFFER_STEP
+        .endif
         invoke InternetReadFile, hRequest, xdi, ebx, addr dBytesRead
         mov ecx, dBytesRead
         .break .if eax == 0 || ecx == 0
@@ -428,25 +733,18 @@ Method WebTextTranslator.Translate, uses xbx xdi xsi, pSrcText:PSTRING, pHint:PS
         sub ebx, ecx
       .until FALSE
 
-      ;Discard a character that is cut off at the end of the received data
-      mov xcx, xdi
-      mov edx, 1                                        ;edx = bytes from xcx to the end
-      .while edx <= 3 && xcx > [xsi].pRcvBufferUTF8
-        dec xcx
-        movzx eax, BYTE ptr [xcx]
-        .break .if eax < 80h                            ;1 byte encoding: nothing is missing
-        .if eax >= 0C0h                                 ;First byte of a sequence
-          .if (eax < 0F8h) && (edx == 1 || (edx == 2 && eax >= 0E0h) || (edx == 3 && eax >= 0F0h))
-            mov xdi, xcx
-          .endif
-          .break
-        .endif
-        inc edx                                         ;Continuation byte
-      .endw
-      mov CHRA ptr [xdi], 0
-
-      invoke UTF8ToWide, [xsi].pRcvBufferW, [xsi].pRcvBufferUTF8, sizeof(CHRW)*RCV_BUFFER_SIZE
-      .if ecx == 0
+      mov ebx, dBufferSize
+      shl ebx, $Log2(sizeof(CHRW))
+      .if ebx != 0
+        mov CHRA ptr [xdi], 0
+        invoke VirtualAlloc, [xsi].pRcvBufferW, ebx, MEM_COMMIT, PAGE_READWRITE
+      .else
+        xor eax, eax
+      .endif
+      .if xax != NULL
+        ;The conversion stops in front of an invalid or cut off character. The text up to there is
+        ;complete and zero terminated.
+        invoke UTF8ToWide, [xsi].pRcvBufferW, [xsi].pRcvBufferUTF8, ebx
         invoke StrPosW, [xsi].pRcvBufferW, $OfsCStrW(3Ch, 'div class="result-container"', 3Eh)
         .if xax != NULL
           lea xdi, [xax + sizeof(CHRW)*30]
@@ -463,6 +761,7 @@ Method WebTextTranslator.Translate, uses xbx xdi xsi, pSrcText:PSTRING, pHint:PS
                 invoke StrPosW, xax, [xbx].WTT_DELIMITERS.pEndDelimiter
                 .if xax != NULL
                   mov CHRW ptr [xax], 0
+                  invoke _WTT_DecodeHtml_, pStartChar
                   invoke StrNewW, pStartChar
                   mov xcx, pItem
                   mov [xcx].WTT_TRANSLATION.pTranslation, xax
