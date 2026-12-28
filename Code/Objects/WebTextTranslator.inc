@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      WebTextTranslator.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of WebTextTranslator objects.
 ; Notes:      Version C.1.0, November 2022
 ;               - Initial release.
@@ -14,6 +14,9 @@
 ;                 and buffers checked, failed insertion handled. A cached item without
 ;                 translation is requested again.
 ;               - Documentation: the returned string belongs to the object.
+;             Version C.1.2, December 2026
+;               - Translate: a character that is cut off at the end of the receive buffer no longer
+;                 makes the conversion fail. A completely received translation is found now.
 ;             Note: this object requires WIDE strings (Compare, KeyOf and PutItem use them).
 ; ==================================================================================================
 
@@ -424,6 +427,22 @@ Method WebTextTranslator.Translate, uses xbx xdi xsi, pSrcText:PSTRING, pHint:PS
         add xdi, xcx
         sub ebx, ecx
       .until FALSE
+
+      ;Discard a character that is cut off at the end of the received data
+      mov xcx, xdi
+      mov edx, 1                                        ;edx = bytes from xcx to the end
+      .while edx <= 3 && xcx > [xsi].pRcvBufferUTF8
+        dec xcx
+        movzx eax, BYTE ptr [xcx]
+        .break .if eax < 80h                            ;1 byte encoding: nothing is missing
+        .if eax >= 0C0h                                 ;First byte of a sequence
+          .if (eax < 0F8h) && (edx == 1 || (edx == 2 && eax >= 0E0h) || (edx == 3 && eax >= 0F0h))
+            mov xdi, xcx
+          .endif
+          .break
+        .endif
+        inc edx                                         ;Continuation byte
+      .endw
       mov CHRA ptr [xdi], 0
 
       invoke UTF8ToWide, [xsi].pRcvBufferW, [xsi].pRcvBufferUTF8, sizeof(CHRW)*RCV_BUFFER_SIZE
