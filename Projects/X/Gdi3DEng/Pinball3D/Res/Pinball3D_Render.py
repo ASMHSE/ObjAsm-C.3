@@ -2,15 +2,16 @@
 # Title:      Pinball3D_Render.py
 # Author:     G. Friedrich
 # Purpose:    Builds the table in Blender and calculates its light, shadows and reflections once.
-# Notes:      - blender -b --factory-startup -P Pinball3D_Render.py -- MODE FOLDER [SAMPLES]
+# Notes:      - blender -b --factory-startup -P Pinball3D_Render.py -- MODE FOLDER [SAMPLES [VIEW]]
 #               MODE: table   the whole table with all lamps separately, and the distances
 #                     parts   pictures of the flippers, the plunger and the side kickers in motion
 #                     more    the same for the spinner and the containers
-#                     look    quick look at the whole table: look.png
+#                     look    quick look at the whole table: look0.png
 #                     blend   saves the table as Pinball3D.blend in FOLDER, with its pictures inside
 #                     mirror  what the ball reflects: the table from above and a view all around
+#               VIEW: 0 = the whole table, 1 = lower, 2 = from above. One folder for each view.
 #             - The results are EXR files in FOLDER. Pinball3D_Pack.py makes the pictures of the game.
-#             - Blender 4.5. About half an hour on 8 threads.
+#             - Blender 4.5. One view takes half an hour to one hour on 8 threads.
 # ==================================================================================================
 import bpy, math, os, random, sys
 from mathutils import Vector
@@ -21,8 +22,9 @@ from Pinball3D_Layout import *
 args = sys.argv[sys.argv.index('--') + 1:]
 MODE, OUT = args[0], args[1]
 SAMPLES = int(args[2]) if len(args) > 2 else 256
-FULL = (2560, 1440)                                     # Size of the whole picture
-CROP = (600, 1960)                                      # Columns with the table
+VIEW = int(args[3]) if len(args) > 3 else 0
+CAMERA_POS, CAMERA_TO, FOCAL, FULL, CROP = VIEWS[VIEW]
+RECT = PART_RECTS[VIEW]
 
 random.seed(3)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -283,7 +285,7 @@ sp = nt.nodes.new('ShaderNodeSeparateXYZ'); ma = nt.nodes.new('ShaderNodeMath');
 nt.links.new(tc.outputs['Generated'], sp.inputs[0]); nt.links.new(sp.outputs[2], ma.inputs[0]); nt.links.new(ma.outputs[0], cr.inputs[0]); nt.links.new(cr.outputs[0], bg.inputs[0])
 
 # --- Camera and output -----------------------------------------------------------------------------
-c = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', c); col.objects.link(cam); sc.camera = cam; c.lens = 36; c.sensor_width = 36
+c = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', c); col.objects.link(cam); sc.camera = cam; c.sensor_width = 36; c.lens = 36*FOCAL/FULL[0]
 cam.location = CAMERA_POS; cam.rotation_euler = (Vector(CAMERA_TO)-Vector(CAMERA_POS)).to_track_quat('-Z', 'Y').to_euler()
 r = sc.render; r.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = SAMPLES; cy.max_bounces = 8; cy.sample_clamp_indirect = 4; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02
 cy.use_denoising = False; r.use_persistent_data = True; r.resolution_x, r.resolution_y = FULL; r.resolution_percentage = 100; r.threads_mode = 'FIXED'; r.threads = 7
@@ -319,40 +321,43 @@ def far(name, rect):                                    # Only the distances, wi
 
 if MODE != 'more': more(0, 0)
 if MODE == 'table':
-    flippers(0); plunger(0); whole = (CROP[0], 0, CROP[1], FULL[1]); far('far', whole); render('table', whole)
+    flippers(0); plunger(0); far('far', CROP); render('table', CROP)
 elif MODE == 'look':                                    # Quick look: one PNG with all lamps
-    flippers(0); plunger(0); sc.use_nodes = False; r.resolution_percentage = 60; cy.use_denoising = True; r.filepath = os.path.join(OUT, 'look.png'); bpy.ops.render.render(write_still=True)
+    flippers(0); plunger(0); sc.use_nodes = False; r.resolution_percentage = 60; cy.use_denoising = True; r.filepath = os.path.join(OUT, 'look%d.png' % VIEW); bpy.ops.render.render(write_still=True)
 elif MODE == 'blend':                                   # To open the table in Blender, F12 calculates one picture
     flippers(0); plunger(0); sc.use_nodes = False; cy.samples = min(SAMPLES, 128); cy.use_denoising = True; r.threads_mode = 'AUTO'; r.filepath = '//Pinball3D'
     for a, b in dict(rub='rubber', gl='lime glow', gice='ice glow', gwhite='white glow', gwarm='warm glow', plice='ice plastic', plc='clear plastic', plb='blue plastic', cab='cabinet').items():
         if a in bpy.data.materials: bpy.data.materials[a].name = b
     if 'or' in bpy.data.materials: bpy.data.materials['or'].name = 'orange'
+    for n, (at, to, focal, full, _) in zip(('camera of the lower view', 'camera above the table'), VIEWS[1:]):
+        k = c.copy(); k.lens = 36*focal/full[0]; o = bpy.data.objects.new(n, k); col.objects.link(o)
+        o.location = at; o.rotation_euler = (Vector(to)-Vector(at)).to_track_quat('-Z', 'Y').to_euler()
     sets = {}                                           # Lamps, lights and all other shapes in collections
     for n in ('Table', 'Lamps', 'Camera and lights'): sets[n] = bpy.data.collections.new(n); col.children.link(sets[n])
     for o in list(col.objects):
         n = 'Table' if o.type in ('MESH', 'CURVE', 'FONT', 'EMPTY') else 'Camera and lights'
         if n == 'Table' and o.lightgroup not in ('', 'base'): n = 'Lamps'; o.name = 'lamp ' + o.lightgroup
         elif n == 'Table' and o.type != 'EMPTY': o.name = o.data.materials[0].name if o.data.materials else 'shape'
-        elif o.type == 'CAMERA': o.name = 'camera'
+        elif o == cam: o.name = 'camera'
         elif o.type == 'LIGHT': o.name = 'light'
         sets[n].objects.link(o); col.objects.unlink(o)
     for g in LAMPS: vl.lightgroups.add(name=g)
     bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(OUT, 'Pinball3D.blend')), compress=True, relative_remap=True); print('DONE blend', len(bpy.data.objects), flush=True)
 elif MODE == 'more':
     flippers(0); plunger(0)
-    for k in range(1, RADAR_FRAMES): more(0, k); render('radar%02d' % k, RADAR_RECT); far('farradar%02d' % k, RADAR_RECT)
-    for k in range(1, CARGO_STEPS**3): more(k, 0); render('cargo%02d' % k, CARGO_RECT); far('farcargo%02d' % k, CARGO_RECT)
+    for k in range(1, RADAR_FRAMES): more(0, k); render('radar%02d' % k, RECT['RADAR']); far('farradar%02d' % k, RECT['RADAR'])
+    for k in range(1, CARGO_STEPS**3): more(k, 0); render('cargo%02d' % k, RECT['CARGO']); far('farcargo%02d' % k, RECT['CARGO'])
 elif MODE == 'parts':
     P = plunger(0)
     for k in range(1, FLIP_FRAMES):
-        F = flippers(k); render('flip%02d' % k, FLIP_RECT); remove(F)
+        F = flippers(k); render('flip%02d' % k, RECT['FLIP']); remove(F)
     F = flippers(0); remove(P)
     for k in range(1, PLUNGER_FRAMES):
-        P = plunger(k); render('plunger%02d' % k, PLUNGER_RECT); remove(P)
+        P = plunger(k); render('plunger%02d' % k, RECT['PLUNGER']); remove(P)
     plunger(0)
     for k in (0, 1):
         remove(slings[k]); slings[k] = sling(k, True)[0]
-    render('sling01', SLING_RECT)
+    render('sling01', RECT['SLING'])
 elif MODE == 'mirror':
     flippers(0); plunger(0); vl.use_pass_z = True
     cam.visible_camera = True

@@ -28,7 +28,8 @@ SND_CARGO           equ   17
 SND_DOCK            equ   18
 SND_RADIO           equ   19
 SND_NOTE            equ   20
-SND_COUNT           equ   21
+SND_MAGNET          equ   21
+SND_COUNT           equ   22
 
 .const
 ;                 Dur   Wave           F0      F1      Tone  Noise Cut0   Cut1   Att    Decay Vol
@@ -53,3 +54,4 @@ SoundTable  SYNTH {2.00, WAVE_SINE,     55.0,   55.0,   0.10, 1.00, 0.060, 0.060
             SYNTH {0.55, WAVE_SINE,     210.0,  70.0,   0.80, 0.40, 0.250, 0.050, 0.002, 9.0, 0.95}
             SYNTH {0.12, WAVE_SQUARE,   1800.0, 1500.0, 0.10, 1.00, 0.600, 0.500, 0.004, 14.0,0.60}  ;Noise of the radio
             SYNTH {0.55, WAVE_TRIANGLE, 523.25, 523.25, 0.80, 0.00, 1.000, 1.000, 0.004, 6.5, 0.70}  ;C5
+            SYNTH {0.85, WAVE_SAW,      62.0,   98.0,   0.75, 0.08, 0.120, 0.300, 0.030, 1.2, 0.80}  ;Hum of the magnet

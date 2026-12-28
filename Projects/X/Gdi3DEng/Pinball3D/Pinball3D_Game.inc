@@ -9,6 +9,9 @@
 ;               the side. All three: bonus, and all points count more, up to 5 times.
 ;             - The spinner of the radar turns longer after a fast ball, each half turn counts.
 ;             - The containers drop when they are hit. All three: bonus, and they come up again.
+;             - The magnet of the comet holds a ball for a moment and throws it away.
+;             - With several balls in play nothing happens to the game until the last one is lost.
+;             - Bonus round of a Harbour Master: three balls, lost ones come back, all points count twice.
 ;             - The airlock throws one ball back from the left outer lane. I C E loads it again.
 ;             - Missions and ranks: Pinball3D_Mission.inc.
 ;             - Who pushes the table too often: the flippers stop until the ball is lost.
@@ -34,7 +37,9 @@ MISSION_CARGO       equ   1                             ;Cargo run:   drop the c
 MISSION_RADAR       equ   2                             ;Radar watch: turn the spinner
 MISSION_TOW         equ   3                             ;Tow job:     drill ramp, then tug rail
 MISSION_STORM       equ   4                             ;Solar storm: all arrows
-MISSIONS            equ   5
+MISSION_COMET       equ   5                             ;Comet catch: park two balls, then hit the comet with three
+MISSIONS            equ   6
+CATCH_PARK          equ   2                             ;Balls that have to be parked
 
 RANKS               equ   6
 RING_LAMPS          equ   8
@@ -54,12 +59,15 @@ Object PinGame, PinGameID, Primer
   StaticMethod    CountMission,     DWORD, DWORD
   StaticMethod    EndMission,       DWORD
   RedefineMethod  Init,             POINTER, POINTER
+  StaticMethod    GiveUp
   StaticMethod    LoseBall
+  StaticMethod    LoseMore
   StaticMethod    MoveMachines,     REAL4
   VirtualMethod   PlaySound,        DWORD, REAL4, REAL4
   StaticMethod    PlayTune,         POINTER
   VirtualMethod   Push,             DWORD
   StaticMethod    ReadEvents
+  StaticMethod    RollSound,        REAL4
   StaticMethod    Say,              POINTER, REAL4
   VirtualMethod   SetFlipper,       DWORD, DWORD
   VirtualMethod   SetPlunger,       DWORD
@@ -110,6 +118,16 @@ Object PinGame, PinGameID, Primer
   DefineVariable  r4CargoTime,      REAL4,        0.0     ;Time until the containers come up
   DefineVariable  pTune,            POINTER,      NULL    ;-> Next note
   DefineVariable  r4Tune,           REAL4,        0.0     ;Time until it is played
+
+  DefineVariable  dParked,          DWORD,        0       ;Balls in the store below the dock
+  DefineVariable  bCatch,           DWORD,        FALSE   ;Comet catch: all balls are parked, now the comet
+  DefineVariable  r4CometWait,      REAL4,        0.0     ;Time until the next hit of the comet counts
+  DefineVariable  dRelease,         DWORD,        0       ;Balls that the dock still has to throw out
+  DefineVariable  r4Release,        REAL4,        0.0     ;Time until the next one
+  DefineVariable  r4Bonus,          REAL4,        0.0     ;Time left in the bonus round
+  DefineVariable  r4SoundX,         REAL4,        5.0     ;Place of the sounds
+  DefineVariable  r4Shock,          REAL4,        0.0     ;Vibration for the controller, 0..1: heavy
+  DefineVariable  r4Buzz,           REAL4,        0.0     ;Light
 ObjectEnd
 
 .const
@@ -121,6 +139,9 @@ r4GmRadarTurn   REAL4     1.7                           ;Turn of the spinner for
 r4GmRadarFast   REAL4     60.0                          ;[rad/s]
 r4GmRadarStop   REAL4     1.4                           ;It gets slower [1/s]
 r4GmPi          REAL4     3.1415927
+r4GmBonusTime   REAL4     30.0                          ;Bonus round [s]
+r4GmCatchSave   REAL4     12.0                          ;Lost balls come back at the start of Comet catch [s]
+r4GmLastBall    REAL4     15.0                          ;Comet catch: time with only one ball [s]
 
 .code
 ; ==================================================================================================
@@ -156,14 +177,11 @@ Method PinGame.PlaySound, uses xdi xsi, dSound:DWORD, r4Volume:REAL4, r4Pitch:RE
   SetObject xsi
   mov xdi, [xsi].pSound
   .if xdi != NULL
-    m2z r4Pan
-    .if [xsi].Table.bBall != FALSE
-      ;r4Pan = (Table.r4X - 5)*0.1
-      movss xmm0, [xsi].Table.r4X
-      subss xmm0, $CReal4(5.0)
-      mulss xmm0, $CReal4(0.1)
-      movss r4Pan, xmm0
-    .endif
+    ;r4Pan = (r4SoundX - 5)*0.1
+    movss xmm0, [xsi].r4SoundX
+    subss xmm0, $CReal4(5.0)
+    mulss xmm0, $CReal4(0.1)
+    movss r4Pan, xmm0
     OCall xdi::SoundMixer.Play, dSound, r4Volume, r4Pan, r4Pitch
   .endif
 MethodEnd
@@ -192,6 +210,9 @@ Method PinGame.AddScore, uses xsi, dPoints:DWORD
   .if [xsi].bTilt == FALSE && [xsi].dState != STATE_DEMO
     mov eax, dPoints
     imul eax, [xsi].dMultiplier
+    .if [xsi].r4Bonus != 0
+      add eax, eax
+    .endif
     add [xsi].dScore, eax
   .endif
 MethodEnd
@@ -234,6 +255,18 @@ Method PinGame.Start, uses xsi
   mov [xsi].Table.bDown[0], eax
   mov [xsi].Table.bDown[4], eax
   mov [xsi].Table.bDown[8], eax
+  mov [xsi].Table.dBalls, eax                           ;Without the balls of the last game
+  mov [xsi].Table.bBall, eax
+  mov [xsi].Table.bDockBusy, eax
+  mov [xsi].Table.dDockJob, eax
+  m2z [xsi].Table.r4Magnet
+  mov [xsi].dParked, eax
+  mov [xsi].bCatch, eax
+  mov [xsi].dRelease, eax
+  m2z [xsi].r4Release
+  m2z [xsi].r4Bonus
+  m2z [xsi].r4RadarSpeed
+  m2z [xsi].r4Radar
   mov [xsi].Table.bAirlock, TRUE
   mov [xsi].Table.bPull, FALSE
   mov [xsi].dState, STATE_LAUNCH
@@ -326,6 +359,7 @@ Method PinGame.Push, uses xbx xsi, dSide:DWORD
   movss xmm0, r4PY
   mulss xmm0, $CReal4(0.3)
   movss [xsi].r4ShakeY, xmm0
+  m2m [xsi].r4Shock, $CReal4(0.6), eax
   OCall xsi.PlaySound, SND_RUBBER, $CReal4(0.8), $CReal4(0.6)
   ;r4Tilt = r4Tilt + 1
   movss xmm0, [xsi].r4Tilt
@@ -346,6 +380,8 @@ Method PinGame.Push, uses xbx xsi, dSide:DWORD
     OCall xsi.Say, $OfsCStr("Tilt"), $CReal4(4.0)
     OCall xsi.PlaySound, SND_TILT, $CReal4(0.8), $CReal4(1.0)
     mov [xsi].Table.bAirlock, FALSE
+    mov [xsi].dRelease, 0
+    m2z [xsi].r4Bonus
   .endif
 MethodEnd
 
@@ -376,6 +412,55 @@ Method PinGame.LoseBall, uses xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     PinGame.GiveUp
+; Purpose:    The player ends the game. The score counts.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method PinGame.GiveUp, uses xsi
+  SetObject xsi
+  .if [xsi].dState != STATE_DEMO
+    xor eax, eax
+    mov [xsi].Table.dBalls, eax
+    mov [xsi].Table.bBall, eax
+    mov [xsi].Table.bDockBusy, eax
+    mov [xsi].Table.dDockJob, eax
+    mov [xsi].dRelease, eax
+    mov [xsi].dParked, eax
+    mov [xsi].bMission, eax
+    mov [xsi].bCatch, eax
+    m2z [xsi].r4Bonus
+    m2z [xsi].r4Limit
+    m2z [xsi].r4Save
+    m2z [xsi].r4Message
+    mov [xsi].dState, STATE_OVER
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinGame.LoseMore
+; Purpose:    One of several balls is lost, the others are still in play.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method PinGame.LoseMore, uses xsi
+  SetObject xsi
+  .if [xsi].bTilt == FALSE && ([xsi].r4Bonus != 0 || ([xsi].bCatch != FALSE && [xsi].r4Save != 0))
+    inc [xsi].dRelease                                  ;It comes back through the dock
+    OCall xsi.Say, $OfsCStr("Ball saved"), $CReal4(1.5)
+    OCall xsi.PlaySound, SND_SAVED, $CReal4(0.45), $CReal4(1.2)
+  .else
+    OCall xsi.PlaySound, SND_LOST, $CReal4(0.35), $CReal4(1.2)
+    mov eax, [xsi].Table.dBalls
+    add eax, [xsi].dRelease
+    .if eax == 1 && [xsi].bMission != FALSE && [xsi].bCatch != FALSE
+      OCall xsi.Say, $OfsCStr("The last ball: hurry"), $CReal4(2.5)
+      m2m [xsi].r4Limit, r4GmLastBall, eax
+    .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     PinGame.ReadEvents
 ; Purpose:    Count points and play sounds for everything that the ball has touched.
 ; Arguments:  None.
@@ -391,16 +476,25 @@ Method PinGame.ReadEvents, uses xbx xdi xsi
     lea xdi, [xsi + xax].$Obj(PinGame).Table.Events
     m2m dKind, [xdi].PINEVENT.dKind, eax
     m2m r4Power, [xdi].PINEVENT.r4Power, eax
+    m2m [xsi].r4SoundX, [xdi].PINEVENT.r4X, eax
     mov edi, [xdi].PINEVENT.dNumber
     .if dKind == EVENT_BUMPER
       invoke MtRandom, addr [xsi].dSeed, $CReal4(0.94), $CReal4(1.06)
       movss r4Pitch, xmm0
       OCall xsi.PlaySound, SND_BUMPER, $CReal4(0.7), r4Pitch
+      ;r4Shock = max(r4Shock, 0.35)
+      movss xmm0, [xsi].r4Shock
+      maxss xmm0, $CReal4(0.35)
+      movss [xsi].r4Shock, xmm0
       OCall xsi.AddScore, 100
       m2m [xsi + 4*xdi].$Obj(PinGame).r4Flash[4*LAMP_BUMP0], $CReal4(0.12), eax
       OCall xsi.CountMission, MISSION_ICE, 1
     .elseif dKind == EVENT_SLING
       OCall xsi.PlaySound, SND_SLING, $CReal4(0.65), $CReal4(1.0)
+      ;r4Shock = max(r4Shock, 0.3)
+      movss xmm0, [xsi].r4Shock
+      maxss xmm0, $CReal4(0.3)
+      movss [xsi].r4Shock, xmm0
       OCall xsi.AddScore, 20
       m2m [xsi + 4*xdi].$Obj(PinGame).r4Flash[4*LAMP_SLING0], $CReal4(0.12), eax
     .elseif dKind == EVENT_FLIPBACK
@@ -412,16 +506,42 @@ Method PinGame.ReadEvents, uses xbx xdi xsi
       addss xmm0, $CReal4(0.3)
       movss r4Volume, xmm0
       OCall xsi.PlaySound, SND_LAUNCH, r4Volume, $CReal4(1.0)
+      ;r4Shock = max(r4Shock, r4Power*0.02)
+      movss xmm0, r4Power
+      mulss xmm0, $CReal4(0.02)
+      maxss xmm0, [xsi].r4Shock
+      movss [xsi].r4Shock, xmm0
     .elseif dKind == EVENT_ENTER
       mov [xsi].dState, STATE_PLAY
-      .if [xsi].bSaveUsed == FALSE
+      .if [xsi].bMission != FALSE && [xsi].dMission == MISSION_COMET && [xsi].dParked >= CATCH_PARK
+        ;The third ball: now the others come back
+        mov [xsi].bCatch, TRUE
+        mov [xsi].dParked, 0
+        mov [xsi].dRelease, CATCH_PARK
+        m2m [xsi].r4Release, $CReal4(0.6), eax
+        mov [xsi].dDone, 0
+        mov eax, [xsi].dRank
+        add eax, 5                                      ;More hits for a higher rank
+        mov [xsi].dGoal, eax
+        mov [xsi].bArrow[4*ARROW_DOCK], FALSE
+        mov [xsi].bArrow[4*ARROW_COMET], TRUE
+        m2m [xsi].r4Save, r4GmCatchSave, eax
+        OCall xsi.Say, $OfsCStr("Three balls: hit the comet"), $CReal4(3.5)
+        OCall xsi.PlayTune, offset TuneRadio
+      .elseif [xsi].bSaveUsed == FALSE
         m2m [xsi].r4Save, r4GmSaveTime, eax
       .endif
       .if [xsi].bMission == FALSE && [xsi].dRank == 0 && [xsi].dRing == 0 && [xsi].dMission == MISSION_ICE
         OCall xsi.StartMission                          ;The first one starts without the dock
       .endif
     .elseif dKind == EVENT_LOST
-      OCall xsi.LoseBall
+      mov eax, [xsi].Table.dBalls
+      add eax, [xsi].dRelease
+      .if eax != 0 || [xsi].r4Bonus != 0
+        OCall xsi.LoseMore
+      .elseif [xsi].dState == STATE_PLAY                ;Two can be lost at the same moment
+        OCall xsi.LoseBall
+      .endif
     .elseif dKind == EVENT_RAMPIN
       OCall xsi.PlaySound, SND_RAMP, $CReal4(0.35), $CReal4(1.0)
     .elseif dKind == EVENT_RAMPTOP
@@ -443,6 +563,29 @@ Method PinGame.ReadEvents, uses xbx xdi xsi
       minss xmm0, $CReal4(0.7)
       movss r4Volume, xmm0
       OCall xsi.PlaySound, SND_RUBBER, r4Volume, $CReal4(0.7)
+    .elseif dKind == EVENT_BALLS
+      ;r4Volume = min(r4Power*0.02, 0.6)
+      movss xmm0, r4Power
+      mulss xmm0, $CReal4(0.02)
+      minss xmm0, $CReal4(0.6)
+      movss r4Volume, xmm0
+      OCall xsi.PlaySound, SND_METAL, r4Volume, $CReal4(1.7)
+    .elseif dKind == EVENT_MAGNET
+      OCall xsi.PlaySound, SND_MAGNET, $CReal4(0.55), $CReal4(1.0)
+      OCall xsi.AddScore, 1000
+      m2m [xsi].r4Flash[4*LAMP_ARROW2], $CReal4(0.8), eax
+      m2m [xsi].r4Buzz, $CReal4(0.6), eax
+    .elseif dKind == EVENT_THROW
+      OCall xsi.PlaySound, SND_LAUNCH, $CReal4(0.6), $CReal4(1.4)
+      ;r4Shock = max(r4Shock, 0.45)
+      movss xmm0, [xsi].r4Shock
+      maxss xmm0, $CReal4(0.45)
+      movss [xsi].r4Shock, xmm0
+    .elseif dKind == EVENT_PARKED
+      inc [xsi].dParked
+      mov [xsi].dState, STATE_WAIT                      ;The next ball comes to the plunger
+      m2m [xsi].r4Wait, $CReal4(0.6), eax
+      OCall xsi.CountMission, MISSION_COMET, 1
     .elseif dKind == EVENT_RADAR
       ;r4RadarSpeed = min(r4RadarSpeed + r4Power*r4GmRadarTurn, r4GmRadarFast)
       movss xmm0, r4Power
@@ -476,13 +619,17 @@ Method PinGame.ReadEvents, uses xbx xdi xsi
       OCall xsi.AddScore, 1500
       OCall xsi.PlaySound, SND_DOCK, $CReal4(0.7), $CReal4(1.0)
       m2m [xsi].r4DockTime, $CReal4(1.8), eax
+      ;r4Shock = max(r4Shock, 0.4)
+      movss xmm0, [xsi].r4Shock
+      maxss xmm0, $CReal4(0.4)
+      movss [xsi].r4Shock, xmm0
       m2m [xsi].r4Flash[4*LAMP_ARROW0 + 4*ARROW_DOCK], $CReal4(1.0), eax
       .if [xsi].bTilt == FALSE
         .if [xsi].bMission == FALSE
           OCall xsi.StartMission
         .else
           OCall xsi.CountMission, MISSION_STORM, ARROW_DOCK
-          .if [xsi].r4Limit != 0
+          .if [xsi].r4Limit != 0 && [xsi].bCatch == FALSE
             ;r4Limit = r4Limit + 10
             movss xmm0, [xsi].r4Limit
             addss xmm0, $CReal4(10.0)
@@ -508,12 +655,19 @@ Method PinGame.ReadEvents, uses xbx xdi xsi
         OCall xsi.AddScore, 75
         m2m [xsi].r4Flash[4*LAMP_ARROW2], $CReal4(0.4), eax
         OCall xsi.CountMission, MISSION_STORM, ARROW_COMET
+        .if [xsi].bCatch != FALSE && [xsi].r4CometWait == 0
+          m2m [xsi].r4CometWait, $CReal4(0.35), eax     ;A ball that jumps at the comet counts once
+          OCall xsi.PlaySound, SND_BELL, $CReal4(0.5), $CReal4(1.68)
+          OCall xsi.AddScore, 5000
+          OCall xsi.CountMission, MISSION_COMET, 1
+        .endif
       .elseif edi == SHAPE_METAL || edi == SHAPE_GATE || edi == SHAPE_FLAP
         OCall xsi.PlaySound, SND_METAL, r4Volume, $CReal4(1.0)
       .endif
     .endif
     inc ebx
   .endw
+  mov [xsi].Table.dEvents, 0
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -523,20 +677,27 @@ MethodEnd
 ; Return:     Nothing.
 
 Method PinGame.CheckLanes, uses xbx xdi xsi
-  local r4AX:REAL4, r4AY:REAL4, r4BY:REAL4, r4Side:REAL4, dLeft:DWORD
+  local r4AX:REAL4, r4AY:REAL4, r4BY:REAL4, r4Side:REAL4, dIndex:DWORD, dLeft:DWORD
 
   SetObject xsi
-  mov eax, [xsi].Table.dTrail
-  .if eax < 2 || [xsi].bTilt != FALSE
+  .if [xsi].bTilt != FALSE
     ExitMethod
   .endif
-  dec eax
-  mov dLeft, eax
-  lea xdi, [xsi].Table.Trail
+  mov dIndex, 0
+@@NextBall:
+  mov eax, dIndex
+  mov ecx, [xsi + 4*xax].$Obj(PinGame).Table.dTrail
+  .if ecx != 0
+    dec ecx
+  .endif
+  mov dLeft, ecx
+  imul eax, eax, PIN_TRAIL*sizeof PINPLACE
+  lea xdi, [xsi + xax].$Obj(PinGame).Table.Trail
   .while dLeft != 0
     m2m r4AX, [xdi].PINPLACE.r4X, eax
     m2m r4AY, [xdi].PINPLACE.r4Y, eax
     m2m r4BY, [xdi + sizeof PINPLACE].PINPLACE.r4Y, eax
+    m2m [xsi].r4SoundX, r4AX, eax
     ;Lanes I, C, E: in both directions
     ;r4Side = (r4AY - r4LaneY)*(r4BY - r4LaneY)
     movss xmm0, r4AY
@@ -621,6 +782,10 @@ Method PinGame.CheckLanes, uses xbx xdi xsi
     add xdi, sizeof PINPLACE
     dec dLeft
   .endw
+  inc dIndex
+  mov eax, dIndex
+  cmp eax, [xsi].Table.dBalls
+  jb @@NextBall
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -731,7 +896,7 @@ Method PinGame.UpdateLamps, uses xbx xsi, r4Step:REAL4
       .endif
     .elseif ebx == LAMP_DOCK
       m2m r4Aim, $CReal4(0.45), eax
-      .if [xsi].bMission == FALSE || [xsi].Table.dMode == MODE_DOCK
+      .if [xsi].bMission == FALSE || [xsi].Table.bDockBusy != FALSE
         ;r4Aim = 0.6 + 0.4*r4Slow
         movss xmm0, $CReal4(0.4)
         mulss xmm0, r4Slow
@@ -800,7 +965,7 @@ MethodEnd
 ; Return:     Nothing.
 
 Method PinGame.Update, uses xbx xdi xsi, r4Step:REAL4
-  local r4Speed:REAL4, r4Volume:REAL4, r4Pitch:REAL4, r4Fade:REAL4
+  local r4Fade:REAL4
 
   SetObject xsi
   ;r4Clock = r4Clock + r4Step
@@ -819,6 +984,13 @@ Method PinGame.Update, uses xbx xdi xsi, r4Step:REAL4
   CountDown [xsi].r4Message, r4Step
   CountDown [xsi].r4BonusTime, r4Step
   CountDown [xsi].r4RankTime, r4Step
+  CountDown [xsi].r4CometWait, r4Step
+  .if [xsi].dState == STATE_PLAY && [xsi].r4Bonus != 0
+    CountDown [xsi].r4Bonus, r4Step
+    .if [xsi].r4Bonus == 0
+      OCall xsi.Say, $OfsCStr("The bonus round is over"), $CReal4(3.0)
+    .endif
+  .endif
   ;r4Tilt = max(r4Tilt - r4Step*0.4, 0)
   movss xmm0, [xsi].r4Tilt
   movss xmm1, r4Step
@@ -866,49 +1038,86 @@ Method PinGame.Update, uses xbx xdi xsi, r4Step:REAL4
     mov [xsi + 4*xbx].$Obj(PinGame).Table.bFlipKey, eax
     inc ebx
   .endw
+  ;The magnet rests while three balls are in play: the hits count then
+  xor eax, eax
+  .if [xsi].bCatch == FALSE && [xsi].bTilt == FALSE && [xsi].r4Bonus == 0
+    inc eax
+  .endif
+  mov [xsi].Table.bMagnet, eax
+  invoke MtRandom, addr [xsi].dSeed, $CReal4(-1.0), $CReal4(1.0)
+  movss [xsi].Table.r4Luck, xmm0
   OCall [xsi].Table::PinTable.Update, r4Step
   OCall xsi.CheckLanes
   OCall xsi.ReadEvents
+  m2m [xsi].r4SoundX, $CReal4(5.0), eax
+  .if [xsi].Table.dBalls != 0
+    m2m [xsi].r4SoundX, [xsi].Table.r4X, eax
+  .endif
   OCall xsi.MoveMachines, r4Step
   OCall xsi.UpdateMission, r4Step
   OCall xsi.UpdateLamps, r4Step
 
-  ;Sound of the rolling ball, and help for a ball that lies somewhere
-  m2z r4Volume
-  m2m r4Pitch, r4MtOne, eax
-  .if [xsi].Table.bBall != FALSE
-    ;r4Speed = sqrt(Table.r4VX*Table.r4VX + Table.r4VY*Table.r4VY)
-    movss xmm0, [xsi].Table.r4VX
-    mulss xmm0, [xsi].Table.r4VX
-    movss xmm1, [xsi].Table.r4VY
-    mulss xmm1, [xsi].Table.r4VY
+  OCall xsi.RollSound, r4Step
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinGame.RollSound
+; Purpose:    Sound of the rolling balls, and help for a ball that lies somewhere.
+; Arguments:  Arg1: Time step [s].
+; Return:     Nothing.
+
+Method PinGame.RollSound, uses xbx xdi xsi, r4Step:REAL4
+  local r4Speed:REAL4, r4Fast:REAL4, r4Volume:REAL4, r4Wire:REAL4, r4Pitch:REAL4, bRest:DWORD
+
+  SetObject xsi
+  m2z r4Fast                                            ;Fastest ball on the table
+  m2z r4Wire                                            ;Fastest ball on a wire rail
+  mov bRest, FALSE
+  lea xdi, [xsi].Table.Balls
+  xor ebx, ebx
+  .while ebx < [xsi].Table.dBalls
+    ;r4Speed = sqrt(r4VX*r4VX + r4VY*r4VY)
+    movss xmm0, [xdi].PINBALL.r4VX
+    mulss xmm0, [xdi].PINBALL.r4VX
+    movss xmm1, [xdi].PINBALL.r4VY
+    mulss xmm1, [xdi].PINBALL.r4VY
     addss xmm0, xmm1
     sqrtss xmm0, xmm0
     movss r4Speed, xmm0
-    ;r4Volume = min(r4Speed*0.012, 0.4)
-    movss xmm0, r4Speed
-    mulss xmm0, $CReal4(0.012)
-    minss xmm0, $CReal4(0.4)
-    movss r4Volume, xmm0
-    ;r4Pitch = 0.6 + min(r4Speed*0.02, 1)
-    movss xmm0, r4Speed
-    mulss xmm0, $CReal4(0.02)
-    minss xmm0, $CReal4(1.0)
-    addss xmm0, $CReal4(0.6)
-    movss r4Pitch, xmm0
-    m2z r4Fade
-    ;If r4Speed < 0.3
-    movss xmm0, r4Speed
-    comiss xmm0, $CReal4(0.3)
-    .if CARRY?
-      .if [xsi].dState == STATE_PLAY && [xsi].bKey[0] == FALSE && [xsi].bKey[4] == FALSE && [xsi].Table.dMode == MODE_TABLE
-        ;r4Fade = r4Slow + r4Step
-        movss xmm0, [xsi].r4Slow
-        addss xmm0, r4Step
-        movss r4Fade, xmm0
+    mov eax, [xdi].PINBALL.dMode
+    .if eax == MODE_TABLE
+      ;r4Fast = max(r4Fast, r4Speed)
+      movss xmm0, r4Fast
+      maxss xmm0, r4Speed
+      movss r4Fast, xmm0
+      ;If r4Speed < 0.3
+      movss xmm0, r4Speed
+      comiss xmm0, $CReal4(0.3)
+      .if CARRY?
+        mov bRest, TRUE
+      .endif
+    .elseif eax == MODE_RAMPL || eax == MODE_RAMPR
+      .if [xdi].PINBALL.dWay >= PATH_WIRE
+        ;r4Wire = max(r4Wire, r4Speed)
+        movss xmm0, r4Wire
+        maxss xmm0, r4Speed
+        movss r4Wire, xmm0
+      .else
+        ;r4Fast = max(r4Fast, r4Speed)
+        movss xmm0, r4Fast
+        maxss xmm0, r4Speed
+        movss r4Fast, xmm0
       .endif
     .endif
-    m2m [xsi].r4Slow, r4Fade, eax
+    add xdi, sizeof PINBALL
+    inc ebx
+  .endw
+
+  .if bRest != FALSE && [xsi].dState == STATE_PLAY && [xsi].bKey[0] == FALSE && [xsi].bKey[4] == FALSE
+    ;r4Slow = r4Slow + r4Step
+    movss xmm0, [xsi].r4Slow
+    addss xmm0, r4Step
+    movss [xsi].r4Slow, xmm0
     ;If r4Slow > 2.5
     movss xmm0, $CReal4(2.5)
     comiss xmm0, [xsi].r4Slow
@@ -918,23 +1127,35 @@ Method PinGame.Update, uses xbx xdi xsi, r4Step:REAL4
       movss r4Speed, xmm0
       OCall [xsi].Table::PinTable.Nudge, r4Speed, $CReal4(7.0)
     .endif
+  .else
+    m2z [xsi].r4Slow
   .endif
-  m2z r4Fade                                            ;Volume of the wire rail
-  mov eax, [xsi].Table.dMode
-  .if [xsi].Table.bBall != FALSE
-    .if eax == MODE_DOCK || eax == MODE_EJECT || r4Volume == 0
-      m2z r4Volume
-    .elseif eax != MODE_TABLE && [xsi].Table.dWay >= PATH_WIRE
-      ;r4Fade = r4Volume*0.65
-      movss xmm0, r4Volume
-      mulss xmm0, $CReal4(0.65)
-      movss r4Fade, xmm0
-      m2z r4Volume
-    .endif
-  .endif
+
   mov xdi, [xsi].pSound
   .if xdi != NULL
+    ;r4Volume = min(r4Fast*0.012, 0.4)
+    movss xmm0, r4Fast
+    mulss xmm0, $CReal4(0.012)
+    minss xmm0, $CReal4(0.4)
+    movss r4Volume, xmm0
+    ;r4Pitch = 0.6 + min(r4Fast*0.02, 1)
+    movss xmm0, r4Fast
+    mulss xmm0, $CReal4(0.02)
+    minss xmm0, $CReal4(1.0)
+    addss xmm0, $CReal4(0.6)
+    movss r4Pitch, xmm0
     OCall xdi::SoundMixer.PlayLoop, 0, SND_ROLL, r4Volume, $CReal4(0.0), r4Pitch
-    OCall xdi::SoundMixer.PlayLoop, 1, SND_WIRE, r4Fade, $CReal4(0.0), r4Pitch
+    ;r4Volume = min(r4Wire*0.0078, 0.26)
+    movss xmm0, r4Wire
+    mulss xmm0, $CReal4(0.0078)
+    minss xmm0, $CReal4(0.26)
+    movss r4Volume, xmm0
+    ;r4Pitch = 0.6 + min(r4Wire*0.02, 1)
+    movss xmm0, r4Wire
+    mulss xmm0, $CReal4(0.02)
+    minss xmm0, $CReal4(1.0)
+    addss xmm0, $CReal4(0.6)
+    movss r4Pitch, xmm0
+    OCall xdi::SoundMixer.PlayLoop, 1, SND_WIRE, r4Volume, $CReal4(0.0), r4Pitch
   .endif
 MethodEnd

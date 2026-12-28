@@ -133,6 +133,9 @@ LanePlaces      REAL4     4.600000, 5.600000, 6.600000  ;x of the lanes I, C, E
 r4LaneY         REAL4     17.850000
 SidePlaces      REAL4     0.550000, 1.400000, 7.700000, 8.550000;x of the side lanes
 BumperPlaces    REAL4     4.300000, 15.500000, 6.300000, 15.700000, 5.350000, 13.900000
+r4CometX        REAL4     4.050000                      ;Magnet
+r4CometY        REAL4     11.600000
+r4CometR        REAL4     0.520000
 r4DockX         REAL4     2.950000                      ;Hole of the dock
 r4DockY         REAL4     13.200000
 r4DockR         REAL4     0.360000
@@ -426,18 +429,37 @@ PinPaths        PINPATH   {2.50000, 9.70000, 0.03000, 0.00000, -0.12673, 0.95630
                 PINPATH   {7.65000, 7.45000, 0.80000, 15.58043, -0.51461, -0.83311, -0.20275, 0.85078, -0.52552, 0.00000, 0.04000}
 
 PINLAYER struc                                          ;Part of the table picture that can change
-  dLeft         DWORD     ?                             ;Place in Table.png [pixel]
+  dLeft         DWORD     ?                             ;Place in Table.jpg [pixel]
   dTop          DWORD     ?
   dWidth        DWORD     ?
   dHigh         DWORD     ?
-  dFromX        DWORD     ?                             ;Place in Lamps.png or Parts.png
+  dFromX        DWORD     ?                             ;Place in Lamps.jpg or Parts.jpg
   dFromY        DWORD     ?
   dFrames       DWORD     ?                             ;Pictures, one below the other
 PINLAYER ends
 
-TABLE_SIZEX         equ   1360
-TABLE_SIZEY         equ   1440
-LAMPS_SIZEY         equ   8798
+PINVIEW struc                                           ;Sizes of the pictures and camera of a view
+  dSizeX        DWORD     ?                             ;Table.jpg and Depth.png
+  dSizeY        DWORD     ?
+  dLampsX       DWORD     ?                             ;Lamps.jpg
+  dLampsY       DWORD     ?
+  dPartsX       DWORD     ?                             ;Parts.jpg and PartsDepth.png
+  dPartsY       DWORD     ?
+  r4CamX        REAL4     ?                             ;Camera
+  r4CamY        REAL4     ?
+  r4CamZ        REAL4     ?
+  r4FwdY        REAL4     ?                             ;Its direction, x = 0
+  r4FwdZ        REAL4     ?
+  r4UpY         REAL4     ?
+  r4UpZ         REAL4     ?
+  r4Focus       REAL4     ?                             ;[pixel]
+  r4MidX        REAL4     ?                             ;Middle of the camera in Table.jpg
+  r4MidY        REAL4     ?
+  pLamps        POINTER   ?                             ;-> PINLAYER array, LAMP_xxx
+  pParts        POINTER   ?                             ;-> PINLAYER array, PART_xxx
+PINVIEW ends
+
+VIEW_COUNT          equ   3
 LAMP_COUNT          equ   35
 LAMP_RING0          equ   0
 LAMP_RING1          equ   1
@@ -474,8 +496,6 @@ LAMP_MISSION4       equ   31
 LAMP_MISSION5       equ   32
 LAMP_SAVE           equ   33
 LAMP_DOCK           equ   34
-PARTS_SIZEX         equ   1618
-PARTS_SIZEY         equ   4680
 PART_COUNT          equ   7
 PART_SLING_L        equ   0
 PART_SLING_R        equ   1
@@ -486,45 +506,133 @@ PART_RADAR          equ   5
 PART_CARGO          equ   6
 
 .const
-PinLamps        PINLAYER  {612, 609, 115, 227, 1167, 8270, 1}
-                PINLAYER  {620, 535, 400, 350, 647, 7560, 1}
-                PINLAYER  {616, 609, 337, 339, 282, 7929, 1}
-                PINLAYER  {660, 934, 152, 186, 978, 8573, 1}
-                PINLAYER  {472, 931, 159, 190, 819, 8573, 1}
-                PINLAYER  {359, 603, 224, 349, 1047, 7560, 1}
-                PINLAYER  {498, 602, 87, 285, 1080, 8270, 1}
-                PINLAYER  {274, 606, 358, 225, 0, 8573, 1}
-                PINLAYER  {348, 93, 614, 329, 619, 7929, 1}
-                PINLAYER  {413, 100, 549, 299, 531, 8270, 1}
-                PINLAYER  {358, 91, 647, 369, 0, 7560, 1}
-                PINLAYER  {147, 542, 164, 506, 0, 6585, 1}
-                PINLAYER  {142, 635, 224, 410, 688, 7091, 1}
-                PINLAYER  {925, 635, 83, 383, 912, 7091, 1}
-                PINLAYER  {957, 460, 145, 586, 311, 4846, 1}
-                PINLAYER  {205, 444, 318, 453, 370, 7091, 1}
-                PINLAYER  {171, 520, 434, 561, 456, 4846, 1}
-                PINLAYER  {183, 308, 712, 539, 0, 6046, 1}
-                PINLAYER  {638, 430, 553, 661, 775, 4182, 1}
-                PINLAYER  {644, 547, 544, 525, 712, 6046, 1}
-                PINLAYER  {855, 263, 311, 640, 0, 4846, 1}
-                PINLAYER  {429, 530, 689, 560, 0, 5486, 1}
+PinLamps0       PINLAYER  {612, 609, 115, 227, 1176, 8312, 1}
+                PINLAYER  {620, 535, 400, 350, 648, 7592, 1}
+                PINLAYER  {616, 609, 337, 339, 288, 7968, 1}
+                PINLAYER  {660, 934, 152, 186, 992, 8616, 1}
+                PINLAYER  {472, 931, 159, 190, 832, 8616, 1}
+                PINLAYER  {359, 603, 224, 349, 1048, 7592, 1}
+                PINLAYER  {498, 602, 87, 285, 1088, 8312, 1}
+                PINLAYER  {274, 606, 358, 225, 0, 8616, 1}
+                PINLAYER  {348, 93, 614, 329, 632, 7968, 1}
+                PINLAYER  {413, 100, 549, 299, 536, 8312, 1}
+                PINLAYER  {358, 91, 647, 369, 0, 7592, 1}
+                PINLAYER  {147, 542, 164, 506, 0, 6608, 1}
+                PINLAYER  {142, 635, 224, 410, 696, 7120, 1}
+                PINLAYER  {925, 635, 83, 383, 920, 7120, 1}
+                PINLAYER  {957, 460, 145, 586, 312, 4864, 1}
+                PINLAYER  {205, 444, 318, 453, 376, 7120, 1}
+                PINLAYER  {171, 520, 434, 561, 464, 4864, 1}
+                PINLAYER  {183, 308, 712, 539, 0, 6064, 1}
+                PINLAYER  {638, 430, 553, 661, 776, 4200, 1}
+                PINLAYER  {644, 547, 544, 525, 712, 6064, 1}
+                PINLAYER  {855, 263, 311, 640, 0, 4864, 1}
+                PINLAYER  {429, 530, 689, 560, 0, 5504, 1}
                 PINLAYER  {111, 0, 912, 1388, 0, 0, 1}
-                PINLAYER  {329, 0, 775, 664, 0, 4182, 1}
-                PINLAYER  {360, 0, 661, 758, 0, 3424, 1}
-                PINLAYER  {133, 234, 886, 882, 0, 2542, 1}
-                PINLAYER  {65, 254, 1162, 1154, 0, 1388, 1}
-                PINLAYER  {164, 601, 881, 490, 164, 6585, 1}
-                PINLAYER  {304, 603, 284, 209, 358, 8573, 1}
-                PINLAYER  {589, 607, 50, 185, 1130, 8573, 1}
-                PINLAYER  {614, 609, 95, 184, 1180, 8573, 1}
-                PINLAYER  {624, 608, 177, 204, 642, 8573, 1}
-                PINLAYER  {770, 747, 282, 341, 0, 7929, 1}
-                PINLAYER  {323, 627, 370, 469, 0, 7091, 1}
-                PINLAYER  {365, 253, 531, 303, 0, 8270, 1}
-PinParts        PINLAYER  {320, 800, 323, 300, 0, 0, 1}
-                PINLAYER  {643, 800, 337, 300, 323, 0, 1}
-                PINLAYER  {400, 1040, 243, 210, 660, 0, 13}
-                PINLAYER  {643, 1040, 237, 210, 903, 0, 13}
-                PINLAYER  {1112, 1060, 128, 370, 1140, 0, 9}
-                PINLAYER  {250, 520, 160, 191, 1268, 0, 11}
-                PINLAYER  {680, 531, 190, 180, 1428, 0, 26}
+                PINLAYER  {329, 0, 775, 664, 0, 4200, 1}
+                PINLAYER  {360, 0, 661, 758, 0, 3440, 1}
+                PINLAYER  {133, 234, 886, 882, 0, 2552, 1}
+                PINLAYER  {65, 254, 1162, 1154, 0, 1392, 1}
+                PINLAYER  {164, 601, 881, 490, 168, 6608, 1}
+                PINLAYER  {304, 603, 284, 209, 360, 8616, 1}
+                PINLAYER  {589, 607, 50, 185, 1144, 8616, 1}
+                PINLAYER  {614, 609, 95, 184, 1200, 8616, 1}
+                PINLAYER  {624, 608, 177, 204, 648, 8616, 1}
+                PINLAYER  {770, 747, 282, 341, 0, 7968, 1}
+                PINLAYER  {323, 627, 370, 469, 0, 7120, 1}
+                PINLAYER  {365, 253, 531, 303, 0, 8312, 1}
+PinParts0       PINLAYER  {320, 800, 323, 300, 0, 0, 1}
+                PINLAYER  {643, 800, 337, 300, 328, 0, 1}
+                PINLAYER  {400, 1040, 243, 210, 672, 0, 13}
+                PINLAYER  {643, 1040, 237, 210, 920, 0, 13}
+                PINLAYER  {1112, 1060, 128, 370, 1160, 0, 9}
+                PINLAYER  {250, 520, 160, 191, 1288, 0, 11}
+                PINLAYER  {680, 531, 190, 180, 1448, 0, 26}
+PinLamps1       PINLAYER  {984, 723, 522, 286, 1120, 16200, 1}
+                PINLAYER  {996, 517, 537, 550, 0, 15144, 1}
+                PINLAYER  {985, 711, 962, 684, 0, 12688, 1}
+                PINLAYER  {179, 610, 1275, 883, 0, 10272, 1}
+                PINLAYER  {907, 1125, 322, 101, 808, 17128, 1}
+                PINLAYER  {229, 850, 678, 499, 0, 15696, 1}
+                PINLAYER  {357, 714, 597, 479, 680, 15696, 1}
+                PINLAYER  {930, 719, 567, 284, 0, 16584, 1}
+                PINLAYER  {636, 300, 807, 229, 0, 17128, 1}
+                PINLAYER  {693, 324, 719, 280, 568, 16584, 1}
+                PINLAYER  {651, 296, 889, 249, 0, 16872, 1}
+                PINLAYER  {273, 621, 293, 654, 968, 12688, 1}
+                PINLAYER  {492, 702, 842, 612, 0, 13376, 1}
+                PINLAYER  {714, 740, 1208, 590, 0, 13992, 1}
+                PINLAYER  {1446, 539, 343, 728, 1096, 11944, 1}
+                PINLAYER  {383, 475, 489, 622, 1264, 12688, 1}
+                PINLAYER  {310, 599, 1176, 752, 856, 11160, 1}
+                PINLAYER  {323, 359, 1535, 957, 0, 9312, 1}
+                PINLAYER  {285, 634, 1579, 554, 0, 14584, 1}
+                PINLAYER  {772, 606, 1094, 743, 0, 11944, 1}
+                PINLAYER  {1324, 408, 332, 692, 1440, 11944, 1}
+                PINLAYER  {334, 349, 773, 1065, 0, 8240, 1}
+                PINLAYER  {155, 85, 1544, 1602, 0, 6632, 1}
+                PINLAYER  {642, 76, 1051, 1611, 0, 5016, 1}
+                PINLAYER  {413, 54, 1427, 1633, 0, 3376, 1}
+                PINLAYER  {195, 0, 1364, 1687, 0, 0, 1}
+                PINLAYER  {517, 0, 1439, 1686, 0, 1688, 1}
+                PINLAYER  {288, 711, 690, 469, 1280, 15696, 1}
+                PINLAYER  {361, 711, 618, 269, 1288, 16584, 1}
+                PINLAYER  {954, 712, 64, 245, 1384, 16872, 1}
+                PINLAYER  {983, 711, 484, 247, 896, 16872, 1}
+                PINLAYER  {1002, 724, 889, 509, 544, 15144, 1}
+                PINLAYER  {1008, 724, 521, 300, 592, 16200, 1}
+                PINLAYER  {603, 720, 851, 777, 0, 11160, 1}
+                PINLAYER  {642, 321, 585, 381, 0, 16200, 1}
+PinParts1       PINLAYER  {462, 886, 562, 448, 0, 0, 1}
+                PINLAYER  {1024, 886, 573, 448, 568, 0, 1}
+                PINLAYER  {600, 1185, 424, 383, 1144, 0, 13}
+                PINLAYER  {1024, 1185, 416, 383, 1568, 0, 13}
+                PINLAYER  {1687, 1177, 334, 617, 1984, 0, 9}
+                PINLAYER  {456, 526, 248, 333, 2320, 0, 11}
+                PINLAYER  {1080, 599, 290, 260, 2568, 0, 26}
+PinLamps2       PINLAYER  {356, 690, 80, 187, 576, 2640, 1}
+                PINLAYER  {365, 687, 120, 231, 1216, 1936, 1}
+                PINLAYER  {359, 690, 155, 301, 552, 1624, 1}
+                PINLAYER  {385, 987, 51, 51, 928, 2832, 1}
+                PINLAYER  {317, 984, 53, 56, 872, 2832, 1}
+                PINLAYER  {241, 934, 88, 57, 784, 2832, 1}
+                PINLAYER  {273, 689, 51, 229, 0, 2192, 1}
+                PINLAYER  {321, 693, 48, 180, 1096, 2640, 1}
+                PINLAYER  {173, 238, 418, 190, 472, 2424, 1}
+                PINLAYER  {167, 238, 435, 183, 656, 2640, 1}
+                PINLAYER  {167, 238, 465, 122, 232, 2832, 1}
+                PINLAYER  {72, 818, 84, 242, 1128, 1936, 1}
+                PINLAYER  {136, 820, 59, 212, 648, 2192, 1}
+                PINLAYER  {560, 819, 57, 213, 312, 2192, 1}
+                PINLAYER  {569, 748, 101, 311, 1128, 1272, 1}
+                PINLAYER  {71, 651, 576, 188, 0, 2640, 1}
+                PINLAYER  {95, 666, 252, 215, 56, 2192, 1}
+                PINLAYER  {100, 510, 555, 379, 520, 768, 1}
+                PINLAYER  {96, 639, 556, 252, 0, 1936, 1}
+                PINLAYER  {116, 661, 532, 211, 712, 2192, 1}
+                PINLAYER  {152, 364, 519, 502, 0, 768, 1}
+                PINLAYER  {94, 638, 564, 247, 560, 1936, 1}
+                PINLAYER  {95, 239, 563, 352, 0, 1272, 1}
+                PINLAYER  {109, 238, 550, 311, 0, 1624, 1}
+                PINLAYER  {103, 300, 556, 339, 568, 1272, 1}
+                PINLAYER  {71, 400, 487, 762, 0, 0, 1}
+                PINLAYER  {222, 615, 433, 551, 488, 0, 1}
+                PINLAYER  {254, 848, 42, 42, 1032, 2832, 1}
+                PINLAYER  {99, 775, 230, 123, 0, 2832, 1}
+                PINLAYER  {153, 693, 221, 205, 248, 2424, 1}
+                PINLAYER  {355, 689, 245, 209, 0, 2424, 1}
+                PINLAYER  {370, 641, 231, 257, 712, 1624, 1}
+                PINLAYER  {459, 847, 42, 44, 984, 2832, 1}
+                PINLAYER  {341, 1039, 73, 73, 704, 2832, 1}
+                PINLAYER  {187, 377, 272, 213, 376, 2192, 1}
+PinParts2       PINLAYER  {142, 841, 235, 283, 0, 0, 1}
+                PINLAYER  {377, 841, 238, 283, 240, 0, 1}
+                PINLAYER  {218, 1065, 159, 195, 480, 0, 13}
+                PINLAYER  {377, 1065, 160, 195, 640, 0, 13}
+                PINLAYER  {659, 1084, 69, 291, 800, 0, 9}
+                PINLAYER  {75, 521, 108, 226, 872, 0, 11}
+                PINLAYER  {400, 563, 151, 184, 984, 0, 26}
+align @WordSize
+PinViews        PINVIEW   {1360, 1440, 1360, 8848, 1640, 4680, 4.900000, -12.500000, 19.000000, 0.755348, -0.655324, 0.655324, 0.755348, 2560.000000, 680.000000, 720.000000, offset PinLamps0, offset PinParts0}
+                PINVIEW   {2160, 1800, 2048, 17360, 2864, 6760, 4.900000, -11.000000, 13.000000, 0.819646, -0.572871, 0.572871, 0.819646, 3000.000000, 1080.000000, 1000.000000, offset PinLamps1, offset PinParts1}
+                PINVIEW   {800, 1440, 1360, 2960, 1136, 4784, 4.900000, 10.000000, 40.000000, 0.000000, -1.000000, 1.000000, 0.000000, 2560.000000, 400.000000, 720.000000, offset PinLamps2, offset PinParts2}

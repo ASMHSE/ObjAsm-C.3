@@ -412,6 +412,18 @@
       "Group":9
     },
     {
+      "DispName":"Pinball3D_Menu.inc",
+      "FileName":".\\Pinball3D_Menu.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"Pinball3D_Scores.inc",
+      "FileName":".\\Pinball3D_Scores.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
       "DispName":"Pinball3D_Physics.inc",
       "FileName":".\\Pinball3D_Physics.inc",
       "Type":2,

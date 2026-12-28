@@ -2,7 +2,7 @@
 ; Title:      Pinball3D_Physics.inc
 ; Author:     G. Friedrich
 ; Version:    See Pinball3D.asm
-; Purpose:    The ball, the flippers and the plunger: movement and collisions.
+; Purpose:    The balls, the flippers and the plunger: movement and collisions.
 ; Notes:      - Units: 1 = 50 mm, seconds, rad. x = right, y = away from the player.
 ;             - The table is calculated in steps of 0.5 ms. The fastest ball moves less than one fifth
 ;               of its radius in this time, so it can not jump through a wall.
@@ -11,13 +11,18 @@
 ;             - On a ramp the ball follows the middle line of the ramp (PINPATH) and rolls from side to
 ;               side between its walls. A ball that is too slow comes back.
 ;             - The numbers that decide how the ball feels are together below ("How it feels").
+;             - Up to three balls. The variables of the object describe the ball that is calculated at the
+;               moment, the others wait in Balls. Between two pictures it is the first ball.
+;             - The magnet under the comet holds a ball for a moment and throws it away. Then it has to be
+;               loaded again.
 ;             - What the ball hits is reported as a list of events. The rules are in Pinball3D_Game.inc.
 ;             - Each formula stands as a comment above its code.
 ; ==================================================================================================
 
 PinTableID          equ   900060                        ;Used only in this application
 
-PIN_EVENTS          equ   32                            ;Largest number of events per picture
+PIN_BALLS           equ   3                             ;Largest number of balls on the table
+PIN_EVENTS          equ   64                            ;Largest number of events per picture
 PIN_TRAIL           equ   128                           ;Places of the ball since the last picture
 
 EVENT_HIT           equ   0                             ;The ball touches something, dNumber = SHAPE_xxx
@@ -36,12 +41,22 @@ EVENT_ORBIT         equ   12                            ;It goes up through the 
 EVENT_CARGO         equ   13                            ;A container drops, dNumber = 0..2
 EVENT_DOCK          equ   14                            ;The ball is in the hole
 EVENT_AIRLOCK       equ   15                            ;The airlock has thrown it back
+EVENT_MAGNET        equ   16                            ;The magnet holds the ball
+EVENT_THROW         equ   17                            ;It throws the ball away
+EVENT_BALLS         equ   18                            ;Two balls hit each other
+EVENT_PARKED        equ   19                            ;The ball is in the store below the dock
 
 MODE_TABLE          equ   0                             ;Where the ball is
 MODE_RAMPL          equ   1
 MODE_RAMPR          equ   2
 MODE_DOCK           equ   3
 MODE_EJECT          equ   4                             ;It is lifted out of the hole
+MODE_PARK           equ   5                             ;It sinks to the store below the dock
+MODE_MAGNET         equ   6                             ;The comet holds it
+
+DOCK_HOLD           equ   0                             ;What the dock does with the ball
+DOCK_EJECT          equ   1
+DOCK_PARK           equ   2
 
 SHAPE_FLIPPER       equ   SHAPE_FLAP + 1                ;These have no PINSHAPE
 SHAPE_ARC           equ   SHAPE_FLAP + 2
@@ -51,7 +66,28 @@ PINEVENT struc
   dKind         DWORD     ?                             ;EVENT_xxx
   dNumber       DWORD     ?
   r4Power       REAL4     ?                             ;Speed of the hit
+  r4X           REAL4     ?                             ;Place of the ball
 PINEVENT ends
+
+PINBALL struc                                           ;A ball, the same variables as in PinTable
+  bBall         DWORD     ?
+  r4X           REAL4     ?
+  r4Y           REAL4     ?
+  r4VX          REAL4     ?
+  r4VY          REAL4     ?
+  r4Spin        REAL4     ?
+  bEntered      DWORD     ?
+  dMode         DWORD     ?
+  r4Z           REAL4     ?
+  r4VZ          REAL4     ?
+  dWay          DWORD     ?
+  r4Way         REAL4     ?
+  r4WaySpeed    REAL4     ?
+  r4Side        REAL4     ?
+  r4SideSpeed   REAL4     ?
+  bTop          DWORD     ?
+  r4Hold        REAL4     ?
+PINBALL ends
 
 PINPLACE struc
   r4X           REAL4     ?
@@ -60,29 +96,46 @@ PINPLACE struc
 PINPLACE ends
 
 Object PinTable, PinTableID, Primer
+  StaticMethod    AddBall
   StaticMethod    AddEvent,         DWORD, DWORD, REAL4
   StaticMethod    Contact,          DWORD, DWORD
   VirtualMethod   Eject,            REAL4, REAL4
   StaticMethod    FollowRamp
+  StaticMethod    HitBalls
   StaticMethod    HitFlippers
   StaticMethod    HitShapes
   RedefineMethod  Init,             POINTER
+  StaticMethod    KeepBall,         DWORD
   VirtualMethod   Launch
+  StaticMethod    MoveBall
   StaticMethod    MoveFlippers
   StaticMethod    MoveHeight
   VirtualMethod   Nudge,            REAL4, REAL4
+  VirtualMethod   Park
   VirtualMethod   PutBall
+  VirtualMethod   ReleaseBall,      REAL4, REAL4
   StaticMethod    Step
   StaticMethod    Switches,         REAL4
+  StaticMethod    TakeBall,         DWORD
   VirtualMethod   Update,           REAL4
 
-  DefineVariable  bBall,            DWORD,        FALSE   ;A ball is on the table
-  DefineVariable  r4X,              REAL4,        0.0     ;Ball
+  DefineVariable  bBall,            DWORD,        FALSE   ;A ball is on the table. This and the next ones: see PINBALL
+  DefineVariable  r4X,              REAL4,        0.0
   DefineVariable  r4Y,              REAL4,        0.0
   DefineVariable  r4VX,             REAL4,        0.0
   DefineVariable  r4VY,             REAL4,        0.0
   DefineVariable  r4Spin,           REAL4,        0.0     ;Around the vertical axis [rad/s]
   DefineVariable  bEntered,         DWORD,        FALSE   ;The ball has passed the gate of the launch lane
+  DefineVariable  dMode,            DWORD,        MODE_TABLE
+  DefineVariable  r4Z,              REAL4,        0.27    ;Middle of the ball, r4BallR = it lies on the table
+  DefineVariable  r4VZ,             REAL4,        0.0
+  DefineVariable  dWay,             DWORD,        0       ;Ramp: index of the last point
+  DefineVariable  r4Way,            REAL4,        0.0     ;Ramp: distance from the entrance
+  DefineVariable  r4WaySpeed,       REAL4,        0.0
+  DefineVariable  r4Side,           REAL4,        0.0     ;Ramp: distance from the middle, positive = left
+  DefineVariable  r4SideSpeed,      REAL4,        0.0
+  DefineVariable  bTop,             DWORD,        FALSE   ;Ramp: EVENT_RAMPTOP is reported
+  DefineVariable  r4Hold,           REAL4,        0.0     ;Magnet: time until it throws the ball
 
   DefineVariable  bFlipKey,         DWORD,        2 dup(FALSE)  ;Left, right button is pressed
   DefineVariable  r4Flip,           REAL4,        2 dup(0.0)    ;Angle, for both like the left flipper
@@ -101,24 +154,23 @@ Object PinTable, PinTableID, Primer
   DefineVariable  r4WallY,          REAL4,        0.0
   DefineVariable  dEvents,          DWORD,        0
   DefineVariable  Events,           PINEVENT,     PIN_EVENTS dup({})
-  DefineVariable  dTrail,           DWORD,        0
-  DefineVariable  Trail,            PINPLACE,     PIN_TRAIL dup({})
+  DefineVariable  dTrail,           DWORD,        PIN_BALLS dup(0)
+  DefineVariable  Trail,            PINPLACE,     PIN_BALLS*PIN_TRAIL dup({})
 
-  DefineVariable  dMode,            DWORD,        MODE_TABLE
-  DefineVariable  r4Z,              REAL4,        0.27    ;Middle of the ball, r4BallR = it lies on the table
-  DefineVariable  r4VZ,             REAL4,        0.0
-  DefineVariable  dWay,             DWORD,        0       ;Ramp: index of the last point
-  DefineVariable  r4Way,            REAL4,        0.0     ;Ramp: distance from the entrance
-  DefineVariable  r4WaySpeed,       REAL4,        0.0
-  DefineVariable  r4Side,           REAL4,        0.0     ;Ramp: distance from the middle, positive = left
-  DefineVariable  r4SideSpeed,      REAL4,        0.0
-  DefineVariable  bTop,             DWORD,        FALSE   ;Ramp: EVENT_RAMPTOP is reported
   DefineVariable  r4EjectX,         REAL4,        0.0     ;Speed after the dock
   DefineVariable  r4EjectY,         REAL4,        0.0
   DefineVariable  r4DockWait,       REAL4,        0.0     ;The dock does not catch the ball
   DefineVariable  bDown,            DWORD,        3 dup(FALSE)  ;Dropped containers
   DefineVariable  r4Down,           REAL4,        3 dup(0.0)    ;The same as movement, 0..1
   DefineVariable  bAirlock,         DWORD,        FALSE   ;The next ball in the left outer lane is thrown back
+
+  DefineVariable  dBalls,           DWORD,        0       ;Balls on the table
+  DefineVariable  Balls,            PINBALL,      PIN_BALLS dup({})
+  DefineVariable  bDockBusy,        DWORD,        FALSE   ;A ball is in the dock
+  DefineVariable  dDockJob,         DWORD,        DOCK_HOLD
+  DefineVariable  bMagnet,          DWORD,        FALSE   ;The magnet is switched on
+  DefineVariable  r4Magnet,         REAL4,        0.0     ;Time until it is loaded again
+  DefineVariable  r4Luck,           REAL4,        0.0     ;-1..1, direction in which it throws the ball
 ObjectEnd
 
 .const
@@ -146,6 +198,12 @@ r4PtWireDrag    REAL4     1.25
 r4PtDockFast    REAL4     24.0                          ;A faster ball jumps over the hole
 r4PtDockPull    REAL4     150.0                         ;The edge of the hole leads the ball to its middle
 r4PtAirlock     REAL4     33.0                          ;Speed after the airlock
+r4PtHold        REAL4     0.8                           ;So long the magnet holds a ball [s]
+r4PtMagnetLoad  REAL4     8.0                           ;It needs this time to work again [s]
+r4PtMagnetMin   REAL4     3.0                           ;Slower balls bounce off the comet
+r4PtThrow       REAL4     18.0                          ;Speed after the magnet
+r4PtBallBounce  REAL4     0.92                          ;Part of the speed that two balls keep
+r4PtDockDeep    REAL4     -0.72                         ;Middle of a ball in the store below the dock
 r4PtCargo       REAL4     2.5                           ;A slower ball does not drop a container
 ;                         Wall  Rubber Bumper Sling Metal Gate  Cargo Comet Flap  Flipper Arc Plunger
 PtBounce        REAL4     0.42, 0.68, 0.40, 0.60, 0.40, 0.15, 0.42, 0.50, 0.35, 0.62, 0.20, 0.10     ;Part of the speed that is kept
@@ -155,6 +213,74 @@ PtGrip          REAL4     0.06, 0.30, 0.10, 0.25, 0.05, 0.05, 0.08, 0.08, 0.05, 
 ; ==================================================================================================
 ;    PinTable implementation
 ; ==================================================================================================
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinTable.TakeBall
+; Purpose:    Make a ball the present one.
+; Arguments:  Arg1: Index of the ball.
+; Return:     Nothing.
+
+Method PinTable.TakeBall, uses xdi xsi, dIndex:DWORD
+  SetObject xsi
+  imul eax, dIndex, sizeof PINBALL
+  lea xdi, [xsi + xax].$Obj(PinTable).Balls
+  xor ecx, ecx
+  .while ecx < sizeof(PINBALL)/4
+    mov eax, [xdi + 4*xcx]
+    mov [xsi + 4*xcx].$Obj(PinTable).bBall, eax
+    inc ecx
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinTable.KeepBall
+; Purpose:    Store the present ball.
+; Arguments:  Arg1: Index of the ball.
+; Return:     Nothing.
+
+Method PinTable.KeepBall, uses xdi xsi, dIndex:DWORD
+  SetObject xsi
+  imul eax, dIndex, sizeof PINBALL
+  lea xdi, [xsi + xax].$Obj(PinTable).Balls
+  xor ecx, ecx
+  .while ecx < sizeof(PINBALL)/4
+    mov eax, [xsi + 4*xcx].$Obj(PinTable).bBall
+    mov [xdi + 4*xcx], eax
+    inc ecx
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinTable.AddBall
+; Purpose:    Make a new ball, it lies still. The caller stores its place and then calls KeepBall.
+; Arguments:  None.
+; Return:     eax = its index, or -1 if there are too many.
+
+Method PinTable.AddBall, uses xsi
+  SetObject xsi
+  mov eax, [xsi].dBalls
+  .if eax >= PIN_BALLS
+    mov eax, -1
+    ExitMethod
+  .endif
+  .if eax != 0
+    OCall xsi.KeepBall, 0
+  .endif
+  mov [xsi].bBall, TRUE
+  mov [xsi].bEntered, FALSE
+  mov [xsi].dMode, MODE_TABLE
+  mov [xsi].bTop, FALSE
+  mov [xsi].dWay, 0
+  m2z [xsi].r4VX
+  m2z [xsi].r4VY
+  m2z [xsi].r4VZ
+  m2z [xsi].r4Spin
+  m2z [xsi].r4Hold
+  m2m [xsi].r4Z, r4BallR, eax
+  mov eax, [xsi].dBalls
+  mov [xsi + 4*xax].$Obj(PinTable).dTrail, 0
+  inc [xsi].dBalls
+MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     PinTable.AddEvent
@@ -175,6 +301,7 @@ Method PinTable.AddEvent, uses xsi, dKind:DWORD, dNumber:DWORD, r4Power:REAL4
     m2m [xcx].PINEVENT.dKind, dKind, eax
     m2m [xcx].PINEVENT.dNumber, dNumber, eax
     m2m [xcx].PINEVENT.r4Power, r4Power, eax
+    m2m [xcx].PINEVENT.r4X, [xsi].r4X, eax
   .endif
 MethodEnd
 
@@ -356,7 +483,276 @@ Method PinTable.Contact, uses xbx xsi, dKind:DWORD, dNumber:DWORD
       mov [xsi].bDown[4*xbx], TRUE
       OCall xsi.AddEvent, EVENT_CARGO, ebx, r4Hit
     .endif
+  .elseif ebx == SHAPE_COMET && [xsi].bMagnet != FALSE && [xsi].r4Magnet == 0
+    ;If r4Hit > r4PtMagnetMin
+    movss xmm0, r4PtMagnetMin
+    comiss xmm0, r4Hit
+    .if CARRY?
+      mov [xsi].dMode, MODE_MAGNET
+      m2m [xsi].r4Hold, r4PtHold, eax
+      m2m [xsi].r4Magnet, r4PtMagnetLoad, eax
+      m2z [xsi].r4VX
+      m2z [xsi].r4VY
+      m2z [xsi].r4Spin
+      OCall xsi.AddEvent, EVENT_MAGNET, 0, r4Hit
+    .endif
   .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinTable.HitBalls
+; Purpose:    Collisions of the balls with each other.
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       A ball on a ramp or at the magnet does not leave its way, the other one gets the whole push.
+
+Method PinTable.HitBalls, uses xbx xdi xsi
+  local dFirst:DWORD, dSecond:DWORD, r4DX:REAL4, r4DY:REAL4, r4Dist:REAL4, r4Hit:REAL4, r4Push:REAL4
+  local r4PartA:REAL4, r4PartB:REAL4, r4Side:REAL4
+
+  SetObject xsi
+  mov dFirst, 0
+  .while TRUE
+    mov eax, dFirst
+    inc eax
+    .break .if eax >= [xsi].dBalls
+    mov dSecond, eax
+    .while TRUE
+      mov eax, dSecond
+      .break .if eax >= [xsi].dBalls
+      imul eax, eax, sizeof PINBALL
+      lea xbx, [xsi + xax].$Obj(PinTable).Balls
+      imul eax, dFirst, sizeof PINBALL
+      lea xdi, [xsi + xax].$Obj(PinTable).Balls
+      m2z r4Push
+      mov eax, [xdi].PINBALL.dMode
+      mov ecx, [xbx].PINBALL.dMode
+      .if [xdi].PINBALL.bBall == FALSE || [xbx].PINBALL.bBall == FALSE
+      .elseif eax == ecx && (eax == MODE_RAMPL || eax == MODE_RAMPR)
+        ;Both on the same ramp: one behind the other
+        ;r4Dist = r4Way - r4Way
+        movss xmm0, [xdi].PINBALL.r4Way
+        subss xmm0, [xbx].PINBALL.r4Way
+        movss r4Dist, xmm0
+        ;If abs(r4Dist) < 2*r4BallR
+        movss xmm0, r4Dist
+        andps xmm0, OWORD ptr Mt16Abs
+        movss xmm1, $CReal4(2.0)
+        mulss xmm1, r4BallR
+        comiss xmm0, xmm1
+        .if CARRY?
+          m2m r4Side, r4MtOne, eax
+          ;If r4Dist < 0
+          movss xmm0, r4Dist
+          comiss xmm0, $CReal4(0.0)
+          .if CARRY?
+            movss xmm0, $CReal4(-1.0)
+            movss r4Side, xmm0
+          .endif
+          ;r4Push = (2*r4BallR - abs(r4Dist))*0.5*r4Side
+          movss xmm0, $CReal4(2.0)
+          mulss xmm0, r4BallR
+          movss xmm1, r4Dist
+          andps xmm1, OWORD ptr Mt16Abs
+          subss xmm0, xmm1
+          mulss xmm0, $CReal4(0.5)
+          mulss xmm0, r4Side
+          movss r4Push, xmm0
+          ;r4Way = r4Way + r4Push
+          movss xmm0, [xdi].PINBALL.r4Way
+          addss xmm0, r4Push
+          movss [xdi].PINBALL.r4Way, xmm0
+          ;r4Way = r4Way - r4Push
+          movss xmm0, [xbx].PINBALL.r4Way
+          subss xmm0, r4Push
+          movss [xbx].PINBALL.r4Way, xmm0
+          ;r4Hit = (r4WaySpeed - r4WaySpeed)*r4Side
+          movss xmm0, [xbx].PINBALL.r4WaySpeed
+          subss xmm0, [xdi].PINBALL.r4WaySpeed
+          mulss xmm0, r4Side
+          movss r4Hit, xmm0
+          m2z r4Push
+          ;If r4Hit > 0
+          movss xmm0, $CReal4(0.0)
+          comiss xmm0, r4Hit
+          .if CARRY?
+            ;Equal balls exchange their speeds
+            ;r4Push = r4Hit*(1 + r4PtBallBounce)*0.5
+            movss xmm0, $CReal4(1.0)
+            addss xmm0, r4PtBallBounce
+            mulss xmm0, r4Hit
+            mulss xmm0, $CReal4(0.5)
+            movss r4Push, xmm0
+            ;r4WaySpeed = r4WaySpeed + r4Push*r4Side
+            movss xmm0, r4Push
+            mulss xmm0, r4Side
+            addss xmm0, [xdi].PINBALL.r4WaySpeed
+            movss [xdi].PINBALL.r4WaySpeed, xmm0
+            ;r4WaySpeed = r4WaySpeed - r4Push*r4Side
+            movss xmm0, [xbx].PINBALL.r4WaySpeed
+            movss xmm1, r4Push
+            mulss xmm1, r4Side
+            subss xmm0, xmm1
+            movss [xbx].PINBALL.r4WaySpeed, xmm0
+          .endif
+        .endif
+      .elseif eax != MODE_DOCK && eax != MODE_EJECT && eax != MODE_PARK && ecx != MODE_DOCK && ecx != MODE_EJECT && ecx != MODE_PARK
+        ;r4DX = r4X - r4X
+        movss xmm0, [xdi].PINBALL.r4X
+        subss xmm0, [xbx].PINBALL.r4X
+        movss r4DX, xmm0
+        ;r4DY = r4Y - r4Y
+        movss xmm0, [xdi].PINBALL.r4Y
+        subss xmm0, [xbx].PINBALL.r4Y
+        movss r4DY, xmm0
+        ;r4Dist = r4DX*r4DX + r4DY*r4DY
+        movss xmm0, r4DX
+        mulss xmm0, r4DX
+        movss xmm1, r4DY
+        mulss xmm1, r4DY
+        addss xmm0, xmm1
+        movss r4Dist, xmm0
+        ;r4Side = r4Z - r4Z
+        movss xmm0, [xdi].PINBALL.r4Z
+        subss xmm0, [xbx].PINBALL.r4Z
+        movss r4Side, xmm0
+        ;If r4Dist + r4Side*r4Side < 4*r4BallR*r4BallR
+        movss xmm0, r4Side
+        mulss xmm0, r4Side
+        addss xmm0, r4Dist
+        movss xmm1, $CReal4(4.0)
+        mulss xmm1, r4BallR
+        mulss xmm1, r4BallR
+        comiss xmm0, xmm1
+        .if CARRY?
+          ;r4Dist = max(sqrt(r4Dist), r4MtTiny)
+          movss xmm0, r4Dist
+          sqrtss xmm0, xmm0
+          maxss xmm0, r4MtTiny
+          movss r4Dist, xmm0
+          ;r4DX = r4DX/r4Dist
+          movss xmm0, r4DX
+          divss xmm0, r4Dist
+          movss r4DX, xmm0
+          ;r4DY = r4DY/r4Dist
+          movss xmm0, r4DY
+          divss xmm0, r4Dist
+          movss r4DY, xmm0
+          ;Each one gets the half
+          movss xmm0, $CReal4(0.5)
+          movss r4PartA, xmm0
+          movss xmm0, $CReal4(0.5)
+          movss r4PartB, xmm0
+          .if [xdi].PINBALL.dMode != MODE_TABLE
+            m2z r4PartA
+            m2m r4PartB, r4MtOne, eax
+          .endif
+          .if [xbx].PINBALL.dMode != MODE_TABLE
+            m2z r4PartB
+            .if [xdi].PINBALL.dMode == MODE_TABLE
+              m2m r4PartA, r4MtOne, eax
+            .endif
+          .endif
+          ;Apart from each other, not all at once
+          ;r4Push = max(2*r4BallR - r4Dist, 0)*0.6
+          movss xmm0, $CReal4(2.0)
+          mulss xmm0, r4BallR
+          subss xmm0, r4Dist
+          maxss xmm0, $CReal4(0.0)
+          mulss xmm0, $CReal4(0.6)
+          movss r4Push, xmm0
+          ;r4X = r4X + r4Push*r4PartA*r4DX
+          movss xmm0, r4Push
+          mulss xmm0, r4PartA
+          mulss xmm0, r4DX
+          addss xmm0, [xdi].PINBALL.r4X
+          movss [xdi].PINBALL.r4X, xmm0
+          ;r4Y = r4Y + r4Push*r4PartA*r4DY
+          movss xmm0, r4Push
+          mulss xmm0, r4PartA
+          mulss xmm0, r4DY
+          addss xmm0, [xdi].PINBALL.r4Y
+          movss [xdi].PINBALL.r4Y, xmm0
+          ;r4X = r4X - r4Push*r4PartB*r4DX
+          movss xmm0, [xbx].PINBALL.r4X
+          movss xmm1, r4Push
+          mulss xmm1, r4PartB
+          mulss xmm1, r4DX
+          subss xmm0, xmm1
+          movss [xbx].PINBALL.r4X, xmm0
+          ;r4Y = r4Y - r4Push*r4PartB*r4DY
+          movss xmm0, [xbx].PINBALL.r4Y
+          movss xmm1, r4Push
+          mulss xmm1, r4PartB
+          mulss xmm1, r4DY
+          subss xmm0, xmm1
+          movss [xbx].PINBALL.r4Y, xmm0
+          m2z r4Push
+          ;r4Hit = (r4VX - r4VX)*r4DX + (r4VY - r4VY)*r4DY
+          movss xmm0, [xbx].PINBALL.r4VX
+          subss xmm0, [xdi].PINBALL.r4VX
+          mulss xmm0, r4DX
+          movss xmm1, [xbx].PINBALL.r4VY
+          subss xmm1, [xdi].PINBALL.r4VY
+          mulss xmm1, r4DY
+          addss xmm0, xmm1
+          movss r4Hit, xmm0
+          ;If r4Hit > 0
+          movss xmm0, $CReal4(0.0)
+          comiss xmm0, r4Hit
+          .if CARRY?
+            movss xmm0, r4Hit
+            movss r4Push, xmm0
+            ;If r4Hit > 1
+            movss xmm0, $CReal4(1.0)
+            comiss xmm0, r4Hit
+            .if CARRY?
+              ;r4Push = r4Hit*(1 + r4PtBallBounce)  (slow balls do not bounce)
+              movss xmm0, $CReal4(1.0)
+              addss xmm0, r4PtBallBounce
+              mulss xmm0, r4Hit
+              movss r4Push, xmm0
+            .endif
+            ;r4VX = r4VX + r4Push*r4PartA*r4DX
+            movss xmm0, r4Push
+            mulss xmm0, r4PartA
+            mulss xmm0, r4DX
+            addss xmm0, [xdi].PINBALL.r4VX
+            movss [xdi].PINBALL.r4VX, xmm0
+            ;r4VY = r4VY + r4Push*r4PartA*r4DY
+            movss xmm0, r4Push
+            mulss xmm0, r4PartA
+            mulss xmm0, r4DY
+            addss xmm0, [xdi].PINBALL.r4VY
+            movss [xdi].PINBALL.r4VY, xmm0
+            ;r4VX = r4VX - r4Push*r4PartB*r4DX
+            movss xmm0, [xbx].PINBALL.r4VX
+            movss xmm1, r4Push
+            mulss xmm1, r4PartB
+            mulss xmm1, r4DX
+            subss xmm0, xmm1
+            movss [xbx].PINBALL.r4VX, xmm0
+            ;r4VY = r4VY - r4Push*r4PartB*r4DY
+            movss xmm0, [xbx].PINBALL.r4VY
+            movss xmm1, r4Push
+            mulss xmm1, r4PartB
+            mulss xmm1, r4DY
+            subss xmm0, xmm1
+            movss [xbx].PINBALL.r4VY, xmm0
+          .endif
+        .endif
+      .endif
+      ;If r4Push > 3
+      movss xmm0, $CReal4(3.0)
+      comiss xmm0, r4Push
+      .if CARRY?
+        m2m [xsi].r4X, [xdi].PINBALL.r4X, eax           ;Place of the sound
+        OCall xsi.AddEvent, EVENT_BALLS, 0, r4Push
+      .endif
+      inc dSecond
+    .endw
+    inc dFirst
+  .endw
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -558,10 +954,48 @@ MethodEnd
 
 Method PinTable.Eject, uses xsi, r4SpeedX:REAL4, r4SpeedY:REAL4
   SetObject xsi
-  .if [xsi].dMode == MODE_DOCK
-    mov [xsi].dMode, MODE_EJECT
-    m2m [xsi].r4EjectX, r4SpeedX, eax
-    m2m [xsi].r4EjectY, r4SpeedY, eax
+  mov [xsi].dDockJob, DOCK_EJECT
+  m2m [xsi].r4EjectX, r4SpeedX, eax
+  m2m [xsi].r4EjectY, r4SpeedY, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinTable.Park
+; Purpose:    Move the ball from the dock to the store below it.
+; Arguments:  None.
+; Return:     Nothing. EVENT_PARKED follows.
+
+Method PinTable.Park, uses xsi
+  SetObject xsi
+  mov [xsi].dDockJob, DOCK_PARK
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinTable.ReleaseBall
+; Purpose:    A ball from the store comes out of the dock.
+; Arguments:  Arg1: Speed to the right.
+;             Arg2: Speed away from the player.
+; Return:     eax = TRUE, or FALSE if the dock is not free.
+
+Method PinTable.ReleaseBall, uses xbx xsi, r4SpeedX:REAL4, r4SpeedY:REAL4
+  SetObject xsi
+  xor eax, eax
+  .if [xsi].bDockBusy == FALSE
+    mov ebx, $32($OCall(xsi.AddBall))
+    inc eax
+    .if eax != 0
+      mov [xsi].bDockBusy, TRUE
+      mov [xsi].bEntered, TRUE
+      mov [xsi].dMode, MODE_EJECT
+      m2m [xsi].r4X, r4DockX, eax
+      m2m [xsi].r4Y, r4DockY, eax
+      m2m [xsi].r4Z, r4PtDockDeep, eax
+      m2m [xsi].r4EjectX, r4SpeedX, eax
+      m2m [xsi].r4EjectY, r4SpeedY, eax
+      OCall xsi.KeepBall, ebx
+      OCall xsi.TakeBall, 0
+      mov eax, TRUE
+    .endif
   .endif
 MethodEnd
 
@@ -1057,31 +1491,43 @@ MethodEnd
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method PinTable.Launch, uses xsi
+Method PinTable.Launch, uses xbx xsi
   local r4Speed:REAL4
 
   SetObject xsi
   mov [xsi].bPull, FALSE
-  .if [xsi].bBall != FALSE && [xsi].bEntered == FALSE
-    ;Only if the ball lies on the plunger
-    ;If r4Y < r4PlungerTip - r4PlungerWay*r4Pull + r4BallR + 0.08
-    movss xmm0, [xsi].r4Y
-    movss xmm1, r4PlungerTip
-    movss xmm2, r4PlungerWay
-    mulss xmm2, [xsi].r4Pull
-    subss xmm1, xmm2
-    addss xmm1, r4BallR
-    addss xmm1, $CReal4(0.08)
-    comiss xmm0, xmm1
-    .if CARRY?
-      ;r4Speed = r4PtLaunchMin + r4PtLaunchPull*r4Pull
-      movss xmm0, r4PtLaunchPull
-      mulss xmm0, [xsi].r4Pull
-      addss xmm0, r4PtLaunchMin
-      movss r4Speed, xmm0
-      m2m [xsi].r4VY, r4Speed, eax
-      OCall xsi.AddEvent, EVENT_LAUNCH, 0, r4Speed
+  .if [xsi].dBalls != 0
+    OCall xsi.KeepBall, 0
+  .endif
+  xor ebx, ebx
+  .while ebx < [xsi].dBalls
+    OCall xsi.TakeBall, ebx
+    .if [xsi].bEntered == FALSE
+      ;Only if the ball lies on the plunger
+      ;If r4Y < r4PlungerTip - r4PlungerWay*r4Pull + r4BallR + 0.08
+      movss xmm0, [xsi].r4Y
+      movss xmm1, r4PlungerTip
+      movss xmm2, r4PlungerWay
+      mulss xmm2, [xsi].r4Pull
+      subss xmm1, xmm2
+      addss xmm1, r4BallR
+      addss xmm1, $CReal4(0.08)
+      comiss xmm0, xmm1
+      .if CARRY?
+        ;r4Speed = r4PtLaunchMin + r4PtLaunchPull*r4Pull
+        movss xmm0, r4PtLaunchPull
+        mulss xmm0, [xsi].r4Pull
+        addss xmm0, r4PtLaunchMin
+        movss r4Speed, xmm0
+        m2m [xsi].r4VY, r4Speed, eax
+        OCall xsi.AddEvent, EVENT_LAUNCH, 0, r4Speed
+        OCall xsi.KeepBall, ebx
+      .endif
     .endif
+    inc ebx
+  .endw
+  .if [xsi].dBalls != 0
+    OCall xsi.TakeBall, 0
   .endif
 MethodEnd
 
@@ -1092,17 +1538,27 @@ MethodEnd
 ;             Arg2: Speed away from the player.
 ; Return:     Nothing.
 
-Method PinTable.Nudge, uses xsi, r4PushX:REAL4, r4PushY:REAL4
+Method PinTable.Nudge, uses xbx xsi, r4PushX:REAL4, r4PushY:REAL4
   SetObject xsi
-  .if [xsi].bBall != FALSE && [xsi].bEntered != FALSE && [xsi].dMode == MODE_TABLE
-    ;r4VX = r4VX + r4PushX
-    movss xmm0, [xsi].r4VX
-    addss xmm0, r4PushX
-    movss [xsi].r4VX, xmm0
-    ;r4VY = r4VY + r4PushY
-    movss xmm0, [xsi].r4VY
-    addss xmm0, r4PushY
-    movss [xsi].r4VY, xmm0
+  .if [xsi].dBalls != 0
+    OCall xsi.KeepBall, 0
+    xor ebx, ebx
+    .while ebx < [xsi].dBalls
+      OCall xsi.TakeBall, ebx
+      .if [xsi].bEntered != FALSE && [xsi].dMode == MODE_TABLE
+        ;r4VX = r4VX + r4PushX
+        movss xmm0, [xsi].r4VX
+        addss xmm0, r4PushX
+        movss [xsi].r4VX, xmm0
+        ;r4VY = r4VY + r4PushY
+        movss xmm0, [xsi].r4VY
+        addss xmm0, r4PushY
+        movss [xsi].r4VY, xmm0
+        OCall xsi.KeepBall, ebx
+      .endif
+      inc ebx
+    .endw
+    OCall xsi.TakeBall, 0
   .endif
 MethodEnd
 
@@ -1112,22 +1568,19 @@ MethodEnd
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method PinTable.PutBall, uses xsi
+Method PinTable.PutBall, uses xbx xsi
   SetObject xsi
-  mov [xsi].bBall, TRUE
-  mov [xsi].bEntered, FALSE
-  m2m [xsi].r4X, r4PlungerX, eax
-  ;r4Y = r4PlungerTip + r4BallR + 0.4  (it falls down the rest)
-  movss xmm0, r4PlungerTip
-  addss xmm0, r4BallR
-  addss xmm0, $CReal4(0.4)
-  movss [xsi].r4Y, xmm0
-  m2z [xsi].r4VX
-  m2z [xsi].r4VY
-  m2z [xsi].r4Spin
-  mov [xsi].dMode, MODE_TABLE
-  m2m [xsi].r4Z, r4BallR, eax
-  m2z [xsi].r4VZ
+  mov ebx, $32($OCall(xsi.AddBall))
+  .if ebx != -1
+    m2m [xsi].r4X, r4PlungerX, eax
+    ;r4Y = r4PlungerTip + r4BallR + 0.4  (it falls down the rest)
+    movss xmm0, r4PlungerTip
+    addss xmm0, r4BallR
+    addss xmm0, $CReal4(0.4)
+    movss [xsi].r4Y, xmm0
+    OCall xsi.KeepBall, ebx
+    OCall xsi.TakeBall, 0
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1137,7 +1590,6 @@ MethodEnd
 ; Return:     Nothing.
 
 Method PinTable.Step, uses xbx xsi
-  local r4Speed:REAL4, r4Factor:REAL4, r4Old:REAL4
 
   SetObject xsi
   OCall xsi.MoveFlippers
@@ -1185,10 +1637,32 @@ Method PinTable.Step, uses xbx xsi
     inc ebx
   .endw
   CountDown [xsi].r4DockWait, r4PtStep
+  CountDown [xsi].r4Magnet, r4PtStep
 
-  .if [xsi].bBall == FALSE
-    ExitMethod
+  xor ebx, ebx
+  .while ebx < [xsi].dBalls
+    OCall xsi.TakeBall, ebx
+    .if [xsi].bBall != FALSE
+      OCall xsi.MoveBall
+      OCall xsi.KeepBall, ebx
+    .endif
+    inc ebx
+  .endw
+  .if [xsi].dBalls > 1
+    OCall xsi.HitBalls
   .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinTable.MoveBall
+; Purpose:    Move the present ball by 0.5 ms.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method PinTable.MoveBall, uses xsi
+  local r4Speed:REAL4, r4Factor:REAL4, r4Old:REAL4, r4Sin:REAL4, r4Cos:REAL4
+
+  SetObject xsi
   mov eax, [xsi].dMode
   .if eax == MODE_RAMPL || eax == MODE_RAMPR
     OCall xsi.FollowRamp
@@ -1217,6 +1691,61 @@ Method PinTable.Step, uses xbx xsi
     subss xmm0, xmm1
     maxss xmm0, $CReal4(-0.24)
     movss [xsi].r4Z, xmm0
+    .if [xsi].dDockJob == DOCK_EJECT
+      mov [xsi].dMode, MODE_EJECT
+    .elseif [xsi].dDockJob == DOCK_PARK
+      mov [xsi].dMode, MODE_PARK
+    .endif
+    mov [xsi].dDockJob, DOCK_HOLD
+  .elseif eax == MODE_PARK
+    ;r4Z = r4Z - 1.6*r4PtStep
+    movss xmm0, [xsi].r4Z
+    movss xmm1, $CReal4(1.6)
+    mulss xmm1, r4PtStep
+    subss xmm0, xmm1
+    movss [xsi].r4Z, xmm0
+    ;If r4Z < r4PtDockDeep
+    movss xmm0, [xsi].r4Z
+    comiss xmm0, r4PtDockDeep
+    .if CARRY?
+      mov [xsi].bBall, FALSE
+      mov [xsi].bDockBusy, FALSE
+      OCall xsi.AddEvent, EVENT_PARKED, 0, r4MtOne
+    .endif
+  .elseif eax == MODE_MAGNET
+    ;Direction away from the comet, turned by up to 1 rad
+    CountDown [xsi].r4Hold, r4PtStep
+    .if [xsi].r4Hold == 0
+      mov [xsi].dMode, MODE_TABLE
+      SinCos [xsi].r4Luck, r4Sin, r4Cos
+      ;r4Factor = r4PtThrow/(r4CometR + r4BallR)
+      movss xmm0, r4PtThrow
+      movss xmm1, r4CometR
+      addss xmm1, r4BallR
+      divss xmm0, xmm1
+      movss r4Factor, xmm0
+      ;r4VX = ((r4X - r4CometX)*r4Cos - (r4Y - r4CometY)*r4Sin)*r4Factor
+      movss xmm0, [xsi].r4X
+      subss xmm0, r4CometX
+      mulss xmm0, r4Cos
+      movss xmm1, [xsi].r4Y
+      subss xmm1, r4CometY
+      mulss xmm1, r4Sin
+      subss xmm0, xmm1
+      mulss xmm0, r4Factor
+      movss [xsi].r4VX, xmm0
+      ;r4VY = ((r4X - r4CometX)*r4Sin + (r4Y - r4CometY)*r4Cos)*r4Factor
+      movss xmm0, [xsi].r4X
+      subss xmm0, r4CometX
+      mulss xmm0, r4Sin
+      movss xmm1, [xsi].r4Y
+      subss xmm1, r4CometY
+      mulss xmm1, r4Cos
+      addss xmm0, xmm1
+      mulss xmm0, r4Factor
+      movss [xsi].r4VY, xmm0
+      OCall xsi.AddEvent, EVENT_THROW, 0, r4PtThrow
+    .endif
   .elseif eax == MODE_EJECT
     ;r4Z = r4Z + 8*r4PtStep
     movss xmm0, $CReal4(8.0)
@@ -1229,6 +1758,7 @@ Method PinTable.Step, uses xbx xsi
     .if !CARRY?
       m2m [xsi].r4Z, r4BallR, eax
       mov [xsi].dMode, MODE_TABLE
+      mov [xsi].bDockBusy, FALSE
       m2m [xsi].r4VX, [xsi].r4EjectX, eax
       m2m [xsi].r4VY, [xsi].r4EjectY, eax
       m2m [xsi].r4DockWait, $CReal4(0.6), eax
@@ -1303,7 +1833,7 @@ Method PinTable.Step, uses xbx xsi
       OCall xsi.HitShapes
       OCall xsi.HitFlippers
     .endif
-    .if [xsi].bEntered != FALSE
+    .if [xsi].bEntered != FALSE && [xsi].dMode == MODE_TABLE
       OCall xsi.Switches, r4Old
       ;Lost: below the edge of the apron
       ;If r4Y < 1.35
@@ -1456,7 +1986,7 @@ Method PinTable.Switches, uses xbx xdi xsi, r4Old:REAL4
   .endif
 
   ;Dock
-  .if [xsi].r4DockWait == 0
+  .if [xsi].r4DockWait == 0 && [xsi].bDockBusy == FALSE
     ;r4DX = r4DockX - r4X
     movss xmm0, r4DockX
     subss xmm0, [xsi].r4X
@@ -1508,6 +2038,8 @@ Method PinTable.Switches, uses xbx xdi xsi, r4Old:REAL4
         comiss xmm0, r4PtDockFast
         .if CARRY?
         mov [xsi].dMode, MODE_DOCK
+        mov [xsi].bDockBusy, TRUE
+        mov [xsi].dDockJob, DOCK_HOLD
         m2z [xsi].r4VX
         m2z [xsi].r4VY
         OCall xsi.AddEvent, EVENT_DOCK, 0, r4Speed
@@ -1546,35 +2078,76 @@ MethodEnd
 ; Purpose:    Move everything by the time of a picture.
 ; Arguments:  Arg1: Time [s].
 ; Return:     Nothing.
+; Note:       Who reads the events has to set dEvents to zero.
 
 Method PinTable.Update, uses xbx xdi xsi, r4Dt:REAL4
-  local r4Steps:REAL4
+  local r4Steps:REAL4, dSteps:DWORD
 
   SetObject xsi
-  mov [xsi].dTrail, 0
-  mov [xsi].dEvents, 0
+  mov [xsi].dTrail[0], 0
+  mov [xsi].dTrail[4], 0
+  mov [xsi].dTrail[8], 0
+  .if [xsi].dBalls != 0
+    OCall xsi.KeepBall, 0                               ;The rules may have changed it
+  .endif
   ;r4Steps = (r4Rest + r4Dt)*r4PtRate
   movss xmm0, [xsi].r4Rest
   addss xmm0, r4Dt
   mulss xmm0, r4PtRate
   movss r4Steps, xmm0
-  cvttss2si ebx, r4Steps
-  cvtsi2ss xmm1, ebx
+  cvttss2si eax, r4Steps
+  mov dSteps, eax
+  cvtsi2ss xmm1, eax
   movss xmm0, r4Steps
   subss xmm0, xmm1
   mulss xmm0, r4PtStep
   movss [xsi].r4Rest, xmm0
-  .while SDWORD ptr ebx > 0
+  .while SDWORD ptr dSteps > 0
     OCall xsi.Step
-    mov eax, [xsi].dTrail
-    .if eax < PIN_TRAIL && [xsi].bBall != FALSE
-      inc [xsi].dTrail
-      imul eax, eax, sizeof PINPLACE
-      lea xcx, [xsi + xax].$Obj(PinTable).Trail
-      m2m [xcx].PINPLACE.r4X, [xsi].r4X, eax
-      m2m [xcx].PINPLACE.r4Y, [xsi].r4Y, eax
-      m2m [xcx].PINPLACE.r4Z, [xsi].r4Z, eax
-    .endif
-    dec ebx
+    xor ebx, ebx
+    .while ebx < [xsi].dBalls
+      imul eax, ebx, sizeof PINBALL
+      lea xdi, [xsi + xax].$Obj(PinTable).Balls
+      mov eax, [xsi + 4*xbx].$Obj(PinTable).dTrail
+      .if eax < PIN_TRAIL && [xdi].PINBALL.bBall != FALSE
+        inc [xsi + 4*xbx].$Obj(PinTable).dTrail
+        imul ecx, ebx, PIN_TRAIL
+        add eax, ecx
+        imul eax, eax, sizeof PINPLACE
+        lea xcx, [xsi + xax].$Obj(PinTable).Trail
+        m2m [xcx].PINPLACE.r4X, [xdi].PINBALL.r4X, eax
+        m2m [xcx].PINPLACE.r4Y, [xdi].PINBALL.r4Y, eax
+        m2m [xcx].PINPLACE.r4Z, [xdi].PINBALL.r4Z, eax
+      .endif
+      inc ebx
+    .endw
+    dec dSteps
   .endw
+
+  ;The last ball gets the place of a lost one
+  xor ebx, ebx
+  .while ebx < [xsi].dBalls
+    imul eax, ebx, sizeof PINBALL
+    .if [xsi + xax].$Obj(PinTable).Balls.bBall == FALSE
+      dec [xsi].dBalls
+      mov edi, [xsi].dBalls
+      .if edi != ebx
+        OCall xsi.TakeBall, edi
+        OCall xsi.KeepBall, ebx
+        m2m [xsi + 4*xbx].$Obj(PinTable).dTrail, [xsi + 4*xdi].$Obj(PinTable).dTrail, eax
+        imul edi, edi, PIN_TRAIL*sizeof PINPLACE
+        lea xdi, [xsi + xdi].$Obj(PinTable).Trail
+        imul eax, ebx, PIN_TRAIL*sizeof PINPLACE
+        lea xcx, [xsi + xax].$Obj(PinTable).Trail
+        invoke MemClone, xcx, xdi, PIN_TRAIL*sizeof PINPLACE
+      .endif
+    .else
+      inc ebx
+    .endif
+  .endw
+  .if [xsi].dBalls != 0
+    OCall xsi.TakeBall, 0
+  .else
+    mov [xsi].bBall, FALSE
+  .endif
 MethodEnd

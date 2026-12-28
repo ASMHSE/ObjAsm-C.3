@@ -9,6 +9,8 @@
 ;             - Each rank asks for more hits in less time (MissionTable).
 ;             - When the time is over, the next mission is offered. So nobody has to stay at a mission
 ;               that is too difficult.
+;             - Comet catch: two balls are parked in the store below the dock. When the third one is
+;               launched, all three are in play. With the last ball the time is short.
 ;             - The time stands still while no ball is in play and while the dock holds the ball.
 ; ==================================================================================================
 
@@ -36,11 +38,14 @@ CStr szMissionCargo,  "Cargo run"
 CStr szMissionRadar,  "Radar watch"
 CStr szMissionTow,    "Tow job"
 CStr szMissionStorm,  "Solar storm"
+CStr szMissionComet,  "Comet catch"
 CStr szDoIce,         "Hit the ice crushers"
 CStr szDoCargo,       "Knock down the containers"
 CStr szDoRadar,       "Spin the radar in the left lane"
 CStr szDoTow,         "Drill ramp first, then the tug rail"
 CStr szDoStorm,       "Hit all lit arrows"
+CStr szDoComet,       "Park two balls in the dock"
+CStr szDoCatch,       "Hit the comet with your balls"
 CStr szRank0,         "Deckhand"
 CStr szRank1,         "Loader"
 CStr szRank2,         "Tug pilot"
@@ -55,6 +60,7 @@ MissionTable    PINMISSION {12, 3,   0.0,  0.0, 3,    0000000b, offset szMission
                 PINMISSION {25, 5,   60.0, 3.0, 4,    0000001b, offset szMissionRadar, offset szDoRadar}
                 PINMISSION {2,  0,   20.0, 1.5, 4,    0000010b, offset szMissionTow,   offset szDoTow}
                 PINMISSION {7,  0,   60.0, 2.0, 5,    1111111b, offset szMissionStorm, offset szDoStorm}
+                PINMISSION {CATCH_PARK, 0, 0.0, 0.0, 8, 1000000b, offset szMissionComet, offset szDoComet}
 
 ;Harbour radio: noise, three beeps, noise
 TuneRadio       PINNOTE   {0.00, SND_RADIO, 0.35, 1.0}, {0.14, SND_NOTE, 0.45, 1.682}, {0.13, SND_NOTE, 0.45, 1.682}
@@ -116,6 +122,20 @@ Method PinGame.StartMission, uses xbx xdi xsi
     shr eax, 1
     inc ebx
   .endw
+  .if [xsi].dMission == MISSION_COMET && [xsi].Table.dBalls > 1
+    ;Several balls are in play already: directly to the comet
+    mov [xsi].bCatch, TRUE
+    mov eax, [xsi].dRank
+    add eax, 5
+    mov [xsi].dGoal, eax
+    mov [xsi].bArrow[4*ARROW_DOCK], FALSE
+    mov [xsi].bArrow[4*ARROW_COMET], TRUE
+    m2m [xsi].r4Save, r4GmCatchSave, eax
+    mov eax, PIN_BALLS
+    sub eax, [xsi].Table.dBalls
+    mov [xsi].dRelease, eax
+    m2m [xsi].r4Release, $CReal4(2.5), eax              ;After the ball that is in the dock
+  .endif
   OCall xsi.Say, $OfsCStr("Harbour radio: new mission"), $CReal4(3.0)
   OCall xsi.PlayTune, offset TuneRadio
 MethodEnd
@@ -165,7 +185,7 @@ Method PinGame.CountMission, uses xdi xsi, dKind:DWORD, dNumber:DWORD
   .endif
   add [xsi].dDone, ecx
   mov eax, [xsi].dDone
-  .if eax >= [xsi].dGoal
+  .if eax >= [xsi].dGoal && ([xsi].dMission != MISSION_COMET || [xsi].bCatch != FALSE)
     OCall xsi.EndMission, TRUE
   .endif
 MethodEnd
@@ -180,6 +200,7 @@ Method PinGame.EndMission, uses xbx xdi xsi, bFinished:DWORD
   SetObject xsi
   GetMission
   mov [xsi].bMission, FALSE
+  mov [xsi].bCatch, FALSE
   m2z [xsi].r4Limit
   xor eax, eax
   xor ebx, ebx
@@ -212,6 +233,11 @@ Method PinGame.EndMission, uses xbx xdi xsi, bFinished:DWORD
         .if eax == RANKS - 2
           OCall xsi.Say, $OfsCStr("You are Harbour Master"), $CReal4(5.0)
           OCall xsi.AddScore, 1000000
+          m2m [xsi].r4Bonus, r4GmBonusTime, eax
+          mov eax, PIN_BALLS
+          sub eax, [xsi].Table.dBalls
+          mov [xsi].dRelease, eax
+          m2m [xsi].r4Release, $CReal4(1.0), eax
         .else
           OCall xsi.Say, $OfsCStr("New rank"), $CReal4(5.0)
         .endif
@@ -236,7 +262,7 @@ MethodEnd
 Method PinGame.UpdateMission, uses xdi xsi, r4Step:REAL4
   SetObject xsi
   .if [xsi].bMission != FALSE && [xsi].dState == STATE_PLAY && [xsi].r4Limit != 0
-    .if [xsi].Table.dMode != MODE_DOCK && [xsi].Table.dMode != MODE_EJECT
+    .if [xsi].Table.bDockBusy == FALSE || [xsi].Table.dBalls > 1
       CountDown [xsi].r4Limit, r4Step
       .if [xsi].r4Limit == 0
         .if [xsi].dMission == MISSION_TOW
@@ -260,7 +286,7 @@ MethodEnd
 ; Arguments:  Arg1: Time step [s].
 ; Return:     Nothing.
 
-Method PinGame.MoveMachines, uses xdi xsi, r4Step:REAL4
+Method PinGame.MoveMachines, uses xbx xdi xsi, r4Step:REAL4
   local r4SpeedX:REAL4
 
   SetObject xsi
@@ -335,38 +361,65 @@ Method PinGame.MoveMachines, uses xdi xsi, r4Step:REAL4
   .if [xsi].r4DockTime != 0
     CountDown [xsi].r4DockTime, r4Step
     .if [xsi].r4DockTime == 0
-      invoke MtRandom, addr [xsi].dSeed, $CReal4(0.1), $CReal4(0.9)
-      movss r4SpeedX, xmm0
-      OCall [xsi].Table::PinTable.Eject, r4SpeedX, $CReal4(-10.0)
-      OCall xsi.PlaySound, SND_LAUNCH, $CReal4(0.5), $CReal4(1.6)
+      .if [xsi].bMission != FALSE && [xsi].dMission == MISSION_COMET && [xsi].bCatch == FALSE && [xsi].bTilt == FALSE && [xsi].Table.dBalls == 1
+        OCall [xsi].Table::PinTable.Park
+      .else
+        invoke MtRandom, addr [xsi].dSeed, $CReal4(0.1), $CReal4(0.9)
+        movss r4SpeedX, xmm0
+        OCall [xsi].Table::PinTable.Eject, r4SpeedX, $CReal4(-10.0)
+        OCall xsi.PlaySound, SND_LAUNCH, $CReal4(0.5), $CReal4(1.6)
+      .endif
     .endif
   .endif
 
-  ;The containers come up when the ball is not above them
+  ;More balls from the store
+  .if [xsi].dRelease != 0
+    CountDown [xsi].r4Release, r4Step
+    .if [xsi].r4Release == 0
+      invoke MtRandom, addr [xsi].dSeed, $CReal4(0.1), $CReal4(0.9)
+      movss r4SpeedX, xmm0
+      OCall [xsi].Table::PinTable.ReleaseBall, r4SpeedX, $CReal4(-10.0)
+      .if eax != FALSE
+        dec [xsi].dRelease
+        m2m [xsi].r4Release, $CReal4(1.1), eax
+        OCall xsi.PlaySound, SND_LAUNCH, $CReal4(0.5), $CReal4(1.6)
+      .elseif [xsi].Table.dBalls >= PIN_BALLS
+        mov [xsi].dRelease, 0
+      .endif
+    .endif
+  .endif
+
+  ;The containers come up when no ball is above them
   .if [xsi].r4CargoTime != 0
     CountDown [xsi].r4CargoTime, r4Step
     .if [xsi].r4CargoTime == 0
-      ;If Table.r4X > 4.9
-      movss xmm0, $CReal4(4.9)
-      comiss xmm0, [xsi].Table.r4X
-      .if CARRY?
-        ;If Table.r4X < 7
-        movss xmm0, [xsi].Table.r4X
-        comiss xmm0, $CReal4(7.0)
+      lea xdi, [xsi].Table.Balls
+      xor ebx, ebx
+      .while ebx < [xsi].Table.dBalls
+        ;If r4X > 4.9
+        movss xmm0, $CReal4(4.9)
+        comiss xmm0, [xdi].PINBALL.r4X
         .if CARRY?
-          ;If Table.r4Y > 10.2
-          movss xmm0, $CReal4(10.2)
-          comiss xmm0, [xsi].Table.r4Y
+          ;If r4X < 7
+          movss xmm0, [xdi].PINBALL.r4X
+          comiss xmm0, $CReal4(7.0)
           .if CARRY?
-            ;If Table.r4Y < 11.8
-            movss xmm0, [xsi].Table.r4Y
-            comiss xmm0, $CReal4(11.8)
+            ;If r4Y > 10.2
+            movss xmm0, $CReal4(10.2)
+            comiss xmm0, [xdi].PINBALL.r4Y
             .if CARRY?
-        m2m [xsi].r4CargoTime, $CReal4(0.1), eax
+              ;If r4Y < 11.8
+              movss xmm0, [xdi].PINBALL.r4Y
+              comiss xmm0, $CReal4(11.8)
+              .if CARRY?
+          m2m [xsi].r4CargoTime, $CReal4(0.1), eax
+              .endif
             .endif
           .endif
         .endif
-      .endif
+        add xdi, sizeof PINBALL
+        inc ebx
+      .endw
       .if [xsi].r4CargoTime == 0
         xor eax, eax
         mov [xsi].Table.bDown[0], eax

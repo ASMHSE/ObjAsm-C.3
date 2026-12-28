@@ -26,22 +26,50 @@ INPUT_RIGHT         equ   1
 INPUT_LAUNCH        equ   2
 INPUT_COUNT         equ   3
 
-HELP_LINES          equ   8                             ;List of the keys
+HELP_LINES          equ   9                             ;List of the keys
+
+MENU_NONE           equ   0
+MENU_TITLE          equ   1
+MENU_PAUSE          equ   2
+MENU_SCORES         equ   3                             ;Pages
+MENU_NAME           equ   4
+MENU_ITEMS          equ   6                             ;Lines of the title menu and of the pause menu
+ITEM_PLAY           equ   0
+ITEM_GOON           equ   1
+ITEM_NEW            equ   2
+ITEM_VIEW           equ   3
+ITEM_SOUND          equ   4
+ITEM_RUMBLE         equ   5
+ITEM_SCORES         equ   6
+ITEM_QUIT           equ   7
+ITEM_END            equ   8
 
 CStr szPinballApp, "OAC_Pinball3D"
 
 Object Application, ApplicationID, SdiApp               ;Single Document Interface App.
+  StaticMethod      ChangeName,   DWORD
+  StaticMethod      CheckScore,   REAL4
+  StaticMethod      ChooseView,   DWORD
+  StaticMethod      CurrentMenu
   RedefineMethod    Done
+  StaticMethod      DrawCentered, POINTER, HFONT, SDWORD, DWORD
   StaticMethod      DrawInfo
   StaticMethod      DrawKeys
+  StaticMethod      DrawMenu,     DWORD
   StaticMethod      DrawMission
+  StaticMethod      DrawName
   StaticMethod      DrawPicture
+  StaticMethod      DrawScores
+  StaticMethod      FindItem,     LPARAM
   StaticMethod      HasTextChanged
   RedefineMethod    Init
+  StaticMethod      IsFrozen
   StaticMethod      MakeFonts
+  StaticMethod      MenuKey,      DWORD
   StaticMethod      NextPicture
   RedefineMethod    OnGetMinMaxInfo, WPARAM, LPARAM
   RedefineMethod    OnIdle,       XWORD
+  RedefineMethod    OnMouseMove,  WPARAM, LPARAM
   RedefineMethod    OnSize,       WPARAM, LPARAM
   StaticMethod      PadKey,       DWORD
   StaticMethod      ReadInputs
@@ -53,10 +81,15 @@ Object Application, ApplicationID, SdiApp               ;Single Document Interfa
   StaticMethod      StartGame
   StaticMethod      Startup
   StaticMethod      StopRolling
+  StaticMethod      StoreName
   StaticMethod      ToggleFullScreen
+  StaticMethod      TurnLetter,   SDWORD
+  StaticMethod      UseItem,      SDWORD
   StaticMethod      WriteOptions
+  StaticMethod      WriteTexts
 
   VirtualEvent      OnActivate,   WM_ACTIVATE
+  VirtualEvent      OnChar,       WM_CHAR
   VirtualEvent      OnCommand,    WM_COMMAND
   VirtualEvent      OnDpiChanged, WM_DPICHANGED
   VirtualEvent      OnEnterMenu,  WM_ENTERMENULOOP
@@ -72,6 +105,7 @@ Object Application, ApplicationID, SdiApp               ;Single Document Interfa
   Embed     Sound,  SoundMixer
   Embed     Pad,    XInputPad                           ;Game controller
   Embed     Game,   PinGame
+  Embed     Scores, PinScores
 
   DefineVariable    bReady,       DWORD,    FALSE       ;Everything is loaded
   DefineVariable    r4Time,       REAL4,    0.0         ;Time step of this picture [s]
@@ -86,6 +120,8 @@ Object Application, ApplicationID, SdiApp               ;Single Document Interfa
   DefineVariable    bShowInfo,    DWORD,    FALSE
   DefineVariable    dInfoWait,    DWORD,    0
   DefineVariable    bSoundOn,     DWORD,    TRUE        ;Stored in Pinball3D.ini
+  DefineVariable    bRumble,      DWORD,    TRUE        ;The same: the controller may shake
+  DefineVariable    dStartView,   DWORD,    VIEW_WHOLE  ;The same: view
   DefineVariable    bPad,         DWORD,    FALSE       ;A game controller is connected
   DefineVariable    bPadUsed,     DWORD,    FALSE       ;The controller was used after the last key or click
   DefineVariable    bPadText,     DWORD,    FALSE       ;The texts name the buttons of the controller
@@ -94,8 +130,22 @@ Object Application, ApplicationID, SdiApp               ;Single Document Interfa
   DefineVariable    dUnit,        DWORD,    16          ;Size of the texts: 16 at a picture height of 720
   DefineVariable    dMargin,      DWORD,    HUD_MARGIN  ;HUD_MARGIN in the DPI of the window
   DefineVariable    sdSide,       SDWORD,   300         ;Width of the free space beside the table
-  DefineVariable    dShown,       DWORD,    16 dup(-1)  ;Values in the texts of the last picture
+  DefineVariable    dPage,        DWORD,    MENU_NONE   ;MENU_SCORES or MENU_NAME, covers everything else
+  DefineVariable    dChoice,      DWORD,    0           ;Selected line of the menu
+  DefineVariable    dLastMenu,    DWORD,    MENU_NONE
+  DefineVariable    ItemPlace,    RECT,     MENU_ITEMS dup({})  ;Lines of the menu in the window
+  DefineVariable    dMouse,       DWORD,    -1          ;Last place of the mouse
+  DefineVariable    r4Tour,       REAL4,    0.0         ;Movement of the lower view while nobody plays, 0..2
+  DefineVariable    r4Repeat,     REAL4,    0.0         ;Time until a held stick acts again
+  DefineVariable    bScoreDone,   DWORD,    TRUE        ;The score of the last game was compared with the list
+  DefineVariable    r4OverTime,   REAL4,    0.0         ;Time since the end of the game or since the page is shown
+  DefineVariable    dPlace,       DWORD,    SCORE_COUNT ;Place of the last score in the list
+  DefineVariable    cName,        CHR,      NAME_LENGTH + 4 dup(0)
+  DefineVariable    bNewName,     DWORD,    FALSE       ;The name was not edited yet
+  DefineVariable    dNameChange,  DWORD,    0           ;Counts the changes of the name
+  DefineVariable    dShown,       DWORD,    32 dup(-1)  ;Values in the texts of the last picture
   DefineVariable    hTextFont,    HFONT,    0
+  DefineVariable    hMenuFont,    HFONT,    0
   DefineVariable    hBigFont,     HFONT,    0
   DefineVariable    hHugeFont,    HFONT,    0
   DefineVariable    hSavedMenu,   HMENU,    0
@@ -130,7 +180,10 @@ CStr szKey41,      "Esc"
 CStr szKey42,      "Start"
 CStr szKey50,      "New game"
 CStr szKey51,      "F2"
-CStr szKey52,      "Start, Y"
+CStr szKey52,      "Start, menu"
+CStr szKey80,      "Change the view"
+CStr szKey81,      "C"
+CStr szKey82,      "Y"
 CStr szKey60,      "Sound"
 CStr szKey61,      "F4"
 CStr szKey70,      "Full screen"
@@ -143,24 +196,12 @@ KeyTable          POINTER   offset szKey00, offset szKey01, offset szKey02
                   POINTER   offset szKey20, offset szKey21, offset szKey22
                   POINTER   offset szKey30, offset szKey31, offset szKey32
                   POINTER   offset szKey40, offset szKey41, offset szKey42
+                  POINTER   offset szKey80, offset szKey81, offset szKey82
                   POINTER   offset szKey50, offset szKey51, offset szKey52
                   POINTER   offset szKey60, offset szKey61, offset szKey61
                   POINTER   offset szKey70, offset szKey71, offset szKey71
 
 .code
-
-; --------------------------------------------------------------------------------------------------
-; Procedure:  PinFilePath
-; Purpose:    Get the path of the file with the options, in the folder of the EXE.
-; Arguments:  Arg1: -> Buffer, MAX_PATH + 32 characters.
-; Return:     Nothing.
-
-PinFilePath proc pBuffer:POINTER
-  invoke GetModuleFileName, 0, pBuffer, MAX_PATH
-  invoke PathRemoveFileSpec, pBuffer
-  invoke StrCat, pBuffer, $OfsCStr("\Pinball3D.ini")
-  ret
-PinFilePath endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  WriteShadowText
@@ -254,17 +295,17 @@ endm
 LeftSide macro Top_:req
   m2m Rct.left, [xsi].dMargin, eax
   m2m Rct.right, [xsi].sdSide, eax
-  m2m Rct.bottom, [xsi].View.dSizeY, eax
+  m2m Rct.bottom, [xsi].View.dWinY, eax
   Scaled Top_
   mov Rct.top, eax
 endm
 
 RightSide macro Top_:req
   LeftSide Top_
-  mov eax, [xsi].View.dSizeX
+  mov eax, [xsi].View.dWinX
   sub eax, [xsi].sdSide
   mov Rct.left, eax
-  mov eax, [xsi].View.dSizeX
+  mov eax, [xsi].View.dWinX
   sub eax, [xsi].dMargin
   mov Rct.right, eax
 endm
@@ -281,7 +322,7 @@ endm
 
 Method Application.Done, uses xsi
   SetObject xsi
-  for Item, <hTextFont, hBigFont, hHugeFont>
+  for Item, <hTextFont, hMenuFont, hBigFont, hHugeFont>
     .if [xsi].Item != 0
       invoke DeleteObject, [xsi].Item
     .endif
@@ -290,6 +331,10 @@ Method Application.Done, uses xsi
     invoke DestroyMenu, [xsi].hSavedMenu                ;Not attached to the window
   .endif
   .if [xsi].bReady != FALSE
+    .if [xsi].dPage == MENU_NAME
+      OCall xsi.StoreName                               ;Do not lose the score
+    .endif
+    OCall [xsi].Scores::PinScores.Done
     OCall [xsi].Pad::XInputPad.Done
     OCall [xsi].Sound::SoundMixer.Done
     OCall [xsi].Game::PinGame.Done
@@ -308,7 +353,7 @@ Method Application.DrawKeys, uses xbx xdi xsi
   local Rct:RECT, pText:POINTER, dLine:DWORD
 
   SetObject xsi
-  mov xbx, [xsi].View.hDC
+  mov xbx, [xsi].View.hShow
   lea xdi, KeyTable
   RightSide 22
   mov dLine, 0
@@ -324,7 +369,7 @@ Method Application.DrawKeys, uses xbx xdi xsi
     .endif
     m2m pText, [xdi + xax + sizeof POINTER], xcx
     invoke WriteShadowText, xbx, pText, addr Rct, DT_RIGHT or DT_TOP or DT_SINGLELINE, COLOR_TEXT
-    Scaled 32
+    Scaled 27
     add Rct.top, eax
     add xdi, 3*sizeof POINTER
     inc dLine
@@ -341,7 +386,7 @@ Method Application.DrawMission, uses xbx xdi xsi
   local cText[64]:CHR, Rct:RECT, Bar:RECT, pText:POINTER, dColor:DWORD, dMinutes:DWORD, dSeconds:DWORD, hBrush:HBRUSH
 
   SetObject xsi
-  mov xbx, [xsi].View.hDC
+  mov xbx, [xsi].View.hShow
   imul eax, [xsi].Game.dMission, sizeof PINMISSION
   lea xdi, MissionTable
   add xdi, xax
@@ -359,6 +404,9 @@ Method Application.DrawMission, uses xbx xdi xsi
   LeftSide 312
   invoke SelectObject, xbx, [xsi].hTextFont
   m2m pText, [xdi].PINMISSION.pText, xax
+  .if [xsi].Game.bCatch != FALSE
+    c2m pText, offset szDoCatch, xax
+  .endif
   .if [xsi].Game.bMission == FALSE
     c2m pText, $OfsCStr("Starts when the ball is in the dock"), xax
     .if [xsi].Game.dMission == MISSION_ICE && [xsi].Game.dRank == 0 && [xsi].Game.dRing == 0
@@ -415,6 +463,17 @@ Method Application.DrawMission, uses xbx xdi xsi
       invoke WriteShadowText, xbx, addr cText, addr Rct, DT_LEFT or DT_TOP or DT_SINGLELINE, dColor
     .endif
   .endif
+
+  .if [xsi].Game.r4Bonus != 0
+    LeftSide 398
+    .if [xsi].Game.r4Limit != 0
+      LeftSide 430                                      ;Below the time of the mission
+    .endif
+    cvttss2si eax, [xsi].Game.r4Bonus
+    invoke wsprintf, addr cText, $OfsCStr("Bonus round 0:%02u"), eax
+    invoke SelectObject, xbx, [xsi].hBigFont
+    invoke WriteShadowText, xbx, addr cText, addr Rct, DT_LEFT or DT_TOP or DT_SINGLELINE, COLOR_LIME
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -459,6 +518,19 @@ Method Application.HasTextChanged, uses xsi
   CompareText 13, [xsi].Game.dRing
   cvttss2si eax, [xsi].Game.r4Limit                     ;Seconds
   CompareText 14, eax
+  cvttss2si eax, [xsi].Game.r4Bonus
+  .if [xsi].Game.r4Bonus != 0
+    inc eax
+  .endif
+  CompareText 15, eax
+  CompareText 16, [xsi].Game.dGoal
+  CompareText 17, [xsi].Game.bCatch
+  CompareText 18, [xsi].View.dView
+  CompareText 19, [xsi].dPage
+  CompareText 20, [xsi].dChoice
+  CompareText 21, [xsi].bSoundOn
+  CompareText 22, [xsi].bRumble
+  CompareText 23, [xsi].dNameChange
   xor eax, eax
   .if ecx != 0
     inc eax
@@ -481,23 +553,23 @@ Method Application.DrawInfo, uses xbx xdi xsi
   local cText[256]:CHR, Rct:RECT, dFps:DWORD, dMs10:DWORD, dTenth:DWORD, pHint:POINTER, dColor:DWORD
 
   SetObject xsi
-  mov xbx, [xsi].View.hDC
+  mov xbx, [xsi].View.hShow
   invoke SetBkMode, xbx, TRANSPARENT
 
+  .if [xsi].dPage != MENU_NONE
+    .if [xsi].dPage == MENU_NAME
+      OCall xsi.DrawName
+    .else
+      OCall xsi.DrawScores
+    .endif
+    invoke GdiFlush
+    ExitMethod
+  .endif
   .if [xsi].bPause != FALSE
-    invoke SetRect, addr Rct, 0, 0, [xsi].View.dSizeX, [xsi].View.dSizeY
-    mov eax, [xsi].View.dSizeY
-    shr eax, 1
-    mov Rct.top, eax
-    Scaled 90
-    sub Rct.top, eax
-    invoke SelectObject, xbx, [xsi].hHugeFont
-    invoke WriteShadowText, xbx, $OfsCStr("Pause"), addr Rct, DT_CENTER or DT_TOP or DT_SINGLELINE, COLOR_TEXT
-    Scaled 84
-    add Rct.top, eax
-    invoke SelectObject, xbx, [xsi].hBigFont
-    SelectHint pHint, "Esc: go on    F2: new game", "Button A: go on    Y: new game"
-    invoke WriteShadowText, xbx, pHint, addr Rct, DT_CENTER or DT_TOP or DT_SINGLELINE, COLOR_SAND
+    OCall xsi.DrawCentered, $OfsCStr("Pause"), [xsi].hHugeFont, -170, COLOR_SAND
+    OCall xsi.DrawMenu, MENU_PAUSE
+    SelectHint pHint, "Up, Down, Enter    Esc: go on", "Stick, button A    B: go on"
+    OCall xsi.DrawCentered, pHint, [xsi].hMenuFont, 125, COLOR_SAND
   .endif
 
   ;Left side
@@ -505,6 +577,16 @@ Method Application.DrawInfo, uses xbx xdi xsi
     LeftSide 14
     invoke SelectObject, xbx, [xsi].hBigFont
     invoke WriteShadowText, xbx, $OfsCStr("Comet", 13, 10, "Harbour"), addr Rct, DT_LEFT or DT_TOP, COLOR_SAND
+    OCall xsi.DrawMenu, MENU_TITLE
+    .if [xsi].Scores.Entries.dScore != 0
+      LeftSide 340
+      invoke SelectObject, xbx, [xsi].hTextFont
+      invoke WriteShadowText, xbx, $OfsCStr("High score"), addr Rct, DT_LEFT or DT_TOP or DT_SINGLELINE, COLOR_SOFT
+      LeftSide 357
+      invoke ScoreText, addr cText, [xsi].Scores.Entries.dScore
+      invoke SelectObject, xbx, [xsi].hBigFont
+      invoke WriteShadowText, xbx, addr cText, addr Rct, DT_LEFT or DT_TOP or DT_SINGLELINE, COLOR_TEXT
+    .endif
   .else
     LeftSide 14
     invoke SelectObject, xbx, [xsi].hTextFont
@@ -551,7 +633,7 @@ Method Application.DrawInfo, uses xbx xdi xsi
     .endif
     OCall xsi.DrawMission
     invoke SelectObject, xbx, [xsi].hBigFont
-    LeftSide 440
+    LeftSide 462
     .if [xsi].Game.dState == STATE_OVER
       invoke WriteShadowText, xbx, $OfsCStr("Game over"), addr Rct, DT_LEFT or DT_TOP or DT_WORDBREAK, COLOR_TEXT
     .elseif [xsi].Game.r4Message != 0
@@ -563,13 +645,15 @@ Method Application.DrawInfo, uses xbx xdi xsi
   .if [xsi].bPause == FALSE
     OCall xsi.DrawKeys
     c2m pHint, NULL, xax
-    .if [xsi].Game.dState == STATE_DEMO || [xsi].Game.dState == STATE_OVER
-      SelectHint pHint, "Enter: play", "Button A: play"
+    .if [xsi].Game.dState == STATE_DEMO
+      SelectHint pHint, "Up, Down, Enter", "Stick, button A"
+    .elseif [xsi].Game.dState == STATE_OVER
+      SelectHint pHint, <"Enter: play", 13, 10, "Esc: menu">, <"Button A: play", 13, 10, "Button B: menu">
     .elseif [xsi].Game.dState == STATE_LAUNCH
       SelectHint pHint, "Hold Space, then let go", "Hold button A, then let go"
     .endif
     .if pHint != NULL
-      RightSide 470
+      RightSide 462
       invoke SelectObject, xbx, [xsi].hBigFont
       invoke WriteShadowText, xbx, pHint, addr Rct, DT_RIGHT or DT_TOP or DT_WORDBREAK, COLOR_SAND
     .endif
@@ -590,24 +674,36 @@ Method Application.DrawInfo, uses xbx xdi xsi
     mov dMs10, eax
     mov dTenth, edx
     LeftSide 0
-    mov eax, [xsi].View.dSizeY
+    mov eax, [xsi].View.dWinY
     mov Rct.top, eax
     Scaled 60
     sub Rct.top, eax
-    invoke wsprintf, addr cText, $OfsCStr("%u fps", 13, 10, "%u.%u ms, %u x %u"), dFps, dMs10, dTenth, [xsi].View.dSizeX, [xsi].View.dSizeY
+    invoke wsprintf, addr cText, $OfsCStr("%u fps", 13, 10, "%u.%u ms, %u x %u"), dFps, dMs10, dTenth, [xsi].View.dWinX, [xsi].View.dWinY
     invoke WriteShadowText, xbx, addr cText, addr Rct, DT_LEFT or DT_TOP, COLOR_TEXT
   .endif
   invoke GdiFlush                                       ;The next picture is drawn without GDI
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     Application.WriteTexts
+; Purpose:    Write all texts. None of the fonts is in use after that.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method Application.WriteTexts, uses xsi
+  SetObject xsi
+  OCall xsi.DrawInfo
+  invoke SelectObject, [xsi].View.hShow, $invoke(GetStockObject, SYSTEM_FONT)
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.DrawPicture
-; Purpose:    Draw the table, the ball and the texts.
+; Purpose:    Draw the table, the balls and the texts.
 ; Arguments:  None.
 ; Return:     Nothing.
 
 Method Application.DrawPicture, uses xbx xdi xsi
-  local qBegin:QWORD, qEnd:QWORD, bText:DWORD, r4Item:REAL4, dValue:DWORD
+  local qBegin:QWORD, qEnd:QWORD, bText:DWORD, bWait:DWORD, r4Item:REAL4, dValue:DWORD
 
   SetObject xsi
   .if [xsi].View.pPixels == NULL
@@ -689,19 +785,30 @@ Method Application.DrawPicture, uses xbx xdi xsi
   OCall [xsi].View::PinView.SetPart, PART_CARGO, dValue
 
   mov bText, $32($OCall(xsi.HasTextChanged))
-  .if eax != FALSE
-    mov [xsi].View.bAll, TRUE
-  .endif
   mov eax, [xsi].View.bAll
   or bText, eax
-  .if [xsi].bPause == FALSE || bText != FALSE           ;Nothing moves during the pause
+  mov bWait, $32($OCall(xsi.IsFrozen))
+  .if eax == FALSE || bText != FALSE                    ;Nothing moves during the pause
     OCall [xsi].View::PinView.DrawChanges
-    OCall [xsi].View::PinView.DrawBall, addr [xsi].Game.Table
-    .if [xsi].bPause != FALSE
+    OCall [xsi].View::PinView.DrawBalls, addr [xsi].Game.Table
+    mov [xsi].View.bText, FALSE
+    .if bWait == FALSE
+      .if bText != FALSE
+        OCall [xsi].View::PinView.BeginText, 0
+        OCall xsi.WriteTexts
+        OCall [xsi].View::PinView.BeginText, 1
+        OCall xsi.WriteTexts
+        OCall [xsi].View::PinView.EndText
+        mov bText, FALSE
+      .endif
+      mov [xsi].View.bText, TRUE
+    .endif
+    OCall [xsi].View::PinView.ShowPart
+    .if bWait != FALSE
       OCall [xsi].View::PinView.Darken
     .endif
     .if bText != FALSE
-      OCall xsi.DrawInfo
+      OCall xsi.WriteTexts
     .endif
   .endif
   invoke QueryPerformanceCounter, addr qEnd
@@ -737,9 +844,14 @@ Method Application.Init, uses xbx xdi xsi
   OCall [xsi].Pad::XInputPad.Init, xsi, -1              ;The first controller. Works without one too
   OCall [xsi].Sound::SoundMixer.Init, xsi, offset SoundTable, SND_COUNT  ;Silent without an audio device
   OCall [xsi].Game::PinGame.Init, xsi, addr [xsi].Sound
+  OCall [xsi].Scores::PinScores.Init, xsi
   mov [xsi].bReady, TRUE
   OCall xsi.ReadOptions
   OCall [xsi].Sound::SoundMixer.Enable, [xsi].bSoundOn
+  .if [xsi].dStartView != VIEW_WHOLE
+    OCall [xsi].View::PinView.SetView, [xsi].dStartView ;If this fails the first one is still there
+  .endif
+  OCall [xsi].View::PinView.StartLoading
   invoke QueryPerformanceFrequency, addr [xsi].qFrequency
   invoke QueryPerformanceCounter, addr [xsi].qCounter
 
@@ -783,17 +895,12 @@ MakeFont macro Font:req, Size:req
 endm
 
 Method Application.MakeFonts, uses xbx xsi
-  local sdHeight:SDWORD, r4Item:REAL4
+  local sdHeight:SDWORD
 
   SetObject xsi
   invoke DpiGetForWindow, [xsi].hWnd
   mov [xsi].dMargin, $32($invoke(DpiScale, HUD_MARGIN, eax))
-  ;r4Item = View.r4OffX + 56*View.r4Scale  (the table does not fill its picture)
-  movss xmm0, $CReal4(56.0)
-  mulss xmm0, [xsi].View.r4Scale
-  addss xmm0, [xsi].View.r4OffX
-  movss r4Item, xmm0
-  cvttss2si eax, r4Item
+  cvttss2si eax, [xsi].View.r4Free
   mov [xsi].sdSide, eax
   ;The texts need a height of 600 and a width of 240 at the unit 16
   sub eax, [xsi].dMargin
@@ -802,7 +909,7 @@ Method Application.MakeFonts, uses xbx xsi
   mov ecx, 240
   div ecx
   mov ebx, eax
-  mov eax, [xsi].View.dSizeY
+  mov eax, [xsi].View.dWinY
   shl eax, 4
   xor edx, edx
   mov ecx, 600
@@ -815,10 +922,8 @@ Method Application.MakeFonts, uses xbx xsi
   .endif
   .if eax != [xsi].dUnit || [xsi].hTextFont == 0
     mov [xsi].dUnit, eax
-    .if [xsi].View.hDC != 0
-      invoke SelectObject, [xsi].View.hDC, $invoke(GetStockObject, SYSTEM_FONT) ;None of them is in use
-    .endif
     MakeFont hTextFont, 16
+    MakeFont hMenuFont, 22
     MakeFont hBigFont, 30
     MakeFont hHugeFont, 50
   .endif
@@ -831,7 +936,7 @@ MethodEnd
 ; Return:     Nothing.
 
 Method Application.NextPicture, uses xbx xsi
-  local qNow:QWORD
+  local qNow:QWORD, r4Rest:REAL4
 
   SetObject xsi
   invoke QueryPerformanceCounter, addr qNow
@@ -875,11 +980,52 @@ Method Application.NextPicture, uses xbx xsi
   mov eax, [xsi].bPad
   and eax, [xsi].bPadUsed
   mov [xsi].bPadText, eax
-  .if [xsi].bPause != FALSE
+  OCall xsi.CheckScore, [xsi].r4Time
+  OCall xsi.CurrentMenu
+  .if eax != [xsi].dLastMenu
+    mov [xsi].dLastMenu, eax
+    mov [xsi].dChoice, 0
+  .endif
+  OCall xsi.IsFrozen
+  .if eax != FALSE
     OCall xsi.StopRolling
   .else
     OCall xsi.ReadInputs
     OCall [xsi].Game::PinGame.Update, [xsi].r4Time
+    .if [xsi].bRumble != FALSE && [xsi].bPadText != FALSE
+      OCall [xsi].Pad::XInputPad.Rumble, [xsi].Game.r4Shock, [xsi].Game.r4Buzz
+    .endif
+    m2z [xsi].Game.r4Shock
+    m2z [xsi].Game.r4Buzz
+    m2m r4Rest, $CReal4(1.0), eax                       ;The flippers and the plunger
+    .if [xsi].Game.dState == STATE_DEMO
+      ;r4Tour = r4Tour + r4Time*0.05  (The title shows the whole table slowly)
+      movss xmm0, [xsi].r4Time
+      mulss xmm0, $CReal4(0.05)
+      addss xmm0, [xsi].r4Tour
+      movss [xsi].r4Tour, xmm0
+      ;If r4Tour > 2
+      movss xmm0, $CReal4(2.0)
+      comiss xmm0, [xsi].r4Tour
+      .if CARRY?
+        m2z [xsi].r4Tour
+      .endif
+      ;r4Rest = abs(r4Tour - 1)
+      movss xmm0, [xsi].r4Tour
+      subss xmm0, $CReal4(1.0)
+      andps xmm0, OWORD ptr Mt16Abs
+      movss r4Rest, xmm0
+      ;r4Rest = r4Rest*r4Rest*(3 - 2*r4Rest)
+      movss xmm0, $CReal4(3.0)
+      movss xmm1, $CReal4(2.0)
+      mulss xmm1, r4Rest
+      subss xmm0, xmm1
+      movss xmm1, r4Rest
+      mulss xmm1, r4Rest
+      mulss xmm0, xmm1
+      movss r4Rest, xmm0
+    .endif
+    OCall [xsi].View::PinView.Follow, addr [xsi].Game.Table, [xsi].r4Time, r4Rest
   .endif
   OCall xsi.DrawPicture
   mov xbx, $invoke(GetDC, [xsi].hWnd)
@@ -931,7 +1077,7 @@ Method Application.OnCommand, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
 
   .elseif ax == IDM_PAUSE
     mov ecx, [xsi].Game.dState
-    .if ecx != STATE_DEMO && ecx != STATE_OVER
+    .if [xsi].dPage == MENU_NONE && ecx != STATE_DEMO && ecx != STATE_OVER
       xor [xsi].bPause, TRUE
       OCall xsi.ShowChecks
     .endif
@@ -942,6 +1088,47 @@ Method Application.OnCommand, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     OCall xsi.ShowChecks
     OCall [xsi].Sound::SoundMixer.Enable, [xsi].bSoundOn
     OCall xsi.WriteOptions
+    xor eax, eax
+
+  .elseif ax == IDM_RUMBLE
+    xor [xsi].bRumble, TRUE
+    .if [xsi].bRumble != FALSE && [xsi].bPadText != FALSE
+      OCall [xsi].Pad::XInputPad.Rumble, $CReal4(0.6), $CReal4(0.6)  ;Shows what it means
+    .endif
+    OCall xsi.ShowChecks
+    OCall xsi.WriteOptions
+    xor eax, eax
+
+  .elseif ax == IDM_SCORES
+    .if [xsi].dPage == MENU_NONE
+      mov [xsi].dPage, MENU_SCORES
+      mov [xsi].dPlace, SCORE_COUNT
+    .endif
+    xor eax, eax
+
+  .elseif ax == IDM_END
+    mov [xsi].bPause, FALSE
+    OCall [xsi].Game::PinGame.GiveUp
+    OCall xsi.ShowChecks
+    xor eax, eax
+
+  .elseif ax >= IDM_VIEW0 && ax < IDM_VIEW0 + VIEW_COUNT
+    movzx eax, ax
+    sub eax, IDM_VIEW0
+    OCall xsi.ChooseView, eax
+    xor eax, eax
+
+  .elseif ax == IDM_NEXT_VIEW || ax == IDM_LAST_VIEW
+    mov ecx, 1
+    .if ax == IDM_LAST_VIEW
+      mov ecx, VIEW_COUNT - 1
+    .endif
+    mov eax, [xsi].View.dView
+    add eax, ecx
+    .if eax >= VIEW_COUNT
+      sub eax, VIEW_COUNT
+    .endif
+    OCall xsi.ChooseView, eax
     xor eax, eax
 
   .elseif ax == IDM_INFO
@@ -1065,7 +1252,7 @@ MethodEnd
 ; Return:     eax = Zero if handled.
 
 Method Application.OnKeyDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
-  local dCommand:DWORD
+  local dCommand:DWORD, dMenu:DWORD
 
   SetObject xsi
   movzx ebx, BYTE ptr wParam
@@ -1077,6 +1264,7 @@ Method Application.OnKeyDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     ExitMethod
   .endif
   mov dCommand, 0
+  mov dMenu, $32($OCall(xsi.CurrentMenu))
   mov ecx, [xsi].Game.dState
   .if ebx == VK_F2
     mov dCommand, IDM_RESTART
@@ -1086,16 +1274,23 @@ Method Application.OnKeyDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     mov dCommand, IDM_SOUND
   .elseif ebx == VK_F11
     mov dCommand, IDM_FULL_SCREEN
-  .elseif ebx == VK_ESCAPE
-    mov dCommand, IDM_PAUSE
-  .elseif [xsi].bPause != FALSE
-    .if ebx == VK_RETURN || (ebx == "A" && edi != FALSE)
-      mov dCommand, IDM_PAUSE
+  .elseif dMenu == MENU_NAME
+    OCall xsi.MenuKey, ebx                              ;The characters come with WM_CHAR
+  .elseif ebx == "C"
+    mov dCommand, IDM_NEXT_VIEW
+  .elseif dMenu != MENU_NONE
+    .if ebx == "A" && edi != FALSE
+      mov ebx, VK_RETURN
     .endif
-  .elseif ecx == STATE_DEMO || ecx == STATE_OVER
+    OCall xsi.MenuKey, ebx
+  .elseif ecx == STATE_OVER
     .if ebx == VK_RETURN || (ebx == "A" && edi != FALSE)
       mov dCommand, IDM_RESTART
+    .elseif ebx == VK_ESCAPE && [xsi].bScoreDone != FALSE
+      mov [xsi].Game.dState, STATE_DEMO                 ;To the title
     .endif
+  .elseif ebx == VK_ESCAPE
+    mov dCommand, IDM_PAUSE
   .else
     .if ebx == "Q"
       OCall [xsi].Game::PinGame.Push, PUSH_LEFT
@@ -1146,7 +1341,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.OnLButton
-; Purpose:    Event procedure for WM_LBUTTONDOWN message: a click ends the pause.
+; Purpose:    Event procedure for WM_LBUTTONDOWN message: use the menu, a click beside it ends the pause.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
@@ -1154,7 +1349,11 @@ MethodEnd
 Method Application.OnLButton, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   mov [xsi].bPadUsed, FALSE                             ;The texts name the keys again
-  .if [xsi].bPause != FALSE
+  OCall xsi.FindItem, lParam
+  .if eax < MENU_ITEMS
+    mov [xsi].dChoice, eax
+    OCall xsi.UseItem, 0
+  .elseif [xsi].dPage == MENU_SCORES || ([xsi].dPage == MENU_NONE && [xsi].bPause != FALSE)
     OCall xsi.PadKey, VK_ESCAPE
   .endif
   xor eax, eax
@@ -1211,7 +1410,7 @@ Method Application.OnSize, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       movzx ebx, WORD ptr lParam[0]
       movzx edi, WORD ptr lParam[2]
       .if ebx != 0 && edi != 0
-        .if ebx != [xsi].View.dSizeX || edi != [xsi].View.dSizeY
+        .if ebx != [xsi].View.dWinX || edi != [xsi].View.dWinY
           OCall [xsi].View::PinView.SetSize, ebx, edi
           .if eax != FALSE
             OCall xsi.MakeFonts
@@ -1240,15 +1439,18 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.ReadPad
-; Purpose:    Buttons of the game controller that act once per press.
+; Purpose:    Buttons and stick of the game controller that act once per movement.
 ; Arguments:  None.
 ; Return:     Nothing.
 
 PAD_UP              equ   1
+PAD_DOWN            equ   2
 PAD_LEFT            equ   4
 PAD_RIGHT           equ   8
 
 Method Application.ReadPad, uses xbx xdi xsi
+  local dMenu:DWORD
+
   SetObject xsi
   ;The stick pushes the table once per movement
   xor ebx, ebx
@@ -1266,11 +1468,73 @@ Method Application.ReadPad, uses xbx xdi xsi
   .if !CARRY?
     or ebx, PAD_UP
   .endif
+  comiss xmm0, $CReal4(-0.6)
+  .if CARRY?
+    or ebx, PAD_DOWN
+  .endif
+  mov dMenu, $32($OCall(xsi.CurrentMenu))
+  .if eax != MENU_NONE                                  ;The cross works in the menus too
+    mov ecx, [xsi].Pad.State.dButtons
+    .if ecx & XINPUT_GAMEPAD_DPAD_UP
+      or ebx, PAD_UP
+    .endif
+    .if ecx & XINPUT_GAMEPAD_DPAD_DOWN
+      or ebx, PAD_DOWN
+    .endif
+    .if ecx & XINPUT_GAMEPAD_DPAD_LEFT
+      or ebx, PAD_LEFT
+    .endif
+    .if ecx & XINPUT_GAMEPAD_DPAD_RIGHT
+      or ebx, PAD_RIGHT
+    .endif
+  .endif
   mov edi, [xsi].dPadStick
   mov [xsi].dPadStick, ebx
   not edi
   and edi, ebx                                          ;New directions
-  .if [xsi].bPause == FALSE
+  .if edi != 0
+    m2m [xsi].r4Repeat, $CReal4(0.4), eax
+  .elseif ebx != 0
+    ;r4Repeat = r4Repeat - r4Time
+    movss xmm0, [xsi].r4Repeat
+    subss xmm0, [xsi].r4Time
+    movss [xsi].r4Repeat, xmm0
+    ;If r4Repeat < 0
+    movss xmm0, [xsi].r4Repeat
+    comiss xmm0, $CReal4(0.0)
+    .if CARRY?
+      m2m [xsi].r4Repeat, $CReal4(0.1), eax
+      .if dMenu == MENU_NAME
+        mov edi, ebx                                    ;A held stick goes through the letters
+      .endif
+    .endif
+  .endif
+  .if dMenu == MENU_NAME
+    .if edi & PAD_UP
+      OCall xsi.TurnLetter, -1
+    .elseif edi & PAD_DOWN
+      OCall xsi.TurnLetter, 1
+    .elseif edi & PAD_LEFT
+      OCall xsi.ChangeName, 8                           ;Delete
+    .elseif edi & PAD_RIGHT
+      mov [xsi].bNewName, FALSE
+      OCall xsi.ChangeName, "A"
+    .endif
+  .elseif dMenu != MENU_NONE
+    xor eax, eax
+    .if edi & PAD_UP
+      mov eax, VK_UP
+    .elseif edi & PAD_DOWN
+      mov eax, VK_DOWN
+    .elseif edi & PAD_LEFT
+      mov eax, VK_LEFT
+    .elseif edi & PAD_RIGHT
+      mov eax, VK_RIGHT
+    .endif
+    .if eax != 0
+      OCall xsi.PadKey, eax
+    .endif
+  .else
     .if edi & PAD_LEFT
       OCall [xsi].Game::PinGame.Push, PUSH_LEFT
     .elseif edi & PAD_RIGHT
@@ -1283,18 +1547,29 @@ Method Application.ReadPad, uses xbx xdi xsi
   mov ecx, [xsi].Pad.State.dPressed
   mov eax, [xsi].Game.dState
   xor ebx, ebx                                          ;Key
-  .if [xsi].bPause != FALSE
-    .if ecx & (XINPUT_GAMEPAD_A or XINPUT_GAMEPAD_START)
+  .if dMenu != MENU_NONE
+    .if ecx & XINPUT_GAMEPAD_A
+      mov ebx, VK_RETURN
+    .elseif ecx & XINPUT_GAMEPAD_START
       mov ebx, VK_ESCAPE
-    .elseif ecx & XINPUT_GAMEPAD_Y
-      mov ebx, VK_F2
+      .if dMenu == MENU_TITLE
+        mov ebx, VK_F2
+      .endif
+    .elseif ecx & XINPUT_GAMEPAD_B
+      mov ebx, VK_ESCAPE
+    .elseif ecx & XINPUT_GAMEPAD_Y && dMenu != MENU_NAME
+      mov ebx, "C"
     .endif
-  .elseif eax == STATE_DEMO || eax == STATE_OVER
+  .elseif eax == STATE_OVER
     .if ecx & (XINPUT_GAMEPAD_A or XINPUT_GAMEPAD_START)
       mov ebx, VK_F2
+    .elseif ecx & XINPUT_GAMEPAD_B
+      mov ebx, VK_ESCAPE
     .endif
   .elseif ecx & XINPUT_GAMEPAD_START
     mov ebx, VK_ESCAPE
+  .elseif ecx & XINPUT_GAMEPAD_Y
+    mov ebx, "C"
   .endif
   .if ebx != 0
     OCall xsi.PadKey, ebx
@@ -1355,7 +1630,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.StopRolling
-; Purpose:    Switch the sound of the rolling ball off.
+; Purpose:    Switch the sound of the rolling balls and the motors of the game controller off.
 ; Arguments:  None.
 ; Return:     Nothing.
 
@@ -1363,6 +1638,7 @@ Method Application.StopRolling, uses xsi
   SetObject xsi
   OCall [xsi].Sound::SoundMixer.PlayLoop, 0, SND_ROLL, $CReal4(0.0), $CReal4(0.0), $CReal4(1.0)
   OCall [xsi].Sound::SoundMixer.PlayLoop, 1, SND_WIRE, $CReal4(0.0), $CReal4(0.0), $CReal4(1.0)
+  OCall [xsi].Pad::XInputPad.StopRumble
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1373,6 +1649,17 @@ MethodEnd
 
 Method Application.StartGame, uses xsi
   SetObject xsi
+  .if [xsi].dPage == MENU_NAME
+    OCall xsi.StoreName
+  .elseif [xsi].bScoreDone == FALSE && [xsi].Game.dState == STATE_OVER
+    OCall xsi.CheckScore, $CReal4(9.0)                  ;The name first
+    .if [xsi].dPage != MENU_NONE
+      ExitMethod
+    .endif
+  .endif
+  mov [xsi].dPage, MENU_NONE
+  mov [xsi].bScoreDone, FALSE
+  m2z [xsi].r4OverTime
   mov [xsi].bPause, FALSE
   OCall xsi.ShowChecks
   OCall [xsi].Game::PinGame.Start
@@ -1392,10 +1679,10 @@ Method Application.ShowPicture, uses xsi, hDC:HDC
     invoke GetClientRect, [xsi].hWnd, addr Rct
     mov eax, Rct.right
     mov ecx, Rct.bottom
-    .if eax != [xsi].View.dSizeX || ecx != [xsi].View.dSizeY
+    .if eax != [xsi].View.dWinX || ecx != [xsi].View.dWinY
       ;The user changes the size of the window
       invoke SetStretchBltMode, hDC, COLORONCOLOR
-      invoke StretchBlt, hDC, 0, 0, Rct.right, Rct.bottom, [xsi].View.hDC, 0, 0, [xsi].View.dSizeX, [xsi].View.dSizeY, SRCCOPY
+      invoke StretchBlt, hDC, 0, 0, Rct.right, Rct.bottom, [xsi].View.hShow, 0, 0, [xsi].View.dWinX, [xsi].View.dWinY, SRCCOPY
     .else
       ;A push moves the picture by some pixels
       ;r4Item = Game.r4ShakeX*View.r4Scale*12
@@ -1412,7 +1699,7 @@ Method Application.ShowPicture, uses xsi, hDC:HDC
       movss r4Item, xmm0
       cvtss2si eax, r4Item
       mov sdY, eax
-      invoke BitBlt, hDC, sdX, sdY, [xsi].View.dSizeX, [xsi].View.dSizeY, [xsi].View.hDC, 0, 0, SRCCOPY
+      invoke BitBlt, hDC, sdX, sdY, [xsi].View.dWinX, [xsi].View.dWinY, [xsi].View.hShow, 0, 0, SRCCOPY
     .endif
     invoke GdiFlush                                     ;The next picture is drawn without GDI
   .endif
@@ -1440,6 +1727,13 @@ Method Application.ShowChecks, uses xbx xsi
   shl eax, 3
   mov dItem, eax
   invoke CheckMenuItem, xbx, IDM_SOUND, dItem
+  mov eax, [xsi].bRumble
+  shl eax, 3
+  mov dItem, eax
+  invoke CheckMenuItem, xbx, IDM_RUMBLE, dItem
+  mov eax, [xsi].View.dView
+  add eax, IDM_VIEW0
+  invoke CheckMenuRadioItem, xbx, IDM_VIEW0, IDM_VIEW0 + VIEW_COUNT - 1, eax, MF_BYCOMMAND
   mov eax, [xsi].bShowInfo
   shl eax, 3
   mov dItem, eax
@@ -1530,14 +1824,18 @@ Method Application.ReadOptions, uses xsi
   local cPath[MAX_PATH + 32]:CHR
 
   SetObject xsi
-  invoke PinFilePath, addr cPath
-  for Item, <bSoundOn>
+  invoke PinFilePath, addr cPath, $OfsCStr("Pinball3D.ini")
+  for Item, <bSoundOn, bRumble>
     invoke GetPrivateProfileInt, $OfsCStr("Options"), $OfsCStr("&Item"), [xsi].Item, addr cPath
     .if eax > 1
       mov eax, 1
     .endif
     mov [xsi].Item, eax
   endm
+  invoke GetPrivateProfileInt, $OfsCStr("Options"), $OfsCStr("dView"), VIEW_WHOLE, addr cPath
+  .if eax < VIEW_COUNT
+    mov [xsi].dStartView, eax
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1550,9 +1848,11 @@ Method Application.WriteOptions, uses xsi
   local cPath[MAX_PATH + 32]:CHR, cValue[8]:CHR
 
   SetObject xsi
-  invoke PinFilePath, addr cPath
-  for Item, <bSoundOn>
+  invoke PinFilePath, addr cPath, $OfsCStr("Pinball3D.ini")
+  for Item, <bSoundOn, bRumble>
     invoke wsprintf, addr cValue, $OfsCStr("%u"), [xsi].Item
     invoke WritePrivateProfileString, $OfsCStr("Options"), $OfsCStr("&Item"), addr cValue, addr cPath
   endm
+  invoke wsprintf, addr cValue, $OfsCStr("%u"), [xsi].View.dView
+  invoke WritePrivateProfileString, $OfsCStr("Options"), $OfsCStr("dView"), addr cValue, addr cPath
 MethodEnd

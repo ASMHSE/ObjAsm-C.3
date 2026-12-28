@@ -1,22 +1,26 @@
 ; ==================================================================================================
 ; Title:      Pinball3D.asm
 ; Author:     G. Friedrich
-; Version:    1.1.0
+; Version:    1.2.0
 ; Purpose:    ObjAsm Pinball3D: Comet Harbour, a pinball table, drawn by software.
-; Notes:      Version 1.1.0, December 2026
+; Notes:      Version 1.2.0, December 2026
+;               - Three balls at once, magnet of the comet, mission Comet catch, bonus round.
+;               - Three views, title menu, best scores, vibration of the game controller.
+;             Version 1.1.0, December 2026
 ;               - Both ramps, radar, containers and dock. Five missions, six ranks, all lamps.
 ;             Version 1.0.0, December 2026
 ;               - First release: table, ball, flippers, launcher, bumpers, side kickers, lanes, score.
 ;             - No DirectX or OpenGL. The table was calculated once with the real way of the light, the
-;               processor draws the ball with its reflections and its shadow in each picture.
+;               processor draws the balls with their reflections and shadows in each picture.
 ;             - Keys: Left arrow or A left flipper, Right arrow or L right flipper, hold Space and let
-;               go to launch the ball, Q, Up arrow and P push the table, Esc pause, F2 new game,
-;               F3 speed information, F4 sound, F11 full screen.
-;             - Game controller: LB and RB flippers, A launch, left stick push, Start pause.
+;               go to launch the ball, Q, Up arrow and P push the table, C changes the view, Esc pause,
+;               F2 new game, F3 speed information, F4 sound, F11 full screen.
+;             - Game controller: LB and RB flippers, A launch, left stick push, Y view, Start pause.
 ;             - The movement of the ball is calculated in Pinball3D_Physics.inc. There are also the
 ;               numbers that decide how the ball feels. The rules are in Pinball3D_Game.inc,
-;               missions and ranks in Pinball3D_Mission.inc.
-;             - The sound option is stored in Pinball3D.ini in the folder of the EXE.
+;               missions and ranks in Pinball3D_Mission.inc, menus in Pinball3D_Menu.inc.
+;             - The options are stored in Pinball3D.ini and the best scores in Pinball3D_Scores.ini, both
+;               in the folder of the EXE.
 ;             - The files in the folder Res come from these programs in the same folder:
 ;               Pinball3D_Layout.py: places of all things on the table, also for the physics.
 ;               Pinball3D_Art.py: painting of the table. Pinball3D_Render.py: Blender, light.
@@ -60,7 +64,9 @@ include Pinball3D_Physics.inc                           ;Ball, flippers, plunger
 include Pinball3D_View.inc                              ;Picture
 include Pinball3D_Game.inc                              ;Rules
 include Pinball3D_Mission.inc                           ;Missions, ranks, radar, containers, dock
+include Pinball3D_Scores.inc                            ;List of the best scores
 include Pinball3D_Main.inc                              ;Include Application object
+include Pinball3D_Menu.inc                              ;Menus and pages of the Application
 
 start proc                                              ;Program entry point
   SysInit                                               ;Runtime initialization of OOP model

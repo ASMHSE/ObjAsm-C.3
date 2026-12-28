@@ -2,7 +2,7 @@
 ; Title:      Pinball3D_View.inc
 ; Author:     G. Friedrich
 ; Version:    See Pinball3D.asm
-; Purpose:    The picture of the table and of the ball.
+; Purpose:    The picture of the table and of the balls.
 ; Notes:      - Table, lamps and all moving things except the ball are pictures that were calculated
 ;               before with the real way of the light (Res\Pinball3D_Render.py). They are scaled once
 ;               for the size of the window. The lamps add their light to the picture of the table.
@@ -11,8 +11,10 @@
 ;             - The ball is calculated anew in each picture: rays from the camera are reflected by a
 ;               chrome sphere. They hit the present picture of the table or Around.jpg.
 ;             - Only the changed parts of the picture are calculated.
-;             - Camera: 19 above the table and 12.5 in front of it. Pictures of 2560 x 1440 pixels, the
-;               columns 600 to 1959 show the table.
+;             - There are three views (PinViews in Pinball3D_Table.inc): the whole table, a lower one and
+;               one from above. Each one has its own pictures, they are loaded when it is used first.
+;             - The picture of the lower view is higher than the window. The window shows the part around
+;               the ball. So everything is drawn in one picture and the texts in another one.
 ; ==================================================================================================
 
 PinViewID           equ   900061                        ;Used only in this application
@@ -25,6 +27,42 @@ SPACE_SIZEY         equ   1080
 VIEW_TAPS           equ   14                            ;Most source pixels per pixel and direction
 VIEW_SAMPLES        equ   28                            ;Most rays per pixel of the ball
 VIEW_FRAMES         equ   80                            ;Most pictures of moving parts
+
+VIEW_WHOLE          equ   0
+VIEW_FOLLOW         equ   1
+VIEW_ABOVE          equ   2
+
+VIEW_WORKERS        equ   7                             ;Most threads that help to draw
+CELL_X              equ   64                            ;The picture is divided in cells [pixel]. Multiples of 4: Shrink
+CELL_Y              equ   32
+BALL_ROWS           equ   8                             ;Rows of a ball that a thread draws at once
+
+JOB_COMPOSE         equ   0                             ;Work that is divided among the threads: changed cells
+JOB_BALL            equ   1                             ;Ball
+JOB_SHOW            equ   2                             ;Copy the part that the window shows, with the texts
+JOB_CLEAR           equ   3                             ;Empty the pictures of the texts
+JOB_MIX             equ   4                             ;Find out how much the texts cover
+
+VIEWWORKER struc                                        ;Thread that helps to draw
+  pView         POINTER   ?                             ;-> PinView
+  pCopy         POINTER   ?                             ;-> Copy of the object: each thread has its own variables
+  hThread       HANDLE    ?
+  hStart        HANDLE    ?                             ;Event: there is work
+VIEWWORKER ends
+
+VIEWFIT struc                                           ;How a view fits in the window
+  r4Rows        REAL4     ?                             ;Rows of Table.jpg that the window shows
+  r4Wide        REAL4     ?                             ;Largest part of the width of the window for the table
+  r4Edge        REAL4     ?                             ;The table begins at this column
+VIEWFIT ends
+
+VIEWSET struc                                           ;Pictures of a view in their original size
+  pTable        POINTER   ?
+  pDepth        POINTER   ?
+  pLampPix      POINTER   ?
+  pPartPix      POINTER   ?
+  pPartDepth    POINTER   ?
+VIEWSET ends
 
 VIEWWEIGHT struc                                        ;Source pixels of one pixel
   dFirst        DWORD     ?
@@ -42,26 +80,54 @@ VIEWTILE struc                                          ;Scaled picture of a par
 VIEWTILE ends
 
 Object PinView, PinViewID, Primer
+  VirtualMethod   BeginText,        DWORD
+  StaticMethod    BallRows,         SDWORD, SDWORD
   StaticMethod    ClipTile,         POINTER
   VirtualMethod   Compose,          SDWORD, SDWORD, SDWORD, SDWORD
   StaticMethod    ComposeFar
   RedefineMethod  Done
   VirtualMethod   Darken
-  VirtualMethod   DrawBall,         POINTER
+  StaticMethod    DrawBall,         POINTER, DWORD
+  VirtualMethod   DrawBalls,        POINTER
   VirtualMethod   DrawChanges
   RedefineMethod  Init,             POINTER
+  VirtualMethod   Follow,           POINTER, REAL4, REAL4
+  VirtualMethod   EndText
+  StaticMethod    DoStrips
+  StaticMethod    LoadSet,          DWORD
   StaticMethod    MakeTile,         POINTER, SDWORD, SDWORD, DWORD, DWORD
+  StaticMethod    MarkCells,        SDWORD, SDWORD, SDWORD, SDWORD
   StaticMethod    Release
+  StaticMethod    RunJob,           DWORD, DWORD, DWORD
   StaticMethod    ScaleFar,         POINTER, POINTER, DWORD, DWORD, DWORD, SDWORD, SDWORD
   VirtualMethod   SetLamp,          DWORD, DWORD
   VirtualMethod   SetPart,          DWORD, DWORD
   VirtualMethod   SetSize,          DWORD, DWORD
+  VirtualMethod   SetView,          DWORD
   StaticMethod    Shade
+  VirtualMethod   ShowPart
+  VirtualMethod   StartLoading
   StaticMethod    Shrink
+  StaticMethod    StartWorkers
 
   DefineVariable  bReady,           DWORD,        FALSE   ;All pictures are loaded
   DefineVariable  bAll,             DWORD,        TRUE    ;DrawChanges draws everything
-  DefineVariable  dSizeX,           DWORD,        0       ;Window
+  DefineVariable  dView,            DWORD,        VIEW_WHOLE
+  DefineVariable  dWinX,            DWORD,        0       ;Window
+  DefineVariable  dWinY,            DWORD,        0
+  DefineVariable  hShow,            HDC,          0       ;Contains what the window shows.
+  DefineVariable  hShowBmp,         HBITMAP,      0
+  DefineVariable  hOldShow,         HBITMAP,      0
+  DefineVariable  pShow,            POINTER,      NULL
+  DefineVariable  sdScroll,         SDWORD,       0       ;First row of the picture in the window
+  DefineVariable  r4Scroll,         REAL4,        0.0
+  DefineVariable  hText,            HDC,          2 dup(0)      ;Texts on black and on white
+  DefineVariable  hTextBmp,         HBITMAP,      2 dup(0)
+  DefineVariable  hOldText,         HBITMAP,      2 dup(0)
+  DefineVariable  pText,            POINTER,      2 dup(NULL)   ;First one after EndText: color and how much it covers
+  DefineVariable  hRealShow,        HDC,          0             ;hShow while the texts are written
+  DefineVariable  bText,            DWORD,        FALSE         ;ShowPart adds the texts
+  DefineVariable  dSizeX,           DWORD,        0       ;Picture, not smaller than the window
   DefineVariable  dSizeY,           DWORD,        0
   DefineVariable  hDC,              HDC,          0       ;Contains the picture
   DefineVariable  hBmp,             HBITMAP,      0
@@ -72,12 +138,13 @@ Object PinView, PinViewID, Primer
   DefineVariable  pLess,            POINTER,      NULL    ;The picture with 1/4 of the size, for the reflections
   DefineVariable  dLessX,           DWORD,        0
   DefineVariable  dLessY,           DWORD,        0
-  DefineVariable  r4Scale,          REAL4,        1.0     ;Window pixels per pixel of Table.png
-  DefineVariable  r4OffX,           REAL4,        0.0     ;Place of Table.png in the window
+  DefineVariable  r4Scale,          REAL4,        1.0     ;Window pixels per pixel of Table.jpg
+  DefineVariable  r4Free,           REAL4,        0.0     ;Free width beside the table
+  DefineVariable  r4OffX,           REAL4,        0.0     ;Place of Table.jpg in the window
   DefineVariable  r4OffY,           REAL4,        0.0
   DefineVariable  dLevel,           DWORD,        LAMP_COUNT dup(0)   ;Brightness 0..256
   DefineVariable  bLamp,            DWORD,        LAMP_COUNT dup(0)   ;Changed
-  DefineVariable  dPart,            DWORD,        PART_COUNT dup(0)   ;Picture of each moving part, 0 = as in Table.png
+  DefineVariable  dPart,            DWORD,        PART_COUNT dup(0)   ;Picture of each moving part, 0 = as in Table.jpg
   DefineVariable  bPart,            DWORD,        PART_COUNT dup(0)   ;Changed
   DefineVariable  Lamps,            VIEWTILE,     LAMP_COUNT dup({})
   DefineVariable  Parts,            VIEWTILE,     VIEW_FRAMES dup({})
@@ -85,11 +152,35 @@ Object PinView, PinViewID, Primer
   DefineVariable  TableTile,        VIEWTILE,     {}      ;pFar: without the moving parts
   DefineVariable  pFarNow,          POINTER,      NULL    ;With the moving parts
 
-  DefineVariable  pTable,           POINTER,      NULL    ;Pictures in their original size
-  DefineVariable  pDepth,           POINTER,      NULL
-  DefineVariable  pLampPix,         POINTER,      NULL
-  DefineVariable  pPartPix,         POINTER,      NULL
-  DefineVariable  pPartDepth,       POINTER,      NULL
+  DefineVariable  pMaster,          POINTER,      NULL    ;-> The object itself, also in the copies of the threads
+  DefineVariable  dWorkers,         DWORD,        0
+  DefineVariable  Workers,          VIEWWORKER,   VIEW_WORKERS dup({})
+  DefineVariable  hWorkDone,        HANDLE,       0       ;Event: the last thread is ready
+  DefineVariable  dBusy,            DWORD,        0       ;Threads that are not ready
+  DefineVariable  bQuit,            DWORD,        FALSE   ;The threads have to end
+  DefineVariable  dJob,             DWORD,        JOB_COMPOSE
+  DefineVariable  dStrips,          DWORD,        0       ;Parts of the work
+  DefineVariable  dNext,            DWORD,        0       ;Next one
+  DefineVariable  pCells,           POINTER,      NULL    ;One BYTE per cell: it has to be drawn
+  DefineVariable  dCellsX,          DWORD,        0
+  DefineVariable  dCellsY,          DWORD,        0
+  DefineVariable  dMarked,          DWORD,        0       ;Number of them
+
+  DefineVariable  PicSets,          VIEWSET,      VIEW_COUNT dup({})
+  DefineVariable  bLoaded,          DWORD,        VIEW_COUNT dup(FALSE)   ;The set is complete
+  DefineVariable  hLoader,          HANDLE,       0       ;Thread that loads the sets
+  DefineVariable  bStop,            DWORD,        FALSE   ;It has to end
+  DefineVariable  pInfo,            POINTER,      NULL    ;-> PINVIEW of the present view
+  DefineVariable  r4CamX,           REAL4,        0.0     ;Camera
+  DefineVariable  r4CamY,           REAL4,        0.0
+  DefineVariable  r4CamZ,           REAL4,        0.0
+  DefineVariable  r4FwdY,           REAL4,        0.0     ;Its direction, x = 0
+  DefineVariable  r4FwdZ,           REAL4,        0.0
+  DefineVariable  r4UpY,            REAL4,        0.0
+  DefineVariable  r4UpZ,            REAL4,        0.0
+  DefineVariable  r4Focus,          REAL4,        0.0     ;[pixel]
+  DefineVariable  r4MidX,           REAL4,        0.0     ;Middle of the camera in Table.jpg
+  DefineVariable  r4MidY,           REAL4,        0.0
   DefineVariable  pSpace,           POINTER,      NULL
   DefineVariable  pAround,          POINTER,      NULL
 
@@ -102,11 +193,22 @@ Object PinView, PinViewID, Primer
   DefineVariable  sdX1,             SDWORD,       0
   DefineVariable  sdY1,             SDWORD,       0
 
-  DefineVariable  bBallDrawn,       DWORD,        FALSE   ;The ball is in the picture, inside of this rectangle:
-  DefineVariable  sdBallL,          SDWORD,       0
+  DefineVariable  bDrawn,           DWORD,        PIN_BALLS dup(FALSE)    ;The ball is in the picture, inside of this rectangle:
+  DefineVariable  Drawn,            RECT,         PIN_BALLS dup({})
+  DefineVariable  sdBallL,          SDWORD,       0       ;The same for the ball that is drawn at the moment
   DefineVariable  sdBallT,          SDWORD,       0
   DefineVariable  sdBallR,          SDWORD,       0
   DefineVariable  sdBallB,          SDWORD,       0
+  DefineVariable  dRays,            DWORD,        0       ;Rays per pixel
+  DefineVariable  r4RayInv,         REAL4,        0.0     ;1/dRays
+  DefineVariable  r4Radius2,        REAL4,        0.0     ;Square of the radius in the window, a little larger
+  DefineVariable  r4BallX,          REAL4,        0.0     ;Average place
+  DefineVariable  r4BallY,          REAL4,        0.0
+  DefineVariable  r4BallZ,          REAL4,        0.0
+  DefineVariable  r4BoxL,           REAL4,        0.0     ;The ball without its shadow
+  DefineVariable  r4BoxT,           REAL4,        0.0
+  DefineVariable  r4BoxR,           REAL4,        0.0
+  DefineVariable  r4BoxB,           REAL4,        0.0
   DefineVariable  r4PathX,          REAL4,        VIEW_SAMPLES dup(0.0)   ;Places of the ball while the picture is exposed
   DefineVariable  r4PathY,          REAL4,        VIEW_SAMPLES dup(0.0)
   DefineVariable  r4PathZ,          REAL4,        VIEW_SAMPLES dup(0.0)
@@ -129,16 +231,6 @@ Object PinView, PinViewID, Primer
 ObjectEnd
 
 .const
-r4VwCamX        REAL4     4.9                           ;Camera
-r4VwCamY        REAL4     -12.5
-r4VwCamZ        REAL4     19.0
-r4VwFwdY        REAL4     0.755302                      ;Its direction, x = 0
-r4VwFwdZ        REAL4     -0.655374
-r4VwUpY         REAL4     0.655374
-r4VwUpZ         REAL4     0.755302
-r4VwFocus       REAL4     2560.0                        ;[pixel]
-r4VwMidX        REAL4     680.0                         ;Middle of the camera in Table.png: 1280 - 600
-r4VwMidY        REAL4     720.0
 r4VwByte        REAL4     0.0039215686                  ;1/255
 r4VwTurn        REAL4     0.1591549                     ;1/(2*pi)
 
@@ -148,13 +240,31 @@ VwJitterX       REAL4     0.0000, -0.2500, 0.2500, -0.3750, 0.1250, -0.1250, 0.3
 VwJitterY       REAL4     -0.1667, 0.1667, -0.3889, -0.0556, 0.2778, -0.2778, 0.0556, 0.3889, -0.4630, -0.1296, 0.2037, -0.3519, -0.0185, 0.3148
                 REAL4     -0.2407, 0.0926, 0.4259, -0.4259, -0.0926, 0.2407, -0.3148, 0.0185, 0.3519, -0.2037, 0.1296, 0.4630, -0.4877, -0.1543
 
-CStr szTable,   "PIC_TABLE"
-CStr szDepth,   "PIC_DEPTH"
-CStr szLamps,   "PIC_LAMPS"
-CStr szParts,   "PIC_PARTS"
-CStr szPartsD,  "PIC_PARTSDEPTH"
+CStr szTable0,   "PIC_TABLE"
+CStr szDepth0,   "PIC_DEPTH"
+CStr szLamps0,   "PIC_LAMPS"
+CStr szParts0,   "PIC_PARTS"
+CStr szPartsD0,  "PIC_PARTSDEPTH"
+CStr szTable1,   "PIC_TABLE1"
+CStr szDepth1,   "PIC_DEPTH1"
+CStr szLamps1,   "PIC_LAMPS1"
+CStr szParts1,   "PIC_PARTS1"
+CStr szPartsD1,  "PIC_PARTSDEPTH1"
+CStr szTable2,   "PIC_TABLE2"
+CStr szDepth2,   "PIC_DEPTH2"
+CStr szLamps2,   "PIC_LAMPS2"
+CStr szParts2,   "PIC_PARTS2"
+CStr szPartsD2,  "PIC_PARTSDEPTH2"
 CStr szSpace,   "PIC_SPACE"
 CStr szAround,  "PIC_AROUND"
+align @WordSize
+VwNames         POINTER   offset szTable0, offset szDepth0, offset szLamps0, offset szParts0, offset szPartsD0
+                POINTER   offset szTable1, offset szDepth1, offset szLamps1, offset szParts1, offset szPartsD1
+                POINTER   offset szTable2, offset szDepth2, offset szLamps2, offset szParts2, offset szPartsD2
+;                         Rows    Width Column
+VwFit           VIEWFIT   {1440.0, 0.66, 56.0}
+                VIEWFIT   {1280.0, 0.90, 0.0}
+                VIEWFIT   {1440.0, 0.66, 15.0}
 
 .code
 ; --------------------------------------------------------------------------------------------------
@@ -447,10 +557,36 @@ ScalePixels endp
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method PinView.Done, uses xsi
+Method PinView.Done, uses xbx xdi xsi
   SetObject xsi
+  .if [xsi].hLoader != 0
+    mov [xsi].bStop, TRUE
+    invoke WaitForSingleObject, [xsi].hLoader, INFINITE
+    invoke CloseHandle, [xsi].hLoader
+  .endif
   OCall xsi.Release
-  for Item, <pTable, pDepth, pLampPix, pPartPix, pPartDepth, pSpace, pAround>
+  mov [xsi].bQuit, TRUE
+  lea xdi, [xsi].Workers
+  .while [xsi].dWorkers != 0
+    invoke SetEvent, [xdi].VIEWWORKER.hStart
+    invoke WaitForSingleObject, [xdi].VIEWWORKER.hThread, INFINITE
+    invoke CloseHandle, [xdi].VIEWWORKER.hThread
+    invoke CloseHandle, [xdi].VIEWWORKER.hStart
+    invoke VirtualFree, [xdi].VIEWWORKER.pCopy, 0, MEM_RELEASE
+    add xdi, sizeof VIEWWORKER
+    dec [xsi].dWorkers
+  .endw
+  .if [xsi].hWorkDone != 0
+    invoke CloseHandle, [xsi].hWorkDone
+  .endif
+  xor ebx, ebx
+  .while ebx < VIEW_COUNT*5                             ;Pictures in PicSets
+    .if [xsi + sizeof(POINTER)*xbx].$Obj(PinView).PicSets.pTable != NULL
+      invoke VirtualFree, [xsi + sizeof(POINTER)*xbx].$Obj(PinView).PicSets.pTable, 0, MEM_RELEASE
+    .endif
+    inc ebx
+  .endw
+  for Item, <pSpace, pAround>
     .if [xsi].Item != NULL
       invoke VirtualFree, [xsi].Item, 0, MEM_RELEASE
     .endif
@@ -460,7 +596,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     PinView.Init
-; Purpose:    Load the pictures.
+; Purpose:    Load the first pictures.
 ; Arguments:  Arg1: -> Owner.
 ; Return:     Nothing. bReady is TRUE if everything was loaded.
 
@@ -474,26 +610,165 @@ endm
 Method PinView.Init, uses xbx xdi xsi, pOwner:POINTER
   SetObject xsi
   ACall xsi.Init, pOwner
-  LoadPicture pTable, szTable, TABLE_SIZEX, TABLE_SIZEY
-  LoadPicture pDepth, szDepth, TABLE_SIZEX, TABLE_SIZEY
-  LoadPicture pLampPix, szLamps, 1360, LAMPS_SIZEY
-  LoadPicture pPartPix, szParts, PARTS_SIZEX, PARTS_SIZEY
-  LoadPicture pPartDepth, szPartsD, PARTS_SIZEX, PARTS_SIZEY
+  mov [xsi].pMaster, xsi
+  OCall xsi.StartWorkers
   LoadPicture pSpace, szSpace, SPACE_SIZEX, SPACE_SIZEY
   LoadPicture pAround, szAround, AROUND_SIZEX, AROUND_SIZEY
 
-  ;The coverage of the table becomes the fourth byte of its picture
-  mov xdi, [xsi].pTable
-  mov xdx, [xsi].pDepth
-  mov ebx, TABLE_SIZEX*TABLE_SIZEY
-  .while ebx != 0
+  mov [xsi].bReady, $32($OCall(xsi.SetView, VIEW_WHOLE))
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  CopyBlue
+; Purpose:    Blue of a picture becomes the fourth byte of another one.
+; Arguments:  Arg1: -> Picture that is changed.
+;             Arg2: -> Picture with the blue.
+;             Arg3: Number of pixels.
+; Return:     Nothing.
+
+CopyBlue proc uses xdi, pTo:POINTER, pFrom:POINTER, dPixels:DWORD
+  mov xdi, pTo
+  mov xdx, pFrom
+  mov ecx, dPixels
+  .while ecx != 0
     mov al, [xdx]
     mov [xdi + 3], al
     add xdi, 4
     add xdx, 4
-    dec ebx
+    dec ecx
   .endw
-  mov [xsi].bReady, TRUE
+  ret
+CopyBlue endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.LoadSet
+; Purpose:    Load the pictures of a view.
+; Arguments:  Arg1: VIEW_xxx.
+; Return:     eax = TRUE if succeeded.
+
+Method PinView.LoadSet, uses xbx xdi xsi, dNumber:DWORD
+  local dIndex:DWORD, dWide:DWORD, dTall:DWORD, pName:POINTER, pPlace:POINTER
+
+  SetObject xsi
+  imul eax, dNumber, sizeof PINVIEW
+  lea xbx, PinViews
+  add xbx, xax
+  imul eax, dNumber, sizeof VIEWSET
+  lea xdi, [xsi + xax].$Obj(PinView).PicSets
+  mov eax, dNumber
+  .if [xsi + 4*xax].$Obj(PinView).bLoaded == FALSE
+    mov dIndex, 0
+    .while dIndex < 5
+      mov eax, dIndex
+      lea xcx, [xdi + sizeof(POINTER)*xax]
+      mov pPlace, xcx
+      imul ecx, dNumber, 5
+      add eax, ecx
+      lea xcx, VwNames
+      m2m pName, [xcx + sizeof(POINTER)*xax], xdx
+      .if dIndex < 2
+        m2m dWide, [xbx].PINVIEW.dSizeX, eax
+        m2m dTall, [xbx].PINVIEW.dSizeY, eax
+      .elseif dIndex == 2
+        m2m dWide, [xbx].PINVIEW.dLampsX, eax
+        m2m dTall, [xbx].PINVIEW.dLampsY, eax
+      .else
+        m2m dWide, [xbx].PINVIEW.dPartsX, eax
+        m2m dTall, [xbx].PINVIEW.dPartsY, eax
+      .endif
+      mov xcx, pPlace
+      .if POINTER ptr [xcx] == NULL
+        xor eax, eax
+        .if [xsi].bStop == FALSE
+          invoke LoadPixels, pName, dWide, dTall
+        .endif
+        .if xax == NULL
+          ExitMethod
+        .endif
+        mov xcx, pPlace
+        mov [xcx], xax
+      .endif
+      inc dIndex
+    .endw
+
+    ;The coverage of the table becomes the fourth byte of its picture. For the moving parts this
+    ;byte tells where they differ from the table: JPG has only three bytes
+    mov ecx, [xbx].PINVIEW.dSizeX
+    imul ecx, [xbx].PINVIEW.dSizeY
+    mov dWide, ecx                                      ;Pixels
+    invoke CopyBlue, [xdi].VIEWSET.pTable, [xdi].VIEWSET.pDepth, dWide
+    mov ecx, [xbx].PINVIEW.dPartsX
+    imul ecx, [xbx].PINVIEW.dPartsY
+    mov dWide, ecx                                      ;Pixels
+    invoke CopyBlue, [xdi].VIEWSET.pPartPix, [xdi].VIEWSET.pPartDepth, dWide
+    mov eax, dNumber
+    mov [xsi + 4*xax].$Obj(PinView).bLoaded, TRUE
+  .endif
+  mov eax, TRUE
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  LoadSets
+; Purpose:    Thread: load the views that are not in use, so the first change does not take time.
+; Arguments:  Arg1: -> PinView.
+; Return:     eax = 0.
+
+LoadSets proc uses xbx xsi, pView:POINTER
+  mov xsi, pView
+  xor ebx, ebx
+  .while ebx < VIEW_COUNT
+    OCall xsi::PinView.LoadSet, ebx
+    inc ebx
+  .endw
+  xor eax, eax
+  ret
+LoadSets endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.StartLoading
+; Purpose:    Load the other views in the background.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method PinView.StartLoading, uses xsi
+  SetObject xsi
+  mov [xsi].hLoader, $invoke(CreateThread, NULL, 0, offset LoadSets, xsi, 0, NULL)
+  .if xax != 0
+    invoke SetThreadPriority, xax, THREAD_PRIORITY_BELOW_NORMAL
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.SetView
+; Purpose:    Choose a view. Its pictures are loaded when it is used for the first time.
+; Arguments:  Arg1: VIEW_xxx.
+; Return:     eax = TRUE if succeeded. Then SetSize has to be called.
+
+Method PinView.SetView, uses xbx xsi, dNumber:DWORD
+
+  SetObject xsi
+  ;The thread may be just loading it
+  mov ebx, dNumber
+  .if [xsi].hLoader != 0 && [xsi + 4*xbx].$Obj(PinView).bLoaded == FALSE
+    invoke SetThreadPriority, [xsi].hLoader, THREAD_PRIORITY_NORMAL
+    .repeat
+      .break .if [xsi + 4*xbx].$Obj(PinView).bLoaded != FALSE
+      invoke WaitForSingleObject, [xsi].hLoader, 5
+    .until eax != WAIT_TIMEOUT
+  .endif
+  OCall xsi.LoadSet, ebx
+  .if eax == FALSE
+    ExitMethod
+  .endif
+  imul eax, ebx, sizeof PINVIEW
+  lea xbx, PinViews
+  add xbx, xax
+  m2m [xsi].dView, dNumber, eax
+  mov [xsi].pInfo, xbx
+  for Item, <r4CamX, r4CamY, r4CamZ, r4FwdY, r4FwdZ, r4UpY, r4UpZ, r4Focus, r4MidX, r4MidY>
+    m2m [xsi].Item, [xbx].PINVIEW.Item, eax
+  endm
+  mov eax, TRUE
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -502,7 +777,7 @@ MethodEnd
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method PinView.Release, uses xsi
+Method PinView.Release, uses xbx xsi
   SetObject xsi
   .if [xsi].hDC != 0
     invoke SelectObject, [xsi].hDC, [xsi].hOldBmp
@@ -510,6 +785,29 @@ Method PinView.Release, uses xsi
     invoke DeleteDC, [xsi].hDC
     m2z [xsi].hDC
   .endif
+  .if [xsi].hShowBmp != 0
+    invoke SelectObject, [xsi].hShow, [xsi].hOldShow
+    invoke DeleteObject, [xsi].hShowBmp
+    invoke DeleteDC, [xsi].hShow
+    m2z [xsi].hShowBmp
+  .endif
+  xor ebx, ebx
+  .while ebx < 2
+    .if [xsi + sizeof(HANDLE)*xbx].$Obj(PinView).hTextBmp != 0
+      invoke SelectObject, [xsi + sizeof(HANDLE)*xbx].$Obj(PinView).hText, [xsi + sizeof(HANDLE)*xbx].$Obj(PinView).hOldText
+      invoke DeleteObject, [xsi + sizeof(HANDLE)*xbx].$Obj(PinView).hTextBmp
+      invoke DeleteDC, [xsi + sizeof(HANDLE)*xbx].$Obj(PinView).hText
+      m2z [xsi + sizeof(HANDLE)*xbx].$Obj(PinView).hTextBmp
+    .endif
+    inc ebx
+  .endw
+  mov [xsi].bText, FALSE
+  .if [xsi].pCells != NULL
+    invoke VirtualFree, [xsi].pCells, 0, MEM_RELEASE
+    m2z [xsi].pCells
+  .endif
+  m2z [xsi].hShow
+  m2z [xsi].pShow
   m2z [xsi].pPixels
   .if [xsi].pTiles != NULL
     invoke VirtualFree, [xsi].pTiles, 0, MEM_RELEASE
@@ -521,7 +819,7 @@ MethodEnd
 ; Method:     PinView.MakeTile
 ; Purpose:    Calculate place and size of a scaled part of the table.
 ; Arguments:  Arg1: -> VIEWTILE.
-;             Arg2: Place in Table.png: left.
+;             Arg2: Place in Table.jpg: left.
 ;             Arg3: Top.
 ;             Arg4: Width.
 ;             Arg5: Height.
@@ -586,7 +884,7 @@ MethodEnd
 ;             Arg3: Source pixels from row to row.
 ;             Arg4: Source width.
 ;             Arg5: Source height.
-;             Arg6: Place in Table.png: left.
+;             Arg6: Place in Table.jpg: left.
 ;             Arg7: Top.
 ; Return:     Nothing.
 
@@ -667,39 +965,93 @@ MethodEnd
 ;             Arg2: Height.
 ; Return:     eax = TRUE if succeeded.
 
-Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dTall:DWORD
+Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dHigh:DWORD
   local r4W:REAL4, r4H:REAL4, r4SpaceScale:REAL4, r4SpaceX:REAL4, r4SpaceY:REAL4, Bmi:BITMAPINFOHEADER, Tile:VIEWTILE
-  local dPixels:DWORD, dIndex:DWORD, dNumber:DWORD, pLayer:POINTER, pFrom:POINTER, pFromFar:POINTER, r4L:REAL4, r4T:REAL4, pSame:POINTER
+  local dPixels:DWORD, dIndex:DWORD, dNumber:DWORD, pLayer:POINTER, pFrom:POINTER, pFromFar:POINTER, r4L:REAL4, r4T:REAL4
+  local dTall:DWORD, r4TableX:REAL4, r4TableY:REAL4, pSet:POINTER, pFit:POINTER, dLampsX:DWORD, dPartsX:DWORD
 
   SetObject xsi
   OCall xsi.Release
-  m2m [xsi].dSizeX, dWide, eax
-  m2m [xsi].dSizeY, dTall, eax
+  m2m [xsi].dWinX, dWide, eax
+  m2m [xsi].dWinY, dHigh, eax
   mov [xsi].bAll, TRUE
-  mov [xsi].bBallDrawn, FALSE
+  mov [xsi].bDrawn[0], FALSE
+  mov [xsi].bDrawn[4], FALSE
+  mov [xsi].bDrawn[8], FALSE
+  imul eax, [xsi].dView, sizeof VIEWSET
+  lea xcx, [xsi + xax].$Obj(PinView).PicSets
+  mov pSet, xcx
+  imul eax, [xsi].dView, sizeof VIEWFIT
+  lea xcx, VwFit
+  add xcx, xax
+  mov pFit, xcx
+  mov xdx, [xsi].pInfo
+  m2m dLampsX, [xdx].PINVIEW.dLampsX, eax
+  m2m dPartsX, [xdx].PINVIEW.dPartsX, eax
+  cvtsi2ss xmm0, [xdx].PINVIEW.dSizeX
+  movss r4TableX, xmm0
+  cvtsi2ss xmm0, [xdx].PINVIEW.dSizeY
+  movss r4TableY, xmm0
   cvtsi2ss xmm0, dWide
   movss r4W, xmm0
-  cvtsi2ss xmm0, dTall
+  cvtsi2ss xmm0, dHigh
   movss r4H, xmm0
   ;The whole height, but the texts need some space beside the table
-  ;r4Scale = min(r4H/1440, r4W*0.66/1360)
+  ;r4Scale = min(r4H/[xcx].VIEWFIT.r4Rows, r4W*[xcx].VIEWFIT.r4Wide/r4TableX)
   movss xmm0, r4H
-  divss xmm0, $CReal4(1440.0)
+  divss xmm0, [xcx].VIEWFIT.r4Rows
   movss xmm1, r4W
-  mulss xmm1, $CReal4(0.66)
-  divss xmm1, $CReal4(1360.0)
+  mulss xmm1, [xcx].VIEWFIT.r4Wide
+  divss xmm1, r4TableX
   minss xmm0, xmm1
   movss [xsi].r4Scale, xmm0
-  ;r4OffX = (r4W - 1360*r4Scale)*0.5
+  ;r4Free = (r4W - r4TableX*r4Scale)*0.5 + [xcx].VIEWFIT.r4Edge*r4Scale
   movss xmm0, r4W
-  movss xmm1, $CReal4(1360.0)
+  movss xmm1, r4TableX
+  mulss xmm1, [xsi].r4Scale
+  subss xmm0, xmm1
+  mulss xmm0, $CReal4(0.5)
+  movss xmm1, [xcx].VIEWFIT.r4Edge
+  mulss xmm1, [xsi].r4Scale
+  addss xmm0, xmm1
+  movss [xsi].r4Free, xmm0
+  .if [xsi].dView == VIEW_FOLLOW
+    ;r4Free = r4W*0.205  (the table is narrow where the texts are)
+    movss xmm0, r4W
+    mulss xmm0, $CReal4(0.205)
+    movss [xsi].r4Free, xmm0
+  .endif
+  ;The picture can be higher than the window
+  m2m dTall, dHigh, eax
+  ;r4T = r4TableY*r4Scale
+  movss xmm0, r4TableY
+  mulss xmm0, [xsi].r4Scale
+  movss r4T, xmm0
+  ;If r4T > r4H + 4
+  movss xmm0, r4H
+  addss xmm0, $CReal4(4.0)
+  comiss xmm0, r4T
+  .if CARRY?
+    m2m r4H, r4T, eax
+    cvttss2si eax, r4T
+    mov dTall, eax
+  .endif
+  m2m [xsi].dSizeX, dWide, eax
+  m2m [xsi].dSizeY, dTall, eax
+  sub eax, dHigh
+  mov [xsi].sdScroll, eax                               ;The lower end
+  cvtsi2ss xmm0, eax
+  movss [xsi].r4Scroll, xmm0
+  ;r4OffX = (r4W - r4TableX*r4Scale)*0.5
+  movss xmm0, r4W
+  movss xmm1, r4TableX
   mulss xmm1, [xsi].r4Scale
   subss xmm0, xmm1
   mulss xmm0, $CReal4(0.5)
   movss [xsi].r4OffX, xmm0
-  ;r4OffY = (r4H - 1440*r4Scale)*0.5
+  ;r4OffY = (r4H - r4TableY*r4Scale)*0.5
   movss xmm0, r4H
-  movss xmm1, $CReal4(1440.0)
+  movss xmm1, r4TableY
   mulss xmm1, [xsi].r4Scale
   subss xmm0, xmm1
   mulss xmm0, $CReal4(0.5)
@@ -745,9 +1097,56 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dTall:DWORD
     ExitMethod
   .endif
   mov [xsi].hOldBmp, $invoke(SelectObject, [xsi].hDC, [xsi].hBmp)
+  ;The window shows a copy: a part of the picture and the texts
+  mov eax, dHigh
+  neg eax
+  mov Bmi.biHeight, eax
+  mov [xsi].hShow, $invoke(CreateCompatibleDC, 0)
+  mov [xsi].hShowBmp, $invoke(CreateDIBSection, [xsi].hShow, addr Bmi, DIB_RGB_COLORS, addr [xsi].pShow, 0, 0)
+  .if xax == 0
+    invoke DeleteDC, [xsi].hShow
+    OCall xsi.Release
+    xor eax, eax
+    ExitMethod
+  .endif
+  mov [xsi].hOldShow, $invoke(SelectObject, [xsi].hShow, [xsi].hShowBmp)
+  xor ebx, ebx
+  .while ebx < 2
+    mov [xsi + sizeof(HANDLE)*xbx].$Obj(PinView).hText, $invoke(CreateCompatibleDC, 0)
+    mov [xsi + sizeof(HANDLE)*xbx].$Obj(PinView).hTextBmp, $invoke(CreateDIBSection, 0, addr Bmi, DIB_RGB_COLORS, addr [xsi + sizeof(POINTER)*xbx].$Obj(PinView).pText, 0, 0)
+    .if xax == 0
+      invoke DeleteDC, [xsi + sizeof(HANDLE)*xbx].$Obj(PinView).hText
+      OCall xsi.Release
+      xor eax, eax
+      ExitMethod
+    .endif
+    invoke SelectObject, [xsi + sizeof(HANDLE)*xbx].$Obj(PinView).hText, xax
+    mov [xsi + sizeof(HANDLE)*xbx].$Obj(PinView).hOldText, xax
+    inc ebx
+  .endw
+  mov eax, dWide
+  add eax, CELL_X - 1
+  xor edx, edx
+  mov ecx, CELL_X
+  div ecx
+  mov [xsi].dCellsX, eax
+  mov eax, dTall
+  add eax, CELL_Y - 1
+  xor edx, edx
+  mov ecx, CELL_Y
+  div ecx
+  mov [xsi].dCellsY, eax
+  imul eax, [xsi].dCellsX
+  mov [xsi].pCells, $invoke(VirtualAlloc, NULL, eax, MEM_COMMIT or MEM_RESERVE, PAGE_READWRITE)
+  .if xax == NULL
+    OCall xsi.Release
+    xor eax, eax
+    ExitMethod
+  .endif
 
   ;Places of all tiles
-  OCall xsi.MakeTile, addr [xsi].TableTile, 0, 0, TABLE_SIZEX, TABLE_SIZEY
+  mov xbx, [xsi].pInfo
+  OCall xsi.MakeTile, addr [xsi].TableTile, 0, 0, [xbx].PINVIEW.dSizeX, [xbx].PINVIEW.dSizeY
   lea ecx, [xax + 2*xax]                                ;Colors and two tables of distances
   mov eax, dWide
   imul eax, dTall
@@ -758,7 +1157,8 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dTall:DWORD
   mov dIndex, 0
   .while dIndex < LAMP_COUNT
     imul eax, dIndex, sizeof PINLAYER
-    lea xbx, PinLamps
+    mov xbx, [xsi].pInfo
+    mov xbx, [xbx].PINVIEW.pLamps
     add xbx, xax
     imul eax, dIndex, sizeof VIEWTILE
     lea xdi, [xsi + xax].$Obj(PinView).Lamps
@@ -774,7 +1174,8 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dTall:DWORD
     mov eax, dIndex
     m2m [xsi + 4*xax].$Obj(PinView).dPartFirst, dNumber, ecx
     imul eax, eax, sizeof PINLAYER
-    lea xbx, PinParts
+    mov xbx, [xsi].pInfo
+    mov xbx, [xbx].PINVIEW.pParts
     add xbx, xax
     m2m r4L, [xbx].PINLAYER.dFrames, eax                ;Counter
     .while r4L != 0
@@ -828,8 +1229,12 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dTall:DWORD
   lea xdi, [xdi + 4*xbx]
   mov [xsi].pFarNow, xdi
   lea xdi, [xdi + 4*xbx]
-  invoke ScalePixels, addr [xsi].TableTile, [xsi].pTable, TABLE_SIZEX, TABLE_SIZEX, TABLE_SIZEY, $CReal4(0.0), $CReal4(0.0), [xsi].r4Scale, [xsi].r4OffX, [xsi].r4OffY, TRUE
-  OCall xsi.ScaleFar, addr [xsi].TableTile, [xsi].pDepth, TABLE_SIZEX, TABLE_SIZEX, TABLE_SIZEY, 0, 0
+  mov xbx, [xsi].pInfo
+  mov xcx, pSet
+  m2m pFrom, [xcx].VIEWSET.pTable, xax
+  m2m pFromFar, [xcx].VIEWSET.pDepth, xax
+  invoke ScalePixels, addr [xsi].TableTile, pFrom, [xbx].PINVIEW.dSizeX, [xbx].PINVIEW.dSizeX, [xbx].PINVIEW.dSizeY, $CReal4(0.0), $CReal4(0.0), [xsi].r4Scale, [xsi].r4OffX, [xsi].r4OffY, TRUE
+  OCall xsi.ScaleFar, addr [xsi].TableTile, pFromFar, [xbx].PINVIEW.dSizeX, [xbx].PINVIEW.dSizeX, [xbx].PINVIEW.dSizeY, 0, 0
 
   ;Lay the table over the space
   m2z [xsi].sdClipL
@@ -888,18 +1293,21 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dTall:DWORD
     imul eax, [xcx].VIEWTILE.dTall
     lea xdi, [xdi + 4*xax]
     imul eax, dIndex, sizeof PINLAYER
-    lea xbx, PinLamps
+    mov xbx, [xsi].pInfo
+    mov xbx, [xbx].PINVIEW.pLamps
     add xbx, xax
     cvtsi2ss xmm0, [xbx].PINLAYER.dLeft
     movss r4L, xmm0
     cvtsi2ss xmm0, [xbx].PINLAYER.dTop
     movss r4T, xmm0
-    imul eax, [xbx].PINLAYER.dFromY, 1360
+    mov eax, dLampsX
+    imul eax, [xbx].PINLAYER.dFromY
     add eax, [xbx].PINLAYER.dFromX
-    mov xcx, [xsi].pLampPix
+    mov xcx, pSet
+    mov xcx, [xcx].VIEWSET.pLampPix
     lea xcx, [xcx + 4*xax]
     mov pFrom, xcx
-    invoke ScalePixels, pLayer, pFrom, 1360, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, r4L, r4T, [xsi].r4Scale, [xsi].r4OffX, [xsi].r4OffY, FALSE
+    invoke ScalePixels, pLayer, pFrom, dLampsX, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, r4L, r4T, [xsi].r4Scale, [xsi].r4OffX, [xsi].r4OffY, FALSE
     inc dIndex
   .endw
 
@@ -909,7 +1317,8 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dTall:DWORD
   mov dIndex, 0
   .while dIndex < PART_COUNT
     imul eax, dIndex, sizeof PINLAYER
-    lea xbx, PinParts
+    mov xbx, [xsi].pInfo
+    mov xbx, [xbx].PINVIEW.pParts
     add xbx, xax
     cvtsi2ss xmm0, [xbx].PINLAYER.dLeft
     movss r4L, xmm0
@@ -921,12 +1330,14 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dTall:DWORD
       .break .if eax >= [xbx].PINLAYER.dFrames
       imul eax, [xbx].PINLAYER.dHigh
       add eax, [xbx].PINLAYER.dFromY
-      imul eax, eax, PARTS_SIZEX
+      imul eax, dPartsX
       add eax, [xbx].PINLAYER.dFromX
-      mov xcx, [xsi].pPartPix
+      mov xcx, pSet
+      mov xcx, [xcx].VIEWSET.pPartPix
       lea xcx, [xcx + 4*xax]
       mov pFrom, xcx
-      mov xcx, [xsi].pPartDepth
+      mov xcx, pSet
+      mov xcx, [xcx].VIEWSET.pPartDepth
       lea xcx, [xcx + 4*xax]
       mov pFromFar, xcx
       mov xcx, pLayer
@@ -936,56 +1347,9 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dTall:DWORD
       lea xdi, [xdi + 4*xax]
       mov [xcx].VIEWTILE.pFar, xdi
       lea xdi, [xdi + 4*xax]
-      invoke ScalePixels, pLayer, pFrom, PARTS_SIZEX, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, r4L, r4T, [xsi].r4Scale, [xsi].r4OffX, [xsi].r4OffY, TRUE
-      OCall xsi.ScaleFar, pLayer, pFromFar, PARTS_SIZEX, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, [xbx].PINLAYER.dLeft, [xbx].PINLAYER.dTop
+      invoke ScalePixels, pLayer, pFrom, dPartsX, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, r4L, r4T, [xsi].r4Scale, [xsi].r4OffX, [xsi].r4OffY, TRUE
+      OCall xsi.ScaleFar, pLayer, pFromFar, dPartsX, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, [xbx].PINLAYER.dLeft, [xbx].PINLAYER.dTop
 
-      ;Mark the pixels that differ from the table
-      m2z [xsi].sdClipL
-      m2z [xsi].sdClipT
-      m2m [xsi].sdClipR, dWide, eax
-      m2m [xsi].sdClipB, dTall, eax
-      .if $32($OCall(xsi.ClipTile, pLayer)) != FALSE
-        mov eax, [xsi].sdY0
-        .while SDWORD ptr eax < [xsi].sdY1
-          mov ecx, eax
-          imul eax, dWide
-          add eax, [xsi].sdX0
-          mov xdx, [xsi].pBase
-          lea xdx, [xdx + 4*xax]
-          mov pSame, xdx
-          mov xdx, pLayer
-          sub ecx, [xdx].VIEWTILE.sdTop
-          imul ecx, [xdx].VIEWTILE.dWide
-          add ecx, [xsi].sdX0
-          sub ecx, [xdx].VIEWTILE.sdLeft
-          mov xdx, [xdx].VIEWTILE.pPix
-          lea xdx, [xdx + 4*xcx]
-          mov ecx, [xsi].sdX1
-          sub ecx, [xsi].sdX0
-          .while ecx != 0
-            mov BYTE ptr [xdx + 3], 0
-            mov xax, pSame
-            movd xmm0, DWORD ptr [xax]
-            mov eax, 00FFFFFFh                          ;Without the fourth byte
-            movd xmm2, eax
-            movd xmm1, DWORD ptr [xdx]
-            pand xmm0, xmm2
-            movdqa xmm2, xmm0
-            psubusb xmm0, xmm1
-            psubusb xmm1, xmm2
-            por xmm0, xmm1                              ;Difference
-            movd eax, xmm0
-            .if eax & 00FCFCFCh                         ;More than 3 steps
-              mov BYTE ptr [xdx + 3], 255
-            .endif
-            add xdx, 4
-            add pSame, 4
-            dec ecx
-          .endw
-          inc [xsi].sdY0
-          mov eax, [xsi].sdY0
-        .endw
-      .endif
       add pLayer, sizeof VIEWTILE
       inc dNumber
     .endw
@@ -1344,15 +1708,15 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     PinView.Darken
-; Purpose:    Make the whole picture darker. It is a background for texts.
+; Purpose:    Make the picture in the window darker. It is a background for texts.
 ; Arguments:  None.
 ; Return:     Nothing.
 
 Method PinView.Darken, uses xsi
   SetObject xsi
-  mov ecx, [xsi].dSizeX
-  imul ecx, [xsi].dSizeY
-  mov xdx, [xsi].pPixels
+  mov ecx, [xsi].dWinX
+  imul ecx, [xsi].dWinY
+  mov xdx, [xsi].pShow
   mov eax, 3F3F3F3Fh
   movd xmm1, eax
   mov eax, 0003060Ch                                    ;A little blue is added
@@ -1404,7 +1768,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     PinView.DrawChanges
-; Purpose:    Draw what has changed since the last picture, without the ball.
+; Purpose:    Draw what has changed since the last picture, without the balls.
 ; Arguments:  None.
 ; Return:     Nothing.
 
@@ -1415,7 +1779,7 @@ DrawTile macro                                          ;;xdi -> tile
   mov ecx, [xdi].VIEWTILE.sdTop
   add ecx, [xdi].VIEWTILE.dTall
   mov sdBottom, ecx
-  OCall xsi.Compose, [xdi].VIEWTILE.sdLeft, [xdi].VIEWTILE.sdTop, sdRight, sdBottom
+  OCall xsi.MarkCells, [xdi].VIEWTILE.sdLeft, [xdi].VIEWTILE.sdTop, sdRight, sdBottom
 endm
 
 Method PinView.DrawChanges, uses xbx xdi xsi
@@ -1440,11 +1804,18 @@ Method PinView.DrawChanges, uses xbx xdi xsi
     OCall xsi.ComposeFar
   .endif
   .if [xsi].bAll != FALSE
-    OCall xsi.Compose, 0, 0, [xsi].dSizeX, [xsi].dSizeY
-  .elseif [xsi].bBallDrawn != FALSE
-    OCall xsi.Compose, [xsi].sdBallL, [xsi].sdBallT, [xsi].sdBallR, [xsi].sdBallB
+    OCall xsi.MarkCells, 0, 0, [xsi].dSizeX, [xsi].dSizeY
   .endif
-  mov [xsi].bBallDrawn, FALSE
+  xor ebx, ebx
+  .while ebx < PIN_BALLS
+    .if [xsi + 4*xbx].$Obj(PinView).bDrawn != FALSE && [xsi].bAll == FALSE
+      imul eax, ebx, sizeof RECT
+      lea xdi, [xsi + xax].$Obj(PinView).Drawn
+      OCall xsi.MarkCells, [xdi].RECT.left, [xdi].RECT.top, [xdi].RECT.right, [xdi].RECT.bottom
+    .endif
+    mov [xsi + 4*xbx].$Obj(PinView).bDrawn, FALSE
+    inc ebx
+  .endw
   xor ebx, ebx
   .while ebx < PART_COUNT
     .if [xsi + 4*xbx].$Obj(PinView).bPart != FALSE && [xsi].bAll == FALSE
@@ -1466,6 +1837,14 @@ Method PinView.DrawChanges, uses xbx xdi xsi
     inc ebx
   .endw
   mov [xsi].bAll, FALSE
+  .if [xsi].dMarked != 0
+    xor ebx, ebx
+    .if [xsi].dMarked > 6                               ;Cells. For less it is faster alone
+      inc ebx
+    .endif
+    OCall xsi.RunJob, JOB_COMPOSE, [xsi].dCellsY, ebx
+    mov [xsi].dMarked, 0
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1586,13 +1965,13 @@ Method PinView.Shade, uses xsi
   mulss xmm0, r4BallR
   addss xmm0, [xsi].r4BZ
   movss r4HZ, xmm0
-  ;r4Far = (r4HY - r4VwCamY)*r4VwFwdY + (r4HZ - r4VwCamZ)*r4VwFwdZ
+  ;r4Far = (r4HY - r4CamY)*r4FwdY + (r4HZ - r4CamZ)*r4FwdZ
   movss xmm0, r4HY
-  subss xmm0, r4VwCamY
-  mulss xmm0, r4VwFwdY
+  subss xmm0, [xsi].r4CamY
+  mulss xmm0, [xsi].r4FwdY
   movss xmm1, r4HZ
-  subss xmm1, r4VwCamZ
-  mulss xmm1, r4VwFwdZ
+  subss xmm1, [xsi].r4CamZ
+  mulss xmm1, [xsi].r4FwdZ
   addss xmm0, xmm1
   movss [xsi].r4Far, xmm0
   ;Reflected ray
@@ -1693,33 +2072,33 @@ Method PinView.Shade, uses xsi
       comiss xmm0, $CReal4(10.0)
       .if CARRY?
       ;Place in the picture
-      ;r4Deep = (r4HY - r4VwCamY)*r4VwFwdY - r4VwCamZ*r4VwFwdZ
+      ;r4Deep = (r4HY - r4CamY)*r4FwdY - r4CamZ*r4FwdZ
       movss xmm0, r4HY
-      subss xmm0, r4VwCamY
-      mulss xmm0, r4VwFwdY
-      movss xmm1, r4VwCamZ
-      mulss xmm1, r4VwFwdZ
+      subss xmm0, [xsi].r4CamY
+      mulss xmm0, [xsi].r4FwdY
+      movss xmm1, [xsi].r4CamZ
+      mulss xmm1, [xsi].r4FwdZ
       subss xmm0, xmm1
       movss r4Deep, xmm0
-      ;r4SX = ((r4VwMidX + r4VwFocus*(r4HX - r4VwCamX)/r4Deep)*r4Scale + r4OffX)*0.25
+      ;r4SX = ((r4MidX + r4Focus*(r4HX - r4CamX)/r4Deep)*r4Scale + r4OffX)*0.25
       movss xmm0, r4HX
-      subss xmm0, r4VwCamX
-      mulss xmm0, r4VwFocus
+      subss xmm0, [xsi].r4CamX
+      mulss xmm0, [xsi].r4Focus
       divss xmm0, r4Deep
-      addss xmm0, r4VwMidX
+      addss xmm0, [xsi].r4MidX
       mulss xmm0, [xsi].r4Scale
       addss xmm0, [xsi].r4OffX
       mulss xmm0, $CReal4(0.25)
       movss r4SX, xmm0
-      ;r4SY = ((r4VwMidY - r4VwFocus*((r4HY - r4VwCamY)*r4VwUpY - r4VwCamZ*r4VwUpZ)/r4Deep)*r4Scale + r4OffY)*0.25
-      movss xmm0, r4VwMidY
+      ;r4SY = ((r4MidY - r4Focus*((r4HY - r4CamY)*r4UpY - r4CamZ*r4UpZ)/r4Deep)*r4Scale + r4OffY)*0.25
+      movss xmm0, [xsi].r4MidY
       movss xmm1, r4HY
-      subss xmm1, r4VwCamY
-      mulss xmm1, r4VwUpY
-      movss xmm2, r4VwCamZ
-      mulss xmm2, r4VwUpZ
+      subss xmm1, [xsi].r4CamY
+      mulss xmm1, [xsi].r4UpY
+      movss xmm2, [xsi].r4CamZ
+      mulss xmm2, [xsi].r4UpZ
       subss xmm1, xmm2
-      mulss xmm1, r4VwFocus
+      mulss xmm1, [xsi].r4Focus
       divss xmm1, r4Deep
       subss xmm0, xmm1
       mulss xmm0, [xsi].r4Scale
@@ -1810,31 +2189,567 @@ Method PinView.Shade, uses xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     PinView.DrawBall
-; Purpose:    Draw the ball with its shadow and its reflection in the table.
+; Method:     PinView.DrawBalls
+; Purpose:    Draw all balls, the most distant one first.
 ; Arguments:  Arg1: -> PinTable.
 ; Return:     Nothing.
 
-Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER
-  local dFirst:DWORD, dCount:DWORD, dRays:DWORD, sdX:SDWORD, sdY:SDWORD, r4Deep:REAL4, r4Radius:REAL4, r4Radius2:REAL4
-  local r4L:REAL4, r4T:REAL4, r4R:REAL4, r4B:REAL4, r4MidX:REAL4, r4MidY:REAL4, r4Inv:REAL4
-  local r4SX:REAL4, r4SY:REAL4, r4A:REAL4, r4U:REAL4, r4VY:REAL4, r4VZ:REAL4, r4Z:REAL4, r4PX:REAL4, r4PY:REAL4, r4PZ:REAL4
-  local r4GX:REAL4, r4GY:REAL4, r4GZ:REAL4, r4Dist:REAL4, r4Shadow:REAL4, r4Dot:REAL4, r4Len:REAL4
-  local r4Hits:REAL4, r4SumB:REAL4, r4SumG:REAL4, r4SumR:REAL4, r4RayInv:REAL4, bChange:DWORD, pPix:POINTER, pFar:POINTER
-  local r4OldB:REAL4, r4OldG:REAL4, r4OldR:REAL4, dRay:DWORD, r4MidZ:REAL4, r4High:REAL4
+Method PinView.DrawBalls, uses xbx xdi xsi, pBalls:POINTER
+  local r4Deep[PIN_BALLS]:REAL4, bDone[PIN_BALLS]:DWORD, r4Most:REAL4, dBest:DWORD, dLeft:DWORD, dCount:DWORD
 
   SetObject xsi
   mov xdi, pBalls
-  .if [xdi].$Obj(PinTable).bBall == FALSE || [xsi].pPixels == NULL
+  m2m dCount, [xdi].$Obj(PinTable).dBalls, eax
+  mov dLeft, eax
+  .if [xsi].pPixels == NULL
     ExitMethod
   .endif
+  lea xdi, [xdi].$Obj(PinTable).Balls
+  xor ebx, ebx
+  .while ebx < dCount
+    ;xmm0 = (r4Y - r4CamY)*r4FwdY + (r4Z - r4CamZ)*r4FwdZ
+    movss xmm0, [xdi].PINBALL.r4Y
+    subss xmm0, [xsi].r4CamY
+    mulss xmm0, [xsi].r4FwdY
+    movss xmm1, [xdi].PINBALL.r4Z
+    subss xmm1, [xsi].r4CamZ
+    mulss xmm1, [xsi].r4FwdZ
+    addss xmm0, xmm1
+    movss r4Deep[4*xbx], xmm0
+    mov bDone[4*xbx], FALSE
+    add xdi, sizeof PINBALL
+    inc ebx
+  .endw
+  .while dLeft != 0
+    m2z r4Most
+    xor ebx, ebx
+    .while ebx < dCount
+      .if bDone[4*xbx] == FALSE
+        ;If r4Deep[4*xbx] > r4Most
+        movss xmm0, r4Most
+        comiss xmm0, r4Deep[4*xbx]
+        .if CARRY?
+          m2m r4Most, r4Deep[4*xbx], eax
+          mov dBest, ebx
+        .endif
+      .endif
+      inc ebx
+    .endw
+    mov ebx, dBest
+    mov bDone[4*xbx], TRUE
+    OCall xsi.DrawBall, pBalls, ebx
+    dec dLeft
+  .endw
+MethodEnd
 
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.Follow
+; Purpose:    Move the part of the picture that the window shows: it follows the ball.
+; Arguments:  Arg1: -> PinTable.
+;             Arg2: Time step [s].
+;             Arg3: Place without a ball: 0 = upper end, 1 = lower end.
+; Return:     Nothing.
+; Note:       With several balls the one next to the player counts.
+
+Method PinView.Follow, uses xbx xdi xsi, pBalls:POINTER, r4Step:REAL4, r4Rest:REAL4
+  local r4Aim:REAL4, r4Range:REAL4, r4Deep:REAL4, r4Row:REAL4, r4Y:REAL4, r4Tall:REAL4
+
+  SetObject xsi
+  cvtsi2ss xmm0, [xsi].dWinY
+  movss r4Tall, xmm0
+  mov eax, [xsi].dSizeY
+  sub eax, [xsi].dWinY
+  cvtsi2ss xmm0, eax
+  movss r4Range, xmm0
+  ;r4Aim = r4Rest*r4Range
+  movss xmm0, r4Rest
+  mulss xmm0, r4Range
+  movss r4Aim, xmm0
+  mov xdi, pBalls
+  mov ebx, [xdi].$Obj(PinTable).dBalls
+  .if ebx != 0
+    m2z r4Aim
+    lea xdi, [xdi].$Obj(PinTable).Balls
+    .while ebx != 0
+      ;Where the ball will be in a moment
+      ;r4Y = max(min(r4Y + r4VY*0.07, 19), 1)
+      movss xmm0, [xdi].PINBALL.r4VY
+      mulss xmm0, $CReal4(0.07)
+      addss xmm0, [xdi].PINBALL.r4Y
+      minss xmm0, $CReal4(19.0)
+      maxss xmm0, $CReal4(1.0)
+      movss r4Y, xmm0
+      ;r4Deep = (r4Y - r4CamY)*r4FwdY + (r4Z - r4CamZ)*r4FwdZ
+      movss xmm0, r4Y
+      subss xmm0, [xsi].r4CamY
+      mulss xmm0, [xsi].r4FwdY
+      movss xmm1, [xdi].PINBALL.r4Z
+      subss xmm1, [xsi].r4CamZ
+      mulss xmm1, [xsi].r4FwdZ
+      addss xmm0, xmm1
+      movss r4Deep, xmm0
+      ;r4Row = (r4MidY - r4Focus*((r4Y - r4CamY)*r4UpY + (r4Z - r4CamZ)*r4UpZ)/r4Deep)*r4Scale + r4OffY
+      movss xmm0, [xsi].r4MidY
+      movss xmm1, r4Y
+      subss xmm1, [xsi].r4CamY
+      mulss xmm1, [xsi].r4UpY
+      movss xmm2, [xdi].PINBALL.r4Z
+      subss xmm2, [xsi].r4CamZ
+      mulss xmm2, [xsi].r4UpZ
+      addss xmm1, xmm2
+      mulss xmm1, [xsi].r4Focus
+      divss xmm1, r4Deep
+      subss xmm0, xmm1
+      mulss xmm0, [xsi].r4Scale
+      addss xmm0, [xsi].r4OffY
+      movss r4Row, xmm0
+      ;r4Aim = max(r4Aim, r4Row - r4Tall*0.5)
+      movss xmm0, r4Row
+      movss xmm1, r4Tall
+      mulss xmm1, $CReal4(0.5)
+      subss xmm0, xmm1
+      maxss xmm0, r4Aim
+      movss r4Aim, xmm0
+      add xdi, sizeof PINBALL
+      dec ebx
+    .endw
+  .endif
+  ;r4Aim = min(max(r4Aim, 0), r4Range)
+  movss xmm0, r4Aim
+  maxss xmm0, $CReal4(0.0)
+  minss xmm0, r4Range
+  movss r4Aim, xmm0
+  ;r4Scroll = r4Scroll + (r4Aim - r4Scroll)*min(r4Step*7, 1)
+  movss xmm0, r4Aim
+  subss xmm0, [xsi].r4Scroll
+  movss xmm1, r4Step
+  mulss xmm1, $CReal4(7.0)
+  minss xmm1, $CReal4(1.0)
+  mulss xmm0, xmm1
+  addss xmm0, [xsi].r4Scroll
+  movss [xsi].r4Scroll, xmm0
+  cvtss2si eax, [xsi].r4Scroll
+  mov [xsi].sdScroll, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.ShowPart
+; Purpose:    Copy the part of the picture that the window shows, with the texts if there are some.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method PinView.ShowPart, uses xsi
+  SetObject xsi
+  invoke GdiFlush
+  mov eax, [xsi].dWinY
+  add eax, CELL_Y - 1
+  xor edx, edx
+  mov ecx, CELL_Y
+  div ecx
+  OCall xsi.RunJob, JOB_SHOW, eax, TRUE
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.BeginText
+; Purpose:    hShow becomes an empty picture for the texts.
+; Arguments:  Arg1: 0 = black picture, 1 = white one. The same texts have to be written on both.
+; Return:     Nothing.
+; Note:       So the texts are written only when they change. The table can move below them.
+
+Method PinView.BeginText, uses xsi, dNumber:DWORD
+  SetObject xsi
+  .if dNumber == 0
+    m2m [xsi].hRealShow, [xsi].hShow, xax
+    mov eax, [xsi].dWinY
+    add eax, CELL_Y - 1
+    xor edx, edx
+    mov ecx, CELL_Y
+    div ecx
+    OCall xsi.RunJob, JOB_CLEAR, eax, TRUE
+  .endif
+  mov eax, dNumber
+  m2m [xsi].hShow, [xsi + sizeof(HANDLE)*xax].$Obj(PinView).hText, xcx
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.EndText
+; Purpose:    The texts are ready. ShowPart adds them from now on.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method PinView.EndText, uses xsi
+  SetObject xsi
+  m2m [xsi].hShow, [xsi].hRealShow, xax
+  invoke GdiFlush
+  mov eax, [xsi].dWinY
+  add eax, CELL_Y - 1
+  xor edx, edx
+  mov ecx, CELL_Y
+  div ecx
+  OCall xsi.RunJob, JOB_MIX, eax, TRUE
+  mov [xsi].bText, TRUE
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.MarkCells
+; Purpose:    A rectangle of the picture has to be drawn again.
+; Arguments:  Arg1: Left.
+;             Arg2: Top.
+;             Arg3: Right, not included.
+;             Arg4: Bottom, not included.
+; Return:     Nothing.
+
+Method PinView.MarkCells, uses xbx xdi xsi, sdLeft:SDWORD, sdTop:SDWORD, sdRight:SDWORD, sdBottom:SDWORD
+  local sdCol0:SDWORD, sdCol1:SDWORD, sdRow1:SDWORD
+
+  SetObject xsi
+  for Item, <sdLeft, sdTop>
+    .if SDWORD ptr Item < 0
+      mov Item, 0
+    .endif
+  endm
+  mov eax, [xsi].dSizeX
+  .if sdRight > eax
+    mov sdRight, eax
+  .endif
+  mov eax, [xsi].dSizeY
+  .if sdBottom > eax
+    mov sdBottom, eax
+  .endif
+  mov eax, sdLeft
+  mov ecx, sdTop
+  .if SDWORD ptr eax < sdRight && SDWORD ptr ecx < sdBottom
+    shr eax, 6                                          ;CELL_X
+    mov sdCol0, eax
+    mov eax, sdRight
+    dec eax
+    shr eax, 6
+    mov sdCol1, eax
+    mov ebx, ecx
+    shr ebx, 5                                          ;CELL_Y
+    mov eax, sdBottom
+    dec eax
+    shr eax, 5
+    mov sdRow1, eax
+    .while ebx <= sdRow1
+      mov eax, ebx
+      imul eax, [xsi].dCellsX
+      add eax, sdCol0
+      mov xdi, [xsi].pCells
+      add xdi, xax
+      mov ecx, sdCol0
+      .while ecx <= sdCol1
+        .if BYTE ptr [xdi] == 0
+          mov BYTE ptr [xdi], 1
+          inc [xsi].dMarked
+        .endif
+        inc xdi
+        inc ecx
+      .endw
+      inc ebx
+    .endw
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  HelpToDraw
+; Purpose:    Thread: do a part of the work each time the event is set.
+; Arguments:  Arg1: -> VIEWWORKER.
+; Return:     eax = 0.
+
+HelpToDraw proc uses xbx xdi xsi, pWorker:POINTER
+  mov xbx, pWorker
+  mov xsi, [xbx].VIEWWORKER.pView
+  mov xdi, [xbx].VIEWWORKER.pCopy
+  .while TRUE
+    invoke WaitForSingleObject, [xbx].VIEWWORKER.hStart, INFINITE
+    .break .if [xsi].$Obj(PinView).bQuit != FALSE
+    invoke MemClone, xdi, xsi, sizeof $Obj(PinView)
+    OCall xdi::PinView.DoStrips
+    mov eax, -1
+    lock xadd [xsi].$Obj(PinView).dBusy, eax
+    .if eax == 1                                        ;The last one
+      invoke SetEvent, [xsi].$Obj(PinView).hWorkDone
+    .endif
+  .endw
+  xor eax, eax
+  ret
+HelpToDraw endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.StartWorkers
+; Purpose:    Create a thread for each processor core except the one that runs the program.
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       Without them everything works too, but slower.
+
+Method PinView.StartWorkers, uses xbx xdi xsi
+  local Info:SYSTEM_INFO
+
+  SetObject xsi
+  invoke GetSystemInfo, addr Info
+  mov ebx, Info.dwNumberOfProcessors
+  dec ebx
+  .if ebx > VIEW_WORKERS
+    mov ebx, VIEW_WORKERS
+  .endif
+  mov [xsi].hWorkDone, $invoke(CreateEvent, NULL, FALSE, FALSE, NULL)
+  .if xax == 0
+    ExitMethod
+  .endif
+  lea xdi, [xsi].Workers
+  .while ebx != 0
+    mov [xdi].VIEWWORKER.pView, xsi
+    mov [xdi].VIEWWORKER.pCopy, $invoke(VirtualAlloc, NULL, sizeof $Obj(PinView), MEM_COMMIT or MEM_RESERVE, PAGE_READWRITE)
+    .break .if xax == NULL
+    mov [xdi].VIEWWORKER.hStart, $invoke(CreateEvent, NULL, FALSE, FALSE, NULL)
+    .if xax == 0
+      invoke VirtualFree, [xdi].VIEWWORKER.pCopy, 0, MEM_RELEASE
+      .break
+    .endif
+    mov [xdi].VIEWWORKER.hThread, $invoke(CreateThread, NULL, 0, offset HelpToDraw, xdi, 0, NULL)
+    .if xax == 0
+      invoke CloseHandle, [xdi].VIEWWORKER.hStart
+      invoke VirtualFree, [xdi].VIEWWORKER.pCopy, 0, MEM_RELEASE
+      .break
+    .endif
+    invoke SetThreadPriority, xax, THREAD_PRIORITY_ABOVE_NORMAL  ;The picture waits for all of them
+    inc [xsi].dWorkers
+    add xdi, sizeof VIEWWORKER
+    dec ebx
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.RunJob
+; Purpose:    Divide work among the threads and wait until it is ready.
+; Arguments:  Arg1: JOB_xxx.
+;             Arg2: Number of parts.
+;             Arg3: FALSE: it is so little that the threads would not help.
+; Return:     Nothing.
+
+Method PinView.RunJob, uses xbx xdi xsi, dKind:DWORD, dParts:DWORD, bLarge:DWORD
+  local bHelp:DWORD
+
+  SetObject xsi
+  m2m [xsi].dJob, dKind, eax
+  m2m [xsi].dStrips, dParts, eax
+  mov [xsi].dNext, 0
+  mov bHelp, FALSE
+  .if bLarge != FALSE && dParts > 1 && [xsi].dWorkers != 0
+    mov bHelp, TRUE
+    m2m [xsi].dBusy, [xsi].dWorkers, eax
+    lea xdi, [xsi].Workers
+    mov ebx, [xsi].dWorkers
+    .while ebx != 0
+      invoke SetEvent, [xdi].VIEWWORKER.hStart
+      add xdi, sizeof VIEWWORKER
+      dec ebx
+    .endw
+  .endif
+  OCall xsi.DoStrips
+  .if bHelp != FALSE
+    invoke WaitForSingleObject, [xsi].hWorkDone, INFINITE
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.DoStrips
+; Purpose:    Take parts of the work until there are no more.
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       The object can be the copy of a thread.
+
+Method PinView.DoStrips, uses xbx xdi xsi
+  local dStrip:DWORD, sdTop:SDWORD, sdBottom:SDWORD, sdLeft:SDWORD, dCol:DWORD, dPixels:DWORD
+
+  SetObject xsi
+  .while TRUE
+    mov xcx, [xsi].pMaster
+    mov eax, 1
+    lock xadd [xcx].$Obj(PinView).dNext, eax
+    .break .if eax >= [xsi].dStrips
+    mov dStrip, eax
+
+    .if [xsi].dJob == JOB_BALL
+      shl eax, 3                                        ;BALL_ROWS
+      add eax, [xsi].sdBallT
+      mov sdTop, eax
+      add eax, BALL_ROWS
+      .if SDWORD ptr eax > [xsi].sdBallB
+        mov eax, [xsi].sdBallB
+      .endif
+      mov sdBottom, eax
+      OCall xsi.BallRows, sdTop, sdBottom
+
+    .elseif [xsi].dJob == JOB_COMPOSE
+      ;Marked cells side by side are drawn at once
+      mov ecx, eax
+      shl ecx, 5                                        ;CELL_Y
+      mov sdTop, ecx
+      add ecx, CELL_Y
+      mov sdBottom, ecx
+      imul eax, [xsi].dCellsX
+      mov xdi, [xsi].pCells
+      add xdi, xax
+      mov dCol, 0
+      xor ebx, ebx                                      ;Marked cells
+      .while TRUE
+        mov eax, dCol
+        .if eax < [xsi].dCellsX && BYTE ptr [xdi] != 0
+          mov BYTE ptr [xdi], 0
+          inc ebx
+        .elseif ebx != 0
+          sub eax, ebx
+          shl eax, 6                                    ;CELL_X
+          mov sdLeft, eax
+          shl ebx, 6
+          add ebx, eax
+          OCall xsi.Compose, sdLeft, sdTop, ebx, sdBottom
+          xor ebx, ebx
+        .endif
+        inc xdi
+        inc dCol
+        mov eax, dCol
+        .break .if eax > [xsi].dCellsX
+      .endw
+
+    .else
+      ;Rows of the window
+      shl eax, 5
+      mov sdTop, eax
+      mov ecx, [xsi].dWinY
+      sub ecx, eax
+      .if ecx > CELL_Y
+        mov ecx, CELL_Y
+      .endif
+      imul ecx, [xsi].dWinX
+      mov dPixels, ecx
+      imul eax, [xsi].dWinX
+      shl eax, 2
+      mov ebx, eax                                      ;Offset of the first pixel
+      .if [xsi].dJob == JOB_SHOW
+        mov eax, [xsi].sdScroll
+        imul eax, [xsi].dWinX
+        shl eax, 2
+        add eax, ebx
+        mov xdx, [xsi].pPixels
+        add xdx, xax
+        mov xdi, [xsi].pShow
+        add xdi, xbx
+        mov eax, dPixels
+        shl eax, 2
+        invoke MemClone, xdi, xdx, eax
+        .if [xsi].bText != FALSE
+          mov xdx, [xsi].pText[0]
+          add xdx, xbx
+          mov ecx, dPixels
+          pxor xmm5, xmm5
+          mov eax, 01000100h                            ;Two times 256 = not covered
+          movd xmm4, eax
+          pshufd xmm4, xmm4, 0
+          .while ecx >= 4
+            movdqu xmm0, OWORD ptr [xdx]
+            movdqa xmm1, xmm0
+            pcmpeqb xmm1, xmm5
+            pmovmskb eax, xmm1
+            .if eax != 0FFFFh
+              ;Picture*(256 - cover)/256 + text
+              movdqu xmm2, OWORD ptr [xdi]
+              movdqa xmm3, xmm2
+              punpcklbw xmm2, xmm5
+              punpckhbw xmm3, xmm5
+              movdqa xmm1, xmm0
+              psrld xmm1, 24
+              packssdw xmm1, xmm1
+              punpcklwd xmm1, xmm1                      ;Two WORDs per pixel
+              movdqa xmm0, xmm4
+              psubw xmm0, xmm1
+              pshufd xmm1, xmm0, 01010000b
+              pmullw xmm2, xmm1
+              pshufd xmm1, xmm0, 11111010b
+              pmullw xmm3, xmm1
+              psrlw xmm2, 8
+              psrlw xmm3, 8
+              packuswb xmm2, xmm3
+              movdqu xmm0, OWORD ptr [xdx]
+              paddusb xmm2, xmm0
+              movdqu OWORD ptr [xdi], xmm2
+            .endif
+            add xdx, 16
+            add xdi, 16
+            sub ecx, 4
+          .endw
+        .endif
+
+      .elseif [xsi].dJob == JOB_CLEAR
+        mov xdx, [xsi].pText[0]
+        add xdx, xbx
+        mov xdi, [xsi].pText[sizeof POINTER]
+        add xdi, xbx
+        mov ecx, dPixels
+        .while ecx != 0
+          mov DWORD ptr [xdx], 0
+          mov DWORD ptr [xdi], 0FFFFFFh
+          add xdx, 4
+          add xdi, 4
+          dec ecx
+        .endw
+
+      .else                                             ;JOB_MIX: the texts hide the difference between black and white
+        mov xdx, [xsi].pText[0]
+        add xdx, xbx
+        mov xdi, [xsi].pText[sizeof POINTER]
+        add xdi, xbx
+        mov ecx, dPixels
+        .while ecx != 0
+          mov eax, [xdi]
+          and eax, 0FFFFFFh
+          .if eax != 0FFFFFFh
+            movzx eax, BYTE ptr [xdi + 1]               ;Green
+            movzx ebx, BYTE ptr [xdx + 1]
+            sub eax, ebx
+            .if SIGN?
+              xor eax, eax
+            .endif
+            xor eax, 0FFh
+            mov [xdx + 3], al
+          .endif
+          add xdx, 4
+          add xdi, 4
+          dec ecx
+        .endw
+      .endif
+    .endif
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.DrawBall
+; Purpose:    Draw the ball with its shadow and its reflection in the table.
+; Arguments:  Arg1: -> PinTable.
+;             Arg2: Index of the ball.
+; Return:     Nothing.
+
+Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER, dIndex:DWORD
+  local dFirst:DWORD, dCount:DWORD, dRays:DWORD, r4Deep:REAL4, r4Radius:REAL4, r4Radius2:REAL4, r4Len:REAL4
+  local r4L:REAL4, r4T:REAL4, r4R:REAL4, r4B:REAL4, r4MidX:REAL4, r4MidY:REAL4, r4MidZ:REAL4, r4High:REAL4, dRay:DWORD
+  local r4SX:REAL4, r4SY:REAL4, r4PX:REAL4, r4PY:REAL4, r4RayInv:REAL4
+  local r4BoxL:REAL4, r4BoxT:REAL4, r4BoxR:REAL4, r4BoxB:REAL4
+
+  SetObject xsi
   ;The picture is exposed during the second half of the time since the last picture
-  mov eax, [xdi].$Obj(PinTable).dTrail
+  mov xdi, pBalls
+  mov ecx, dIndex
+  mov eax, [xdi + 4*xcx].$Obj(PinTable).dTrail
+  imul ebx, ecx, sizeof PINBALL
+  lea xbx, [xdi + xbx].$Obj(PinTable).Balls
+  imul ecx, ecx, PIN_TRAIL*sizeof PINPLACE
+  lea xdi, [xdi + xcx].$Obj(PinTable).Trail
   .if eax == 0
-    m2m [xdi].$Obj(PinTable).Trail.r4X, [xdi].$Obj(PinTable).r4X, ecx
-    m2m [xdi].$Obj(PinTable).Trail.r4Y, [xdi].$Obj(PinTable).r4Y, ecx
-    m2m [xdi].$Obj(PinTable).Trail.r4Z, [xdi].$Obj(PinTable).r4Z, ecx
+    m2m [xdi].PINPLACE.r4X, [xbx].PINBALL.r4X, ecx
+    m2m [xdi].PINPLACE.r4Y, [xbx].PINBALL.r4Y, ecx
+    m2m [xdi].PINPLACE.r4Z, [xbx].PINBALL.r4Z, ecx
     inc eax
   .endif
   mov ecx, eax
@@ -1843,13 +2758,9 @@ Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER
   sub ecx, eax
   dec ecx
   mov dCount, ecx                                       ;Ways between the places
-  ;r4Inv = 1/r4Scale
-  movss xmm0, $CReal4(1.0)
-  divss xmm0, [xsi].r4Scale
-  movss r4Inv, xmm0
   ;More rays for a fast ball
   imul eax, dFirst, sizeof PINPLACE
-  lea xbx, [xdi + xax].$Obj(PinTable).Trail
+  lea xbx, [xdi + xax]
   imul eax, dCount, sizeof PINPLACE
   ;r4PX = [xbx + xax].PINPLACE.r4X - [xbx].PINPLACE.r4X
   movss xmm0, [xbx + xax].PINPLACE.r4X
@@ -1888,6 +2799,10 @@ Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER
   movss r4R, xmm0
   movss xmm0, $CReal4(-1000000.0)
   movss r4B, xmm0
+  m2m r4BoxL, r4L, eax                                  ;The ball without its shadow
+  m2m r4BoxT, r4T, eax
+  m2m r4BoxR, r4R, eax
+  m2m r4BoxB, r4B, eax
   m2z r4MidX
   m2z r4MidY
   m2z r4MidZ
@@ -1924,41 +2839,41 @@ Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER
     addss xmm0, r4MidZ
     movss r4MidZ, xmm0
     ;Place in the window
-    ;r4Deep = (r4PY - r4VwCamY)*r4VwFwdY + (r4High - r4VwCamZ)*r4VwFwdZ
+    ;r4Deep = (r4PY - r4CamY)*r4FwdY + (r4High - r4CamZ)*r4FwdZ
     movss xmm0, r4PY
-    subss xmm0, r4VwCamY
-    mulss xmm0, r4VwFwdY
+    subss xmm0, [xsi].r4CamY
+    mulss xmm0, [xsi].r4FwdY
     movss xmm1, r4High
-    subss xmm1, r4VwCamZ
-    mulss xmm1, r4VwFwdZ
+    subss xmm1, [xsi].r4CamZ
+    mulss xmm1, [xsi].r4FwdZ
     addss xmm0, xmm1
     movss r4Deep, xmm0
-    ;r4SX = (r4VwMidX + r4VwFocus*(r4PX - r4VwCamX)/r4Deep)*r4Scale + r4OffX
+    ;r4SX = (r4MidX + r4Focus*(r4PX - r4CamX)/r4Deep)*r4Scale + r4OffX
     movss xmm0, r4PX
-    subss xmm0, r4VwCamX
-    mulss xmm0, r4VwFocus
+    subss xmm0, [xsi].r4CamX
+    mulss xmm0, [xsi].r4Focus
     divss xmm0, r4Deep
-    addss xmm0, r4VwMidX
+    addss xmm0, [xsi].r4MidX
     mulss xmm0, [xsi].r4Scale
     addss xmm0, [xsi].r4OffX
     movss r4SX, xmm0
-    ;r4SY = (r4VwMidY - r4VwFocus*((r4PY - r4VwCamY)*r4VwUpY + (r4High - r4VwCamZ)*r4VwUpZ)/r4Deep)*r4Scale + r4OffY
-    movss xmm0, r4VwMidY
+    ;r4SY = (r4MidY - r4Focus*((r4PY - r4CamY)*r4UpY + (r4High - r4CamZ)*r4UpZ)/r4Deep)*r4Scale + r4OffY
+    movss xmm0, [xsi].r4MidY
     movss xmm1, r4PY
-    subss xmm1, r4VwCamY
-    mulss xmm1, r4VwUpY
+    subss xmm1, [xsi].r4CamY
+    mulss xmm1, [xsi].r4UpY
     movss xmm2, r4High
-    subss xmm2, r4VwCamZ
-    mulss xmm2, r4VwUpZ
+    subss xmm2, [xsi].r4CamZ
+    mulss xmm2, [xsi].r4UpZ
     addss xmm1, xmm2
-    mulss xmm1, r4VwFocus
+    mulss xmm1, [xsi].r4Focus
     divss xmm1, r4Deep
     subss xmm0, xmm1
     mulss xmm0, [xsi].r4Scale
     addss xmm0, [xsi].r4OffY
     movss r4SY, xmm0
-    ;r4Radius = r4VwFocus*r4BallR/r4Deep*r4Scale*1.08 + 1
-    movss xmm0, r4VwFocus
+    ;r4Radius = r4Focus*r4BallR/r4Deep*r4Scale*1.08 + 1
+    movss xmm0, [xsi].r4Focus
     mulss xmm0, r4BallR
     divss xmm0, r4Deep
     mulss xmm0, [xsi].r4Scale
@@ -1967,6 +2882,30 @@ Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER
     movss r4Radius, xmm0
     m2m [xsi + 4*xcx].$Obj(PinView).r4DotX, r4SX, eax
     m2m [xsi + 4*xcx].$Obj(PinView).r4DotY, r4SY, eax
+    ;r4BoxL = min(r4BoxL, r4SX - r4Radius - 2)  (2 pixels: middle of the pixel and place of the ray)
+    movss xmm0, r4SX
+    subss xmm0, r4Radius
+    subss xmm0, $CReal4(2.0)
+    minss xmm0, r4BoxL
+    movss r4BoxL, xmm0
+    ;r4BoxR = max(r4BoxR, r4SX + r4Radius + 2)
+    movss xmm0, r4SX
+    addss xmm0, r4Radius
+    addss xmm0, $CReal4(2.0)
+    maxss xmm0, r4BoxR
+    movss r4BoxR, xmm0
+    ;r4BoxT = min(r4BoxT, r4SY - r4Radius - 2)
+    movss xmm0, r4SY
+    subss xmm0, r4Radius
+    subss xmm0, $CReal4(2.0)
+    minss xmm0, r4BoxT
+    movss r4BoxT, xmm0
+    ;r4BoxB = max(r4BoxB, r4SY + r4Radius + 2)
+    movss xmm0, r4SY
+    addss xmm0, r4Radius
+    addss xmm0, $CReal4(2.0)
+    maxss xmm0, r4BoxB
+    movss r4BoxB, xmm0
     ;Together with the shadow
     ;r4L = min(r4L, r4SX - 3.2*r4Radius)
     movss xmm0, r4SX
@@ -2029,16 +2968,64 @@ Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER
   .if $32($OCall(xsi.ClipTile, addr [xsi].TableTile)) == FALSE
     ExitMethod
   .endif
-  mov [xsi].bBallDrawn, TRUE
+  mov ecx, dIndex
+  mov [xsi + 4*xcx].$Obj(PinView).bDrawn, TRUE
+  imul ecx, ecx, sizeof RECT
+  lea xcx, [xsi + xcx].$Obj(PinView).Drawn
   m2m [xsi].sdBallL, [xsi].sdX0, eax
+  mov [xcx].RECT.left, eax
   m2m [xsi].sdBallT, [xsi].sdY0, eax
+  mov [xcx].RECT.top, eax
   m2m [xsi].sdBallR, [xsi].sdX1, eax
+  mov [xcx].RECT.right, eax
   m2m [xsi].sdBallB, [xsi].sdY1, eax
+  mov [xcx].RECT.bottom, eax
 
-  m2m sdY, [xsi].sdY0, eax
+  for Item, <dRays, r4RayInv, r4Radius2, r4BoxL, r4BoxT, r4BoxR, r4BoxB>
+    m2m [xsi].Item, Item, eax
+  endm
+  m2m [xsi].r4BallX, r4MidX, eax
+  m2m [xsi].r4BallY, r4MidY, eax
+  m2m [xsi].r4BallZ, r4MidZ, eax
+  mov eax, [xsi].sdBallB
+  sub eax, [xsi].sdBallT
+  add eax, BALL_ROWS - 1
+  xor edx, edx
+  mov ecx, BALL_ROWS
+  div ecx
+  OCall xsi.RunJob, JOB_BALL, eax, TRUE
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PinView.BallRows
+; Purpose:    Draw some rows of a ball with its shadow.
+; Arguments:  Arg1: First row.
+;             Arg2: Row after the last one.
+; Return:     Nothing.
+; Note:       DrawBall has prepared everything. Several threads do this at the same time.
+
+Method PinView.BallRows, uses xbx xdi xsi, sdFirst:SDWORD, sdEnd:SDWORD
+  local dRays:DWORD, sdX:SDWORD, sdY:SDWORD, r4Radius2:REAL4, r4MidX:REAL4, r4MidY:REAL4, r4MidZ:REAL4, r4Inv:REAL4
+  local r4SX:REAL4, r4SY:REAL4, r4A:REAL4, r4U:REAL4, r4VY:REAL4, r4VZ:REAL4, r4Z:REAL4, r4PX:REAL4, r4PY:REAL4, r4PZ:REAL4
+  local r4GX:REAL4, r4GY:REAL4, r4GZ:REAL4, r4Dist:REAL4, r4Shadow:REAL4, r4Dot:REAL4
+  local r4Hits:REAL4, r4SumB:REAL4, r4SumG:REAL4, r4SumR:REAL4, r4RayInv:REAL4, bChange:DWORD, pPix:POINTER, pFar:POINTER
+  local r4OldB:REAL4, r4OldG:REAL4, r4OldR:REAL4, r4BoxL:REAL4, r4BoxT:REAL4, r4BoxR:REAL4, r4BoxB:REAL4
+
+  SetObject xsi
+  for Item, <dRays, r4RayInv, r4Radius2, r4BoxL, r4BoxT, r4BoxR, r4BoxB>
+    m2m Item, [xsi].Item, eax
+  endm
+  m2m r4MidX, [xsi].r4BallX, eax
+  m2m r4MidY, [xsi].r4BallY, eax
+  m2m r4MidZ, [xsi].r4BallZ, eax
+  ;r4Inv = 1/r4Scale
+  movss xmm0, $CReal4(1.0)
+  divss xmm0, [xsi].r4Scale
+  movss r4Inv, xmm0
+  m2m sdY, sdFirst, eax
   .while TRUE
     mov eax, sdY
-    .break .if SDWORD ptr eax >= [xsi].sdBallB
+    .break .if SDWORD ptr eax >= sdEnd
     imul eax, [xsi].dSizeX
     add eax, [xsi].sdBallL
     mov xcx, [xsi].pPixels
@@ -2064,47 +3051,47 @@ Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER
       ;Place that the pixel shows
       mov xcx, pFar
       m2m r4Z, [xcx], eax
-      ;r4A = ((r4SX + 0.5 - r4OffX)*r4Inv - r4VwMidX)/r4VwFocus
+      ;r4A = ((r4SX + 0.5 - r4OffX)*r4Inv - r4MidX)/r4Focus
       movss xmm0, r4SX
       addss xmm0, $CReal4(0.5)
       subss xmm0, [xsi].r4OffX
       mulss xmm0, r4Inv
-      subss xmm0, r4VwMidX
-      divss xmm0, r4VwFocus
+      subss xmm0, [xsi].r4MidX
+      divss xmm0, [xsi].r4Focus
       movss r4A, xmm0
-      ;r4U = (r4VwMidY - (r4SY + 0.5 - r4OffY)*r4Inv)/r4VwFocus
-      movss xmm0, r4VwMidY
+      ;r4U = (r4MidY - (r4SY + 0.5 - r4OffY)*r4Inv)/r4Focus
+      movss xmm0, [xsi].r4MidY
       movss xmm1, r4SY
       addss xmm1, $CReal4(0.5)
       subss xmm1, [xsi].r4OffY
       mulss xmm1, r4Inv
       subss xmm0, xmm1
-      divss xmm0, r4VwFocus
+      divss xmm0, [xsi].r4Focus
       movss r4U, xmm0
-      ;r4VY = r4VwFwdY + r4U*r4VwUpY
+      ;r4VY = r4FwdY + r4U*r4UpY
       movss xmm0, r4U
-      mulss xmm0, r4VwUpY
-      addss xmm0, r4VwFwdY
+      mulss xmm0, [xsi].r4UpY
+      addss xmm0, [xsi].r4FwdY
       movss r4VY, xmm0
-      ;r4VZ = r4VwFwdZ + r4U*r4VwUpZ
+      ;r4VZ = r4FwdZ + r4U*r4UpZ
       movss xmm0, r4U
-      mulss xmm0, r4VwUpZ
-      addss xmm0, r4VwFwdZ
+      mulss xmm0, [xsi].r4UpZ
+      addss xmm0, [xsi].r4FwdZ
       movss r4VZ, xmm0
-      ;r4PX = r4VwCamX + r4A*r4Z
+      ;r4PX = r4CamX + r4A*r4Z
       movss xmm0, r4A
       mulss xmm0, r4Z
-      addss xmm0, r4VwCamX
+      addss xmm0, [xsi].r4CamX
       movss r4PX, xmm0
-      ;r4PY = r4VwCamY + r4VY*r4Z
+      ;r4PY = r4CamY + r4VY*r4Z
       movss xmm0, r4VY
       mulss xmm0, r4Z
-      addss xmm0, r4VwCamY
+      addss xmm0, [xsi].r4CamY
       movss r4PY, xmm0
-      ;r4PZ = r4VwCamZ + r4VZ*r4Z
+      ;r4PZ = r4CamZ + r4VZ*r4Z
       movss xmm0, r4VZ
       mulss xmm0, r4Z
-      addss xmm0, r4VwCamZ
+      addss xmm0, [xsi].r4CamZ
       movss r4PZ, xmm0
 
       ;Shadow: part of the sky that the ball covers, and the two large lamps
@@ -2342,7 +3329,29 @@ Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER
       m2z r4SumG
       m2z r4SumR
       xor ebx, ebx
-      .while ebx < dRays
+      ;If r4SX > r4BoxL
+      movss xmm0, r4BoxL
+      comiss xmm0, r4SX
+      .if CARRY?
+        ;If r4SX < r4BoxR
+        movss xmm0, r4SX
+        comiss xmm0, r4BoxR
+        .if CARRY?
+          ;If r4SY > r4BoxT
+          movss xmm0, r4BoxT
+          comiss xmm0, r4SY
+          .if CARRY?
+            ;If r4SY < r4BoxB
+            movss xmm0, r4SY
+            comiss xmm0, r4BoxB
+            .if CARRY?
+        mov ebx, dRays
+            .endif
+          .endif
+        .endif
+      .endif
+      .while ebx != 0
+        dec ebx
         lea xcx, VwJitterX
         ;r4GX = r4SX + 0.5 + REAL4 ptr [xcx + 4*xbx]
         movss xmm0, r4SX
@@ -2371,30 +3380,30 @@ Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER
         addss xmm0, xmm1
         comiss xmm0, r4Radius2
         .if CARRY?
-          ;r4DX = ((r4GX - r4OffX)*r4Inv - r4VwMidX)/r4VwFocus
+          ;r4DX = ((r4GX - r4OffX)*r4Inv - r4MidX)/r4Focus
           movss xmm0, r4GX
           subss xmm0, [xsi].r4OffX
           mulss xmm0, r4Inv
-          subss xmm0, r4VwMidX
-          divss xmm0, r4VwFocus
+          subss xmm0, [xsi].r4MidX
+          divss xmm0, [xsi].r4Focus
           movss [xsi].r4DX, xmm0
-          ;r4U = (r4VwMidY - (r4GY - r4OffY)*r4Inv)/r4VwFocus
-          movss xmm0, r4VwMidY
+          ;r4U = (r4MidY - (r4GY - r4OffY)*r4Inv)/r4Focus
+          movss xmm0, [xsi].r4MidY
           movss xmm1, r4GY
           subss xmm1, [xsi].r4OffY
           mulss xmm1, r4Inv
           subss xmm0, xmm1
-          divss xmm0, r4VwFocus
+          divss xmm0, [xsi].r4Focus
           movss r4U, xmm0
-          ;r4DY = r4VwFwdY + r4U*r4VwUpY
+          ;r4DY = r4FwdY + r4U*r4UpY
           movss xmm0, r4U
-          mulss xmm0, r4VwUpY
-          addss xmm0, r4VwFwdY
+          mulss xmm0, [xsi].r4UpY
+          addss xmm0, [xsi].r4FwdY
           movss [xsi].r4DY, xmm0
-          ;r4DZ = r4VwFwdZ + r4U*r4VwUpZ
+          ;r4DZ = r4FwdZ + r4U*r4UpZ
           movss xmm0, r4U
-          mulss xmm0, r4VwUpZ
-          addss xmm0, r4VwFwdZ
+          mulss xmm0, [xsi].r4UpZ
+          addss xmm0, [xsi].r4FwdZ
           movss [xsi].r4DZ, xmm0
           ;r4Dot = 1/sqrt(r4DX*r4DX + r4DY*r4DY + r4DZ*r4DZ)
           movss xmm0, $CReal4(1.0)
@@ -2421,9 +3430,9 @@ Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER
           movss xmm0, [xsi].r4DZ
           mulss xmm0, r4Dot
           movss [xsi].r4DZ, xmm0
-          m2m [xsi].r4OX, r4VwCamX, eax
-          m2m [xsi].r4OY, r4VwCamY, eax
-          m2m [xsi].r4OZ, r4VwCamZ, eax
+          m2m [xsi].r4OX, [xsi].r4CamX, eax
+          m2m [xsi].r4OY, [xsi].r4CamY, eax
+          m2m [xsi].r4OZ, [xsi].r4CamZ, eax
           m2m [xsi].r4BX, [xsi + 4*xbx].$Obj(PinView).r4PathX, eax
           m2m [xsi].r4BY, [xsi + 4*xbx].$Obj(PinView).r4PathY, eax
           m2m [xsi].r4BZ, [xsi + 4*xbx].$Obj(PinView).r4PathZ, eax
@@ -2461,7 +3470,6 @@ Method PinView.DrawBall, uses xbx xdi xsi, pBalls:POINTER
             .endif
           .endif
         .endif
-        inc ebx
       .endw
 
       .if bChange != FALSE

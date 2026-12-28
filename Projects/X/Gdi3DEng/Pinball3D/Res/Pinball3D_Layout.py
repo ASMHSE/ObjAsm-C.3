@@ -24,7 +24,7 @@ BUMPERS = [(4.3, 15.5), (6.3, 15.7), (5.35, 13.9)]
 BUMPER_R = 0.62
 LANES = [4.1, 5.1, 6.1, 7.1]                            # Posts between the lanes I, C, E
 LANE_Y = (17.45, 18.25)
-COMET = (4.05, 11.6)
+COMET, COMET_R = (4.05, 11.6), .52
 ROCKET = (2.9, 14.75)
 DOCK = (2.95, 13.2)                                     # Hole that holds the ball
 DOCK_R = 0.36
@@ -62,12 +62,29 @@ RAMP_R = [(6.7,9.7,.03),(6.95,11.2,.45),(7.2,12.8,1.1),(7.35,14.5,1.6),(7.65,15.
 RAMP_FLAT = 50                                          # The first points of the curve are the ramp, the rest is the wire rail
 RAMP_TOP = 60                                           # From here the ball can not roll back
 
-CAMERA_POS, CAMERA_TO = (4.9, -12.5, 19.0), (4.9, 9.4, 0.0)  # Focal length = width of the picture
-FLIP_RECT = (1000, 1040, 1480, 1250)                    # Parts of the picture that change: columns and rows in 2560 x 1440
-PLUNGER_RECT = (1712, 1060, 1840, 1430)
-SLING_RECT = (920, 800, 1580, 1100)
-RADAR_RECT = (850, 520, 1010, 710)
-CARGO_RECT = (1280, 530, 1470, 710)
+# Views: camera, the place it looks at, focal length [pixel], size of the picture, the used part of it
+VIEWS = [((4.9, -12.5, 19.0), (4.9, 9.4, 0.0), 2560, (2560, 1440), (600, 0, 1960, 1440)),   # The whole table
+         ((4.9, -11.0, 13.0), (4.9, 7.6, 0.0), 3000, (2400, 2000), (120, 0, 2280, 1800)),   # Lower, it follows the ball
+         ((4.9, 10.0, 40.0), (4.9, 10.0, 0.0), 2560, (2560, 1440), (880, 0, 1680, 1440))]   # Straight from above
+
+def project(view, x, y, z):                             # Place in the picture and distance
+    (cx, cy, cz), to, focal, full, _ = VIEWS[view]
+    fy, fz = to[1] - cy, to[2] - cz; l = math.hypot(fy, fz); fy /= l; fz /= l
+    d = (y - cy)*fy + (z - cz)*fz; u = -(y - cy)*fz + (z - cz)*fy
+    return full[0]/2 + focal*(x - cx)/d, full[1]/2 - focal*u/d, d
+
+# Parts of the picture that change: columns and rows
+PART_RECTS = [dict(FLIP=(1000, 1040, 1480, 1250), PLUNGER=(1712, 1060, 1840, 1430), SLING=(920, 800, 1580, 1100),
+                   RADAR=(850, 520, 1010, 710), CARGO=(1280, 530, 1470, 710))]
+PART_BOX = dict(FLIP=(2.1, 1.7, 7.0, 4.6, .6), PLUNGER=(8.95, 0, 9.9, 4.3, .9), SLING=(.95, 3.8, 8.2, 8.1, .7),
+                RADAR=(0, 9.6, 1.5, 13.0, 1.3), CARGO=(4.9, 9.6, 7.2, 12.4, .9))  # Left, front, right, back, height
+for v in range(1, len(VIEWS)):
+    R, crop = {}, VIEWS[v][4]
+    for n, (x0, y0, x1, y1, h) in PART_BOX.items():
+        P = [project(v, x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (0, h)]
+        R[n] = (max(int(min(p[0] for p in P)), crop[0]), max(int(min(p[1] for p in P)), crop[1]),
+                min(int(max(p[0] for p in P)) + 1, crop[2]), min(int(max(p[1] for p in P)) + 1, crop[3]))
+    PART_RECTS.append(R)
 
 LAMPS = {}                                              # Name: (shape, x, y, size or angle, color)
 for i in range(8):
@@ -142,7 +159,7 @@ def shapes():
     for P in (WEDGE_L, WEDGE_R): line(P, .02, 'WALL')
     line(GATE, .03, 'GATE')
     line(FLAP, .03, 'FLAP')
-    dot(COMET, .52, 'COMET')
+    dot(COMET, COMET_R, 'COMET')
     dot(ROCKET, .64, 'WALL')
     for i, (x, y) in enumerate(CARGO): line([(x - .06, y + .007), (x + .06, y - .007)], .15, 'CARGO', i)
     line(CARGO_BACK, .04, 'METAL')
@@ -217,6 +234,7 @@ def write_inc(path, layers=None):
     c('r4LaneY', f(sum(LANE_Y)/2))
     c('SidePlaces', ', '.join(map(f, (.55, 1.4, WIDE - 1.4, WIDE - .55))), 'x of the side lanes')
     c('BumperPlaces', ', '.join(f(v) for b in BUMPERS for v in b))
+    c('r4CometX', f(COMET[0]), 'Magnet'); c('r4CometY', f(COMET[1])); c('r4CometR', f(COMET_R))
     c('r4DockX', f(DOCK[0]), 'Hole of the dock'); c('r4DockY', f(DOCK[1])); c('r4DockR', f(DOCK_R)); c('r4RadarY', f(RADAR[1]), 'Spinner in the left lane'); c('r4OrbitY', f(ORBIT_Y), 'Switch in the right lane')
     c('r4PlungerX', f(PLUNGER_X)); c('r4PlungerTip', f(PLUNGER_TIP), 'Upper end of the plunger'); c('r4PlungerWay', f(PLUNGER_WAY))
     T.append('')
