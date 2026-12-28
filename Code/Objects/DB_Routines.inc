@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      DB_Routines.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    ObjAsm Database general purpose routines.
 ; Notes:      Version C.1.1, August 2019
 ;             - Initial release.
@@ -14,6 +14,20 @@
 ;               a ZTC behind it, into the next field of the record.
 ;             - MUT_ChrWToBuf: the field length in BYTEs was used as number of characters.
 ;             - DB_StrToNum: no access outside the field if there is no room for the integer part.
+;             Version C.1.3, December 2026
+;             - MUT_TimestampToFpu returned a random value, so that all conversions gave blanks.
+;             - MUT_FpuToDate: the day is cut off instead of rounded (afternoons gave the next day).
+;             - MUT_FpuToChrA, MUT_FpuToChrW: short fields get as many decimals as fit, right aligned,
+;               or blanks if the number doesn't fit. The layout of longer fields is unchanged, but
+;               no ZTC and no old data behind the number. WIDE lengths are BYTEs.
+;             - MUT_BufToChrFillA, MUT_BufToChrFillW, MUT_BufToChr8: text length corrected.
+;             - Shortened UTF-8 and WIDE texts don't end with a part of a character.
+;             - MUT_BufToDate: blanks if the text is not a date in the format of the application.
+;             - DB_StrToDate: year in 32 bit WIDE builds and return value corrected.
+;             - DB_TimestampToStr: the date was lost; blank timestamps in WIDE builds.
+;             - DB_StrToReal10: 32 bit address in 64 bit code.
+;             - MemoPutBmp, MemoGetBmp: memory leak, top-down bitmaps, DC released, return values.
+;             - DB_GetStdFieldInfo: complete entry for unknown types.
 ; ==================================================================================================
 
 
@@ -182,7 +196,10 @@ StdFieldLookupTable label STD_FIELD_INFO
 
   STD_FIELD_INFO {FDT_AUTOINC,   04, KTM_BIN,  SFF_HAS_PARAM or SFF_READ_ONLY or SFF_WRITE_SETUP, \
                   $OfsTStr("+: Autoinc"),     SFM_AUTOINC,  11}
-  BYTE  0
+
+  ;End of table marker (bType = 0). Returned by DB_GetStdFieldInfo for unknown types.
+  STD_FIELD_INFO {0,             00, KTM_ANSI, SFF_READ_ONLY, \
+                  $OfsTStr("?: Unknown"),     SFM_BLANKA,   0}
 
 .code
 align ALIGN_CODE
@@ -545,16 +562,17 @@ DB_StrToDate proc uses xbx xdi xsi pDstDate:PSTRING, pSrcString:POINTER, bFormat
       add xdi, 2
     .else
       movzx ecx, [xbx].FDF_ENTRY.bYearOffset
-      mov xax, [xsi + xcx*sizeof(CHR)]
       if TARGET_STR_TYPE eq STR_TYPE_ANSI
+        mov eax, [xsi + xcx]                            ;4 characters, the text can end here
         mov [xdi], eax
       else
+        mov xax, [xsi + xcx*sizeof(CHRW)]
         mov dl, al
         shr xax, 8
         mov al, dl
         mov [xdi], ax
         if TARGET_BITNESS eq 32
-          mov eax, [esi + ecx + 4]
+          mov eax, [esi + 2*ecx + 4]
         else
           shr xax, 24
         endif
@@ -592,6 +610,7 @@ DB_StrToDate proc uses xbx xdi xsi pDstDate:PSTRING, pSrcString:POINTER, bFormat
       mov al, dl
       mov [xdi], ax
     endif
+    xor eax, eax                                        ;Success
   .endif
   ret
 DB_StrToDate endp
@@ -1065,7 +1084,7 @@ DB_StrToReal10 proc pDstReal10:POINTER, pSrcString:PSTRING
     else
       mov rdx, "        "
       mov [rcx], rdx
-      mov [ecx + 8], dx
+      mov [rcx + 8], dx
     endif
   .endif
   ret
@@ -1241,14 +1260,14 @@ DB_TimeToMS endp
 align ALIGN_CODE
 DB_TimestampToStr proc pDstString:PSTRING, pTimeStamp:POINTER
   local dYear:DWORD, dMonth:DWORD, dDay:DWORD
-  local dHours:DWORD, dMinutes:DWORD, dSeconds:DWORD, dMilliSeconds:DWORD
+  local dHours:DWORD, dMinutes:DWORD, dSeconds:DWORD, dMilliSeconds:DWORD, dDate:DWORD
 
   ?mov xdx, pTimeStamp
-  .if $DoesTextMatch?([xdx], !<        >)
+  .if $DoesTextMatchA?([xdx], !<        >)              ;Blank field
     ?mov xcx, pDstString
     m2z CHR ptr [xcx]
   .else
-    mov ecx, [xdx]
+    m2m dDate, [xdx], ecx                               ;ecx is not preserved below
     mov eax, [xdx + 4]
     cDivMod 3600000
     mov dHours, eax
@@ -1260,7 +1279,7 @@ DB_TimestampToStr proc pDstString:PSTRING, pTimeStamp:POINTER
     mov dSeconds, eax
     mov dMilliSeconds, edx
 
-    invoke DB_JDNToDate, ecx                            ;eax = Day, edx = Month, ecx = Year
+    invoke DB_JDNToDate, dDate                          ;eax = Day, edx = Month, ecx = Year
     mov dDay, eax
     mov dMonth, edx
     mov dYear, ecx
@@ -1298,8 +1317,18 @@ MUT_CopyDataFillA proc uses xdi xsi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_M
   mov xcx, pMutInfo
   movzx esi, [xcx].FIELD_MUTATION.bActLength
   movzx edi, [xcx].FIELD_MUTATION.bPrvLength
-  cmp edi, esi
-  cmovg edi, esi
+  .if edi > esi
+    mov edi, esi
+    .if [xcx].FIELD_MUTATION.bActType == FDT_CHAR_UTF8
+      mov xdx, pIn                                      ;Don't cut a character
+      .while edi != 0
+        mov al, [xdx + xdi]
+        and al, 0C0h
+        .break .if al != 80h                            ;Not a continuation BYTE
+        dec edi
+      .endw
+    .endif
+  .endif
   invoke MemClone, pOut, pIn, edi
   sub esi, edi
   .if !SIGN?
@@ -1317,8 +1346,17 @@ MUT_CopyDataFillW proc uses xdi xsi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_M
   mov xcx, pMutInfo
   movzx esi, [xcx].FIELD_MUTATION.bActLength
   movzx edi, [xcx].FIELD_MUTATION.bPrvLength
-  cmp edi, esi
-  cmovg edi, esi
+  .if edi > esi
+    mov edi, esi
+    .if edi >= sizeof(CHRW)
+      mov xdx, pIn                                      ;Don't cut a surrogate pair
+      mov ax, [xdx + xdi - sizeof(CHRW)]
+      and ax, 0FC00h
+      .if ax == 0D800h
+        sub edi, sizeof(CHRW)
+      .endif
+    .endif
+  .endif
   invoke MemClone, pOut, pIn, edi
   sub esi, edi
   .if !SIGN?
@@ -1625,71 +1663,105 @@ align ALIGN_CODE
 MUT_TimestampToFpu proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   local wOldCW:WORD, wNewCW:WORD
 
-  fSetPrec64 wOldCW, wNewCW
   mov xcx, pIn
-  fild DWORD ptr [xcx + 4]
-  fild dmSecPerDay
-  fdivp st(1), st(0)
-  fiadd DWORD ptr [xcx]
-  fldcw wOldCW
+  .if $DoesTextMatchA?([xcx], !<        >)
+    mov eax, -1
+  .else
+    fSetPrec64 wOldCW, wNewCW
+    fild DWORD ptr [xcx + 4]
+    fild dmSecPerDay
+    fdivp st(1), st(0)
+    fiadd DWORD ptr [xcx]
+    fldcw wOldCW
+    xor eax, eax
+  .endif
   ret
 MUT_TimestampToFpu endp
 
 
 ;Out - procedures --------------------------------------
 
+; Convert a WIDE string to a code page and fill the field with blanks. Texts that are too long are
+; shortened by whole characters.
 align ALIGN_CODE
-MUT_BufToChrFillA proc uses xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+MUT_BufToMultiByte proc uses xbx xdi xsi pOut:POINTER, pIn:POINTER, dFieldLen:DWORD, dCodePage:DWORD
+  invoke StrLengthW, pIn
+  mov ebx, eax                                          ;ebx = Number of characters
+  xor esi, esi                                          ;esi = Number of BYTEs
+  .while ebx != 0
+    mov xcx, pIn
+    mov ax, [xcx + xbx*sizeof(CHRW) - sizeof(CHRW)]
+    and ax, 0FC00h
+    .if ax == 0D800h                                    ;First half of a surrogate pair
+      dec ebx
+      .continue
+    .endif
+    invoke WideCharToMultiByte, dCodePage, 0, pIn, ebx, pOut, \
+                                LOCAL_BUFFER_SIZE*sizeof(CHRW), NULL, NULL
+    .if eax <= dFieldLen
+      mov esi, eax
+      .break
+    .endif
+    sub eax, dFieldLen
+    add eax, 2
+    xor edx, edx
+    mov ecx, 3                                          ;A CHRW needs up to 3 BYTEs
+    div ecx
+    sub ebx, eax
+  .endw
+  mov xdi, pOut
+  add xdi, xsi
+  mov ecx, dFieldLen
+  sub ecx, esi
+  mov al, " "
+  rep stosb
+  ret
+MUT_BufToMultiByte endp
+
+align ALIGN_CODE
+MUT_BufToChrFillA proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   mov xcx, pMutInfo
-  movzx edi, [xcx].FIELD_MUTATION.bActLength
-  invoke WideCharToMultiByte, CP_ACP, 0, pIn, edi, pOut, LOCAL_BUFFER_SIZE, NULL, NULL
-  ;eax = Number of bytes written to the buffer
-  .if eax < edi
-    mov ecx, edi
-    sub ecx, eax
-    mov xdi, pOut
-    add xdi, xax
-    mov al, " "
-    rep stosb
-  .endif
+  movzx eax, [xcx].FIELD_MUTATION.bActLength
+  invoke MUT_BufToMultiByte, pOut, pIn, eax, CP_ACP
   xor eax, eax
   ret
 MUT_BufToChrFillA endp
 
 align ALIGN_CODE
 MUT_BufToChrFillW proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+  invoke StrLengthW, pIn
   mov xcx, pMutInfo
-  movzx ebx, [xcx].FIELD_MUTATION.bPrvLength
   movzx edi, [xcx].FIELD_MUTATION.bActLength
-  invoke MemClone, pOut, pIn, ebx
-  .if ebx < edi
-    mov ecx, edi
-    sub ecx, ebx
-    inc ecx                                             ;Round up
-    shr ecx, 1
-    mov xdi, pOut
-    add xdi, xbx
-    mov ax, " "
-    rep stosw
+  shr edi, 1                                            ;BYTEs => characters
+  mov ebx, eax
+  .if ebx > edi
+    mov ebx, edi
+    .if ebx != 0
+      mov xdx, pIn                                      ;Don't cut a surrogate pair
+      mov ax, [xdx + xbx*sizeof(CHRW) - sizeof(CHRW)]
+      and ax, 0FC00h
+      .if ax == 0D800h
+        dec ebx
+      .endif
+    .endif
   .endif
+  lea eax, [ebx*sizeof(CHRW)]
+  invoke MemClone, pOut, pIn, eax
+  mov ecx, edi
+  sub ecx, ebx
+  mov xdi, pOut
+  lea xdi, [xdi + xbx*sizeof(CHRW)]
+  mov ax, " "
+  rep stosw
   xor eax, eax
   ret
 MUT_BufToChrFillW endp
 
 align ALIGN_CODE
-MUT_BufToChr8 proc uses xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+MUT_BufToChr8 proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   mov xcx, pMutInfo
-  movzx eax, [xcx].FIELD_MUTATION.bPrvLength
-  movzx edi, [xcx].FIELD_MUTATION.bActLength
-  invoke WideCharToMultiByte, CP_UTF8, 0, pIn, eax, pOut, LOCAL_BUFFER_SIZE, NULL, NULL
-  .if eax < edi
-    mov ecx, edi
-    sub ecx, eax
-    mov xdi, pOut
-    add xdi, xax
-    mov al, " "
-    rep stosb
-  .endif
+  movzx eax, [xcx].FIELD_MUTATION.bActLength
+  invoke MUT_BufToMultiByte, pOut, pIn, eax, CP_UTF8
   xor eax, eax
   ret
 MUT_BufToChr8 endp
@@ -1736,84 +1808,211 @@ MUT_BufToNum proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATI
 MUT_BufToNum endp
 
 align ALIGN_CODE
-MUT_BufToDate proc uses xbx pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+MUT_BufToDate proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   if TARGET_STR_TYPE eq STR_TYPE_ANSI
     local cBuffer[LOCAL_BUFFER_SIZE]:CHRA
+  endif
 
+  invoke StrLRTrimW, pIn, pIn                           ;The input buffer is always WIDE
+  invoke StrLengthW, pIn
+  mov xcx, pMutInfo
+  mov xdx, [xcx].FIELD_MUTATION.pAppSetup
+  movzx edi, [xdx].APP_SETUP.bDateFormat
+  mov ecx, 10
+  .if edi == FDF_DD?MM?YY || edi == FDF_MM?DD?YY || edi == FDF_YY?MM?DD
+    mov ecx, 8
+  .endif
+  .if eax < ecx
+    mov eax, -1                                         ;Too short => blank field
+    ret
+  .endif
+
+  if TARGET_STR_TYPE eq STR_TYPE_ANSI
     invoke WideCharToMultiByte, CP_ACP, 0, pIn, -1, addr cBuffer, lengthof(cBuffer), NULL, NULL
     .if eax == 0
-      m2z cBuffer                                       ;Failed => blank field
+      mov eax, -1                                       ;Failed => blank field
+      ret
     .endif
     lea xbx, cBuffer
   else
-    mov xbx, pIn                                        ;The input buffer is always WIDE
+    mov xbx, pIn
   endif
-  mov xcx, pMutInfo
-  mov xax, [xcx].FIELD_MUTATION.pAppSetup
-  invoke DB_StrToDate, pOut, xbx, [xax].APP_SETUP.bDateFormat ;FDF_YYYY?MM?DD
-  xor eax, eax
+  mov eax, edi
+  invoke DB_StrToDate, pOut, xbx, al                    ;eax = 0: success
+  .if eax == 0
+    mov xdx, pOut
+    mov ecx, 8
+    .repeat                                             ;YYYYMMDD must have digits only
+      mov al, [xdx + xcx - 1]
+      .if al < "0" || al > "9"
+        mov eax, -1
+        ret
+      .endif
+      dec ecx
+    .until ZERO?
+    xor eax, eax
+  .endif
   ret
 MUT_BufToDate endp
 
 
+; Convert st(0) to an ANSI string with as many decimals as fit into the field, but not more than the
+; source type has. Trailing zeros are removed. st(0) is unloaded.
+; Return: eax = Text length, 0 if the number doesn't fit.
 align ALIGN_CODE
-MUT_FpuToChrA proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+MUT_FpuToText proc uses xbx pText:PSTRINGA, dMaxChars:DWORD, pMutInfo:PFIELD_MUTATION
   local wOldCW:WORD, wNewCW:WORD
 
   mov xcx, pMutInfo
-  movzx edx, [xcx].FIELD_MUTATION.bActLength
-
-  .if edx > 35
-    mov ecx, edx
-    sub ecx, 35
-    mov al, " "
-    mov xdi, pOut
-    add pOut, xcx
-    rep stosb
+  mov al, [xcx].FIELD_MUTATION.bPrvType
+  mov ebx, 16                                           ;Significant digits
+  .if al == FDT_REAL4
+    mov ebx, 7
+  .elseif al == FDT_REAL8 || al == FDT_CURRENCY
+    mov ebx, 15
   .endif
-
-  .if edx <= 15
-    xor ebx, ebx
-  .else
-    lea ebx, [edx - 15]
-    mov edx, 15
-  .endif
-  mov edi, edx
   fSetPrec64 wOldCW, wNewCW
-  invoke St0ToStrA, pOut, edi, ebx, f_NOR
+  invoke St0ToStrA, pText, 0, 0, f_NOR                  ;Get the number of integer digits
+  .if eax == f_OK
+    invoke StrLengthA, pText
+    mov xcx, pText
+    .if CHRA ptr [xcx] == "-"
+      dec eax
+    .endif
+    sub ebx, eax                                        ;ebx = Number of decimals
+    .if SIGN?
+      xor ebx, ebx
+    .endif
+    .repeat
+      invoke St0ToStrA, pText, 0, ebx, f_NOR or f_TRIM
+      invoke StrLengthA, pText
+      .break .if eax <= dMaxChars
+      xor eax, eax
+      dec ebx
+    .until SIGN?
+  .else
+    invoke StrLengthA, pText                            ;NAN, +Inf, ... left aligned
+    .if eax <= dMaxChars
+      mov xcx, pText
+      .while eax < dMaxChars
+        mov CHRA ptr [xcx + xax], " "
+        inc eax
+      .endw
+    .else
+      xor eax, eax
+    .endif
+  .endif
   fldcw wOldCW
   fUnload
+  ret
+MUT_FpuToText endp
+
+align ALIGN_CODE
+MUT_FpuToChrA proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+  local wOldCW:WORD, wNewCW:WORD, dDecimals:DWORD, cText[64]:CHRA
+
+  mov xcx, pMutInfo
+  movzx ebx, [xcx].FIELD_MUTATION.bActLength
+  mov ecx, ebx
+  mov xdi, pOut
+  mov al, " "
+  rep stosb                                             ;Fill the field with blanks
+  .if ebx <= 15
+    invoke MUT_FpuToText, addr cText, ebx, pMutInfo     ;eax = Text length
+    sub xdi, xax                                        ;Right aligned
+  .else
+    ;15 places in front of the decimal point
+    lea ecx, [ebx - 15]
+    mov dDecimals, ecx
+    mov xdi, pOut
+    .if ebx > 35
+      lea edx, [ebx - 35]
+      add xdi, xdx
+      mov ebx, 35
+    .endif
+    fSetPrec64 wOldCW, wNewCW
+    invoke St0ToStrA, addr cText, 15, dDecimals, f_NOR
+    fldcw wOldCW
+    fUnload
+    invoke StrLengthA, addr cText
+    .if eax > ebx
+      lea xcx, cText
+      .if CHRA ptr [xcx + xax - 6] == "E"
+        xor ebx, ebx                                    ;A cut exponent gives a wrong number
+      .endif
+      mov eax, ebx                                      ;Cut the last decimals
+    .endif
+  .endif
+  lea xdx, cText
+  invoke MemClone, xdi, xdx, eax
   xor eax, eax
   ret
 MUT_FpuToChrA endp
 
 align ALIGN_CODE
 MUT_FpuToChrW proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
-  local wOldCW:WORD, wNewCW:WORD
+  local wOldCW:WORD, wNewCW:WORD, dDecimals:DWORD, wText[64]:CHRW
 
   mov xcx, pMutInfo
-  movzx edx, [xcx].FIELD_MUTATION.bActLength
-
-  .if edx > 35
-    mov ecx, edx
-    sub ecx, 35
-    mov al, " "
-    mov xdi, pOut
-    add pOut, xcx
-    rep stosb
-  .endif
-
-  .if edx <= 15
-    xor ebx, ebx
+  movzx ebx, [xcx].FIELD_MUTATION.bActLength
+  shr ebx, 1                                            ;BYTEs => characters
+  mov ecx, ebx
+  mov xdi, pOut
+  mov ax, " "
+  rep stosw                                             ;Fill the field with blanks
+  .if ebx <= 15
+    invoke MUT_FpuToText, addr wText, ebx, pMutInfo     ;eax = Text length
+    lea xcx, wText
+    .if ebx == 15 && eax != 0 && eax < 15 && CHRA ptr [xcx] != "-"
+      mov edx, eax
+      .while edx != 0
+        .break .if CHRA ptr [xcx + xdx - 1] == "."
+        dec edx
+      .endw
+      .if edx == 0
+        mov CHRA ptr [xcx + xax], "."                   ;Whole numbers in this length have a point
+        inc eax
+      .endif
+    .endif
+    mov ebx, eax
+    add xax, xax
+    sub xdi, xax                                        ;Right aligned
+    lea xcx, wText
+    .while ebx != 0
+      movzx eax, CHRA ptr [xcx]
+      stosw
+      inc xcx
+      dec ebx
+    .endw
   .else
-    lea ebx, [edx - 15]
-    mov edx, 15
+    ;15 places in front of the decimal point
+    lea ecx, [ebx - 15]
+    .if ebx <= 17
+      mov ecx, 15
+    .endif
+    mov dDecimals, ecx
+    mov xdi, pOut
+    .if ebx > 35
+      lea edx, [ebx - 35]
+      lea xdi, [xdi + xdx*sizeof(CHRW)]
+      mov ebx, 35
+    .endif
+    fSetPrec64 wOldCW, wNewCW
+    invoke St0ToStrW, addr wText, 15, dDecimals, f_NOR
+    fldcw wOldCW
+    fUnload
+    invoke StrLengthW, addr wText
+    .if eax > ebx
+      lea xcx, wText
+      .if CHRW ptr [xcx + xax*sizeof(CHRW) - 6*sizeof(CHRW)] == "E"
+        xor ebx, ebx                                    ;A cut exponent gives a wrong number
+      .endif
+      mov eax, ebx                                      ;Cut the last decimals
+    .endif
+    shl eax, 1
+    lea xdx, wText
+    invoke MemClone, xdi, xdx, eax
   .endif
-  mov edi, edx
-  fSetPrec64 wOldCW, wNewCW
-  invoke St0ToStrW, pOut, edi, ebx, f_NOR
-  fldcw wOldCW
-  fUnload
   xor eax, eax
   ret
 MUT_FpuToChrW endp
@@ -1892,6 +2091,7 @@ align ALIGN_CODE
 MUT_FpuToDate proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   local dJDC:DWORD, dMonth:DWORD, dYear:dWORD
 
+  fRndDn                                                ;The decimals are the time of the day
   fistp dJDC
   invoke DB_JDNToDate, dJDC                             ;eax = Day, edx = Month, ecx = Year
   mov dMonth, edx
@@ -1927,7 +2127,7 @@ MUT_FpuToBool endp
 
 align ALIGN_CODE
 MemoPutBmp proc uses xbx pMemo:$ObjPtr(DB_Memo), hBmp:HANDLE
-  local hDC:HDC, BMI:BITMAPINFO, dSize:DWORD
+  local hDC:HDC, BMI:BITMAPINFO, dSize:DWORD, dLines:DWORD, dResult:DWORD, dFirstBlock:DWORD
   
   mov hDC, $invoke(GetDC, 0)
 
@@ -1937,23 +2137,39 @@ MemoPutBmp proc uses xbx pMemo:$ObjPtr(DB_Memo), hBmp:HANDLE
   invoke GetDIBits, hDC, hBmp, 0, 1, NULL, addr BMI, DIB_RGB_COLORS   ;Fill only BITMAPINFO
 
   ;Get memory for bitmap bits and set DIB properties we want
-  mov eax, BMI.bmiHeader.biWidth
-  mul BMI.bmiHeader.biHeight
+  mov eax, BMI.bmiHeader.biHeight
+  test eax, eax
+  .if SIGN?                                             ;Top-down bitmap
+    neg eax
+  .endif
+  mov dLines, eax
+  mul BMI.bmiHeader.biWidth
   shl eax, $Log2(sizeof(RGBQUAD))
   mov BMI.bmiHeader.biSizeImage, eax
   add eax, sizeof(BITMAPINFO)
   mov dSize, eax
   MemAlloc eax
+  .if xax == NULL
+    invoke ReleaseDC, 0, hDC
+    mov eax, DB_OUT_OF_MEMORY
+    xor ecx, ecx
+    ret
+  .endif
   mov xbx, xax
   mov BMI.bmiHeader.biBitCount, 32
   mov BMI.bmiHeader.biCompression, BI_RGB
   s2s BITMAPINFO ptr [xbx], BMI, xax, xcx, xdx
   lea xax, [xbx + sizeof(BITMAPINFO)]
-  invoke GetDIBits, hDC, hBmp, 0, BMI.bmiHeader.biHeight, xax, xbx, DIB_RGB_COLORS
+  invoke GetDIBits, hDC, hBmp, 0, dLines, xax, xbx, DIB_RGB_COLORS
   invoke ReleaseDC, 0, hDC
 
   ;Store the bitmap information
   OCall pMemo::DB_Memo.Put, xbx, dSize
+  mov dResult, eax
+  mov dFirstBlock, ecx
+  MemFree xbx                                           ;The memo has its own copy
+  mov eax, dResult
+  mov ecx, dFirstBlock
   ret
 MemoPutBmp endp
 
@@ -1967,23 +2183,34 @@ MemoPutBmp endp
 
 align ALIGN_CODE
 MemoGetBmp proc uses xbx pMemo:$ObjPtr(DB_Memo), dBlockNo:DWORD
-  local hDC:HDC, hBmp:HBITMAP
+  local hDC:HDC, hBmp:HBITMAP, dLines:DWORD, dResult:DWORD
 
+  m2z hBmp
   mov hDC, $invoke(GetDC, 0)
-  OCall pMemo::DB_Memo.GetFrom, dBlockNo
+  OCall pMemo::DB_Memo.GetFrom, dBlockNo                ;xcx -> Data, edx = Size
+  mov dResult, eax
   .if eax == OBJ_OK
     mov xbx, xcx
-    mov hBmp, $invoke(CreateCompatibleBitmap, hDC, [xbx].BITMAPINFO.bmiHeader.biWidth, \
-                                                   [xbx].BITMAPINFO.bmiHeader.biHeight)  
-    lea xax, [xbx + sizeof(BITMAPINFO)]
-    invoke SetDIBits, hDC, hBmp, 0, [xbx].BITMAPINFO.bmiHeader.biHeight, xax, xbx, DIB_RGB_COLORS
-    invoke ReleaseDC, 0, hDC
-    MemFree xbx
-    xor eax, eax
-    mov xcx, hBmp
-  .else
-    xor ecx, ecx
+    .if edx >= sizeof(BITMAPINFO)
+      mov eax, [xbx].BITMAPINFO.bmiHeader.biHeight
+      test eax, eax
+      .if SIGN?                                         ;Top-down bitmap
+        neg eax
+      .endif
+      mov dLines, eax
+      mov hBmp, $invoke(CreateCompatibleBitmap, hDC, [xbx].BITMAPINFO.bmiHeader.biWidth, dLines)
+      lea xax, [xbx + sizeof(BITMAPINFO)]
+      invoke SetDIBits, hDC, hBmp, 0, dLines, xax, xbx, DIB_RGB_COLORS
+    .else
+      mov dResult, DB_MEMOFILE_READ_ERROR               ;Not a bitmap
+    .endif
+    .if xbx != NULL
+      MemFree xbx
+    .endif
   .endif
+  invoke ReleaseDC, 0, hDC
+  mov eax, dResult
+  mov xcx, hBmp
   ret
 MemoGetBmp endp
 
