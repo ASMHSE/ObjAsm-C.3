@@ -1,10 +1,19 @@
 ; ==================================================================================================
 ; Title:      DB_Routines.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm Database general purpose routines.
 ; Notes:      Version C.1.1, August 2019
 ;             - Initial release.
+;             Version C.1.2, December 2026
+;             - MUT_BufToNum: number of decimals and field length corrected. ANSI builds passed a WIDE
+;               string to DB_StrToNum; MUT_BufToDate had the same problem with DB_StrToDate.
+;             - MUT_FpuToNum: rounds to the decimals of the field, independently of the FPU precision.
+;             - All conversions between text and floating point numbers run at 64 bit precision.
+;             - MUT_ChrAToFpu, MUT_ChrWToFpu and MUT_Chr8ToFpu work on a copy of the field. They wrote
+;               a ZTC behind it, into the next field of the record.
+;             - MUT_ChrWToBuf: the field length in BYTEs was used as number of characters.
+;             - DB_StrToNum: no access outside the field if there is no room for the integer part.
 ; ==================================================================================================
 
 
@@ -19,6 +28,22 @@ CStrA bLogic,  "F"
 .code
 
 ; --------------------------------------------------------------------------------------------------
+; Macro:      fSetPrec64
+; Purpose:    Set the FPU to 64 bit precision and save the previous FPU control word.
+;             Use "fldcw OldCW" to restore it. This instruction doesn't round st(0).
+; Arguments:  Arg1: WORD variable that receives the previous FPU control word.
+;             Arg2: WORD variable for the new FPU control word.
+; Note:       Uses ax.
+
+fSetPrec64 macro OldCW:req, NewCW:req
+  fstcw OldCW
+  mov ax, OldCW
+  or ax, 0300h                                          ;;PC = 11b: 64 bit mantissa
+  mov NewCW, ax
+  fldcw NewCW
+endm
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  DB_StrToSt0
 ; Purpose:    StrToSt0 with the FPU set to 64 bit precision. Windows x64 runs the x87 at 53 bit
 ;             precision, which makes StrToSt0 lose up to ~16 ULP when it scales by 10^-n.
@@ -29,11 +54,7 @@ align ALIGN_CODE
 DB_StrToSt0 proc pSrcString:PSTRING
   local wOldCW:WORD, wNewCW:WORD
 
-  fstcw wOldCW
-  mov ax, wOldCW
-  or ax, 0300h                                          ;PC = 11b: 64 bit mantissa
-  mov wNewCW, ax
-  fldcw wNewCW
+  fSetPrec64 wOldCW, wNewCW
   invoke StrToSt0, pSrcString
   fldcw wOldCW                                          ;Doesn't round st(0)
   ret
@@ -229,6 +250,10 @@ DB_StrToNum proc uses xbx xdi xsi pDstNum:PSTRINGA, pSrcStr:PSTRING, dNumLen:DWO
     .if CharReg == "."
       inc ebx
     .else
+      if TARGET_STR_TYPE eq STR_TYPE_WIDE
+        cmp CharReg, 0FFh                               ;The lookup table has only 256 entries
+        ja @@Error
+      endif
       .if !$IsCharTypeA?(CharReg, CharTypeNumeric)
         jmp @@Error
       .endif
@@ -247,6 +272,8 @@ DB_StrToNum proc uses xbx xdi xsi pDstNum:PSTRINGA, pSrcStr:PSTRING, dNumLen:DWO
     sub ecx, eax
     dec ecx                                             ;1 for the decimal point
   .endif
+  test ecx, ecx                                         ;No room for the integer part?
+  js @@Error
   mov xIntLen, xcx
 
   ;Get the length of the source string.
@@ -306,7 +333,7 @@ DB_StrToNum proc uses xbx xdi xsi pDstNum:PSTRINGA, pSrcStr:PSTRING, dNumLen:DWO
     .endif
 
     ;If there is no "0" in front of the decimal separator, then put it.
-    .if CHRA ptr [xdi - sizeof(CHRA)] == " "
+    .if xIntLen != 0 && CHRA ptr [xdi - sizeof(CHRA)] == " "
       mov CHRA ptr [xdi - sizeof(CHRA)], "0"
     .endif
 
@@ -892,10 +919,13 @@ DB_JDNToDate endp
 
 align ALIGN_CODE
 DB_Real4ToStr proc pDstString:PSTRING, pSrcReal4:POINTER, dDecimals:DWORD
+  local wOldCW:WORD, wNewCW:WORD
+
   ?mov xdx, pSrcReal4
   fld REAL4 ptr [xdx]
-  ?mov xcx, pDstString
-  invoke St0ToStr, xcx, 0, dDecimals, f_NOR
+  fSetPrec64 wOldCW, wNewCW
+  invoke St0ToStr, pDstString, 0, dDecimals, f_NOR
+  fldcw wOldCW
   fUnload
   .if eax != f_OK
     mov xcx, pDstString
@@ -940,10 +970,13 @@ DB_StrToReal4 endp
 
 align ALIGN_CODE
 DB_Real8ToStr proc pDstString:PSTRING, pSrcReal8:POINTER, dDecimals:BYTE
+  local wOldCW:WORD, wNewCW:WORD
+
   ?mov xdx, pSrcReal8
   fld REAL8 ptr [xdx]
-  ?mov xcx, pDstString
-  invoke St0ToStr, xcx, 0, dDecimals, f_NOR
+  fSetPrec64 wOldCW, wNewCW
+  invoke St0ToStr, pDstString, 0, dDecimals, f_NOR
+  fldcw wOldCW
   fUnload
   .if eax != f_OK
     mov xcx, pDstString
@@ -992,10 +1025,13 @@ DB_Str2Currency textequ <DB_StrToReal8>
 
 align ALIGN_CODE
 DB_Real10ToStr proc pDstString:PSTRING, pSrcReal10:POINTER, dDecimals:DWORD
+  local wOldCW:WORD, wNewCW:WORD
+
   ?mov xdx, pSrcReal10
   fld REAL10 ptr [xdx]
-  ?mov xcx, pDstString
-  invoke St0ToStr, xcx, 0, dDecimals, f_NOR
+  fSetPrec64 wOldCW, wNewCW
+  invoke St0ToStr, pDstString, 0, dDecimals, f_NOR
+  fldcw wOldCW
   fUnload
   DbgStr pDstString
   DbgHex eax
@@ -1332,6 +1368,7 @@ align ALIGN_CODE
 MUT_ChrWToBuf proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   mov xcx, pMutInfo
   movzx eax, [xcx].FIELD_MUTATION.bPrvLength
+  shr eax, 1                                            ;BYTEs => characters
   invoke StrCCopyW, pOut, pIn, eax
   xor eax, eax
   ret
@@ -1537,45 +1574,64 @@ align ALIGN_CODE
 MUT_UInt32ToFpu endp
 
 align ALIGN_CODE
-MUT_ChrAToFpu proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+MUT_ChrAToFpu proc uses xbx pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+  local wOldCW:WORD, wNewCW:WORD
+
   mov xcx, pMutInfo
-  movzx eax, [xcx].FIELD_MUTATION.bPrvLength
-  mov xdx, pIn
-  m2z CHRA ptr [xdx + xax]                              ;Set ZTC
-  invoke StrLRTrimA, pIn, pIn
-  invoke StrToSt0A, pIn                                 ;Ret eax = f_OK
+  movzx ebx, [xcx].FIELD_MUTATION.bPrvLength
+  invoke MemClone, pOut, pIn, ebx                       ;Don't change the record
+  add xbx, pOut
+  m2z CHRA ptr [xbx]                                    ;Set ZTC
+  invoke StrLRTrimA, pOut, pOut
+  fSetPrec64 wOldCW, wNewCW
+  invoke StrToSt0A, pOut                                ;Ret eax = f_OK
+  fldcw wOldCW
   ret
 MUT_ChrAToFpu endp
 
 align ALIGN_CODE
-MUT_ChrWToFpu proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+MUT_ChrWToFpu proc uses xbx pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+  local wOldCW:WORD, wNewCW:WORD
+
   mov xcx, pMutInfo
-  movzx eax, [xcx].FIELD_MUTATION.bPrvLength
-  mov xdx, pIn
-  m2z CHRW ptr [xdx + xax]                              ;Set ZTC
-  invoke StrLRTrimW, pIn, pIn
-  invoke StrToSt0W, pIn
+  movzx ebx, [xcx].FIELD_MUTATION.bPrvLength
+  invoke MemClone, pOut, pIn, ebx                       ;Don't change the record
+  add xbx, pOut
+  m2z CHRW ptr [xbx]                                    ;Set ZTC
+  invoke StrLRTrimW, pOut, pOut
+  fSetPrec64 wOldCW, wNewCW
+  invoke StrToSt0W, pOut                                ;Ret eax = f_OK
+  fldcw wOldCW
   ret
 MUT_ChrWToFpu endp
 
 align ALIGN_CODE
-MUT_Chr8ToFpu proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+MUT_Chr8ToFpu proc uses xbx pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+  local wOldCW:WORD, wNewCW:WORD
+
   mov xcx, pMutInfo
-  movzx eax, [xcx].FIELD_MUTATION.bPrvLength
-  mov xdx, pIn
-  m2z CHRA ptr [xdx + xax]                              ;Set ZTC
-  invoke StrLRTrimA, pIn, pIn
-  invoke StrToSt0A, pIn
+  movzx ebx, [xcx].FIELD_MUTATION.bPrvLength
+  invoke MemClone, pOut, pIn, ebx                       ;Don't change the record
+  add xbx, pOut
+  m2z CHRA ptr [xbx]                                    ;Set ZTC
+  invoke StrLRTrimA, pOut, pOut
+  fSetPrec64 wOldCW, wNewCW
+  invoke StrToSt0A, pOut                                ;Ret eax = f_OK
+  fldcw wOldCW
   ret
 MUT_Chr8ToFpu endp
 
 align ALIGN_CODE
 MUT_TimestampToFpu proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+  local wOldCW:WORD, wNewCW:WORD
+
+  fSetPrec64 wOldCW, wNewCW
   mov xcx, pIn
   fild DWORD ptr [xcx + 4]
   fild dmSecPerDay
   fdivp st(1), st(0)
   fiadd DWORD ptr [xcx]
+  fldcw wOldCW
   ret
 MUT_TimestampToFpu endp
 
@@ -1656,29 +1712,54 @@ MUT_BufToBool proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
 MUT_BufToBool endp
 
 align ALIGN_CODE
-MUT_BufToNum proc uses xbx pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+MUT_BufToNum proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+  if TARGET_STR_TYPE eq STR_TYPE_ANSI
+    local cBuffer[LOCAL_BUFFER_SIZE]:CHRA
+  endif
+
+  invoke StrLRTrimW, pIn, pIn                           ;The input buffer is always WIDE
+  if TARGET_STR_TYPE eq STR_TYPE_ANSI
+    invoke WideCharToMultiByte, CP_ACP, 0, pIn, -1, addr cBuffer, lengthof(cBuffer), NULL, NULL
+    .if eax == 0
+      m2z cBuffer                                       ;Failed => blank field
+    .endif
+    lea xbx, cBuffer
+  else
+    mov xbx, pIn
+  endif
   mov xcx, pMutInfo
-  movzx ebx, [xcx].FIELD_MUTATION.bActLength
-  mov eax, [xcx].FIELD_MUTATION.dActParam
-  movzx ebx, [xcx].FIELD_MUTATION.bPrvLength
-  invoke StrLRTrimW, pIn, pIn
-  invoke DB_StrToNum, pOut, pIn, ebx, eax
+  movzx eax, [xcx].FIELD_MUTATION.bActLength
+  mov edi, [xcx].FIELD_MUTATION.dActParam
+  invoke DB_StrToNum, pOut, xbx, eax, edi               ;Fills the field with blanks on failure
   xor eax, eax
   ret
 MUT_BufToNum endp
 
 align ALIGN_CODE
-MUT_BufToDate proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+MUT_BufToDate proc uses xbx pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+  if TARGET_STR_TYPE eq STR_TYPE_ANSI
+    local cBuffer[LOCAL_BUFFER_SIZE]:CHRA
+
+    invoke WideCharToMultiByte, CP_ACP, 0, pIn, -1, addr cBuffer, lengthof(cBuffer), NULL, NULL
+    .if eax == 0
+      m2z cBuffer                                       ;Failed => blank field
+    .endif
+    lea xbx, cBuffer
+  else
+    mov xbx, pIn                                        ;The input buffer is always WIDE
+  endif
   mov xcx, pMutInfo
   mov xax, [xcx].FIELD_MUTATION.pAppSetup
-  invoke DB_StrToDate, pOut, pIn, [xax].APP_SETUP.bDateFormat ;FDF_YYYY?MM?DD
+  invoke DB_StrToDate, pOut, xbx, [xax].APP_SETUP.bDateFormat ;FDF_YYYY?MM?DD
   xor eax, eax
   ret
 MUT_BufToDate endp
 
 
 align ALIGN_CODE
-MUT_FpuToChrA proc uses xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+MUT_FpuToChrA proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+  local wOldCW:WORD, wNewCW:WORD
+
   mov xcx, pMutInfo
   movzx edx, [xcx].FIELD_MUTATION.bActLength
 
@@ -1692,20 +1773,24 @@ MUT_FpuToChrA proc uses xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   .endif
 
   .if edx <= 15
-    xor eax, eax
+    xor ebx, ebx
   .else
-    sub edx, 15
-    mov eax, edx
+    lea ebx, [edx - 15]
     mov edx, 15
   .endif
-  invoke St0ToStrA, pOut, edx, eax, f_NOR
+  mov edi, edx
+  fSetPrec64 wOldCW, wNewCW
+  invoke St0ToStrA, pOut, edi, ebx, f_NOR
+  fldcw wOldCW
   fUnload
   xor eax, eax
   ret
 MUT_FpuToChrA endp
 
 align ALIGN_CODE
-MUT_FpuToChrW proc uses xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+MUT_FpuToChrW proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+  local wOldCW:WORD, wNewCW:WORD
+
   mov xcx, pMutInfo
   movzx edx, [xcx].FIELD_MUTATION.bActLength
 
@@ -1719,13 +1804,15 @@ MUT_FpuToChrW proc uses xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   .endif
 
   .if edx <= 15
-    xor eax, eax
+    xor ebx, ebx
   .else
-    sub edx, 15
-    mov eax, edx
+    lea ebx, [edx - 15]
     mov edx, 15
   .endif
-  invoke St0ToStrW, pOut, edx, eax, f_NOR
+  mov edi, edx
+  fSetPrec64 wOldCW, wNewCW
+  invoke St0ToStrW, pOut, edi, ebx, f_NOR
+  fldcw wOldCW
   fUnload
   xor eax, eax
   ret
@@ -1749,12 +1836,17 @@ MUT_FpuToUInt32 endp
 
 align ALIGN_CODE
 MUT_FpuToNum proc uses xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
-  invoke St0ToStr, pIn, 0, 15, f_NOR
+  local wOldCW:WORD, wNewCW:WORD
+
+  mov xcx, pMutInfo
+  mov edi, [xcx].FIELD_MUTATION.dActParam
+  fSetPrec64 wOldCW, wNewCW
+  invoke St0ToStr, pIn, 0, edi, f_NOR                   ;Rounds to the decimals of the field
+  fldcw wOldCW
   fUnload
   invoke StrLRTrim, pIn, pIn
   mov xcx, pMutInfo
   movzx eax, [xcx].FIELD_MUTATION.bActLength
-  mov edi, [xcx].FIELD_MUTATION.dActParam
   invoke DB_StrToNum, pOut, pIn, eax, edi               ;Ret eax = 0: success
   xor eax, eax
   ret
