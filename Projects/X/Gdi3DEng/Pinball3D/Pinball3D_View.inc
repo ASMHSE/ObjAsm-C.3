@@ -6,6 +6,8 @@
 ; Notes:      - Table, lamps and all moving things except the ball are pictures that were calculated
 ;               before with the real way of the light (Res\Pinball3D_Render.py). They are scaled once
 ;               for the size of the window. The lamps add their light to the picture of the table.
+;             - Lamps and moving parts are stored as blocks of BLOCK_SIZE x BLOCK_SIZE pixels, and only those
+;               that contain something. One bit per block tells if it is there (Blocks.bin).
 ;             - Each pixel of the table has its distance to the camera. With it the ball is hidden by
 ;               the things in front of it and throws its shadow on everything.
 ;             - The ball is calculated anew in each picture: rays from the camera are reflected by a
@@ -59,9 +61,9 @@ VIEWFIT ends
 VIEWSET struc                                           ;Pictures of a view in their original size
   pTable        POINTER   ?
   pDepth        POINTER   ?
-  pLampPix      POINTER   ?
+  pLampPix      POINTER   ?                             ;Only blocks, see PinView.Unpack
   pPartPix      POINTER   ?
-  pPartDepth    POINTER   ?
+  pPartDepth    POINTER   ?                             ;Difference to pDepth
 VIEWSET ends
 
 VIEWWEIGHT struc                                        ;Source pixels of one pixel
@@ -109,6 +111,7 @@ Object PinView, PinViewID, Primer
   VirtualMethod   StartLoading
   StaticMethod    Shrink
   StaticMethod    StartWorkers
+  StaticMethod    Unpack,           POINTER, DWORD, POINTER, POINTER
 
   DefineVariable  bReady,           DWORD,        FALSE   ;All pictures are loaded
   DefineVariable  bAll,             DWORD,        TRUE    ;DrawChanges draws everything
@@ -167,6 +170,9 @@ Object PinView, PinViewID, Primer
   DefineVariable  dMarked,          DWORD,        0       ;Number of them
 
   DefineVariable  PicSets,          VIEWSET,      VIEW_COUNT dup({})
+  DefineVariable  pBits,            POINTER,      VIEW_COUNT dup(NULL)    ;Blocks.bin of each view, a resource
+  DefineVariable  dBit,             DWORD,        0       ;Unpack: next bit in it
+  DefineVariable  dBlock,           DWORD,        0       ;Unpack: next block
   DefineVariable  bLoaded,          DWORD,        VIEW_COUNT dup(FALSE)   ;The set is complete
   DefineVariable  hLoader,          HANDLE,       0       ;Thread that loads the sets
   DefineVariable  bStop,            DWORD,        FALSE   ;It has to end
@@ -255,12 +261,16 @@ CStr szDepth2,   "PIC_DEPTH2"
 CStr szLamps2,   "PIC_LAMPS2"
 CStr szParts2,   "PIC_PARTS2"
 CStr szPartsD2,  "PIC_PARTSDEPTH2"
+CStr szBlocks0,  "BLOCKS"
+CStr szBlocks1,  "BLOCKS1"
+CStr szBlocks2,  "BLOCKS2"
 CStr szSpace,   "PIC_SPACE"
 CStr szAround,  "PIC_AROUND"
 align @WordSize
 VwNames         POINTER   offset szTable0, offset szDepth0, offset szLamps0, offset szParts0, offset szPartsD0
                 POINTER   offset szTable1, offset szDepth1, offset szLamps1, offset szParts1, offset szPartsD1
                 POINTER   offset szTable2, offset szDepth2, offset szLamps2, offset szParts2, offset szPartsD2
+VwBlocks        POINTER   offset szBlocks0, offset szBlocks1, offset szBlocks2
 ;                         Rows    Width Column
 VwFit           VIEWFIT   {1440.0, 0.66, 56.0}
                 VIEWFIT   {1280.0, 0.90, 0.0}
@@ -670,10 +680,10 @@ Method PinView.LoadSet, uses xbx xdi xsi, dNumber:DWORD
         m2m dWide, [xbx].PINVIEW.dSizeX, eax
         m2m dTall, [xbx].PINVIEW.dSizeY, eax
       .elseif dIndex == 2
-        m2m dWide, [xbx].PINVIEW.dLampsX, eax
+        mov dWide, BLOCKS_WIDE*BLOCK_SIZE
         m2m dTall, [xbx].PINVIEW.dLampsY, eax
       .else
-        m2m dWide, [xbx].PINVIEW.dPartsX, eax
+        mov dWide, BLOCKS_WIDE*BLOCK_SIZE
         m2m dTall, [xbx].PINVIEW.dPartsY, eax
       .endif
       mov xcx, pPlace
@@ -691,14 +701,27 @@ Method PinView.LoadSet, uses xbx xdi xsi, dNumber:DWORD
       inc dIndex
     .endw
 
+    mov eax, dNumber
+    lea xcx, VwBlocks
+    m2m pName, [xcx + sizeof(POINTER)*xax], xdx
+    invoke FindResource, hInstance, pName, RT_RCDATA
+    .if xax != 0
+      invoke LoadResource, hInstance, xax
+    .endif
+    .if xax == 0
+      ExitMethod
+    .endif
+    mov pName, $invoke(LockResource, xax)
+    mov ecx, dNumber
+    m2m [xsi + sizeof(POINTER)*xcx].$Obj(PinView).pBits, pName, xax
+
     ;The coverage of the table becomes the fourth byte of its picture. For the moving parts this
     ;byte tells where they differ from the table: JPG has only three bytes
     mov ecx, [xbx].PINVIEW.dSizeX
     imul ecx, [xbx].PINVIEW.dSizeY
     mov dWide, ecx                                      ;Pixels
     invoke CopyBlue, [xdi].VIEWSET.pTable, [xdi].VIEWSET.pDepth, dWide
-    mov ecx, [xbx].PINVIEW.dPartsX
-    imul ecx, [xbx].PINVIEW.dPartsY
+    imul ecx, [xbx].PINVIEW.dPartsY, BLOCKS_WIDE*BLOCK_SIZE
     mov dWide, ecx                                      ;Pixels
     invoke CopyBlue, [xdi].VIEWSET.pPartPix, [xdi].VIEWSET.pPartDepth, dWide
     mov eax, dNumber
@@ -959,6 +982,167 @@ Method PinView.ScaleFar, uses xbx xdi xsi, pTile:POINTER, pSource:POINTER, dPitc
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     PinView.Unpack
+; Purpose:    Put the stored blocks of a lamp or of a moving part together.
+; Arguments:  Arg1: -> PINLAYER.
+;             Arg2: TRUE = moving part. Where it has no blocks it is equal to the table.
+;             Arg3: -> Memory for the pixels, first row on top without gaps.
+;             Arg4: -> Memory for the distances of a moving part.
+; Return:     Nothing.
+; Note:       dBit and dBlock are the first bit and the first block. Then they belong to the next picture.
+
+Method PinView.Unpack, uses xbx xdi xsi, pLayer:POINTER, bMoving:DWORD, pTo:POINTER, pToFar:POINTER
+  local pTable:POINTER, pDepth:POINTER, pBlocks:POINTER, pBlocksFar:POINTER, pBitMap:POINTER, dSizeX:DWORD
+  local dWide:DWORD, dTall:DWORD, dCol:DWORD, dRow:DWORD, dCount:DWORD, dRows:DWORD, dPlace:DWORD, dSource:DWORD
+
+  SetObject xsi
+  mov eax, [xsi].dView
+  m2m pBitMap, [xsi + sizeof(POINTER)*xax].$Obj(PinView).pBits, xcx
+  imul eax, eax, sizeof VIEWSET
+  lea xdi, [xsi + xax].$Obj(PinView).PicSets
+  m2m pTable, [xdi].VIEWSET.pTable, xax
+  m2m pDepth, [xdi].VIEWSET.pDepth, xax
+  m2m pBlocks, [xdi].VIEWSET.pLampPix, xax
+  .if bMoving != FALSE
+    m2m pBlocks, [xdi].VIEWSET.pPartPix, xax
+  .endif
+  m2m pBlocksFar, [xdi].VIEWSET.pPartDepth, xax
+  mov xbx, [xsi].pInfo
+  m2m dSizeX, [xbx].PINVIEW.dSizeX, eax
+  mov xbx, pLayer
+  m2m dWide, [xbx].PINLAYER.dWidth, eax
+  m2m dTall, [xbx].PINLAYER.dHigh, eax
+
+  ;Without blocks: dark, or the table
+  .if bMoving == FALSE
+    mov eax, dWide
+    imul eax, dTall
+    shl eax, 2
+    invoke MemZero, pTo, eax
+  .else
+    mov dRow, 0
+    .while TRUE
+      mov eax, dRow
+      .break .if eax >= dTall
+      mov ecx, eax
+      imul ecx, dWide
+      add eax, [xbx].PINLAYER.dTop
+      imul eax, dSizeX
+      add eax, [xbx].PINLAYER.dLeft
+      mov dSource, eax
+      mov dPlace, ecx
+      mov xdi, pTo
+      lea xdi, [xdi + 4*xcx]
+      mov xdx, pTable
+      lea xdx, [xdx + 4*xax]
+      xor ecx, ecx
+      .while ecx < dWide
+        mov eax, [xdx + 4*xcx]
+        and eax, 00FFFFFFh                              ;Not different from the table
+        mov [xdi + 4*xcx], eax
+        inc ecx
+      .endw
+      mov eax, dPlace
+      mov xdi, pToFar
+      lea xdi, [xdi + 4*xax]
+      mov eax, dSource
+      mov xdx, pDepth
+      lea xdx, [xdx + 4*xax]
+      xor ecx, ecx
+      .while ecx < dWide
+        mov eax, [xdx + 4*xcx]
+        mov [xdi + 4*xcx], eax
+        inc ecx
+      .endw
+      inc dRow
+    .endw
+  .endif
+
+  mov dRow, 0
+  .while TRUE
+    mov eax, dRow
+    .break .if eax >= dTall
+    mov dCol, 0
+    .while TRUE
+      mov eax, dCol
+      .break .if eax >= dWide
+      mov eax, [xsi].dBit
+      mov ecx, eax
+      shr eax, 3
+      and ecx, 7
+      mov xdx, pBitMap
+      movzx eax, BYTE ptr [xdx + xax]
+      shr eax, cl
+      inc [xsi].dBit
+      .if eax & 1
+        ;Place of the block in the picture with the blocks
+        mov eax, [xsi].dBlock
+        inc [xsi].dBlock
+        xor edx, edx
+        mov ecx, BLOCKS_WIDE
+        div ecx
+        imul eax, eax, BLOCKS_WIDE*BLOCK_SIZE*BLOCK_SIZE
+        imul edx, edx, BLOCK_SIZE
+        add eax, edx
+        mov dSource, eax
+        mov eax, dRow
+        imul eax, dWide
+        add eax, dCol
+        mov dPlace, eax
+        ;The last blocks may be larger than the picture
+        mov eax, dWide
+        sub eax, dCol
+        .if eax > BLOCK_SIZE
+          mov eax, BLOCK_SIZE
+        .endif
+        mov dCount, eax
+        mov eax, dTall
+        sub eax, dRow
+        .if eax > BLOCK_SIZE
+          mov eax, BLOCK_SIZE
+        .endif
+        mov dRows, eax
+        .while dRows != 0
+          mov eax, dSource
+          mov xdx, pBlocks
+          lea xdx, [xdx + 4*xax]
+          mov ecx, dPlace
+          mov xdi, pTo
+          lea xdi, [xdi + 4*xcx]
+          xor ecx, ecx
+          .while ecx < dCount
+            mov eax, [xdx + 4*xcx]
+            mov [xdi + 4*xcx], eax
+            inc ecx
+          .endw
+          .if bMoving != FALSE
+            mov eax, dSource
+            mov xdx, pBlocksFar
+            lea xdx, [xdx + 4*xax]
+            mov ecx, dPlace
+            mov xdi, pToFar
+            lea xdi, [xdi + 4*xcx]
+            xor ecx, ecx
+            .while ecx < dCount
+              mov eax, [xdx + 4*xcx]
+              and eax, 00FFFF00h                        ;Red, green = 16 bit value
+              add [xdi + 4*xcx], eax                    ;ScaleFar takes only these bits
+              inc ecx
+            .endw
+          .endif
+          add dSource, BLOCKS_WIDE*BLOCK_SIZE
+          mov eax, dWide
+          add dPlace, eax
+          dec dRows
+        .endw
+      .endif
+      add dCol, BLOCK_SIZE
+    .endw
+    add dRow, BLOCK_SIZE
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     PinView.SetSize
 ; Purpose:    Scale all pictures for the size of the window.
 ; Arguments:  Arg1: Width.
@@ -968,7 +1152,7 @@ MethodEnd
 Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dHigh:DWORD
   local r4W:REAL4, r4H:REAL4, r4SpaceScale:REAL4, r4SpaceX:REAL4, r4SpaceY:REAL4, Bmi:BITMAPINFOHEADER, Tile:VIEWTILE
   local dPixels:DWORD, dIndex:DWORD, dNumber:DWORD, pLayer:POINTER, pFrom:POINTER, pFromFar:POINTER, r4L:REAL4, r4T:REAL4
-  local dTall:DWORD, r4TableX:REAL4, r4TableY:REAL4, pSet:POINTER, pFit:POINTER, dLampsX:DWORD, dPartsX:DWORD
+  local dTall:DWORD, r4TableX:REAL4, r4TableY:REAL4, pSet:POINTER, pFit:POINTER, pUnpacked:POINTER
 
   SetObject xsi
   OCall xsi.Release
@@ -986,8 +1170,6 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dHigh:DWORD
   add xcx, xax
   mov pFit, xcx
   mov xdx, [xsi].pInfo
-  m2m dLampsX, [xdx].PINVIEW.dLampsX, eax
-  m2m dPartsX, [xdx].PINVIEW.dPartsX, eax
   cvtsi2ss xmm0, [xdx].PINVIEW.dSizeX
   movss r4TableX, xmm0
   cvtsi2ss xmm0, [xdx].PINVIEW.dSizeY
@@ -1199,6 +1381,17 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dHigh:DWORD
     ExitMethod
   .endif
   mov xdi, xax                                          ;Next free memory
+  ;Pixels and distances of one lamp or part. None is larger than the table
+  mov xbx, [xsi].pInfo
+  mov eax, [xbx].PINVIEW.dSizeX
+  imul eax, [xbx].PINVIEW.dSizeY
+  shl eax, 3
+  mov pUnpacked, $invoke(VirtualAlloc, NULL, eax, MEM_COMMIT or MEM_RESERVE, PAGE_READWRITE)
+  .if xax == NULL
+    OCall xsi.Release
+    xor eax, eax
+    ExitMethod
+  .endif
 
   ;Space
   mov [xsi].pBase, xdi
@@ -1300,14 +1493,10 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dHigh:DWORD
     movss r4L, xmm0
     cvtsi2ss xmm0, [xbx].PINLAYER.dTop
     movss r4T, xmm0
-    mov eax, dLampsX
-    imul eax, [xbx].PINLAYER.dFromY
-    add eax, [xbx].PINLAYER.dFromX
-    mov xcx, pSet
-    mov xcx, [xcx].VIEWSET.pLampPix
-    lea xcx, [xcx + 4*xax]
-    mov pFrom, xcx
-    invoke ScalePixels, pLayer, pFrom, dLampsX, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, r4L, r4T, [xsi].r4Scale, [xsi].r4OffX, [xsi].r4OffY, FALSE
+    m2m [xsi].dBit, [xbx].PINLAYER.dBit, eax
+    m2m [xsi].dBlock, [xbx].PINLAYER.dBlock, eax
+    OCall xsi.Unpack, xbx, FALSE, pUnpacked, NULL
+    invoke ScalePixels, pLayer, pUnpacked, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, r4L, r4T, [xsi].r4Scale, [xsi].r4OffX, [xsi].r4OffY, FALSE
     inc dIndex
   .endw
 
@@ -1324,22 +1513,18 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dHigh:DWORD
     movss r4L, xmm0
     cvtsi2ss xmm0, [xbx].PINLAYER.dTop
     movss r4T, xmm0
+    mov eax, [xbx].PINLAYER.dWidth
+    imul eax, [xbx].PINLAYER.dHigh
+    mov xcx, pUnpacked
+    lea xcx, [xcx + 4*xax]
+    mov pFromFar, xcx
+    m2m [xsi].dBit, [xbx].PINLAYER.dBit, eax
+    m2m [xsi].dBlock, [xbx].PINLAYER.dBlock, eax
     mov dNumber, 0
     .while TRUE
       mov eax, dNumber
       .break .if eax >= [xbx].PINLAYER.dFrames
-      imul eax, [xbx].PINLAYER.dHigh
-      add eax, [xbx].PINLAYER.dFromY
-      imul eax, dPartsX
-      add eax, [xbx].PINLAYER.dFromX
-      mov xcx, pSet
-      mov xcx, [xcx].VIEWSET.pPartPix
-      lea xcx, [xcx + 4*xax]
-      mov pFrom, xcx
-      mov xcx, pSet
-      mov xcx, [xcx].VIEWSET.pPartDepth
-      lea xcx, [xcx + 4*xax]
-      mov pFromFar, xcx
+      OCall xsi.Unpack, xbx, TRUE, pUnpacked, pFromFar  ;Goes on with the blocks of the next picture
       mov xcx, pLayer
       mov eax, [xcx].VIEWTILE.dWide
       imul eax, [xcx].VIEWTILE.dTall
@@ -1347,14 +1532,15 @@ Method PinView.SetSize, uses xbx xdi xsi, dWide:DWORD, dHigh:DWORD
       lea xdi, [xdi + 4*xax]
       mov [xcx].VIEWTILE.pFar, xdi
       lea xdi, [xdi + 4*xax]
-      invoke ScalePixels, pLayer, pFrom, dPartsX, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, r4L, r4T, [xsi].r4Scale, [xsi].r4OffX, [xsi].r4OffY, TRUE
-      OCall xsi.ScaleFar, pLayer, pFromFar, dPartsX, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, [xbx].PINLAYER.dLeft, [xbx].PINLAYER.dTop
+      invoke ScalePixels, pLayer, pUnpacked, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, r4L, r4T, [xsi].r4Scale, [xsi].r4OffX, [xsi].r4OffY, TRUE
+      OCall xsi.ScaleFar, pLayer, pFromFar, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dWidth, [xbx].PINLAYER.dHigh, [xbx].PINLAYER.dLeft, [xbx].PINLAYER.dTop
 
       add pLayer, sizeof VIEWTILE
       inc dNumber
     .endw
     inc dIndex
   .endw
+  invoke VirtualFree, pUnpacked, 0, MEM_RELEASE
   mov eax, TRUE
 MethodEnd
 

@@ -40,7 +40,7 @@ EVENT_RADAR         equ   11                            ;It passes the spinner
 EVENT_ORBIT         equ   12                            ;It goes up through the right lane
 EVENT_CARGO         equ   13                            ;A container drops, dNumber = 0..2
 EVENT_DOCK          equ   14                            ;The ball is in the hole
-EVENT_AIRLOCK       equ   15                            ;The airlock has thrown it back
+EVENT_AIRLOCK       equ   15                            ;An airlock has thrown it back, dNumber = 0 left, 1 right
 EVENT_MAGNET        equ   16                            ;The magnet holds the ball
 EVENT_THROW         equ   17                            ;It throws the ball away
 EVENT_BALLS         equ   18                            ;Two balls hit each other
@@ -162,7 +162,7 @@ Object PinTable, PinTableID, Primer
   DefineVariable  r4DockWait,       REAL4,        0.0     ;The dock does not catch the ball
   DefineVariable  bDown,            DWORD,        3 dup(FALSE)  ;Dropped containers
   DefineVariable  r4Down,           REAL4,        3 dup(0.0)    ;The same as movement, 0..1
-  DefineVariable  bAirlock,         DWORD,        FALSE   ;The next ball in the left outer lane is thrown back
+  DefineVariable  bAirlock,         DWORD,        2 dup(FALSE)  ;Loaded: the next ball in the left, right outer lane is thrown back
 
   DefineVariable  dBalls,           DWORD,        0       ;Balls on the table
   DefineVariable  Balls,            PINBALL,      PIN_BALLS dup({})
@@ -197,7 +197,8 @@ r4PtRampDrag    REAL4     0.12                          ;[1/s]
 r4PtWireDrag    REAL4     1.25
 r4PtDockFast    REAL4     24.0                          ;A faster ball jumps over the hole
 r4PtDockPull    REAL4     150.0                         ;The edge of the hole leads the ball to its middle
-r4PtAirlock     REAL4     33.0                          ;Speed after the airlock
+r4PtAirlock     REAL4     24.0                          ;Speed after an airlock. More would bring the ball back to the same side
+r4PtWide        REAL4     9.1                           ;Width of the table without the launch lane
 r4PtHold        REAL4     0.8                           ;So long the magnet holds a ball [s]
 r4PtMagnetLoad  REAL4     8.0                           ;It needs this time to work again [s]
 r4PtMagnetMin   REAL4     3.0                           ;Slower balls bounce off the comet
@@ -2049,28 +2050,40 @@ Method PinTable.Switches, uses xbx xdi xsi, r4Old:REAL4
     .endif
   .endif
 
-  ;Airlock at the lower end of the left outer lane
-  .if [xsi].bAirlock != FALSE
-    ;If r4X < 0.95
-    movss xmm0, [xsi].r4X
-    comiss xmm0, $CReal4(0.95)
-    .if CARRY?
-      ;If r4Y < 3.9
-      movss xmm0, [xsi].r4Y
-      comiss xmm0, $CReal4(3.9)
+  ;Airlocks at the lower ends of the outer lanes
+  xor ebx, ebx
+  .while ebx < 2
+    .if [xsi].bAirlock[4*xbx] != FALSE
+      movss xmm0, [xsi].r4X
+      movss r4DX, xmm0
+      .if ebx != 0
+        ;r4DX = r4PtWide - r4DX  (The right side is the mirror image)
+        movss xmm0, r4PtWide
+        subss xmm0, r4DX
+        movss r4DX, xmm0
+      .endif
+      ;If r4DX < 0.95
+      movss xmm0, r4DX
+      comiss xmm0, $CReal4(0.95)
       .if CARRY?
-        ;If r4VY < 0
-        movss xmm0, [xsi].r4VY
-        comiss xmm0, $CReal4(0.0)
+        ;If r4Y < 3.9
+        movss xmm0, [xsi].r4Y
+        comiss xmm0, $CReal4(3.9)
         .if CARRY?
-      mov [xsi].bAirlock, FALSE
-      m2z [xsi].r4VX
-      m2m [xsi].r4VY, r4PtAirlock, eax
-      OCall xsi.AddEvent, EVENT_AIRLOCK, 0, r4PtAirlock
+          ;If r4VY < 0
+          movss xmm0, [xsi].r4VY
+          comiss xmm0, $CReal4(0.0)
+          .if CARRY?
+        mov [xsi].bAirlock[4*xbx], FALSE
+        m2z [xsi].r4VX
+        m2m [xsi].r4VY, r4PtAirlock, eax
+        OCall xsi.AddEvent, EVENT_AIRLOCK, ebx, r4PtAirlock
+          .endif
         .endif
       .endif
     .endif
-  .endif
+    inc ebx
+  .endw
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

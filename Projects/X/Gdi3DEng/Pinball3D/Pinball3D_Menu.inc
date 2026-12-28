@@ -485,7 +485,9 @@ Method Application.FindItem, uses xbx xsi, lParam:LPARAM
   movsx eax, SWORD ptr lParam[0]
   mov sdX, eax
   movsx eax, SWORD ptr lParam[2]
-  mov sdY, eax
+  sub eax, [xsi].dCaptionHeight
+  sub eax, [xsi].dBarHeight
+  mov sdY, eax                                          ;Place in the picture
   mov ebx, MENU_ITEMS
   OCall xsi.CurrentMenu
   .if eax == MENU_TITLE || eax == MENU_PAUSE
@@ -547,7 +549,7 @@ Method Application.OnMouseMove, uses xsi, wParam:WPARAM, lParam:LPARAM
       mov [xsi].dChoice, eax
     .endif
   .endif
-  ACall xsi.OnMouseMove, wParam, lParam
+  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

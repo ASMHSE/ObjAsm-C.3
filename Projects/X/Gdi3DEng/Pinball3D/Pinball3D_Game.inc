@@ -12,7 +12,8 @@
 ;             - The magnet of the comet holds a ball for a moment and throws it away.
 ;             - With several balls in play nothing happens to the game until the last one is lost.
 ;             - Bonus round of a Harbour Master: three balls, lost ones come back, all points count twice.
-;             - The airlock throws one ball back from the left outer lane. I C E loads it again.
+;             - An airlock throws one ball back from the outer lane on its side. The inner lane beside
+;               it loads it again, I C E loads both.
 ;             - Missions and ranks: Pinball3D_Mission.inc.
 ;             - Who pushes the table too often: the flippers stop until the ball is lost.
 ; ==================================================================================================
@@ -267,7 +268,8 @@ Method PinGame.Start, uses xsi
   m2z [xsi].r4Bonus
   m2z [xsi].r4RadarSpeed
   m2z [xsi].r4Radar
-  mov [xsi].Table.bAirlock, TRUE
+  mov [xsi].Table.bAirlock[0], TRUE
+  mov [xsi].Table.bAirlock[4], TRUE
   mov [xsi].Table.bPull, FALSE
   mov [xsi].dState, STATE_LAUNCH
   OCall [xsi].Table::PinTable.PutBall
@@ -379,7 +381,8 @@ Method PinGame.Push, uses xbx xsi, dSide:DWORD
     m2z [xsi].r4Save
     OCall xsi.Say, $OfsCStr("Tilt"), $CReal4(4.0)
     OCall xsi.PlaySound, SND_TILT, $CReal4(0.8), $CReal4(1.0)
-    mov [xsi].Table.bAirlock, FALSE
+    mov [xsi].Table.bAirlock[0], FALSE
+    mov [xsi].Table.bAirlock[4], FALSE
     mov [xsi].dRelease, 0
     m2z [xsi].r4Bonus
   .endif
@@ -641,7 +644,11 @@ Method PinGame.ReadEvents, uses xbx xdi xsi
     .elseif dKind == EVENT_AIRLOCK
       OCall xsi.PlaySound, SND_LAUNCH, $CReal4(0.7), $CReal4(1.3)
       OCall xsi.Say, $OfsCStr("The airlock saves the ball"), $CReal4(2.0)
-      m2m [xsi].r4Flash[4*LAMP_SIDE0], $CReal4(0.8), eax
+      .if edi == 0
+        m2m [xsi].r4Flash[4*LAMP_SIDE0], $CReal4(0.8), eax
+      .else
+        m2m [xsi].r4Flash[4*LAMP_SIDE3], $CReal4(0.8), eax
+      .endif
     .elseif dKind == EVENT_HIT
       ;r4Volume = min(r4Power*0.028, 0.8)
       movss xmm0, r4Power
@@ -734,7 +741,8 @@ Method PinGame.CheckLanes, uses xbx xdi xsi
             m2z [xsi].bLane[8]
             m2m [xsi].r4BonusTime, $CReal4(1.6), eax
             OCall xsi.AddScore, 5000
-            mov [xsi].Table.bAirlock, TRUE
+            mov [xsi].Table.bAirlock[0], TRUE
+            mov [xsi].Table.bAirlock[4], TRUE
             .if [xsi].dMultiplier < MULTIPLIER_MAX
               inc [xsi].dMultiplier
             .endif
@@ -767,12 +775,17 @@ Method PinGame.CheckLanes, uses xbx xdi xsi
         comiss xmm0, $CReal4(0.4)
         .if CARRY?
           m2m [xsi + 4*xbx].$Obj(PinGame).r4Flash[4*LAMP_SIDE0], $CReal4(0.8), eax
-          .if ebx == 0 || ebx == 3                      ;The ball will be lost
+          .if ebx == 0 || ebx == 3                      ;An empty airlock does not save the ball
             OCall xsi.AddScore, 1000
             OCall xsi.PlaySound, SND_BELL, $CReal4(0.45), $CReal4(0.6)
           .else
             OCall xsi.AddScore, 250
             OCall xsi.PlaySound, SND_BELL, $CReal4(0.4), $CReal4(1.26)
+            ;The inner lane loads the airlock beside it
+            .if [xsi].bTilt == FALSE && [xsi + 4*xbx].$Obj(PinGame).Table.bAirlock[-4] == FALSE
+              mov [xsi + 4*xbx].$Obj(PinGame).Table.bAirlock[-4], TRUE
+              OCall xsi.Say, $OfsCStr("Airlock loaded"), $CReal4(1.5)
+            .endif
           .endif
         .endif
         inc ebx
@@ -903,8 +916,13 @@ Method PinGame.UpdateLamps, uses xbx xsi, r4Step:REAL4
         addss xmm0, $CReal4(0.6)
         movss r4Aim, xmm0
       .endif
-    .elseif ebx == LAMP_SIDE0
-      .if [xsi].Table.bAirlock != FALSE
+    .elseif ebx == LAMP_SIDE0 || ebx == LAMP_SIDE3
+      ;Lit = the airlock is loaded
+      mov eax, [xsi].Table.bAirlock[0]
+      .if ebx == LAMP_SIDE3
+        mov eax, [xsi].Table.bAirlock[4]
+      .endif
+      .if eax != FALSE
         m2m r4Aim, r4MtOne, eax
       .endif
     .elseif ebx >= LAMP_LANE0 && ebx <= LAMP_LANE2
@@ -919,7 +937,15 @@ Method PinGame.UpdateLamps, uses xbx xsi, r4Step:REAL4
         movss r4Aim, xmm0
       .endif
     .elseif ebx == LAMP_SIDE1 || ebx == LAMP_SIDE2
+      ;Blinks when the airlock beside it is empty
       m2m r4Aim, $CReal4(0.30), eax
+      .if [xsi + 4*xbx].$Obj(PinGame).Table.bAirlock[-4*LAMP_SIDE1] == FALSE
+        ;r4Aim = 0.55 + 0.45*r4Slow
+        movss xmm0, $CReal4(0.45)
+        mulss xmm0, r4Slow
+        addss xmm0, $CReal4(0.55)
+        movss r4Aim, xmm0
+      .endif
     .elseif ebx >= LAMP_BUMP0 && ebx <= LAMP_BUMP2
       m2m r4Aim, $CReal4(0.40), eax
     .elseif ebx == LAMP_SLING0 || ebx == LAMP_SLING1

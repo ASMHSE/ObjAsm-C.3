@@ -6,7 +6,7 @@
 # Notes:      - python Pinball3D_Art.py. Needs Microsoft Edge to turn the drawing into a picture.
 # ==================================================================================================
 import math, os, random, subprocess, sys, tempfile
-from Pinball3D_Layout import LAMPS, COMET
+from Pinball3D_Layout import LAMPS, COMET, WIDE
 
 EDGE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +25,7 @@ bands = ''.join(f'<ellipse cx="455" cy="{1325-112+i*22}" rx="150" ry="{random.ch
 def label(t, x, y, s=20, r=0):
     return f'<text transform="translate({X(x)} {Y(y)}) rotate({r})" font-size="{s}" fill="#dff" text-anchor="middle">{t}</text>'
 labels = (label('RADAR', .68, 9.0) + label('DRILL RAMP', 2.5, 8.1, 17, -8) + label('TUG RAIL', 6.75, 8.25, 20, 10) +
-          label('CARGO', 5.72, 9.05, 18, 8) + label('COMET', COMET[0], 9.05) + label('ORBIT', 8.4, 9.0) + label('DOCK', 3.0, 12.5, 18) + label('BALL SAVE', 4.55, 4.0, 15) + label('AIRLOCK', .62, 4.35, 14, -90))
+          label('CARGO', 5.72, 9.05, 18, 8) + label('COMET', COMET[0], 9.05) + label('ORBIT', 8.4, 9.0) + label('DOCK', 3.0, 12.5, 18) + label('BALL SAVE', 4.55, 4.0, 15) + label('AIRLOCK', .62, 4.35, 14, -90) + label('AIRLOCK', WIDE - .62, 4.35, 14, 90))
 labels += ''.join(label(a, x, 16.6, 30) for a, x in zip('ICE', (4.6, 5.6, 6.6)))
 cx, cy = X(COMET[0]), Y(COMET[1] - .1)
 tail = ''.join(f'<path d="M{cx} {cy} Q{640+i*40} {600-i*30} {760+i*70} {60-i*60}" stroke="{c}" stroke-width="{w}" fill="none" opacity="{o}" filter="url(#b{b})"/>'

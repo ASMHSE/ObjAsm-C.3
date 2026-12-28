@@ -37,37 +37,38 @@ PIC_PARTS2     PNG "Res/Parts2.jpg"
 PIC_PARTSDEPTH2 PNG "Res/PartsDepth2.png"
 PIC_SPACE      PNG "Res/Space.jpg"            //GDI+ reads JPG too
 PIC_AROUND     PNG "Res/Around.jpg"
-
-
-// Dialogs ----------------------------------------------------------------------------------------
-#include "DLG\DialogAbout.rc"
+//Which blocks of the lamps and moving parts are stored
+BLOCKS         RCDATA "Res/Blocks.bin"
+BLOCKS1        RCDATA "Res/Blocks1.bin"
+BLOCKS2        RCDATA "Res/Blocks2.bin"
 
 
 // Menus ------------------------------------------------------------------------------------------
+// NeoMenu: "#|" = check mark, "o|" = one of several. The popups need an ID for Alt + letter
 MENU_APP MENUEX DISCARDABLE
 BEGIN
-  POPUP "&Game", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&Game", IDM_GAME_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
     MENUITEM "&New game\tF2", IDM_RESTART, MFT_STRING, MFS_ENABLED
-    MENUITEM "&Pause\tEsc", IDM_PAUSE, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Pause\tEsc", IDM_PAUSE, MFT_STRING, MFS_ENABLED
     MENUITEM "&High scores", IDM_SCORES, MFT_STRING, MFS_ENABLED
     MENUITEM "", 0, MFT_SEPARATOR
-    MENUITEM "S&ound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
-    MENUITEM "&Vibration", IDM_RUMBLE, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|S&ound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Vibration", IDM_RUMBLE, MFT_STRING, MFS_ENABLED
     MENUITEM "", 0, MFT_SEPARATOR
     MENUITEM "E&xit\tAlt+F4", IDM_EXIT,   MFT_STRING, MFS_ENABLED
   END
-  POPUP "&View", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&View", IDM_VIEW_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
-    MENUITEM "&Whole table", IDM_VIEW0, MFT_STRING, MFS_ENABLED
-    MENUITEM "Follows the &ball", IDM_VIEW1, MFT_STRING, MFS_ENABLED
-    MENUITEM "From &above", IDM_VIEW2, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Whole table", IDM_VIEW0, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|Follows the &ball", IDM_VIEW1, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|From &above", IDM_VIEW2, MFT_STRING, MFS_ENABLED
     MENUITEM "&Next view\tC", IDM_NEXT_VIEW, MFT_STRING, MFS_ENABLED
     MENUITEM "", 0, MFT_SEPARATOR
-    MENUITEM "&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
     MENUITEM "&Full screen\tF11", IDM_FULL_SCREEN, MFT_STRING, MFS_ENABLED
   END
-  POPUP "&Help", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&Help", IDM_HELP_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
     MENUITEM "&About", IDM_ABOUT, MFT_STRING, MFS_ENABLED
   END

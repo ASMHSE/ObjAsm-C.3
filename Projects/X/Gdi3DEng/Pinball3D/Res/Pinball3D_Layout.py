@@ -35,7 +35,7 @@ CARGO = [(5.55, 10.98), (5.93, 10.935), (6.31, 10.89)]  # Containers, they drop 
 CARGO_STEPS = 3                                         # Pictures of each: up, half way, down
 CARGO_BACK = [(5.354, 11.225), (6.506, 11.085)]         # Frame behind them
 
-GUIDE = [(0.95, 6.6), (0.95, 4.60), (1.08, 4.375), (2.6, 3.44)]  # Between the side lanes. It ends at the upper edge of the flipper
+GUIDE = [(0.82, 7.0), (0.88, 6.4), (0.88, 4.63), (1.02, 4.412), (2.6, 3.44)]  # Between the side lanes, the outer one is narrow. It ends at the upper edge of the flipper
 SLING = [(1.85, 6.95), (1.85, 5.1), (2.9, 4.4)]         # Side kicker
 SLING_R = 0.225
 POSTS = [(1.25, 9.55), (7.85, 9.55), (3.0, 9.75), (3.35, 16.4), (7.4, 17.0)]

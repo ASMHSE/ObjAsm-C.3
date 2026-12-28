@@ -6,7 +6,7 @@
 ; ==================================================================================================
 
 CLSSTYLE            equ   0
-APPSTYLE            equ   WS_OVERLAPPEDWINDOW
+APPSTYLE            equ   WS_OVERLAPPEDWINDOW or WS_CLIPCHILDREN
 APPEXSTYLE          equ   WS_EX_LEFT or WS_EX_APPWINDOW
 
 CLIENT_WIDTH        equ   1280                          ;Sizes in pixels at 96 DPI
@@ -46,7 +46,7 @@ ITEM_END            equ   8
 
 CStr szPinballApp, "OAC_Pinball3D"
 
-Object Application, ApplicationID, SdiApp               ;Single Document Interface App.
+Object Application, ApplicationID, NeoApp               ;Window with the menu in its caption
   StaticMethod      ChangeName,   DWORD
   StaticMethod      CheckScore,   REAL4
   StaticMethod      ChooseView,   DWORD
@@ -64,14 +64,17 @@ Object Application, ApplicationID, SdiApp               ;Single Document Interfa
   StaticMethod      HasTextChanged
   RedefineMethod    Init
   StaticMethod      IsFrozen
+  RedefineMethod    Layout
   StaticMethod      MakeFonts
   StaticMethod      MenuKey,      DWORD
   StaticMethod      NextPicture
-  RedefineMethod    OnGetMinMaxInfo, WPARAM, LPARAM
+  VirtualEvent      OnGetMinMaxInfo, WM_GETMINMAXINFO
   RedefineMethod    OnIdle,       XWORD
-  RedefineMethod    OnMouseMove,  WPARAM, LPARAM
-  RedefineMethod    OnSize,       WPARAM, LPARAM
+  RedefineMethod    OnActivate,   WPARAM, LPARAM
+  RedefineMethod    OnDpiChanged, WPARAM, LPARAM
+  RedefineMethod    OnSysCommand, WPARAM, LPARAM
   StaticMethod      PadKey,       DWORD
+  RedefineMethod    Paint,        PRECT
   StaticMethod      ReadInputs
   StaticMethod      ReadOptions
   StaticMethod      ReadPad
@@ -88,19 +91,18 @@ Object Application, ApplicationID, SdiApp               ;Single Document Interfa
   StaticMethod      WriteOptions
   StaticMethod      WriteTexts
 
-  VirtualEvent      OnActivate,   WM_ACTIVATE
   VirtualEvent      OnChar,       WM_CHAR
   VirtualEvent      OnCommand,    WM_COMMAND
-  VirtualEvent      OnDpiChanged, WM_DPICHANGED
   VirtualEvent      OnEnterMenu,  WM_ENTERMENULOOP
   VirtualEvent      OnEnterSize,  WM_ENTERSIZEMOVE
   VirtualEvent      OnExitSize,   WM_EXITSIZEMOVE
   VirtualEvent      OnKeyDown,    WM_KEYDOWN
   VirtualEvent      OnKeyUp,      WM_KEYUP
   VirtualEvent      OnLButton,    WM_LBUTTONDOWN
-  VirtualEvent      OnPaint,      WM_PAINT
+  VirtualEvent      OnMouseMove,  WM_MOUSEMOVE
   VirtualEvent      OnSysKeyUp,   WM_SYSKEYUP
 
+  Embed     Menu,   NeoMenu
   Embed     View,   PinView
   Embed     Sound,  SoundMixer
   Embed     Pad,    XInputPad                           ;Game controller
@@ -148,7 +150,6 @@ Object Application, ApplicationID, SdiApp               ;Single Document Interfa
   DefineVariable    hMenuFont,    HFONT,    0
   DefineVariable    hBigFont,     HFONT,    0
   DefineVariable    hHugeFont,    HFONT,    0
-  DefineVariable    hSavedMenu,   HMENU,    0
   DefineVariable    xSavedStyle,  XWORD,    0
   DefineVariable    Placement,    WINDOWPLACEMENT,  {}
   DefineVariable    dSavedDpi,    DWORD,    96          ;DPI that belongs to Placement
@@ -327,9 +328,6 @@ Method Application.Done, uses xsi
       invoke DeleteObject, [xsi].Item
     .endif
   endm
-  .if [xsi].bFullScreen != FALSE && [xsi].hSavedMenu != 0
-    invoke DestroyMenu, [xsi].hSavedMenu                ;Not attached to the window
-  .endif
   .if [xsi].bReady != FALSE
     .if [xsi].dPage == MENU_NAME
       OCall xsi.StoreName                               ;Do not lose the score
@@ -338,6 +336,8 @@ Method Application.Done, uses xsi
     OCall [xsi].Pad::XInputPad.Done
     OCall [xsi].Sound::SoundMixer.Done
     OCall [xsi].Game::PinGame.Done
+    mov [xsi].Menu.dClientBar, TRUE                     ;FALSE in full screen. Done destroys the menu only with TRUE
+    OCall [xsi].Menu::NeoMenu.Done
   .endif
   OCall [xsi].View::PinView.Done
   ACall xsi.Done
@@ -830,10 +830,7 @@ MethodEnd
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method Application.Init, uses xbx xdi xsi
-  local dWndPosX:DWORD, dWndPosY:DWORD, dWndWidth:DWORD, dWndHeight:DWORD
-  local Rct:RECT
-
+Method Application.Init, uses xsi
   SetObject xsi
   ACall xsi.Init
   OCall [xsi].View::PinView.Init, xsi
@@ -855,22 +852,15 @@ Method Application.Init, uses xbx xdi xsi
   invoke QueryPerformanceFrequency, addr [xsi].qFrequency
   invoke QueryPerformanceCounter, addr [xsi].qCounter
 
-  ;Window
-  invoke SetRect, addr Rct, 0, 0, CLIENT_WIDTH, CLIENT_HEIGHT
-  invoke AdjustWindowRectEx, addr Rct, APPSTYLE, TRUE, APPEXSTYLE
-  mov eax, Rct.right
-  sub eax, Rct.left                                     ;Rct.left is negative
-  mov dWndWidth, eax
-  mov ecx, Rct.bottom
-  sub ecx, Rct.top                                      ;Rct.top is negative
-  mov dWndHeight, ecx
-  mov dWndPosX, $32($invoke(CenterForm, dWndWidth, $32($invoke(GetSystemMetrics, SM_CXSCREEN))))
-  mov dWndPosY, $32($invoke(CenterForm, dWndHeight, $32($invoke(GetSystemMetrics, SM_CYSCREEN))))
+  ;Window. The picture is dark, so are caption and menus
+  OCall $ObjTmpl(NeoTheme)::NeoTheme.SetMode, NTM_DARK
   invoke CreateWindowEx, APPEXSTYLE, \
                          offset szPinballApp, offset szAppTitle, APPSTYLE, \
-                         dWndPosX, dWndPosY, dWndWidth, dWndHeight, NULL, NULL, hInstance, pSelf
+                         CW_USEDEFAULT, CW_USEDEFAULT, CLIENT_WIDTH, CLIENT_HEIGHT, NULL, NULL, hInstance, pSelf
+  OCall xsi.SetMenuCaption, TRUE
+  OCall [xsi].Menu::NeoMenu.Init, xsi, [xsi].hWnd, 0, 0, NULL, NULL, 0
   OCall xsi.ShowChecks
-  invoke DpiFitWindow, [xsi].hWnd, CLIENT_WIDTH, CLIENT_HEIGHT ;Now the DPI is known
+  invoke DpiFitWindow, [xsi].hWnd, CLIENT_WIDTH, CLIENT_HEIGHT + NEO_CAPTION ;Now the DPI is known
   invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
   invoke UpdateWindow, [xsi].hWnd
 MethodEnd
@@ -1052,7 +1042,7 @@ Method Application.OnActivate, uses xsi, wParam:WPARAM, lParam:LPARAM
   .if eax == FALSE
     OCall xsi.ReleaseKeys                               ;The WM_KEYUP messages go elsewhere
   .endif
-  invoke DefWindowProc, [xsi].hWnd, WM_ACTIVATE, wParam, lParam
+  ACall xsi.OnActivate, wParam, lParam
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1063,7 +1053,7 @@ MethodEnd
 ; Return:     eax = Zero if handled.
 
 Method Application.OnCommand, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
-  local Dlg:$Obj(DialogAbout), hIcon:HICON
+  local Dlg:$Obj(NeoAbout), hIcon:HICON
 
   SetObject xsi
   mov xax, wParam
@@ -1143,11 +1133,11 @@ Method Application.OnCommand, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   .elseif ax == IDM_ABOUT
     OCall xsi.ReleaseKeys
     OCall xsi.StopRolling
-    mov xbx, $New(Dlg::DialogAbout)
+    mov xbx, $New(Dlg::NeoAbout)
     mov hIcon, $invoke(LoadIcon, hInstance, $OfsCStr("ICON_APP"))
-    OCall xbx::DialogAbout.Init, xsi, [xsi].hWnd, hIcon, offset szAboutText
-    OCall xbx::DialogAbout.Show
-    OCall xbx::DialogAbout.Done
+    OCall xbx::NeoAbout.Init, xsi, [xsi].hWnd, hIcon, offset szAboutText
+    OCall xbx::NeoAbout.Show
+    OCall xbx::NeoAbout.Done
     xor eax, eax
 
   .else
@@ -1192,15 +1182,9 @@ MethodEnd
 ; Return:     eax = Zero if handled.
 
 Method Application.OnExitSize, uses xsi, wParam:WPARAM, lParam:LPARAM
-  local Rct:RECT
-
   SetObject xsi
   mov [xsi].bSizing, FALSE
-  invoke GetClientRect, [xsi].hWnd, addr Rct
-  mov eax, Rct.bottom
-  shl eax, 16
-  or eax, Rct.right                                     ;Like lParam of WM_SIZE
-  OCall xsi.OnSize, SIZE_RESTORED, xax
+  OCall xsi.Layout
   xor eax, eax
 MethodEnd
 
@@ -1360,20 +1344,33 @@ Method Application.OnLButton, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     Application.OnPaint
-; Purpose:    Event procedure for WM_PAINT message.
+; Method:     Application.Paint
+; Purpose:    Draw the area below the caption.
+; Arguments:  Arg1: -> RECT of this area.
+; Return:     Nothing.
+; Note:       The new pictures of the game go directly to the window, see NextPicture.
+
+Method Application.Paint, uses xsi, pRect:PRECT
+  SetObject xsi
+  OCall xsi.ShowPicture, [xsi].Canvas.hDC
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnSysCommand
+; Purpose:    Event procedure for WM_SYSCOMMAND message: the full screen has no menu, so Alt does nothing.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
 
-Method Application.OnPaint, uses xsi, wParam:WPARAM, lParam:LPARAM
-  local PS:PAINTSTRUCT
-
+Method Application.OnSysCommand, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
-  invoke BeginPaint, [xsi].hWnd, addr PS
-  OCall xsi.ShowPicture, xax
-  invoke EndPaint, [xsi].hWnd, addr PS
-  xor eax, eax
+  mov eax, DWORD ptr wParam
+  and eax, 0FFF0h                                       ;The lower 4 bits are used by Windows
+  .if eax == SC_KEYMENU && [xsi].bFullScreen != FALSE
+    xor eax, eax
+  .else
+    ACall xsi.OnSysCommand, wParam, lParam
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1386,42 +1383,43 @@ MethodEnd
 
 Method Application.OnDpiChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
+  movzx eax, WORD ptr wParam
+  mov [xsi].dDpi, eax                                   ;NeoWindow: height of the caption
   .if [xsi].bRestore == FALSE
     invoke DpiFollow, [xsi].hWnd, lParam, [xsi].bFullScreen
   .endif
+  invoke PostMessage, [xsi].hWnd, WM_NEO_LAYOUT, 0, 0
   OCall xsi.MakeFonts                                   ;The picture may still have the same size
   mov [xsi].View.bAll, TRUE
   xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     Application.OnSize
-; Purpose:    Event procedure for WM_SIZE message.
-; Arguments:  Arg1: First message parameter.
-;             Arg2: Second message parameter.
-; Return:     eax = Zero if handled.
+; Method:     Application.Layout
+; Purpose:    Adapt the picture to the area below the caption. NeoWindow calls this after each change.
+; Arguments:  None.
+; Return:     Nothing.
 
-Method Application.OnSize, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
+Method Application.Layout, uses xbx xdi xsi
+  local Rct:RECT
+
   SetObject xsi
-  .if DWORD ptr wParam != SIZE_MINIMIZED
-    .if [xsi].bSizing != FALSE && [xsi].View.pPixels != NULL
-      invoke InvalidateRect, [xsi].hWnd, NULL, FALSE    ;OnPaint shows the old picture in the new size
-    .else
-      movzx ebx, WORD ptr lParam[0]
-      movzx edi, WORD ptr lParam[2]
-      .if ebx != 0 && edi != 0
-        .if ebx != [xsi].View.dWinX || edi != [xsi].View.dWinY
-          OCall [xsi].View::PinView.SetSize, ebx, edi
-          .if eax != FALSE
-            OCall xsi.MakeFonts
-            OCall xsi.DrawPicture                       ;The window is never empty
-            invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
-          .endif
+  .if [xsi].bSizing == FALSE || [xsi].View.pPixels == NULL ;Otherwise the old picture is shown in the new size
+    OCall xsi.GetWorkRect, addr Rct
+    mov ebx, Rct.right
+    mov edi, Rct.bottom
+    sub edi, Rct.top
+    .if SDWORD ptr ebx > 0 && SDWORD ptr edi > 0 && $invoke(IsIconic, [xsi].hWnd) == FALSE
+      .if ebx != [xsi].View.dWinX || edi != [xsi].View.dWinY
+        OCall [xsi].View::PinView.SetSize, ebx, edi
+        .if eax != FALSE
+          OCall xsi.MakeFonts
+          OCall xsi.DrawPicture                         ;The window is never empty
+          invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
         .endif
       .endif
     .endif
   .endif
-  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1671,37 +1669,50 @@ MethodEnd
 ; Arguments:  Arg1: Device context of the window.
 ; Return:     Nothing.
 
-Method Application.ShowPicture, uses xsi, hDC:HDC
+Method Application.ShowPicture, uses xbx xdi xsi, hDC:HDC
   local r4Item:REAL4, sdX:SDWORD, sdY:SDWORD, Rct:RECT
 
   SetObject xsi
   .if [xsi].View.pPixels != NULL
-    invoke GetClientRect, [xsi].hWnd, addr Rct
-    mov eax, Rct.right
-    mov ecx, Rct.bottom
-    .if eax != [xsi].View.dWinX || ecx != [xsi].View.dWinY
-      ;The user changes the size of the window
-      invoke SetStretchBltMode, hDC, COLORONCOLOR
-      invoke StretchBlt, hDC, 0, 0, Rct.right, Rct.bottom, [xsi].View.hShow, 0, 0, [xsi].View.dWinX, [xsi].View.dWinY, SRCCOPY
-    .else
-      ;A push moves the picture by some pixels
-      ;r4Item = Game.r4ShakeX*View.r4Scale*12
-      movss xmm0, [xsi].Game.r4ShakeX
-      mulss xmm0, [xsi].View.r4Scale
-      mulss xmm0, $CReal4(12.0)
-      movss r4Item, xmm0
-      cvtss2si eax, r4Item
-      mov sdX, eax
-      ;r4Item = Game.r4ShakeY*View.r4Scale*12
-      movss xmm0, [xsi].Game.r4ShakeY
-      mulss xmm0, [xsi].View.r4Scale
-      mulss xmm0, $CReal4(12.0)
-      movss r4Item, xmm0
-      cvtss2si eax, r4Item
-      mov sdY, eax
-      invoke BitBlt, hDC, sdX, sdY, [xsi].View.dWinX, [xsi].View.dWinY, [xsi].View.hShow, 0, 0, SRCCOPY
+    OCall xsi.GetWorkRect, addr Rct
+    mov ebx, Rct.right
+    mov edi, Rct.bottom
+    sub edi, Rct.top
+    .if SDWORD ptr ebx > 0 && SDWORD ptr edi > 0
+      .if ebx != [xsi].View.dWinX || edi != [xsi].View.dWinY
+        ;The user changes the size of the window
+        invoke SetStretchBltMode, hDC, COLORONCOLOR
+        invoke StretchBlt, hDC, 0, Rct.top, ebx, edi, [xsi].View.hShow, 0, 0, [xsi].View.dWinX, [xsi].View.dWinY, SRCCOPY
+      .else
+        ;A push moves the picture by some pixels, but not over the caption
+        ;r4Item = Game.r4ShakeX*View.r4Scale*12
+        movss xmm0, [xsi].Game.r4ShakeX
+        mulss xmm0, [xsi].View.r4Scale
+        mulss xmm0, $CReal4(12.0)
+        movss r4Item, xmm0
+        cvtss2si eax, r4Item
+        mov sdX, eax
+        ;r4Item = Game.r4ShakeY*View.r4Scale*12
+        movss xmm0, [xsi].Game.r4ShakeY
+        mulss xmm0, [xsi].View.r4Scale
+        mulss xmm0, $CReal4(12.0)
+        movss r4Item, xmm0
+        cvtss2si eax, r4Item
+        mov ebx, eax
+        add eax, Rct.top
+        mov sdY, eax
+        xor ecx, ecx                                    ;First row
+        .if SDWORD ptr ebx < 0
+          mov ecx, ebx
+          neg ecx
+          m2m sdY, Rct.top, eax
+        .endif
+        mov ebx, ecx
+        sub edi, ecx
+        invoke BitBlt, hDC, sdX, sdY, [xsi].View.dWinX, edi, [xsi].View.hShow, 0, ebx, SRCCOPY
+      .endif
+      invoke GdiFlush                                   ;The next picture is drawn without GDI
     .endif
-    invoke GdiFlush                                     ;The next picture is drawn without GDI
   .endif
 MethodEnd
 
@@ -1715,10 +1726,7 @@ Method Application.ShowChecks, uses xbx xsi
   local dItem:DWORD
 
   SetObject xsi
-  mov xbx, $invoke(GetMenu, [xsi].hWnd)
-  .if xbx == 0
-    mov xbx, [xsi].hSavedMenu
-  .endif
+  mov xbx, [xsi].Menu.hMenu
   mov eax, [xsi].bPause
   shl eax, 3                                            ;MF_CHECKED = 8
   mov dItem, eax
@@ -1756,7 +1764,7 @@ Method Application.Startup
   m2z WC.cbWndExtra
   m2m WC.hInstance, hInstance, xax
   m2z WC.hbrBackground
-  c2m WC.lpszMenuName, $OfsCStr("MENU_APP"), xax
+  c2m WC.lpszMenuName, $OfsCStr("MENU_APP"), xax         ;NeoMenu takes it
   c2m WC.lpszClassName, offset szPinballApp, xax
   mov WC.hIcon, $invoke(LoadIcon, hInstance, $OfsCStr("ICON_APP"))
   mov WC.hCursor, $invoke(LoadCursor, 0, IDC_ARROW)
@@ -1777,14 +1785,12 @@ Method Application.ToggleFullScreen, uses xbx xsi
   SetObject xsi
   mov xbx, [xsi].hWnd
   .if [xsi].bFullScreen == FALSE
-    ;Remember the window, then remove frame and menu
+    ;Remember the window, then remove frame and caption
     mov [xsi].Placement.length_, sizeof WINDOWPLACEMENT
     invoke GetWindowPlacement, xbx, addr [xsi].Placement
     mov [xsi].dSavedDpi, $32($invoke(DpiGetForWindow, xbx))
     invoke GetWindowLongPtr, xbx, GWL_STYLE
     mov [xsi].xSavedStyle, xax
-    invoke GetMenu, xbx
-    mov [xsi].hSavedMenu, xax
     mov hMonitor, $invoke(MonitorFromWindow, xbx, MONITOR_DEFAULTTONEAREST)
     mov Mi.cbSize, sizeof MONITORINFO
     invoke GetMonitorInfo, hMonitor, addr Mi
@@ -1795,7 +1801,12 @@ Method Application.ToggleFullScreen, uses xbx xsi
     sub eax, Mi.rcMonitor.top
     mov sdHeight, eax
     mov [xsi].bFullScreen, TRUE
-    invoke SetMenu, xbx, NULL
+    ;No caption: the picture gets the whole window
+    BitClr [xsi].dWndState, NWS_FRAME
+    mov [xsi].Menu.dClientBar, FALSE
+    m2z [xsi].dCaptionHeight
+    m2z [xsi].dBarHeight
+    invoke MemZero, addr [xsi].MenuRect, sizeof RECT
     mov eax, DWORD ptr [xsi].xSavedStyle                ;Upper half of xax = 0
     and eax, not WS_OVERLAPPEDWINDOW
     or eax, WS_POPUP
@@ -1805,13 +1816,15 @@ Method Application.ToggleFullScreen, uses xbx xsi
   .else
     mov [xsi].bFullScreen, FALSE
     invoke SetWindowLongPtr, xbx, GWL_STYLE, [xsi].xSavedStyle
-    invoke SetMenu, xbx, [xsi].hSavedMenu
+    BitSet [xsi].dWndState, NWS_FRAME
+    mov [xsi].Menu.dClientBar, TRUE
     mov [xsi].bRestore, TRUE
     invoke DpiRestoreWindow, xbx, addr [xsi].Placement, [xsi].dSavedDpi
     mov [xsi].bRestore, FALSE
     invoke SetWindowPos, xbx, NULL, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or \
                          SWP_NOOWNERZORDER or SWP_FRAMECHANGED
   .endif
+  OCall xsi.OnNeoLayout, 0, 0
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

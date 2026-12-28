@@ -1,9 +1,14 @@
 ; ==================================================================================================
 ; Title:      Pinball3D.asm
 ; Author:     G. Friedrich
-; Version:    1.2.0
+; Version:    1.3.0
 ; Purpose:    ObjAsm Pinball3D: Comet Harbour, a pinball table, drawn by software.
-; Notes:      Version 1.2.0, December 2026
+; Notes:      Version 1.3.0, December 2026
+;               - Fewer losses at the sides: narrower outer lanes and an airlock on each side. A ball that
+;                 rolls down the inner lane loads the airlock beside it again.
+;               - The menu is in the caption, made with the Neo objects.
+;               - Smaller EXE, less memory: only the parts of the pictures that contain something.
+;             Version 1.2.0, December 2026
 ;               - Three balls at once, magnet of the comet, mission Comet catch, bonus round.
 ;               - Three views, title menu, best scores, vibration of the game controller.
 ;             Version 1.1.0, December 2026
@@ -33,9 +38,18 @@
 SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU)
 
 % include &COMPath&COM.inc
+% include &COMPath&COM_Dispatch.inc
 % include &MacPath&fMath.inc
+% include &IncPath&Windows\sGUID.inc
+% include &IncPath&Windows\olectl.inc
 % include &IncPath&Windows\dwmapi.inc
 % include &IncPath&Windows\shlwapi.inc
+
+;Required by NeoMenu
+% include &MacPath&DlgTmpl.inc
+% include &IncPath&Windows\CommCtrl.inc
+% include &IncPath&Windows\CommDlg.inc
+% include &IncPath&Windows\shlobj_core.inc
 
 % includelib &LibPath&Windows\dwmapi.lib
 % includelib &LibPath&Windows\shell32.lib
@@ -43,15 +57,18 @@ SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU)
 % includelib &LibPath&Windows\shlwapi.lib
 % includelib &LibPath&Windows\Ole32.lib
 % includelib &LibPath&Windows\OleAut32.lib
+% includelib &LibPath&Windows\UUID.lib
 % includelib &LibPath&Windows\GdiPlus.lib
 % includelib &LibPath&Windows\Msimg32.lib
 
 ;Build the following objects
 MakeObjects Primer, Stream, DiskStream
 MakeObjects Collection, DataCollection, SortedCollection, SortedDataCollection
-MakeObjects WinPrimer, Window, Button, Hyperlink, Dialog, DialogModal, DialogAbout
-MakeObjects WinApp, SdiApp
+MakeObjects WinPrimer, Window, Dialog, DialogModal, DialogModalIndirect, MsgInterceptor
 MakeObjects Vector, DWordVector, SortedDwordVector
+MakeObjects Pixelmap, PixelCanvas, SimpleImageList, MaskedImageList
+MakeObjects COM_Primers, NeoAccess, NeoTheme, NeoPopupMenu, NeoWindow, NeoApp, NeoControl, NeoButton
+MakeObjects NeoMenu, NeoDialog, NeoAbout
 
 include Pinball3D_Globals.inc                           ;Include application globals
 % include @Environ(OBJASM_PATH)\Projects\X\Gdi3DEng\Common\DpiWindow.inc  ;Scaling of the monitor
