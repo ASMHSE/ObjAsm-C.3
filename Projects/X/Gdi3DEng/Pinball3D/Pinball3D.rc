@@ -1,0 +1,56 @@
+; ==================================================================================================
+; Title:      Pinball3D.rc
+; Author:     G. Friedrich
+; Version:    See Pinball3D.asm
+; Purpose:    ObjAsm Pinball3D resource file.
+; ==================================================================================================
+
+
+#include "Resource.h"               //Windows resource definitions
+#include "Pinball3D_Shared.rc"         //Application shared definitions
+#include "VER\Version.rc"           //Application version definition
+#include "MFT\Manifest_Invoker_PMv2.rc"  //Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+
+// Icons ------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "ICO\OA.ICO"
+
+
+// Pictures ---------------------------------------------------------------------------------------
+PIC_TABLE      PNG "Res/Table.png"
+PIC_DEPTH      PNG "Res/Depth.png"
+PIC_LAMPS      PNG "Res/Lamps.png"
+PIC_PARTS      PNG "Res/Parts.png"
+PIC_PARTSDEPTH PNG "Res/PartsDepth.png"
+PIC_SPACE      PNG "Res/Space.jpg"            //GDI+ reads JPG too
+PIC_AROUND     PNG "Res/Around.jpg"
+
+
+// Dialogs ----------------------------------------------------------------------------------------
+#include "DLG\DialogAbout.rc"
+
+
+// Menus ------------------------------------------------------------------------------------------
+MENU_APP MENUEX DISCARDABLE
+BEGIN
+  POPUP "&Game", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&New game\tF2", IDM_RESTART, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Pause\tEsc", IDM_PAUSE, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "S&ound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "E&xit\tAlt+F4", IDM_EXIT,   MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&View", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
+    MENUITEM "&Full screen\tF11", IDM_FULL_SCREEN, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Help", 0, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "&About", IDM_ABOUT, MFT_STRING, MFS_ENABLED
+  END
+END

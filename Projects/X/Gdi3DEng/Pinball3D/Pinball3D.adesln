@@ -1,0 +1,18 @@
+{
+  "Identification":{
+    "Description":"Assembler Development Environment - Solution file",
+    "Version":"1.0"
+  },
+  "Solution":{
+    "Name":"Pinball3D Solution",
+    "Zoom":1024
+  },
+  "Groups":[],
+  "Files":[],
+  "Projects":[
+    {
+      "FileName":".\\Pinball3D.adeprj",
+      "Expanded":true
+    }
+  ]
+}
