@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      Pinball3D.asm
 ; Author:     G. Friedrich
-; Version:    1.3.0
+; Version:    1.3.1
 ; Purpose:    ObjAsm Pinball3D: Comet Harbour, a pinball table, drawn by software.
-; Notes:      Version 1.3.0, December 2026
+; Notes:      Version 1.3.1, December 2026
+;               - Caption and menus follow Windows: light or dark mode and the accent color.
+;             Version 1.3.0, December 2026
 ;               - Fewer losses at the sides: narrower outer lanes and an airlock on each side. A ball that
 ;                 rolls down the inner lane loads the airlock beside it again.
 ;               - The menu is in the caption, made with the Neo objects.
@@ -72,6 +74,7 @@ MakeObjects NeoMenu, NeoDialog, NeoAbout
 
 include Pinball3D_Globals.inc                           ;Include application globals
 % include @Environ(OBJASM_PATH)\Projects\X\Gdi3DEng\Common\DpiWindow.inc  ;Scaling of the monitor
+% include @Environ(OBJASM_PATH)\Projects\X\Gdi3DEng\Common\NeoCaption.inc ;Caption in the colors of Windows
 % include @Environ(OBJASM_PATH)\Projects\X\DirectX\Common\XInputPad.inc  ;Game controller
 include SoundMixer.inc                                  ;Sound effects
 include Pinball3D_Sound.inc

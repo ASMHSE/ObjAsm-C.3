@@ -72,6 +72,7 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   RedefineMethod    OnIdle,       XWORD
   RedefineMethod    OnActivate,   WPARAM, LPARAM
   RedefineMethod    OnDpiChanged, WPARAM, LPARAM
+  RedefineMethod    OnNeoCapColor, WPARAM, LPARAM
   RedefineMethod    OnSysCommand, WPARAM, LPARAM
   StaticMethod      PadKey,       DWORD
   RedefineMethod    Paint,        PRECT
@@ -852,8 +853,8 @@ Method Application.Init, uses xsi
   invoke QueryPerformanceFrequency, addr [xsi].qFrequency
   invoke QueryPerformanceCounter, addr [xsi].qCounter
 
-  ;Window. The picture is dark, so are caption and menus
-  OCall $ObjTmpl(NeoTheme)::NeoTheme.SetMode, NTM_DARK
+  ;Window
+  invoke NeoCaptionFollow                               ;Caption and menus in the colors of Windows
   invoke CreateWindowEx, APPEXSTYLE, \
                          offset szPinballApp, offset szAppTitle, APPSTYLE, \
                          CW_USEDEFAULT, CW_USEDEFAULT, CLIENT_WIDTH, CLIENT_HEIGHT, NULL, NULL, hInstance, pSelf
@@ -1353,6 +1354,32 @@ MethodEnd
 Method Application.Paint, uses xsi, pRect:PRECT
   SetObject xsi
   OCall xsi.ShowPicture, [xsi].Canvas.hDC
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnNeoCapColor
+; Purpose:    Event procedure for WM_NEO_CAPCOLOR message: colors of the menu in the caption. NeoMenu asks
+;             GetActiveWindow, but a window that is started in the background is active for its thread
+;             and has the caption of an inactive window. So the menu takes the state of the caption.
+; Arguments:  Arg1: NTC_xxx.
+;             Arg2: Second message parameter.
+; Return:     eax = COLORREF or 0FF000000h, zero = color of the theme.
+
+Method Application.OnNeoCapColor, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  xor eax, eax
+  .ifBitClr [xsi].dWndState, NWS_ACTIVE
+    mov ecx, DWORD ptr wParam
+    .if ecx == NTC_CAPTION
+      mov eax, NTC_CAPTION_INACTIVE
+    .elseif ecx == NTC_CAPTION_TEXT
+      mov eax, NTC_CAPTION_DISABLED
+    .endif
+    .if eax != 0
+      OCall xsi.GetColor, eax
+      or eax, 0FF000000h                                ;Black is a color too
+    .endif
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

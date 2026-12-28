@@ -10,13 +10,13 @@
 APP_TITLE                     textequ   <Pinball3D>
 ABOUT_TEXT                    textequ   <Comet Harbour, a pinball table without DirectX>
 COPYRIGHT                     textequ   <G. Friedrich   December 2026>
-VER_FILEVERSION               equ       1, 3, 0,0
-VER_FILEVERSION_STR           textequ   <1.3.0>
-VER_PRODUCTVERSION            equ       1, 3, 0,0
-VER_PRODUCTVERSION_STR        textequ   <1.3.0>
+VER_FILEVERSION               equ       1, 3, 1,0
+VER_FILEVERSION_STR           textequ   <1.3.1>
+VER_PRODUCTVERSION            equ       1, 3, 1,0
+VER_PRODUCTVERSION_STR        textequ   <1.3.1>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       4
+BUILD_NUMBER                  equ       7
 BUILD_DATE_STR                textequ   <2026-12-28>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       RLS
