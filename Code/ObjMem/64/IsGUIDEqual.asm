@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      IsGUIDEqual.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\IsGUIDEqual_X.inc.
 ; ==================================================================================================
 
 
@@ -17,24 +19,6 @@
 ;             Arg2: -> GUID2.
 ; Return:     rax = TRUE if they are equal, otherwise FALSE.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-IsGUIDEqual proc pGUID1:POINTER, pGUID2:POINTER
-  mov rax, QWORD ptr [rdx]
-  cmp rax, QWORD ptr [rcx]
-  jne @F
-  mov rax, QWORD ptr [rdx + 8]
-  cmp rax, QWORD ptr [rcx + 8]
-  jne @F
-  mov rax, TRUE
-  ret
-@@:
-  xor eax, eax
-  ret
-IsGUIDEqual endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\IsGUIDEqual_X.inc
 
 end

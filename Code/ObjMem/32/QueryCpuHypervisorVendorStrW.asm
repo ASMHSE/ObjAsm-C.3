@@ -1,14 +1,17 @@
 ; ==================================================================================================
 ; Title:      QueryCpuHypervisorVendorStrW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, June 2026.
 ;               - Initial release.
 ;               - platform-independent code.
+;             Version C.1.1, December 2026
+;               - TARGET_STR_TYPE is set.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
 
 ; --------------------------------------------------------------------------------------------------

@@ -1,16 +1,21 @@
 ; ==================================================================================================
 ; Title:      StrIFilterA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Different characters that are not letters no longer match.
+;             Version C.1.2, December 2026
+;               - Code moved to Common\StrIFilter_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrIFilterA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrIFilterA
@@ -19,89 +24,6 @@
 ;             Arg2: -> Filter ANSI string.
 ; Return:     eax = TRUE if strings match, otherwise FALSE.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-StrIFilterA proc pStringA:POINTER, pFilterA:POINTER
-  push edi
-  push esi
-  mov edi, [esp + 12]                                   ;edi -> STRINGA
-  mov esi, [esp + 16]                                   ;esi -> pFilterA
-
-  .while 1
-    mov ah, [esi]
-    .break .if ah == "*"
-    mov al, [edi]
-    .break .if al == 0
-    .if ah != "?"
-      .if ah != al
-        .if (ah >= "A" && ah <= "Z") || (ah >= "a" && ah <= "z")
-          xor ah, 20h
-        .endif
-        .if ah != al
-          xor eax, eax
-          pop esi
-          pop edi
-          ret 8
-        .endif
-      .endif
-    .endif
-    inc edi
-    inc esi
-  .endw
-
-  .while 1
-    mov al, [edi]
-    .break .if al == 0
-    mov ah, [esi]
-    .if ah == "*"
-      inc esi
-      mov ah, [esi]
-      .if ah == 0
-        xor eax, eax
-        inc eax
-        pop esi
-        pop edi
-        ret 8
-      .endif
-      mov ecx, edi
-      mov edx, esi
-      inc ecx
-    .elseif ah == "?"
-      inc edi
-      inc esi
-    .else
-      .if ah != al
-        .if (ah >= "A" && ah <= "Z") || (ah >= "a" && ah <= "z")
-          xor ah, 20h
-        .endif
-        .if ah != al
-          mov edi, ecx
-          mov esi, edx
-          inc ecx
-          .continue
-        .endif
-      .endif
-      inc edi
-      inc esi
-    .endif
-  .endw
-
-  .while BYTE ptr [esi] == "*"
-    inc esi
-  .endw
-
-  xor eax, eax
-  .if BYTE ptr [esi] == 0
-    inc eax
-  .endif
-
-  pop esi
-  pop edi
-  ret 8
-StrIFilterA endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\StrIFilter_TX.inc
 
 end

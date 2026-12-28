@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      GetObjectID.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\GetObjectID_X.inc.
 ; ==================================================================================================
 
 
@@ -16,21 +18,6 @@
 ; Arguments:  Arg1: -> Object instance.
 ; Return:     eax = Object class ID.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-GetObjectID proc pObjectInstance:POINTER
-  mov eax, [esp + 4]                                    ;pObjectInstance
-  test eax, eax
-  jz @F
-  mov edx, [eax]                                        ;edx -> DMT
-  mov ecx, [edx - sizeof(POINTER)]                      ;ecx -> ETT
-  mov eax, [ecx - 2*sizeof(DWORD)]                      ;eax = Object type ID
-@@:
-  ret 4
-GetObjectID endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\GetObjectID_X.inc
 
 end

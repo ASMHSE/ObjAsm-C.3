@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      BStrLength.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrLength_X.inc.
 ; ==================================================================================================
 
 
@@ -16,16 +18,6 @@
 ; Arguments:  Arg1: -> Source BSTR.
 ; Return:     rax = Length of the string in characters.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-BStrLength proc pBStr:POINTER
-  mov eax, DWORD ptr [rcx - 4]                          ;Get the byte length DWORD
-  shr rax, 1                                            ;Character count
-  ret
-BStrLength endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\BStrLength_X.inc
 
 end

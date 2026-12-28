@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      BStrECopy.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrECopy_X.inc.
+;               - Overlapping strings are copied correctly.
 ; ==================================================================================================
 
 
@@ -18,25 +21,6 @@
 ;             Arg2: -> Source BSTR buffer.
 ; Return:     eax -> ZTC.
 
-
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-BStrECopy proc pDstBStr:POINTER, pSrcBStr:POINTER
-  mov eax, [esp + 4]                                    ;eax -> DstBStr
-  mov ecx, [esp + 8]                                    ;ecx -> SrcBStr
-  sub ecx, 4
-  sub eax, 4
-  mov edx, DWORD ptr [ecx]
-  push edx
-  add edx, 6
-  invoke MemClone, eax, ecx, edx
-  pop eax
-  add eax, [esp + 4]                                    ;pDstBStr
-  ret 8
-BStrECopy endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\BStrECopy_X.inc
 
 end

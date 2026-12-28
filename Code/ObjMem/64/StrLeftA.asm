@@ -1,14 +1,19 @@
 ; ==================================================================================================
 ; Title:      StrLeftA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrLeft_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrLeftA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrLeftA
@@ -17,17 +22,6 @@
 ;             Arg2: -> Source ANSI string.
 ; Return:     eax = Number of copied characters, not including the ZTC.
 
-.code
-align ALIGN_CODE
-StrLeftA proc uses rbx pBuffer:POINTER, pSrcStringA:POINTER, dCharCount:DWORD
-  invoke StrCLengthA, pSrcStringA, dCharCount
-  mov ebx, eax
-  invoke MemShift, pBuffer, pSrcStringA, eax
-  mov eax, ebx                                          ;Return number of copied chars
-  mov rdx, pBuffer
-  add rdx, rax
-  m2z CHRA ptr [rdx]                                    ;Set ZTC
-  ret
-StrLeftA endp
+% include &ObjMemPath&Common\StrLeft_TX.inc
 
 end

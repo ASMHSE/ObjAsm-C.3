@@ -1,14 +1,19 @@
 ; ==================================================================================================
 ; Title:      StrMidA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrMid_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrMidA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrMidA
@@ -19,31 +24,6 @@
 ;             Arg3: Character count.
 ; Return:     eax = Number of copied characters.
 
-.code
-align ALIGN_CODE
-StrMidA proc pBuffer:POINTER, pSrcStringA:POINTER, dStartChar:DWORD, dCharCount:DWORD
-  invoke StrLengthA, rdx
-  mov ecx, eax
-  inc ecx
-  .if eax <= dStartChar
-    mov rdx, pBuffer                                    ;Source too small
-    xor eax, eax
-  .else
-    sub eax, dStartChar
-    .if eax < dCharCount
-      sub ecx, dStartChar
-      dec ecx
-      mov dCharCount, ecx
-    .endif
-    mov edx, dStartChar
-    add rdx, pSrcStringA
-    invoke MemShift, pBuffer, rdx, dCharCount
-    mov eax, dCharCount                                 ;Set return value = number of copied chars
-    mov rdx, pBuffer
-    add rdx, rax
-  .endif
-  m2z CHRA ptr [rdx]                                    ;Set ZTC
-  ret
-StrMidA endp
+% include &ObjMemPath&Common\StrMid_TX.inc
 
 end

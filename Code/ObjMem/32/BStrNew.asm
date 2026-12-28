@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      BStrNew.asm
 ; Author:     G. Friedrich
-; Version:    00000
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrNew_X.inc.
+;               - 32 bit: no longer allocates twice the needed memory.
 ; ==================================================================================================
 
 
@@ -20,33 +23,6 @@
 ; Arguments:  Arg1: -> Source BSTR.
 ; Return:     eax -> New BSTR copy.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-BStrNew proc pBStr:POINTER
-  mov eax, [esp + 4]                                    ;eax -> BSTR
-  test eax, eax
-  jne @F
-  ret 4
-@@:
-  mov edx, [eax - 4]
-  push edx
-  invoke BStrAlloc, edx
-  pop ecx
-  test eax, eax
-  je @F                                                 ;Allocation failed
-  mov edx, [esp + 4]                                    ;edx -> BSTR
-  push eax
-  add ecx, 6                                            ;Lenght DWORD + ZTC
-  sub edx, 4 
-  sub eax, 4
-  invoke MemClone, eax, edx, ecx
-  pop eax                                               ;eax -> WIDE character array
-@@:
-  ret 4
-BStrNew endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\BStrNew_X.inc
 
 end

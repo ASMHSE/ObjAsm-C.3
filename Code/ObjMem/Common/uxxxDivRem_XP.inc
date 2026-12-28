@@ -69,7 +69,7 @@ Normalize endp
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  uyooDivRem / uoqqDivRem
 ; Purpose:    Calculate an unsigned extended precision division, emulating the div x86 instr.
-;             (256/128-bit) Dividend divided by (128/64-bit) Divisor = (128/64-bit) Quotient. 
+;             (256/128-bit) Dividend divided by (128/64-bit) Divisor = (128/64-bit) Quotient.
 ; Arguments:  Arg1: Dividend unsigned low low word.
 ;             Arg2: Dividend unsigned high low word.
 ;             Arg3: Dividend unsigned low high word.
@@ -79,7 +79,7 @@ Normalize endp
 ; Return:     xdx:xax = Unsigned quotient.
 ;             xbx:xcx = Unsigned remainder.
 ;             OF set on division overlow and the content of the registers is undetermined.
-; Note:       Non-integral results are truncated (chopped) towards 0. 
+; Note:       Non-integral results are truncated (chopped) towards 0.
 ;             The remainder is always less than the divisor in magnitude.
 ;             Don't include xbx in the uses clause.
 
@@ -307,11 +307,10 @@ first_adjuster:                                         ;  to use the carry flag
   .endif
   mov xbx, xsi
   mov xcx, xdi
-ifdef USE_OF
+ifdef USE_OVERFLOW_FLAG
   or xax, xax                                           ;Clear OF
 endif
 
 @@Exit:
   ret
 ProcName endp
-

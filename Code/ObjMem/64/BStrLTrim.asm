@@ -1,56 +1,29 @@
 ; ==================================================================================================
 ; Title:      BStrLTrim.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrTrim_X.inc.
+;               - Correct result if source and destination overlap.
+;               - The length is returned.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
 % include &ObjMemPath&ObjMemWin.cop
 
+ProcName textequ <BStrLTrim>
+TrimProc textequ <StrLTrimW>
+
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrLTrim
 ; Purpose:    Trim blank characters from the beginning of a BSTR.
 ; Arguments:  Arg1: -> Destination BSTR buffer.
 ;             Arg2: -> Source BSTR.
-; Return:     Nothing.
+; Return:     eax = Length of the destination BSTR in characters.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-BStrLTrim proc pDstBStr:POINTER, pSrcBStr:POINTER
-  push rdi
-  push rsi
-  mov rsi, rdx                                          ;rsi -> SrcBStr
-  mov r8, rcx                                           ;r8 -> DstBStr
-@@:
-  lodsw
-  cmp ax, 32                                            ;Loop if space
-  je @B
-  cmp ax, 9                                             ;Loop if tab
-  je @B
-
-  lea rdi, [rsi - 2]                                    ;Get a pointer to first character
-  mov r9, rdi
-  mov ecx, 0FFFFFFFFH
-  xor eax, eax
-  repne scasw                                           ;Get string length including zero
-  not ecx                                               ;ecx = character count including ZTC
-  mov rsi, r9
-  mov rdi, r8                                           ;rdi -> DstBStr
-  mov r9d, ecx
-  rep movsw                                             ;Move rest of the string
-  dec r9d                                               ;Don't count ZTC
-  shl r9d, 1                                            ;Length in BYTEs
-  mov DWORD ptr [r8 - 4], r9d
-  pop rsi
-  pop rdi
-  ret
-BStrLTrim endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\BStrTrim_X.inc
 
 end

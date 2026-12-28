@@ -1,16 +1,21 @@
 ; ==================================================================================================
 ; Title:      StrFilterW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Uninitialized register r10w in the first loop corrected.
+;             Version C.1.2, December 2026
+;               - Code moved to Common\StrFilter_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrFilterW>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrFilterW
@@ -19,62 +24,6 @@
 ;             Arg2: -> Filter WIDE string.
 ; Return:     eax = TRUE if strings match, otherwise FALSE.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-StrFilterW proc pStringW:POINTER, pFilterW:POINTER
-  ;rcx -> StringW, rdx -> FilterW
-  .while TRUE
-    mov r10w, [rdx]
-    .break .if r10w == "*"
-    mov ax, [rcx]
-    .break .if ax == 0
-    .if (r10w != ax) && (r10w != "?")
-      xor eax, eax
-      ret
-    .endif
-    add rcx, 2
-    add rdx, 2
-  .endw
-
-  .while TRUE
-    mov ax, [rcx]
-    .break .if ax == 0
-    mov r10w, [rdx]
-    .if r10w == "*"
-      add rdx, 2
-      mov r10w, [rdx]
-      .if r10w == 0
-        xor eax, eax
-        inc eax
-        ret
-      .endif
-      mov r8, rcx
-      mov r9, rdx
-      add r8, 2
-    .elseif (r10w == ax) || (r10w == "?")
-      add rcx, 2
-      add rdx, 2
-    .else
-      mov rcx, r8
-      mov rdx, r9
-      add r8, 2
-    .endif
-  .endw
-
-  .while CHRW ptr [rdx] == "*"
-    add rdx, 2
-  .endw
-
-  xor eax, eax
-  .if CHRW ptr [rdx] == 0
-    inc eax
-  .endif
-
-  ret
-StrFilterW endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\StrFilter_TX.inc
 
 end

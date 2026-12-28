@@ -1,14 +1,19 @@
 ; ==================================================================================================
 ; Title:      StrMidW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrMid_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrMidW>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrMidW
@@ -19,34 +24,6 @@
 ;             Arg3: Character count.
 ; Return:     eax = Number of copied characters.
 
-.code
-align ALIGN_CODE
-StrMidW proc pBuffer:POINTER, pSrcStringW:POINTER, dStartChar:DWORD, dCharCount:DWORD
-  invoke StrLengthW, rdx
-  mov ecx, eax
-  inc ecx
-  .if eax <= dStartChar
-    mov rdx, pBuffer                                    ;Source too small
-    xor eax, eax
-  .else
-    sub eax, dStartChar
-    .if eax < dCharCount
-      sub ecx, dStartChar
-      dec ecx
-      mov dCharCount, ecx
-    .endif
-    mov edx, dStartChar
-    shl rdx, 1
-    add rdx, pSrcStringW
-    mov r8d, dCharCount
-    shl r8d, 1
-    invoke MemShift, pBuffer, rdx, r8d
-    mov eax, dCharCount                                 ;Set return value = number of copied chars
-    mov rdx, pBuffer
-    lea rdx, [rdx + sizeof(CHRW)*rax]
-  .endif
-  m2z CHRW ptr [rdx]                                    ;Set ZTC
-  ret
-StrMidW endp
+% include &ObjMemPath&Common\StrMid_TX.inc
 
 end

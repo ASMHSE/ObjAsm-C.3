@@ -1,14 +1,19 @@
 ; ==================================================================================================
 ; Title:      StrECatCharA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrECatChar_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrECatCharA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrECatCharA
@@ -19,14 +24,6 @@
 ;             Arg2: -> ANSI character.
 ; Return:     rax -> ZTC.
 
-.code
-align ALIGN_CODE
-StrECatCharA proc pBuffer:POINTER, cChar:CHRA
-  invoke StrEndA, rcx                                   ;pBuffer
-  movzx ecx, cChar
-  mov DCHRA ptr [rax], cx                               ;Writes cChar and ZTC
-  inc rax
-  ret
-StrECatCharA endp
+% include &ObjMemPath&Common\StrECatChar_TX.inc
 
 end

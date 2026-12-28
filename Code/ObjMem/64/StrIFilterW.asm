@@ -1,16 +1,21 @@
 ; ==================================================================================================
 ; Title:      StrIFilterW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Different characters that are not letters no longer match.
+;             Version C.1.2, December 2026
+;               - Code moved to Common\StrIFilter_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrIFilterW>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrIFilterW
@@ -19,79 +24,6 @@
 ;             Arg2: -> Filter WIDE string.
 ; Return:     eax = TRUE if strings match, otherwise FALSE.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-StrIFilterW proc pStringW:POINTER, pFilterW:POINTER
-  ;rcx -> StringW, rdx -> FilterW
-  .while TRUE
-    mov r10w, [rdx]
-    .break .if r10w == "*"
-    mov ax, [rcx]
-    .break .if ax == 0
-    .if r10w != "?"
-      .if r10w != ax
-        .if (r10w >= "A" && r10w <= "Z") || (r10w >= "a" && r10w <= "z")
-          xor r10w, " "
-        .endif
-        .if r10w != ax
-          xor eax, eax
-          ret
-        .endif
-      .endif
-    .endif
-    add rcx, 2
-    add rdx, 2
-  .endw
-
-  .while TRUE
-    mov ax, [rcx]
-    .break .if ax == 0
-    mov r10w, [rdx]
-    .if r10w == "*"
-      add rdx, 2
-      mov r10w, [rdx]
-      .if r10w == 0
-        xor eax, eax
-        inc eax
-        ret
-      .endif
-      mov r8, rcx
-      mov r9, rdx
-      add r8, 2
-    .elseif r10w == "?"
-      add rcx, 2
-      add rdx, 2
-    .else
-      .if r10w != ax
-        .if (r10w >= "A" && r10w <= "Z") || (r10w >= "a" && r10w <= "z")
-          xor r10w, 20h
-        .endif
-        .if r10w != ax
-          mov rcx, r8
-          mov rdx, r9
-          add r8, 2
-          .continue
-        .endif
-      .endif
-      add rcx, 2
-      add rdx, 2
-    .endif
-  .endw
-
-  .while CHRW ptr [rdx] == "*"
-    add rdx, 2
-  .endw
-
-  xor eax, eax
-  .if CHRW ptr [rdx] == 0
-    inc eax
-  .endif
-
-  ret
-StrIFilterW endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\StrIFilter_TX.inc
 
 end

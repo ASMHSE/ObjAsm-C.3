@@ -1,9 +1,13 @@
 ; ==================================================================================================
 ; Title:      BStrRight.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrRight_X.inc.
+;               - 64 bit: correct result if source and destination overlap.
+;               - 32 bit: character counts above 3FFFFFFFh are limited to the string length.
 ; ==================================================================================================
 
 
@@ -19,26 +23,6 @@
 ;             Arg3: Character count.
 ; Return:     rax = Copied characters.
 
-.code
-align ALIGN_CODE
-BStrRight proc uses rbx pDstBStr:POINTER, pSrcBStr:POINTER, dCharCount:DWORD
-  ;rcx -> DstBStr, rdx -> SrcBStr, r8d: dCharCount
-  mov r9, r8
-  mov r8d, DWORD ptr [rdx - 4]
-  shl r9, 1                                             ;ByteCount => CharCount
-  mov r10, r8
-  cmp r8, r9
-  cmova r8, r9
-
-  add rdx, r10                                          ;Compute position
-  sub rdx, r8
-  mov DWORD ptr [rcx - 4], r8d                          ;Store length
-  mov CHRW ptr [rcx + r8], 0                            ;Set ZTC
-  mov rbx, r8
-  invoke MemShift, rcx, rdx, r8d                        ;Move string; pDstBStr
-  mov rax, rbx                                          ;Return character count
-  shr rax, 1
-  ret
-BStrRight endp
+% include &ObjMemPath&Common\BStrRight_X.inc
 
 end

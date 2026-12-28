@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      BStrNew.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrNew_X.inc.
+;               - 32 bit: no longer allocates twice the needed memory.
 ; ==================================================================================================
 
 
@@ -20,24 +23,6 @@
 ; Arguments:  Arg1: -> Source BSTR.
 ; Return:     rax -> New BSTR copy or NULL.
 
-.code
-align ALIGN_CODE
-BStrNew proc uses rdi pBStr:POINTER
-  .if rcx == NULL
-    xor eax, eax
-  .else
-    mov rdi, rcx
-    mov ecx, DWORD ptr [rcx - 4]
-    shr ecx, 1
-    invoke BStrAlloc, ecx
-    .if rax != NULL
-      mov rdx, rdi
-      mov rdi, rax
-      invoke BStrCopy, rax, rdx
-      mov rax, rdi
-    .endif
-  .endif
-  ret
-BStrNew endp
+% include &ObjMemPath&Common\BStrNew_X.inc
 
 end

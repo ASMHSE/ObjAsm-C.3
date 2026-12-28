@@ -1,14 +1,19 @@
 ; ==================================================================================================
 ; Title:      StrECatCharW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrECatChar_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrECatCharW>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrECatCharW
@@ -16,21 +21,9 @@
 ;             StrECatCharW does not perform any length checking. The destination buffer must have
 ;             enough room for at least StrLengthW(Destination) + 1 + 1 characters.
 ; Arguments:  Arg1: -> Destination WIDE string buffer.
-;             Arg2: -> Wide character.
+;             Arg2: -> WIDE character.
 ; Return:     eax -> ZTC.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-StrECatCharW proc pBuffer:POINTER, cChar:CHRW
-  invoke StrEndW, [esp + 4]                             ;pBuffer
-  movzx ecx, WORD ptr [esp + 8]                         ;cChar
-  mov DWORD ptr [eax], ecx                              ;Writes cChar and ZTC
-  add eax, 2
-  ret 8
-StrECatCharW endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\StrECatChar_TX.inc
 
 end

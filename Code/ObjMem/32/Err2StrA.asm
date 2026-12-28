@@ -1,14 +1,19 @@
 ; ==================================================================================================
 ; Title:      Err2StrA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\Err2Str_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <Err2StrA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  Err2StrA
@@ -18,24 +23,6 @@
 ;             Arg3: Buffer size in characters, inclusive ZTC.
 ; Return:     Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-Err2StrA proc dError:DWORD, pBuffer:POINTER, dMaxChars:DWORD
-  mov eax, POINTER ptr [esp + 8]                        ;pBuffer
-  .if eax != NULL
-    m2z CHRA ptr [eax]
-    invoke FormatMessageA, FORMAT_MESSAGE_FROM_SYSTEM, 0, \
-                           DWORD ptr [esp + 20], \        ;dError
-                           0, \
-                           POINTER ptr [esp + 16], \      ;pBuffer
-                           DWORD ptr [esp + 16], \        ;dMaxChars
-                           0
-  .endif
-  ret 12
-Err2StrA endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\Err2Str_TX.inc
 
 end

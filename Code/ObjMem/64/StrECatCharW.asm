@@ -1,14 +1,19 @@
 ; ==================================================================================================
 ; Title:      StrECatCharW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrECatChar_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrECatCharW>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrECatCharW
@@ -19,14 +24,6 @@
 ;             Arg2: -> WIDE character.
 ; Return:     rax -> ZTC.
 
-.code
-align ALIGN_CODE
-StrECatCharW proc pBuffer:POINTER, cChar:CHRW
-  invoke StrEndW, rcx                                   ;pBuffer
-  movzx ecx, cChar
-  mov DCHRW ptr [rax], ecx                              ;Writes cChar and ZTC
-  add rax, sizeof(CHRW)
-  ret
-StrECatCharW endp
+% include &ObjMemPath&Common\StrECatChar_TX.inc
 
 end

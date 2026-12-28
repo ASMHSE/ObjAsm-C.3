@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      BStrCNew.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrCNew_X.inc.
 ; ==================================================================================================
 
 
@@ -20,30 +22,6 @@
 ;             Arg2: Maximal character count.
 ; Return:     rax -> New BSTR copy or NULL.
 
-.code
-align ALIGN_CODE
-BStrCNew proc uses rbx rdi pBStr:POINTER, dMaxChars:DWORD   ;rcx -> DstBStr, edx = dMaxChars
-  .if rcx == NULL
-    xor eax, eax
-  .else
-    mov rdi, rcx                                        ;rdi = pBStr
-    mov ecx, DWORD ptr [rcx - 4]
-    shr ecx, 1                                          ;ecx = # chars
-    cmp ecx, edx                                        ;edx = dMaxChars
-    cmova ecx, edx
-    mov ebx, ecx
-    invoke BStrAlloc, ecx
-    .if rax != NULL
-      add ebx, ebx
-      mov DWORD ptr [rax - 4], ebx
-      mov rdx, rdi
-      mov rdi, rax
-      invoke MemClone, rdi, rdx, ebx                    ;Copy string with limit
-      mov WORD ptr [rdi + rbx], 0                       ;Set ZTC
-      mov rax, rdi
-    .endif
-  .endif
-  ret
-BStrCNew endp
+% include &ObjMemPath&Common\BStrCNew_X.inc
 
 end

@@ -1,14 +1,19 @@
 ; ==================================================================================================
 ; Title:      DllErr2StrA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\DllErr2Str_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <DllErr2StrA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  DllErr2StrA
@@ -19,30 +24,6 @@
 ;             Arg4: -> DLL ANSI name.
 ; Return:     Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-DllErr2StrA proc dError:DWORD, pBuffer:POINTER, dMaxChars:DWORD, pDllNameA:POINTER
-  mov eax, POINTER ptr [esp + 8]                        ;pBuffer
-  m2z BYTE ptr [eax]
-  invoke LoadLibraryExA, POINTER ptr [esp + 24], 0, LOAD_LIBRARY_AS_DATAFILE  ;pDllNameA
-  .if eax != 0
-    push eax
-    invoke FormatMessageA, FORMAT_MESSAGE_FROM_HMODULE or FORMAT_MESSAGE_FROM_SYSTEM, eax, \
-                           DWORD ptr [esp + 24], \      ;dError
-                           0, \
-                           POINTER ptr [esp + 20], \    ;pBuffer
-                           DWORD ptr [esp + 20], \      ;dMaxChars
-                           0
-    pop ecx
-    push eax
-    invoke FreeLibrary, ecx
-    pop eax
-  .endif
-  ret 16
-DllErr2StrA endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\DllErr2Str_TX.inc
 
 end

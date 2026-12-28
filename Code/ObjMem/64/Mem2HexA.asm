@@ -1,16 +1,19 @@
 ; ==================================================================================================
 ; Title:      Mem2HexA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\Mem2Hex_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
 
-externdef HexCharTableA:CHRA
+ProcName textequ <Mem2HexA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  Mem2HexA
@@ -20,25 +23,6 @@ externdef HexCharTableA:CHRA
 ;             Arg3: Byte count.
 ; Return:     Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-Mem2HexA proc pBuffer:POINTER, pMem:POINTER, dCount:DWORD
-  ;rcx -> Buffer, rdx -> Mem, r8d = dCount
-  mov r10, offset HexCharTableA
-  .while r8d != 0
-    movzx eax, BYTE ptr [rdx]
-    movzx eax, DCHRA ptr [r10 + sizeof(DCHRA)*rax]
-    mov [rcx], ax
-    add rcx, sizeof(DCHRA)
-    inc rdx
-    dec r8d
-  .endw
-  m2z CHRA ptr [rcx]                                    ;Set ZTC
-  ret
-Mem2HexA endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\Mem2Hex_TX.inc
 
 end

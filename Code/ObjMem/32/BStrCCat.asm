@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      BStrCCat.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, July 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrCCat_X.inc.
 ; ==================================================================================================
 
 
@@ -17,29 +19,9 @@
 ;             of characters + 1.
 ; Arguments:  Arg1: -> Destination BSTR.
 ;             Arg2: -> Source BSTR.
-;             Arg3: Maximal number of charachters the destination string can hold excluding the ZTC.
+;             Arg3: Maximal number of characters the destination string can hold excluding the ZTC.
 ; Return:     Nothing.
 
-.code
-align ALIGN_CODE
-BStrCCat proc pDstBStr:POINTER, pSrcBStr:POINTER, dMaxChars:DWORD
-  mov ecx, pDstBStr
-  mov edx, dMaxChars
-  shl edx, 1                                            ;edx = dMaxChars in BYTEs
-  mov eax, DWORD ptr [ecx - 4]                          ;Get current BYTEs in BSTR
-  .if eax < edx                                         ;Check max char count
-    sub edx, eax
-    mov eax, pSrcBStr
-    mov eax, [eax - 4]
-    cmp edx, eax
-    cmova edx, eax
-    mov eax, [ecx - 4]
-    add [ecx - 4], edx
-    add ecx, eax 
-    mov WORD ptr [ecx + edx], 0
-    invoke MemClone, ecx, [esp + 16], edx
-  .endif
-  ret 12
-BStrCCat endp
+% include &ObjMemPath&Common\BStrCCat_X.inc
 
 end

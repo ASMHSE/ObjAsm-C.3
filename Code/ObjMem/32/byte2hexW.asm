@@ -1,16 +1,19 @@
 ; ==================================================================================================
 ; Title:      byte2hexW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, July 2022
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\byte2hex_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
 
-externdef HexCharTableW:CHRW
+ProcName textequ <byte2hexW>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  byte2hexW
@@ -18,23 +21,9 @@ externdef HexCharTableW:CHRW
 ; Arguments:  Arg1: -> Destination WIDE string buffer.
 ;             Arg2: BYTE value.
 ; Return:     Nothing.
-; Notes:      The destination buffer must be at least 5 BYTEs large to allocate the output string
-;             (2 character WORDs + ZTC = 5 BYTEs).
+; Notes:      The destination buffer must be at least 6 BYTEs large to allocate the output string
+;             (2 character WORDs + ZTC = 6 BYTEs).
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-byte2hexW proc pBuffer:POINTER, bValue:BYTE
-  mov edx, [esp + 4]                                    ;edx -> Buffer
-  mov cl, [esp + 8]                                     ;cl = bValue
-  movzx eax, cl
-  mov eax, DCHRW ptr HexCharTableW[sizeof(DCHRW)*eax]
-  mov DCHRW ptr [edx], eax
-  m2z CHRW ptr [edx + sizeof(DCHRW)]                    ;Set ZTC
-  ret 8
-byte2hexW endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\byte2hex_TX.inc
 
 end

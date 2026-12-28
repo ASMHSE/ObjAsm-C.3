@@ -1,14 +1,19 @@
 ; ==================================================================================================
 ; Title:      StrRightW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrRight_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrRightW>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure: StrRightW
@@ -18,30 +23,6 @@
 ;            Arg3: Character count.
 ; Return:    Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-StrRightW proc pBuffer:POINTER, pSrcStringW:POINTER, dCharCount:DWORD
-  invoke StrLengthW, [esp + 8]                          ;pSrcStringW
-  mov ecx, eax
-  cmp eax, [esp + 12]                                   ;dCharCount
-  jbe @F                                                ;unsigned compare!
-  mov eax, [esp + 12]                                   ;eax = dCharCount
-@@:
-  sub ecx, eax
-  shl ecx, 1
-  add ecx, [esp + 8]                                    ;pSrcStringW
-  push eax
-  shl eax, 1
-  invoke MemShift, [esp + 16], ecx, eax                 ;pBuffer
-  pop eax                                               ;Return number of copied chars
-  lea edx, [2 * eax]
-  add edx, [esp + 4]                                    ;pDstStringW
-  m2z WORD ptr [edx]                                    ;Set ZTC
-  ret 12
-StrRightW endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\StrRight_TX.inc
 
 end

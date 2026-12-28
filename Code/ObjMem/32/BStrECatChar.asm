@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      BStrCatChar.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrECatChar_X.inc.
 ; ==================================================================================================
 
 
@@ -19,21 +21,6 @@
 ;             Arg2: -> WIDE character.
 ; Return:     eax -> ZTC.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-BStrECatChar proc pDstBStr:POINTER, cChar:CHRW
-  mov ecx, [esp + 4]                                    ;ecx -> DstBStr
-  mov eax, [ecx - 4]                                    ;Get the length of DstBStr
-  add eax, ecx
-  movzx edx, CHRW ptr [esp + 8]                         ;cChar
-  add DWORD ptr [ecx - 4], 2                            ;Correct the length
-  mov DWORD ptr [eax], edx                              ;Write character and ZTC
-  add eax, 2
-  ret 8
-BStrECatChar endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\BStrECatChar_X.inc
 
 end

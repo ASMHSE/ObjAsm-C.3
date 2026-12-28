@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      BStrCat.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrCat_X.inc.
 ; ==================================================================================================
 
 
@@ -13,21 +15,10 @@
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrCat
 ; Purpose:    Concatenate 2 BSTRs.
-; Arguments:  Arg1: Destrination BSTR.
+; Arguments:  Arg1: Destination BSTR.
 ;             Arg2: Source BSTR.
 ; Return:     Nothing.
 
-.code
-align ALIGN_CODE
-BStrCat proc pDstBStr:POINTER, pSrcBStr:POINTER         ;rcx -> DstBStr, rdx -> SrcBStr
-  mov r9, rdx
-  mov r8d, DWORD ptr [rdx - 4]
-  mov r10d, DWORD ptr [rcx - 4]
-  add DWORD ptr [rcx - 4], r8d                          ;Set new byte length
-  add rcx, r10
-  add r8d, 2                                            ;Include the ZTC
-  invoke MemClone, rcx, rdx, r8d                        ;pSrcBStr
-  ret
-BStrCat endp
+% include &ObjMemPath&Common\BStrCat_X.inc
 
 end

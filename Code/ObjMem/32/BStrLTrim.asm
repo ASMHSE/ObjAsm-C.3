@@ -1,50 +1,29 @@
 ; ==================================================================================================
 ; Title:      BStrLTrim.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrTrim_X.inc.
+;               - Correct result if source and destination overlap.
+;               - The length is returned.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
 % include &ObjMemPath&ObjMemWin.cop
 
+ProcName textequ <BStrLTrim>
+TrimProc textequ <StrLTrimW>
+
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrLTrim
 ; Purpose:    Trim blank characters from the beginning of a BSTR.
 ; Arguments:  Arg1: -> Destination BSTR buffer.
 ;             Arg2: -> Source BSTR.
-; Return:     Nothing.
+; Return:     eax = Length of the destination BSTR in characters.
 
-.code
-align ALIGN_CODE
-BStrLTrim proc uses edi esi pDstBStr:POINTER, pSrcBStr:POINTER
-  mov esi, pSrcBStr                                     ;esi -> SrcBStr
-@@:
-  lodsw
-  cmp ax, 32                                            ;Loop if space
-  je @B
-  cmp ax, 9                                             ;Loop if tab
-  je @B
-
-  lea edi, [esi - 2]                                    ;Get a pointer to first character
-  push edi
-  mov ecx, 0FFFFFFFFH
-  xor eax, eax
-  repne scasw                                           ;Get string length including zero
-  not ecx
-  pop esi
-  mov edi, pDstBStr                                     ;edi -> DstBStr
-  push edi
-  push ecx
-  rep movsw                                             ;Move rest of the string
-  pop ecx
-  pop edi
-  dec ecx                                               ;Don't count ZTC
-  shl ecx, 1                                            ;Length in BYTEs
-  mov DWORD ptr [edi - 4], ecx
-  ret
-BStrLTrim endp
+% include &ObjMemPath&Common\BStrTrim_X.inc
 
 end

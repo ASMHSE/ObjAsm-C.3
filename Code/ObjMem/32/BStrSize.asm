@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      BStrSize.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrSize_X.inc.
 ; ==================================================================================================
 
 
@@ -16,17 +18,6 @@
 ; Arguments:  Arg1: -> Source BSTR.
 ; Return:     eax = String size including the length field and zero terminator in BYTEs.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-BStrSize proc pBStr:POINTER
-  mov ecx, [esp + 4]                                    ;ecx -> BSTR
-  mov eax, DWORD ptr [ecx - 4]                          ;Get the byte length DWORD
-  add eax, sizeof(DWORD) + sizeof(CHRW)                 ;Add zero terminating char + leading DWORD
-  ret 4
-BStrSize endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\BStrSize_X.inc
 
 end

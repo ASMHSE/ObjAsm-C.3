@@ -1,13 +1,16 @@
 ; ==================================================================================================
 ; Title:      StrMoveW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrMove_WX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
 
 ; --------------------------------------------------------------------------------------------------
@@ -19,17 +22,6 @@
 ;             Arg3: Character count.
 ; Return:     Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-StrMoveW proc pBuffer:POINTER, pSrcStringW:POINTER, dCharCount:DWORD
-  mov eax, [esp + 12]                                   ;dCharCount
-  shl eax, 1
-  invoke MemShift, [esp + 12], [esp + 12], eax          ;pDstStringW, pSrcStringW
-  ret 12
-StrMoveW endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\StrMove_WX.inc
 
 end

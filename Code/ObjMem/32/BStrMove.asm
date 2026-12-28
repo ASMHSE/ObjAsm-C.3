@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      BStrMove.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrMove_X.inc.
 ; ==================================================================================================
 
 
@@ -19,21 +21,6 @@
 ;             Arg3: Character count.
 ; Return:     Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-BStrMove proc pDstBStr:POINTER, pSrcBStr:POINTER, dCharCount:DWORD
-  mov eax, [esp + 4]                                    ;eax -> DstBStr
-  mov ecx, [esp + 8]                                    ;ecx -> SrcBStr
-  mov edx, [esp + 12]                                   ;edx = dCharCount
-  sub eax, 4
-  sub ecx, 4
-  lea edx, [2*edx + 6]
-  invoke MemShift, eax, ecx, edx
-  ret 12
-BStrMove endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\BStrMove_X.inc
 
 end

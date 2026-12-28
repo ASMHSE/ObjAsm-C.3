@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      BStrCopy.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrCopy_X.inc.
 ; ==================================================================================================
 
 
@@ -13,25 +15,10 @@
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrCopy
 ; Purpose:    Copy a BSTR to a destination buffer.
-; Arguments:  Arg1: Destrination BSTR buffer.
+; Arguments:  Arg1: Destination BSTR buffer.
 ;             Arg2: Source BSTR.
 ; Return:     Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-BStrCopy proc pDstBStr:POINTER, pSrcBStr:POINTER
-  mov ecx, [esp + 8]                                    ;ecx -> SrcBStr
-  mov eax, [esp + 4]                                    ;eax -> DstBStr
-  sub ecx, 4
-  sub eax, 4
-  mov edx, DWORD ptr [ecx]
-  add edx, 6                                            ;4+2 = char count + zero terminating word
-  invoke MemShift, eax, ecx, edx
-  ret 8
-BStrCopy endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\BStrCopy_X.inc
 
 end

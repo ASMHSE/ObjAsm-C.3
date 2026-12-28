@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      BStrECat.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrECat_X.inc.
 ; ==================================================================================================
 
 
@@ -13,23 +15,12 @@
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrECat
 ; Purpose:    Append a BSTR to another and return the address of the ending zero character.
-;             BStrCat does not perform any length checking. The destination buffer must have room
+;             BStrECat does not perform any length checking. The destination buffer must have room
 ;             for at least BStrLength(Destination) + BStrLength(Source) + 1 characters.
 ; Arguments:  Arg1: -> Destination BSTR.
 ;             Arg2: -> Source BSTR.
 ; Return:     eax -> ZTC.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-BStrECat proc pDstBStr:POINTER, pSrcBStr:POINTER
-  invoke BStrCat, [esp + 8], [esp + 8]
-  mov eax, [esp + 4]
-  add eax, [eax - 4] 
-  ret 8
-BStrECat endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\BStrECat_X.inc
 
 end

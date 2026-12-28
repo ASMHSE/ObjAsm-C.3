@@ -1,9 +1,13 @@
 ; ==================================================================================================
 ; Title:      BStrRight.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrRight_X.inc.
+;               - 64 bit: correct result if source and destination overlap.
+;               - 32 bit: character counts above 3FFFFFFFh are limited to the string length.
 ; ==================================================================================================
 
 
@@ -18,32 +22,6 @@
 ;             Arg3: Character count.
 ; Return:     Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-BStrRight proc pDstBStr:POINTER, pSrcBStr:POINTER, dCharCount:DWORD
-  mov ecx, [esp + 8]                                    ;ecx -> SrcBStr
-  mov eax, DWORD ptr [ecx - 4]                          
-  shl DWORD ptr [esp + 12], 1                           ;dCharCount
-  cmp eax, [esp + 12]                                   ;dCharCount
-  jle @F                                                
-  mov eax, [esp + 12]                                   ;dCharCount
-@@:                                                       
-  mov edx, DWORD ptr [ecx - 4]                          ;Compute position
-  sub edx, eax                                          
-  add edx, ecx                                          
-  push eax                                              
-  invoke MemShift, POINTER ptr [esp + 16], edx, eax     ;Move string; pDstBStr
-  pop eax                                               
-  mov edx, [esp + 4]                                    ;pDstBStr
-  mov DWORD ptr [edx - 4], eax                          ;Store length
-  add edx, eax                                          
-  m2z WORD ptr [edx]                                    ;Set ZTC
-  shr eax, 1                                            ;Return character count
-  ret 12
-BStrRight endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\BStrRight_X.inc
 
 end

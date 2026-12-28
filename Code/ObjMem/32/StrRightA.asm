@@ -1,14 +1,19 @@
 ; ==================================================================================================
 ; Title:      StrRightA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\StrRight_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrRightA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrRightA
@@ -18,28 +23,6 @@
 ;             Arg3: Character count.
 ; Return:     Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-StrRightA proc pBuffer:POINTER, pSrcStringA:POINTER, dCharCount:DWORD
-  invoke StrLengthA, [esp + 8]                          ;pSrcStringA
-  mov ecx, eax
-  cmp eax, [esp + 12]                                   ;dCharCount
-  jbe @F                                                ;unsigned compare!
-  mov eax, [esp + 12]                                   ;eax = dCharCount
-@@:
-  sub ecx, eax
-  add ecx, [esp + 8]                                    ;pSrcStringA
-  push eax
-  invoke MemShift, [esp + 16], ecx, eax
-  pop eax                                               ;Return number of copied chars
-  mov edx, eax
-  add edx, [esp + 4]
-  m2z BYTE ptr [edx]                                    ;Set ZTC
-  ret 12
-StrRightA endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\StrRight_TX.inc
 
 end

@@ -1,16 +1,19 @@
 ; ==================================================================================================
 ; Title:      byte2hexA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, July 2022
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\byte2hex_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
+TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
 
-externdef HexCharTableA:CHRA
+ProcName textequ <byte2hexA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  byte2hexA
@@ -21,19 +24,6 @@ externdef HexCharTableA:CHRA
 ; Notes:      The destination buffer must be at least 3 BYTEs large to allocate the output string
 ;             (2 character BYTEs + ZTC = 3 BYTEs).
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-byte2hexA proc pBuffer:POINTER, bValue:BYTE
-  ;rcx -> Buffer, dl = bValue
-  mov r10, offset HexCharTableA
-  movzx eax, dl
-  mov r8w, DCHRA ptr [r10 + sizeof(DCHRA)*rax]
-  mov [rcx], r8w
-  m2z CHRA ptr [rcx + 2*sizeof(CHRA)]                   ;Set ZTC
-  ret
-byte2hexA endp
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\byte2hex_TX.inc
 
 end

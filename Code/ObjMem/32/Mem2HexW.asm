@@ -1,16 +1,19 @@
 ; ==================================================================================================
 ; Title:      Mem2HexW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\Mem2Hex_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
 
-externdef HexCharTableW:WORD
+ProcName textequ <Mem2HexW>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  Mem2HexW
@@ -20,26 +23,6 @@ externdef HexCharTableW:WORD
 ;             Arg3: Byte count.
 ; Return:     Nothing.
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-Mem2HexW proc pBuffer:POINTER, pMem:POINTER, dCount:DWORD
-  mov edx, [esp + 4]                                    ;edx -> Buffer
-  mov ecx, [esp + 8]                                    ;ecx -> Mem
-  cmp DWORD ptr [esp + 12], 0
-  .while !ZERO?
-    movzx eax, BYTE ptr [ecx]
-    mov eax, DWORD ptr [HexCharTableW + 4*eax]
-    mov [edx], eax
-    add edx, 4
-    inc ecx
-    dec DWORD ptr [esp + 12]
-  .endw
-  m2z WORD ptr [edx]                                    ;Set ZTC
-  ret 12
-Mem2HexW endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\Mem2Hex_TX.inc
 
 end

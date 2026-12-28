@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      BStrCECat.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\BStrCECat_X.inc.
 ; ==================================================================================================
 
 
@@ -17,17 +19,9 @@
 ;             of characters + 1.
 ; Arguments:  Arg1: -> Destination BSTR.
 ;             Arg2: -> Source BSTR.
-;             Arg3: Maximal number of charachters the destination string can hold excluding the ZTC.
+;             Arg3: Maximal number of characters the destination string can hold excluding the ZTC.
 ; Return:     rax -> ZTC.
 
-.code
-align ALIGN_CODE
-BStrCECat proc pDstBStr:POINTER, pSrcBStr:POINTER, dMaxChars:DWORD
-  invoke BStrCCat, rcx, rdx, r8d
-  mov rcx, pDstBStr
-  mov eax, [rcx - 4]
-  add rax, rcx
-  ret
-BStrCECat endp
+% include &ObjMemPath&Common\BStrCECat_X.inc
 
 end
