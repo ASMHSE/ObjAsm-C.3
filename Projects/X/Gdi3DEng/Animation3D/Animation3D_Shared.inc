@@ -1,14 +1,14 @@
 ; ==================================================================================================
-; Title:      Api3DEng_Shared.inc
+; Title:      Animation3D_Shared.inc
 ; Author:     G. Friedrich
-; Version:    See Api3DEng.asm
-; Purpose:    ObjAsm Api3DEng program.
+; Version:    See Animation3D.asm
+; Purpose:    ObjAsm Animation3D program.
 ; ==================================================================================================
 
 
 ;General information
-APP_TITLE                     textequ   <Api3DEng>
-ABOUT_TEXT                    textequ   <Api3DEng - 3D CPU rendering engine>
+APP_TITLE                     textequ   <Animation3D>
+ABOUT_TEXT                    textequ   <Animation3D - 3D CPU rendering engine>
 COPYRIGHT                     textequ   <G. Friedrich   October 2017> 
 VER_FILEVERSION               equ       2,0,0,0
 VER_FILEVERSION_STR           textequ   <2.0>
@@ -16,8 +16,8 @@ VER_PRODUCTVERSION            equ       2,0,0,0
 VER_PRODUCTVERSION_STR        textequ   <2.0>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       133
-BUILD_DATE_STR                textequ   <2026-12-21>
+BUILD_NUMBER                  equ       135
+BUILD_DATE_STR                textequ   <2026-12-25>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       RLS
 

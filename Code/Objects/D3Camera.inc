@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      D3Camera.inc
 ; Author:     G. Friedrich
-; Version:    See Api3DEng.asm
+; Version:    See Animation3D.asm
 ; Purpose:    ObjAsm implementation of D3Camera. See D3Engine.inc.
 ; ==================================================================================================
 

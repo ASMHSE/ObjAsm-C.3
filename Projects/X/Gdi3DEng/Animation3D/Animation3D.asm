@@ -1,8 +1,8 @@
 ; ==================================================================================================
-; Title:      Api3DEng.asm
+; Title:      Animation3D.asm
 ; Author:     G. Friedrich
 ; Version:    2.0.0
-; Purpose:    ObjAsm API 3D Engine program.
+; Purpose:    ObjAsm GDI 3D Engine program.
 ; Notes:      Version 2.0.0, October 2017
 ;               - Initial release.
 ; ==================================================================================================
@@ -24,7 +24,7 @@ SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU);, DEBUG(WND);, RESGUARD)
 % includelib &LibPath&Windows\Winmm.lib
 % includelib &LibPath&Windows\Msimg32.lib
 
-include Api3DEng_Globals.inc
+include Animation3D_Globals.inc
 
 MakeObjects Primer, Stream, DiskStream, StopWatch
 MakeObjects Collection, DataCollection, SortedCollection, SortedDataCollection
@@ -37,7 +37,7 @@ MakeObjects Vector, DWordVector, SortedDwordVector
 
 MakeObjects D3Engine
 
-include Api3DEng_Main.inc
+include Animation3D_Main.inc
 
 start proc
   SysInit

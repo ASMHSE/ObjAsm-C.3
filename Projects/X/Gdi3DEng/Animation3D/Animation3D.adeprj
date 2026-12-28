@@ -4,9 +4,9 @@
     "Version":"1.0"
   },
   "Project":{
-    "Name":"Api3DEng Project",
-    "Path":"$(ObjAsmDir)\\Projects\\X\\Api3DEng",
-    "Description":"ObjAsm Api3DEng"
+    "Name":"Animation3D Project",
+    "Path":"$(ObjAsmDir)\\Projects\\X\\Gdi3DEng\\Animation3D",
+    "Description":"ObjAsm Animation3D"
   },
   "Groups":[
     {
@@ -190,8 +190,8 @@
       "Group":3
     },
     {
-      "DispName":"Api3DEng.asm",
-      "FileName":".\\Api3DEng.asm",
+      "DispName":"Animation3D.asm",
+      "FileName":".\\Animation3D.asm",
       "Type":2,
       "Group":6
     },
@@ -370,32 +370,32 @@
       "Group":7
     },
     {
-      "DispName":"Api3DEng.rc",
-      "FileName":".\\Api3DEng.rc",
+      "DispName":"Animation3D.rc",
+      "FileName":".\\Animation3D.rc",
       "Type":2,
       "Group":11
     },
     {
-      "DispName":"Api3DEng_Globals.inc",
-      "FileName":".\\Api3DEng_Globals.inc",
+      "DispName":"Animation3D_Globals.inc",
+      "FileName":".\\Animation3D_Globals.inc",
       "Type":2,
       "Group":8
     },
     {
-      "DispName":"Api3DEng_Main.inc",
-      "FileName":".\\Api3DEng_Main.inc",
+      "DispName":"Animation3D_Main.inc",
+      "FileName":".\\Animation3D_Main.inc",
       "Type":2,
       "Group":10
     },
     {
-      "DispName":"Api3DEng_Shared.inc",
-      "FileName":".\\Api3DEng_Shared.inc",
+      "DispName":"Animation3D_Shared.inc",
+      "FileName":".\\Animation3D_Shared.inc",
       "Type":2,
       "Group":8
     },
     {
-      "DispName":"Api3DEng_Shared.rc",
-      "FileName":".\\Api3DEng_Shared.rc",
+      "DispName":"Animation3D_Shared.rc",
+      "FileName":".\\Animation3D_Shared.rc",
       "Type":2,
       "Group":11
     }

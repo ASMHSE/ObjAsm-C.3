@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      D3Light.inc
 ; Author:     G. Friedrich
-; Version:    See Api3DEng.asm
+; Version:    See Animation3D.asm
 ; Purpose:    ObjAsm D3Light implementation.
 ; ==================================================================================================
 

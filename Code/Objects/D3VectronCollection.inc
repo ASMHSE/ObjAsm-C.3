@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      D3VectronCollection.inc
 ; Author:     G. Friedrich
-; Version:    See Api3DEng.asm
+; Version:    See Animation3D.asm
 ; Purpose:    ObjAsm D3VectronCollection implementation.
 ; Notes:      November 2026
 ;               - GetItem: allocation and read errors checked, returns NULL if failed.

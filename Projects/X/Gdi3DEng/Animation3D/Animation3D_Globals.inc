@@ -1,12 +1,12 @@
 ; ==================================================================================================
-; Title:      Api3DEng_Globals.inc
+; Title:      Animation3D_Globals.inc
 ; Author:     G. Friedrich
-; Version:    See Api3DEng.asm
-; Purpose:    ObjAsm API 3D Engine program.
+; Version:    See Animation3D.asm
+; Purpose:    ObjAsm GDI 3D Engine program.
 ; ==================================================================================================
 
 
-include Api3DEng_Shared.inc
+include Animation3D_Shared.inc
 
 %CStr szAppTitle, "&APP_TITLE"
 %CStr szAboutText,"&ABOUT_TEXT", 13, 10, \

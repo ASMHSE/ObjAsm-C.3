@@ -4,14 +4,14 @@
     "Version":"1.0"
   },
   "Solution":{
-    "Name":"Api3DEng Solution",
+    "Name":"Animation3D Solution",
     "Zoom":1024
   },
   "Groups":[],
   "Files":[],
   "Projects":[
     {
-      "FileName":".\\Api3DEng.adeprj",
+      "FileName":".\\Animation3D.adeprj",
       "Expanded":true
     }
   ]

@@ -1,8 +1,8 @@
 ; ==================================================================================================
-; Title:      Api3DEng_Main.inc
+; Title:      Animation3D_Main.inc
 ; Author:     G. Friedrich
-; Version:    See Api3DEng.asm
-; Purpose:    ObjAsm API 3D Engine program.
+; Version:    See Animation3D.asm
+; Purpose:    ObjAsm GDI 3D Engine program.
 ; ==================================================================================================
 
 
@@ -34,7 +34,7 @@ DplVector2      D3Vector      {  550.0,  250.0,  000.0}       ;Grey sphere initi
 
 ; --------------------------------------------------------------------------------------------------
 
-CStr szApi3DEngApp, "OAC_Api3DEngApp"
+CStr szAnimation3DApp, "OAC_Animation3DApp"
 
 Object Application, ApplicationID, SdiApp                        ;SDI application.
   StaticMethod      Animate,     DWORD
@@ -238,7 +238,7 @@ Method Application.Init, uses xbx xdi xsi
   mov dWndPosY, eax
 
   invoke CreateWindowEx, WS_EX_APPWINDOW or WS_EX_WINDOWEDGE,
-                         offset szApi3DEngApp, offset szAppTitle, \
+                         offset szAnimation3DApp, offset szAppTitle, \
                          WS_OVERLAPPEDWINDOW or WS_CLIPCHILDREN, \
                          dWndPosX, dWndPosY, dWndWidth, dWndHeight, \
                          NULL, [xsi].hMenuInit, hInstance, pSelf
@@ -802,7 +802,7 @@ Method Application.Startup
   m2m WC.hInstance, hInstance, xax
   mov WC.hbrBackground, $invoke(GetStockObject, BLACK_BRUSH)
   m2z WC.lpszMenuName
-  c2m WC.lpszClassName, offset szApi3DEngApp, xax
+  c2m WC.lpszClassName, offset szAnimation3DApp, xax
   mov WC.hIcon, $invoke(LoadIcon, hInstance, $OfsCStr("ICON_APP"))
   mov WC.hCursor, $invoke(LoadCursor, 0, IDC_ARROW)
   m2z WC.hIconSm
