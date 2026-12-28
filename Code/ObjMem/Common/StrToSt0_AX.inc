@@ -1,11 +1,13 @@
 ; ==================================================================================================
 ; Title:      StrToSt0_AX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Replaces the separate 32 and 64 bit versions.
 ;               - Bitness neutral code.
+;             Version C.1.1, December 2026
+;               - An FPU exception flag set by earlier code no longer makes a valid number fail.
 ; ==================================================================================================
 
 
@@ -20,6 +22,7 @@ dTen    DWORD    10
 ; Return:     eax = Result code f_OK or f_ERROR.
 ; Note:       - Based on the work of Raymond Filiatreault (FpuLib).
 ;             - Source string should not be greater than 19 chars + zero terminator.
+;             - The FPU exception flags are cleared before the number is calculated.
 
 .code
 align ALIGN_CODE
@@ -147,6 +150,7 @@ StrToSt0A proc uses xbx xsi xdi pSource:POINTER
   jmp @@Integer
 
 @@LastStep:
+  fnclex                                                ;Drop exception flags set by earlier code
   fbld tBCD
   xor eax, eax
   mov al, 18
