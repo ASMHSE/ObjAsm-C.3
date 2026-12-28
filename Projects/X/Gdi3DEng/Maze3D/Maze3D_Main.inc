@@ -7,7 +7,7 @@
 
 
 CLSSTYLE            equ   0
-APPSTYLE            equ   WS_OVERLAPPEDWINDOW
+APPSTYLE            equ   WS_OVERLAPPEDWINDOW or WS_CLIPCHILDREN
 APPEXSTYLE          equ   WS_EX_LEFT or WS_EX_APPWINDOW
 
 CLIENT_WIDTH        equ   1280                          ;Sizes in pixels at 96 DPI
@@ -16,8 +16,34 @@ MIN_WIDTH           equ   480                           ;Smallest window
 MIN_HEIGHT          equ   360
 MAP_CELL            equ   7                             ;Size of a map cell. All sizes: pixels at a picture height of 720
 MAP_LEFT            equ   12                            ;Distance to the edge
+MAP_FULL_CELL       equ   12                            ;The same for the map of the whole level
+MAP_FULL_SIZE       equ   480                           ;Its longest side, a large level gets smaller cells
+MAP_FULL_ROW        equ   20                            ;Height of a line of the legend
+MAP_LEGEND_WIDTH    equ   372
+MAP_LEGEND_HEIGHT   equ   3*MAP_FULL_ROW + 10           ;3 lines, 10 = distance to the map and to the edge
 HINT_SECONDS        equ   12                            ;So long the keys are shown
 LEVEL_COUNT         equ   4
+
+;Colors of the map, 00RRGGBBh
+MAP_COL_BACK        equ   00101010h                     ;Walls of the whole level, nearly black
+MAP_COL_FLOOR       equ   00585048h                     ;Gray
+MAP_COL_UNSEEN      equ   0030302Ch                     ;Dark gray: not explored
+MAP_COL_STEP        equ   000E0E0Eh                     ;Higher floors are brighter: red, green and blue
+MAP_COL_LAMP        equ   00908050h                     ;Yellow
+MAP_COL_DOOR        equ   003C98C0h                     ;Blue
+MAP_COL_LOCKED      equ   00B048B0h                     ;Dark violet
+MAP_COL_SECRET      equ   0020E0D8h                     ;Turquoise
+MAP_COL_EXIT        equ   0040E080h                     ;Green
+MAP_COL_CRYSTAL     equ   00FFC040h                     ;Gold
+MAP_COL_MEDKIT      equ   00FFFFFFh                     ;White
+MAP_COL_AMMO        equ   0098B060h                     ;Olive
+MAP_COL_KEY         equ   00FF50FFh                     ;Violet
+MAP_COL_WEAPON      equ   0060C0FFh                     ;Light blue
+MAP_COL_GUARD       equ   00FF3020h                     ;Red
+MAP_COL_DOG         equ   00FFA0A0h                     ;Pink
+MAP_COL_HEAVY       equ   00FF8000h                     ;Orange
+MAP_COL_BOSS        equ   00FF0080h                     ;Purple
+MAP_COL_PLAYER      equ   00FFFF30h                     ;Yellow, only on the map of the whole level
 
 MENU_NONE           equ   0                             ;The game runs
 MENU_TITLE          equ   1
@@ -51,23 +77,27 @@ MAZESCORES ends
 
 CStr szMazeApp, "OAC_Maze3D"
 
-Object Application, ApplicationID, SdiApp               ;Single Document Interface App.
+Object Application, ApplicationID, NeoApp               ;Window with the menu in its caption
   StaticMethod      AdaptSize
   StaticMethod      SetPart,      REAL4
   StaticMethod      CaptureMouse, DWORD
   StaticMethod      CloseMenu
   RedefineMethod    Done
   StaticMethod      DrawInfo
+  StaticMethod      DrawLegend
   StaticMethod      DrawBossBar
+  StaticMethod      DrawKey,      SDWORD, SDWORD
   StaticMethod      DrawMap
   StaticMethod      DrawMenu
   StaticMethod      DrawPicture
   StaticMethod      DrawResult
   StaticMethod      EndGame
   RedefineMethod    Init
+  StaticMethod      IsInPicture,  LPARAM
   StaticMethod      LoadGame,     DWORD
   StaticMethod      LoadLevel
   StaticMethod      MakeFonts
+  StaticMethod      MapCell
   StaticMethod      MenuBack
   StaticMethod      MenuChoose
   StaticMethod      MenuKey,      DWORD
@@ -76,11 +106,13 @@ Object Application, ApplicationID, SdiApp               ;Single Document Interfa
   StaticMethod      NextGame
   StaticMethod      MovePlayer
   StaticMethod      NextPicture
-  RedefineMethod    OnGetMinMaxInfo, WPARAM, LPARAM
+  RedefineMethod    Layout
+  RedefineMethod    OnActivate,   WPARAM, LPARAM
+  RedefineMethod    OnDpiChanged, WPARAM, LPARAM
   RedefineMethod    OnIdle,       XWORD
-  RedefineMethod    OnLButtonUp,  WPARAM, LPARAM        ;The window object already has these 2 events. It
-  RedefineMethod    OnMouseMove,  WPARAM, LPARAM        ;  would get the messages before a new VirtualEvent
-  RedefineMethod    OnSize,       WPARAM, LPARAM
+  RedefineMethod    OnNeoCapColor, WPARAM, LPARAM
+  RedefineMethod    OnSysCommand, WPARAM, LPARAM
+  RedefineMethod    Paint,        PRECT
   StaticMethod      OpenLevel,    DWORD
   StaticMethod      OpenMenu,     DWORD
   StaticMethod      PadKey,       DWORD
@@ -98,21 +130,23 @@ Object Application, ApplicationID, SdiApp               ;Single Document Interfa
   StaticMethod      ToggleFullScreen
   StaticMethod      Turn,         SDWORD, SDWORD
 
-  VirtualEvent      OnActivate,   WM_ACTIVATE
   VirtualEvent      OnCaptureLost, WM_CAPTURECHANGED
   VirtualEvent      OnChar,       WM_CHAR
   VirtualEvent      OnCommand,    WM_COMMAND
-  VirtualEvent      OnDpiChanged, WM_DPICHANGED
   VirtualEvent      OnEnterMenu,  WM_ENTERMENULOOP
+  VirtualEvent      OnGetMinMaxInfo, WM_GETMINMAXINFO
   VirtualEvent      OnInput,      WM_INPUT
   VirtualEvent      OnKeyDown,    WM_KEYDOWN
   VirtualEvent      OnKeyUp,      WM_KEYUP
   VirtualEvent      OnLButton,    WM_LBUTTONDOWN
-  VirtualEvent      OnPaint,      WM_PAINT
+  VirtualEvent      OnLButtonUp,  WM_LBUTTONUP
+  VirtualEvent      OnMouseMove,  WM_MOUSEMOVE
   VirtualEvent      OnSetCursor,  WM_SETCURSOR
+  VirtualEvent      OnSysKeyDown, WM_SYSKEYDOWN
   VirtualEvent      OnSysKeyUp,   WM_SYSKEYUP
   VirtualEvent      OnWheel,      WM_MOUSEWHEEL
 
+  Embed     Menu,   NeoMenu
   Embed     Scene,  D3Scene                             ;D3Engine objects of the game
   Embed     Camera, D3RasterCamera
   Embed     Small,  D3RasterCamera                      ;Smaller picture for slow processors, see AdaptSize
@@ -140,7 +174,9 @@ Object Application, ApplicationID, SdiApp               ;Single Document Interfa
   DefineVariable    bActive,      DWORD,    FALSE
   DefineVariable    bCaptured,    DWORD,    FALSE
   DefineVariable    bFullScreen,  DWORD,    FALSE
+  DefineVariable    bAltUsed,     DWORD,    FALSE       ;Another key was pressed together with Alt
   DefineVariable    bShowMap,     DWORD,    TRUE
+  DefineVariable    bShowAll,     DWORD,    FALSE       ;The map shows the whole level
   DefineVariable    bShowInfo,    DWORD,    FALSE
   DefineVariable    dRandom,      DWORD,    12345
   DefineVariable    r4Flicker,    REAL4,    1.0
@@ -180,7 +216,6 @@ Object Application, ApplicationID, SdiApp               ;Single Document Interfa
   DefineVariable    dUnit,        DWORD,    16          ;Size of the texts: 16 at a picture height of 720
   DefineVariable    hTextFont,    HFONT,    0
   DefineVariable    hBigFont,     HFONT,    0
-  DefineVariable    hSavedMenu,   HMENU,    0
   DefineVariable    xSavedStyle,  XWORD,    0
   DefineVariable    Placement,    WINDOWPLACEMENT,  {}
   DefineVariable    dSavedDpi,    DWORD,    96          ;DPI that belongs to Placement
@@ -220,6 +255,7 @@ r4BobHeight       REAL4     0.012
 r4BobRate         REAL4     5.5                         ;[rad/cell]
 r4WedgeReserve    REAL4     1.03
 r4MapEyeDots      REAL4     3.0
+r4MapFullDots     REAL4     5.0                         ;The same on the map of the whole level
 r4Average         REAL4     0.05
 r8Thousand        REAL8     1000.0                      ;ms per second
 r4Thousand        REAL4     1000.0                      ;ms per second
@@ -227,6 +263,48 @@ r4FlickerStep     REAL4     0.25
 r4FlickerLow      REAL4     0.35
 r4RandomScale     REAL4     3.0517578e-5                ;1/32768
 r4Threats         REAL4     0.8, 1.0, 1.15, 1.0              ;Damage by robots in each level
+
+;Color and text of the legend. The color 0 starts a new line, a text without a pointer is the end
+MAPLEGEND struc
+  dColor        DWORD     ?
+  pText         POINTER   ?
+MAPLEGEND ends
+
+MapRobotColors    DWORD     MAP_COL_GUARD, MAP_COL_DOG, MAP_COL_HEAVY, MAP_COL_BOSS   ;Order of ROBOT_xxx
+
+CStr szMapYou,     "You"
+CStr szMapGuard,   "Robot"
+CStr szMapDog,     "Dog"
+CStr szMapHeavy,   "Heavy robot"
+CStr szMapBoss,    "Last robot"
+CStr szMapCrystal, "Crystal"
+CStr szMapKey,     "Key"
+CStr szMapMedkit,  "Health"
+CStr szMapAmmo,    "Ammunition"
+CStr szMapWeapon,  "Weapon"
+CStr szMapDoor,    "Door"
+CStr szMapLocked,  "Locked door"
+CStr szMapSecret,  "Secret wall"
+CStr szMapExit,    "Exit"
+
+align @WordSize
+MapLegend         MAPLEGEND {MAP_COL_PLAYER,  offset szMapYou}
+                  MAPLEGEND {MAP_COL_GUARD,   offset szMapGuard}
+                  MAPLEGEND {MAP_COL_DOG,     offset szMapDog}
+                  MAPLEGEND {MAP_COL_HEAVY,   offset szMapHeavy}
+                  MAPLEGEND {MAP_COL_BOSS,    offset szMapBoss}
+                  MAPLEGEND {0,               offset szMapCrystal}
+                  MAPLEGEND {MAP_COL_CRYSTAL, offset szMapCrystal}
+                  MAPLEGEND {MAP_COL_KEY,     offset szMapKey}
+                  MAPLEGEND {MAP_COL_MEDKIT,  offset szMapMedkit}
+                  MAPLEGEND {MAP_COL_AMMO,    offset szMapAmmo}
+                  MAPLEGEND {MAP_COL_WEAPON,  offset szMapWeapon}
+                  MAPLEGEND {0,               offset szMapDoor}
+                  MAPLEGEND {MAP_COL_DOOR,    offset szMapDoor}
+                  MAPLEGEND {MAP_COL_LOCKED,  offset szMapLocked}
+                  MAPLEGEND {MAP_COL_SECRET,  offset szMapSecret}
+                  MAPLEGEND {MAP_COL_EXIT,    offset szMapExit}
+                  MAPLEGEND {0,               NULL}
 
 TextureNames      POINTER   offset szTexBrick, offset szTexStone, offset szTexWood, offset szTexMetal
                   POINTER   offset szTexTiles, offset szTexSlabs, offset szTexCeiling, offset szTexLamp
@@ -272,7 +350,7 @@ Method Application.CaptureMouse, uses xsi, bCapture:DWORD
       mov Rid.dwFlags, 0
       m2m Rid.hwndTarget, [xsi].hWnd, xax
       invoke RegisterRawInputDevices, addr Rid, 1, sizeof Rid
-      invoke GetClientRect, [xsi].hWnd, addr Rct
+      OCall xsi.GetWorkRect, addr Rct                   ;Not over the caption
       invoke ClientToScreen, [xsi].hWnd, addr Rct.left
       invoke ClientToScreen, [xsi].hWnd, addr Rct.right
       invoke ClipCursor, addr Rct
@@ -352,8 +430,9 @@ Method Application.Done, uses xsi
   .if [xsi].hBigFont != 0
     invoke DeleteObject, [xsi].hBigFont
   .endif
-  .if [xsi].bFullScreen != FALSE && [xsi].hSavedMenu != 0
-    invoke DestroyMenu, [xsi].hSavedMenu                ;Not attached to the window
+  .if [xsi].Menu.hMenu != 0                             ;0 = no window
+    mov [xsi].Menu.dClientBar, TRUE                     ;FALSE in full screen. Done destroys the menu only with TRUE
+    OCall [xsi].Menu::NeoMenu.Done
   .endif
   OCall [xsi].Pad::XInputPad.Done
   OCall [xsi].Game::MazeGame.Done
@@ -506,6 +585,10 @@ Method Application.DrawInfo, uses xbx xdi xsi
                    [xsi].Game.dKills, [xsi].Level.dRobotCount, [xsi].Level.dCrystalsTaken, [xsi].Level.dCrystals
   invoke WriteShadowText, xbx, addr cText, addr Rct, DT_RIGHT or DT_TOP, $RGB(235, 220, 180)
 
+  .if [xsi].bShowAll != FALSE
+    OCall xsi.DrawLegend
+  .endif
+
   .if [xsi].bShowInfo != FALSE
     fld r4Thousand
     fdiv [xsi].r4StepMs
@@ -532,7 +615,7 @@ Method Application.DrawInfo, uses xbx xdi xsi
   .if [xsi].Game.dState == GAME_PLAY
     fld [xsi].r8Clock
     fistp dHintTime
-    .if dHintTime < HINT_SECONDS
+    .if dHintTime < HINT_SECONDS && [xsi].bShowAll == FALSE   ;The large map needs the place
       AddScaled Rct.top, 26                                   ;Below the first line
       SelectHint pHint, "Click: use the mouse to look and shoot    W A S D: walk    Shift: run    Space: open", \
                  "Left stick: walk    Right stick: look    RT: shoot    LT: run    A: open"
@@ -592,21 +675,139 @@ Method Application.DrawInfo, uses xbx xdi xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     Application.DrawKey
+; Purpose:    Draw the symbol of a key on the map of the whole level.
+; Arguments:  Arg1: Center X [pixels].
+;             Arg2: Center Y [pixels].
+; Return:     Nothing.
+; Note:       The symbol has 6 x 3 units: a ring of 3 x 3, the shaft and a tooth.
+
+Method Application.DrawKey, uses xbx xdi xsi, sdX:SDWORD, sdY:SDWORD
+  local dWide:DWORD, dHigh:DWORD, sdPosX:SDWORD, sdPosY:SDWORD
+
+  SetObject xsi
+  OCall xsi.MapCell
+  xor edx, edx
+  mov ecx, 3
+  div ecx                                               ;Unit: a third of a cell
+  mov ebx, eax
+  lea edi, [xbx + 2*xbx]                                ;3 units
+  sub sdX, edi                                          ;Left edge
+  mov eax, edi
+  shr eax, 1
+  sub sdY, eax                                          ;Upper edge
+
+  ;Dark border, 1 pixel on each side
+  mov eax, sdX
+  dec eax
+  mov sdPosX, eax
+  mov eax, sdY
+  dec eax
+  mov sdPosY, eax
+  lea eax, [xdi + 2]
+  mov dHigh, eax
+  lea eax, [2*xdi + 2]
+  mov dWide, eax
+  OCall [xsi].Camera::D3RasterCamera.FillBox, sdPosX, sdPosY, dWide, dHigh, MAP_COL_BACK
+
+  OCall [xsi].Camera::D3RasterCamera.FillBox, sdX, sdY, edi, edi, MAP_COL_KEY           ;Ring
+  mov eax, sdX
+  add eax, ebx
+  mov sdPosX, eax
+  mov eax, sdY
+  add eax, ebx
+  mov sdPosY, eax
+  OCall [xsi].Camera::D3RasterCamera.FillBox, sdPosX, sdPosY, ebx, ebx, MAP_COL_BACK    ;Hole
+  mov eax, sdX
+  add eax, edi
+  mov sdPosX, eax
+  OCall [xsi].Camera::D3RasterCamera.FillBox, sdPosX, sdPosY, edi, ebx, MAP_COL_KEY     ;Shaft
+  add sdPosX, ebx
+  add sdPosX, ebx
+  add sdPosY, ebx
+  OCall [xsi].Camera::D3RasterCamera.FillBox, sdPosX, sdPosY, ebx, ebx, MAP_COL_KEY     ;Tooth
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.DrawLegend
+; Purpose:    Explain the colors below the map of the whole level.
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       The font of the texts is selected.
+
+Method Application.DrawLegend, uses xbx xdi xsi
+  local Rct:RECT, TextSize:POINTL, dColor:DWORD, pText:POINTER, dChars:DWORD
+
+  SetObject xsi
+  OCall xsi.MapCell
+  imul eax, [xsi].Level.dRows
+  mov Rct.top, eax
+  AddScaled Rct.top, MAP_LEFT + 4                       ;4 = distance to the map
+  Scaled MAP_LEFT + 4
+  mov Rct.left, eax
+  m2m Rct.right, [xsi].Camera.dSizeX, eax
+  m2m Rct.bottom, [xsi].Camera.dSizeY, eax
+  mov xdi, [xsi].Camera.hDC
+  lea xbx, MapLegend
+  .while [xbx].MAPLEGEND.pText != NULL
+    mov eax, [xbx].MAPLEGEND.dColor
+    .if eax == 0
+      AddScaled Rct.top, MAP_FULL_ROW
+      Scaled MAP_LEFT + 4
+      mov Rct.left, eax
+    .else
+      bswap eax                                         ;00RRGGBBh -> COLORREF
+      shr eax, 8
+      mov dColor, eax
+      mov xax, [xbx].MAPLEGEND.pText
+      mov pText, xax
+      invoke WriteShadowText, xdi, pText, addr Rct, DT_LEFT or DT_TOP, dColor
+      invoke lstrlen, pText
+      mov dChars, eax
+      invoke GetTextExtentPoint32, xdi, pText, dChars, addr TextSize
+      mov eax, TextSize.x
+      add Rct.left, eax
+      AddScaled Rct.left, 14                            ;Distance between the words
+    .endif
+    add xbx, sizeof MAPLEGEND
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.DrawMap
-; Purpose:    Draw the explored part of the level.
+; Purpose:    Draw the explored part of the level, or all of it with the robots and secret walls.
 ; Arguments:  None.
 ; Return:     Nothing.
 
 Method Application.DrawMap, uses xbx xdi xsi
   local dRow:DWORD, dCol:DWORD, sdX:SDWORD, sdY:SDWORD, dColor:DWORD, dTop:DWORD, dDot:DWORD
-  local r4Angle:REAL4, dCell:DWORD, dLeft:DWORD, dBox:DWORD, sdBase:SDWORD
+  local r4Angle:REAL4, dCell:DWORD, dLeft:DWORD, dBox:DWORD, sdBase:SDWORD, dInset:DWORD, r4Dots:REAL4
 
   SetObject xsi
-  Scaled MAP_CELL
+  OCall xsi.MapCell
   mov dCell, eax
   Scaled MAP_LEFT
   mov dLeft, eax
   mov dTop, eax
+  .if [xsi].bShowAll != FALSE                           ;Dark background, 1 pixel larger on each side
+    mov eax, [xsi].Level.dCols
+    imul eax, dCell
+    mov sdX, eax
+    Scaled MAP_LEGEND_WIDTH
+    .if SDWORD ptr eax > sdX
+      mov sdX, eax
+    .endif
+    inc sdX
+    mov eax, [xsi].Level.dRows
+    imul eax, dCell
+    inc eax
+    mov sdY, eax
+    AddScaled sdY, MAP_LEGEND_HEIGHT
+    mov eax, dLeft
+    dec eax
+    mov sdBase, eax
+    OCall [xsi].Camera::D3RasterCamera.FillBox, sdBase, sdBase, sdX, sdY, MAP_COL_BACK
+  .endif
   mov eax, dCell
   dec eax
   mov dBox, eax                                         ;1 pixel between the cells
@@ -629,19 +830,32 @@ Method Application.DrawMap, uses xbx xdi xsi
       add ecx, eax
       shl ecx, 4                                        ;sizeof MAZECELL
       add xcx, [xsi].Level.pCells
-      .if [xcx].MAZECELL.bSolid == 0 && [xcx].MAZECELL.dSeen != 0
+      mov edx, [xcx].MAZECELL.dSeen
+      or edx, [xsi].bShowAll
+      .if [xcx].MAZECELL.bSolid == 0 && edx != 0
         test [xcx].MAZECELL.bShut, SHUT_SECRET          ;It looks like a wall
-        jnz @@NextCell
-        movzx edx, [xcx].MAZECELL.bFloor                ;Higher floors are brighter
-        imul edx, edx, 000E0E0Eh                        ;The same step for red, green and blue
-        add edx, 00585048h                              ;Gray blue
-        mov dColor, edx
-        .if [xcx].MAZECELL.bLampType != 0
-          mov dColor, 00908050h                         ;Lamp, yellow
-        .elseif [xcx].MAZECELL.bShut != 0
-          mov dColor, 003C98C0h                         ;Door, blue
-        .elseif [xcx].MAZECELL.bFloorTex == TEX_EXIT
-          mov dColor, 0040E080h                         ;Exit, green
+        .if !ZERO?
+          cmp [xsi].bShowAll, FALSE
+          je @@NextCell
+          mov dColor, MAP_COL_SECRET
+        .else
+          movzx edx, [xcx].MAZECELL.bFloor
+          imul edx, edx, MAP_COL_STEP
+          .if [xcx].MAZECELL.dSeen != 0
+            add edx, MAP_COL_FLOOR
+          .else
+            add edx, MAP_COL_UNSEEN
+          .endif
+          mov dColor, edx
+          .if [xcx].MAZECELL.bLampType != 0
+            .if [xsi].bShowAll == FALSE                 ;The whole level has more important things
+              mov dColor, MAP_COL_LAMP
+            .endif
+          .elseif [xcx].MAZECELL.bShut != 0
+            mov dColor, MAP_COL_DOOR
+          .elseif [xcx].MAZECELL.bFloorTex == TEX_EXIT
+            mov dColor, MAP_COL_EXIT
+          .endif
         .endif
         imul eax, dCell
         add eax, dLeft
@@ -654,37 +868,71 @@ Method Application.DrawMap, uses xbx xdi xsi
     inc dRow
   .endw
 
-  ;Items that were seen, 1 pixel smaller on each side
-  sub dBox, 2
+  .if [xsi].bShowAll != FALSE                           ;Doors that need the key
+    lea xbx, [xsi].Level.Doors
+    mov edi, [xsi].Level.dDoorCount
+    .while edi != 0
+      .if [xbx].MAZEDOOR.dLocked == LOCK_KEY
+        mov eax, [xbx].MAZEDOOR.sdX
+        imul eax, dCell
+        add eax, dLeft
+        mov sdX, eax
+        mov eax, [xsi].Level.dRows
+        dec eax
+        sub eax, [xbx].MAZEDOOR.sdZ
+        imul eax, dCell
+        add eax, dTop
+        mov sdY, eax
+        OCall [xsi].Camera::D3RasterCamera.FillBox, sdX, sdY, dBox, dBox, MAP_COL_LOCKED
+      .endif
+      add xbx, sizeof MAZEDOOR
+      dec edi
+    .endw
+  .endif
+
+  ;Items that were seen, 1 pixel smaller on each side, on the large map a sixth of the cell
+  mov dInset, 1
+  .if [xsi].bShowAll != FALSE
+    mov eax, dCell
+    xor edx, edx
+    mov ecx, 6
+    div ecx
+    mov dInset, eax
+  .endif
+  mov eax, dInset
+  add eax, eax
+  sub dBox, eax
   lea xbx, [xsi].Level.Items
   mov edi, [xsi].Level.dItemCount
   .while edi != 0
     mov ecx, [xbx].MAZEITEM.dCell
     shl ecx, 4
     add xcx, [xsi].Level.pCells
-    .if [xbx].MAZEITEM.dTaken == FALSE && [xcx].MAZECELL.dSeen != 0
+    mov edx, [xcx].MAZECELL.dSeen
+    or edx, [xsi].bShowAll
+    .if [xbx].MAZEITEM.dTaken == FALSE && edx != 0
       cvttss2si eax, [xbx].MAZEITEM.r4X
       imul eax, dCell
       add eax, dLeft
-      inc eax
+      add eax, dInset
       mov sdX, eax
       cvttss2si eax, [xbx].MAZEITEM.r4Z
       mov ecx, [xsi].Level.dRows
       dec ecx
       sub ecx, eax
       imul ecx, dCell
-      add ecx, dLeft
-      inc ecx
+      add ecx, dTop
+      add ecx, dInset
       mov sdY, ecx
-      mov dColor, 00FFC040h                             ;Crystal and key
+      mov dColor, MAP_COL_CRYSTAL
       .if [xbx].MAZEITEM.dKind == ITEM_MEDKIT
-        mov dColor, 00FFFFFFh                           ;White
+        mov dColor, MAP_COL_MEDKIT
       .elseif [xbx].MAZEITEM.dKind == ITEM_AMMO || [xbx].MAZEITEM.dKind == ITEM_SHELLS
-        mov dColor, 0098B060h                           ;Green
+        mov dColor, MAP_COL_AMMO
       .elseif [xbx].MAZEITEM.dKind == ITEM_KEY
-        mov dColor, 00FF50FFh                           ;Violet
+        mov dColor, MAP_COL_KEY
       .elseif [xbx].MAZEITEM.dKind >= ITEM_SHOTGUN
-        mov dColor, 0060C0FFh                           ;Weapons, light blue
+        mov dColor, MAP_COL_WEAPON
       .endif
       OCall [xsi].Camera::D3RasterCamera.FillBox, sdX, sdY, dBox, dBox, dColor
     .endif
@@ -692,8 +940,81 @@ Method Application.DrawMap, uses xbx xdi xsi
     dec edi
   .endw
 
+  .if [xsi].bShowAll != FALSE
+    lea xbx, [xsi].Game.Robots                          ;Robots that still stand
+    mov edi, [xsi].Level.dRobotCount
+    .while edi != 0
+      .if [xbx].MAZEROBOT.dState != ROBOT_DEAD
+        mov eax, dCell
+        dec eax
+        mov dBox, eax                                   ;As large as a cell of the floor
+        .if [xbx].MAZEROBOT.dType == ROBOT_BOSS
+          mov ecx, eax
+          shr ecx, 1
+          add dBox, ecx                                 ;Half as large again
+        .endif
+        mov ecx, dBox
+        shr ecx, 1
+        neg ecx
+        add ecx, dLeft
+        mov sdBase, ecx                                 ;Left and top edge of the map - half the size
+        fld [xbx].MAZEROBOT.r4X
+        fimul dCell
+        fistp sdX
+        fild [xsi].Level.dRows
+        fsub [xbx].MAZEROBOT.r4Z
+        fimul dCell
+        fistp sdY
+        mov eax, sdBase
+        add sdX, eax
+        add sdY, eax
+        mov ecx, [xbx].MAZEROBOT.dType
+        lea xdx, MapRobotColors
+        m2m dColor, DWORD ptr [xdx + 4*xcx], eax
+        OCall [xsi].Camera::D3RasterCamera.FillBox, sdX, sdY, dBox, dBox, dColor
+        GameTypeOf xcx, xbx
+        .if [xcx].MAZETYPE.dDrop == ITEM_KEY            ;It has the key: symbol above it
+          mov eax, dBox
+          shr eax, 1
+          add sdX, eax
+          mov eax, dCell
+          shr eax, 1
+          sub sdY, eax                                  ;The center is half a cell above the robot
+          OCall xsi.DrawKey, sdX, sdY
+        .endif
+      .endif
+      add xbx, sizeof MAZEROBOT
+      dec edi
+    .endw
+
+    lea xbx, [xsi].Level.Items                          ;Keys, over everything else
+    mov edi, [xsi].Level.dItemCount
+    .while edi != 0
+      .if [xbx].MAZEITEM.dTaken == FALSE && [xbx].MAZEITEM.dKind == ITEM_KEY
+        fld [xbx].MAZEITEM.r4X
+        fimul dCell
+        fistp sdX
+        fild [xsi].Level.dRows
+        fsub [xbx].MAZEITEM.r4Z
+        fimul dCell
+        fistp sdY
+        mov eax, dLeft
+        add sdX, eax
+        add sdY, eax
+        OCall xsi.DrawKey, sdX, sdY
+      .endif
+      add xbx, sizeof MAZEITEM
+      dec edi
+    .endw
+  .endif
+
   ;Player: 4 points in the direction of view
+  m2m r4Dots, r4MapEyeDots, eax
   Scaled 2
+  .if [xsi].bShowAll != FALSE
+    m2m r4Dots, r4MapFullDots, eax
+    Scaled 4
+  .endif
   mov dBox, eax                                         ;Size of a point
   mov ecx, dLeft
   shr eax, 1
@@ -704,7 +1025,7 @@ Method Application.DrawMap, uses xbx xdi xsi
     fld [xsi].r4Yaw
     fsincos                                             ;cos, sin
     fild dDot
-    fmul r4MapEyeDots
+    fmul r4Dots
     fmul st(2), st(0)
     fmulp st(1), st(0)                                  ;Distance*cos, Distance*sin
     fild [xsi].Level.dRows
@@ -728,6 +1049,9 @@ Method Application.DrawMap, uses xbx xdi xsi
       sub sdY, eax
       add edi, edi                                      ;Twice as large
       mov dColor, 00FF7040h                             ;Player: orange
+    .endif
+    .if [xsi].bShowAll != FALSE
+      mov dColor, MAP_COL_PLAYER
     .endif
     OCall [xsi].Camera::D3RasterCamera.FillBox, sdX, sdY, edi, edi, dColor
     inc dDot
@@ -905,7 +1229,9 @@ Method Application.DrawPicture, uses xbx xdi xsi
     OCall [xsi].Camera::D3RasterCamera.Tint, TRUE, dTint
   .endif
 
-  .if [xsi].bShowMap != FALSE && [xsi].dMenu == MENU_NONE
+  mov eax, [xsi].bShowMap
+  or eax, [xsi].bShowAll
+  .if eax != FALSE && [xsi].dMenu == MENU_NONE
     OCall xsi.DrawMap
   .endif
   invoke QueryPerformanceCounter, addr qEnd
@@ -1037,8 +1363,6 @@ MethodEnd
 ; Return:     Nothing.
 
 Method Application.Init, uses xbx xdi xsi
-  local dWndPosX:DWORD, dWndPosY:DWORD, dWndWidth:DWORD, dWndHeight:DWORD
-  local Rct:RECT
 
   SetObject xsi
   ACall xsi.Init
@@ -1090,23 +1414,16 @@ Method Application.Init, uses xbx xdi xsi
   OCall xsi.ReadScores
   mov [xsi].dMenu, MENU_TITLE
 
-  ;Window
-  invoke SetRect, addr Rct, 0, 0, CLIENT_WIDTH, CLIENT_HEIGHT
-  invoke AdjustWindowRectEx, addr Rct, APPSTYLE, TRUE, APPEXSTYLE
-  mov eax, Rct.right
-  sub eax, Rct.left                                     ;Rct.left is negative
-  mov dWndWidth, eax
-  mov ecx, Rct.bottom
-  sub ecx, Rct.top                                      ;Rct.top is negative
-  mov dWndHeight, ecx
-  mov dWndPosX, $32($invoke(CenterForm, dWndWidth, $32($invoke(GetSystemMetrics, SM_CXSCREEN))))
-  mov dWndPosY, $32($invoke(CenterForm, dWndHeight, $32($invoke(GetSystemMetrics, SM_CYSCREEN))))
+  ;Window. Caption and menus have the colors of Windows
+  invoke NeoCaptionFollow
   invoke CreateWindowEx, APPEXSTYLE, \
                          offset szMazeApp, offset szAppTitle, APPSTYLE, \
-                         dWndPosX, dWndPosY, dWndWidth, dWndHeight, NULL, NULL, hInstance, pSelf
-  invoke CheckMenuItem, $invoke(GetMenu, [xsi].hWnd), IDM_MAP, MF_BYCOMMAND or MF_CHECKED
-  invoke CheckMenuItem, $invoke(GetMenu, [xsi].hWnd), IDM_SOUND, MF_BYCOMMAND or MF_CHECKED
-  invoke DpiFitWindow, [xsi].hWnd, CLIENT_WIDTH, CLIENT_HEIGHT ;Now the DPI is known
+                         CW_USEDEFAULT, CW_USEDEFAULT, CLIENT_WIDTH, CLIENT_HEIGHT, NULL, NULL, hInstance, pSelf
+  OCall xsi.SetMenuCaption, TRUE
+  OCall [xsi].Menu::NeoMenu.Init, xsi, [xsi].hWnd, 0, 0, NULL, NULL, 0
+  invoke CheckMenuItem, [xsi].Menu.hMenu, IDM_MAP, MF_BYCOMMAND or MF_CHECKED
+  invoke CheckMenuItem, [xsi].Menu.hMenu, IDM_SOUND, MF_BYCOMMAND or MF_CHECKED
+  invoke DpiFitWindow, [xsi].hWnd, CLIENT_WIDTH, CLIENT_HEIGHT + NEO_CAPTION ;Now the DPI is known
   invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
   invoke UpdateWindow, [xsi].hWnd
 MethodEnd
@@ -1157,6 +1474,32 @@ Method Application.LoadLevel, uses xbx xsi
     .endif
   .endif
   mov eax, dResult
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.MapCell
+; Purpose:    Get the size of a cell of the map.
+; Arguments:  None.
+; Return:     eax = Size [pixels], with the line between the cells.
+
+Method Application.MapCell, uses xsi
+  SetObject xsi
+  Scaled MAP_CELL
+  .if [xsi].bShowAll != FALSE
+    mov ecx, [xsi].Level.dRows
+    .if ecx < [xsi].Level.dCols
+      mov ecx, [xsi].Level.dCols
+    .endif
+    inc ecx                                             ;Never 0
+    Scaled MAP_FULL_SIZE
+    xor edx, edx
+    div ecx
+    mov ecx, eax
+    Scaled MAP_FULL_CELL
+    .if eax > ecx
+      mov eax, ecx
+    .endif
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1598,7 +1941,7 @@ Method Application.OnActivate, uses xsi, wParam:WPARAM, lParam:LPARAM
     OCall xsi.ReleaseKeys                               ;The WM_KEYUP messages go elsewhere
     OCall xsi.CaptureMouse, FALSE
   .endif
-  invoke DefWindowProc, [xsi].hWnd, WM_ACTIVATE, wParam, lParam
+  ACall xsi.OnActivate, wParam, lParam
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1623,13 +1966,10 @@ MethodEnd
 ; Return:     eax = Zero if handled.
 
 Method Application.OnCommand, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
-  local Dlg:$Obj(DialogAbout), hIcon:HICON, hAppMenu:HMENU
+  local Dlg:$Obj(NeoAbout), hIcon:HICON, hAppMenu:HMENU
 
   SetObject xsi
-  mov hAppMenu, $invoke(GetMenu, [xsi].hWnd)
-  .if xax == 0
-    m2m hAppMenu, [xsi].hSavedMenu, xax
-  .endif
+  m2m hAppMenu, [xsi].Menu.hMenu, xax
   mov xax, wParam
   .if ax == IDM_EXIT
     invoke SendMessage, [xsi].hWnd, WM_SYSCOMMAND, SC_CLOSE, 0
@@ -1677,11 +2017,11 @@ Method Application.OnCommand, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   .elseif ax == IDM_ABOUT
     OCall xsi.ReleaseKeys
     OCall xsi.CaptureMouse, FALSE
-    mov xbx, $New(Dlg::DialogAbout)
+    mov xbx, $New(Dlg::NeoAbout)
     mov hIcon, $invoke(LoadIcon, hInstance, $OfsCStr("ICON_APP"))
-    OCall xbx::DialogAbout.Init, xsi, [xsi].hWnd, hIcon, offset szAboutText
-    OCall xbx::DialogAbout.Show
-    OCall xbx::DialogAbout.Done
+    OCall xbx::NeoAbout.Init, xsi, [xsi].hWnd, hIcon, offset szAboutText
+    OCall xbx::NeoAbout.Show
+    OCall xbx::NeoAbout.Done
     xor eax, eax
 
   .else
@@ -1856,6 +2196,23 @@ Method Application.OnKeyUp, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     Application.IsInPicture
+; Purpose:    Find out if the mouse is below the caption and the menu bar.
+; Arguments:  Arg1: lParam of a mouse message.
+; Return:     eax = TRUE or FALSE.
+
+Method Application.IsInPicture, uses xsi, lParam:LPARAM
+  SetObject xsi
+  movsx ecx, SWORD ptr lParam[2]
+  mov edx, [xsi].dCaptionHeight
+  add edx, [xsi].dBarHeight
+  xor eax, eax
+  .if SDWORD ptr ecx >= edx
+    inc eax
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.OnLButton
 ; Purpose:    Event procedure for WM_LBUTTONDOWN message: use the mouse, then shoot with it, or choose
 ;             a row of the menu.
@@ -1865,6 +2222,10 @@ MethodEnd
 
 Method Application.OnLButton, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
+  .if $32($OCall(xsi.IsInPicture, lParam)) == FALSE
+    xor eax, eax
+    ExitMethod
+  .endif
   mov [xsi].bPadUsed, FALSE                             ;The texts name the keys again
   .if [xsi].dMenu != MENU_NONE
     OCall xsi.MenuRowAt, lParam
@@ -1898,24 +2259,63 @@ Method Application.OnLButtonUp, uses xsi, wParam:WPARAM, lParam:LPARAM
     mov [xsi].bTrigger, FALSE
     invoke ReleaseCapture
   .endif
-  ACall xsi.OnLButtonUp, wParam, lParam
+  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     Application.OnPaint
-; Purpose:    Event procedure for WM_PAINT message.
+; Method:     Application.Paint
+; Purpose:    Draw the area below the caption.
+; Arguments:  Arg1: -> RECT of this area.
+; Return:     Nothing.
+; Note:       The new pictures of the game go directly to the window, see NextPicture.
+
+Method Application.Paint, uses xsi, pRect:PRECT
+  SetObject xsi
+  OCall xsi.ShowPicture, [xsi].Canvas.hDC
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnNeoCapColor
+; Purpose:    Event procedure for WM_NEO_CAPCOLOR message. The menu in the caption asks for a color.
+;             It can take the window for active while the caption is painted inactive (window of the
+;             active thread, but not in the foreground): give it the colors of the caption.
+; Arguments:  Arg1: NTC_CAPTION_xxx.
+;             Arg2: Second message parameter.
+; Return:     eax = COLORREF or 0FF000000h, zero = color of the theme.
+
+Method Application.OnNeoCapColor, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  xor eax, eax
+  .ifBitClr [xsi].dWndState, NWS_ACTIVE
+    mov ecx, DWORD ptr wParam
+    .if ecx == NTC_CAPTION
+      mov eax, NTC_CAPTION_INACTIVE
+    .elseif ecx == NTC_CAPTION_TEXT
+      mov eax, NTC_CAPTION_DISABLED
+    .endif
+    .if eax != 0
+      OCall xsi.GetColor, eax
+      or eax, 0FF000000h                                ;Black is a color too
+    .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnSysCommand
+; Purpose:    Event procedure for WM_SYSCOMMAND message: the full screen has no menu, so Alt does nothing.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
 
-Method Application.OnPaint, uses xsi, wParam:WPARAM, lParam:LPARAM
-  local PS:PAINTSTRUCT
-
+Method Application.OnSysCommand, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
-  invoke BeginPaint, [xsi].hWnd, addr PS
-  OCall xsi.ShowPicture, xax
-  invoke EndPaint, [xsi].hWnd, addr PS
-  xor eax, eax
+  mov eax, DWORD ptr wParam
+  and eax, 0FFF0h                                       ;The lower 4 bits are used by Windows
+  .if eax == SC_KEYMENU && [xsi].bFullScreen != FALSE
+    xor eax, eax
+  .else
+    ACall xsi.OnSysCommand, wParam, lParam
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1940,7 +2340,7 @@ MethodEnd
 ; Method:     Application.OnDpiChanged
 ; Purpose:    Event procedure for WM_DPICHANGED message: the window is on a monitor with another scaling
 ;             or the scaling was changed.
-; Arguments:  Arg1: wParam, not used.
+; Arguments:  Arg1: wParam, the new DPI.
 ;             Arg2: lParam, -> RECT.
 ; Return:     xax = 0.
 
@@ -1950,9 +2350,12 @@ Method Application.OnDpiChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   m2m bWasCaptured, [xsi].bCaptured, eax
   OCall xsi.CaptureMouse, FALSE
+  movzx eax, WORD ptr wParam
+  mov [xsi].dDpi, eax                                   ;NeoWindow: height of the caption
   .if [xsi].bRestore == FALSE
     invoke DpiFollow, [xsi].hWnd, lParam, [xsi].bFullScreen
   .endif
+  invoke PostMessage, [xsi].hWnd, WM_NEO_LAYOUT, 0, 0
   OCall xsi.MakeFonts                                   ;The picture may still have the same size
   OCall xsi.CaptureMouse, bWasCaptured                  ;Clip the cursor to the new client area
   xor eax, eax
@@ -1991,29 +2394,58 @@ Method Application.SetPart, uses xbx xdi xsi, r4New:REAL4
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     Application.OnSize
-; Purpose:    Event procedure for WM_SIZE message.
+; Method:     Application.Layout
+; Purpose:    Adapt the picture to the area below the caption. NeoWindow calls this after each change.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method Application.Layout, uses xbx xdi xsi
+  local Rct:RECT
+
+  SetObject xsi
+  OCall xsi.GetWorkRect, addr Rct
+  mov ebx, Rct.right
+  mov edi, Rct.bottom
+  sub edi, Rct.top
+  .if SDWORD ptr ebx > 0 && SDWORD ptr edi > 0 && $invoke(IsIconic, [xsi].hWnd) == FALSE
+    .if ebx != [xsi].Camera.dSizeX || edi != [xsi].Camera.dSizeY
+      OCall [xsi].Camera::D3RasterCamera.SetSize, ebx, edi
+      .if eax != FALSE
+        OCall xsi.SetPart, [xsi].r4Part
+        OCall xsi.MakeFonts
+        OCall xsi.DrawPicture                           ;The window is never empty
+      .endif
+    .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnSysKeyDown
+; Purpose:    Event procedure for WM_SYSKEYDOWN message: a key that is pressed together with Alt.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
 
-Method Application.OnSize, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
+Method Application.OnSysKeyDown, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local Msg:MSG
+
   SetObject xsi
-  .if DWORD ptr wParam != SIZE_MINIMIZED
-    movzx ebx, WORD ptr lParam[0]
-    movzx edi, WORD ptr lParam[2]
-    .if ebx != 0 && edi != 0
-      .if ebx != [xsi].Camera.dSizeX || edi != [xsi].Camera.dSizeY
-        OCall [xsi].Camera::D3RasterCamera.SetSize, ebx, edi
-        .if eax != FALSE
-          OCall xsi.SetPart, [xsi].r4Part
-          OCall xsi.MakeFonts
-          OCall xsi.DrawPicture                         ;The window is never empty
-        .endif
-      .endif
-    .endif
+  movzx eax, BYTE ptr wParam
+  .if eax == VK_MENU || eax == VK_F10
+    mov [xsi].bAltUsed, FALSE
+  .else
+    mov [xsi].bAltUsed, TRUE                            ;Alt + key does not open the menu bar
   .endif
-  xor eax, eax
+  test DWORD ptr lParam, 20000000h                      ;Alt is pressed
+  .if !ZERO? && eax == VK_RETURN && [xsi].dMenu == MENU_NONE
+    test DWORD ptr lParam, 40000000h                    ;Not a repetition
+    .if ZERO?
+      xor [xsi].bShowAll, TRUE
+    .endif
+    invoke PeekMessage, addr Msg, [xsi].hWnd, WM_SYSCHAR, WM_SYSCHAR, PM_REMOVE         ;No beep
+  .endif
+  ;Windows needs this key too. Otherwise it opens the menu bar when Alt is released
+  invoke DefWindowProc, [xsi].hWnd, WM_SYSKEYDOWN, wParam, lParam
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -2027,6 +2459,9 @@ Method Application.OnSysKeyUp, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   movzx eax, BYTE ptr wParam
   mov [xsi + xax].$Obj(Application).bKeys, FALSE
+  .if (eax == VK_MENU || eax == VK_F10) && [xsi].bFullScreen == FALSE && [xsi].bAltUsed == FALSE
+    OCall xsi.OnEnterMenu, 0, 0                         ;The menu bar gets the keys, without WM_ENTERMENULOOP
+  .endif
   invoke DefWindowProc, [xsi].hWnd, WM_SYSKEYUP, wParam, lParam
 MethodEnd
 
@@ -2064,6 +2499,7 @@ MethodEnd
 
 Method Application.OpenLevel, uses xsi, dNumber:DWORD
   SetObject xsi
+  mov [xsi].bShowAll, FALSE                             ;Each level starts with the regular map
   m2m [xsi].dLevel, dNumber, eax
   .if eax == 1                                          ;New game
     xor eax, eax
@@ -2241,9 +2677,12 @@ MethodEnd
 ; Return:     Nothing.
 
 Method Application.ShowPicture, uses xsi, hDC:HDC
+  local Rct:RECT
+
   SetObject xsi
   .if [xsi].Camera.pPixels != NULL
-    invoke BitBlt, hDC, 0, 0, [xsi].Camera.dSizeX, [xsi].Camera.dSizeY, [xsi].Camera.hDC, 0, 0, SRCCOPY
+    OCall xsi.GetWorkRect, addr Rct                     ;The picture is below the caption
+    invoke BitBlt, hDC, 0, Rct.top, [xsi].Camera.dSizeX, [xsi].Camera.dSizeY, [xsi].Camera.hDC, 0, 0, SRCCOPY
     invoke GdiFlush                                     ;The next picture is drawn without GDI
   .endif
 MethodEnd
@@ -2264,7 +2703,7 @@ Method Application.Startup
   m2z WC.cbWndExtra
   m2m WC.hInstance, hInstance, xax
   m2z WC.hbrBackground
-  c2m WC.lpszMenuName, $OfsCStr("MENU_APP"), xax
+  c2m WC.lpszMenuName, $OfsCStr("MENU_APP"), xax         ;NeoMenu takes it
   c2m WC.lpszClassName, offset szMazeApp, xax
   mov WC.hIcon, $invoke(LoadIcon, hInstance, $OfsCStr("ICON_APP"))
   mov WC.hCursor, $invoke(LoadCursor, 0, IDC_ARROW)
@@ -2287,14 +2726,12 @@ Method Application.ToggleFullScreen, uses xbx xsi
   OCall xsi.CaptureMouse, FALSE
   mov xbx, [xsi].hWnd
   .if [xsi].bFullScreen == FALSE
-    ;Remember the window, then remove frame and menu
+    ;Remember the window, then remove frame and caption
     mov [xsi].Placement.length_, sizeof WINDOWPLACEMENT
     invoke GetWindowPlacement, xbx, addr [xsi].Placement
     mov [xsi].dSavedDpi, $32($invoke(DpiGetForWindow, xbx))
     invoke GetWindowLongPtr, xbx, GWL_STYLE
     mov [xsi].xSavedStyle, xax
-    invoke GetMenu, xbx
-    mov [xsi].hSavedMenu, xax
     mov hMonitor, $invoke(MonitorFromWindow, xbx, MONITOR_DEFAULTTONEAREST)
     mov Mi.cbSize, sizeof MONITORINFO
     invoke GetMonitorInfo, hMonitor, addr Mi
@@ -2305,7 +2742,12 @@ Method Application.ToggleFullScreen, uses xbx xsi
     sub eax, Mi.rcMonitor.top
     mov sdHeight, eax
     mov [xsi].bFullScreen, TRUE
-    invoke SetMenu, xbx, NULL
+    ;No caption: the picture gets the whole window
+    BitClr [xsi].dWndState, NWS_FRAME
+    mov [xsi].Menu.dClientBar, FALSE
+    m2z [xsi].dCaptionHeight
+    m2z [xsi].dBarHeight
+    invoke MemZero, addr [xsi].MenuRect, sizeof RECT
     mov eax, DWORD ptr [xsi].xSavedStyle                ;Upper half of xax = 0
     and eax, not WS_OVERLAPPEDWINDOW
     or eax, WS_POPUP
@@ -2315,13 +2757,15 @@ Method Application.ToggleFullScreen, uses xbx xsi
   .else
     mov [xsi].bFullScreen, FALSE
     invoke SetWindowLongPtr, xbx, GWL_STYLE, [xsi].xSavedStyle
-    invoke SetMenu, xbx, [xsi].hSavedMenu
+    BitSet [xsi].dWndState, NWS_FRAME
+    mov [xsi].Menu.dClientBar, TRUE
     mov [xsi].bRestore, TRUE
     invoke DpiRestoreWindow, xbx, addr [xsi].Placement, [xsi].dSavedDpi
     mov [xsi].bRestore, FALSE
     invoke SetWindowPos, xbx, NULL, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or \
                          SWP_NOOWNERZORDER or SWP_FRAMECHANGED
   .endif
+  OCall xsi.OnNeoLayout, 0, 0
   OCall xsi.CaptureMouse, bWasCaptured                  ;Clip the cursor to the new client area
 MethodEnd
 

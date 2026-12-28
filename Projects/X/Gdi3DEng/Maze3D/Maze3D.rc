@@ -41,14 +41,11 @@ LEVEL_3     RCDATA "Level3.txt"
 LEVEL_4     RCDATA "Level4.txt"
 
 
-// Dialogs ----------------------------------------------------------------------------------------
-#include "DLG\DialogAbout.rc"
-
-
 // Menus ------------------------------------------------------------------------------------------
+// NeoMenu: "#|" = check mark, "o|" = one of several. The popups need an ID for Alt + letter
 MENU_APP MENUEX DISCARDABLE
 BEGIN
-  POPUP "&Game", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&Game", IDM_GAME_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
     MENUITEM "&Restart\tF2", IDM_RESTART, MFT_STRING, MFS_ENABLED
     MENUITEM "Level &1", IDM_LEVEL_1, MFT_STRING, MFS_ENABLED
@@ -56,17 +53,17 @@ BEGIN
     MENUITEM "Level &3", IDM_LEVEL_3, MFT_STRING, MFS_ENABLED
     MENUITEM "Level &4", IDM_LEVEL_4, MFT_STRING, MFS_ENABLED
     MENUITEM "", 0, MFT_SEPARATOR
-    MENUITEM "&Sound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Sound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
     MENUITEM "", 0, MFT_SEPARATOR
     MENUITEM "&Exit\tAlt+F4", IDM_EXIT,   MFT_STRING, MFS_ENABLED
   END
-  POPUP "&View", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&View", IDM_VIEW_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
-    MENUITEM "&Map\tM", IDM_MAP, MFT_STRING, MFS_ENABLED
-    MENUITEM "&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Map\tM", IDM_MAP, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
     MENUITEM "&Full screen\tF11", IDM_FULL_SCREEN, MFT_STRING, MFS_ENABLED
   END
-  POPUP "&Help", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&Help", IDM_HELP_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
     MENUITEM "&About", IDM_ABOUT, MFT_STRING, MFS_ENABLED
   END

@@ -10,14 +10,14 @@
 APP_TITLE                     textequ   <Canyon3D>
 ABOUT_TEXT                    textequ   <Canyon3D, a flight game without DirectX>
 COPYRIGHT                     textequ   <G. Friedrich   December 2026>
-VER_FILEVERSION               equ       1,3,4,0
-VER_FILEVERSION_STR           textequ   <1.3.4>
-VER_PRODUCTVERSION            equ       1,3,4,0
-VER_PRODUCTVERSION_STR        textequ   <1.3.4>
+VER_FILEVERSION               equ       1,4,1,0
+VER_FILEVERSION_STR           textequ   <1.4.1>
+VER_PRODUCTVERSION            equ       1,4,1,0
+VER_PRODUCTVERSION_STR        textequ   <1.4.1>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       11
-BUILD_DATE_STR                textequ   <2026-12-27>
+BUILD_NUMBER                  equ       14
+BUILD_DATE_STR                textequ   <2026-12-28>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       RLS
 
@@ -38,6 +38,11 @@ IDM_INFO                      equ       1101
 IDM_FULL_SCREEN               equ       1102
 IDM_HELP_PAGE                 equ       1998
 IDM_ABOUT                     equ       1999
+IDM_GAME_MENU                 equ       2000
+IDM_BEGININ_MENU              equ       2001
+IDM_DIFFICULTY_MENU           equ       2002
+IDM_VIEW_MENU                 equ       2003
+IDM_HELP_MENU                 equ       2004
 
 BUILD_BIN_FORMAT              equ       EXE
 

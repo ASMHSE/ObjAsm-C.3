@@ -13,7 +13,9 @@
 ;             - A picture of fields or woods covers a far chunk. All pictures fit beside each other.
 ;               Trees.bin contains the places of the trees in these pictures.
 ;             - Units: meters. x = east, y = up, z = north. Angles: 0 = north, positive to the right.
-;               The airfield is in the middle of the chunk 0, 0, its runway goes from south to north.
+;             - Each airfield is in the middle of a far chunk. It has its own system: side = to the right
+;               and along = ahead, seen from the beginning of the runway. Airfield 0 is at 0, 0 and its
+;               runway goes from south to north.
 ; ==================================================================================================
 
 
@@ -46,7 +48,7 @@ FAR_PROPS           equ   7                             ;Buildings per far chunk
 
 WATER_SIDES         equ   40                            ;The water is a disc around the camera
 WATER_RINGS         equ   14
-ROAD_VERTS          equ   1024                          ;Corners of all paved ground
+ROAD_VERTS          equ   3072                          ;Corners of all paved ground
 
 TEX_FIELD           equ   0                             ;6 pictures of fields and woods
 TEX_GRASS           equ   6
@@ -54,8 +56,12 @@ TEX_ASPHALT         equ   7
 TEX_RUNWAY          equ   8
 TEX_RUN36           equ   9
 TEX_RUN18           equ   10
-TEX_HULL            equ   11
-TEX_COUNT           equ   12
+TEX_RUN05           equ   11
+TEX_RUN23           equ   12
+TEX_RUN09           equ   13
+TEX_RUN27           equ   14
+TEX_HULL            equ   15
+TEX_COUNT           equ   16
 
 ;Materials: upper byte of a pixel. The camera interpolates it like a color, Flight3D_Light.inc uses it
 MAT_NONE            equ   0                             ;Cockpit: the pixel is ready
@@ -84,6 +90,18 @@ LANDCOLOR struc
   r4Green       REAL4     ?
   r4Red         REAL4     ?
 LANDCOLOR ends
+
+AIRFIELD struc
+  Pos           D3Vector  {}                            ;Middle of the runway
+  r4Yaw         REAL4     ?                             ;Direction of the runway [rad]
+  r4Sine        REAL4     ?
+  r4Cosine      REAL4     ?
+  r4Half        REAL4     ?                             ;Half of the length and of the width [m]
+  r4Wide        REAL4     ?
+  r4Lamps       REAL4     ?                             ;Distance of the 4 lamps from the middle
+  dRoadCount    DWORD     ?                             ;Its lines in RoadPlans
+  bLarge        DWORD     ?                             ;FALSE: grass, without tower and hangars
+AIRFIELD ends
 
 LANDTHEME struc
   Sun           D3Vector  {}                            ;Direction to the sun
@@ -149,6 +167,7 @@ ROADPART struc
   dTexture      DWORD     ?
   dFirstVert    DWORD     ?
   dCells        DWORD     ?
+  pField        POINTER   ?                             ;-> AIRFIELD
 ROADPART ends
 
 LANDWORK struc
@@ -183,7 +202,7 @@ Object FlightLand, FlightLandID, Primer
   DefineVariable  pWork,            POINTER,      NULL    ;-> LANDWORK
   DefineVariable  dRoadVerts,       DWORD,        0
   DefineVariable  dRoadParts,       DWORD,        0
-  DefineVariable  RoadParts,        ROADPART,     8 dup({})
+  DefineVariable  RoadParts,        ROADPART,     32 dup({})
   DefineVariable  pVisible,         POINTER,      LAND_CHUNKS dup(NULL)
   DefineVariable  Chunks,           LANDCHUNK,    LAND_CHUNKS dup({})
 ObjectEnd
@@ -196,6 +215,13 @@ LandLevels      LANDLEVEL {16, 1, LEVEL0_VERTS, 0, 0, LEVEL0_TRIS, {10.0, 30.0},
                 LANDLEVEL {8, 2, LEVEL1_VERTS, LEVEL0_VERTS, LEVEL0_TRIS, LEVEL1_TRIS, {18.0, 55.0}, {1050.0, 5800.0}, {1450.0, 7400.0}}
                 LANDLEVEL {4, 4, LEVEL2_VERTS, LEVEL0_VERTS + LEVEL1_VERTS, LEVEL0_TRIS + LEVEL1_TRIS, LEVEL2_TRIS, \
                            {30.0, 90.0}, {1.0e9, 1.0e9}, {1.0e9, 1.0e9}}
+
+;The sines belong to 0, 50, 90 and 150 degrees
+Airfields       AIRFIELD  {{0.0, 24.0, 0.0}, 0.0, 0.0, 1.0, 600.0, 15.0, 430.0, 8, TRUE}
+                AIRFIELD  {{3840.0, 200.0, 5120.0}, 0.8726646, 0.7660444, 0.6427876, 600.0, 15.0, 430.0, 8, TRUE}
+                AIRFIELD  {{-6400.0, 74.0, 0.0}, 1.5707963, 1.0, 0.0, 600.0, 15.0, 430.0, 8, TRUE}
+                AIRFIELD  {{1280.0, 32.0, -6400.0}, 2.6179939, 0.5, -0.8660254, 270.0, 14.0, 180.0, 3, FALSE}
+AIRFIELD_COUNT  equ       4
 
 LandTheme       LANDTHEME {{0.560, 0.640, 0.526}, {0.90, 1.06, 1.16}, {0.44, 0.39, 0.36}, {66.0, 58.0, 30.0}}
 r4LdHalf        REAL4     640.0                         ;Half of a far chunk: the airfield is in the middle of a chunk [m]
@@ -264,6 +290,86 @@ LandHash proc sdCol:SDWORD, sdRow:SDWORD
 LandHash endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  FieldNear
+; Purpose:    Find the nearest airfield.
+; Arguments:  Arg1-2: Place.
+; Return:     xax -> AIRFIELD, xmm0 = square of the distance.
+
+FieldNear proc r4X:REAL4, r4Z:REAL4
+  lea xcx, Airfields
+  mov xax, xcx
+  movss xmm0, $CReal4(1.0e30)
+  mov edx, AIRFIELD_COUNT
+  .while edx != 0
+    movss xmm1, r4X
+    subss xmm1, [xcx].AIRFIELD.Pos.r4X
+    mulss xmm1, xmm1
+    movss xmm2, r4Z
+    subss xmm2, [xcx].AIRFIELD.Pos.r4Z
+    mulss xmm2, xmm2
+    addss xmm1, xmm2
+    comiss xmm1, xmm0
+    .if CARRY?
+      movss xmm0, xmm1
+      mov xax, xcx
+    .endif
+    add xcx, sizeof AIRFIELD
+    dec edx
+  .endw
+  ret
+FieldNear endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  FieldLocal
+; Purpose:    Calculate a place in the system of an airfield.
+; Arguments:  Arg1: -> AIRFIELD.
+;             Arg2-3: Place.
+; Return:     xmm0 = side, xmm1 = along.
+
+FieldLocal proc pField:POINTER, r4X:REAL4, r4Z:REAL4
+  ?mov xcx, pField
+  movss xmm2, r4X
+  subss xmm2, [xcx].AIRFIELD.Pos.r4X
+  movss xmm3, r4Z
+  subss xmm3, [xcx].AIRFIELD.Pos.r4Z
+  movss xmm0, xmm2                                      ;side = x*cos - z*sin
+  mulss xmm0, [xcx].AIRFIELD.r4Cosine
+  movss xmm1, xmm3
+  mulss xmm1, [xcx].AIRFIELD.r4Sine
+  subss xmm0, xmm1
+  mulss xmm2, [xcx].AIRFIELD.r4Sine                     ;along = x*sin + z*cos
+  mulss xmm3, [xcx].AIRFIELD.r4Cosine
+  movss xmm1, xmm2
+  addss xmm1, xmm3
+  ret
+FieldLocal endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  FieldPlace
+; Purpose:    Calculate the place in the world for a place of an airfield.
+; Arguments:  Arg1: -> AIRFIELD.
+;             Arg2: Side.
+;             Arg3: Along.
+; Return:     xmm0 = x, xmm1 = z.
+
+FieldPlace proc pField:POINTER, r4Side:REAL4, r4Along:REAL4
+  ?mov xcx, pField
+  movss xmm0, r4Side
+  mulss xmm0, [xcx].AIRFIELD.r4Cosine
+  movss xmm2, r4Along
+  mulss xmm2, [xcx].AIRFIELD.r4Sine
+  addss xmm0, xmm2
+  addss xmm0, [xcx].AIRFIELD.Pos.r4X
+  movss xmm1, r4Along
+  mulss xmm1, [xcx].AIRFIELD.r4Cosine
+  movss xmm2, r4Side
+  mulss xmm2, [xcx].AIRFIELD.r4Sine
+  subss xmm1, xmm2
+  addss xmm1, [xcx].AIRFIELD.Pos.r4Z
+  ret
+FieldPlace endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  LandHeight
 ; Purpose:    Calculate the height of a place.
 ; Arguments:  Arg1: x.
@@ -271,7 +377,8 @@ LandHash endp
 ; Return:     xmm0 = y. The water is at y = 0.
 
 LandHeight proc r4X:REAL4, r4Z:REAL4
-  local r4Far:REAL4, r4High:REAL4, r4Temp:REAL4, r4Part:REAL4, r4H:REAL4, r4Lake:REAL4, r4DX:REAL4, r4DZ:REAL4
+  local r4Far:REAL4, r4High:REAL4, r4Temp:REAL4, r4Part:REAL4, r4H:REAL4, r4Lake:REAL4, pField:POINTER
+  local r4Side:REAL4, r4Along:REAL4
 
 
 
@@ -382,36 +489,33 @@ LandHeight proc r4X:REAL4, r4Z:REAL4
   subss xmm0, xmm1
   movss r4H, xmm0
 
-  ;Flat at the airfield, 24 m above the lake
-  ;r4DX = max(abs(r4X) - 330, 0)
-  movss xmm0, r4X
-  andps xmm0, OWORD ptr Mt16Abs
-  subss xmm0, $CReal4(330.0)
-  maxss xmm0, $CReal4(0.0)
-  movss r4DX, xmm0
-  ;r4DZ = max(abs(r4Z) - 800, 0)
-  movss xmm0, r4Z
-  andps xmm0, OWORD ptr Mt16Abs
-  subss xmm0, $CReal4(800.0)
-  maxss xmm0, $CReal4(0.0)
-  movss r4DZ, xmm0
-  ;r4Temp = sqrt(r4DX*r4DX + r4DZ*r4DZ)
-  movss xmm0, r4DX
-  mulss xmm0, r4DX
-  movss xmm1, r4DZ
-  mulss xmm1, r4DZ
-  addss xmm0, xmm1
-  sqrtss xmm0, xmm0
-  movss r4Temp, xmm0
-  ;r4Part = smooth(r4Temp, 0, 900)
-  invoke MtSmooth, r4Temp, $CReal4(0.0), $CReal4(900.0)
-  movss r4Part, xmm0
-  ;r4H = 24.0 + (r4H - 24)*r4Part
-  movss xmm0, r4H
-  subss xmm0, $CReal4(24.0)
-  mulss xmm0, r4Part
-  addss xmm0, $CReal4(24.0)
-  movss r4H, xmm0
+  ;Flat at the airfields
+  mov pField, $invoke(FieldNear, r4X, r4Z)
+  comiss xmm0, $CReal4(4.0e6)                           ;2 km: too far away
+  .if CARRY?
+    invoke FieldLocal, pField, r4X, r4Z
+    mov xcx, pField
+    andps xmm0, OWORD ptr Mt16Abs
+    andps xmm1, OWORD ptr Mt16Abs
+    subss xmm0, $CReal4(330.0)                          ;Flat part to the side and behind the end of the runway [m]
+    subss xmm1, [xcx].AIRFIELD.r4Half
+    subss xmm1, $CReal4(200.0)
+    xorps xmm2, xmm2
+    maxss xmm0, xmm2
+    maxss xmm1, xmm2
+    mulss xmm0, xmm0
+    mulss xmm1, xmm1
+    addss xmm0, xmm1
+    sqrtss xmm0, xmm0
+    movss r4Side, xmm0
+    invoke MtSmooth, r4Side, $CReal4(0.0), $CReal4(900.0)
+    mov xcx, pField
+    movss xmm1, r4H
+    subss xmm1, [xcx].AIRFIELD.Pos.r4Y
+    mulss xmm0, xmm1
+    addss xmm0, [xcx].AIRFIELD.Pos.r4Y
+    movss r4H, xmm0
+  .endif
   movss xmm0, r4H
   ret
 LandHeight endp
@@ -742,6 +846,17 @@ Method FlightLand.Draw, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera)
     .break .if eax >= [xsi].dRoadParts
     imul eax, eax, sizeof ROADPART
     lea xbx, [xsi + xax].$Obj(FlightLand).RoadParts
+    inc dPart
+    mov xcx, [xbx].ROADPART.pField
+    movss xmm0, [xcx].AIRFIELD.Pos.r4X
+    subss xmm0, [xdi].$Obj(D3RasterCamera).Displacement.r4X
+    mulss xmm0, xmm0
+    movss xmm1, [xcx].AIRFIELD.Pos.r4Z
+    subss xmm1, [xdi].$Obj(D3RasterCamera).Displacement.r4Z
+    mulss xmm1, xmm1
+    addss xmm0, xmm1
+    comiss xmm0, $CReal4(1.0e8)                         ;10 km
+    .continue .if !CARRY?
     mov eax, [xbx].ROADPART.dCells
     mov ecx, eax
     add eax, eax
@@ -754,7 +869,6 @@ Method FlightLand.Draw, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera)
     mov xcx, [xsi].pWork
     lea xbx, [xcx + xax].LANDWORK.Road
     OCall xdi::D3RasterCamera.DrawMesh, xbx, sdRow, pWords, sdCol, pChunk
-    inc dPart
   .endw
 
   .if bWater != FALSE
@@ -994,9 +1108,15 @@ Method FlightLand.MakeChunk, uses xbx xdi xsi, sdCol:SDWORD, sdRow:SDWORD, dClas
   endm
 
   ;Picture: the airfield, woods in the hills and at some other places, fields
-  mov eax, sdTileX
-  or eax, sdTileZ
-  .if ZERO?
+  movss xmm0, r4TileX
+  addss xmm0, r4LdHalf
+  movss r4X, xmm0
+  movss xmm0, r4TileZ
+  addss xmm0, r4LdHalf
+  movss r4Z, xmm0
+  invoke FieldNear, r4X, r4Z
+  comiss xmm0, r4MtOne
+  .if CARRY?                                            ;An airfield is in the middle of this chunk
     mov [xbx].LANDCHUNK.dTexture, TEX_GRASS
     m2m r4Tile, $CReal4(0.05), eax                      ;Repeated every 20 m
   .else
@@ -1008,12 +1128,6 @@ Method FlightLand.MakeChunk, uses xbx xdi xsi, sdCol:SDWORD, sdRow:SDWORD, dClas
     mov [xbx].LANDCHUNK.dTexture, edx
     invoke MtNoise, r4TileX, r4TileZ, $CReal4(0.00031), 11
     movss r4Value, xmm0
-    movss xmm0, r4TileX
-    addss xmm0, r4LdHalf
-    movss r4X, xmm0
-    movss xmm0, r4TileZ
-    addss xmm0, r4LdHalf
-    movss r4Z, xmm0
     invoke LandHeight, r4X, r4Z
     mulss xmm0, $CReal4(0.0045)                         ;More woods on the hills
     addss xmm0, r4Value
@@ -1479,6 +1593,19 @@ Method FlightLand.MakeProps, uses xbx xdi xsi, pChunk:POINTER
     subss xmm0, xmm1
     addss xmm0, r4Z
     movss [xsi].LANDPROP.Pos.r4Z, xmm0
+    invoke FieldNear, [xsi].LANDPROP.Pos.r4X, [xsi].LANDPROP.Pos.r4Z
+    movss r4Half, xmm0
+    invoke FieldLocal, xax, [xsi].LANDPROP.Pos.r4X, [xsi].LANDPROP.Pos.r4Z
+    andps xmm0, OWORD ptr Mt16Abs
+    comiss xmm0, $CReal4(120.0)                         ;[m]
+    .if CARRY?
+      movss xmm0, r4Half
+      comiss xmm0, $CReal4(4.0e6)                       ;2 km from the middle
+      .if CARRY?
+        mov dCount, 0                                   ;Planes land here: no houses
+        .break
+      .endif
+    .endif
     invoke LandHeight, [xsi].LANDPROP.Pos.r4X, [xsi].LANDPROP.Pos.r4Z
     comiss xmm0, $CReal4(3.0)                           ;Not in the water [m]
     .if !CARRY?
@@ -1502,7 +1629,8 @@ MethodEnd
 ; Return:     Nothing.
 
 .const
-;First x, z, last x, z [m], cells in x and z, texture, repetitions per meter in x and z, turned by 180 degrees
+;First x, z, last x, z [m], cells in x and z, texture, repetitions per meter in x and z,
+;brightness (256 = unchanged). x = side, z = along of the airfield
 ROADPLAN struc
   r4X0          REAL4     ?
   r4Z0          REAL4     ?
@@ -1513,17 +1641,36 @@ ROADPLAN struc
   dTexture      DWORD     ?
   r4PerX        REAL4     ?
   r4PerZ        REAL4     ?
+  r4Light       REAL4     ?
 ROADPLAN ends
 
-RoadPlans       ROADPLAN  {-15.0, -600.0, 15.0, -540.0, 1, 4, TEX_RUN36, 0.0333333, 0.0166667}
-                ROADPLAN  {-15.0, -540.0, 15.0, 540.0, 1, 54, TEX_RUNWAY, 0.0333333, 0.0166667}
-                ROADPLAN  {-15.0, 540.0, 15.0, 600.0, 1, 4, TEX_RUN18, -0.0333333, -0.0166667}
-                ROADPLAN  {90.0, -600.0, 102.0, 600.0, 1, 60, TEX_ASPHALT, 0.0625, 0.0625}      ;Taxiway
-                ROADPLAN  {15.0, -600.0, 90.0, -588.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625}
-                ROADPLAN  {15.0, -6.0, 90.0, 6.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625}
-                ROADPLAN  {15.0, 588.0, 90.0, 600.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625}
-                ROADPLAN  {102.0, -90.0, 182.0, 110.0, 4, 10, TEX_ASPHALT, 0.0625, 0.0625}      ;Apron
-ROAD_PLANS      equ       8
+RoadPlans       ROADPLAN  {-15.0, -600.0, 15.0, -540.0, 1, 4, TEX_RUN36, 0.0333333, 0.0166667, 286.0}
+                ROADPLAN  {-15.0, -540.0, 15.0, 540.0, 1, 54, TEX_RUNWAY, 0.0333333, 0.0166667, 286.0}
+                ROADPLAN  {-15.0, 540.0, 15.0, 600.0, 1, 4, TEX_RUN18, -0.0333333, -0.0166667, 286.0}
+                ROADPLAN  {90.0, -600.0, 102.0, 600.0, 1, 60, TEX_ASPHALT, 0.0625, 0.0625, 286.0}      ;Taxiway
+                ROADPLAN  {15.0, -600.0, 90.0, -588.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625, 286.0}
+                ROADPLAN  {15.0, -6.0, 90.0, 6.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625, 286.0}
+                ROADPLAN  {15.0, 588.0, 90.0, 600.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625, 286.0}
+                ROADPLAN  {102.0, -90.0, 182.0, 110.0, 4, 10, TEX_ASPHALT, 0.0625, 0.0625, 286.0}      ;Apron
+                ROADPLAN  {-15.0, -600.0, 15.0, -540.0, 1, 4, TEX_RUN05, 0.0333333, 0.0166667, 286.0}
+                ROADPLAN  {-15.0, -540.0, 15.0, 540.0, 1, 54, TEX_RUNWAY, 0.0333333, 0.0166667, 286.0}
+                ROADPLAN  {-15.0, 540.0, 15.0, 600.0, 1, 4, TEX_RUN23, -0.0333333, -0.0166667, 286.0}
+                ROADPLAN  {90.0, -600.0, 102.0, 600.0, 1, 60, TEX_ASPHALT, 0.0625, 0.0625, 286.0}      ;Taxiway
+                ROADPLAN  {15.0, -600.0, 90.0, -588.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625, 286.0}
+                ROADPLAN  {15.0, -6.0, 90.0, 6.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625, 286.0}
+                ROADPLAN  {15.0, 588.0, 90.0, 600.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625, 286.0}
+                ROADPLAN  {102.0, -90.0, 182.0, 110.0, 4, 10, TEX_ASPHALT, 0.0625, 0.0625, 286.0}      ;Apron
+                ROADPLAN  {-15.0, -600.0, 15.0, -540.0, 1, 4, TEX_RUN09, 0.0333333, 0.0166667, 286.0}
+                ROADPLAN  {-15.0, -540.0, 15.0, 540.0, 1, 54, TEX_RUNWAY, 0.0333333, 0.0166667, 286.0}
+                ROADPLAN  {-15.0, 540.0, 15.0, 600.0, 1, 4, TEX_RUN27, -0.0333333, -0.0166667, 286.0}
+                ROADPLAN  {90.0, -600.0, 102.0, 600.0, 1, 60, TEX_ASPHALT, 0.0625, 0.0625, 286.0}      ;Taxiway
+                ROADPLAN  {15.0, -600.0, 90.0, -588.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625, 286.0}
+                ROADPLAN  {15.0, -6.0, 90.0, 6.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625, 286.0}
+                ROADPLAN  {15.0, 588.0, 90.0, 600.0, 5, 1, TEX_ASPHALT, 0.0625, 0.0625, 286.0}
+                ROADPLAN  {102.0, -90.0, 182.0, 110.0, 4, 10, TEX_ASPHALT, 0.0625, 0.0625, 286.0}      ;Apron
+                ROADPLAN  {-14.0, -270.0, 14.0, 270.0, 2, 27, TEX_GRASS, 0.09, 0.09, 372.0}    ;Short grass
+                ROADPLAN  {-14.0, -271.5, 14.0, -270.0, 7, 1, TEX_ASPHALT, 0.0625, 0.0625, 640.0}      ;White lines at both ends
+                ROADPLAN  {-14.0, 270.0, 14.0, 271.5, 7, 1, TEX_ASPHALT, 0.0625, 0.0625, 640.0}
 
 .code
 RoadCorner macro Column:req, Row:req                    ;;xdi -> D3TEXVERTEX, xbx -> ROADPLAN
@@ -1552,58 +1699,73 @@ RoadCorner macro Column:req, Row:req                    ;;xdi -> D3TEXVERTEX, xb
       movss [xdi].D3TEXVERTEX.r4V, xmm1
     endif
   endm
-  m2m [xdi].D3TEXVERTEX.r4Y, $CReal4(24.05), eax        ;;The airfield is at 24 m
   for Item, <r4B1, r4G1, r4R1>
-    m2m [xdi].D3TEXVERTEX.Item, $CReal4(286.0), eax
+    m2m [xdi].D3TEXVERTEX.Item, [xbx].ROADPLAN.r4Light, eax
   endm
+  invoke FieldPlace, pField, [xdi].D3TEXVERTEX.r4X, [xdi].D3TEXVERTEX.r4Z
+  movss [xdi].D3TEXVERTEX.r4X, xmm0
+  movss [xdi].D3TEXVERTEX.r4Z, xmm1
+  mov xcx, pField
+  movss xmm0, [xcx].AIRFIELD.Pos.r4Y
+  addss xmm0, $CReal4(0.05)                             ;;Above the grass
+  movss [xdi].D3TEXVERTEX.r4Y, xmm0
   SetMaterial xdi, $CReal4(64.0)                        ;;MAT_GROUND
   add xdi, sizeof D3TEXVERTEX
 endm
 
 Method FlightLand.MakeRoads, uses xbx xdi xsi
-  local dRow:DWORD, dCol:DWORD, r4StepX:REAL4, r4StepZ:REAL4, dLeft:DWORD
+  local dRow:DWORD, dCol:DWORD, r4StepX:REAL4, r4StepZ:REAL4, dLeft:DWORD, pField:POINTER, dField:DWORD
 
   SetObject xsi
   mov xdi, [xsi].pWork
   lea xdi, [xdi].LANDWORK.Road
   lea xbx, RoadPlans
-  mov dLeft, ROAD_PLANS
-  .while dLeft != 0
-    imul eax, [xsi].dRoadParts, sizeof ROADPART
-    lea xcx, [xsi + xax].$Obj(FlightLand).RoadParts
-    inc [xsi].dRoadParts
-    m2m [xcx].ROADPART.dTexture, [xbx].ROADPLAN.dTexture, eax
-    m2m [xcx].ROADPART.dFirstVert, [xsi].dRoadVerts, eax
-    mov eax, [xbx].ROADPLAN.dCellsX
-    imul eax, [xbx].ROADPLAN.dCellsZ
-    mov [xcx].ROADPART.dCells, eax
-    shl eax, 2
-    add [xsi].dRoadVerts, eax
-    for Item, <X, Z>
-      movss xmm0, [xbx].ROADPLAN.r4&Item&1
-      subss xmm0, [xbx].ROADPLAN.r4&Item&0
-      cvtsi2ss xmm1, [xbx].ROADPLAN.dCells&Item
-      divss xmm0, xmm1
-      movss r4Step&Item, xmm0
-    endm
-    mov dRow, 0
-    .while TRUE
-      mov eax, dRow
-      .break .if eax >= [xbx].ROADPLAN.dCellsZ
-      mov dCol, 0
+  lea xax, Airfields
+  mov pField, xax
+  mov dField, AIRFIELD_COUNT
+  .while dField != 0
+    mov xax, pField
+    m2m dLeft, [xax].AIRFIELD.dRoadCount, edx
+    .while dLeft != 0
+      imul eax, [xsi].dRoadParts, sizeof ROADPART
+      lea xcx, [xsi + xax].$Obj(FlightLand).RoadParts
+      inc [xsi].dRoadParts
+      m2m [xcx].ROADPART.dTexture, [xbx].ROADPLAN.dTexture, eax
+      m2m [xcx].ROADPART.pField, pField, xax
+      m2m [xcx].ROADPART.dFirstVert, [xsi].dRoadVerts, eax
+      mov eax, [xbx].ROADPLAN.dCellsX
+      imul eax, [xbx].ROADPLAN.dCellsZ
+      mov [xcx].ROADPART.dCells, eax
+      shl eax, 2
+      add [xsi].dRoadVerts, eax
+      for Item, <X, Z>
+        movss xmm0, [xbx].ROADPLAN.r4&Item&1
+        subss xmm0, [xbx].ROADPLAN.r4&Item&0
+        cvtsi2ss xmm1, [xbx].ROADPLAN.dCells&Item
+        divss xmm0, xmm1
+        movss r4Step&Item, xmm0
+      endm
+      mov dRow, 0
       .while TRUE
-        mov eax, dCol
-        .break .if eax >= [xbx].ROADPLAN.dCellsX
-        RoadCorner 0, 0
-        RoadCorner 0, 1
-        RoadCorner 1, 1
-        RoadCorner 1, 0
-        inc dCol
+        mov eax, dRow
+        .break .if eax >= [xbx].ROADPLAN.dCellsZ
+        mov dCol, 0
+        .while TRUE
+          mov eax, dCol
+          .break .if eax >= [xbx].ROADPLAN.dCellsX
+          RoadCorner 0, 0
+          RoadCorner 0, 1
+          RoadCorner 1, 1
+          RoadCorner 1, 0
+          inc dCol
+        .endw
+        inc dRow
       .endw
-      inc dRow
+      add xbx, sizeof ROADPLAN
+      dec dLeft
     .endw
-    add xbx, sizeof ROADPLAN
-    dec dLeft
+    add pField, sizeof AIRFIELD
+    dec dField
   .endw
 MethodEnd
 
@@ -1664,11 +1826,27 @@ Method FlightLand.MakeTrees, uses xbx xdi xsi, pChunk:POINTER
     invoke LandGround, xsi, r4X, r4Z
     movss r4Y, xmm0
 
-    ;Not in the water and not in a house
+    ;Not where planes land, not in the water and not in a house
+    invoke FieldNear, r4X, r4Z
+    movss r4Value, xmm0                                 ;Square of the distance
+    invoke FieldLocal, xax, r4X, r4Z
+    andps xmm0, OWORD ptr Mt16Abs
     xor ecx, ecx
+    comiss xmm0, $CReal4(50.0)                          ;[m]
+    .if CARRY?
+      movss xmm0, r4Value
+      comiss xmm0, $CReal4(1.44e6)                      ;1.2 km from the middle
+      .if CARRY?
+        inc ecx
+      .endif
+    .endif
+    xor ecx, 1
+    movss xmm0, r4Y
     comiss xmm0, r4MtOne
-    .if !CARRY?
-      inc ecx
+    .if CARRY?
+      xor ecx, ecx
+    .endif
+    .if ecx != 0
       mov xdx, pFar
       mov eax, [xdx].LANDCHUNK.dPropCount
       lea xdx, [xdx].LANDCHUNK.Props

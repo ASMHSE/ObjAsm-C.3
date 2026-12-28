@@ -599,6 +599,8 @@ Method Application.MenuRowAt, uses xsi, lParam:LPARAM
   OCall xsi.MenuRows
   mov dRows, eax
   movsx eax, WORD ptr lParam[2]
+  sub eax, [xsi].dCaptionHeight
+  sub eax, [xsi].dBarHeight                             ;Place in the picture
   sub eax, [xsi].dMenuTop
   .if SIGN?
     mov eax, -1
@@ -677,7 +679,7 @@ Method Application.OnMouseMove, uses xsi, wParam:WPARAM, lParam:LPARAM
       mov [xsi].dMenuItem, eax
     .endif
   .endif
-  ACall xsi.OnMouseMove, wParam, lParam
+  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

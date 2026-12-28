@@ -1,9 +1,13 @@
 ; ==================================================================================================
 ; Title:      Hover3D.asm
 ; Author:     G. Friedrich
-; Version:    1.5.2
+; Version:    1.6.1
 ; Purpose:    ObjAsm Hover3D: race with a hovering glider, drawn by software.
-; Notes:      Version 1.5.2, December 2026
+; Notes:      Version 1.6.1, December 2026
+;               - The caption follows the light or dark mode and the accent color of Windows.
+;             Version 1.6.0, December 2026
+;               - The menu is in the caption, made with the Neo objects.
+;             Version 1.5.2, December 2026
 ;               - Light calculated for each pixel: no more steps on round parts.
 ;             Version 1.5.1, December 2026
 ;               - The texts name the keys of the device that was used last, keyboard or controller.
@@ -46,9 +50,18 @@
 SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU)
 
 % include &COMPath&COM.inc
+% include &COMPath&COM_Dispatch.inc
 % include &MacPath&fMath.inc
+% include &IncPath&Windows\sGUID.inc
+% include &IncPath&Windows\olectl.inc
 % include &IncPath&Windows\dwmapi.inc
 % include &IncPath&Windows\shlwapi.inc
+
+;Required by NeoMenu
+% include &MacPath&DlgTmpl.inc
+% include &IncPath&Windows\CommCtrl.inc
+% include &IncPath&Windows\CommDlg.inc
+% include &IncPath&Windows\shlobj_core.inc
 
 % includelib &LibPath&Windows\dwmapi.lib
 % includelib &LibPath&Windows\shell32.lib
@@ -56,19 +69,23 @@ SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU)
 % includelib &LibPath&Windows\shlwapi.lib
 % includelib &LibPath&Windows\Ole32.lib
 % includelib &LibPath&Windows\OleAut32.lib
+% includelib &LibPath&Windows\UUID.lib
 % includelib &LibPath&Windows\GdiPlus.lib
 % includelib &LibPath&Windows\Msimg32.lib
 
 ;Build the following objects
 MakeObjects Primer, Stream, DiskStream
 MakeObjects Collection, DataCollection, SortedCollection, SortedDataCollection
-MakeObjects WinPrimer, Window, Button, Hyperlink, Dialog, DialogModal, DialogAbout
-MakeObjects WinApp, SdiApp
+MakeObjects WinPrimer, Window, Dialog, DialogModal, DialogModalIndirect, MsgInterceptor
 MakeObjects Vector, DWordVector, SortedDwordVector
+MakeObjects Pixelmap, PixelCanvas, SimpleImageList, MaskedImageList
+MakeObjects COM_Primers, NeoAccess, NeoTheme, NeoPopupMenu, NeoWindow, NeoApp, NeoControl, NeoButton
+MakeObjects NeoMenu, NeoDialog, NeoAbout
 MakeObjects D3Engine, D3RasterCamera
 
 include Hover3D_Globals.inc                             ;Include application globals
 % include @Environ(OBJASM_PATH)\Projects\X\Gdi3DEng\Common\DpiWindow.inc  ;Scaling of the monitor
+% include @Environ(OBJASM_PATH)\Projects\X\Gdi3DEng\Common\NeoCaption.inc ;Caption in the colors of Windows
 % include @Environ(OBJASM_PATH)\Projects\X\Gdi3DEng\Common\SceneLight.inc  ;Second pass over the picture
 % include @Environ(OBJASM_PATH)\Projects\X\Gdi3DEng\Common\SceneModels.inc ;Gliders
 % include @Environ(OBJASM_PATH)\Projects\X\Gdi3DEng\Common\SceneGlow.inc   ;Light of lamps and flames

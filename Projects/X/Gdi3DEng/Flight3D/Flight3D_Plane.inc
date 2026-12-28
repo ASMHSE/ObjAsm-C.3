@@ -10,6 +10,8 @@
 ;             - Each formula stands as a comment above its code.
 ;             - Easy: Help steers for the player. The stick changes the direction of the nose and the
 ;               bank, the plane keeps them, the rudder works by itself and the wing does not stall.
+;             - Wind moves the air: the forces depend on the speed through the air, the wheels on the speed
+;               above the ground.
 ;             - Units: meters, seconds, kg, Newton, rad.
 ; ==================================================================================================
 
@@ -94,6 +96,13 @@ Object FlightPlane, FlightPlaneID, Primer
   DefineVariable  r4HitGear,        REAL4,        0.0     ;Hardest touch since the last picture [m/s]
   DefineVariable  r4HitBody,        REAL4,        0.0
   DefineVariable  r4Scrape,         REAL4,        0.0
+  DefineVariable  Wind,             D3Vector,     {}      ;Movement of the air, set by the owner [m/s]
+  DefineVariable  r4Ground,         REAL4,        0.0     ;Speed above the ground
+  DefineVariable  bWindy,           DWORD,        FALSE
+  DefineVariable  bGuide,           DWORD,        FALSE   ;Easy, with wind: keep the plane on the runway
+  DefineVariable  r4GuideRoll,      REAL4,        0.0     ;Bank that leads to the middle line
+  DefineVariable  r4GuideYaw,       REAL4,        0.0     ;Direction of the runway
+  DefineVariable  r4HoldYaw,        REAL4,        0.0     ;Easy, with wind: direction on the ground
 ObjectEnd
 
 .const
@@ -160,7 +169,8 @@ MethodEnd
 ; Return:     Nothing.
 
 Method FlightPlane.Help, uses xsi, r4Dt:REAL4
-  local r4Turn:REAL4, r4Gain:REAL4, r4Slow:REAL4, r4Sink:REAL4, r4Over:REAL4, r4Sin:REAL4, r4Cos:REAL4
+  local r4Turn:REAL4, r4Over:REAL4, r4Temp:REAL4, r4Sin:REAL4, r4Cos:REAL4, r4Gain:REAL4, r4Slow:REAL4
+  local r4Sink:REAL4, r4Slip:REAL4, r4Back:REAL4
 
   SetObject xsi
   movss xmm0, [xsi].r4InAir
@@ -199,8 +209,54 @@ Method FlightPlane.Help, uses xsi, r4Dt:REAL4
     minss xmm0, r4MtOne
     maxss xmm0, $CReal4(-1.0)
     movss [xsi].r4Rudder, xmm0
+    ;Side wind turns the nose: hold the direction, on a runway its middle line
+    .if [xsi].bWindy != FALSE
+      ;r4Over = abs(r4InX) + abs(r4InR)
+      movss xmm0, [xsi].r4InX
+      andps xmm0, OWORD ptr Mt16Abs
+      movss xmm1, [xsi].r4InR
+      andps xmm1, OWORD ptr Mt16Abs
+      addss xmm0, xmm1
+      movss r4Over, xmm0
+      movss xmm0, $CReal4(0.05)
+      comiss xmm0, r4Over
+      .if CARRY?
+        m2m [xsi].r4HoldYaw, [xsi].r4Yaw, eax
+      .endif
+      movss xmm0, r4Over
+      comiss xmm0, $CReal4(0.05)
+      .if CARRY?
+        ;r4Temp = r4HoldYaw - r4Yaw
+        movss xmm0, [xsi].r4HoldYaw
+        subss xmm0, [xsi].r4Yaw
+        movss r4Temp, xmm0
+        .if [xsi].bGuide != FALSE
+          ;r4Temp = r4GuideYaw - r4Yaw
+          movss xmm0, [xsi].r4GuideYaw
+          subss xmm0, [xsi].r4Yaw
+          movss r4Temp, xmm0
+        .endif
+        ;r4Sin, r4Cos = sincos(r4Temp)
+        SinCos r4Temp, r4Sin, r4Cos
+        ;r4Temp = min(r4Ground*0.2, 1)
+        movss xmm0, [xsi].r4Ground
+        mulss xmm0, $CReal4(0.2)
+        minss xmm0, r4MtOne
+        movss r4Temp, xmm0
+        ;r4Rudder = max(min(r4Rudder + (r4Sin*4.0 - r4RateY)*r4Temp, 1), -1)
+        movss xmm0, r4Sin
+        mulss xmm0, $CReal4(4.0)
+        subss xmm0, [xsi].r4RateY
+        mulss xmm0, r4Temp
+        addss xmm0, [xsi].r4Rudder
+        minss xmm0, r4MtOne
+        maxss xmm0, $CReal4(-1.0)
+        movss [xsi].r4Rudder, xmm0
+      .endif
+    .endif
     ExitMethod
   .endif
+  m2m [xsi].r4HoldYaw, [xsi].r4Yaw, eax
   ;r4Gain = max(min(1400.0/max(0.6125*r4Speed*r4Speed, 1), 3), 0.5)
   movss xmm0, $CReal4(1400.0)
   movss xmm1, $CReal4(0.6125)
@@ -236,6 +292,23 @@ Method FlightPlane.Help, uses xsi, r4Dt:REAL4
       subss xmm0, xmm1
       maxss xmm0, $CReal4(0.0)
       mulss xmm0, [xsi].r4HoldRoll
+      movss [xsi].r4HoldRoll, xmm0
+    .endif
+  .endif
+  ;Side wind during the approach: small banks keep the plane on the middle line
+  .if [xsi].bGuide != FALSE
+    movss xmm0, [xsi].r4InX
+    andps xmm0, OWORD ptr Mt16Abs
+    comiss xmm0, $CReal4(0.05)
+    .if CARRY?
+      ;r4HoldRoll = r4HoldRoll + (r4GuideRoll - r4HoldRoll)*min(2*r4Dt, 1)
+      movss xmm0, [xsi].r4GuideRoll
+      subss xmm0, [xsi].r4HoldRoll
+      movss xmm1, $CReal4(2.0)
+      mulss xmm1, r4Dt
+      minss xmm1, r4MtOne
+      mulss xmm0, xmm1
+      addss xmm0, [xsi].r4HoldRoll
       movss [xsi].r4HoldRoll, xmm0
     .endif
   .endif
@@ -391,8 +464,31 @@ Method FlightPlane.Help, uses xsi, r4Dt:REAL4
   maxss xmm1, $CReal4(20.0)
   divss xmm0, xmm1
   movss r4Sin, xmm0
-  ;r4Rudder = max(min(r4Beta*2.5 + (r4Sin - r4RateY)*0.8*r4Gain + 0.5*r4InR, 1), -1)
-  movss xmm0, [xsi].r4Beta
+  m2m r4Slip, [xsi].r4Beta, eax
+  ;Shortly before the touch: turn the nose from the wind to the runway
+  .if [xsi].bGuide != FALSE
+    ;r4Temp = smooth(r4Clear, 0.4, 2.5)
+    invoke MtSmooth, [xsi].r4Clear, $CReal4(0.4), $CReal4(2.5)
+    movss r4Temp, xmm0
+    ;r4Over = r4GuideYaw - r4Yaw
+    movss xmm0, [xsi].r4GuideYaw
+    subss xmm0, [xsi].r4Yaw
+    movss r4Over, xmm0
+    ;r4Back, r4Cos = sincos(r4Over)
+    SinCos r4Over, r4Back, r4Cos
+    ;r4Slip = r4Slip*r4Temp + r4Back*1.2*(1.0 - r4Temp)
+    movss xmm0, r4Slip
+    mulss xmm0, r4Temp
+    movss xmm1, r4Back
+    mulss xmm1, $CReal4(1.2)
+    movss xmm2, r4MtOne
+    subss xmm2, r4Temp
+    mulss xmm1, xmm2
+    addss xmm0, xmm1
+    movss r4Slip, xmm0
+  .endif
+  ;r4Rudder = max(min(r4Slip*2.5 + (r4Sin - r4RateY)*0.8*r4Gain + 0.5*r4InR, 1), -1)
+  movss xmm0, r4Slip
   mulss xmm0, $CReal4(2.5)
   movss xmm1, r4Sin
   subss xmm1, [xsi].r4RateY
@@ -437,7 +533,10 @@ Method FlightPlane.Place, uses xsi, r4X:REAL4, r4Y:REAL4, r4Z:REAL4, r4Turn:REAL
   endm
   invoke PoseInit, addr [xsi].Pose, addr [xsi].Pos, r4MtOne
   invoke PoseAngles, addr [xsi].Pose, r4Turn, $CReal4(0.0), $CReal4(0.0)
-  VMad [xsi].Vel, MtZero, [xsi].Pose.AxisZ, r4Fast
+  VMad [xsi].Vel, [xsi].Wind, [xsi].Pose.AxisZ, r4Fast  ;Speed through the air
+  .if r4Fast == 0
+    VCopy [xsi].Vel, MtZero
+  .endif
   for Item, <r4RateX, r4RateY, r4RateZ, r4InX, r4InY, r4InR, r4Elevator, r4Aileron, r4Rudder, r4Throttle, r4Brake, r4Trim>
     m2z [xsi].Item
   endm
@@ -445,6 +544,9 @@ Method FlightPlane.Place, uses xsi, r4X:REAL4, r4Y:REAL4, r4Z:REAL4, r4Turn:REAL
     m2z [xsi].Item
   endm
   m2m [xsi].r4Speed, r4Fast, eax
+  m2m [xsi].r4Ground, r4Fast, eax
+  m2m [xsi].r4HoldYaw, r4Turn, eax
+  mov [xsi].bGuide, FALSE
   mov [xsi].bRunning, TRUE
   m2m [xsi].r4Rps, $CReal4(12.0), eax                   ;Idle
   .if r4Fast != 0
@@ -461,27 +563,18 @@ MethodEnd
 ; Return:     Nothing.
 
 Method FlightPlane.Step, uses xbx xdi xsi, r4Dt:REAL4
-  local r4U:REAL4, r4V:REAL4, r4W:REAL4, r4Air:REAL4, r4Thin:REAL4, r4Press:REAL4, r4Temp:REAL4, r4Rate:REAL4
-  local r4Drag:REAL4, r4Turn:REAL4, r4Tail:REAL4, r4FX:REAL4, r4FY:REAL4, r4FZ:REAL4, r4Half:REAL4, r4MX:REAL4
-  local r4MY:REAL4, r4Near:REAL4, r4Limit:REAL4, r4Over:REAL4, r4Angle:REAL4, r4Loss:REAL4, r4Back:REAL4
-  local r4Sin:REAL4, r4Cos:REAL4, r4Lift:REAL4, r4Up:REAL4, r4Ahead:REAL4, r4MZ:REAL4, r4NX:REAL4, r4NY:REAL4
-  local r4NZ:REAL4, r4Deep:REAL4, r4VX:REAL4, r4VY:REAL4, r4VZ:REAL4, r4Down:REAL4, r4Load:REAL4, r4Side:REAL4
-  local r4Roll:REAL4, r4AX:REAL4, r4AY:REAL4, r4AZ:REAL4
+  local r4GX:REAL4, r4GY:REAL4, r4GZ:REAL4, r4U:REAL4, r4V:REAL4, r4W:REAL4, r4Air:REAL4, r4Thin:REAL4
+  local r4Press:REAL4, r4Temp:REAL4, r4Rate:REAL4, r4Drag:REAL4, r4Turn:REAL4, r4Tail:REAL4, r4FX:REAL4
+  local r4FY:REAL4, r4FZ:REAL4, r4Half:REAL4, r4MX:REAL4, r4MY:REAL4, r4Near:REAL4, r4Limit:REAL4, r4Over:REAL4
+  local r4Angle:REAL4, r4Loss:REAL4, r4Back:REAL4, r4Sin:REAL4, r4Cos:REAL4, r4Lift:REAL4, r4Up:REAL4
+  local r4Ahead:REAL4, r4MZ:REAL4, r4NX:REAL4, r4NY:REAL4, r4NZ:REAL4, r4Stop:REAL4, r4Deep:REAL4, r4VX:REAL4
+  local r4VY:REAL4, r4VZ:REAL4, r4Down:REAL4, r4Load:REAL4, r4Side:REAL4, r4Roll:REAL4, r4AX:REAL4, r4AY:REAL4
+  local r4AZ:REAL4
 
   SetObject xsi
 
-  ;Flow of the air in the system of the plane: r4U = ahead, r4V = to the right, r4W = down
-  ;r4U = Vel.r4X*AxisZ.r4X + Vel.r4Y*AxisZ.r4Y + Vel.r4Z*AxisZ.r4Z
-  movss xmm0, [xsi].Vel.r4X
-  mulss xmm0, [xsi].Pose.AxisZ.r4X
-  movss xmm1, [xsi].Vel.r4Y
-  mulss xmm1, [xsi].Pose.AxisZ.r4Y
-  addss xmm0, xmm1
-  movss xmm1, [xsi].Vel.r4Z
-  mulss xmm1, [xsi].Pose.AxisZ.r4Z
-  addss xmm0, xmm1
-  movss r4U, xmm0
-  ;r4V = Vel.r4X*AxisX.r4X + Vel.r4Y*AxisX.r4Y + Vel.r4Z*AxisX.r4Z
+  ;Speed above the ground in the system of the plane: r4GX = to the right, r4GY = up, r4GZ = ahead
+  ;r4GX = Vel.r4X*AxisX.r4X + Vel.r4Y*AxisX.r4Y + Vel.r4Z*AxisX.r4Z
   movss xmm0, [xsi].Vel.r4X
   mulss xmm0, [xsi].Pose.AxisX.r4X
   movss xmm1, [xsi].Vel.r4Y
@@ -490,8 +583,8 @@ Method FlightPlane.Step, uses xbx xdi xsi, r4Dt:REAL4
   movss xmm1, [xsi].Vel.r4Z
   mulss xmm1, [xsi].Pose.AxisX.r4Z
   addss xmm0, xmm1
-  movss r4V, xmm0
-  ;r4W = -(Vel.r4X*AxisY.r4X + Vel.r4Y*AxisY.r4Y + Vel.r4Z*AxisY.r4Z)
+  movss r4GX, xmm0
+  ;r4GY = Vel.r4X*AxisY.r4X + Vel.r4Y*AxisY.r4Y + Vel.r4Z*AxisY.r4Z
   movss xmm0, [xsi].Vel.r4X
   mulss xmm0, [xsi].Pose.AxisY.r4X
   movss xmm1, [xsi].Vel.r4Y
@@ -500,8 +593,77 @@ Method FlightPlane.Step, uses xbx xdi xsi, r4Dt:REAL4
   movss xmm1, [xsi].Vel.r4Z
   mulss xmm1, [xsi].Pose.AxisY.r4Z
   addss xmm0, xmm1
-  xorps xmm0, OWORD ptr Mt16Sign
+  movss r4GY, xmm0
+  ;r4GZ = Vel.r4X*AxisZ.r4X + Vel.r4Y*AxisZ.r4Y + Vel.r4Z*AxisZ.r4Z
+  movss xmm0, [xsi].Vel.r4X
+  mulss xmm0, [xsi].Pose.AxisZ.r4X
+  movss xmm1, [xsi].Vel.r4Y
+  mulss xmm1, [xsi].Pose.AxisZ.r4Y
+  addss xmm0, xmm1
+  movss xmm1, [xsi].Vel.r4Z
+  mulss xmm1, [xsi].Pose.AxisZ.r4Z
+  addss xmm0, xmm1
+  movss r4GZ, xmm0
+  ;r4Ground = sqrt(r4GX*r4GX + r4GY*r4GY + r4GZ*r4GZ)
+  movss xmm0, r4GX
+  mulss xmm0, r4GX
+  movss xmm1, r4GY
+  mulss xmm1, r4GY
+  addss xmm0, xmm1
+  movss xmm1, r4GZ
+  mulss xmm1, r4GZ
+  addss xmm0, xmm1
+  sqrtss xmm0, xmm0
+  movss [xsi].r4Ground, xmm0
+
+  ;Flow of the air, without the wind: r4U = ahead, r4V = to the right, r4W = down
+  ;r4U = r4GZ - (Wind.r4X*AxisZ.r4X + Wind.r4Y*AxisZ.r4Y + Wind.r4Z*AxisZ.r4Z)
+  movss xmm0, r4GZ
+  movss xmm1, [xsi].Wind.r4X
+  mulss xmm1, [xsi].Pose.AxisZ.r4X
+  movss xmm2, [xsi].Wind.r4Y
+  mulss xmm2, [xsi].Pose.AxisZ.r4Y
+  addss xmm1, xmm2
+  movss xmm2, [xsi].Wind.r4Z
+  mulss xmm2, [xsi].Pose.AxisZ.r4Z
+  addss xmm1, xmm2
+  subss xmm0, xmm1
+  movss r4U, xmm0
+  ;r4V = r4GX - (Wind.r4X*AxisX.r4X + Wind.r4Y*AxisX.r4Y + Wind.r4Z*AxisX.r4Z)
+  movss xmm0, r4GX
+  movss xmm1, [xsi].Wind.r4X
+  mulss xmm1, [xsi].Pose.AxisX.r4X
+  movss xmm2, [xsi].Wind.r4Y
+  mulss xmm2, [xsi].Pose.AxisX.r4Y
+  addss xmm1, xmm2
+  movss xmm2, [xsi].Wind.r4Z
+  mulss xmm2, [xsi].Pose.AxisX.r4Z
+  addss xmm1, xmm2
+  subss xmm0, xmm1
+  movss r4V, xmm0
+  ;r4W = Wind.r4X*AxisY.r4X + Wind.r4Y*AxisY.r4Y + Wind.r4Z*AxisY.r4Z - r4GY
+  movss xmm0, [xsi].Wind.r4X
+  mulss xmm0, [xsi].Pose.AxisY.r4X
+  movss xmm1, [xsi].Wind.r4Y
+  mulss xmm1, [xsi].Pose.AxisY.r4Y
+  addss xmm0, xmm1
+  movss xmm1, [xsi].Wind.r4Z
+  mulss xmm1, [xsi].Pose.AxisY.r4Z
+  addss xmm0, xmm1
+  subss xmm0, r4GY
   movss r4W, xmm0
+  .if [xsi].bWindy != FALSE
+    ;The tires hold a standing plane against side wind
+    .if [xsi].dWheels != FALSE
+      ;r4V = r4V*min(r4Ground*0.6 + 0.01, 1)
+      movss xmm0, [xsi].r4Ground
+      mulss xmm0, $CReal4(0.6)
+      addss xmm0, $CReal4(0.01)
+      minss xmm0, r4MtOne
+      mulss xmm0, r4V
+      movss r4V, xmm0
+    .endif
+  .endif
   ;r4Speed = sqrt(r4U*r4U + r4V*r4V + r4W*r4W)
   movss xmm0, r4U
   mulss xmm0, r4U
@@ -911,18 +1073,32 @@ Method FlightPlane.Step, uses xbx xdi xsi, r4Dt:REAL4
   movss xmm0, r4Over
   comiss xmm0, $CReal4(8.0)
   .if CARRY?
-    ;r4Temp = 0.35*r4Rudder*max(1.0 - 0.04*r4Speed, 0.12). The front wheel steers
+    ;r4Temp = 0.35*r4Rudder*max(1.0 - 0.04*r4Ground, 0.12). The front wheel steers
     movss xmm0, $CReal4(0.35)
     mulss xmm0, [xsi].r4Rudder
     movss xmm1, r4MtOne
     movss xmm2, $CReal4(0.04)
-    mulss xmm2, [xsi].r4Speed
+    mulss xmm2, [xsi].r4Ground
     subss xmm1, xmm2
     maxss xmm1, $CReal4(0.12)
     mulss xmm0, xmm1
     movss r4Temp, xmm0
     ;r4Sin, r4Cos = sincos(r4Temp)
     SinCos r4Temp, r4Sin, r4Cos
+    m2m r4Stop, [xsi].r4Brake, eax
+    .if [xsi].bEasy != FALSE
+      ;Fast and with side wind: the plane would tilt
+      .if [xsi].bWindy != FALSE
+        ;r4Stop = min(r4Stop, max(1.5 - 0.05*r4Speed, 0.15))
+        movss xmm0, $CReal4(1.5)
+        movss xmm1, $CReal4(0.05)
+        mulss xmm1, [xsi].r4Speed
+        subss xmm0, xmm1
+        maxss xmm0, $CReal4(0.15)
+        minss xmm0, r4Stop
+        movss r4Stop, xmm0
+      .endif
+    .endif
     lea xdi, FlightParts
     mov ebx, FLIGHT_PARTS
     .while ebx != 0
@@ -941,17 +1117,16 @@ Method FlightPlane.Step, uses xbx xdi xsi, r4Dt:REAL4
       movss xmm0, $CReal4(0.0)
       comiss xmm0, r4Deep
       .if CARRY?
-        ;r4VX = r4V + r4RateX*r4Y + r4RateY*r4Z
+        ;r4VX = r4GX + r4RateX*r4Y + r4RateY*r4Z
         movss xmm0, [xsi].r4RateX
         mulss xmm0, [xdi].FLIGHTPART.r4Y
-        addss xmm0, r4V
+        addss xmm0, r4GX
         movss xmm1, [xsi].r4RateY
         mulss xmm1, [xdi].FLIGHTPART.r4Z
         addss xmm0, xmm1
         movss r4VX, xmm0
-        ;r4VY = -r4W - r4RateX*r4X + r4RateZ*r4Z
-        movss xmm0, r4W
-        xorps xmm0, OWORD ptr Mt16Sign
+        ;r4VY = r4GY - r4RateX*r4X + r4RateZ*r4Z
+        movss xmm0, r4GY
         movss xmm1, [xsi].r4RateX
         mulss xmm1, [xdi].FLIGHTPART.r4X
         subss xmm0, xmm1
@@ -959,8 +1134,8 @@ Method FlightPlane.Step, uses xbx xdi xsi, r4Dt:REAL4
         mulss xmm1, [xdi].FLIGHTPART.r4Z
         addss xmm0, xmm1
         movss r4VY, xmm0
-        ;r4VZ = r4U - r4RateZ*r4Y - r4RateY*r4X
-        movss xmm0, r4U
+        ;r4VZ = r4GZ - r4RateZ*r4Y - r4RateY*r4X
+        movss xmm0, r4GZ
         movss xmm1, [xsi].r4RateZ
         mulss xmm1, [xdi].FLIGHTPART.r4Y
         subss xmm0, xmm1
@@ -989,8 +1164,8 @@ Method FlightPlane.Step, uses xbx xdi xsi, r4Dt:REAL4
         mulss xmm0, [xdi].FLIGHTPART.r4IsBody
         maxss xmm0, [xsi].r4HitBody
         movss [xsi].r4HitBody, xmm0
-        ;r4Scrape = max(r4Scrape, r4Speed*r4IsWing)
-        movss xmm0, [xsi].r4Speed
+        ;r4Scrape = max(r4Scrape, r4Ground*r4IsWing)
+        movss xmm0, [xsi].r4Ground
         mulss xmm0, [xdi].FLIGHTPART.r4IsWing
         maxss xmm0, [xsi].r4Scrape
         movss [xsi].r4Scrape, xmm0
@@ -1035,7 +1210,7 @@ Method FlightPlane.Step, uses xbx xdi xsi, r4Dt:REAL4
         mulss xmm0, r4Load
         mulss xmm0, [xdi].FLIGHTPART.r4Grip
         movss r4Side, xmm0
-        ;r4Roll = -max(min(r4Roll*2, 1), -1)*r4Load*(r4Drag + r4Brake*r4Brake)
+        ;r4Roll = -max(min(r4Roll*2, 1), -1)*r4Load*(r4Drag + r4Brake*r4Stop)
         movss xmm0, r4Roll
         mulss xmm0, $CReal4(2.0)
         minss xmm0, r4MtOne
@@ -1043,7 +1218,7 @@ Method FlightPlane.Step, uses xbx xdi xsi, r4Dt:REAL4
         xorps xmm0, OWORD ptr Mt16Sign
         mulss xmm0, r4Load
         movss xmm1, [xdi].FLIGHTPART.r4Brake
-        mulss xmm1, [xsi].r4Brake
+        mulss xmm1, r4Stop
         addss xmm1, [xdi].FLIGHTPART.r4Drag
         mulss xmm0, xmm1
         movss r4Roll, xmm0

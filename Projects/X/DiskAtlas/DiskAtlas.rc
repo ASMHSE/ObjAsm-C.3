@@ -1,0 +1,92 @@
+; ==================================================================================================
+; Title:      DiskAtlas.rc
+; Author:     G. Friedrich
+; Version:    See DiskAtlas.asm
+; Purpose:    ObjAsm DiskAtlas resource file.
+; ==================================================================================================
+
+
+#include "Resource.h"                                   //Windows resource definitions
+#include "DiskAtlas_Shared.rc"                          //Application shared definitions
+#include "VER\Version.rc"                               //Application version definition
+#include "MFT\Manifest_Invoker_PMv2.rc"                 //Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+
+// Icons ------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "ICO\OA.ico"
+
+// Texture ----------------------------------------------------------------------------------------
+TEX_PLAIN PNG "Res/Plain.png"
+
+// Images of the toolbar --------------------------------------------------------------------------
+2000  ICON DISCARDABLE "Icons\\Drives.ico"
+2001  ICON DISCARDABLE "Icons\\ChooseFolder.ico"
+2002  ICON DISCARDABLE "Icons\\FolderAbove.ico"
+2003  ICON DISCARDABLE "Icons\\Overview.ico"
+2004  ICON DISCARDABLE "Icons\\ReadAgain.ico"
+2100  ICON DISCARDABLE "Icons\\Drives_Light.ico"
+2101  ICON DISCARDABLE "Icons\\ChooseFolder_Light.ico"
+2102  ICON DISCARDABLE "Icons\\FolderAbove_Light.ico"
+2103  ICON DISCARDABLE "Icons\\Overview_Light.ico"
+2104  ICON DISCARDABLE "Icons\\ReadAgain_Light.ico"
+
+
+// Menus ------------------------------------------------------------------------------------------
+//Syntax of NeoMenu: o = radio item, # = check item, - = separator.
+MENU_APP MENUEX DISCARDABLE
+BEGIN
+  POPUP "&Disk", IDM_DISK, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "&Choose folder...\tCtrl+O",        IDM_CHOOSE,      MFT_STRING, MFS_ENABLED
+    MENUITEM "&List of drives\tCtrl+D",          IDM_START,       MFT_STRING, MFS_ENABLED
+    MENUITEM "-|",                               IDM_SEPARATOR,   MFT_STRING, MFS_DISABLED
+    MENUITEM "&Read this folder again\tF5",      IDM_LEVEL,       MFT_STRING, MFS_ENABLED
+    MENUITEM "Read &everything again\tCtrl+F5",  IDM_READ,        MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Follow changes on the disk",    IDM_WATCH,       MFT_STRING, MFS_ENABLED
+    MENUITEM "-|",                               IDM_SEPARATOR,   MFT_STRING, MFS_DISABLED
+    MENUITEM "E&xit\tAlt+F4",                    IDM_EXIT,        MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Go", IDM_GO, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "Folder &above\tAlt+Up",            IDM_UP,          MFT_STRING, MFS_ENABLED
+    MENUITEM "&First level\tAlt+Home",          IDM_TOP,         MFT_STRING, MFS_ENABLED
+    MENUITEM "&Overview\tHome",                  IDM_OVERVIEW,    MFT_STRING, MFS_ENABLED
+    MENUITEM "-|",                               IDM_SEPARATOR,   MFT_STRING, MFS_DISABLED
+    MENUITEM "&Search\tCtrl+F",                  IDM_FIND,        MFT_STRING, MFS_ENABLED
+    MENUITEM "&Next pane\tF6",                   IDM_NEXTPANE,    MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&View", IDM_VIEW, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "o|Colors show the &type",          IDM_TYPE,        MFT_STRING, MFS_ENABLED
+    MENUITEM "o|Colors show the a&ge",           IDM_AGE,         MFT_STRING, MFS_ENABLED
+    MENUITEM "-|",                               IDM_SEPARATOR,   MFT_STRING, MFS_DISABLED
+    MENUITEM "o|Follow &Windows",                IDM_AUTO,        MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Light",                         IDM_LIGHT,       MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Dark",                          IDM_DARK,        MFT_STRING, MFS_ENABLED
+    MENUITEM "-|",                               IDM_SEPARATOR,   MFT_STRING, MFS_DISABLED
+    MENUITEM "#|T&ouch size",                    IDM_TOUCH,       MFT_STRING, MFS_ENABLED
+    MENUITEM "&First arrangement of the panes",  IDM_FIRSTPANES,  MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Help", IDM_HELP, MFT_STRING, MFS_ENABLED
+  BEGIN
+    MENUITEM "&Keys and mouse\tF1",              IDM_KEYS,        MFT_STRING, MFS_ENABLED
+    MENUITEM "&About",                           IDM_ABOUT,       MFT_STRING, MFS_ENABLED
+  END
+END
+
+
+// Accelerators -----------------------------------------------------------------------------------
+ACCEL_APP ACCELERATORS DISCARDABLE
+BEGIN
+  "O",       IDM_CHOOSE,    VIRTKEY, CONTROL
+  "D",       IDM_START,     VIRTKEY, CONTROL
+  "F",       IDM_FIND,      VIRTKEY, CONTROL
+  VK_F1,     IDM_KEYS,      VIRTKEY
+  VK_F5,     IDM_LEVEL,     VIRTKEY
+  VK_F5,     IDM_READ,      VIRTKEY, CONTROL
+  VK_F6,     IDM_NEXTPANE,  VIRTKEY
+  VK_UP,     IDM_UP,        VIRTKEY, ALT
+  VK_HOME,   IDM_TOP,       VIRTKEY, ALT
+END

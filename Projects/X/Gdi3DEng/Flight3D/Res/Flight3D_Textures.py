@@ -36,7 +36,10 @@ def simple(name, size, fn):
     save(name, size, pix)
 
 DIGITS = {'3': ('111', '001', '111', '001', '111'), '6': ('111', '100', '111', '101', '111'),
-          '1': ('010', '110', '010', '010', '111'), '8': ('111', '101', '111', '101', '111')}
+          '1': ('010', '110', '010', '010', '111'), '8': ('111', '101', '111', '101', '111'),
+          '0': ('111', '101', '101', '101', '111'), '2': ('111', '001', '111', '100', '111'),
+          '5': ('111', '100', '111', '001', '111'), '7': ('111', '001', '001', '010', '010'),
+          '9': ('111', '101', '111', '001', '111')}
 
 def runway(text):
     """30 m x 60 m, the front of the approach is the lower edge. text = number, None: only the middle line"""
@@ -83,4 +86,5 @@ if __name__ == '__main__':
         elif x % 256 in (3, 253) and y % 16 == 8 or y % 256 in (3, 253) and x % 16 == 8: f -= 14   # rivets
         return f, f, f
     simple('Hull.png', 512, hull)
-    simple('Runway.png', 256, runway(None)); simple('Run36.png', 512, runway('36')); simple('Run18.png', 512, runway('18'))
+    simple('Runway.png', 256, runway(None))
+    for n in ('36', '18', '05', '23', '09', '27'): simple('Run%s.png' % n, 512, runway(n))

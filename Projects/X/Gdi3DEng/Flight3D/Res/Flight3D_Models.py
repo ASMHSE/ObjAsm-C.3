@@ -122,6 +122,78 @@ class Model:
                 k = next(i for i in range(3) if not e[i][0]); _, p, q, o = e[k]; m, n = e[(k + 1) % 3][0], e[(k + 2) % 3][0]
                 new = [(p, q, m), (p, m, n), (n, m, o)]         # m on q-o, n on o-p
             work += [(t, *more) for t in new]
+    def normals(s, tris):
+        """Smooth normal vectors in the corners of triangles, [(n, n, n)]"""
+        at = {}
+        for q, c, g, group, *_ in tris:
+            n = cross(sub(q[1], q[0]), sub(q[2], q[0]))
+            for p in q: at.setdefault((group, tuple(round(v, 4) for v in p)), []).append(n)
+        out = []
+        for q, c, g, group, *own in tris:
+            if own: out.append(own[0]); continue
+            un = unit(cross(sub(q[1], q[0]), sub(q[2], q[0]))); e = []
+            for p in q:
+                m = [0.0]*3
+                for o in at[(group, tuple(round(v, 4) for v in p))]:
+                    if dot(unit(o), un) > s.limit: m = [a + b for a, b in zip(m, o)]
+                e.append(unit(m))
+            out.append(tuple(e))
+        return out
+    def paint(s, first, last, color, *areas):
+        """Give another color to a part of the bodies first..last (count of s.tris before and after them).
+           areas: convex bodies, each one a list of planes (a, b, c, d) with a*x + b*y + c*z + d > 0 inside.
+           The surface is cut there: two surfaces at the same place would flicker."""
+        def cut(poly, pl):
+            a, b = [], []
+            f = [dot(pl[:3], p) + pl[3] for p, _ in poly]
+            for i in range(len(poly)):
+                k = (i + 1) % len(poly); u, v = f[i], f[k]
+                if u >= -1e-6: a.append(poly[i])
+                if u <= 1e-6: b.append(poly[i])
+                if (u > 1e-6 and v < -1e-6) or (u < -1e-6 and v > 1e-6):
+                    w = u/(u - v); e = tuple(tuple(x + (y - x)*w for x, y in zip(m, n)) for m, n in zip(poly[i], poly[k])); a.append(e); b.append(e)
+            return a, b
+        def fan(poly):
+            out = []
+            for i in range(1, len(poly) - 1):
+                e = (poly[0], poly[i], poly[i + 1]); n = cross(sub(e[1][0], e[0][0]), sub(e[2][0], e[0][0]))
+                if dot(n, n) > 1e-14: out.append(e)
+            return out
+        part = s.tris[first:last]; work = [(tuple(zip(t[0], n)), t[1], t[2], t[3]) for t, n in zip(part, s.normals(part))]
+        for area in areas:
+            new = []
+            for q, c, g, group in work:
+                rest, inner = [], list(q)
+                for pl in area:
+                    inner, out = cut(inner, pl)
+                    if len(out) > 2: rest += fan(out)
+                    if len(inner) < 3: inner = []; break
+                inner = fan(inner) if inner else []
+                new += [(e, color, g, group) for e in inner] + [(e, c, g, group) for e in rest] if inner else [(q, c, g, group)]
+            work = new
+        done = []                                               # corners on the edge of a neighbour: divide it, no gaps
+        corners = {}
+        for i, (q, c, g, group) in enumerate(work):             # one point instead of some with less than 0.02 mm between them
+            near = corners.setdefault(group, {}); e = []
+            for p, n in q:
+                m = next((v for v in near.values() if math.dist(v, p) < 2e-5), None)
+                if m is None: m = near[p] = p
+                e.append((m, n))
+            work[i] = (tuple(e), c, g, group)
+        work = [w for w in work if len(set(p for p, _ in w[0])) == 3]
+        def between(p, a, b):                                   # part of the way from a to b if p is on that line
+            d = sub(b, a); e = sub(p, a); l = dot(d, d); w = dot(e, d)/l
+            return w if p != a and p != b and 0 < w < 1 and dot(e, e) - w*w*l < 1.6e-9 else None
+        while work:
+            q, c, g, group = work.pop(); sides = [(q[i], q[(i + 1) % 3], q[(i + 2) % 3]) for i in range(3)]
+            if any(between(o[0], a[0], b[0]) for a, b, o in sides): continue        # no area
+            for a, b, o in sides:
+                hit = next(((p, w) for p, w in ((p, between(p, a[0], b[0])) for p in corners[group].values()) if w), None)
+                if hit:
+                    h = (hit[0], tuple(x + (y - x)*hit[1] for x, y in zip(a[1], b[1])))
+                    work += [((a, h, o), c, g, group), ((h, b, o), c, g, group)]; break
+            else: done.append((tuple(p for p, _ in q), c, g, group, tuple(unit(n) for _, n in q)))
+        s.tris[first:last] = done
     def shade(s, verts):
         """Part of the light of the surroundings that reaches each corner"""
         rnd = random.Random(5); rays = []
@@ -154,19 +226,11 @@ class Model:
             out.append(done[key])
         return out
     def data(s):
-        at = {}
-        for i, (q, c, g, group) in enumerate(s.tris):
-            n = cross(sub(q[1], q[0]), sub(q[2], q[0]))
-            for p in q: at.setdefault((group, tuple(round(v, 4) for v in p)), []).append(n)
         verts, index, seen, far = [], [], {}, 0.0
-        for q, c, g, group in s.tris:
-            n = cross(sub(q[1], q[0]), sub(q[2], q[0])); un = unit(n)
+        for (q, c, g, *_), corner in zip(s.tris, s.normals(s.tris)):
+            n = cross(sub(q[1], q[0]), sub(q[2], q[0]))
             ax = max(range(3), key=lambda k: abs(n[k]))
-            for p in q:
-                m = [0.0]*3
-                for o in at[(group, tuple(round(v, 4) for v in p))]:
-                    if dot(unit(o), un) > s.limit: m = [a + b for a, b in zip(m, o)]
-                m = unit(m)
+            for p, m in zip(q, corner):
                 u, v = {0: (p[2], p[1]), 1: (p[0], p[2]), 2: (p[0], p[1])}[ax]
                 e = (p[0], p[1], p[2], u/s.tile, *m, -v/s.tile, c[2]/255, c[1]/255, c[0]/255, g)
                 k = tuple(round(w, 4) for w in e)
@@ -180,34 +244,38 @@ RED, WHITE, GRAY, DARK, STEEL, BLACK = (186, 46, 40), (232, 233, 236), (128, 134
 GLASS, CREAM, BRICK, ROOF, WOOD, GREEN = (46, 74, 104), (226, 214, 188), (164, 92, 70), (142, 70, 54), (120, 88, 60), (74, 104, 62)
 
 COAT = (204, 205, 209)
+GAP = (140, 142, 147)
 PAINT, METAL, SHINE = -.35, -.5, -1.0                          # Negative glow = reflecting surface
 
 def Outside(m, wings=True):
     """Wings and struts, seen from the cockpit too"""
-    m.wing((.0, 1.02, .52, -.98, .20), (5.4, 1.14, .40, -.72, .14), COAT, glow=PAINT, cuts=4)
-    m.wing((4.5, 1.121, .425, -.768, .158), (5.42, 1.141, .405, -.722, .146), RED, glow=PAINT)
+    k = len(m.tris); m.wing((.0, 1.02, .52, -.98, .20), (5.4, 1.14, .40, -.72, .14), COAT, glow=PAINT, cuts=2); m.tris = [q for q in m.tris if any(abs(p[0]) > 1e-6 for p in q[0])]     # without the hidden ends in the middle
+    m.paint(k, len(m.tris), RED, *(((x, 0, 0, -4.5),) for x in (1, -1)))
+    m.paint(k, len(m.tris), GAP, *(((x, 0, 0, -a), (-x, 0, 0, b), (0, 0, 1, z + .022), (0, 0, -1, .022 - z), (0, 1, 0, -.02222*a - 1.02)) for x in (1, -1) for a, b, z in ((.7, 2.7, .61), (2.76, 4.9, .59))))    # gaps of the flaps and the ailerons, on top
     m.wing((5.4, 1.14, .40, -.72, .14), (5.56, 1.16, .22, -.60, .03), RED, glow=PAINT)
-    for x0, x1, y0, y1, z, r0, r1 in ((.7, 2.7, 1.046, 1.086, -.62, .046, .043), (2.75, 4.9, 1.087, 1.134, -.60, .042, .023)):         # gaps of the flaps and the ailerons
-        m.tube((x0, y0, z), (x1, y1, z + .02), r0, r1, (92, 94, 98), 6, mirror=True)
     m.wing((.54, -.36, .32, .16, .04), (2.55, 1.0, .20, .04, .04), COAT, glow=PAINT)
 
 def Plane():
     """The own plane, origin = center of gravity"""
     m = Model(3.0, 42, 1.2, .3)
-    m.smooth([(2.30, 0, .02, .20, .19, 2), (2.22, 0, .02, .33, .30, 2.1), (2.02, 0, .01, .43, .38, 2.4), (1.5, 0, .01, .49, .43, 2.8), (.95, 0, .02, .55, .50, 3.2),
-              (-.2, 0, .02, .565, .51, 3.3), (-1.2, 0, .03, .54, .50, 3.1), (-2.6, 0, .13, .34, .37, 2.6), (-4.0, 0, .235, .18, .25, 2.3), (-5.35, 0, .32, .05, .13, 2.2)], COAT, 18, 2, glow=PAINT)
-    m.smooth([(2.0, 0, .0, .435, .05, 5), (1.4, 0, -.01, .507, .07, 5), (.95, 0, .0, .561, .085, 5), (-.2, 0, .0, .576, .085, 5), (-1.2, 0, .01, .552, .08, 5), (-2.6, 0, .11, .352, .06, 4), (-5.2, 0, .31, .068, .03, 3)], RED, 8, 2, glow=PAINT)
+    body = [(2.30, 0, .02, .20, .19, 2), (2.22, 0, .02, .33, .30, 2.1), (2.02, 0, .01, .43, .38, 2.4), (1.5, 0, .01, .49, .43, 2.8), (.95, 0, .02, .55, .50, 3.2),
+            (-.2, 0, .02, .565, .51, 3.3), (-1.2, 0, .03, .54, .50, 3.1), (-2.6, 0, .13, .34, .37, 2.6), (-4.0, 0, .235, .18, .25, 2.3), (-5.35, 0, .32, .05, .13, 2.2)]
+    m.smooth(body, COAT, 18, 2, glow=PAINT)
+    band = [(2.02, .00, .040), (1.5, -.005, .056), (.95, .0, .066), (-.2, .0, .068), (-1.2, .012, .064), (-2.6, .11, .050), (-4.0, .213, .036), (-5.35, .318, .018)]     # z, middle, half height
+    def line(p, q, k):                                          # plane through the edge of the band, k: 1 = lower, -1 = upper edge
+        a, b = p[1] - k*p[2], q[1] - k*q[2]; w = (b - a)/(q[0] - p[0]); return (0, k, -k*w, -k*(a - w*p[0]))
+    m.paint(0, len(m.tris), RED, *(((0, 0, -1, p[0]), (0, 0, 1, -q[0]), line(p, q, 1), line(p, q, -1)) for p, q in zip(band, band[1:])))
     m.smooth([(1.08, 0, .46, .44, .06, 4), (.80, 0, .60, .465, .18, 4.5), (.45, 0, .71, .475, .25, 5), (-.3, 0, .74, .485, .25, 5), (-1.0, 0, .69, .46, .25, 5), (-1.6, 0, .60, .36, .17, 4), (-2.3, 0, .46, .22, .05, 3)], GLASS, 14, 2, glow=SHINE)
     for z, w in ((.42, .478), (-.42, .488), (-1.05, .456)):      # frames of the windows
         m.box(w - .035, .46, z - .035, w + .012, .96, z + .035, COAT, mirror=True, glow=PAINT)
-    m.tube((.44, .47, 1.04), (.455, .94, .47), .026, .026, COAT, 8, mirror=True, glow=PAINT)
-    m.box(-.50, .93, -1.0, .50, 1.0, .5, COAT, glow=PAINT)
+    m.tube((.452, .47, 1.04), (.467, .945, .47), .026, .026, COAT, 8, mirror=True, glow=PAINT)
+    m.box(-.506, .93, -1.0, .506, 1.006, .5, COAT, glow=PAINT)
     Outside(m)
-    m.wing((.05, .36, -4.35, -5.35, .11), (1.7, .36, -4.60, -5.35, .07), COAT, glow=PAINT, cuts=2)
-    m.tube((.1, .39, -5.02), (1.66, .378, -5.06), .024, .018, (120, 122, 126), 6, mirror=True)
+    k = len(m.tris); m.wing((.05, .36, -4.35, -5.35, .11), (1.7, .36, -4.60, -5.35, .07), COAT, glow=PAINT)
+    m.paint(k, len(m.tris), GAP, *(((x, 0, 0, -.1), (-x, 0, 0, 1.66), (0, 0, 1, 5.06), (0, 0, -1, -5.02), (0, 1, 0, -.36)) for x in (1, -1)))
     m.wing((.0, .30, -3.7, -5.45, .11), (.0, .62, -4.3, -5.50, .10), COAT, False, PAINT)
-    m.wing((.0, .60, -4.26, -5.50, .10), (.0, 1.62, -4.95, -5.70, .06), RED, False, PAINT, 2)
-    m.smooth([(2.62, 0, .02, .015, .015, 2), (2.55, 0, .02, .09, .09, 2), (2.42, 0, .02, .15, .15, 2), (2.27, 0, .02, .17, .17, 2)], RED, 16, 2, glow=SHINE)
+    m.wing((.0, .62, -4.3, -5.50, .10), (.0, 1.62, -4.95, -5.70, .06), RED, False, PAINT, 2)
+    m.smooth([(2.62, 0, .02, .015, .015, 2), (2.55, 0, .02, .09, .09, 2), (2.42, 0, .02, .15, .15, 2), (2.27, 0, .02, .17, .17, 2)], RED, 14, 2, glow=SHINE)
     for x in (-.2, .2): m.tube((x, .02, 2.12), (x, .02, 2.285), .085, .085, BLACK, 12)                                # air for the engine
     m.tube((.24, -.36, 1.7), (.26, -.56, 1.5), .035, .035, STEEL, 8, glow=METAL)                                      # exhaust
     for x, z, y in ((1.3, -.38, -1.03), (0, 1.35, -1.05)):

@@ -1,11 +1,13 @@
 /* =================================================================================================
    Title:   Flight3D_Pictures.c
-   Purpose: Create the sky, the fields, the trees and the noise of Flight3D and the places of the
+   Purpose: Create the sky, the clouds, the fields, the trees and the noise of Flight3D and the places of the
             trees (Trees.bin) in the current folder.
    Build:   cl /O2 /fp:fast /openmp Flight3D_Pictures.c gdiplus.lib ole32.lib
-   Usage:   Flight3D_Pictures [sky] [field] [tree] [noise]      without a word: everything
+   Usage:   Flight3D_Pictures [sky] [cloud] [field] [tree] [noise]      without a word: everything
    Notes:   Sky.jpg      half sphere, seen from below. A direction x y z (y = up) is at the place
                          x/(1 + y), z/(1 + y). The border is 6 degrees below the horizon.
+            Clouds.jpg   32 layers of 256 x 256 cells (40 m), 8 beside each other, from the lowest up.
+                         A cell belongs to a cloud if its value is above the limit of the weather.
             Field0..5.jpg  1280 x 1280 m each. Their borders are the same, so that each one fits beside
                          each other. Column = east, row = north.
             Trees.bin    the trees for each square of 320 x 320 m, 16 squares per field: BYTE count,
@@ -14,7 +16,7 @@
             TreeForm.png  8 shapes (columns) from 16 heights (rows: 0, 5.5 .. 82.5 degrees), 128 x 128
                          each: blue = normal vector to the right, green = up, red = brightness.
             TreeMask.png  the same, coverage.
-            Detail.png   repeats: blue = fine structure, green = shadows of clouds, red = large spots.
+            Detail.png   repeats: blue = fine structure, green = not used, red = large spots.
             Waves.png    repeats: slope of the water, blue = to the east, green = to the north.
    ============================================================================================== */
 #define WIN32_LEAN_AND_MEAN
@@ -86,26 +88,30 @@ static float cloudy3(V3 p, int oct, int s)
   while (oct--) { r += a*noise3(p.x, p.y, p.z, s++); t += a; a *= 0.5f; p.x = p.x*2.03f + 17; p.y = p.y*2.03f + 5; p.z = p.z*2.03f + 9; } return r/t;
 }
 
-/* ---- Sky -------------------------------------------------------------------------------------- */
+/* ---- Clouds ------------------------------------------------------------------------------------ */
+#define CX 256                                           /* The same as in Flight3D_Cloud.inc: CLOUD_SIZE, CLOUD_HIGH */
+#define CY 32
+static float box3(float x, float y, float z, int n, int s)    /* x and z repeat after n cells */
+{
+  int i = (int)floorf(x), j = (int)floorf(y), k = (int)floorf(z), m, i0 = ((i % n) + n) % n, i1 = (i0 + 1) % n; float u = x - i, v = y - j, w = z - k, a[2];
+  u = u*u*(3 - 2*u); v = v*v*(3 - 2*v); w = w*w*(3 - 2*w);
+  for (m = 0; m < 2; m++) { int q = (((k + m) % n) + n) % n; a[m] = mix(mix(rnd(i0, j, q, s), rnd(i1, j, q, s), u), mix(rnd(i0, j + 1, q, s), rnd(i1, j + 1, q, s), u), v); }
+  return mix(a[0], a[1], w);
+}
+static void clouds(void)                                 /* 4 rows of 8 layers. Values above a limit are cloud */
+{
+  BYTE *pix = malloc(CX*8*CX*4*3); int y;
+#pragma omp parallel for
+  for (y = 0; y < CY; y++) { int x, z, o; for (z = 0; z < CX; z++) for (x = 0; x < CX; x++) {
+    float u = (x + 0.5f)/CX, v = (z + 0.5f)/CX, h = (y + 0.5f)/CY, c = (cloudy2(u, v, 5, 3, 11) - 0.56f)/0.26f, n = 0, a = 0.5f, w = 0, t; int f = 20; BYTE *q;
+    for (o = 0; o < 4; o++) { float g = box3(u*f, h*f*CY/CX + o*7, v*f, f, 40 + o); n += a*(1 - fabsf(2*g - 1)); w += a; a *= 0.5f; f *= 2; }
+    t = c - 1.05f*powf(h, 1.3f) + (n/w - 0.55f)*1.15f - 0.7f*(1 - smooth(0, 0.09f, h));      /* Flat below, round on top */
+    q = pix + (((y/8)*CX + z)*CX*8 + (y%8)*CX + x)*3; q[0] = q[1] = q[2] = (BYTE)clamp(128 + t*90, 0, 255); } }
+  save("Clouds.jpg", CX*8, CX*4, pix, 88); free(pix);
+}
+
+/* ---- Sky: air, thin high clouds, mountains. The other clouds are calculated by the program ----- */
 #define SKY 2048
-#define BASE 1500.0f
-#define TOP 3300.0f
-static float cover(float x, float z)
-{
-  float c = cloudy3(v3(x/2700.0f + 31, 3, z/2700.0f + 7), 3, 11);
-  return smooth(0.53f, 0.74f, c)*smooth(900, 3200, hypotf(x, z));
-}
-static float density(V3 p, int oct)
-{
-  float c = cover(p.x, p.z), h = (p.y - BASE)/(TOP - BASE), n, d, top;
-  if (c <= 0.01f || h < 0 || h > 1) return 0;
-  top = 0.22f + 0.78f*c;                                 /* Wide clouds are higher */
-  d = c*1.25f*smooth(0, 0.05f, h)*(1 - smooth(0.35f*top, top, h));
-  n = cloudy3(v3(p.x/480.0f, p.y/420.0f, p.z/480.0f), oct, 40);
-  n = 1 - fabsf(2*n - 1)*0.25f - (1 - n)*1.25f;          /* Round at the outside */
-  d = d + (n - 0.62f)*1.25f - 0.12f;
-  return clamp(d, 0, 1)*0.030f;                          /* Per meter */
-}
 static void air(V3 d, float *c)                          /* Single scattering: Rayleigh and Mie */
 {
   static const float R[3] = {33.1e-6f, 13.5e-6f, 5.8e-6f}; const float M = 6.0e-6f, Re = 6360e3f, Ra = 6420e3f;
@@ -126,7 +132,7 @@ static void sky(void)
   BYTE *pix = malloc(SKY*SKY*3); int y;
 #pragma omp parallel for schedule(dynamic, 8)
   for (y = 0; y < SKY; y++) { int x; for (x = 0; x < SKY; x++) {
-    float u = ((x + 0.5f)/SKY*2 - 1)*1.11f, v = ((y + 0.5f)/SKY*2 - 1)*1.11f, r2 = u*u + v*v, c[3], tr = 1, lit[3] = {0}, e, k1, far_ = 0; int k;
+    float u = ((x + 0.5f)/SKY*2 - 1)*1.11f, v = ((y + 0.5f)/SKY*2 - 1)*1.11f, r2 = u*u + v*v, c[3], e, k1; int k;
     V3 d = v3(2*u/(1 + r2), (1 - r2)/(1 + r2), 2*v/(1 + r2)), q = d; float mu;
     if (q.y < 0.012f) { q.y = 0.012f; } q = unit(q); air(q, c); mu = dot(d, SUN);
     /* Thin high clouds */
@@ -136,26 +142,6 @@ static void sky(void)
       s = smooth(0.47f, 0.86f, s)*smooth(0.42f, 0.66f, w)*0.62f*smooth(0.03f, 0.2f, d.y);
       for (k = 0; k < 3; k++) c[k] = mix(c[k], 0.78f + 0.25f*powf(clamp(mu, 0, 1), 8), s);
     }
-    /* Clouds: light from the sun through the cloud, and from the sky */
-    if (d.y > 0.018f) {
-      float t0 = (BASE - 250)/d.y, t1 = (TOP - 250)/d.y, t, ds; int n, N; if (t1 > 75000) t1 = 75000;
-      if (t0 < 70000) {
-        ds = 45 + t0*0.0035f; N = (int)((t1 - t0)/ds) + 1; if (N > 260) { N = 260; ds = (t1 - t0)/N; }
-        t = t0 + ds*rnd(x, y, 0, 5);
-        for (n = 0; n < N && tr > 0.01f; n++, t += ds) {
-          V3 p = add(v3(0, 250, 0), d, t); float s = density(p, t < 25000 ? 5 : 4), od = 0, a, pw, l, h, st = 60; int j; V3 q2 = p;
-          if (s <= 0) continue;
-          for (j = 0; j < 6; j++) { q2 = add(q2, SUN, st); od += density(q2, 3)*st; st *= 1.6f; }
-          a = expf(-s*ds); h = clamp((p.y - BASE)/(TOP - BASE), 0, 1);
-          pw = 1 - 0.55f*expf(-s*140);
-          l = 0.72f*expf(-od*0.55f)*pw + 0.36f*expf(-od*0.10f); l *= 1.15f + 0.9f*powf(clamp(mu, 0, 1), 6);
-          { float amb = 0.26f + 0.34f*h; float cc[3] = {l*0.90f + amb*1.16f, l*0.97f + amb*1.0f, l*1.0f + amb*0.90f};
-            float fog = 1 - expf(-t/34000); for (k = 0; k < 3; k++) lit[k] += tr*(1 - a)*mix(cc[k]*1.45f, c[k]*1.04f, fog); }
-          tr *= a;
-        }
-      }
-    }
-    for (k = 0; k < 3; k++) c[k] = c[k]*tr + lit[k];
     /* Mountains far behind the land, pale blue */
     e = asinf(d.y)*57.3f; k1 = atan2f(d.x, d.z);
     { int m; static const float D[3] = {0.90f, 0.82f, 0.72f}, H[3] = {2.3f, 1.55f, 0.75f};
@@ -164,7 +150,6 @@ static void sky(void)
         f = (f/w - 0.36f)*H[m]*2.1f; f *= smooth(-0.4f, 0.5f, cosf(k1*1 + 0.6f + m*0.5f))*0.8f + 0.2f;
         { float cov = clamp((f - e)*16 + 0.5f, 0, 1), snow = smooth(0.95f, 1.7f, e + 0.35f*noise3(k1*160, e*16, 3, 97))*(m == 0)*0.10f; float hz[3]; V3 dd = d; dd.y = 0.02f; air(unit(dd), hz);
           float B[3] = {0.40f, 0.27f, 0.20f}; for (k = 0; k < 3; k++) c[k] = mix(c[k], mix(B[k], hz[k], D[m] - 0.10f*smooth(0, 2, e)) + snow, cov); } } }
-    (void)far_;
     for (k = 0; k < 3; k++) { float z = 1 - expf(-1.55f*c[k]); z = powf(z, 1/2.2f)*255 + rnd(x, y, k, 6) - 0.5f; pix[(y*SKY + x)*3 + k] = (BYTE)clamp(z, 0, 255); }
   } }
   save("Sky.jpg", SKY, SKY, pix, 90); free(pix);
@@ -329,11 +314,11 @@ static void noises(void)
 
 int main(int argc, char **argv)
 {
-  struct { UINT v; void *d; BOOL a, b; } in = {1}; ULONG_PTR token; int i, all = argc < 2, s = all, f = all, t = all, n = all; static const float W[6] = {0.05f, 0.12f, 0.20f, 0.08f, 0.75f, 0.96f};
+  struct { UINT v; void *d; BOOL a, b; } in = {1}; ULONG_PTR token; int i, all = argc < 2, s = all, f = all, t = all, n = all, c = all; static const float W[6] = {0.05f, 0.12f, 0.20f, 0.08f, 0.75f, 0.96f};
   GdiplusStartup(&token, &in, NULL); SUN = unit(v3(0.560f, 0.640f, 0.526f));
-  for (i = 1; i < argc; i++) { if (!strcmp(argv[i], "sky")) s = 1; if (!strcmp(argv[i], "field")) f = 1; if (!strcmp(argv[i], "tree")) t = 1; if (!strcmp(argv[i], "noise")) n = 1; }
+  for (i = 1; i < argc; i++) { if (!strcmp(argv[i], "sky")) s = 1; if (!strcmp(argv[i], "field")) f = 1; if (!strcmp(argv[i], "tree")) t = 1; if (!strcmp(argv[i], "noise")) n = 1; if (!strcmp(argv[i], "cloud")) c = 1; }
   if (n) noises(); if (t) treepics();
   if (f) { FILE *b = fopen("Trees.bin", "wb"); for (i = 0; i < 6; i++) field(i, W[i], b); fclose(b); }
-  if (s) sky();
+  if (c) clouds(); if (s) sky();
   return 0;
 }

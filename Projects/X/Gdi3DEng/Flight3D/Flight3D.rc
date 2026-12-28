@@ -30,8 +30,13 @@ TEX_ASPHALT    PNG "Res/Asphalt.png"
 TEX_RUNWAY     PNG "Res/Runway.png"
 TEX_RUN36      PNG "Res/Run36.png"
 TEX_RUN18      PNG "Res/Run18.png"
+TEX_RUN05      PNG "Res/Run05.png"
+TEX_RUN23      PNG "Res/Run23.png"
+TEX_RUN09      PNG "Res/Run09.png"
+TEX_RUN27      PNG "Res/Run27.png"
 TEX_HULL       PNG "Res/Hull.png"
 PIC_SKY        PNG "Res/Sky.jpg"           //GDI+ reads JPG too
+PIC_CLOUDS     PNG "Res/Clouds.jpg"
 PIC_DETAIL     PNG "Res/Detail.png"
 PIC_WAVES      PNG "Res/Waves.png"
 PIC_TREEFORM   PNG "Res/TreeForm.png"
@@ -57,36 +62,53 @@ SPRITES     RCDATA "Res/Sprites.bin"
 TREES       RCDATA "Res/Trees.bin"
 
 
-// Dialogs ----------------------------------------------------------------------------------------
-#include "DLG\DialogAbout.rc"
-
-
 // Menus ------------------------------------------------------------------------------------------
+// NeoMenu: "#|" = check mark, "o|" = one of several. The popups need an ID for Alt + letter
 MENU_APP MENUEX DISCARDABLE
 BEGIN
-  POPUP "&Flight", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&Flight", IDM_FLIGHT_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
     MENUITEM "&Menu", IDM_MENU, MFT_STRING, MFS_ENABLED
     MENUITEM "&New flight\tF2", IDM_RESTART, MFT_STRING, MFS_ENABLED
-    MENUITEM "&Pause\tEsc", IDM_PAUSE, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Pause\tEsc", IDM_PAUSE, MFT_STRING, MFS_ENABLED
     MENUITEM "", 0, MFT_SEPARATOR
-    MENUITEM "Begin on the &runway", 1030, MFT_STRING, MFS_ENABLED
-    MENUITEM "Begin on the &approach", 1031, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|Begin on the &runway", 1030, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|Begin on the &approach", 1031, MFT_STRING, MFS_ENABLED
     MENUITEM "", 0, MFT_SEPARATOR
-    MENUITEM "&Easy\tF7", 1020, MFT_STRING, MFS_ENABLED
-    MENUITEM "Rea&listic\tF7", 1021, MFT_STRING, MFS_ENABLED
-    MENUITEM "&Up key = nose down", IDM_INVERT, MFT_STRING, MFS_ENABLED
-    MENUITEM "S&ound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Easy\tF7", 1020, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|Rea&listic\tF7", 1021, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Up key = nose down", IDM_INVERT, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|S&ound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
     MENUITEM "", 0, MFT_SEPARATOR
     MENUITEM "E&xit\tAlt+F4", IDM_EXIT,   MFT_STRING, MFS_ENABLED
   END
-  POPUP "&View", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&Airfield", IDM_AIRFIELD_MENU, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "o|&Lakeside", 1040, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Hillcrest", 1041, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Westfield", 1042, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Meadow, short", 1043, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&Weather", IDM_WEATHER_MENU, MFT_STRING,   MFS_ENABLED
+  BEGIN
+    MENUITEM "o|&Calm", 1050, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Light wind", 1051, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Fresh wind", 1052, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Strong wind, gusts", 1053, MFT_STRING, MFS_ENABLED
+    MENUITEM "", 0, MFT_SEPARATOR
+    MENUITEM "o|&No clouds", 1060, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&A few clouds", 1061, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Many clouds", 1062, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Overcast", 1063, MFT_STRING, MFS_ENABLED
+  END
+  POPUP "&View", IDM_VIEW_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
     MENUITEM "&Cockpit or from behind\tC", IDM_VIEW, MFT_STRING, MFS_ENABLED
-    MENUITEM "&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Marker and map\tM", IDM_FINDER, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
     MENUITEM "&Full screen\tF11", IDM_FULL_SCREEN, MFT_STRING, MFS_ENABLED
   END
-  POPUP "&Help", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&Help", IDM_HELP_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
     MENUITEM "&How to fly\tF1", IDM_HELP_PAGE, MFT_STRING, MFS_ENABLED
     MENUITEM "&About", IDM_ABOUT, MFT_STRING, MFS_ENABLED

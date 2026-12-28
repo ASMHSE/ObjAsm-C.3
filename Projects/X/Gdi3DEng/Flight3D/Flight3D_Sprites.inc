@@ -2,7 +2,7 @@
 ; Title:      Flight3D_Sprites.inc
 ; Author:     G. Friedrich
 ; Version:    See Flight3D.asm
-; Purpose:    Project points and mix masks into the picture: smoke and the turning propeller.
+; Purpose:    Project points and mix masks into the picture: smoke and the turning propeller. Lights.
 ; Notes:      - The code comes from Canyon3D_Effects.inc.
 ; ==================================================================================================
 
@@ -53,6 +53,115 @@ ScreenPoint proc uses xbx xdi, pCam:POINTER, pPoint:POINTER, pResult:POINTER
   mov eax, TRUE
   ret
 ScreenPoint endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  LightDraw
+; Purpose:    Draw a small round light. Its place and size are exact to a part of a pixel, so that it does
+;             not change from picture to picture.
+; Arguments:  Arg1: -> D3RasterCamera.
+;             Arg2: x of the middle [pixels].
+;             Arg3: y.
+;             Arg4: Radius.
+;             Arg5: Depth (z). Pixels in front of it stay.
+;             Arg6: Color 00RRGGBBh.
+;             Arg7: Strength, 0..1.
+; Return:     Nothing.
+
+LightDraw proc uses xbx xdi xsi, pCam:POINTER, r4X:REAL4, r4Y:REAL4, r4Radius:REAL4, r4Z:REAL4, dColor:DWORD, r4Strong:REAL4
+  local sdX0:SDWORD, sdY0:SDWORD, sdX1:SDWORD, sdY1:SDWORD, r4Inv:REAL4, r4Edge:REAL4, r4DY2:REAL4
+
+  mov xsi, pCam
+  .if [xsi].$Obj(D3RasterCamera).pPixels == NULL
+    ret
+  .endif
+  movss xmm0, r4MtOne
+  divss xmm0, r4Z
+  movss r4Inv, xmm0
+  movss xmm2, r4Radius
+  minss xmm2, $CReal4(40.0)
+  addss xmm2, r4MtHalf                                  ;The edge is one pixel wide
+  movss r4Edge, xmm2
+  ;Limits. The middle of a pixel is at 0.5
+  for Item, <X, Y>
+    movss xmm0, r4&Item
+    maxss xmm0, $CReal4(-1000.0)
+    minss xmm0, $CReal4(20000.0)
+    subss xmm0, r4MtHalf
+    movss r4&Item, xmm0
+    subss xmm0, xmm2
+    cvtss2si eax, xmm0
+    .if SDWORD ptr eax < 0
+      xor eax, eax
+    .endif
+    mov sd&Item&0, eax
+    movss xmm0, r4&Item
+    addss xmm0, xmm2
+    cvtss2si eax, xmm0
+    mov ecx, [xsi].$Obj(D3RasterCamera).dSize&Item
+    dec ecx
+    .if SDWORD ptr eax > ecx
+      mov eax, ecx
+    .endif
+    mov sd&Item&1, eax
+  endm
+  pxor xmm7, xmm7
+  movd xmm6, dColor
+  punpcklbw xmm6, xmm7
+  punpcklwd xmm6, xmm7
+  cvtdq2ps xmm6, xmm6
+  .while TRUE
+    mov eax, sdY0
+    .break .if SDWORD ptr eax > sdY1
+    cvtsi2ss xmm0, eax
+    subss xmm0, r4Y
+    mulss xmm0, xmm0
+    movss r4DY2, xmm0
+    imul eax, [xsi].$Obj(D3RasterCamera).dRowPixels
+    add eax, sdX0
+    shl eax, 2
+    mov xdi, [xsi].$Obj(D3RasterCamera).pPixels
+    add xdi, xax
+    mov xbx, [xsi].$Obj(D3RasterCamera).pDepth
+    add xbx, xax
+    mov ecx, sdX0
+    .while SDWORD ptr ecx <= sdX1
+      movss xmm0, REAL4 ptr [xbx]
+      comiss xmm0, r4Inv
+      .if CARRY?                                        ;Nothing in front of it
+        cvtsi2ss xmm0, ecx
+        subss xmm0, r4X
+        mulss xmm0, xmm0
+        addss xmm0, r4DY2
+        sqrtss xmm0, xmm0
+        movss xmm1, r4Edge
+        subss xmm1, xmm0
+        comiss xmm1, xmm7
+        .if !CARRY?
+          minss xmm1, r4MtOne
+          mulss xmm1, r4Strong
+          shufps xmm1, xmm1, 0
+          movd xmm2, DWORD ptr [xdi]
+          punpcklbw xmm2, xmm7
+          punpcklwd xmm2, xmm7
+          cvtdq2ps xmm2, xmm2
+          movaps xmm3, xmm6
+          subps xmm3, xmm2
+          mulps xmm3, xmm1
+          addps xmm2, xmm3
+          cvtps2dq xmm2, xmm2
+          packssdw xmm2, xmm2
+          packuswb xmm2, xmm2
+          movd DWORD ptr [xdi], xmm2
+        .endif
+      .endif
+      add xdi, 4
+      add xbx, 4
+      inc ecx
+    .endw
+    inc sdY0
+  .endw
+  ret
+LightDraw endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  SpriteDraw

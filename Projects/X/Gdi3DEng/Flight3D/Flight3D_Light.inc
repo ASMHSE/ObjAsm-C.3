@@ -28,6 +28,7 @@ STAGE_EDGES         equ   1
 STAGE_TREES         equ   2                             ;Store the smooth edges, draw the trees
 STAGE_ENLARGE       equ   3
 STAGE_CABIN         equ   4                             ;Cockpit, see Flight3D_Cabin.inc
+STAGE_CLOUDS        equ   5                             ;Views through the clouds, see Flight3D_Cloud.inc
 
 EDGE_REACH          equ   10                            ;Length of the steps that are made smooth, to each side [pixel]
 
@@ -143,6 +144,18 @@ LIGHTCTX struc
   r4ShadowEnd   REAL4     4 dup(?)
   wHaze         WORD      8 dup(?)                      ;Color of the haze, 2 times
   dPix          DWORD     4 dup(?)
+  ClPlace       REAL4     4 dup(?)                      ;Clouds: camera [cells]
+  ClDir         REAL4     4 dup(?)                      ;Present view
+  ClTone        REAL4     4 dup(?)
+  ClRow         REAL4     4 dup(?)                      ;Direction of the first view, x y z 0
+  ClStep        REAL4     4 dup(?)                      ;Change per view
+  ClDown        REAL4     4 dup(?)                      ;Change per row
+  ClView        REAL4     4 dup(?)
+  ClOldRow      REAL4     4 dup(?)                      ;Place in the last picture: column, row, divisor
+  ClOldStep     REAL4     4 dup(?)
+  ClOldDown     REAL4     4 dup(?)
+  ClOld         REAL4     4 dup(?)
+  ClOldMax      REAL4     4 dup(?)
   xDelta        XWORD     ?                             ;Depth buffer - pixels
   pSky          POINTER   ?
   pSkyTable     POINTER   ?                             ;Offsets of the columns and the rows of the sky
@@ -195,6 +208,9 @@ endif
 TREESPRITE ends
 
 CabinRows proto pCabin:POINTER, sdFrom:SDWORD, sdTo:SDWORD
+CloudBegin proto pCloud:POINTER, pCam:POINTER, pCtx:POINTER
+CloudRows proto pCtx:POINTER, pCloud:POINTER, sdFrom:SDWORD, sdTo:SDWORD
+CloudMixRow proto pCtx:POINTER, pCloud:POINTER, pFirst:POINTER, dRow:DWORD, dGroups:DWORD
 
 Object FlightLight, FlightLightID, Primer
   VirtualMethod   AddTrees,         $ObjPtr(D3RasterCamera), POINTER, DWORD
@@ -238,6 +254,10 @@ Object FlightLight, FlightLightID, Primer
   DefineVariable  hThreads,         HANDLE,       LIGHT_THREADS dup(0)
   DefineVariable  dNextBand,        DWORD,        0
   DefineVariable  pCabin,           POINTER,      NULL    ;-> FlightCabin, set by its method Draw
+  DefineVariable  pClouds,          POINTER,      NULL    ;-> FlightCloud or NULL, set by the owner
+  DefineVariable  dCloudRows,       DWORD,        0       ;Rows of views, 0 = no clouds
+  DefineVariable  CloudX,           REAL4,        0.0     ;Place in the table of the shadows - place on the ground [m]
+  DefineVariable  CloudZ,           REAL4,        0.0
   DefineVariable  dBandRows,        DWORD,        0       ;Rows of the picture that the threads calculate
   DefineVariable  pGoal,            POINTER,      NULL    ;Larger picture, see Enlarge
   DefineVariable  dGoalX,           DWORD,        0
@@ -282,7 +302,7 @@ r4LtTable       REAL4     512.0                         ;DETAIL_SIZE
 r4LtByte        REAL4     0.0039215686                  ;1/255
 r4LtShadowK     REAL4     5.3333333                     ;SHADOW_SIZE/SHADOW_METERS
 r4LtShadow      REAL4     0.42                          ;Strength of the shadows of the clouds
-r4LtCloud       REAL4     1.0e-4                        ;Clouds are repeated after 10 km
+r4LtCloud       REAL4     9.765625e-5                   ;Clouds are repeated after 10240 m
 
 .code
 ; --------------------------------------------------------------------------------------------------
@@ -2008,6 +2028,8 @@ endif
         invoke SmoothRows, xsi, [xbx].LIGHTCTX.xDelta, sdFrom, sdTo
       .elseif [xsi].$Obj(FlightLight).dStage == STAGE_ENLARGE
         invoke EnlargeRows, xsi, sdFrom, sdTo
+      .elseif [xsi].$Obj(FlightLight).dStage == STAGE_CLOUDS
+        invoke CloudRows, xbx, [xsi].$Obj(FlightLight).pClouds, sdFrom, sdTo
       .elseif [xsi].$Obj(FlightLight).dStage == STAGE_CABIN
         invoke CabinRows, [xsi].$Obj(FlightLight).pCabin, sdFrom, sdTo
       .else
@@ -2059,6 +2081,12 @@ endif
       mov xdi, [xsi].$Obj(FlightLight).pPixels
       lea xdi, [xdi + 4*xax]
       invoke LightRow, xbx, xdi
+      .if [xsi].$Obj(FlightLight).dCloudRows != 0
+        mov ecx, [xsi].$Obj(FlightLight).dRowPixels
+        shr ecx, 2
+        mov dNewMode, ecx                               ;Groups of 4 pixels
+        invoke CloudMixRow, xbx, [xsi].$Obj(FlightLight).pClouds, xdi, sdRow, dNewMode
+      .endif
       inc sdRow
       mov eax, sdRow
     .endw
@@ -2202,6 +2230,12 @@ Method FlightLight.AddTrees, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera), pTr
     movss xmm1, $CReal4(1270.0)
     subss xmm1, xmm0
     mulss xmm1, $CReal4(1.16)                           ;256/220 m
+    .if [xsi].dCloudRows != 0                           ;The clouds are mixed before the trees: no trees below them
+      movss xmm0, $CReal4(890.0)                        ;Fade out between 740 and 890 m, shortly below the clouds
+      subss xmm0, [xdi].$Obj(D3RasterCamera).Displacement.r4Y
+      mulss xmm0, $CReal4(1.7)                          ;256/150 m
+      minss xmm1, xmm0
+    .endif
     minss xmm1, r4LdFull
     cvttss2si eax, xmm1
     cmp eax, 2
@@ -2364,12 +2398,14 @@ Method FlightLight.AddTrees, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera), pTr
     ;Color: shadow of the clouds and haze
     mov xcx, pCam
     movss xmm0, [xbx].LANDTREE.Pos.r4X
+    addss xmm0, [xsi].CloudX
     mulss xmm0, r4LtCloud
     mulss xmm0, $CReal4(512.0)                          ;DETAIL_SIZE
     LandFloor
     mov edx, eax
     and edx, DETAIL_SIZE - 1
     movss xmm0, [xbx].LANDTREE.Pos.r4Z
+    addss xmm0, [xsi].CloudZ
     mulss xmm0, r4LtCloud
     mulss xmm0, $CReal4(512.0)
     LandFloor
@@ -2487,10 +2523,13 @@ Splat macro Name:req, Source:req                        ;;4 times the same value
   movaps OWORD ptr [xbx].LIGHTCTX.Name, xmm0
 endm
 
-RepeatPlace macro Prefix:req, Rate:req                  ;;Place of the camera in a repeated picture
+RepeatPlace macro Prefix:req, Rate:req, Moved:=<FALSE>  ;;Place of the camera in a repeated picture
   Splat r4&Prefix&K, Rate
   for Pair, <X, Z>
     fld [xdi].$Obj(D3RasterCamera).Displacement.r4&Pair
+    if Moved
+      fadd [xsi].Cloud&Pair
+    endif
     fmul Rate
     fld st(0)
     frndint
@@ -2560,7 +2599,7 @@ Method FlightLight.Draw, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera), r4Clock
   RepeatPlace Fine, r4LtFine
   RepeatPlace Mid, r4LtMid
   RepeatPlace Spot, r4LtSpot
-  RepeatPlace Cloud, r4LtCloud
+  RepeatPlace Cloud, r4LtCloud, TRUE
   RepeatPlace Wave, r4LtWave
   RepeatPlace Swell, r4LtSwell
   ;The waves move
@@ -2602,6 +2641,11 @@ Method FlightLight.Draw, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera), r4Clock
   sub xax, [xdi].$Obj(D3RasterCamera).pPixels
   mov [xbx].LIGHTCTX.xDelta, xax
 
+  .if [xsi].pClouds != NULL
+    invoke CloudBegin, [xsi].pClouds, pCam, xbx
+    mov [xsi].dCloudRows, eax
+  .endif
+
   ;Each thread has its own values
   mov dLeft, 1
   mov xdi, xbx
@@ -2631,6 +2675,10 @@ Method FlightLight.Draw, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera), r4Clock
     .endw
   .endw
 
+  .if [xsi].dCloudRows != 0
+    m2m [xsi].dBandRows, [xsi].dCloudRows, eax
+    OCall xsi.RunStage, STAGE_CLOUDS
+  .endif
   m2m [xsi].dBandRows, [xsi].dSizeY, eax
   OCall xsi.RunStage, STAGE_LIGHT
 

@@ -485,6 +485,12 @@
       "Group":9
     },
     {
+      "DispName":"NeoCaption.inc",
+      "FileName":"$(ObjAsmDir)\\Projects\\X\\Gdi3DEng\\Common\\NeoCaption.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
       "DispName":"XInputPad.inc",
       "FileName":"$(ObjAsmDir)\\Projects\\X\\DirectX\\Common\\XInputPad.inc",
       "Type":2,

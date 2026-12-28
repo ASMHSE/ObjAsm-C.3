@@ -406,6 +406,18 @@
       "Group":9
     },
     {
+      "DispName":"Flight3D_Cloud.inc",
+      "FileName":".\\Flight3D_Cloud.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"Flight3D_Finder.inc",
+      "FileName":".\\Flight3D_Finder.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
       "DispName":"Flight3D_Light.inc",
       "FileName":".\\Flight3D_Light.inc",
       "Type":2,
@@ -456,6 +468,12 @@
     {
       "DispName":"DpiWindow.inc",
       "FileName":"$(ObjAsmDir)\\Projects\\X\\Gdi3DEng\\Common\\DpiWindow.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"NeoCaption.inc",
+      "FileName":"$(ObjAsmDir)\\Projects\\X\\Gdi3DEng\\Common\\NeoCaption.inc",
       "Type":2,
       "Group":9
     },

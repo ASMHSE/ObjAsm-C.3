@@ -54,47 +54,44 @@ TRACK_2     RCDATA "Track2.txt"
 TRACK_3     RCDATA "Track3.txt"
 
 
-// Dialogs ----------------------------------------------------------------------------------------
-#include "DLG\DialogAbout.rc"
-
-
 // Menus ------------------------------------------------------------------------------------------
+// NeoMenu: "#|" = check mark, "o|" = one of several. The popups need an ID for Alt + letter
 MENU_APP MENUEX DISCARDABLE
 BEGIN
-  POPUP "&Race", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&Race", IDM_RACE_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
     MENUITEM "&Menu", IDM_MENU, MFT_STRING, MFS_ENABLED
     MENUITEM "&Restart\tF2", IDM_RESTART, MFT_STRING, MFS_ENABLED
-    MENUITEM "&Pause\tEsc", IDM_PAUSE, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Pause\tEsc", IDM_PAUSE, MFT_STRING, MFS_ENABLED
     MENUITEM "", 0, MFT_SEPARATOR
-    MENUITEM "&Single race", 1010, MFT_STRING, MFS_ENABLED
-    MENUITEM "&Time trial", 1011, MFT_STRING, MFS_ENABLED
-    MENUITEM "C&up: all tracks", 1012, MFT_STRING, MFS_ENABLED
-    POPUP "Trac&k", 0, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Single race", 1010, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|&Time trial", 1011, MFT_STRING, MFS_ENABLED
+    MENUITEM "o|C&up: all tracks", 1012, MFT_STRING, MFS_ENABLED
+    POPUP "Trac&k", IDM_TRACK_MENU, MFT_STRING, MFS_ENABLED
     BEGIN
-      MENUITEM "&Desert", 1030, MFT_STRING, MFS_ENABLED
-      MENUITEM "&City at night", 1031, MFT_STRING, MFS_ENABLED
-      MENUITEM "&Ice world", 1032, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|&Desert", 1030, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|&City at night", 1031, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|&Ice world", 1032, MFT_STRING, MFS_ENABLED
     END
-    POPUP "&Difficulty", 0, MFT_STRING, MFS_ENABLED
+    POPUP "&Difficulty", IDM_DIFFICULTY_MENU, MFT_STRING, MFS_ENABLED
     BEGIN
-      MENUITEM "&Easy", 1020, MFT_STRING, MFS_ENABLED
-      MENUITEM "&Medium", 1021, MFT_STRING, MFS_ENABLED
-      MENUITEM "&Hard", 1022, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|&Easy", 1020, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|&Medium", 1021, MFT_STRING, MFS_ENABLED
+      MENUITEM "o|&Hard", 1022, MFT_STRING, MFS_ENABLED
     END
     MENUITEM "", 0, MFT_SEPARATOR
-    MENUITEM "&Computer drives\tF6", IDM_PILOT, MFT_STRING, MFS_ENABLED
-    MENUITEM "S&ound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Computer drives\tF6", IDM_PILOT, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|S&ound\tF4", IDM_SOUND, MFT_STRING, MFS_ENABLED
     MENUITEM "", 0, MFT_SEPARATOR
     MENUITEM "&Exit\tAlt+F4", IDM_EXIT,   MFT_STRING, MFS_ENABLED
   END
-  POPUP "&View", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&View", IDM_VIEW_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
-    MENUITEM "&Map\tM", IDM_MAP, MFT_STRING, MFS_ENABLED
-    MENUITEM "&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Map\tM", IDM_MAP, MFT_STRING, MFS_ENABLED
+    MENUITEM "#|&Speed information\tF3", IDM_INFO, MFT_STRING, MFS_ENABLED
     MENUITEM "&Full screen\tF11", IDM_FULL_SCREEN, MFT_STRING, MFS_ENABLED
   END
-  POPUP "&Help", 0, MFT_STRING,   MFS_ENABLED
+  POPUP "&Help", IDM_HELP_MENU, MFT_STRING,   MFS_ENABLED
   BEGIN
     MENUITEM "&About", IDM_ABOUT, MFT_STRING, MFS_ENABLED
   END
