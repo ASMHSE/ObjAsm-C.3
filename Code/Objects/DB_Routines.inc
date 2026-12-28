@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      DB_Routines.inc
 ; Author:     G. Friedrich
-; Version:    C.1.3
+; Version:    C.1.5
 ; Purpose:    ObjAsm Database general purpose routines.
 ; Notes:      Version C.1.1, August 2019
 ;             - Initial release.
@@ -28,6 +28,20 @@
 ;             - DB_StrToReal10: 32 bit address in 64 bit code.
 ;             - MemoPutBmp, MemoGetBmp: memory leak, top-down bitmaps, DC released, return values.
 ;             - DB_GetStdFieldInfo: complete entry for unknown types.
+;             Version C.1.4, December 2026
+;             - MUT_DateToBuf: date format read from a wrong address in 32 bit ANSI builds. A blank date
+;               gave a wrong text.
+;             - MUT_FillBlank: WIDE fields are filled with WIDE blanks.
+;             - MUT_FpuToDate: whole numbers read from a text gave the previous day (since C.1.3).
+;             Version C.1.5, December 2026
+;             - MUT_FpuToTimestamp: times after noon gave the next day, whole days read from a text
+;               could give 24:00.
+;             - MUT_UInt32ToFpu: values above 2147483647 were negative.
+;             - MUT_FpuToInt32, MUT_FpuToUInt32, MUT_FpuToTimestamp: blanks if the number doesn't fit.
+;             - MUT_NumToNum: uses the rules of DB_StrToNum. Leading digits were lost.
+;             - WIDE texts with a character > 0FFh are not a number. StrToSt0W ignores the rest of the
+;               text from this character on.
+;             - An invalid number made the conversion of all following texts fail.
 ; ==================================================================================================
 
 
@@ -58,6 +72,27 @@ fSetPrec64 macro OldCW:req, NewCW:req
 endm
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  DB_IsAnsiRange
+; Purpose:    Check that all characters of a WIDE string are in the range 0 to 0FFh. StrToSt0W ends
+;             the string at the first character outside this range and returns a wrong number.
+; Arguments:  Arg1: -> WIDE string.
+; Return:     eax = TRUE or FALSE.
+
+align ALIGN_CODE
+DB_IsAnsiRange proc pString:PSTRINGW
+  ?mov xcx, pString
+  .while CHRW ptr [xcx] != 0
+    .if CHRW ptr [xcx] > 0FFh
+      xor eax, eax
+      ret
+    .endif
+    add xcx, sizeof(CHRW)
+  .endw
+  mov eax, TRUE
+  ret
+DB_IsAnsiRange endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  DB_StrToSt0
 ; Purpose:    StrToSt0 with the FPU set to 64 bit precision. Windows x64 runs the x87 at 53 bit
 ;             precision, which makes StrToSt0 lose up to ~16 ULP when it scales by 10^-n.
@@ -68,6 +103,14 @@ align ALIGN_CODE
 DB_StrToSt0 proc pSrcString:PSTRING
   local wOldCW:WORD, wNewCW:WORD
 
+  if TARGET_STR_TYPE eq STR_TYPE_WIDE
+    invoke DB_IsAnsiRange, pSrcString
+    .if eax == FALSE
+      mov eax, f_ERROR
+      ret
+    .endif
+  endif
+  fnclex                                                ;StrToSt0 tests the sticky IE flag
   fSetPrec64 wOldCW, wNewCW
   invoke StrToSt0, pSrcString
   fldcw wOldCW                                          ;Doesn't round st(0)
@@ -1374,8 +1417,12 @@ MUT_CopyDataFillW endp
 align ALIGN_CODE
 MUT_FillBlank proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   mov xcx, pMutInfo
+  mov xdx, offset(bBlanks)
+  .if [xcx].FIELD_MUTATION.bActType == FDT_CHAR_WIDE
+    mov xdx, offset(wBlanks)
+  .endif
   movzx eax, [xcx].FIELD_MUTATION.bActLength
-  invoke MemClone, pOut, offset(bBlanks), eax
+  invoke MemClone, pOut, xdx, eax
   xor eax, eax
   ret
 MUT_FillBlank endp
@@ -1428,9 +1475,19 @@ MUT_Chr8ToBuf endp
 
 align ALIGN_CODE
 MUT_DateToBuf proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
-  mov xcx, pMutInfo
-  mov xax, [xcx].FIELD_MUTATION.pAppSetup
-  invoke DB_DateToStrW, pOut, pIn, [xax].APP_SETUP.bDateFormat, [xax].APP_SETUP.cDateSeparator
+  local bFormat:BYTE, cSeparator:CHR
+
+  mov xcx, pIn
+  .if $DoesTextMatchA?([xcx], !<        >)
+    mov eax, -1                                         ;Blank date => blank field
+  .else
+    mov xcx, pMutInfo
+    mov xdx, [xcx].FIELD_MUTATION.pAppSetup
+    ;Use locals, since "invoke" would load both BYTEs through al and destroy the pointer
+    m2m bFormat, [xdx].APP_SETUP.bDateFormat, al
+    m2m cSeparator, [xdx].APP_SETUP.cDateSeparator, $SubReg(eax, sizeof(CHR))
+    invoke DB_DateToStrW, pOut, pIn, bFormat, cSeparator
+  .endif
   ret
 MUT_DateToBuf endp
 
@@ -1476,60 +1533,17 @@ MUT_NumToFpu endp
 
 align ALIGN_CODE
 MUT_NumToNum proc uses xbx xdi pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
-  mov xax, pMutInfo
-  mov edx, [xax].FIELD_MUTATION.dPrvParam
-  mov ebx, [xax].FIELD_MUTATION.dActParam
-  sub xbx, xdx
-  movzx edx, [xax].FIELD_MUTATION.bPrvLength
-  movzx ecx, [xax].FIELD_MUTATION.bActLength
-  mov eax, [xax].FIELD_MUTATION.dActParam
-  sub eax, ecx
-  inc eax
-  .if SIGN?
-    sub xcx, xdx
-    sub xcx, xbx
-    .if !SIGN?
-      mov xdi, pOut
-      add pOut, xcx
-      mov al, " "
-      rep stosb
-    .else
-      sub pIn, xcx
-      add xdx, xcx
-    .endif
-    mov xax, pMutInfo
-    .if SDWORD ptr ebx < 0
-      add xdx, xbx
-      .if [xax].FIELD_MUTATION.dActParam == 0       ;If = 0 => no decimal point needed
-        mov xcx, pOut
-        mov CHRA ptr [xcx], " "
-        inc pOut
-        dec xdx
-      .endif
-    .endif
-    .if ebx > 0 && [xax].FIELD_MUTATION.dPrvParam == 0    ;If = 0 => decimal point needed
-      inc pIn
-      dec xdx
-    .endif
-    mov xdi, pOut
-    add xdi, xdx
-    mov eax, edx
-    invoke MemClone, pOut, pIn, eax
+  local cBuffer[LOCAL_BUFFER_SIZE]:CHR
 
-    .if SDWORD ptr ebx > 0
-      mov xax, pMutInfo
-      .if [xax].FIELD_MUTATION.dPrvParam == 0       ;If = 0 => decimal point needed
-        mov CHRA ptr [xdi], "."
-        inc xdi
-      .endif
-      mov ecx, ebx
-      mov al, "0"
-      rep stosb
-    .endif
-    xor eax, eax
-  .else
-    mov eax, -1
-  .endif
+  mov xcx, pMutInfo
+  movzx edi, [xcx].FIELD_MUTATION.bPrvLength
+  invoke DB_NumToStr, addr cBuffer, pIn, edi
+  invoke StrLRTrim, addr cBuffer, addr cBuffer
+  mov xcx, pMutInfo
+  movzx edi, [xcx].FIELD_MUTATION.bActLength
+  mov ebx, [xcx].FIELD_MUTATION.dActParam
+  invoke DB_StrToNum, pOut, addr cBuffer, edi, ebx
+  xor eax, eax                                          ;DB_StrToNum sets blanks on failure
   ret
 MUT_NumToNum endp
 
@@ -1600,11 +1614,15 @@ MUT_Int32ToFpu endp
 
 align ALIGN_CODE
 MUT_UInt32ToFpu proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
+  local dValue[2]:DWORD
+
   mov xcx, pIn
   .if $DoesTextMatchA?([xcx], !<    >)
     mov eax, -1
   .else
-    fild DWORD ptr [xcx]
+    m2m dValue[0], DWORD ptr [xcx], eax
+    m2z dValue[4]
+    fild QWORD ptr dValue                               ;Unsigned
     xor eax, eax
   .endif
   ret
@@ -1621,6 +1639,7 @@ MUT_ChrAToFpu proc uses xbx pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   add xbx, pOut
   m2z CHRA ptr [xbx]                                    ;Set ZTC
   invoke StrLRTrimA, pOut, pOut
+  fnclex                                                ;StrToSt0A tests the sticky IE flag
   fSetPrec64 wOldCW, wNewCW
   invoke StrToSt0A, pOut                                ;Ret eax = f_OK
   fldcw wOldCW
@@ -1637,6 +1656,12 @@ MUT_ChrWToFpu proc uses xbx pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   add xbx, pOut
   m2z CHRW ptr [xbx]                                    ;Set ZTC
   invoke StrLRTrimW, pOut, pOut
+  invoke DB_IsAnsiRange, pOut
+  .if eax == FALSE
+    mov eax, f_ERROR                                    ;Not a number => blank field
+    ret
+  .endif
+  fnclex                                                ;StrToSt0W tests the sticky IE flag
   fSetPrec64 wOldCW, wNewCW
   invoke StrToSt0W, pOut                                ;Ret eax = f_OK
   fldcw wOldCW
@@ -1653,6 +1678,7 @@ MUT_Chr8ToFpu proc uses xbx pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
   add xbx, pOut
   m2z CHRA ptr [xbx]                                    ;Set ZTC
   invoke StrLRTrimA, pOut, pOut
+  fnclex                                                ;StrToSt0A tests the sticky IE flag
   fSetPrec64 wOldCW, wNewCW
   invoke StrToSt0A, pOut                                ;Ret eax = f_OK
   fldcw wOldCW
@@ -2019,17 +2045,36 @@ MUT_FpuToChrW endp
 
 align ALIGN_CODE
 MUT_FpuToInt32 proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
-  mov xcx, pOut
-  fistp DWORD ptr [xcx]
-  xor eax, eax
+  local dValue[2]:DWORD
+
+  fistp QWORD ptr dValue                                ;8000000000000000h if it doesn't fit
+  fnclex                                                ;Clear the sticky IE flag
+  mov eax, dValue[0]
+  cdq
+  .if edx == dValue[4]
+    mov xcx, pOut
+    mov [xcx], eax
+    xor eax, eax
+  .else
+    mov eax, -1                                         ;Out of range => blank field
+  .endif
   ret
 MUT_FpuToInt32 endp
 
 align ALIGN_CODE
 MUT_FpuToUInt32 proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
-  mov xcx, pOut
-  fistp DWORD ptr [xcx]
-  xor eax, eax
+  local dValue[2]:DWORD
+
+  fistp QWORD ptr dValue                                ;8000000000000000h if it doesn't fit
+  fnclex                                                ;Clear the sticky IE flag
+  mov eax, dValue[0]
+  .if dValue[4] == 0
+    mov xcx, pOut
+    mov [xcx], eax
+    xor eax, eax
+  .else
+    mov eax, -1                                         ;Negative or too large => blank field
+  .endif
   ret
 MUT_FpuToUInt32 endp
 
@@ -2077,21 +2122,51 @@ MUT_FpuToR10 endp
 
 align ALIGN_CODE
 MUT_FpuToTimestamp proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
-  mov xcx, pOut
-  fist DWORD ptr [xcx]                                  ;JDC
-  fFrac
+  local dDay[2]:DWORD, dTime:DWORD, wOldCW:WORD, wNewCW:WORD
+
+  ;The day starts at midnight, the decimals are the time of the day
+  fSetPrec64 wOldCW, wNewCW
+  fld st(0)
+  fRndDn                                                ;st(0) = Day, st(1) = Number
+  fsub st(1), st(0)
+  fistp QWORD ptr dDay                                  ;8000000000000000h if it doesn't fit
   fild dmSecPerDay
   fmulp st(1), st(0)
-  fistp DWORD ptr [xcx + 4]                             ;mSec
-  xor eax, eax
+  fistp dTime                                           ;mSec
+  fldcw wOldCW
+  fnclex                                                ;Clear the sticky IE flag
+  mov edx, dTime
+  .if edx >= 86400000                                   ;Rounded up to midnight
+    sub edx, 86400000
+    add dDay[0], 1
+    adc dDay[4], 0
+  .endif
+  mov eax, dDay[0]
+  .if dDay[4] == 0 && SDWORD ptr eax >= 0
+    mov xcx, pOut
+    mov [xcx], eax                                      ;JDN
+    mov [xcx + 4], edx
+    xor eax, eax
+  .else
+    mov eax, -1                                         ;Not a day => blank field
+  .endif
   ret
 MUT_FpuToTimestamp endp
 
 align ALIGN_CODE
 MUT_FpuToDate proc pOut:POINTER, pIn:POINTER, pMutInfo:PFIELD_MUTATION
-  local dJDC:DWORD, dMonth:DWORD, dYear:dWORD
+  local dJDC:DWORD, dMonth:DWORD, dYear:dWORD, wOldCW:WORD, wNewCW:WORD
 
-  fRndDn                                                ;The decimals are the time of the day
+  ;The decimals are the time of the day. Add half a millisecond, since the conversion of a text can
+  ;give a number slightly below the day, e.g. 2461402.9999999999 instead of 2461403
+  fSetPrec64 wOldCW, wNewCW
+  fld1
+  fild dmSecPerDay
+  fadd st(0), st(0)
+  fdivp st(1), st(0)
+  faddp st(1), st(0)
+  fRndDn
+  fldcw wOldCW
   fistp dJDC
   invoke DB_JDNToDate, dJDC                             ;eax = Day, edx = Month, ecx = Year
   mov dMonth, edx

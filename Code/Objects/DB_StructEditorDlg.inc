@@ -1,10 +1,15 @@
 ; ==================================================================================================
 ; Title:      DB_StructEditorDlg.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.3
 ; Purpose:    ObjAsm Database structure editor dialog.
 ; Notes:      Version C.1.1, August 2019
 ;             - First release.
+;             Version C.1.2, December 2026
+;             - MutationLUT: output routines of Date to Date, REAL10 to Autoinc and Autoinc to REAL8.
+;             - MutateData: WIDE fields without a value are filled with WIDE blanks.
+;             Version C.1.3, December 2026
+;             - Mutation table: Autoinc is unsigned in all entries.
 ; ==================================================================================================
 
 
@@ -236,7 +241,7 @@ MUTATION_ENTRY {FDT_CHAR_ANSI,  FDT_TIMESTAMP,   0, offset(MUT_ChrAToFpu), offse
 MUTATION_ENTRY {FDT_CHAR_ANSI,  FDT_AUTOINC,     0, offset(MUT_ChrAToFpu), offset(MUT_FpuToUInt32)}
 ;MUTATION_ENTRY {FDT_DATE,       FDT_BINARY,      0, offset(MUT_FillBlank), NULL}
 MUTATION_ENTRY {FDT_DATE,       FDT_CHAR_ANSI,   0, offset(MUT_DateToBuf), offset(MUT_BufToChrFillA)}
-MUTATION_ENTRY {FDT_DATE,       FDT_DATE,        0, offset(MUT_CopyData), offset(MUT_FpuToInt32)}
+MUTATION_ENTRY {FDT_DATE,       FDT_DATE,        0, offset(MUT_CopyData), NULL}
 MUTATION_ENTRY {FDT_DATE,       FDT_REAL4,       0, offset(MUT_DateToFpu), offset(MUT_FpuToR4)}
 ;MUTATION_ENTRY {FDT_DATE,       FDT_OLE,         0, offset(MUT_FillBlank), NULL}
 MUTATION_ENTRY {FDT_DATE,       FDT_SDWORD,      0, offset(MUT_DateToFpu), offset(MUT_FpuToInt32)}
@@ -265,7 +270,7 @@ MUTATION_ENTRY {FDT_REAL4,      FDT_CURRENCY,    0, offset(MUT_R4ToFpu), offset(
 MUTATION_ENTRY {FDT_REAL4,      FDT_CHAR_WIDE,   0, offset(MUT_R4ToFpu), offset(MUT_FpuToChrW)}
 MUTATION_ENTRY {FDT_REAL4,      FDT_CHAR_UTF8,   0, offset(MUT_R4ToFpu), offset(MUT_FpuToChrA)}
 MUTATION_ENTRY {FDT_REAL4,      FDT_TIMESTAMP,   0, offset(MUT_R4ToFpu), offset(MUT_FpuToTimestamp)}
-MUTATION_ENTRY {FDT_REAL4,      FDT_AUTOINC,     0, offset(MUT_R4ToFpu), offset(MUT_FpuToInt32)}
+MUTATION_ENTRY {FDT_REAL4,      FDT_AUTOINC,     0, offset(MUT_R4ToFpu), offset(MUT_FpuToUInt32)}
 ;MUTATION_ENTRY {FDT_SDWORD,     FDT_BINARY,      0, offset(MUT_FillBlank), NULL}
 MUTATION_ENTRY {FDT_SDWORD,     FDT_CHAR_ANSI,   0, offset(MUT_Int32ToFpu), offset(MUT_FpuToChrA)}
 MUTATION_ENTRY {FDT_SDWORD,     FDT_DATE,        0, offset(MUT_Int32ToFpu), offset(MUT_FpuToDate)}
@@ -281,7 +286,7 @@ MUTATION_ENTRY {FDT_SDWORD,     FDT_CURRENCY,    0, offset(MUT_Int32ToFpu), offs
 MUTATION_ENTRY {FDT_SDWORD,     FDT_CHAR_WIDE,   0, offset(MUT_Int32ToFpu), offset(MUT_FpuToChrW)}
 MUTATION_ENTRY {FDT_SDWORD,     FDT_CHAR_UTF8,   0, offset(MUT_Int32ToFpu), offset(MUT_FpuToChr8)}
 MUTATION_ENTRY {FDT_SDWORD,     FDT_TIMESTAMP,   0, offset(MUT_Int32ToFpu), offset(MUT_FpuToTimestamp)}
-MUTATION_ENTRY {FDT_SDWORD,     FDT_AUTOINC,     0, offset(MUT_CopyData), NULL}
+MUTATION_ENTRY {FDT_SDWORD,     FDT_AUTOINC,     0, offset(MUT_Int32ToFpu), offset(MUT_FpuToUInt32)}
 ;MUTATION_ENTRY {FDT_BOOL,       FDT_BINARY,      0, offset(MUT_FillBlank), NULL}
 MUTATION_ENTRY {FDT_BOOL,       FDT_CHAR_ANSI,   0, offset(MUT_BoolToFpu), offset(MUT_FpuToChrA)}
 ;MUTATION_ENTRY {FDT_BOOL,       FDT_DATE,        0, offset(MUT_FillBlank), NULL}
@@ -329,7 +334,7 @@ MUTATION_ENTRY {FDT_REAL8,      FDT_CURRENCY,    0, offset(MUT_CopyData), NULL}
 MUTATION_ENTRY {FDT_REAL8,      FDT_CHAR_WIDE,   0, offset(MUT_R8ToFpu), offset(MUT_FpuToChrW)}
 MUTATION_ENTRY {FDT_REAL8,      FDT_CHAR_UTF8,   0, offset(MUT_R8ToFpu), offset(MUT_FpuToChr8)}
 MUTATION_ENTRY {FDT_REAL8,      FDT_TIMESTAMP,   0, offset(MUT_R8ToFpu), offset(MUT_FpuToTimestamp)}
-MUTATION_ENTRY {FDT_REAL8,      FDT_AUTOINC,     0, offset(MUT_R8ToFpu), offset(MUT_FpuToInt32)}
+MUTATION_ENTRY {FDT_REAL8,      FDT_AUTOINC,     0, offset(MUT_R8ToFpu), offset(MUT_FpuToUInt32)}
 ;MUTATION_ENTRY {FDT_REAL10,     FDT_BINARY,      0, offset(MUT_FillBlank), NULL}
 MUTATION_ENTRY {FDT_REAL10,     FDT_CHAR_ANSI,   0, offset(MUT_R10ToFpu), offset(MUT_FpuToChrA)}
 MUTATION_ENTRY {FDT_REAL10,     FDT_DATE,        0, offset(MUT_R10ToFpu), offset(MUT_FpuToDate)}
@@ -345,7 +350,7 @@ MUTATION_ENTRY {FDT_REAL10,     FDT_CURRENCY,    0, offset(MUT_R10ToFpu), offset
 MUTATION_ENTRY {FDT_REAL10,     FDT_CHAR_WIDE,   0, offset(MUT_R10ToFpu), offset(MUT_FpuToChrW)}
 MUTATION_ENTRY {FDT_REAL10,     FDT_CHAR_UTF8,   0, offset(MUT_R10ToFpu), offset(MUT_FpuToChr8)}
 MUTATION_ENTRY {FDT_REAL10,     FDT_TIMESTAMP,   0, offset(MUT_R10ToFpu), offset(MUT_FpuToTimestamp)}
-MUTATION_ENTRY {FDT_REAL10,     FDT_AUTOINC,     0, offset(MUT_R10ToFpu), offset(MUT_FpuToR10)}
+MUTATION_ENTRY {FDT_REAL10,     FDT_AUTOINC,     0, offset(MUT_R10ToFpu), offset(MUT_FpuToUInt32)}
 ;MUTATION_ENTRY {FDT_CURRENCY,   FDT_BINARY,      0, offset(MUT_FillBlank), NULL}
 MUTATION_ENTRY {FDT_CURRENCY,   FDT_CHAR_ANSI,   0, offset(MUT_R8ToFpu), offset(MUT_FpuToChrA)}
 MUTATION_ENTRY {FDT_CURRENCY,   FDT_DATE,        0, offset(MUT_R8ToFpu), offset(MUT_FpuToDate)}
@@ -361,7 +366,7 @@ MUTATION_ENTRY {FDT_CURRENCY,   FDT_CURRENCY,    0, offset(MUT_CopyData), NULL}
 MUTATION_ENTRY {FDT_CURRENCY,   FDT_CHAR_WIDE,   0, offset(MUT_R8ToFpu), offset(MUT_FpuToChrW)}
 MUTATION_ENTRY {FDT_CURRENCY,   FDT_CHAR_UTF8,   0, offset(MUT_R8ToFpu), offset(MUT_FpuToChr8)}
 MUTATION_ENTRY {FDT_CURRENCY,   FDT_TIMESTAMP,   0, offset(MUT_R8ToFpu), offset(MUT_FpuToTimestamp)}
-MUTATION_ENTRY {FDT_CURRENCY,   FDT_AUTOINC,     0, offset(MUT_R8ToFpu), offset(MUT_FpuToInt32)}
+MUTATION_ENTRY {FDT_CURRENCY,   FDT_AUTOINC,     0, offset(MUT_R8ToFpu), offset(MUT_FpuToUInt32)}
 ;MUTATION_ENTRY {FDT_CHAR_WIDE,  FDT_BINARY,      0, offset(MUT_FillBlank), NULL}
 MUTATION_ENTRY {FDT_CHAR_WIDE,  FDT_CHAR_ANSI,   0, offset(MUT_ChrWToBuf), offset(MUT_BufToChrFillA)}
 MUTATION_ENTRY {FDT_CHAR_WIDE,  FDT_DATE,        0, offset(MUT_ChrWToFpu), offset(MUT_FpuToDate)}
@@ -377,7 +382,7 @@ MUTATION_ENTRY {FDT_CHAR_WIDE,  FDT_CURRENCY,    0, offset(MUT_ChrWToFpu), offse
 MUTATION_ENTRY {FDT_CHAR_WIDE,  FDT_CHAR_WIDE,   0, offset(MUT_CopyDataFillW), NULL}
 MUTATION_ENTRY {FDT_CHAR_WIDE,  FDT_CHAR_UTF8,   0, offset(MUT_ChrWToBuf), offset(MUT_BufToChr8)}
 MUTATION_ENTRY {FDT_CHAR_WIDE,  FDT_TIMESTAMP,   0, offset(MUT_ChrWToFpu), offset(MUT_FpuToTimestamp)}
-MUTATION_ENTRY {FDT_CHAR_WIDE,  FDT_AUTOINC,     0, offset(MUT_ChrWToFpu), offset(MUT_FpuToInt32)}
+MUTATION_ENTRY {FDT_CHAR_WIDE,  FDT_AUTOINC,     0, offset(MUT_ChrWToFpu), offset(MUT_FpuToUInt32)}
 ;MUTATION_ENTRY {FDT_CHAR_UTF8,  FDT_BINARY,      0, offset(MUT_FillBlank), NULL}
 MUTATION_ENTRY {FDT_CHAR_UTF8,  FDT_CHAR_ANSI,   0, offset(MUT_Chr8ToBuf), offset(MUT_BufToChrFillA)}
 MUTATION_ENTRY {FDT_CHAR_UTF8,  FDT_DATE,        0, offset(MUT_Chr8ToFpu), offset(MUT_FpuToDate)}
@@ -393,7 +398,7 @@ MUTATION_ENTRY {FDT_CHAR_UTF8,  FDT_CURRENCY,    0, offset(MUT_Chr8ToFpu), offse
 MUTATION_ENTRY {FDT_CHAR_UTF8,  FDT_CHAR_WIDE,   0, offset(MUT_Chr8ToBuf), offset(MUT_BufToChrFillW)}
 MUTATION_ENTRY {FDT_CHAR_UTF8,  FDT_CHAR_UTF8,   0, offset(MUT_CopyDataFillA), NULL}
 MUTATION_ENTRY {FDT_CHAR_UTF8,  FDT_TIMESTAMP,   0, offset(MUT_Chr8ToFpu), offset(MUT_FpuToTimestamp)}
-MUTATION_ENTRY {FDT_CHAR_UTF8,  FDT_AUTOINC,     0, offset(MUT_Chr8ToFpu), offset(MUT_FpuToInt32)}
+MUTATION_ENTRY {FDT_CHAR_UTF8,  FDT_AUTOINC,     0, offset(MUT_Chr8ToFpu), offset(MUT_FpuToUInt32)}
 ;MUTATION_ENTRY {FDT_TIMESTAMP,  FDT_BINARY,      0, offset(MUT_FillBlank), NULL}
 MUTATION_ENTRY {FDT_TIMESTAMP,  FDT_CHAR_ANSI,   0, offset(MUT_TimestampToFpu), offset(MUT_FpuToChrA)}
 MUTATION_ENTRY {FDT_TIMESTAMP,  FDT_DATE,        0, offset(MUT_TimestampToFpu), offset(MUT_FpuToDate)}
@@ -415,11 +420,11 @@ MUTATION_ENTRY {FDT_AUTOINC,    FDT_CHAR_ANSI,   0, offset(MUT_UInt32ToFpu), off
 ;MUTATION_ENTRY {FDT_AUTOINC,    FDT_DATE,        0, offset(MUT_FillBlank), NULL}
 MUTATION_ENTRY {FDT_AUTOINC,    FDT_REAL4,       0, offset(MUT_UInt32ToFpu), offset(MUT_FpuToR4)}
 ;MUTATION_ENTRY {FDT_AUTOINC,    FDT_OLE,         0, offset(MUT_FillBlank), NULL}
-MUTATION_ENTRY {FDT_AUTOINC,    FDT_SDWORD,      0, offset(MUT_CopyDataFillA), NULL}
+MUTATION_ENTRY {FDT_AUTOINC,    FDT_SDWORD,      0, offset(MUT_UInt32ToFpu), offset(MUT_FpuToInt32)}
 ;MUTATION_ENTRY {FDT_AUTOINC,    FDT_BOOL,        0, offset(MUT_FillBlank), NULL}
 ;MUTATION_ENTRY {FDT_AUTOINC,    FDT_MEMO_ANSI,   0, offset(MUT_FillBlank), NULL}
-MUTATION_ENTRY {FDT_AUTOINC,    FDT_NUMERIC,     0, offset(MUT_Int32ToFpu), offset(MUT_FpuToNum)}
-MUTATION_ENTRY {FDT_AUTOINC,    FDT_REAL8,       0, offset(MUT_UInt32ToFpu), offset(MUT_FpuToChr8)}
+MUTATION_ENTRY {FDT_AUTOINC,    FDT_NUMERIC,     0, offset(MUT_UInt32ToFpu), offset(MUT_FpuToNum)}
+MUTATION_ENTRY {FDT_AUTOINC,    FDT_REAL8,       0, offset(MUT_UInt32ToFpu), offset(MUT_FpuToR8)}
 MUTATION_ENTRY {FDT_AUTOINC,    FDT_REAL10,      0, offset(MUT_UInt32ToFpu), offset(MUT_FpuToR10)}
 ;MUTATION_ENTRY {FDT_AUTOINC,    FDT_CURRENCY,    0, offset(MUT_FillBlank), NULL}
 MUTATION_ENTRY {FDT_AUTOINC,    FDT_CHAR_WIDE,   0, offset(MUT_UInt32ToFpu), offset(MUT_FpuToChrW)}
@@ -787,6 +792,9 @@ Method DB_StructEditorDlg.MutateData, uses xbx xdi xsi, pStatus:PTaskStatus, Arg
             invoke PMutInProc ptr xax, xcx, xdx, xdi
             .if eax != 0                                ;0: OK => continue, otherwise fill w/blanks
               lea xdx, bBlanks
+              .if [xdi].FIELD_MUTATION.bActType == FDT_CHAR_WIDE
+                lea xdx, wBlanks
+              .endif
               jmp @F
             .endif
           .endif
@@ -799,6 +807,9 @@ Method DB_StructEditorDlg.MutateData, uses xbx xdi xsi, pStatus:PTaskStatus, Arg
               lea xdx, wBufferOut
             .else
               lea xdx, bBlanks
+              .if [xdi].FIELD_MUTATION.bActType == FDT_CHAR_WIDE
+                lea xdx, wBlanks
+              .endif
             .endif
           .endif
         .endif
