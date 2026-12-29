@@ -1,13 +1,17 @@
 ; ==================================================================================================
 ; Title:      Base32Encode_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, November 2023.
 ;               - Initial release.
 ;               - Bitness neutral code.
 ;             Version C.1.1, October 2024
 ;               - Decode table added.
 ;               - Bug corrections.
+;             Version C.1.2, December 2026
+;               - 8 characters are converted in one step.
+;               - Data without padding is accepted. Before, more characters than available were
+;                 read if their number was not a multiple of 8.
 ; ==================================================================================================
 
 
@@ -17,7 +21,7 @@ externdef BASE32_DEFAULT_DECODE_TABLE:BYTE
 ; Procedure:  Base32Decode
 ; Purpose:    Decode a CHR stream using the BASE32 algoritm.
 ; Arguments:  Arg1: -> Encoded CHR data buffer.
-;             Arg2: Encoded data size in BYTEs (always a multiple of 8*sizeof(CHR)).
+;             Arg2: Encoded data size in BYTEs. The padding characters may be missing.
 ;             Arg3: Decode table. If NULL, BASE32_DEFAULT_DECODE_TABLE is used.
 ;                   BASE32_HEX_DECODE_TABLE can be used to decode special content.
 ; Return:     xax -> Decoded data. When no longer needed, it should be freed using MemFree.
@@ -53,125 +57,138 @@ externdef BASE32_DEFAULT_DECODE_TABLE:BYTE
 ;                   |   A   |
 ;                    -------
 
-BASE32_PADDING  equ '='
+BASE32_PADDING equ '='
+B32_END_MASK   equ 10110100b                            ;Allowed character counts: 2, 4, 5, 7
+B32_STORE_MASK equ 110110100b                           ;A BYTE is complete after 2, 4, 5, 7, 8
 
-B32GetCharInto macro Reg32:req
-  movzx Reg32, CHR ptr [xsi]
+;Load character Index and convert it to its value. In: xbx -> table. Reg32 < 0 if it is invalid.
+B32Value macro Reg32:req, Index:req
+  movzx Reg32, CHR ptr [xsi + (Index)*sizeof(CHR)]
   if TARGET_STR_TYPE eq STR_TYPE_WIDE
-    cmp Reg32, 255                                      ;Valid alphabet character?
-    ja @@Error
+    cmp Reg32, 255
+    ja @@Group
   endif
-  movzx Reg32, BYTE ptr [$SubReg(Reg32, @WordSize) + xbx]
-  cmp Reg32, 255                                        ;Valid alphabet character?
-  jz @@Error
+  movsx Reg32, BYTE ptr [xbx + $SubReg(Reg32, @WordSize)]
 endm
 
-B32GetChar2Into macro Reg32:req
-  movzx Reg32, CHR ptr [xsi]
-  if TARGET_STR_TYPE eq STR_TYPE_WIDE
-    cmp Reg32, 255                                      ;Valid alphabet character?
-    ja @@Error
-  endif
-  .break .if Reg32 == BASE32_PADDING                    ;Padding character?
-  movzx Reg32, BYTE ptr [$SubReg(Reg32, @WordSize) + xbx]
-  cmp Reg32, 255                                        ;Valid alphabet character?
-  jz @@Error
+;Convert 4 characters to 20 bits
+B32Get4 macro Reg32:req, Index:req
+  B32Value Reg32, Index
+  B32Value ecx, Index + 1
+  shl Reg32, 5
+  or Reg32, ecx
+  B32Value ecx, Index + 2
+  shl Reg32, 5
+  or Reg32, ecx
+  B32Value ecx, Index + 3
+  shl Reg32, 5
+  or Reg32, ecx
 endm
 
 .code
 align ALIGN_CODE
 ProcName proc uses xbx xdi xsi pEncDataBuffer:POINTER, dEncDataSize:DWORD, pDecodeTable:POINTER
-  _ProcName_ textequ <%ProcName>
-  ArgReg pEncDataBuffer:xcx, dEncDataSize:edx, pDecodeTable:R8
-  local pDecodedDataBuffer:POINTER, dDecodedDataSize:DWORD, dCount:DWORD
+  local pDecodedDataBuffer:POINTER, dCount:DWORD, dBytes:DWORD, dBits:DWORD
 
-  mov dDecodedDataSize, 0
-  mov dCount, 0
-  mov pDecodedDataBuffer, NULL
-  mov eax, $ArgReg(dEncDataSize)
-  if TARGET_STR_TYPE eq STR_TYPE_WIDE
-    shr eax, 1                                          ;Size in BYTEs -> character count
-  endif
-  mov xsi, $ArgReg(pEncDataBuffer)
-  .if eax != 0 && xsi != NULL
-    lea eax, [4*eax + eax]
-    shr eax, 3
-    mov dDecodedDataSize, eax
-    mov dCount, eax
-    mov xbx, $ArgReg(pDecodeTable)
-    MemAlloc eax
-    .if xax
-      mov pDecodedDataBuffer, xax
-      test xbx, xbx
-      lea xdx, BASE32_DEFAULT_DECODE_TABLE
-      mov xdi, xax
-      cmovz xbx, xdx
-      .while TRUE
-        B32GetCharInto edx
-        add xsi, sizeof(CHR)
-        B32GetCharInto eax
-        mov ecx, eax
-        shl edx, 3
-        shr eax, 2
-        or eax, edx
-        stosb
-        dec dCount
-
-        add xsi, sizeof(CHR)
-        B32GetChar2Into edx
-        shl ecx, 6
-        shl edx, 1
-        or ecx, edx
-        add xsi, sizeof(CHR)
-        B32GetCharInto eax
-        mov edx, eax
-        shr eax, 4
-        or eax, ecx
-        stosb
-        dec dCount
-
-        add xsi, sizeof(CHR)
-        B32GetChar2Into eax
-        mov ecx, eax
-        shl edx, 4
-        shr eax, 1
-        or eax, edx
-        stosb
-        dec dCount
-
-        add xsi, sizeof(CHR)
-        shl ecx, 7
-        B32GetChar2Into eax
-        add xsi, sizeof(CHR)
-        shl eax, 2
-        B32GetCharInto edx
-        or eax, ecx
-        mov ecx, edx
-        shr edx, 3
-        or eax, edx
-        stosb
-        dec dCount
-
-        add xsi, sizeof(CHR)
-        B32GetChar2Into eax
-        shl ecx, 5
-        or eax, ecx
-        stosb
-        dec dCount
-
-        .break .if ZERO?
-        add xsi, sizeof(CHR)
-      .endw
-    .endif
-  .endif
-
-  mov ecx, dDecodedDataSize
-  sub ecx, dCount
+if TARGET_BITNESS eq 32
+  mov esi, pEncDataBuffer
+  mov eax, dEncDataSize
+  mov ebx, pDecodeTable
+else
+  mov rsi, rcx
+  mov eax, edx
+  mov rbx, r8
+endif
+if TARGET_STR_TYPE eq STR_TYPE_WIDE
+  shr eax, 1                                            ;Size in BYTEs -> character count
+endif
+  test xsi, xsi
+  jz @@Fail
+  test eax, eax
+  jz @@Fail
+  mov dCount, eax
+  shr eax, 3
+  lea eax, [xax + 4*xax + 5]
+  mov dBytes, eax
+  MemAlloc dBytes
+  test xax, xax
+  jz @@Fail
+  mov pDecodedDataBuffer, xax
+  mov xdi, xax
+  test xbx, xbx
+  jnz @F
+  lea xbx, BASE32_DEFAULT_DECODE_TABLE
+@@:
+  sub dCount, 8
+  jb @@Last
+align ALIGN_CODE
+@@Next:
+  B32Get4 eax, 0
+  B32Get4 edx, 4
+  mov ecx, eax
+  or ecx, edx
+  js @@Group                                            ;Padding or invalid character
+  shl eax, 12
+  mov ecx, edx
+  shr edx, 8
+  or eax, edx
+  bswap eax
+  mov [xdi], eax
+  mov [xdi + 4], cl
+  add xsi, 8*sizeof(CHR)
+  add xdi, 5
+  sub dCount, 8
+  jae @@Next
+@@Last:
+  add dCount, 8
+  jnz @@Tail                                            ;Characters without padding
+@@Done:
   mov xax, pDecodedDataBuffer
+  mov xcx, xdi
+  sub xcx, xax                                          ;ecx = decoded data size
   ret
 
+; ----- Group with padding or an invalid character, or the last 1 to 7 characters -----
+@@Group:
+  mov dCount, 8
+@@Tail:
+  xor eax, eax                                          ;Collected bits
+  xor edx, edx                                          ;Character index
+@@NextChar:
+  cmp edx, dCount
+  je @@CheckEnd
+  movzx ecx, CHR ptr [xsi]
+  add xsi, sizeof(CHR)
+  cmp ecx, BASE32_PADDING
+  je @@CheckEnd
+if TARGET_STR_TYPE eq STR_TYPE_WIDE
+  cmp ecx, 255
+  ja @@Error
+endif
+  movsx ecx, BYTE ptr [xbx + xcx]
+  test ecx, ecx
+  js @@Error
+  shl eax, 5
+  or eax, ecx
+  lea ecx, [xdx + 4*xdx + 5]                            ;Number of bits of all characters
+  and ecx, 7                                            ;ecx = bits behind the last full BYTE
+  add edx, 1
+  mov dBits, B32_STORE_MASK
+  bt dBits, edx
+  jnc @@NextChar
+  mov dBytes, eax
+  shr eax, cl
+  mov [xdi], al
+  mov eax, dBytes
+  add xdi, 1
+  jmp @@NextChar
+@@CheckEnd:
+  mov eax, B32_END_MASK
+  bt eax, edx                                           ;The end is allowed after 2, 4, 5 and 7
+  jc @@Done
 @@Error:
   MemFree pDecodedDataBuffer
+@@Fail:
   xor eax, eax
   xor ecx, ecx
   ret

@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      GUID2Str_AXP.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;               - Bitness and platform independent code.
+;             Version C.1.1, December 2026
+;               - Each BYTE is converted directly at its final position, without calls.
 ; ==================================================================================================
 
 
@@ -16,46 +18,60 @@
 ;             Arg2: -> GUID.
 ; Return:     Nothing.
 
+externdef HexCharTableA:CHRA
+
+;Write the 2 hexadecimal characters of a BYTE of the GUID
+WriteHexByte macro ByteIndex:req, CharPos:req
+  if TARGET_BITNESS eq 32
+    movzx eax, BYTE ptr [edx + ByteIndex]
+    mov eax, DWORD ptr HexCharTableA[sizeof(DCHRA)*eax]
+    mov DCHRA ptr [ecx + sizeof(CHRA)*CharPos], ax
+  else
+    movzx eax, BYTE ptr [rdx + ByteIndex]
+    mov eax, DWORD ptr [r8 + sizeof(DCHRA)*rax]
+    mov DCHRA ptr [rcx + sizeof(CHRA)*CharPos], ax
+  endif
+endm
+
+if TARGET_BITNESS eq 32
+  @ArgSize equ 8                                        ;Stack space of the arguments
+else
+  @ArgSize equ 0
+endif
+
+OPTION PROC:NONE
+
 .code
 align ALIGN_CODE
-GUID2StrA proc uses xdi xsi pBuffer:POINTER, pGUID:POINTER
+GUID2StrA proc pBuffer:POINTER, pGUID:POINTER
   if TARGET_BITNESS eq 32
-    mov edi, pBuffer                                    ;xdi -> Buffer
-    mov esi, pGUID                                      ;xsi -> GUID
+    mov ecx, [esp + 4]                                  ;ecx -> Buffer
+    mov edx, [esp + 8]                                  ;edx -> GUID
   else
-    mov rdi, rcx                                        ;xdi -> Buffer
-    mov rsi, rdx                                        ;xsi -> GUID
+    lea r8, HexCharTableA                               ;rcx -> Buffer, rdx -> GUID
   endif
-  invoke dword2hexA, xdi, DWORD ptr [xsi]               ;Convert DWORD to hex
-  mov CHRA ptr [xdi + 08], "-"                          ;Append "-"
-  add xdi, 9
-  invoke dword2hexA, xdi, DWORD ptr [xsi + 4]           ;Convert next DWORD to hex
-  mov ecx, QCHRA ptr [xdi + 0]                          ;Rearrange chars
-  mov eax, QCHRA ptr [xdi + 4]
-  mov QCHRA ptr [xdi + 0], eax
-  mov CHRA ptr [xdi + 04], "-"                          ;Insert "-"
-  mov QCHRA ptr [xdi + 5], ecx
-  mov CHRA ptr [xdi + 09], "-"                          ;Append "-"
-  add xdi, 10
-  invoke dword2hexA, xdi, DWORD ptr [xsi + 8]           ;Convert next DWORD to hex
-  mov ecx, QCHRA ptr [xdi + 0]                          ;Rearrange chars
-  mov eax, QCHRA ptr [xdi + 4]
-  mov DCHRA ptr [xdi + 2], ax
-  shr eax, 16
-  mov DCHRA ptr [xdi + 0], ax
-  mov DCHRA ptr [xdi + 7], cx
-  shr ecx, 16
-  mov CHRA ptr [xdi + 04], "-"                          ;Insert "-"
-  mov DCHRA ptr [xdi + 5], cx
-  add xdi, 9
-  invoke dword2hexA, xdi, DWORD ptr [xsi + 12]          ;Convert next DWORD to hex
-  mov ecx, QCHRA ptr [xdi + 0]                          ;Rearrange chars
-  mov eax, QCHRA ptr [xdi + 4]
-  mov DCHRA ptr [xdi + 2], ax
-  shr eax, 16
-  mov DCHRA ptr [xdi + 0], ax
-  mov DCHRA ptr [xdi + 6], cx
-  shr ecx, 16
-  mov DCHRA ptr [xdi + 4], cx
-  ret
+  WriteHexByte 3, 0
+  WriteHexByte 2, 2
+  WriteHexByte 1, 4
+  WriteHexByte 0, 6
+  mov CHRA ptr [xcx + sizeof(CHRA)*8], "-"
+  WriteHexByte 5, 9
+  WriteHexByte 4, 11
+  mov CHRA ptr [xcx + sizeof(CHRA)*13], "-"
+  WriteHexByte 7, 14
+  WriteHexByte 6, 16
+  mov CHRA ptr [xcx + sizeof(CHRA)*18], "-"
+  WriteHexByte 8, 19
+  WriteHexByte 9, 21
+  mov CHRA ptr [xcx + sizeof(CHRA)*23], "-"
+  WriteHexByte 10, 24
+  WriteHexByte 11, 26
+  WriteHexByte 12, 28
+  WriteHexByte 13, 30
+  WriteHexByte 14, 32
+  WriteHexByte 15, 34
+  m2z CHRA ptr [xcx + sizeof(CHRA)*36]                  ;Set ZTC
+  ret @ArgSize
 GUID2StrA endp
+
+OPTION PROC:DEFAULT

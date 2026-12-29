@@ -1,13 +1,19 @@
 ; ==================================================================================================
 ; Title:      BStrECat_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Replaces the separate 32 and 64 bit versions.
 ;               - Bitness neutral code.
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$BStrCat textequ @CatStr(<BStrCat>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrECat
@@ -20,10 +26,10 @@
 
 .code
 align ALIGN_CODE
-BStrECat proc pDstBStr:POINTER, pSrcBStr:POINTER
-  invoke BStrCat, pDstBStr, pSrcBStr
+ProcName proc pDstBStr:POINTER, pSrcBStr:POINTER
+  invoke $BStrCat, pDstBStr, pSrcBStr
   mov xcx, pDstBStr
   mov eax, DWORD ptr [xcx - sizeof(DWORD)]
   add xax, xcx                                          ;xax -> ZTC
   ret
-BStrECat endp
+ProcName endp

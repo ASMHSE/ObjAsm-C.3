@@ -1,11 +1,13 @@
 ; ==================================================================================================
 ; Title:      StrFilterA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Code moved to Common\StrFilter_TX.inc.
+;             Version C.1.2, December 2026
+;               - New code in the Common file.
 ; ==================================================================================================
 
 

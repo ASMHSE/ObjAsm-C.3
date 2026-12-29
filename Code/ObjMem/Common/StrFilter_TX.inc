@@ -1,43 +1,28 @@
 ; ==================================================================================================
 ; Title:      StrFilter_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Replaces the separate 32 and 64 bit versions.
 ;               - Character and bitness neutral code.
+;             Version C.1.1, December 2026
+;               - After a "*", the next possible position is searched with a short loop.
 ; ==================================================================================================
+
 
 
 if TARGET_BITNESS eq 32
   $pStr    textequ <edi>
   $pFlt    textequ <esi>
-  $pStrBak textequ <ecx>
-  $pFltBak textequ <edx>
+  $pFltBak textequ <ebx>
 else
   $pStr    textequ <rcx>
   $pFlt    textequ <rdx>
-  $pStrBak textequ <r8>
-  $pFltBak textequ <r9>
-endif
-
-if TARGET_STR_TYPE eq STR_TYPE_WIDE
-  $ChrS textequ <ax>                                    ;String character
-  if TARGET_BITNESS eq 32
-    $ChrF textequ <bx>                                  ;Filter character
-    $Regs textequ <uses ebx edi esi>
-  else
-    $ChrF textequ <r10w>
-    $Regs textequ <>
-  endif
-else
-  $ChrS textequ <al>
-  $ChrF textequ <ah>
-  if TARGET_BITNESS eq 32
-    $Regs textequ <uses edi esi>
-  else
-    $Regs textequ <>
-  endif
+  $pFltBak textequ <r8>
+  $pStrBak textequ <r9>
+  $dSrch   textequ <r10d>
+  $dSrch2  textequ <r11d>
 endif
 
 ; --------------------------------------------------------------------------------------------------
@@ -46,58 +31,108 @@ endif
 ; Arguments:  Arg1: -> Source string.
 ;             Arg2: -> Filter string.
 ; Return:     eax = TRUE if strings match, otherwise FALSE.
-
 .code
 align ALIGN_CODE
-%ProcName proc $Regs pString:POINTER, pFilter:POINTER
-  ?mov $pStr, pString
-  ?mov $pFlt, pFilter
-  .while TRUE
-    mov $ChrF, [$pFlt]
-    .break .if $ChrF == "*"
-    mov $ChrS, [$pStr]
-    .break .if $ChrS == 0
-    .if ($ChrF != $ChrS) && ($ChrF != "?")
-      xor eax, eax
-      ret
-    .endif
-    add $pStr, sizeof(CHR)
-    add $pFlt, sizeof(CHR)
-  .endw
+if TARGET_BITNESS eq 32
+  $F textequ <ecx>
+  $T textequ <edx>
+ProcName proc uses ebx edi esi pString:POINTER, pFilter:POINTER
+  local pStrBak:POINTER
 
-  .while TRUE
-    mov $ChrS, [$pStr]
-    .break .if $ChrS == 0
-    mov $ChrF, [$pFlt]
-    .if $ChrF == "*"
-      add $pFlt, sizeof(CHR)
-      mov $ChrF, [$pFlt]
-      .if $ChrF == 0
-        xor eax, eax
-        inc eax
-        ret
-      .endif
-      mov $pStrBak, $pStr
-      mov $pFltBak, $pFlt
-      add $pStrBak, sizeof(CHR)
-    .elseif ($ChrF == $ChrS) || ($ChrF == "?")
-      add $pStr, sizeof(CHR)
-      add $pFlt, sizeof(CHR)
-    .else
-      mov $pStr, $pStrBak
-      mov $pFlt, $pFltBak
-      add $pStrBak, sizeof(CHR)
-    .endif
-  .endw
+  mov edi, pString
+  mov esi, pFilter
+else
+  $F textequ <r10d>
+  $T textequ <r11d>
+  pStrBak textequ <r9>
+OPTION PROC:NONE
+ProcName proc pString:POINTER, pFilter:POINTER
+endif
 
-  .while CHR ptr [$pFlt] == "*"
-    add $pFlt, sizeof(CHR)
-  .endw
+; ----- Compare the characters in front of the first "*" -----
+align ALIGN_CODE
+@@Head:
+  movzx $F, CHR ptr [$pFlt]
+  cmp $F, '*'
+  je @@Star
+  movzx eax, CHR ptr [$pStr]
+  test eax, eax
+  jz @@EndOfString
+  add $pFlt, sizeof(CHR)
+  add $pStr, sizeof(CHR)
+  cmp $F, '?'
+  je @@Head
+  cmp eax, $F
+  jne @@False
+  jmp @@Head
 
+@@False:
   xor eax, eax
-  .if CHR ptr [$pFlt] == 0
-    inc eax
-  .endif
+  ret
 
+; ----- $pFlt -> "*" -----
+align ALIGN_CODE
+@@Star:
+  cmp CHR ptr [$pStr], 0
+  je @@EndOfString
+  add $pFlt, sizeof(CHR)
+  movzx $F, CHR ptr [$pFlt]
+  cmp $F, '*'
+  je @@Star
+  test $F, $F
+  jz @@True                                             ;The filter ends with "*"
+  mov $pFltBak, $pFlt                                   ;$pFltBak -> character behind "*"
+@@NewSearch:
+  cmp $F, '?'
+  je @@AnyChar
+align ALIGN_CODE
+@@Search:
+  movzx eax, CHR ptr [$pStr]
+  add $pStr, sizeof(CHR)
+  cmp eax, $F
+  je @@Candidate
+  test eax, eax
+  jnz @@Search
+  jmp @@False                                           ;Character not found
+@@AnyChar:
+  cmp CHR ptr [$pStr], 0
+  je @@False
+  add $pStr, sizeof(CHR)
+@@Candidate:
+  mov pStrBak, $pStr
+align ALIGN_CODE
+@@Compare:
+  add $pFlt, sizeof(CHR)
+  movzx eax, CHR ptr [$pStr]
+  movzx $F, CHR ptr [$pFlt]
+  test eax, eax
+  jz @@EndOfString
+  cmp $F, '*'
+  je @@Star
+  add $pStr, sizeof(CHR)
+  cmp $F, '?'
+  je @@Compare
+  cmp eax, $F
+  jne @@Back
+  jmp @@Compare
+@@Back:                                                 ;Try it again behind the last candidate
+  mov $pStr, pStrBak
+  mov $pFlt, $pFltBak
+  movzx $F, CHR ptr [$pFlt]
+  jmp @@NewSearch
+
+; ----- Only "*" may follow in the filter -----
+@@EndOfString:
+  movzx eax, CHR ptr [$pFlt]
+  add $pFlt, sizeof(CHR)
+  cmp eax, '*'
+  je @@EndOfString
+  test eax, eax
+  jnz @@False
+@@True:
+  mov eax, TRUE
   ret
 ProcName endp
+if TARGET_BITNESS eq 64
+OPTION PROC:DEFAULT
+endif

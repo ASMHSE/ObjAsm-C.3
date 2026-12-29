@@ -1,19 +1,23 @@
 ; ==================================================================================================
 ; Title:      Mem2HexW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Code moved to Common\Mem2Hex_TX.inc.
+;             Version C.1.2, December 2026
+;               - Replaced by Mem2HexW_SCL, Mem2HexW_SSE2 and Mem2HexW_AVX2.
+;                 ObjMem.inc selects one of them for the base name Mem2HexW.
+;               - Only the symbol Mem2HexW is left here, for object libraries that
+;                 were built before the variants existed. ObjMem.inc must not be included,
+;                 since it redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-TARGET_STR_TYPE = STR_TYPE_WIDE
-% include &ObjMemPath&ObjMemWin.cop
 
-ProcName textequ <Mem2HexW>
+Mem2HexW_SCL proto :PTR, :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  Mem2HexW
@@ -23,6 +27,14 @@ ProcName textequ <Mem2HexW>
 ;             Arg3: Byte count.
 ; Return:     Nothing.
 
-% include &ObjMemPath&Common\Mem2Hex_TX.inc
+OPTION PROC:NONE
+
+.code
+align 16
+Mem2HexW proc p1:PTR, p2:PTR, p3:DWORD
+  jmp Mem2HexW_SCL
+Mem2HexW endp
+
+OPTION PROC:DEFAULT
 
 end

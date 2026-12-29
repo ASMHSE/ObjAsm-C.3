@@ -1,12 +1,18 @@
 ; ==================================================================================================
 ; Title:      BStrReplaceWithCopy_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, October 2026
 ;               - Initial release.
 ;               - Character and bitness neutral code.
+;             Version C.1.2, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$BStrNew textequ @CatStr(<BStrNew>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrReplaceWithCopy
@@ -17,10 +23,10 @@
 
 .code
 align ALIGN_CODE
-BStrReplaceWithCopy proc ppPrevBStr:POINTER, pReplBStr:POINTER
-  invoke BStrNew, pReplBStr
+ProcName proc ppPrevBStr:POINTER, pReplBStr:POINTER
+  invoke $BStrNew, pReplBStr
   .if xax != NULL
     invoke BStrReplace, ppPrevBStr, xax
   .endif
   ret
-BStrReplaceWithCopy endp
+ProcName endp

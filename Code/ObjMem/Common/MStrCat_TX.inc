@@ -1,13 +1,21 @@
 ; ==================================================================================================
 ; Title:      MStrCat_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, November 2026
 ;               - Split from MStrProcs.inc C.1.4.
 ;               - Bitness neutral code.
 ;               - String type neutral code.
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$MStrNew textequ @CatStr(<MStrNew>, %SIMD_SUFFIX)
+$MStrNewFromMem textequ @CatStr(<MStrNewFromMem>, %SIMD_SUFFIX)
+$MemClone textequ @CatStr(<MemClone>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MStrCat
@@ -36,7 +44,7 @@ ProcName proc uses xbx xdi xsi pDstMStrPayload:PSTRING, pSrcMStrPayload:PSTRING
   m2z pTmpPayload
   .if xsi == xdi
     ;Self-concatenation: append a temporary copy, since the destination may be modified or freed
-    invoke MStrNew, 0, xsi
+    invoke $MStrNew, 0, xsi
     test xax, xax
     jz @@Exit
     mov xsi, xax
@@ -58,7 +66,7 @@ ProcName proc uses xbx xdi xsi pDstMStrPayload:PSTRING, pSrcMStrPayload:PSTRING
   .endif
 
   ;New MemBlock with the necessary capacity, holding the destination content without ZTC
-  invoke MStrNewFromMem, eax, xdi, dDstBytes
+  invoke $MStrNewFromMem, eax, xdi, dDstBytes
   test xax, xax
   jz @@Exit
   movzx ecx, [xdi - MEMBLOCK_HEADER_SIZE].MemBlockHeader.wFlags
@@ -77,7 +85,7 @@ ProcName proc uses xbx xdi xsi pDstMStrPayload:PSTRING, pSrcMStrPayload:PSTRING
   mov ecx, dDstBytes
   lea eax, [ecx + ebx]
   mov [xdi - MEMBLOCK_HEADER_SIZE].MemBlockHeader.dUsed, eax
-  invoke MemClone, addr [xdi + xcx], xsi, ebx           ;Copy source incl. ZTC
+  invoke $MemClone, addr [xdi + xcx], xsi, ebx          ;Copy source incl. ZTC
   mov xax, xdi
 
 @@Exit:

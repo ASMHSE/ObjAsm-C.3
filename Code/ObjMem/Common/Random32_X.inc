@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      Random32_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017.
 ;               - Initial release.
 ;               - Bitness neutral version.
+;             Version C.1.1, December 2026
+;               - Fixed division replaced by a multiplication. The sequence of numbers is the same.
 ; ==================================================================================================
 
 
@@ -22,37 +24,46 @@ externdef dRandomSeed:DWORD
 ; Arguments:  Arg1: Range limit (max. = 07FFFFFFFh).
 ; Return:     eax = random number in the range [0..Limit-1].
 
+OPTION PROC:NONE
+
 .code
 align ALIGN_CODE
 Random32 proc dRangeLimit:DWORD
-  local q:DWORD
-
   mov eax, dRandomSeed
-  .if eax == 0
-    rdtsc
-    shr eax, 2
-    add eax, 1
-    mov dRandomSeed, eax
-  .endif
+  if TARGET_BITNESS eq 64
+    mov r8d, ecx                                        ;r8d = Range limit
+  endif
+  test eax, eax
+  jz @@GetSeed
+@@Calc:
+  mov ecx, eax                                          ;ecx = seed
+  mov edx, 2202930014                                   ;2^48/127773
+  mul edx                                               ;q = (seed + 1)*2202930014 >> 48
+  add eax, 2202930014
+  adc edx, 0
+  shr edx, 16                                           ;edx = q = seed/127773
+  imul eax, ecx, 16807
+  add eax, edx
+  shl edx, 31
+  sub eax, edx                                          ;eax = 16807*seed - (2^31 - 1)*q
+  mov dRandomSeed, eax                                  ;Save next seed
   xor edx, edx
-  mov q, 127773
-  div q                                                 ;eax = floor(seed / q)
-                                                        ;edx = remainder
-  push xax
-  mov eax, 16807
-  mul edx                                               ;eax = mul of remainder * a
-  pop xdx                                               ;edx = floor of seed / q
+  if TARGET_BITNESS eq 32
+    div DWORD ptr [esp + 4]
+    mov eax, edx
+    ret 4
+  else
+    div r8d
+    mov eax, edx
+    ret
+  endif
 
-  push xax
-  mov eax, 2836
-  mul edx
-  pop xdx                                               ;edx = mull of rem * a
-                                                        ;eax = mull of seed / q * r
-  sub edx, eax
-  mov eax, edx
-  mov dRandomSeed, edx                                  ;Save next seed
-  xor edx, edx
-  div dRangeLimit
-  mov eax, edx
-  ret
+@@GetSeed:
+  rdtsc
+  shr eax, 2
+  add eax, 1
+  mov dRandomSeed, eax
+  jmp @@Calc
 Random32 endp
+
+OPTION PROC:DEFAULT

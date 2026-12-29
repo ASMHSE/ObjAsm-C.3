@@ -1,12 +1,14 @@
 ; ==================================================================================================
 ; Title:      GUID2Str_WXP.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.1, August 2022
 ;               - Char shifting bug detected by HSE.
 ;             Version C.1.0, October 2017
 ;               - Initial release.
 ;               - Bitness and platform independent code.
+;             Version C.1.2, December 2026
+;               - Each BYTE is converted directly at its final position, without calls.
 ; ==================================================================================================
 
 
@@ -18,45 +20,60 @@
 ;             Arg2: -> GUID.
 ; Return:     Nothing.
 
+externdef HexCharTableW:CHRW
+
+;Write the 2 hexadecimal characters of a BYTE of the GUID
+WriteHexByte macro ByteIndex:req, CharPos:req
+  if TARGET_BITNESS eq 32
+    movzx eax, BYTE ptr [edx + ByteIndex]
+    mov eax, DWORD ptr HexCharTableW[sizeof(DCHRW)*eax]
+    mov DCHRW ptr [ecx + sizeof(CHRW)*CharPos], eax
+  else
+    movzx eax, BYTE ptr [rdx + ByteIndex]
+    mov eax, DWORD ptr [r8 + sizeof(DCHRW)*rax]
+    mov DCHRW ptr [rcx + sizeof(CHRW)*CharPos], eax
+  endif
+endm
+
+if TARGET_BITNESS eq 32
+  @ArgSize equ 8                                        ;Stack space of the arguments
+else
+  @ArgSize equ 0
+endif
+
+OPTION PROC:NONE
+
 .code
 align ALIGN_CODE
-GUID2StrW proc uses xdi xsi pBuffer:POINTER, pGUID:POINTER
+GUID2StrW proc pBuffer:POINTER, pGUID:POINTER
   if TARGET_BITNESS eq 32
-    mov edi, pBuffer                                    ;xdi -> Buffer
-    mov esi, pGUID                                      ;xsi -> GUID
+    mov ecx, [esp + 4]                                  ;ecx -> Buffer
+    mov edx, [esp + 8]                                  ;edx -> GUID
   else
-    mov rdi, rcx                                        ;xdi -> Buffer
-    mov rsi, rdx                                        ;xsi -> GUID
+    lea r8, HexCharTableW                               ;rcx -> Buffer, rdx -> GUID
   endif
-  invoke dword2hexW, xdi, DWORD ptr [xsi]               ;Convert DWORD to hex
-  mov CHRW ptr [xdi + 16], "-"                          ;Append "-"
-  add xdi, 18
-  invoke dword2hexW, xdi, DWORD ptr [xsi + 4]           ;Convert next DWORD to hex
-  mov eax, DCHRW ptr [xdi + 08]                         ;Rearrange chars
-  mov ecx, DCHRW ptr [xdi + 12]
-  xchg DCHRW ptr [xdi + 00], eax
-  xchg DCHRW ptr [xdi + 04], ecx
-  mov CHRW ptr [xdi + 08], "-"                          ;Insert "-"
-  mov DCHRW ptr [xdi + 10], eax
-  mov DCHRW ptr [xdi + 14], ecx
-  mov CHRW ptr [xdi + 18], "-"                          ;Append "-"
-  add xdi, 20
-  invoke dword2hexW, xdi, DWORD ptr [xsi + 8]           ;Convert next DWORD to hex
-  mov eax, DCHRW ptr [xdi + 08]                         ;Rearrange chars
-  mov ecx, DCHRW ptr [xdi + 12]
-  xchg DCHRW ptr [xdi + 00], ecx
-  xchg DCHRW ptr [xdi + 04], eax
-  mov CHRW ptr [xdi + 08], "-"                          ;Insert "-"
-  mov DCHRW ptr [xdi + 14], ecx
-  mov DCHRW ptr [xdi + 10], eax
-  add xdi, 18
-  invoke dword2hexW, xdi, DWORD ptr [xsi + 12]          ;Convert next DWORD to hex
-  mov eax, DCHRW ptr [xdi + 08]                         ;Rearrange chars
-  mov ecx, DCHRW ptr [xdi + 12]
-  xchg DCHRW ptr [xdi + 00], ecx
-  xchg DCHRW ptr [xdi + 04], eax
-  mov DCHRW ptr [xdi + 12], ecx
-  mov DCHRW ptr [xdi + 08], eax
-  ret
+  WriteHexByte 3, 0
+  WriteHexByte 2, 2
+  WriteHexByte 1, 4
+  WriteHexByte 0, 6
+  mov CHRW ptr [xcx + sizeof(CHRW)*8], "-"
+  WriteHexByte 5, 9
+  WriteHexByte 4, 11
+  mov CHRW ptr [xcx + sizeof(CHRW)*13], "-"
+  WriteHexByte 7, 14
+  WriteHexByte 6, 16
+  mov CHRW ptr [xcx + sizeof(CHRW)*18], "-"
+  WriteHexByte 8, 19
+  WriteHexByte 9, 21
+  mov CHRW ptr [xcx + sizeof(CHRW)*23], "-"
+  WriteHexByte 10, 24
+  WriteHexByte 11, 26
+  WriteHexByte 12, 28
+  WriteHexByte 13, 30
+  WriteHexByte 14, 32
+  WriteHexByte 15, 34
+  m2z CHRW ptr [xcx + sizeof(CHRW)*36]                  ;Set ZTC
+  ret @ArgSize
 GUID2StrW endp
 
+OPTION PROC:DEFAULT

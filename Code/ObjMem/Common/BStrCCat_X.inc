@@ -1,13 +1,19 @@
 ; ==================================================================================================
 ; Title:      BStrCCat_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Replaces the separate 32 and 64 bit versions.
 ;               - Bitness neutral code.
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$MemClone textequ @CatStr(<MemClone>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrCCat
@@ -21,7 +27,7 @@
 
 .code
 align ALIGN_CODE
-BStrCCat proc uses xbx pDstBStr:POINTER, pSrcBStr:POINTER, dMaxChars:DWORD
+ProcName proc uses xbx pDstBStr:POINTER, pSrcBStr:POINTER, dMaxChars:DWORD
   ?mov ecx, pDstBStr
   ?mov eax, dMaxChars
   ??mov eax, r8d
@@ -35,7 +41,7 @@ BStrCCat proc uses xbx pDstBStr:POINTER, pSrcBStr:POINTER, dMaxChars:DWORD
     cmova eax, DWORD ptr [xdx - sizeof(DWORD)]          ;eax = BYTEs to append
     add DWORD ptr [xcx - sizeof(DWORD)], eax            ;Set the new size
     mov CHRW ptr [xbx + xax], 0                         ;Set ZTC
-    invoke MemClone, xbx, xdx, eax
+    invoke $MemClone, xbx, xdx, eax
   .endif
   ret
-BStrCCat endp
+ProcName endp

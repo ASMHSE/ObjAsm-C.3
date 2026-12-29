@@ -1,10 +1,13 @@
 ; ==================================================================================================
 ; Title:      uqqqDivRem.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, March 2024.
 ;               - Initial release.
 ;               - Inspired by Microsoft's lldvrm.asm (nt5src-master).
+;             Version C.1.1, December 2026
+;               - Shift loop replaced by a single shift.
+;               - Unnecessary division avoided.
 ; ==================================================================================================
 
 
@@ -36,7 +39,13 @@ uqqqDivRem proc uses esi dDividendLo:DWORD, dDividendHi:DWORD, \
   mov ecx, dDivisorLo                                   ;Load divisor
   mov eax, dDividendHi                                  ;Load hi-word of dividend
   xor edx, edx
+  cmp eax, ecx
+  jae @F
+  xchg eax, edx                                         ;High word of the quotient = 0
+  jmp @@LowWord
+@@:
   div ecx                                               ;eax <= high order bits of quotient
+@@LowWord:
   mov ebx, eax                                          ;Save high bits of quotient
   mov eax, dDividendLo                                  ;edx::eax <= remainder: lo-word of dividend
   div ecx                                               ;eax <= low order bits of quotient
@@ -57,13 +66,15 @@ L1:
   mov ebx, dDivisorLo
   mov edx, dDividendHi                                  ;edx::eax <= dividend
   mov eax, dDividendLo
-L3:
-  shr ecx, 1                                            ;Shift divisor right one bit
+  mov esi, ecx
+  bsr ecx, ecx                                          ;Shift both numbers right by ecx + 1 bits
+  shr esi, 1
   rcr ebx, 1
-  shr edx, 1                                            ;Shift dividend right one bit
+  shr edx, 1
   rcr eax, 1
-  or ecx, ecx
-  jnz short L3                                          ;Loop until divisor < 4194304K
+  shrd ebx, esi, cl                                     ;=> high word of the divisor = 0
+  shrd eax, edx, cl
+  shr edx, cl
   div ebx                                               ;Now divide, ignore remainder
   mov esi, eax                                          ;Save quotient
 

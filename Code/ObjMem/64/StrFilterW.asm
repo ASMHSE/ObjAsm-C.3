@@ -1,13 +1,15 @@
 ; ==================================================================================================
 ; Title:      StrFilterW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Uninitialized register r10w in the first loop corrected.
 ;             Version C.1.2, December 2026
 ;               - Code moved to Common\StrFilter_TX.inc.
+;             Version C.1.3, December 2026
+;               - New code in the Common file.
 ; ==================================================================================================
 
 

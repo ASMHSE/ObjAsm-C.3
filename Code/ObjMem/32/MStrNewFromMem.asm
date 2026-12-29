@@ -1,16 +1,21 @@
 ; ==================================================================================================
 ; Title:      MStrNewFromMem.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, November 2026
 ;               - Split from MStrProcs.inc C.1.4.
+;             Version C.1.1, December 2026
+;               - Replaced by MStrNewFromMem_SCL, MStrNewFromMem_SSE2 and MStrNewFromMem_AVX.
+;                 ObjMem.inc selects one of them for MStrNewFromMem.
+;               - Only the symbol MStrNewFromMem is left here, for object libraries that
+;                 were built before the variants existed. ObjMem.inc must not be included,
+;                 since it redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-TARGET_STR_TYPE = STR_TYPE_ANSI
-% include &ObjMemPath&ObjMemWin.cop
-% include &ObjMemPath&Common\MStr_Def.inc
+
+MStrNewFromMem_SCL proto :DWORD, :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MStrNewFromMem
@@ -22,6 +27,14 @@ TARGET_STR_TYPE = STR_TYPE_ANSI
 ; Note:       The free payload space is at least MEMBLOCK_PAYLOAD_GRANULARITY bytes beyond
 ;             the requested size (see MemBlockAlloc_X).
 
-% include &ObjMemPath&Common\MStrNewFromMem_X.inc
+OPTION PROC:NONE
+
+.code
+align 16
+MStrNewFromMem proc p1:DWORD, p2:PTR, p3:DWORD
+  jmp MStrNewFromMem_SCL
+MStrNewFromMem endp
+
+OPTION PROC:DEFAULT
 
 end

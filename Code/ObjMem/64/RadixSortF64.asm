@@ -1,16 +1,21 @@
 ; ==================================================================================================
 ; Title:      RadixSortF64.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - New code in RadixSort_X.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
 % include &ObjMemPath&ObjMemWin.cop
 
-% include &ObjMemPath&Common\RadixSort64.inc            ;Helper macros
+ProcName textequ <RadixSortF64>
+KEY_TYPE equ 2                                          ;KEY_FLOAT
+KEY_SIZE equ 8
+SORT_POINTERS equ FALSE
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  RadixSortF64
@@ -21,52 +26,10 @@
 ;             Arg3: -> Memory used for the sorting process or NULL. The buffer size must be at least
 ;                   the size of the input array. If NULL, a memory chunk is allocated automatically.
 ; Return:     eax = TRUE if succeeded, otherwise FALSE.
-; Notes:      - For short arrays, the shadow array can be placed onto the stack, saving the
-;               expensive memory allocation/deallocation API calls. To achieve this, the proc
-;               must be modified and stack probing must be included.
+; Notes:      - Up to 40 members are sorted without additional memory.
 ; Links:      - http://www.codercorner.com/RadixSortRevisited.htm
 ;             - http://en.wikipedia.org/wiki/Radix_sort
 
-.code
-align ALIGN_CODE
-RadixSortF64 proc uses rbx rdi rsi pArray:POINTER, dCount:DWORD, pWorkArea:POINTER
-  ;rcx -> Array, edx = dCount, r8 -> WorkArea
-  mov ebx, edx                                          ;dCount
-  shl ebx, $Log2(Sizeof(REAL8))                         ;ebx = Array size in BYTEs
-  .if ZERO?
-    mov eax, TRUE
-  .else
-    mov rax, r8
-    .if rax == NULL
-      invoke VirtualAlloc, NULL, ebx, MEM_RESERVE or MEM_COMMIT, PAGE_READWRITE
-    .endif
-    .if rax != NULL
-      mov rsi, pArray                                   ;rsi -> Array
-      mov rdi, rax                                      ;rdi -> Shadow array
-      sub rsp, 256*sizeof(DWORD)                        ;Make room for the counter array
-
-      RadixPass64 0, rdi, rsi                           ;LSB
-      RadixPass64 1, rsi, rdi
-      RadixPass64 2, rdi, rsi
-      RadixPass64 3, rsi, rdi
-      RadixPass64 4, rdi, rsi
-      RadixPass64 5, rsi, rdi
-      RadixPass64 6, rdi, rsi
-
-      ;Modified RadixPass64 7                           :MSB
-      ResetRadixCounters
-      CountRadixData64 7, rdi
-      GetRadixCountToIndexNegFirst TRUE
-      SortRadixData64 7, rsi, rdi, TRUE                 ;Reverse order of negative floats
-
-      add rsp, 256*sizeof(DWORD)                        ;Release counter array
-      .if pWorkArea == NULL                              ;Volatile registers were trashed
-        invoke VirtualFree, rdi, 0, MEM_RELEASE         ;Release shadow array, return value = TRUE
-      .endif
-      mov eax, TRUE
-    .endif
-  .endif
-  ret
-RadixSortF64 endp
+% include &ObjMemPath&Common\RadixSort_X.inc
 
 end

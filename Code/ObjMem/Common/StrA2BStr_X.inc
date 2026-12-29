@@ -1,11 +1,17 @@
 ; ==================================================================================================
 ; Title:      StrA2BStr_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$StrSizeA textequ @CatStr(<StrSizeA>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrA2BStr
@@ -16,10 +22,10 @@
 
 .code
 align ALIGN_CODE
-StrA2BStr proc pDstBStr:POINTER, pSrcStrA:POINTER
+ProcName proc pDstBStr:POINTER, pSrcStrA:POINTER
   local dSize:DWORD
 
-  invoke StrSizeA, pSrcStrA
+  invoke $StrSizeA, pSrcStrA
   mov dSize, eax
   invoke MultiByteToWideChar, CP_ACP, 0, pSrcStrA, dSize, pDstBStr, dSize
   add eax, eax                                          ;Get number of BYTEs
@@ -27,4 +33,4 @@ StrA2BStr proc pDstBStr:POINTER, pSrcStrA:POINTER
   lea ecx, [eax - sizeof(CHRW)]                         ;Subract ZTC space
   mov DWORD ptr [xdx - sizeof(DWORD)], ecx              ;Store BSTR storage
   ret
-StrA2BStr endp
+ProcName endp

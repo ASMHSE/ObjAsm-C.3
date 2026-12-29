@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      MulDiv64.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, March 2024.
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - One multiplication and one or two divisions, without calls.
 ; ==================================================================================================
 
 
@@ -12,34 +14,52 @@
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MulDiv64
-; Purpose:    Multiply 2 signed QWORDs and divide the product by another signed QWORD 
+; Purpose:    Multiply 2 signed QWORDs and divide the product by another signed QWORD
 ;             with 128-bit precision.
-;             (64-bit) Multiplicand multiplied by (64-bit) Multiplier divided by (64-bit) Divisor = 
-;             (128-bit) Result. 
+;             (64-bit) Multiplicand multiplied by (64-bit) Multiplier divided by (64-bit) Divisor =
+;             (128-bit) Result.
 ; Arguments:  Arg1: Signed multiplicand.
 ;             Arg2: Signed multiplier.
 ;             Arg3: Signed divisor.
 ; Return:     rdx:rax = Signed result.
 
+OPTION PROC:NONE
+
 .code
-MulDiv64 proc uses rbx sqMultiplicand:SQWORD, sqMultiplier:SQWORD, sqDivisor:SQWORD
-  mov rax, sqMultiplier
-  cqo                                                 ;Sign extend to rdx:rax
-  mov rbx, rdx
-  mov rax, sqMultiplicand
-  cqo                                                 ;Sign extend to rdx:rax
-
-  invoke soooMul, sqMultiplicand, rdx, sqMultiplier, rbx
+align ALIGN_CODE
+MulDiv64 proc sqMultiplicand:SQWORD, sqMultiplier:SQWORD, sqDivisor:SQWORD
+  mov rax, rcx
+  imul rdx                                              ;rdx:rax = signed product
+  mov r9, rdx
+  sar r9, 63                                            ;r9 = -1 if the product is negative
+  xor rax, r9
+  xor rdx, r9
+  sub rax, r9
+  sbb rdx, r9                                           ;rdx:rax = |product|
+  mov r10, r8
+  sar r10, 63
+  xor r8, r10
+  sub r8, r10                                           ;r8 = |divisor|
+  xor r9, r10                                           ;r9 = -1 if the result is negative
+  xor r10d, r10d                                        ;r10 = high word of the quotient
+  cmp rdx, r8
+  jb @F                                                 ;Also a divisor of 0 goes to the 1st div
   mov rcx, rax
-  mov rbx, rdx
-  mov rax, sqDivisor
-  cqo                                                 ;Sign extend to rdx:rax
   mov rax, rdx
-
-  invoke soooDiv, rcx, rbx, sqDivisor, rax
+  xor edx, edx
+  div r8
+  mov r10, rax
+  mov rax, rcx
+@@:
+  div r8
+  mov rdx, r10
+  xor rax, r9                                           ;Set the sign
+  xor rdx, r9
+  sub rax, r9
+  sbb rdx, r9
   ret
 MulDiv64 endp
 
+OPTION PROC:DEFAULT
 
 end
-

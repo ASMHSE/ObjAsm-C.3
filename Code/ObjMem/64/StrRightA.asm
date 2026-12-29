@@ -1,19 +1,23 @@
 ; ==================================================================================================
 ; Title:      StrRightA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Code moved to Common\StrRight_TX.inc.
+;             Version C.1.2, December 2026
+;               - Replaced by StrRightA_SCL, StrRightA_SSE2 and StrRightA_AVX.
+;                 ObjMem.inc selects one of them for StrRightA.
+;               - Only the symbol StrRightA is left here, for object libraries that
+;                 were built before the variants existed. ObjMem.inc must not be included,
+;                 since it redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-TARGET_STR_TYPE = STR_TYPE_ANSI
-% include &ObjMemPath&ObjMemWin.cop
 
-ProcName textequ <StrRightA>
+StrRightA_SCL proto :PTR, :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrRightA
@@ -23,6 +27,14 @@ ProcName textequ <StrRightA>
 ;             Arg3: Character count.
 ; Return:     rax = Number of characters.
 
-% include &ObjMemPath&Common\StrRight_TX.inc
+OPTION PROC:NONE
+
+.code
+align 16
+StrRightA proc p1:PTR, p2:PTR, p3:DWORD
+  jmp StrRightA_SCL
+StrRightA endp
+
+OPTION PROC:DEFAULT
 
 end

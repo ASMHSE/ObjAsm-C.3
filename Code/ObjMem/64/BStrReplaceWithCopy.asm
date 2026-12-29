@@ -1,15 +1,22 @@
 ; ==================================================================================================
 ; Title:      BStrReplaceWithCopy.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2024
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by BStrReplaceWithCopy_SCL,
+;                 BStrReplaceWithCopy_SSE2 and BStrReplaceWithCopy_AVX.
+;                 ObjMem.inc selects one of them for BStrReplaceWithCopy.
+;               - Only the symbol BStrReplaceWithCopy is left here, for object libraries that
+;                 were built before the variants existed. ObjMem.inc must not be included,
+;                 since it redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-TARGET_STR_TYPE = STR_TYPE_WIDE
-% include &ObjMemPath&ObjMemWin.cop
+
+BStrReplaceWithCopy_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrReplaceWithCopy
@@ -18,6 +25,14 @@ TARGET_STR_TYPE = STR_TYPE_WIDE
 ;             Arg2: -> Replacing source BSTR.
 ; Return:     rax -> Replacing BSTR copy or NULL if failed.
 
-% include &ObjMemPath&Common\BStrReplaceWithCopy_X.inc
+OPTION PROC:NONE
+
+.code
+align 16
+BStrReplaceWithCopy proc p1:PTR, p2:PTR
+  jmp BStrReplaceWithCopy_SCL
+BStrReplaceWithCopy endp
+
+OPTION PROC:DEFAULT
 
 end

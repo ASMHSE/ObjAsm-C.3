@@ -1,12 +1,18 @@
 ; ==================================================================================================
 ; Title:      BStrRepChr_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.1, May 2020.
 ;               - Initial release.
-;               - Bitness neutral code. 
+;               - Bitness neutral code.
+;             Version C.1.2, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$BStrFillChr textequ @CatStr(<BStrFillChr>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrRepChr
@@ -17,22 +23,12 @@
 
 .code
 align ALIGN_CODE
-BStrRepChr proc uses xbx wChar:CHRW, dReps:DWORD
+ProcName proc uses xbx wChar:CHRW, dReps:DWORD
   invoke BStrAlloc, dReps
   .if xax != NULL
-    mov edx, dReps
-    mov bx, wChar
-    mov xcx, xax
-    test edx, edx
-    .while !ZERO?
-      mov [xcx], bx
-      add xcx, sizeof(CHRW)
-      dec edx
-    .endw
-    m2z CHRW ptr [xcx]                                  ;Set ZTC
-    mov ecx, dReps
-    shl ecx, 1
-    mov DWORD ptr [xax - sizeof(DWORD)], ecx            ;Set length field in BYTEs
+    mov xbx, xax
+    invoke $BStrFillChr, xbx, dReps, wChar              ;Sets also the length and the ZTC
+    mov xax, xbx
   .endif
   ret
-BStrRepChr endp
+ProcName endp

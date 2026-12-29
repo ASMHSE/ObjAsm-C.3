@@ -1,16 +1,21 @@
 ; ==================================================================================================
 ; Title:      RadixSortI32.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - New code in RadixSort_X.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
 % include &ObjMemPath&ObjMemWin.cop
 
-% include &ObjMemPath&Common\RadixSort32.inc            ;Helper macros
+ProcName textequ <RadixSortI32>
+KEY_TYPE equ 0                                          ;KEY_SIGNED
+KEY_SIZE equ 4
+SORT_POINTERS equ FALSE
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  RadixSortI32
@@ -22,57 +27,10 @@
 ; Return:     eax = TRUE if succeeded, otherwise FALSE.
 ; Notes:      - Original code from r22.
 ;               http://www.asmcommunity.net/board/index.php?topic=24563.0
-;             - For short arrays, the shadow array can be placed onto the stack, saving the
-;               expensive memory allocation/deallocation API calls. To achieve this, the proc
-;               must be modified and stack probing must be included.
+;             - Up to 40 members are sorted without additional memory.
 ; Links:      - http://www.codercorner.com/RadixSortRevisited.htm
 ;             - http://en.wikipedia.org/wiki/Radix_sort
 
-OPTION PROC:NONE
-
-.code
-align ALIGN_CODE
-RadixSortI32 proc pArray:POINTER, dCount:DWORD, pWorkArea:POINTER
-  push ebx
-  mov ebx, [esp + 12]                                   ;dCount
-  shl ebx, 2                                            ;ebx = Array size in BYTEs
-  .if ZERO?
-    mov eax, TRUE
-  .else
-    mov eax, [esp + 16]
-    .if eax == NULL
-      invoke VirtualAlloc, NULL, ebx, MEM_RESERVE or MEM_COMMIT, PAGE_READWRITE
-    .endif
-    .if eax != NULL
-      push esi
-      push edi
-      mov esi, [esp + 16]                               ;esi -> Array
-      mov edi, eax                                      ;edi -> Shadow array
-      sub esp, 256*4                                    ;Make room for the counter array
-
-      RadixPass32 0, edi, esi                           ;LSB
-      RadixPass32 1, esi, edi
-      RadixPass32 2, edi, esi
-
-      ;Modified RadixPass32 3                           :MSB
-      ResetRadixCounters
-      CountRadixData32 3, edi
-      GetRadixCountToIndexNegFirst
-      SortRadixData32 3, esi, edi
-
-      add esp, 256*4                                    ;Release counter array
-      .if POINTER ptr [esp + 24] == NULL
-        invoke VirtualFree, edi, 0, MEM_RELEASE         ;Release shadow array, return value = TRUE
-      .endif
-      mov eax, TRUE
-      pop edi
-      pop esi
-    .endif
-  .endif
-  pop ebx
-  ret 12
-RadixSortI32 endp
-
-OPTION PROC:DEFAULT
+% include &ObjMemPath&Common\RadixSort_X.inc
 
 end

@@ -1,17 +1,21 @@
 ; ==================================================================================================
 ; Title:      StrRepChrW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.1, May 2020
 ;               - Initial release.
+;             Version C.1.2, December 2026
+;               - Replaced by StrRepChrW_SCL, StrRepChrW_SSE2 and StrRepChrW_AVX.
+;                 ObjMem.inc selects one of them for StrRepChrW.
+;               - Only the symbol StrRepChrW is left here, for object libraries that
+;                 were built before the variants existed. ObjMem.inc must not be included,
+;                 since it redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-TARGET_STR_TYPE = STR_TYPE_WIDE
-% include &ObjMemPath&ObjMemWin.cop
 
-ProcName textequ <StrRepChrW>
+StrRepChrW_SCL proto :DWORD, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrRepChrW
@@ -20,6 +24,14 @@ ProcName textequ <StrRepChrW>
 ;             Arg2: Repetition count.
 ; Return:     rax -> New string or NULL if failed.
 
-% include &ObjMemPath&Common\StrRepChr_TXP.inc
+OPTION PROC:NONE
+
+.code
+align 16
+StrRepChrW proc p1:DWORD, p2:DWORD
+  jmp StrRepChrW_SCL
+StrRepChrW endp
+
+OPTION PROC:DEFAULT
 
 end

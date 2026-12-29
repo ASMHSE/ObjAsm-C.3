@@ -1,10 +1,13 @@
 ; ==================================================================================================
 ; Title:      uoooDiv.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, March 2024.
 ;               - Initial release.
 ;               - Inspired by Microsoft's ulldiv.asm (nt5src-master).
+;             Version C.1.1, December 2026
+;               - Shift loop replaced by a single shift.
+;               - Unnecessary division avoided.
 ; ==================================================================================================
 
 
@@ -34,7 +37,13 @@ uoooDiv proc uses rbx rsi qDividendLo:QWORD, qDividendHi:QWORD, \
   mov rcx, qDivisorLo                                   ;Load divisor
   mov rax, qDividendHi                                  ;Load hi-word of dividend
   xor edx, edx
+  cmp rax, rcx
+  jae @F
+  xchg rax, rdx                                         ;High word of the quotient = 0
+  jmp @@LowWord
+@@:
   div rcx                                               ;rax <= high order bits of quotient
+@@LowWord:
   mov rbx, rax                                          ;Save high bits of quotient
   mov rax, qDividendLo                                  ;rdx:rax <= remainder: lo-word of dividend
   div rcx                                               ;rax <= low order bits of quotient
@@ -47,13 +56,15 @@ L1:
   mov rbx, qDivisorLo
   mov rdx, qDividendHi                                  ;rdx:rax <= dividend
   mov rax, qDividendLo
-L3:
-  shr rcx, 1                                            ;Shift divisor right one bit
+  mov r8, rcx
+  bsr rcx, rcx                                          ;Shift both numbers right by rcx + 1 bits
+  shr r8, 1
   rcr rbx, 1
-  shr rdx, 1                                            ;Shift dividend right one bit
+  shr rdx, 1
   rcr rax, 1
-  or rcx, rcx
-  jnz short L3                                          ;Loop until divisor < 18446744073G
+  shrd rbx, r8, cl                                      ;=> high word of the divisor = 0
+  shrd rax, rdx, cl
+  shr rdx, cl
   div rbx                                               ;Now divide, ignore remainder
   mov rsi, rax                                          ;Save quotient
 

@@ -1,10 +1,13 @@
 ; ==================================================================================================
 ; Title:      soooRem.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, March 2024.
 ;               - Initial release.
 ;               - Inspired by Microsoft's llRem.asm (nt5src-master).
+;             Version C.1.1, December 2026
+;               - Shift loop replaced by a single shift.
+;               - Unnecessary division avoided.
 ; ==================================================================================================
 
 
@@ -61,7 +64,13 @@ L2:
   mov rcx, sqDivisorLo                                  ;Load divisor
   mov rax, sqDividendHi                                 ;Load hi-word of dividend
   xor edx, edx
+  cmp rax, rcx
+  jae @F
+  xchg rax, rdx                                         ;High word of the quotient = 0
+  jmp @@LowWord
+@@:
   div rcx                                               ;rdx <= remainder
+@@LowWord:
   mov rax, sqDividendLo                                 ;rdx:rax <= remainder: lo-word of dividend
   div rcx                                               ;rdx <= final remainder
   mov rax, rdx                                          ;rdx:rax <= remainder
@@ -76,14 +85,16 @@ L3:
   mov rcx, sqDivisorLo
   mov rdx, sqDividendHi                                 ;rdx:rax <= dividend
   mov rax, sqDividendLo
-L5:
-  shr rbx, 1                                            ;Shift divisor right one bit
-  rcr rcx, 1                                            
-  shr rdx, 1                                            ;Shift dividend right one bit
-  rcr rax, 1                                            
-  or rbx, rbx                                           
-  jnz short L5                                          ;Loop until divisor < 18446744073G
-  div rcx                                               ;Now divide, ignore remainder
+  mov r8, rcx
+  bsr rcx, rbx                                          ;Shift both numbers right by rcx + 1 bits
+  shr rbx, 1
+  rcr r8, 1
+  shr rdx, 1
+  rcr rax, 1
+  shrd r8, rbx, cl                                      ;=> high word of the divisor = 0
+  shrd rax, rdx, cl
+  shr rdx, cl
+  div r8                                                ;Now divide, ignore remainder
 
 ; We may be off by one, so to check, we will multiply the quotient
 ; by the divisor and check the result against the orignal dividend

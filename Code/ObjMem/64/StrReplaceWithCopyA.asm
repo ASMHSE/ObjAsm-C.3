@@ -1,17 +1,22 @@
 ; ==================================================================================================
 ; Title:      StrReplaceWithCopyA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Replaced by StrReplaceWithCopyA_SCL,
+;                 StrReplaceWithCopyA_SSE2 and StrReplaceWithCopyA_AVX.
+;                 ObjMem.inc selects one of them for StrReplaceWithCopyA.
+;               - Only the symbol StrReplaceWithCopyA is left here, for object libraries that
+;                 were built before the variants existed. ObjMem.inc must not be included,
+;                 since it redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-TARGET_STR_TYPE = STR_TYPE_ANSI
-% include &ObjMemPath&ObjMemWin.cop
 
-ProcName textequ <StrReplaceWithCopyA>
+StrReplaceWithCopyA_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrReplaceWithCopyA
@@ -20,6 +25,14 @@ ProcName textequ <StrReplaceWithCopyA>
 ;             Arg2: -> Replacing source ANSI string.
 ; Return:     rax -> Replacing ANSI string copy or NULL if failed.
 
-% include &ObjMemPath&Common\StrReplaceWithCopy_TX.inc
+OPTION PROC:NONE
+
+.code
+align 16
+StrReplaceWithCopyA proc p1:PTR, p2:PTR
+  jmp StrReplaceWithCopyA_SCL
+StrReplaceWithCopyA endp
+
+OPTION PROC:DEFAULT
 
 end

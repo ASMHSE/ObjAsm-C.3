@@ -1,13 +1,19 @@
 ; ==================================================================================================
 ; Title:      MStrMid_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, November 2026
 ;               - Split from MStrProcs.inc C.1.4.
 ;               - Bitness neutral code.
 ;               - String type neutral code (ProcName is set by the including module).
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$MStrNewFromMem textequ @CatStr(<MStrNewFromMem>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MStrMid
@@ -64,12 +70,12 @@ endif
   lea xsi, [xsi + sizeof(CHR)*xax]                      ;xsi -> first char to copy
   lea edi, [sizeof(CHR)*ebx]                            ;edi = byte count without ZTC
   lea ecx, [edi + sizeof(CHR)]                          ;Minimal size with room for the ZTC
-  invoke MStrNewFromMem, ecx, xsi, edi
+  invoke $MStrNewFromMem, ecx, xsi, edi
   MStrAddZTC
   ret
 
 @@Empty:
-  invoke MStrNewFromMem, sizeof(CHR), NULL, 0
+  invoke $MStrNewFromMem, sizeof(CHR), NULL, 0
   MStrAddZTC
   ret
 ProcName endp

@@ -1,18 +1,21 @@
 ; ==================================================================================================
 ; Title:      MStrCatW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, November 2026
 ;               - Split from MStrProcs.inc C.1.4.
+;             Version C.1.1, December 2026
+;               - Replaced by MStrCatW_SCL, MStrCatW_SSE2 and MStrCatW_AVX.
+;                 ObjMem.inc selects one of them for MStrCatW.
+;               - Only the symbol MStrCatW is left here, for object libraries that
+;                 were built before the variants existed. ObjMem.inc must not be included,
+;                 since it redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup64.inc
-TARGET_STR_TYPE = STR_TYPE_WIDE
-% include &ObjMemPath&ObjMemWin.cop
-% include &ObjMemPath&Common\MStr_Def.inc
 
-ProcName textequ <MStrCatW>
+MStrCatW_SCL proto :PTR, :PTR
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MStrCatW
@@ -29,6 +32,14 @@ ProcName textequ <MStrCatW>
 ;             MStr with the necessary capacity is allocated. The destination is left unchanged.
 ;             Always continue with the returned pointer: p = MStrCat(p, x).
 
-% include &ObjMemPath&Common\MStrCat_TX.inc
+OPTION PROC:NONE
+
+.code
+align 16
+MStrCatW proc p1:PTR, p2:PTR
+  jmp MStrCatW_SCL
+MStrCatW endp
+
+OPTION PROC:DEFAULT
 
 end

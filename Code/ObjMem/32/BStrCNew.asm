@@ -1,16 +1,23 @@
 ; ==================================================================================================
 ; Title:      BStrCNew.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Code moved to Common\BStrCNew_X.inc.
+;             Version C.1.2, December 2026
+;               - Replaced by BStrCNew_SCL, BStrCNew_SSE2 and BStrCNew_AVX.
+;                 ObjMem.inc selects one of them for BStrCNew.
+;               - Only the symbol BStrCNew is left here, for object libraries that
+;                 were built before the variants existed. ObjMem.inc must not be included,
+;                 since it redefines the name.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
-% include &ObjMemPath&ObjMemWin.cop
+
+BStrCNew_SCL proto :PTR, :DWORD
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrCNew
@@ -23,6 +30,14 @@
 ;             Arg2: Maximal character count.
 ; Return:     eax -> New BSTR copy.
 
-% include &ObjMemPath&Common\BStrCNew_X.inc
+OPTION PROC:NONE
+
+.code
+align 16
+BStrCNew proc p1:PTR, p2:DWORD
+  jmp BStrCNew_SCL
+BStrCNew endp
+
+OPTION PROC:DEFAULT
 
 end

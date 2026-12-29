@@ -1,10 +1,13 @@
 ; ==================================================================================================
 ; Title:      sqqqRem.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, March 2024.
 ;               - Initial release.
 ;               - Inspired by Microsoft's llRem.asm (nt5src-master).
+;             Version C.1.1, December 2026
+;               - Shift loop replaced by a single shift.
+;               - Unnecessary division avoided.
 ; ==================================================================================================
 
 
@@ -61,7 +64,13 @@ L2:
   mov ecx, sdDivisorLo                                  ;Load divisor
   mov eax, sdDividendHi                                 ;Load hi-word of dividend
   xor edx, edx
+  cmp eax, ecx
+  jae @F
+  xchg eax, edx                                         ;High word of the quotient = 0
+  jmp @@LowWord
+@@:
   div ecx                                               ;edx <= remainder
+@@LowWord:
   mov eax, sdDividendLo                                 ;edx::eax <= remainder: lo-word of dividend
   div ecx                                               ;edx <= final remainder
   mov eax, edx                                          ;edx::eax <= remainder
@@ -76,14 +85,16 @@ L3:
   mov ecx, sdDivisorLo
   mov edx, sdDividendHi                                 ;edx::eax <= dividend
   mov eax, sdDividendLo
-L5:
-  shr ebx, 1                                            ;Shift divisor right one bit
-  rcr ecx, 1
-  shr edx, 1                                            ;Shift dividend right one bit
+  mov esi, ecx
+  bsr ecx, ebx                                          ;Shift both numbers right by ecx + 1 bits
+  shr ebx, 1
+  rcr esi, 1
+  shr edx, 1
   rcr eax, 1
-  or ebx, ebx
-  jnz short L5                                          ;Loop until divisor < 4194304K
-  div ecx                                               ;Now divide, ignore remainder
+  shrd esi, ebx, cl                                     ;=> high word of the divisor = 0
+  shrd eax, edx, cl
+  shr edx, cl
+  div esi                                               ;Now divide, ignore remainder
 
 ; We may be off by one, so to check, we will multiply the quotient
 ; by the divisor and check the result against the orignal dividend

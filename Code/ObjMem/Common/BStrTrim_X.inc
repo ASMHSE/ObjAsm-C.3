@@ -1,15 +1,18 @@
 ; ==================================================================================================
 ; Title:      BStrTrim_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Replaces the separate 32 and 64 bit versions.
 ;               - Bitness neutral code.
-;               - The including file must define ProcName and TrimProc (StrLTrimW, StrRTrimW or
-;                 StrLRTrimW).
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX2 variants. The including file must define ProcName, SIMD_SUFFIX
+;                 (_SCL, _SSE2 or _AVX2) and TRIM_SIDE (L, R or LR).
 ; ==================================================================================================
 
+
+$TrimProc textequ @CatStr(<Str>, %TRIM_SIDE, <TrimW>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrLTrim / BStrRTrim / BStrLRTrim
@@ -22,7 +25,7 @@
 .code
 align ALIGN_CODE
 ProcName proc pDstBStr:POINTER, pSrcBStr:POINTER
-  invoke TrimProc, pDstBStr, pSrcBStr                   ;eax = new length in characters
+  invoke $TrimProc, pDstBStr, pSrcBStr                  ;eax = new length in characters
   mov xcx, pDstBStr
   lea edx, [sizeof(CHRW)*xax]
   mov DWORD ptr [xcx - sizeof(DWORD)], edx              ;Set the size

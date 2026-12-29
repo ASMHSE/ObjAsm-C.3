@@ -1,13 +1,19 @@
 ; ==================================================================================================
 ; Title:      BStrMid_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Replaces the separate 32 and 64 bit versions.
 ;               - Bitness neutral code.
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$MemShift textequ @CatStr(<MemShift>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrMid
@@ -20,7 +26,7 @@
 
 .code
 align ALIGN_CODE
-BStrMid proc uses xbx pDstBStr:POINTER, pSrcBStr:POINTER, dStartChar:DWORD, dCharCount:DWORD
+ProcName proc uses xbx pDstBStr:POINTER, pSrcBStr:POINTER, dStartChar:DWORD, dCharCount:DWORD
   ?mov edx, pSrcBStr
   ?mov ecx, dStartChar
   ??mov ecx, r8d
@@ -35,7 +41,7 @@ BStrMid proc uses xbx pDstBStr:POINTER, pSrcBStr:POINTER, dStartChar:DWORD, dCha
     .endif
     add ebx, ebx                                        ;ebx = size in BYTEs
     lea xdx, [xdx + sizeof(CHRW)*xcx]                   ;xdx -> first source character
-    invoke MemShift, pDstBStr, xdx, ebx
+    invoke $MemShift, pDstBStr, xdx, ebx
   .endif
   mov xcx, pDstBStr
   mov DWORD ptr [xcx - sizeof(DWORD)], ebx              ;Set the size
@@ -43,4 +49,4 @@ BStrMid proc uses xbx pDstBStr:POINTER, pSrcBStr:POINTER, dStartChar:DWORD, dCha
   mov eax, ebx
   shr eax, 1                                            ;Return the character count
   ret
-BStrMid endp
+ProcName endp

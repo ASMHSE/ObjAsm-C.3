@@ -1,13 +1,19 @@
 ; ==================================================================================================
 ; Title:      BStrNew_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Replaces the separate 32 and 64 bit versions.
 ;               - Bitness neutral code.
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$BStrCopy textequ @CatStr(<BStrCopy>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrNew
@@ -21,7 +27,7 @@
 
 .code
 align ALIGN_CODE
-BStrNew proc uses xdi pBStr:POINTER
+ProcName proc uses xdi pBStr:POINTER
   ?mov ecx, pBStr
   .if xcx == NULL
     xor eax, eax
@@ -33,9 +39,9 @@ BStrNew proc uses xdi pBStr:POINTER
     .if xax != NULL
       mov xdx, xdi
       mov xdi, xax
-      invoke BStrCopy, xax, xdx
+      invoke $BStrCopy, xax, xdx
       mov xax, xdi
     .endif
   .endif
   ret
-BStrNew endp
+ProcName endp

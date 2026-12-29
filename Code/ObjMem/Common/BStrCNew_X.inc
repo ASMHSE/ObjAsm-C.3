@@ -1,13 +1,19 @@
 ; ==================================================================================================
 ; Title:      BStrCNew_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Replaces the separate 32 and 64 bit versions.
 ;               - Bitness neutral code.
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$MemClone textequ @CatStr(<MemClone>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrCNew
@@ -21,7 +27,7 @@
 
 .code
 align ALIGN_CODE
-BStrCNew proc uses xbx xdi pBStr:POINTER, dMaxChars:DWORD
+ProcName proc uses xbx xdi pBStr:POINTER, dMaxChars:DWORD
   ?mov ecx, pBStr
   .if xcx == NULL
     xor eax, eax
@@ -39,9 +45,9 @@ BStrCNew proc uses xbx xdi pBStr:POINTER, dMaxChars:DWORD
       mov CHRW ptr [xax + xbx], 0                       ;Set ZTC
       mov xdx, xdi
       mov xdi, xax
-      invoke MemClone, xdi, xdx, ebx                    ;Copy string with limit
+      invoke $MemClone, xdi, xdx, ebx                   ;Copy string with limit
       mov xax, xdi
     .endif
   .endif
   ret
-BStrCNew endp
+ProcName endp

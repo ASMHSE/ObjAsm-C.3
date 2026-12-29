@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      qword2binW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, November 2023
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - New code in reg2bin_TX.inc.
 ; ==================================================================================================
 
 
@@ -23,6 +25,6 @@ VALUE_TYPE textequ <QWORD>
 ; Notes:      To allocate the output string, the destination buffer must be at least 130 BYTEs large.
 ;             (64 character WORDs + ZTC = 130 BYTEs).
 
-% include &ObjMemPath&Common\reg2binW_64.inc
+% include &ObjMemPath&Common\reg2bin_TX.inc
 
 end

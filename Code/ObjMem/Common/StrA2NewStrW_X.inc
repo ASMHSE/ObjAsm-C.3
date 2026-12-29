@@ -1,12 +1,18 @@
 ; ==================================================================================================
 ; Title:      StrA2NewStrW_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, November 2024.
 ;               - Initial release.
 ;               - Bitness neutral code.
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$StrLengthA textequ @CatStr(<StrLengthA>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrA2NewStrW
@@ -16,10 +22,10 @@
 
 .code
 align ALIGN_CODE
-StrA2NewStrW proc pStringA:POINTER
+ProcName proc pStringA:POINTER
   local pStringW:PSTRINGW, dCharCount:DWORD
 
-  invoke StrLengthA, pStringA
+  invoke $StrLengthA, pStringA
   mov dCharCount, eax
   invoke StrAllocW, eax
   .if xax != NULL
@@ -29,4 +35,4 @@ StrA2NewStrW proc pStringA:POINTER
     mov xax, pStringW
   .endif
   ret
-StrA2NewStrW endp
+ProcName endp

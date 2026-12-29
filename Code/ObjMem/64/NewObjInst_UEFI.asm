@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      NewObjInst_UEFI.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, June 2022
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Uses NewObjInst_X.inc with the scalar MemClone.
 ; ==================================================================================================
 
 
@@ -11,6 +13,7 @@
 % include &ObjMemPath&ObjMemUefi.cop
 
 ProcName textequ <NewObjInst_UEFI>
+SIMD_SUFFIX textequ <_SCL>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  NewObjInst_UEFI
@@ -18,6 +21,6 @@ ProcName textequ <NewObjInst_UEFI>
 ; Arguments:  Arg1: Object ID.
 ; Return:     rax -> New object instance or NULL if failed.
 
-% include &ObjMemPath&Common\NewObjInst_XP.inc
+% include &ObjMemPath&Common\NewObjInst_X.inc
 
 end

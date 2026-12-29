@@ -1,13 +1,19 @@
 ; ==================================================================================================
 ; Title:      BStrCECopy_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Replaces the separate 32 and 64 bit versions.
 ;               - Bitness neutral code.
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$MemClone textequ @CatStr(<MemClone>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrCECopy
@@ -20,7 +26,7 @@
 
 .code
 align ALIGN_CODE
-BStrCECopy proc uses xbx pDstBStr:POINTER, pSrcBStr:POINTER, dMaxChars:DWORD
+ProcName proc uses xbx pDstBStr:POINTER, pSrcBStr:POINTER, dMaxChars:DWORD
   ?mov ecx, pDstBStr
   ?mov edx, pSrcBStr
   ?mov eax, dMaxChars
@@ -30,8 +36,8 @@ BStrCECopy proc uses xbx pDstBStr:POINTER, pSrcBStr:POINTER, dMaxChars:DWORD
   cmova eax, DWORD ptr [xdx - sizeof(DWORD)]            ;eax = BYTEs to copy
   lea xbx, [xcx + xax]                                  ;xbx -> ZTC of the destination
   mov DWORD ptr [xcx - sizeof(DWORD)], eax              ;Set the size
-  invoke MemClone, xcx, xdx, eax
+  invoke $MemClone, xcx, xdx, eax
   mov CHRW ptr [xbx], 0                                 ;Set ZTC
   mov xax, xbx
   ret
-BStrCECopy endp
+ProcName endp

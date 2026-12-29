@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      word2binA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, November 2023
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - New code in reg2bin_TX.inc.
 ; ==================================================================================================
 
 
@@ -23,6 +25,6 @@ VALUE_TYPE textequ <WORD>
 ; Notes:      To allocate the output string, the destination buffer must be at least 17 BYTEs large.
 ;             (16 character BYTEs + ZTC = 17 BYTEs).
 
-% include &ObjMemPath&Common\reg2binA_64.inc
+% include &ObjMemPath&Common\reg2bin_TX.inc
 
 end

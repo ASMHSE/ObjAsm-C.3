@@ -1,0 +1,26 @@
+; ==================================================================================================
+; Title:      StrReplaceWithCopyW_SCL.asm
+; Author:     G. Friedrich
+; Version:    C.1.0
+; Notes:      Version C.1.0, December 2026
+;               - Initial release.
+; ==================================================================================================
+
+
+% include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
+TARGET_STR_TYPE = STR_TYPE_WIDE
+% include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <StrReplaceWithCopyW_SCL>
+SIMD_SUFFIX textequ <_SCL>
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  StrReplaceWithCopyW_SCL
+; Purpose:    Dispose a WIDE string and replace it with a a copy of another WIDE string.
+; Arguments:  Arg1: -> -> WIDE String to be replaced.
+;             Arg2: -> Replacing source WIDE string.
+; Return:     xax -> Replacing WIDE string copy or NULL if failed.
+
+% include &ObjMemPath&Common\StrReplaceWithCopy_TX.inc
+
+end

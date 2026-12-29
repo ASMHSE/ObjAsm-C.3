@@ -1,13 +1,20 @@
 ; ==================================================================================================
 ; Title:      MStrNewFromStr_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, November 2026
 ;               - Split from MStrProcs.inc C.1.4.
 ;               - Bitness neutral code.
 ;               - String type neutral code (ProcName is set by the including module).
+;             Version C.1.1, December 2026
+;               - SCL, SSE2 and AVX variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX). The called procedures use the same instruction
+;                 set.
 ; ==================================================================================================
 
+
+$StrLength textequ @CatStr(<StrLength>, %TARGET_STR_AFFIX, %SIMD_SUFFIX)
+$MStrNewFromMem textequ @CatStr(<MStrNewFromMem>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MStrNewFromStr
@@ -29,12 +36,12 @@ else
   mov rsi, rdx
 endif
   .if xsi == NULL
-    invoke MStrNewFromMem, ebx, NULL, 0
+    invoke $MStrNewFromMem, ebx, NULL, 0
     MStrAddZTC                                          ;Empty string
     ret
   .endif
-  invoke StrLength, xsi                                 ;eax = chars without the ZTC
+  invoke $StrLength, xsi                                ;eax = chars without the ZTC
   lea eax, [sizeof(CHR)*eax + sizeof(CHR)]              ;Bytes including the ZTC
-  invoke MStrNewFromMem, ebx, xsi, eax
+  invoke $MStrNewFromMem, ebx, xsi, eax
   ret
 ProcName endp

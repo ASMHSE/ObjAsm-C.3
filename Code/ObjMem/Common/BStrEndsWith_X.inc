@@ -1,15 +1,21 @@
 ; ==================================================================================================
 ; Title:      BStrEndsWith_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Notes:      Version C.1.1, April 2020.
 ;               - Initial release.
 ;               - Bitness neutral code.
 ;             Version C.1.2, December 2026
 ;               - Returns FALSE if the suffix is longer than the string. Before, the memory in front
 ;                 of the string was compared.
+;             Version C.1.3, December 2026
+;               - SCL, SSE2 and AVX2 variants. The including file must define ProcName and
+;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX2). The called procedures use the same instruction
+;                 set or, if they have no AVX2 variant, AVX.
 ; ==================================================================================================
 
+
+$MemComp textequ @CatStr(<MemComp>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BStrEndsWith
@@ -20,7 +26,7 @@
 
 .code
 align ALIGN_CODE
-BStrEndsWith proc pString:POINTER, pSuffix:POINTER
+ProcName proc pString:POINTER, pSuffix:POINTER
   ?mov xdx, pSuffix
   mov xax, pString
   mov ecx, [xax - 4]                                    ;Byte count of the analized BSTR without ZTC
@@ -29,7 +35,7 @@ BStrEndsWith proc pString:POINTER, pSuffix:POINTER
   add xcx, xax
   mov eax, [xdx - 4]
   sub xcx, xax
-  invoke MemComp, xcx, xdx, eax
+  invoke $MemComp, xcx, xdx, eax
   test eax, eax
   jnz @F
   mov eax, TRUE
@@ -37,4 +43,4 @@ BStrEndsWith proc pString:POINTER, pSuffix:POINTER
 @@:
   xor eax, eax
   ret
-BStrEndsWith endp
+ProcName endp
