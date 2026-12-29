@@ -7,6 +7,7 @@
 ;             Version C.1.1, December 2026
 ;               - Digits taken from a table instead of using WriteF.
 ;               - TF_HHMMSS_PD returned one character too much. Corrected.
+;               - AM/PM: midnight and noon are shown as 12, no longer as 00.
 ; ==================================================================================================
 
 
@@ -57,6 +58,9 @@ ProcName proc uses xbx xdi xsi pDest:PSTRING, dFormat:DWORD, pHMST:PDTL_TIME
     cDivMod 12
     mov dPeriod, eax
     mov eax, edx
+    .if eax == 0
+      mov eax, 12                                       ;Midnight and noon are 12:00 AM and 12:00 PM
+    .endif
   .endif
 
   ;All other formats

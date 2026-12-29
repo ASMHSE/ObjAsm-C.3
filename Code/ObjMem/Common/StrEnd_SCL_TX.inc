@@ -1,15 +1,24 @@
 ; ==================================================================================================
 ; Title:      StrEnd_SCL_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - StrLength, StrSize and StrEnd. The including file must define ProcName and $Result
+;                 (RESULT_LENGTH, RESULT_SIZE or RESULT_END).
 ;               - Character and bitness neutral code.
-;               - Checks a DWORD (32 bit) or a QWORD (64 bit) at once.
-;               - Page safe: the loads are aligned, so they never cross a page boundary, and each
-;                 of them contains at least 1 BYTE of the string.
+;               - The first 2 units (8 or 16 BYTEs) are checked at once without a jump that depends
+;                 on the length, the next 6 units one by one. Then aligned pairs of units are checked
+;                 with a short test that is only wrong for characters above 80h (WIDE: 8000h). If one
+;                 is found, the rest is checked with the exact test.
+;               - Page safe: the loads are aligned or don't cross a page boundary.
 ; ==================================================================================================
 
+
+RESULT_LENGTH equ 0
+RESULT_SIZE   equ 1
+RESULT_END    equ 2
 
 if TARGET_BITNESS eq 32
   if TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -19,6 +28,8 @@ if TARGET_BITNESS eq 32
     $LowBits  textequ <01010101h>
     $HighBits textequ <80808080h>
   endif
+  $ValA textequ <ecx>
+  $ValB textequ <edx>
 else
   if TARGET_STR_TYPE eq STR_TYPE_WIDE
     $LowBits  textequ <0001000100010001h>
@@ -27,13 +38,66 @@ else
     $LowBits  textequ <0101010101010101h>
     $HighBits textequ <8080808080808080h>
   endif
+  $ValA textequ <r8>
+  $ValB textequ <r9>
 endif
 
+;Replace Val by the high bits of its zero characters. The lowest bit is exact. Changes Temp
+ZeroBits macro Val:req, Temp:req
 if TARGET_BITNESS eq 32
-  $Val textequ <edx>
+  lea Temp, [Val - $LowBits]
+  not Val
+  and Val, Temp
+  and Val, $HighBits
 else
-  $Val textequ <r8>
+  mov Temp, Val
+  sub Temp, r10
+  not Val
+  and Val, Temp
+  and Val, r11
 endif
+endm
+
+ReturnSCL macro
+if TARGET_BITNESS eq 32
+  ret 4
+else
+  ret
+endif
+endm
+
+;Return the result. xax -> ZTC (WIDE: 2nd BYTE of the ZTC)
+ReturnAddress macro
+if $Result eq RESULT_END
+  if TARGET_STR_TYPE eq STR_TYPE_WIDE
+    dec xax
+  endif
+else
+  if TARGET_BITNESS eq 32
+    sub eax, [esp + 4]
+  else
+    sub rax, rcx
+  endif
+  if $Result eq RESULT_SIZE
+    inc eax
+  elseif TARGET_STR_TYPE eq STR_TYPE_WIDE
+    shr eax, 1
+  endif
+endif
+  ReturnSCL
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  StrLengthA_SCL / StrLengthW_SCL
+; Purpose:    Determine the length of a string not including the zero terminating character.
+; Arguments:  Arg1: -> String.
+; Return:     eax = Length of the string in characters.
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  StrSizeA_SCL / StrSizeW_SCL
+; Purpose:    Determine the size of a string including the zero terminating character.
+; Arguments:  Arg1: -> String.
+; Return:     eax = Size of the string in BYTEs.
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrEndA_SCL / StrEndW_SCL
@@ -47,83 +111,185 @@ OPTION PROC:NONE
 align ALIGN_CODE
 ProcName proc pString:POINTER
   ?mov ecx, [esp + 4]                                   ;xcx -> String
-
 if TARGET_STR_TYPE eq STR_TYPE_WIDE
   test cl, 1                                            ;Odd address => WCHARs are never aligned
   jnz @@Odd
 endif
   ??mov r10, $LowBits
   ??mov r11, $HighBits
-  mov xax, xcx
-  and xax, -sizeof(POINTER)                             ;xax -> first aligned block
-  shl ecx, 3                                            ;cl = 8*misalignment
-  mov $Val, [xax]
-  not $Val                                              ;Set all BYTEs in front of the string to FFh
-  shr $Val, cl
-  shl $Val, cl
-  not $Val
-align ALIGN_CODE
-@@Scan:
-repeat 3
-if TARGET_BITNESS eq 32
-  lea ecx, [edx - $LowBits]
-  not edx
-  and ecx, edx
-  and ecx, $HighBits                                    ;Lowest bit set = high bit of the ZTC
+  mov eax, ecx
+  and eax, PAGESIZE - 1
+  cmp eax, PAGESIZE - 2*sizeof(POINTER)
+  ja @@PageEnd                                          ;The units would cross the page boundary
+
+  ;First 2 units
+  mov $ValB, [xcx + sizeof(POINTER)]
+  mov $ValA, [xcx]
+  ZeroBits $ValB, xax
+  ZeroBits $ValA, xax
+  mov xax, $ValA
+  or xax, $ValB
+  jz @@Next
+  bsf xax, $ValB
+  lea eax, [eax + 8*sizeof(POINTER)]
+  bsf $ValA, $ValA
+  cmovnz xax, $ValA                                     ;The first unit has priority
+if $Result eq RESULT_LENGTH
+  shr eax, 2 + sizeof(CHR)                              ;Bits => characters
 else
-  mov rcx, r8
-  sub rcx, r10
-  not r8
-  and rcx, r8
-  and rcx, r11                                          ;Lowest bit set = high bit of the ZTC
+  shr eax, 3                                            ;Bits => BYTEs
+  if $Result eq RESULT_SIZE
+    inc eax
+  elseif TARGET_BITNESS eq 32
+    add eax, [esp + 4]
+  else
+    add rax, rcx
+  endif
+  if ($Result eq RESULT_END) and (TARGET_STR_TYPE eq STR_TYPE_WIDE)
+    dec xax
+  endif
 endif
+  ReturnSCL
+
+align ALIGN_CODE
+@@Next:
+  ?mov eax, [esp + 4]
+  ??mov rax, rcx
+  add xax, 2*sizeof(POINTER)
+  and xax, -sizeof(POINTER)                             ;xax -> next aligned unit
+  mov $ValB, [xax]
+repeat 6                                                ;Short strings: exact test of single units
+  ZeroBits $ValB, $ValA
   jnz @@Found
-  mov $Val, [xax + sizeof(POINTER)]
+  mov $ValB, [xax + sizeof(POINTER)]
   add xax, sizeof(POINTER)
 endm
+  and xax, -2*sizeof(POINTER)                           ;xax -> aligned pair
+  jmp @@Pair
+align ALIGN_CODE
+@@NextPair:
+  add xax, 4*sizeof(POINTER)
+@@Pair:
 if TARGET_BITNESS eq 32
-  lea ecx, [edx - $LowBits]
-  not edx
-  and ecx, edx
-  and ecx, $HighBits
+  mov ecx, [eax]
+  mov edx, [eax + 4]
+  sub ecx, $LowBits
+  sub edx, $LowBits
+  or ecx, edx
+  test ecx, $HighBits
+  jnz @@Check
+  mov ecx, [eax + 8]
+  mov edx, [eax + 12]
+  sub ecx, $LowBits
+  sub edx, $LowBits
+  or ecx, edx
+  test ecx, $HighBits
+  jz @@NextPair
 else
-  mov rcx, r8
-  sub rcx, r10
-  not r8
-  and rcx, r8
-  and rcx, r11
+  mov r8, [rax]
+  mov r9, [rax + 8]
+  sub r8, r10
+  sub r9, r10
+  or r8, r9
+  test r8, r11
+  jnz @@Check
+  mov r8, [rax + 16]
+  mov r9, [rax + 24]
+  sub r8, r10
+  sub r9, r10
+  or r8, r9
+  test r8, r11
+  jz @@NextPair
 endif
+  add xax, 2*sizeof(POINTER)
+
+  ;ZTC or a character above 80h
+@@Check:
+if TARGET_BITNESS eq 32
+  push ebx
+  $Temp textequ <ebx>
+else
+  $Temp textequ <rdx>
+endif
+  mov $ValA, [xax]
+  mov $ValB, [xax + sizeof(POINTER)]
+  ZeroBits $ValA, $Temp
+  ZeroBits $ValB, $Temp
+  mov $Temp, $ValA
+  or $Temp, $ValB
+  jz @@Exact
+  bsf $Temp, $ValB
+  lea $Temp, [$Temp + 8*sizeof(POINTER)]
+  bsf $ValA, $ValA
+  cmovnz $Temp, $ValA                                   ;The first unit has priority
+  shr $Temp, 3
+  add xax, $Temp
+if TARGET_BITNESS eq 32
+  pop ebx
+endif
+  ReturnAddress
+
+  ;Exact test of each unit
+align ALIGN_CODE
+@@Exact:
+if TARGET_BITNESS eq 32
+  pop ebx
+endif
+  add xax, 2*sizeof(POINTER)
+  mov $ValB, [xax]
+@@Scan:
+repeat 3
+  ZeroBits $ValB, $ValA
   jnz @@Found
-  mov $Val, [xax + sizeof(POINTER)]
+  mov $ValB, [xax + sizeof(POINTER)]
+  add xax, sizeof(POINTER)
+endm
+  ZeroBits $ValB, $ValA
+  jnz @@Found
+  mov $ValB, [xax + sizeof(POINTER)]
   add xax, sizeof(POINTER)
   jmp @@Scan
 
 @@Found:
-  bsf xcx, xcx
-  shr ecx, 3
-  add xax, xcx                                          ;xax -> ZTC (WIDE: ZTC + 1)
-if TARGET_STR_TYPE eq STR_TYPE_WIDE
-  and xax, -2
-endif
+  bsf $ValB, $ValB
+  shr $ValB, 3
+  add xax, $ValB
+  ReturnAddress
+
+  ;The string starts in the last units of a page
+align ALIGN_CODE
+@@PageEnd:
+  mov xax, xcx
+  and xax, -sizeof(POINTER)                             ;xax -> first aligned unit
 if TARGET_BITNESS eq 32
-  ret 4
+  shl ecx, 3                                            ;cl = 8*misalignment
+  mov edx, [eax]
+  not edx                                               ;Set all BYTEs in front of the string to FFh
+  shr edx, cl
+  shl edx, cl
+  not edx
 else
-  ret
+  mov rdx, rcx                                          ;Save the string address
+  shl ecx, 3                                            ;cl = 8*misalignment
+  mov r9, [rax]
+  not r9
+  shr r9, cl
+  shl r9, cl
+  not r9
+  mov rcx, rdx
 endif
+  jmp @@Scan
 
 if TARGET_STR_TYPE eq STR_TYPE_WIDE
 align ALIGN_CODE
 @@Odd:
-  lea xax, [xcx - sizeof(CHR)]
+  mov xax, xcx
 @@:
-  add xax, sizeof(CHR)
   cmp WORD ptr [xax], 0
+  lea xax, [xax + sizeof(CHR)]
   jne @B
-if TARGET_BITNESS eq 32
-  ret 4
-else
-  ret
-endif
+  dec xax                                               ;-> 2nd BYTE of the ZTC
+  ReturnAddress
 endif
 ProcName endp
 

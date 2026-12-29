@@ -1,11 +1,13 @@
 ; ==================================================================================================
 ; Title:      DateTime.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    Collection of date and time functions.
 ; Notes:      Version C.1.0, October 2023
 ;               - Initial release.
 ;               - Timecounting on Windows starts on 1st January 1601 00:00:00 UTC
+;             Version C.1.1, December 2026
+;               - AddTicks and SubTicks, 32 bit: the carry goes from the low to the high DWORD.
 ; Links:      https://en.wikipedia.org/wiki/Gregorian_calendar
 ;             https://learn.microsoft.com/en-us/windows/win32/intl/calendar-identifiers
 ;             https://devblogs.microsoft.com/oldnewthing/20131101-00/?p=2763
@@ -135,8 +137,8 @@ SubTicks macro SrcTicks1:req, SrcTicks2:req, DstTicks
   if TARGET_BITNESS eq 32
     mov eax, SrcTicks1.DTL_TICKS.dLow
     mov edx, SrcTicks1.DTL_TICKS.dHigh
-    sub edx, SrcTicks2.DTL_TICKS.dHigh
-    sbb eax, SrcTicks2.DTL_TICKS.dLow
+    sub eax, SrcTicks2.DTL_TICKS.dLow
+    sbb edx, SrcTicks2.DTL_TICKS.dHigh
     ifnb <DstTicks>
       mov DstTicks.DTL_TICKS.dHigh, edx
       mov DstTicks.DTL_TICKS.dLow, eax
@@ -162,8 +164,8 @@ AddTicks macro SrcTicks1:req, SrcTicks2:req, DstTicks:req
   if TARGET_BITNESS eq 32
     mov eax, SrcTicks1.DTL_TICKS.dLow
     mov edx, SrcTicks1.DTL_TICKS.dHigh
-    add edx, SrcTicks2.DTL_TICKS.dHigh
-    adc eax, SrcTicks2.DTL_TICKS.dLow
+    add eax, SrcTicks2.DTL_TICKS.dLow
+    adc edx, SrcTicks2.DTL_TICKS.dHigh
     ifnb <DstTicks>
       mov DstTicks.DTL_TICKS.dHigh, edx
       mov DstTicks.DTL_TICKS.dLow, eax
