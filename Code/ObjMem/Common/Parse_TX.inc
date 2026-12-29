@@ -1,22 +1,22 @@
 ; ==================================================================================================
 ; Title:      Parse_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Replaces the separate 32 and 64 bit versions.
 ;               - Character and bitness neutral code.
+;             Version C.1.1, December 2026
+;               - No stack buffers. Long components and sources overwrote the stack.
+;               - Returns 2 if the source is empty or ends with a blank.
+;               - The character 254 is not replaced with a blank.
 ; ==================================================================================================
 
 
 if TARGET_STR_TYPE eq STR_TYPE_WIDE
   $Chr textequ <ax>
-  $LodsChr textequ <lodsw>
-  $StosChr textequ <stosw>
 else
   $Chr textequ <al>
-  $LodsChr textequ <lodsb>
-  $StosChr textequ <stosb>
 endif
 
 ; --------------------------------------------------------------------------------------------------
@@ -33,173 +33,96 @@ endif
 .code
 align ALIGN_CODE
 ProcName proc uses xdi xsi pBuffer:POINTER, pInStr:POINTER, ArgNum:DWORD
-  local cmdBuffer[2048]:CHR
-  local tmpBuffer[MAX_PATH]:CHR
-
-; count quotation marks to see if pairs are matched
-  xor ecx, ecx              ;zero ecx & use as counter
+  ;Count the quotation marks to see if pairs are matched
   mov xsi, pInStr
+  xor ecx, ecx
+@@Count:
+  mov $Chr, [xsi]
+  add xsi, sizeof(CHR)
+  cmp $Chr, '"'
+  sete dl
+  movzx edx, dl
+  add ecx, edx
+  test $Chr, $Chr
+  jnz @@Count
+  mov eax, 3                                            ;Non matching quotation marks
+  test ecx, 1
+  jnz @@Exit
 
-@@:
-  $LodsChr
-  cmp $Chr, 0
-  je @F
-  cmp $Chr, 34                ;[ " ] character
-  jne @B
-  inc ecx                   ;increment counter
-  jmp @B
-@@:
-  mov eax, ecx              ;put count in eax
-  shr ecx, 1                ;integer divide ecx by 2
-  shl ecx, 1                ;multiply ecx by 2 to get dividend
-
-  cmp eax, ecx              ;check if they are the same
-  je @F
-  mov eax, 3                ;return 3 in eax = non matching quotation marks
-  jmp @@Exit
-@@:
-; replace tabs with spaces
   mov xsi, pInStr
-  lea xdi, cmdBuffer
-
-@@:
-  $LodsChr
-  cmp $Chr, 0
-  je rtOut
-  cmp $Chr, 9                 ;tab
-  jne rtIn
-  mov $Chr, 32                ;" "
-rtIn:
-  $StosChr
-  jmp @B
-rtOut:
-  $StosChr                     ;write last byte
-
-; substitute spaces in quoted text with replacement character
-  lea xax, cmdBuffer
-  mov xsi, xax
-  mov xdi, xax
-
-subSt:
-  $LodsChr
-  cmp $Chr, 0
-  jne @F
-  jmp subOut
-@@:
-  cmp $Chr, 34
-  jne subNxt
-  $StosChr
-  jmp subSl                 ;goto subloop
-subNxt:
-  $StosChr
-  jmp subSt
-
-subSl:
-  $LodsChr
-  cmp $Chr, 32                ;space
-  jne @F
-  mov $Chr, 254               ;substitute character
-@@:
-  cmp $Chr, 34
-  jne @F
-  $StosChr
-  jmp subSt
-@@:
-  $StosChr
-  jmp subSl
-
-subOut:
-  $StosChr                     ;write last byte
-
-; The following code determines the correct arg number
-; and writes the arg into the destination buffer
-  lea xax, cmdBuffer
-  mov xsi, xax
-  lea xdi, tmpBuffer
-
-  xor ecx, ecx              ;use ecx as counter...  ecx = 0
-
-; Strip leading spaces if any
-@@:
-  $LodsChr
-  cmp $Chr, 32
-  je @B
-
-l2St:
-  cmp ecx, ArgNum           ;the number of the required cmdline arg
-  je clSubLp2
-  $LodsChr
-  cmp $Chr, 0
-  je cl2Out
-  cmp $Chr, 32
-  jne cl2Ovr                ;if not space
-
-@@:
-  $LodsChr
-  cmp $Chr, 32                ;catch consecutive spaces
-  je @B
-
-  inc ecx                   ;increment arg count
-  cmp $Chr, 0
-  je cl2Out
-
-cl2Ovr:
-  jmp l2St
-
-clSubLp2:
-  $StosChr
-@@:
-  $LodsChr
-  cmp $Chr, 32
-  je cl2Out
-  cmp $Chr, 0
-  je cl2Out
-  $StosChr
-  jmp @B
-
-cl2Out:
-  m2z $Chr
-  $StosChr
-
-; Exit if arg number not reached
-  .if ecx < ArgNum
-    mov xdi, pBuffer
-    xor eax, eax            ;$Chr = 0
-    $StosChr
-    mov eax, 2              ;return value of 2 means arg did not exist
-    jmp @@Exit
-  .endif
-
-; Remove quotation marks and replace the substitution character
-  lea xax, tmpBuffer
-  mov xsi, xax
   mov xdi, pBuffer
+  mov ecx, ArgNum                                       ;ecx = components to skip
+  xor edx, edx                                          ;edx = 1 inside of a quote
 
-rqStart:
-  $LodsChr
-  cmp $Chr, 0
-  je rqOut
-  cmp $Chr, 34                ;don't write [ " ] mark
-  je rqStart
-  cmp $Chr, 254
+  ;Search the start of the next component
+@@Blanks:
+  mov $Chr, [xsi]
+  add xsi, sizeof(CHR)
+  cmp $Chr, " "
+  je @@Blanks
+  cmp $Chr, 9
+  je @@Blanks
+  test $Chr, $Chr
+  jz @@Missing
+  test ecx, ecx
+  jz @@Check                                            ;$Chr = first character
+
+  ;Skip a component
+@@Skip:
+  cmp $Chr, '"'
   jne @F
-  mov $Chr, 32                ;substitute space
+  xor edx, 1
 @@:
-  $StosChr
-  jmp rqStart
+  mov $Chr, [xsi]
+  add xsi, sizeof(CHR)
+  test $Chr, $Chr
+  jz @@Missing
+  test edx, edx
+  jnz @@Skip
+  cmp $Chr, " "
+  je @F
+  cmp $Chr, 9
+  jne @@Skip
+@@:
+  dec ecx
+  jmp @@Blanks
 
-rqOut:
-  $StosChr                     ;write zero terminator
-
-; Process empty quote
-  mov xsi, pBuffer
-  $LodsChr
-  cmp $Chr, 0
+  ;Copy the component without quotation marks
+@@Copy:
+  mov $Chr, [xsi]
+  add xsi, sizeof(CHR)
+@@Check:
+  test $Chr, $Chr
+  jz @@Finish
+  cmp $Chr, '"'
+  je @@Quote
+  cmp $Chr, 9
   jne @F
-  mov eax, 4                ;return value for empty quote
+  mov $Chr, " "                                         ;Tabs are returned as blanks
+@@:
+  cmp $Chr, " "
+  jne @F
+  test edx, edx
+  jz @@Finish
+@@:
+  mov [xdi], $Chr
+  add xdi, sizeof(CHR)
+  jmp @@Copy
+@@Quote:
+  xor edx, 1
+  jmp @@Copy
+
+@@Finish:
+  m2z CHR ptr [xdi]                                     ;Set ZTC
+  mov eax, 1                                            ;Success
+  cmp xdi, pBuffer
+  jne @@Exit
+  mov eax, 4                                            ;Empty quote
   jmp @@Exit
-@@:
-  mov eax, 1                ;return value success
+
+@@Missing:
+  m2z CHR ptr [xdi]
+  mov eax, 2                                            ;Insufficient number of components
 @@Exit:
   ret
 ProcName endp

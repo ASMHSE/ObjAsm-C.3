@@ -1,13 +1,15 @@
 ; ==================================================================================================
 ; Title:      TimeToStr_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, October 2023
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Digits taken from a table instead of using WriteF.
 ;               - TF_HHMMSS_PD returned one character too much. Corrected.
 ;               - AM/PM: midnight and noon are shown as 12, no longer as 00.
+;             Version C.1.2, December 2026
+;               - TF_HHMMSS_PD: 24 hours or more are an error.
 ; ==================================================================================================
 
 
@@ -55,6 +57,8 @@ ProcName proc uses xbx xdi xsi pDest:PSTRING, dFormat:DWORD, pHMST:PDTL_TIME
     WriteSeparator ebx
     mov eax, dHours
   .elseif ecx == TF_HHMMSS_PD
+    cmp eax, 24
+    jae @@Error
     cDivMod 12
     mov dPeriod, eax
     mov eax, edx

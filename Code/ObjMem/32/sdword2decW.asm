@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      sdword2decW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017  
 ;               - Initial release.
 ;               - Based on Lingo's optimization of Paul Dixon's algorithm.
+;             Version C.1.1, December 2026
+;               - Returned size of a single last digit corrected.
 ; ==================================================================================================
 
 
@@ -125,13 +127,12 @@ sdword2decW proc pBuffer:POINTER, sdValue:SDWORD
   cmp edx, 9
   ja @@07
   lea eax, [edx + 30h]
-  mov [ecx], eax
-  m2z WORD ptr [ecx + 4]
+  mov [ecx], eax                        ;digit and ZTC
   pop esi
   pop edi
   pop edx
   sub ecx, edx
-  lea eax, [ecx + 6]
+  lea eax, [ecx + 4]
   ret 8
 sdword2decW endp
 

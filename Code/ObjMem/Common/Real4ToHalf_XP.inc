@@ -1,12 +1,14 @@
 ; ==================================================================================================
 ; Title:      Real4ToHalf_XP.inc
 ; Author:     AW @ http://masm32.com/board/index.php?topic=7406.0, G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, April 2020.
 ;               - Initial release.
 ;               - Bitness neutral version.
 ;             Version C.1.1, December 2026
 ;               - Numbers in the regular range need no jumps, no registers are saved.
+;             Version C.1.2, December 2026
+;               - Rounding of denormal numbers and of numbers above 65504 corrected.
 ; ==================================================================================================
 
 
@@ -41,7 +43,7 @@ Real4ToHalf proc r4Value:REAL4
   shr edx, 16
   lea eax, [ecx - 38800000h]
   and edx, 8000h                                        ;edx = sign of the result
-  cmp eax, 477FE000h - 38800000h
+  cmp eax, 477FEFFFh - 38800000h                        ;Up to 65519.996 is rounded to 65504
   ja @@Special
   mov eax, ecx                                          ;Regular number
   shr eax, 13
@@ -71,7 +73,21 @@ align ALIGN_CODE
   neg ecx                                               ;ecx = shift count
   cmp ecx, 32
   jae @@Zero                                            ;Too small, flushes to zero
+  mov edx, eax
   shr eax, cl
+  shl eax, cl
+  cmp eax, edx                                          ;Carry if bits are lost
+  setb dl
+  shr eax, cl
+  movzx edx, dl
+  or eax, edx                                           ;Remember the lost bits for the rounding
+  if TARGET_BITNESS eq 32
+    mov edx, [esp + 4]                                  ;r4Value
+  else
+    movd edx, xmm0
+  endif
+  shr edx, 16
+  and edx, 8000h                                        ;edx = sign of the result
   mov ecx, eax
   shr ecx, 13
   and ecx, 1

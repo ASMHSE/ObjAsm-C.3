@@ -1,11 +1,13 @@
 ; ==================================================================================================
 ; Title:      GetFileHash_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Replaces the separate 32 and 64 bit versions.
 ;               - Character and bitness neutral code.
+;             Version C.1.1, December 2026
+;               - Empty files have a hash too.
 ; ==================================================================================================
 
 
@@ -27,7 +29,7 @@
 align ALIGN_CODE
 ProcName proc pHash:POINTER, pFileName:POINTER, dHashType:DWORD
   local hProv:HANDLE, hHash:HANDLE, hFile:HANDLE
-  local dFileSizeHigh:DWORD, pFileBuffer:POINTER, dBytesRead:DWORD
+  local pFileBuffer:POINTER, dBytesRead:DWORD
   local dHashSize:DWORD, bHashBuffer[64]:BYTE
 
   ;Create a 1MB buffer to hold the file data during the hash
@@ -42,13 +44,6 @@ ProcName proc pHash:POINTER, pFileName:POINTER, dHashType:DWORD
   test xax, xax
   js @@ErrorFile
   mov hFile, xax
-
-  invoke GetFileSize, hFile, addr dFileSizeHigh
-  cmp dFileSizeHigh, 0
-  jne @F
-  test xax, xax
-  jz @@ErrorContext
-@@:
 
   invoke CryptAcquireContext, addr hProv, NULL, NULL, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT
   test xax, xax
