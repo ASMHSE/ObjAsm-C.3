@@ -1,11 +1,17 @@
 ; ==================================================================================================
 ; Title:      RegKey.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of registry keys objects.
 ; Notes:      Must include Advapi32.inc and includelib Advapi32.lib
 ;             Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - EnumerateSubKeys and EnumerateValues: buffer overflow with long names in WIDE
+;                 builds corrected, the longest name is no longer lost.
+;               - EnumerateValues enumerated the subkeys instead of the values.
+;               - ValueSetStrA and ValueSetStrW work in ANSI and WIDE builds.
+;               - Open opens the key for reading if full access is denied.
 ; ==================================================================================================
 
 
@@ -194,13 +200,22 @@ Method RegKey.EnumerateSubKeys, uses xbx xsi, pProc:POINTER
     SetObject xsi
     invoke RegQueryInfoKey, [xsi].hKey, NULL, NULL, NULL, \
            addr dSubKeys, addr dMaxSubKeyLen, NULL, NULL, NULL, NULL, NULL, NULL
-    mov xbx, $MemAlloc(dMaxSubKeyLen)
-    .while dSubKeys > 0
-      dec dSubKeys
-      invoke RegEnumKey, [xsi].hKey, dSubKeys, xbx, dMaxSubKeyLen
-      invoke EnumerateProc ptr pProc, xbx
-    .endw
-    MemFree xbx
+    .if eax == ERROR_SUCCESS
+      inc dMaxSubKeyLen                                 ;Count the ZTC too
+      mov eax, dMaxSubKeyLen
+      shl eax, $Log2(sizeof(CHR))                       ;Characters => BYTEs
+      mov xbx, $MemAlloc(eax)
+      .if xbx != NULL
+        .while dSubKeys > 0
+          dec dSubKeys
+          invoke RegEnumKey, [xsi].hKey, dSubKeys, xbx, dMaxSubKeyLen
+          .if eax == ERROR_SUCCESS
+            invoke EnumerateProc ptr pProc, xbx
+          .endif
+        .endw
+        MemFree xbx
+      .endif
+    .endif
   .endif
 MethodEnd
 
@@ -211,19 +226,29 @@ MethodEnd
 ; Return:     Nothing.
 
 Method RegKey.EnumerateValues, uses xbx xsi, pProc:POINTER
-  local dEntries:DWORD, dMaxEntriesNameLen:DWORD, dMaxEntriesValueLen:DWORD
+  local dEntries:DWORD, dMaxEntriesNameLen:DWORD, dNameLen:DWORD
 
   .if pProc != NULL
     SetObject xsi
     invoke RegQueryInfoKey, [xsi].hKey, NULL, NULL, NULL, NULL, NULL, NULL, \
-           addr dEntries, addr dMaxEntriesNameLen, addr dMaxEntriesValueLen, NULL, NULL
-    mov xbx, $MemAlloc(dMaxEntriesNameLen)
-    .while dEntries > 0
-      dec dEntries
-      invoke RegEnumKey, [xsi].hKey, dEntries, xbx, dMaxEntriesNameLen
-      invoke EnumerateProc ptr pProc, xbx
-    .endw
-    MemFree xbx
+           addr dEntries, addr dMaxEntriesNameLen, NULL, NULL, NULL
+    .if eax == ERROR_SUCCESS
+      inc dMaxEntriesNameLen                            ;Count the ZTC too
+      mov eax, dMaxEntriesNameLen
+      shl eax, $Log2(sizeof(CHR))                       ;Characters => BYTEs
+      mov xbx, $MemAlloc(eax)
+      .if xbx != NULL
+        .while dEntries > 0
+          dec dEntries
+          m2m dNameLen, dMaxEntriesNameLen, eax         ;In/out argument, reset on each call
+          invoke RegEnumValue, [xsi].hKey, dEntries, xbx, addr dNameLen, NULL, NULL, NULL, NULL
+          .if eax == ERROR_SUCCESS
+            invoke EnumerateProc ptr pProc, xbx
+          .endif
+        .endw
+        MemFree xbx
+      .endif
+    .endif
   .endif
 MethodEnd
 
@@ -290,6 +315,9 @@ MethodEnd
 Method RegKey.Open, uses xsi
   SetObject xsi
   invoke RegOpenKeyEx, [xsi].hParentKey, addr [xsi].cKeyName, 0, KEY_ALL_ACCESS, addr [xsi].hKey
+  .if eax == ERROR_ACCESS_DENIED                        ;Not writable => open it for reading
+    invoke RegOpenKeyEx, [xsi].hParentKey, addr [xsi].cKeyName, 0, KEY_READ, addr [xsi].hKey
+  .endif
   .if eax != ERROR_SUCCESS
     mov [xsi].dErrorCodeEx, eax
     OCall xsi::RegKey.ErrorReport, NULL, RKY_OPEN_FAILED
@@ -444,7 +472,7 @@ Method RegKey.ValueSetStrA, uses xsi, pStrNameA:PSTRINGA, pStrA:PSTRINGA
   SetObject xsi
   invoke StrSizeA, pStrA
   mov dStrSize, eax
-  invoke RegSetValueEx, [xsi].hKey, pStrNameA, NULL, REG_SZ, pStrA, dStrSize
+  invoke RegSetValueExA, [xsi].hKey, pStrNameA, NULL, REG_SZ, pStrA, dStrSize
   .if eax != ERROR_SUCCESS
     mov [xsi].dErrorCodeEx, eax
     OCall xsi.ErrorReport, NULL, RKY_SET_STR_FAILED
@@ -464,7 +492,7 @@ Method RegKey.ValueSetStrW, uses xsi, pStrNameW:PSTRINGW, pStrW:PSTRINGW
   SetObject xsi
   invoke StrSizeW, pStrW
   mov dStrSize, eax
-  invoke RegSetValueEx, [xsi].hKey, pStrNameW, NULL, REG_SZ, pStrW, dStrSize
+  invoke RegSetValueExW, [xsi].hKey, pStrNameW, NULL, REG_SZ, pStrW, dStrSize
   .if eax != ERROR_SUCCESS
     mov [xsi].dErrorCodeEx, eax
     OCall xsi.ErrorReport, NULL, RKY_SET_STR_FAILED

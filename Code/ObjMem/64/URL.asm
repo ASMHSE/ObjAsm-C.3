@@ -1,11 +1,12 @@
 ; ==================================================================================================
 ; Title:      URL.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm URL encoding and decoding routines.
 ; Notes:      Version C.1.0, December 2020
 ;               - Initial release.
-;               - These routines don't support UFT8 encoding.
+;             Version C.1.1, December 2026
+;               - UTF-8 support added, see Common\URL_X.inc.
 ; ==================================================================================================
 
 

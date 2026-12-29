@@ -27,7 +27,7 @@ OPTION PROC:NONE
 .code
 align ALIGN_CODE
 ProcName proc pString:POINTER
-  ?mov ecx, [esp + 4]                                   ;xcx -> String
+  ?mov ecx, [esp + 4]                                   ;ecx -> String
   ??mov r8, rcx                                         ;r8 -> String
   mov xax, xcx
 if TARGET_STR_TYPE eq STR_TYPE_WIDE
