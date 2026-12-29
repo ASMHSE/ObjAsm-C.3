@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      HashMap.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of HashMap objects.
 ; Notes:      Version C.1.0, January 2022
 ;             - Initial release.
@@ -9,6 +9,9 @@
 ;             - Insert grows the table at 3/4 load and always keeps an empty bucket.
 ;             - Insert reuses tombstones correctly, DisposeAll skips tombstones.
 ;             - Resize with the same size removes tombstones.
+;             Version C.1.2, December 2026
+;             - Done disposes the items that are still in the HashMap. Call DeleteAll before Done if
+;               the items don't belong to the HashMap (e.g. constants).
 ; Links:      - http://libhashish.sourceforge.net/
 ;             - http://isthe.com/chongo/tech/comp/fnv/       in particular the FNV-1a algorithm
 ; ==================================================================================================
@@ -158,15 +161,16 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     HashMap.Done
-; Purpose:    Destructor method.
-; Arguments:  Nothing.
-; Return:     None.
+; Purpose:    Dispose all items and the bucket table, then finalize the object.
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       Items that must stay have to be removed before with DeleteAll.
 
 Method HashMap.Done, uses xsi
   SetObject xsi
-  mov xax, [xsi].pBuckets
-  .if xax != NULL
-    MemFree xax
+  .if [xsi].pBuckets != NULL
+    OCall xsi.DisposeAll
+    MemFree [xsi].pBuckets
   .endif
   ACall xsi.Done
 MethodEnd

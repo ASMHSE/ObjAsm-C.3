@@ -256,6 +256,7 @@ start proc uses xbx xdi xsi
   DbgText "Dictionary item reinsertion ready"
   DbgLine2
 
+  OCall Dict::Dictionary.DeleteAll                      ;Constant items, not to be released
   OCall Dict::Dictionary.Done
 
   ;Automatic growth: start with 16 buckets
@@ -271,6 +272,7 @@ start proc uses xbx xdi xsi
   DbgDec Small.dBucketCount, "Buckets after inserting all words in a 16 bucket Dictionary"
   DbgDec Small.dBucketsUsed
   CheckAll Small
+  OCall Small::Dictionary.DeleteAll                     ;Constant items, not to be released
   OCall Small::Dictionary.Done
   DbgText "Dictionary growth ready"
   DbgLine2
