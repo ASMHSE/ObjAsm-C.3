@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      Pixelmap_SCL.inc
 ; Author:     G. Friedrich / Homer / HSE
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    Pixelmap object, scalar code (no SIMD instructions).
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
@@ -28,6 +28,18 @@
 ;               - Object renamed from Pixelmap to Pixelmap_SCL, see Pixelmap.inc. The methods that
 ;                 Pixelmap_SSE2 replaces are now virtual. The calling syntax is the same.
 ;               - Comments: the default Gamma tables have a Gamma value of 2.5, not 2.2.
+;             Version C.1.2, December 2026
+;               - DrawLine, DrawCircle, BlendPixel, DrawStr, FillRect, FillRectChannel,
+;                 FillRectGradHor, FillRectGradVer, Replace_XXX: faster, same pixels.
+;               - UV2XY: the input was never read. PXM_ADDR_MIRROR exchanged U and V, PXM_ADDR_CLAMP
+;                 crashed.
+;               - SetVirtualComponent: wrong background value between pixels.
+;               - CopyBmp, CopyDisplay: wrong lines if lines at the top were not copied. They return
+;                 OBJ_OK if there is nothing to copy. A bitmap handle that is not valid is reported.
+;               - DrawCircle: the circle is symmetric. A negative radius is ignored.
+;               - GetPixel: the error codes of X and Y were exchanged.
+;               - CreateDDB: returns 0 if there is no bitmap.
+;               - CreateDIB: the bitmap is a DIB section now, no longer a device dependent bitmap.
 ; ==================================================================================================
 
 
@@ -360,6 +372,7 @@ endm
 ; --------------------------------------------------------------------------------------------------
 ; Purpose:    Calculate the intersection of 2 RECTs (my replacement of the IntersectRect API).
 ; Uses:       eax, ecx
+; Return:     eax = DstRct.bottom, ecx = DstRct.top. The method ends with eax = 0 if nothing is left.
 
 Pxm_ClipRect macro DstRct:req, SrcRct1:req, SrcRct2:req
   mov ecx, SrcRct1.left
@@ -380,10 +393,11 @@ Pxm_ClipRect macro DstRct:req, SrcRct1:req, SrcRct2:req
       mov eax, SrcRct2.right
     .endif
   endif
-  cmp eax, ecx
-  jle @@EOM                                              ;Early method exit
   mov DstRct.left, ecx
   mov DstRct.right, eax
+  cmp eax, ecx
+  mov eax, 0                                            ;OBJ_OK, preserves the flags
+  jle @@EOM                                             ;Early method exit
   mov ecx, SrcRct1.top
   cmp ecx, SrcRct2.top
   if @Cpu and CPU_686
@@ -402,10 +416,12 @@ Pxm_ClipRect macro DstRct:req, SrcRct1:req, SrcRct2:req
       mov eax, SrcRct2.bottom
     .endif
   endif
-  cmp eax, ecx
-  jle @@EOM                                             ;Early method exit
   mov DstRct.top, ecx
   mov DstRct.bottom, eax
+  cmp eax, ecx
+  mov eax, 0                                            ;OBJ_OK, preserves the flags
+  jle @@EOM                                             ;Early method exit
+  mov eax, DstRct.bottom
 endm
 
 ; --------------------------------------------------------------------------------------------------
@@ -423,6 +439,84 @@ endm
 $Pxm_PixelAddr macro XPos:req, YPos:req, ObjReg:=<xsi>
   Pxm_PixelAddr XPos, YPos, ObjReg
   exitm <xax>
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Purpose:    Get address of a pixel. The coordinates can be negative or outside of the Pixelmap.
+; Uses:       xax, xcx
+
+$Pxm_PixelAddrSgn macro XPos:req, YPos:req, ObjReg:=<xsi>
+  if TARGET_BITNESS eq 32
+    mov eax, [ObjReg].dWidth
+    imul eax, YPos
+    add eax, XPos
+    shl eax, LOG2_RGBQUAD_SIZE
+  else
+    movsxd rax, YPos
+    mov ecx, [ObjReg].dWidth
+    imul rax, rcx
+    movsxd rcx, XPos
+    add rax, rcx
+    shl rax, LOG2_RGBQUAD_SIZE
+  endif
+  add xax, [ObjReg].pPixels
+  exitm <xax>
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Purpose:    Jump if a derived object has its own version of a method.
+; Uses:       xax, xcx
+
+Pxm_JumpIfRedefined macro ObjReg:req, MethodName:req, Target:req
+  mov xcx, $MethodAddr(ObjReg::Pixelmap_SCL.MethodName)
+  mov xax, offset $Method(Pixelmap_SCL.MethodName)
+  cmp xcx, xax
+  jne Target
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Purpose:    Blend a color over a pixel, same result as Gamma2Linear, Pxm_PixelBlend_RGB,
+;             Pxm_PixelMerge_RGB and Linear2Gamma. The alpha value of the pixel is not changed.
+; Arguments:  Arg1: Register that points to the pixel.
+;             Arg2: -> Table gamma to linear (memory).
+;             Arg3: -> Table linear to gamma (memory).
+;             Arg4: Blue and red of the color*density (memory).
+;             Arg5: Green of the color*density (memory).
+;             Arg6: Density of the background (memory).
+; Uses:       eax, ebx, ecx, edx
+
+Pxm_BlendGamma macro PtrReg:req, pGam2Lin:req, pLin2Gam:req, dColorBR:req, dColorG:req, dDens:req
+  mov xbx, pGam2Lin
+  mov eax, [PtrReg]
+  movzx ecx, al                                         ;Blue
+  movzx edx, ah                                         ;Green
+  shr eax, 16
+  movzx eax, al                                         ;Red
+  movzx ecx, BYTE ptr [xbx + xcx]
+  movzx edx, BYTE ptr [xbx + xdx]
+  movzx eax, BYTE ptr [xbx + xax]
+  shl eax, 16
+  or eax, ecx
+  imul edx, dDens
+  imul eax, dDens
+  add edx, dColorG
+  add eax, dColorBR
+  mov xbx, pLin2Gam
+  shr edx, 8
+  shr eax, 8
+  movzx ecx, al
+  shr eax, 16
+  movzx edx, BYTE ptr [xbx + xdx]
+  movzx ecx, BYTE ptr [xbx + xcx]
+  movzx eax, BYTE ptr [xbx + xax]
+  shl edx, 8
+  shl eax, 16
+  or ecx, edx
+  mov edx, [PtrReg]
+  or eax, ecx
+  and edx, PXM_MASK_REG_ALPHA
+  or eax, edx
+  mov [PtrReg], eax
 endm
 
 ; --------------------------------------------------------------------------------------------------
@@ -473,7 +567,8 @@ endm
 ; Return:     Nothing.
 
 Method Pixelmap_SCL.BlendPixel, uses xbx xdi xsi, dCoorX:DWORD, dCoorY:DWORD, dARGB:DWORD
-  local dDens1:DWORD, dDens2:DWORD
+  local dDens1:DWORD, dDens2:DWORD, dColorBR:DWORD, dColorG:DWORD
+  local pGam2Lin:POINTER, pLin2Gam:POINTER
 
   SetObject xsi
   .if [xsi].hDIBSection != 0
@@ -491,6 +586,19 @@ Method Pixelmap_SCL.BlendPixel, uses xbx xdi xsi, dCoorX:DWORD, dCoorY:DWORD, dA
 
         Pxm_Alpha_Densities edx
 
+        mov xdx, pSelf
+        Pxm_JumpIfRedefined xdx, Gamma2Linear, @@Redefined
+        Pxm_JumpIfRedefined xdx, Linear2Gamma, @@Redefined
+        m2m pGam2Lin, [xdx].$Obj(Pixelmap_SCL).pGam2LinTable, xax
+        m2m pLin2Gam, [xdx].$Obj(Pixelmap_SCL).pLin2GamTable, xax
+        Pxm_PixelBlend_RGB edi, edx, dDens1
+        shr edi, 8
+        mov dColorG, edi
+        mov dColorBR, edx
+        Pxm_BlendGamma xsi, pGam2Lin, pLin2Gam, dColorBR, dColorG, dDens2
+        ExitMethod
+
+@@Redefined:
         ;Get background pixel and transform it into linear color space
         OCall pSelf::Pixelmap_SCL.Gamma2Linear, DWORD ptr [xsi]
         Pxm_PixelBlend_RGB eax, ebx, dDens2
@@ -785,8 +893,8 @@ MethodEnd
 ;             Arg4: Destination start point.
 ; Return:     eax = Error code.
 
-Method Pixelmap_SCL.CopyBmp, uses xdi xsi, hDC:HDC, hBmp:HBITMAP, pSrcRct:PRECT, DstPnt:POINT
-  local dWidth:DWORD, dHeight:DWORD, xSrcSkipY:XWORD, xDstSkipY:XWORD
+Method Pixelmap_SCL.CopyBmp, uses xbx xdi xsi, hDC:HDC, hBmp:HBITMAP, pSrcRct:PRECT, DstPnt:POINT
+  local dWidth:DWORD, dHeight:DWORD, dStartScan:DWORD, xSrcSkipY:XWORD, xDstSkipY:XWORD
   local SrcSpace:RECT, DstSpace:RECT, OutRct:RECT, SrcRct:RECT
   local BmpInfo:BITMAPINFO, Bmp:BITMAP, pScanlineBuffer:POINTER
 
@@ -820,21 +928,23 @@ Method Pixelmap_SCL.CopyBmp, uses xdi xsi, hDC:HDC, hBmp:HBITMAP, pSrcRct:PRECT,
       Pxm_ClipRect OutRct, OutRct, DstSpace
 
       ;Calc transfer sizes
-      sub eax, ecx
-      jz @@EOM
+      sub eax, ecx                                      ;Bottom - top, always > 0
       mov dHeight, eax
       mov ecx, OutRct.right                             ;Width of a scan line
-      mov BmpInfo.BITMAPINFO.bmiHeader.biWidth, ecx
+      mov BmpInfo.bmiHeader.biWidth, ecx
       sub ecx, OutRct.left
-      jz @@EOM
       mov dWidth, ecx
 
-      xor edx, edx
       mov BmpInfo.bmiHeader.biSize, sizeof BITMAPINFOHEADER
-      neg eax                                           ;Top down bitmap
-      mov BmpInfo.bmiHeader.biHeight, eax
+      mov eax, Bmp.bmHeight
+      mov ecx, eax
+      neg ecx                                           ;Top down bitmap
+      mov BmpInfo.bmiHeader.biHeight, ecx
+      sub eax, OutRct.bottom                            ;Scan lines are counted from the bottom
+      mov dStartScan, eax
       mov BmpInfo.bmiHeader.biPlanes, 1
       mov BmpInfo.bmiHeader.biBitCount, 32
+      xor edx, edx
       mov BmpInfo.bmiHeader.biCompression, edx
       mov BmpInfo.bmiHeader.biXPelsPerMeter, edx
       mov BmpInfo.bmiHeader.biYPelsPerMeter, edx
@@ -842,53 +952,64 @@ Method Pixelmap_SCL.CopyBmp, uses xdi xsi, hDC:HDC, hBmp:HBITMAP, pSrcRct:PRECT,
       mov BmpInfo.bmiHeader.biClrImportant, edx
 
       mov eax, dHeight
-      mul BmpInfo.BITMAPINFO.bmiHeader.biWidth
+      mul BmpInfo.bmiHeader.biWidth
       shl eax, LOG2_RGBQUAD_SIZE
-      mov BmpInfo.BITMAPINFO.bmiHeader.biSizeImage, eax
+      mov BmpInfo.bmiHeader.biSizeImage, eax
 
-      MemAlloc eax
+      ;Calc position of first pixel to transfer in destination space
+      mov eax, OutRct.top
+      sub eax, SrcRct.top
+      add eax, DstPnt.y
+      mul [xdi].dWidth
+      add eax, OutRct.left
+      sub eax, SrcRct.left
+      add eax, DstPnt.x
+      shl xax, LOG2_RGBQUAD_SIZE
+      add xax, [xdi].pPixels
+      mov xbx, xax
+
+      mov eax, dWidth
+      .if eax == [xdi].dWidth && OutRct.left == 0       ;The scan lines fit without a buffer
+        invoke GetDIBits, hDC, hBmp, dStartScan, dHeight, xbx, addr BmpInfo, DIB_RGB_COLORS
+        .if eax != 0
+          xor eax, eax                                  ;Return OBJ_OK
+        .else
+          OCall xdi.ErrorReport, NULL, PXM_LOADBMP_FAILED
+        .endif
+        ExitMethod
+      .endif
+
+      mov xDstSkipY, $Pxm_Bytes2Skip(dWidth, xdi)
+      mov eax, OutRct.left
+      shl xax, LOG2_RGBQUAD_SIZE
+      mov xSrcSkipY, xax
+      MemAlloc BmpInfo.bmiHeader.biSizeImage
       .if xax != NULL
         mov pScanlineBuffer, xax
-        invoke GetDIBits, hDC, hBmp, 0, dHeight, pScanlineBuffer, addr BmpInfo, 0
-
-        ;Now copy from Scanline Buffer to the Pixelmap
-        ;Calc skip values
-        mov xDstSkipY, $Pxm_Bytes2Skip(dWidth, xdi)
-        mov eax, OutRct.left
-        shl xax, LOG2_RGBQUAD_SIZE
-        mov xSrcSkipY, xax
-
-        ;Calc position of first pixel to transfer in destination space
-        mov eax, OutRct.top
-        sub eax, SrcRct.top
-        add eax, DstPnt.y
-        mul [xdi].dWidth
-        add eax, OutRct.left
-        sub eax, SrcRct.left
-        add eax, DstPnt.x
-        shl eax, LOG2_RGBQUAD_SIZE
-        add xax, [xdi].pPixels
-        mov xdi, xax
-
-        ;Initialize transfer loop
-        mov xsi, pScanlineBuffer
-
-        ;Do transfer of pixels
-        mov edx, dHeight
-        test edx, edx
-        .while !ZERO?
-          mov ecx, dWidth
-          add xsi, xSrcSkipY
-          rep movsd
-          add xdi, xDstSkipY
-          dec edx
-        .endw
-
-        MemFree pScanlineBuffer
-        xor eax, eax                                    ;Return OBJ_OK
+        invoke GetDIBits, hDC, hBmp, dStartScan, dHeight, pScanlineBuffer, addr BmpInfo, DIB_RGB_COLORS
+        .if eax != 0
+          ;Now copy from Scanline Buffer to the Pixelmap
+          mov xsi, pScanlineBuffer
+          mov xdi, xbx
+          mov edx, dHeight
+          .repeat
+            mov ecx, dWidth
+            add xsi, xSrcSkipY
+            rep movsd
+            add xdi, xDstSkipY
+            dec edx
+          .until ZERO?
+          MemFree pScanlineBuffer
+          xor eax, eax                                  ;Return OBJ_OK
+        .else
+          MemFree pScanlineBuffer
+          OCall xdi.ErrorReport, NULL, PXM_LOADBMP_FAILED
+        .endif
       .else
         OCall xdi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
       .endif
+    .else
+      OCall xdi.ErrorReport, NULL, PXM_INVALID_BMP_HANDLE
     .endif
   .else
     OCall xdi.ErrorReport, NULL, PXM_INVALID_BMP_HANDLE
@@ -904,7 +1025,7 @@ MethodEnd
 ; Return:     eax = Error code.
 
 Method Pixelmap_SCL.CopyDisplay, uses xsi, hDispDC:HDC, pSrcRct:PRECT, DstPnt:POINT
-  local hMemDDB:HANDLE, hMemDC:HDC, hOldDDB:HANDLE, Rct:RECT, SrcRct:RECT
+  local hMemDDB:HANDLE, hMemDC:HDC, hOldDDB:HANDLE, Rct:RECT, SrcRct:RECT, dResult:DWORD
 
   SetObject xsi
   .if [xsi].hDIBSection != 0
@@ -916,10 +1037,11 @@ Method Pixelmap_SCL.CopyDisplay, uses xsi, hDispDC:HDC, pSrcRct:PRECT, DstPnt:PO
     Pxm_FlipInvertedRect SrcRct
     mov eax, SrcRct.RECT.right
     sub eax, SrcRct.RECT.left
-    jz @@EOM
+    jz @@EOM                                            ;eax = OBJ_OK
     mov Rct.right, eax
     mov ecx, SrcRct.RECT.bottom
     sub ecx, SrcRct.RECT.top
+    mov eax, 0                                          ;OBJ_OK, preserves the flags
     jz @@EOM
     mov Rct.bottom, ecx
 
@@ -929,13 +1051,17 @@ Method Pixelmap_SCL.CopyDisplay, uses xsi, hDispDC:HDC, pSrcRct:PRECT, DstPnt:PO
       mov hMemDDB, $invoke(CreateCompatibleBitmap, hDispDC, Rct.right, Rct.bottom)
       mov hOldDDB, $invoke(SelectObject, hMemDC, hMemDDB)
       invoke BitBlt, hMemDC, 0, 0, Rct.right, Rct.bottom, hDispDC, SrcRct.left, SrcRct.top, SRCCOPY
+      invoke GdiFlush
       OCall xsi.CopyBmp, hMemDC, hMemDDB, addr Rct, DstPnt
+      mov dResult, eax
       invoke DeleteObject, $invoke(SelectObject, hMemDC, hOldDDB)
       invoke DeleteDC, hMemDC
-      xor eax, eax                                      ;Return OBJ_OK
+      mov eax, dResult
     .else
       OCall xsi.ErrorReport, NULL, PXM_INVALID_DC_HANDLE
     .endif
+  .else
+    OCall xsi.ErrorReport, NULL, PXM_INVALID_BMP_HANDLE
   .endif
 MethodEnd
 
@@ -1013,13 +1139,16 @@ Method Pixelmap_SCL.CopyPixelmap, uses xdi xsi, pSrcPxm:POINTER, pSrcRct:PRECT, 
     ;Do transfer of pixels
     mov edx, dHeight
     test edx, edx
-    .while !ZERO?
-      mov ecx, dWidth
-      rep movsd
-      add xdi, xDstSkipY
-      add xsi, xSrcSkipY
-      dec edx
-    .endw
+    .if !ZERO?
+      align 16
+      .repeat
+        mov ecx, dWidth
+        rep movsd
+        add xdi, xDstSkipY
+        add xsi, xSrcSkipY
+        dec edx
+      .until ZERO?
+    .endif
   .endif
 MethodEnd
 
@@ -1034,6 +1163,8 @@ Method Pixelmap_SCL.CreateDDB, uses xsi, hDC:HDC
   .if [xsi].hDIBSection != 0
     lea xdx, [xsi].BmpInfo
     invoke CreateDIBitmap, hDC, xdx, CBM_INIT, [xsi].pPixels, xdx, 0
+  .else
+    xor eax, eax
   .endif
 MethodEnd
 
@@ -1043,22 +1174,18 @@ MethodEnd
 ; Arguments:  None.
 ; Return:     eax = DIB handle or zero if failed.
 
-Method Pixelmap_SCL.CreateDIB
-  local Bmp:BITMAP
+Method Pixelmap_SCL.CreateDIB, uses xbx xsi
+  local pBits:POINTER
 
-  SetObject xcx
-  .if [xcx].hDIBSection != 0
-    m2z Bmp.BITMAP.bmType
-    mrm Bmp.BITMAP.bmWidth, [xcx].dWidth, eax
-    m2m Bmp.BITMAP.bmHeight, [xcx].dHeight, edx
-    shl eax, LOG2_RGBQUAD_SIZE
-    mov Bmp.BITMAP.bmWidthBytes, eax
-    mov Bmp.BITMAP.bmPlanes, 1
-    mov Bmp.BITMAP.bmBitsPixel, 32
-    m2m Bmp.BITMAP.bmBits, [xcx].pPixels, xdx
-    invoke CreateBitmapIndirect, addr Bmp               ;-> BITMAP structure
-  .else
-    xor eax, eax
+  SetObject xsi
+  xor eax, eax
+  .if [xsi].hDIBSection != 0
+    invoke CreateDIBSection, 0, addr [xsi].BmpInfo, DIB_RGB_COLORS, addr pBits, 0, 0
+    .if xax != 0
+      mov xbx, xax
+      invoke MemClone, pBits, [xsi].pPixels, [xsi].BmpInfo.BITMAPINFO.bmiHeader.biSizeImage
+      mov xax, xbx
+    .endif
   .endif
 MethodEnd
 
@@ -1090,11 +1217,14 @@ Method Pixelmap_SCL.ForEachPixel, uses xbx xdi xsi, pActionProc:PPtoPxmProc, xAr
   mov xsi, [xcx].pPixels
   ReleaseObject
   test ebx, ebx
-  .while !ZERO?
-    invoke PtoPxmProc ptr xdi, xsi, xArg1, xArg2
-    add xsi, RGBQUAD_SIZE
-    dec ebx
-  .endw
+  .if !ZERO?
+    align 16
+    .repeat
+      invoke PtoPxmProc ptr xdi, xsi, xArg1, xArg2
+      add xsi, RGBQUAD_SIZE
+      dec ebx
+    .until ZERO?
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1116,13 +1246,13 @@ Method Pixelmap_SCL.GetPixel,, dCoorX:DWORD, dCoorY:DWORD
       mov eax, [RGBQUAD_SIZE*xax + xcx]
       BGR2RGB eax
     .else
-      DbgWarning "Y coordinate out of range in GetPixel"
-      OCall xdx.ErrorReport, NULL, PXM_OUT_OF_Y_RANGE
+      DbgWarning "X coordinate out of range in GetPixel"
+      OCall xdx.ErrorReport, NULL, PXM_OUT_OF_X_RANGE
       xor eax, eax
     .endif
   .else
-    DbgWarning "X coordinate out of range in GetPixel"
-    OCall xdx.ErrorReport, NULL, PXM_OUT_OF_X_RANGE
+    DbgWarning "Y coordinate out of range in GetPixel"
+    OCall xdx.ErrorReport, NULL, PXM_OUT_OF_Y_RANGE
     xor eax, eax
   .endif
 MethodEnd
@@ -1894,8 +2024,8 @@ PXM_SetComponent macro
   fld1                                                  ;Calc complement to 1
   fsub st(0), st(1)
 
-  mov xcx, offset JumpTable
-  jmp POINTER ptr [xcx + sizeof(POINTER)*xax]
+  mov xdx, offset JumpTable                             ;Preserve ecx
+  jmp POINTER ptr [xdx + sizeof(POINTER)*xax]
 
 @@Blue:
   fild dComponent
@@ -1958,6 +2088,7 @@ PXM_SetComponent macro
   jmp @F
 
 @@Alpha:
+  movzx ecx, BYTE ptr [xsi + PXM_CHANNEL_OFFSET_ALPHA]  ;Alpha is linear per definition
   fild dComponent
   fmul st(0), st(2)
   mov dBuffer, ecx
@@ -2478,19 +2609,22 @@ Method Pixelmap_SCL.AlphaBlend, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PRECT
     .while !ZERO?
       mrm dXPos, dWidth, eax
       test eax, eax
-      .while !ZERO?
-        mov eax, [xsi]
-        Pxm_Alpha_Densities eax
-        mov eax, [xdi]                                  ;Get destiantion original pixel
-        Pxm_Blend_ARGB eax, ebx, dDens2
-        mov ecx, [xsi]                                  ;Get source original pixel
-        Pxm_Blend_ARGB ecx, edx, dDens1
-        Pxm_BlendMerge_ARGB eax, ebx, ecx, edx
-        mov [xdi], eax                                  ;Store new color
-        add xsi, RGBQUAD_SIZE
-        add xdi, RGBQUAD_SIZE
-        dec dXPos
-      .endw
+      .if !ZERO?
+        align 16
+        .repeat
+          mov eax, [xsi]
+          Pxm_Alpha_Densities eax
+          mov eax, [xdi]                                  ;Get destiantion original pixel
+          Pxm_Blend_ARGB eax, ebx, dDens2
+          mov ecx, [xsi]                                  ;Get source original pixel
+          Pxm_Blend_ARGB ecx, edx, dDens1
+          Pxm_BlendMerge_ARGB eax, ebx, ecx, edx
+          mov [xdi], eax                                  ;Store new color
+          add xsi, RGBQUAD_SIZE
+          add xdi, RGBQUAD_SIZE
+          dec dXPos
+        .until ZERO?
+      .endif
       add xdi, xDstSkipY
       add xsi, xSrcSkipY
       dec dHeight
@@ -2524,49 +2658,52 @@ Method Pixelmap_SCL.Brightness, uses xbx xdi xsi, dLum:DWORD
     ReleaseObject
 
     test ebx, ebx
-    .while !ZERO?                                       ;ebx != 0
-      mov eax, [xsi]
-      .if dLum > 127
-        not eax
-      .endif
-      mov edi, eax
+    .if !ZERO?
+      align 16
+      .repeat
+        mov eax, [xsi]
+        .if dLum > 127
+          not eax
+        .endif
+        mov edi, eax
 
-      ;Copy alfa channel
-      mov ecx, edi
-      shr ecx, 16
+        ;Copy alfa channel
+        mov ecx, edi
+        shr ecx, 16
 
-      ;Process red channel
-      mov eax, edi
-      shr eax, 16
-      and eax, 0FFh
-      mul BYTE ptr dLuma
-      shr eax, 7
-      mov cl, al
-      shl ecx, 16
+        ;Process red channel
+        mov eax, edi
+        shr eax, 16
+        and eax, 0FFh
+        mul BYTE ptr dLuma
+        shr eax, 7
+        mov cl, al
+        shl ecx, 16
 
-      ;Process green channel
-      mov eax, edi
-      shr eax, 8
-      and eax, 0FFh
-      mul BYTE ptr dLuma
-      shr eax, 7
-      mov ch, al
+        ;Process green channel
+        mov eax, edi
+        shr eax, 8
+        and eax, 0FFh
+        mul BYTE ptr dLuma
+        shr eax, 7
+        mov ch, al
 
-      ;Process blue channel
-      mov eax, edi
-      and eax, 0FFh
-      mul BYTE ptr dLuma
-      shr eax, 7
-      mov cl, al
+        ;Process blue channel
+        mov eax, edi
+        and eax, 0FFh
+        mul BYTE ptr dLuma
+        shr eax, 7
+        mov cl, al
 
-      .if dLum > 127
-        not ecx
-      .endif
+        .if dLum > 127
+          not ecx
+        .endif
 
-      mov [xsi], ecx
-      add xsi, RGBQUAD_SIZE
-      dec ebx
-    .endw
+        mov [xsi], ecx
+        add xsi, RGBQUAD_SIZE
+        dec ebx
+      .until ZERO?
+    .endif
   .endif
 MethodEnd
 
@@ -2773,23 +2910,26 @@ Method Pixelmap_SCL.Convolve3x3, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PREC
         mov [xdi], $PXM_GetNewColor()
         add xdi, xDstByteWidth
         sub dCounter, 2
-        .while !ZERO?                                   ;xsi -> previous pixel
-          lea xbx, r4Sums
-          mov xcx, xsi
-          PXM_Conv_Eval 1
-          add xbx, REAL4_SIZE
-          add xcx, xSrcByteWidth
-          PXM_Conv_Eval 1
-          PXM_Conv_Add
-          add xbx, REAL4_SIZE
-          add xcx, xSrcByteWidth
-          PXM_Conv_Eval 1
-          PXM_Conv_Add
-          mov [xdi], $PXM_GetNewColor()
-          add xsi, xSrcByteWidth
-          add xdi, xDstByteWidth
-          dec dCounter
-        .endw
+        .if !ZERO?
+          align 16
+          .repeat
+            lea xbx, r4Sums
+            mov xcx, xsi
+            PXM_Conv_Eval 1
+            add xbx, REAL4_SIZE
+            add xcx, xSrcByteWidth
+            PXM_Conv_Eval 1
+            PXM_Conv_Add
+            add xbx, REAL4_SIZE
+            add xcx, xSrcByteWidth
+            PXM_Conv_Eval 1
+            PXM_Conv_Add
+            mov [xdi], $PXM_GetNewColor()
+            add xsi, xSrcByteWidth
+            add xdi, xDstByteWidth
+            dec dCounter
+          .until ZERO?
+        .endif
         lea xbx, r4Sums                                 ;Last pixel
         mov xcx, xsi
         PXM_Conv_Eval 2
@@ -2835,38 +2975,41 @@ Method Pixelmap_SCL.Convolve3x3, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PREC
     sub eax, 2                                          ;Skip corners
     mov dCounter, eax
     test eax, eax
-    .while !ZERO?
-      mov xbx, pFilterFirstData
-      mov xcx, xsi
-      PXM_Conv_Eval                                     ;Evaluate color at (-1,+0)
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval                                     ;Evaluate color at (+0,+0)
-      PXM_Conv_Add
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval                                     ;Evaluate color at (+1,+0)
-      PXM_Conv_Add
+    .if !ZERO?
+      align 16
+      .repeat
+        mov xbx, pFilterFirstData
+        mov xcx, xsi
+        PXM_Conv_Eval                                     ;Evaluate color at (-1,+0)
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval                                     ;Evaluate color at (+0,+0)
+        PXM_Conv_Add
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval                                     ;Evaluate color at (+1,+0)
+        PXM_Conv_Add
 
-      add xcx, xFilterSkipY
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 2                                   ;Evaluate color at (-1,+1)
-      PXM_Conv_Add
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 2                                   ;Evaluate color at (+0,+1)
-      PXM_Conv_Add
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 2                                   ;Evaluate color at (+1,+1)
-      PXM_Conv_Add
+        add xcx, xFilterSkipY
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 2                                   ;Evaluate color at (-1,+1)
+        PXM_Conv_Add
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 2                                   ;Evaluate color at (+0,+1)
+        PXM_Conv_Add
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 2                                   ;Evaluate color at (+1,+1)
+        PXM_Conv_Add
 
-      mov [xdi], $PXM_GetNewColor()                     ;Store the new generated color
+        mov [xdi], $PXM_GetNewColor()                     ;Store the new generated color
 
-      add xsi, RGBQUAD_SIZE
-      add xdi, RGBQUAD_SIZE
-      dec dCounter
-    .endw
+        add xsi, RGBQUAD_SIZE
+        add xdi, RGBQUAD_SIZE
+        dec dCounter
+      .until ZERO?
+    .endif
     fUnload 1                                           ;Free the last FPU register
 ;    mov xax, pSelf
 ;    DbgBmp [xax].$Obj(Pixelmap_SCL).hDIBSection, "Upper Band"
@@ -2903,39 +3046,42 @@ Method Pixelmap_SCL.Convolve3x3, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PREC
     sub eax, 2                                          ;Skip corners
     mov dCounter, eax
     test eax, eax
-    .while !ZERO?
-      mov xbx, pFilterData                              ;xbx -> filter data
-      mov xcx, xsi
-      PXM_Conv_Eval 2                                   ;Evaluate color at (-1,-1)
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 1                                   ;Evaluate color at (+0,-1)
-      PXM_Conv_Add
-      add xcx, xFilterSkipY
-      add xbx, 2*REAL4_SIZE
-  
-      PXM_Conv_Eval 2                                   ;Evaluate color at (-1,+0)
-      PXM_Conv_Add
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 1                                   ;Evaluate color at (+0,+0)
-      PXM_Conv_Add
-      add xcx, xFilterSkipY
-      add xbx, 2*REAL4_SIZE
-  
-      PXM_Conv_Eval 2                                   ;Evaluate color at (-1,+1)
-      PXM_Conv_Add
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 1                                   ;Evaluate color at (+0,+1)
-      PXM_Conv_Add
-  
-      mov [xdi], $PXM_GetNewColor()                     ;Store the new generated color
-  
-      add xsi, xSrcSkipY
-      add xdi, xDstSkipY
-      dec dCounter
-    .endw
+    .if !ZERO?
+      align 16
+      .repeat
+        mov xbx, pFilterData                              ;xbx -> filter data
+        mov xcx, xsi
+        PXM_Conv_Eval 2                                   ;Evaluate color at (-1,-1)
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 1                                   ;Evaluate color at (+0,-1)
+        PXM_Conv_Add
+        add xcx, xFilterSkipY
+        add xbx, 2*REAL4_SIZE
+    
+        PXM_Conv_Eval 2                                   ;Evaluate color at (-1,+0)
+        PXM_Conv_Add
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 1                                   ;Evaluate color at (+0,+0)
+        PXM_Conv_Add
+        add xcx, xFilterSkipY
+        add xbx, 2*REAL4_SIZE
+    
+        PXM_Conv_Eval 2                                   ;Evaluate color at (-1,+1)
+        PXM_Conv_Add
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 1                                   ;Evaluate color at (+0,+1)
+        PXM_Conv_Add
+    
+        mov [xdi], $PXM_GetNewColor()                     ;Store the new generated color
+    
+        add xsi, xSrcSkipY
+        add xdi, xDstSkipY
+        dec dCounter
+      .until ZERO?
+    .endif
     fUnload 1                                           ;Free the last FPU register
 ;    mov xax, pSelf
 ;    DbgBmp [xax].$Obj(Pixelmap_SCL).hDIBSection, "Right Band"
@@ -2971,38 +3117,41 @@ Method Pixelmap_SCL.Convolve3x3, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PREC
     sub eax, 2                                          ;Skip corners
     mov dCounter, eax
     test eax, eax
-    .while !ZERO?
-      mov xbx, pFilterData                              ;xbx -> filter data
-      mov xcx, xsi
-      PXM_Conv_Eval 2                                   ;Evaluate color at (-1,-1)
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 2                                   ;Evaluate color at (+0,-1)
-      PXM_Conv_Add
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 2                                   ;Evaluate color at (+1,-1)
-      PXM_Conv_Add
-  
-      add xcx, xFilterSkipY
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 1                                   ;Evaluate color at (-1,+0)
-      PXM_Conv_Add
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 1                                   ;Evaluate color at (+0,+0)
-      PXM_Conv_Add
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 1                                   ;Evaluate color at (+1,+0)
-      PXM_Conv_Add
-  
-      mov [xdi], $PXM_GetNewColor()                     ;Store the new generated color
-  
-      sub xsi, RGBQUAD_SIZE
-      sub xdi, RGBQUAD_SIZE
-      dec dCounter
-    .endw
+    .if !ZERO?
+      align 16
+      .repeat
+        mov xbx, pFilterData                              ;xbx -> filter data
+        mov xcx, xsi
+        PXM_Conv_Eval 2                                   ;Evaluate color at (-1,-1)
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 2                                   ;Evaluate color at (+0,-1)
+        PXM_Conv_Add
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 2                                   ;Evaluate color at (+1,-1)
+        PXM_Conv_Add
+    
+        add xcx, xFilterSkipY
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 1                                   ;Evaluate color at (-1,+0)
+        PXM_Conv_Add
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 1                                   ;Evaluate color at (+0,+0)
+        PXM_Conv_Add
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 1                                   ;Evaluate color at (+1,+0)
+        PXM_Conv_Add
+    
+        mov [xdi], $PXM_GetNewColor()                     ;Store the new generated color
+    
+        sub xsi, RGBQUAD_SIZE
+        sub xdi, RGBQUAD_SIZE
+        dec dCounter
+      .until ZERO?
+    .endif
     fUnload 1                                           ;Free the last FPU register
 ;    mov xax, pSelf
 ;    DbgBmp [xax].$Obj(Pixelmap_SCL).hDIBSection, "Lower Band"
@@ -3045,39 +3194,42 @@ Method Pixelmap_SCL.Convolve3x3, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PREC
     sub eax, 2
     mov dCounter, eax
     test eax, eax
-    .while !ZERO?
-      mov xbx, pFilterFirstData
-      mov xcx, xsi
-      PXM_Conv_Eval 1                                   ;Evaluate color at (-1,+0)
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 2                                   ;Evaluate color at (+0,+0)
-      PXM_Conv_Add
-      add xcx, xFilterSkipY
-      add xbx, 2*REAL4_SIZE
-  
-      PXM_Conv_Eval 1                                   ;Evaluate color at (+1,+0)
-      PXM_Conv_Add
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 2                                   ;Evaluate color at (-1,+1)
-      PXM_Conv_Add
-      add xcx, xFilterSkipY
-      add xbx, 2*REAL4_SIZE
-  
-      PXM_Conv_Eval 1                                   ;Evaluate color at (+0,+1)
-      PXM_Conv_Add
-      add xcx, RGBQUAD_SIZE
-      add xbx, REAL4_SIZE
-      PXM_Conv_Eval 2                                   ;Evaluate color at (+1,+1)
-      PXM_Conv_Add
-  
-      mov [xdi], $PXM_GetNewColor()                     ;Store the new generated color
-  
-      sub xsi, xSrcSkipY
-      sub xdi, xDstSkipY
-      dec dCounter
-    .endw
+    .if !ZERO?
+      align 16
+      .repeat
+        mov xbx, pFilterFirstData
+        mov xcx, xsi
+        PXM_Conv_Eval 1                                   ;Evaluate color at (-1,+0)
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 2                                   ;Evaluate color at (+0,+0)
+        PXM_Conv_Add
+        add xcx, xFilterSkipY
+        add xbx, 2*REAL4_SIZE
+    
+        PXM_Conv_Eval 1                                   ;Evaluate color at (+1,+0)
+        PXM_Conv_Add
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 2                                   ;Evaluate color at (-1,+1)
+        PXM_Conv_Add
+        add xcx, xFilterSkipY
+        add xbx, 2*REAL4_SIZE
+    
+        PXM_Conv_Eval 1                                   ;Evaluate color at (+0,+1)
+        PXM_Conv_Add
+        add xcx, RGBQUAD_SIZE
+        add xbx, REAL4_SIZE
+        PXM_Conv_Eval 2                                   ;Evaluate color at (+1,+1)
+        PXM_Conv_Add
+    
+        mov [xdi], $PXM_GetNewColor()                     ;Store the new generated color
+    
+        sub xsi, xSrcSkipY
+        sub xdi, xDstSkipY
+        dec dCounter
+      .until ZERO?
+    .endif
     fUnload 1                                           ;Free the last FPU register
 ;    mov xax, pSelf
 ;    DbgBmp [xax].$Obj(Pixelmap_SCL).hDIBSection, "Left Band"
@@ -3089,65 +3241,250 @@ Method Pixelmap_SCL.Convolve3x3, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PREC
     lea xdi, [xdi + xax + RGBQUAD_SIZE]                 ;xdi -> first inner pixel
     sub dWidth, 2                                       ;Skip bands
     sub dHeight, 2
-    OCall pSelf::Pixelmap_SCL.ConvolveInner, xdi, xsi, dWidth, dHeight, xDstByteWidth, xSrcByteWidth, pFilterData
+    mov xax, pSrcPxm
+    .if xax == pSelf                                    ;The order of the pixels is important
+      TCall pSelf::Pixelmap_SCL.ConvolveInner, xdi, xsi, dWidth, dHeight, xDstByteWidth, xSrcByteWidth, pFilterData
+    .else
+      OCall pSelf::Pixelmap_SCL.ConvolveInner, xdi, xsi, dWidth, dHeight, xDstByteWidth, xSrcByteWidth, pFilterData
+    .endif
   .endif
 MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      Pxm_CirclePixels
+; Purpose:    Set the 4 pixels with the given distances from the center of a circle.
+; Arguments:  Arg1: Horizontal distance (nonvolatile register).
+;             Arg2: Vertical distance (nonvolatile register).
+; Note:       xsi -> Object. Uses the arguments of DrawCircle.
+
+Pxm_CirclePixels macro RegX:req, RegY:req
+  for SignX, <add, sub>
+    for SignY, <add, sub>
+      mov eax, sdPosX
+      SignX eax, RegX
+      mov ecx, sdPosY
+      SignY ecx, RegY
+      mov sdPixelX, eax
+      mov sdPixelY, ecx
+      OCall xsi::Pixelmap_SCL.SetPixel, sdPixelX, sdPixelY, dColor
+    endm
+  endm
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      Pxm_CircleRow
+; Purpose:    Set the visible ones of 2 pixels, which are in the same row of a circle.
+; Arguments:  Arg1: add or sub.
+;             Arg2: Distance of the row from the center (register).
+;             Arg3: -> Pixel of this row below or above the center.
+;             Arg4: Distance of the pixels from the vertical axis (register).
+; Uses:       eax, xcx
+
+Pxm_CircleRow macro Operation:req, RowReg:req, pCenter:req, ColReg:req
+  mov eax, sdPosY
+  Operation eax, RowReg
+  .if eax < dRows
+    mov eax, sdPosX
+    add eax, ColReg
+    .if eax < dCols
+      mov eax, ColReg
+      shl xax, LOG2_RGBQUAD_SIZE
+      add xax, pCenter
+      mov ecx, dPixel
+      mov [xax], ecx
+    .endif
+    mov eax, sdPosX
+    sub eax, ColReg
+    .if eax < dCols
+      mov eax, ColReg
+      shl xax, LOG2_RGBQUAD_SIZE
+      neg xax
+      add xax, pCenter
+      mov ecx, dPixel
+      mov [xax], ecx
+    .endif
+  .endif
+endm
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Pixelmap_SCL.DrawCircle
 ; Purpose:    Draw a Circle on the Pixelmap.
 ; Arguments:  Arg1: x coordinate of the center of the circle.
 ;             Arg2: y coordinate of the center of the circle.
-;             Arg3: Radius in Pixels.
+;             Arg3: Radius in Pixels. Nothing is drawn if it is negative.
 ;             Arg4: Color to use.
+; Return:     Nothing.
+; Note:       The pixels are written directly. If a derived object has its own SetPixel, it draws the
+;             pixels. Some pixels are set twice.
 
-Method Pixelmap_SCL.DrawCircle, uses xsi, sdPosX:SDWORD, sdPosY:SDWORD, dRadius:SDWORD, dColor:DWORD
-  local x:DWORD, y:DWORD
-  local r4Step:REAL4, r4Angle:REAL4
+Method Pixelmap_SCL.DrawCircle, uses xbx xdi xsi, sdPosX:SDWORD, sdPosY:SDWORD, dRadius:SDWORD, dColor:DWORD
+  local sdDecision:SDWORD, xRowSize:XWORD, pUpper:POINTER, pLower:POINTER
+  local sdPixelX:SDWORD, sdPixelY:SDWORD, dCols:DWORD, dRows:DWORD, dPixel:DWORD
 
   SetObject xsi
-  fld1                                                  ;Calculate the r4Angle of a triangle whose
-  mov eax, dRadius                                      ;base is the dRadius, and whose side is 1.0
-  fildReg eax                                           ;This is the inverse tangent of 1/dRadius
-  fdiv                                                  ;Note that this value is in radians
-  fArcTan
-  fstp r4Step
+  cmp [xsi].hDIBSection, 0
+  je @@EOM
+  mov ebx, dRadius                                      ;ebx = longer distance (y), edi = shorter distance (x)
+  test ebx, ebx
+  js @@EOM
+  mov eax, 1
+  sub eax, ebx
+  mov sdDecision, eax                                   ;Midpoint algorithm
 
-  m2z x
-  m2z y
+  ;Is the circle completely inside of the Pixelmap?
+  mov eax, sdPosX
+  sub eax, ebx
+  jl @@Clipped
+  mov eax, sdPosY
+  sub eax, ebx
+  jl @@Clipped
+  mov eax, sdPosX
+  add eax, ebx
+  cmp eax, [xsi].dWidth
+  jae @@Clipped
+  mov eax, sdPosY
+  add eax, ebx
+  cmp eax, [xsi].dHeight
+  jae @@Clipped
+  Pxm_JumpIfRedefined xsi, SetPixel, @@General
 
-  m2z r4Angle
-  .repeat
-    fld r4Angle                                         ;X and Y position are calculated via trig
-    fsincos
-    fimul dRadius
-    fRndDn
-    fistp y
-    fimul dRadius
-    fRndDn
-    fistp x
-
-    mov edx, sdPosX
-    add edx, x
-    mov eax, sdPosY
-    add eax, y
-    OCall xsi.SetPixel, edx, eax, dColor
-
-    ;Increment r4Angle
-    fld r4Step
-    fadd r4Angle
-    fst r4Angle
-
-    ;Check if we have passed "2PI" (a full circle)
-    fldpi
-    fldpi
-    fadd
-    fsubr
-    fstpReg eax
-    .ifBitSet eax, BIT31
-      .break
+  mov eax, [xsi].dWidth
+  shl xax, LOG2_RGBQUAD_SIZE
+  mov xRowSize, xax
+  mul xbx
+  mov xdi, xax                                          ;Bytes from the center to the first and last row
+  mov xsi, $Pxm_PixelAddr(sdPosX, sdPosY, xsi)
+  ReleaseObject
+  mov pUpper, xsi                                       ;-> center - x rows
+  mov pLower, xsi                                       ;-> center + x rows
+  add xdi, xsi                                          ;-> center + y rows
+  add xsi, xsi
+  sub xsi, xdi                                          ;-> center - y rows
+  mov eax, dColor
+  RGB2BGR eax
+  xor edx, edx                                          ;xdx = x
+@@:
+    mov [xsi + RGBQUAD_SIZE*xdx], eax
+    mov [xdi + RGBQUAD_SIZE*xdx], eax
+    neg xdx
+    mov [xsi + RGBQUAD_SIZE*xdx], eax
+    mov [xdi + RGBQUAD_SIZE*xdx], eax
+    neg xdx
+    mov xcx, pUpper
+    mov [xcx + RGBQUAD_SIZE*xbx], eax
+    neg xbx
+    mov [xcx + RGBQUAD_SIZE*xbx], eax
+    sub xcx, xRowSize
+    mov pUpper, xcx
+    mov xcx, pLower
+    mov [xcx + RGBQUAD_SIZE*xbx], eax
+    neg xbx
+    mov [xcx + RGBQUAD_SIZE*xbx], eax
+    add xcx, xRowSize
+    mov pLower, xcx
+    mov ecx, sdDecision
+    .if SDWORD ptr ecx < 0
+      lea ecx, [ecx + 2*edx + 3]
+    .else
+      sub ecx, ebx
+      sub ecx, ebx
+      lea ecx, [ecx + 2*edx + 5]
+      dec ebx
+      add xsi, xRowSize
+      sub xdi, xRowSize
     .endif
-  .until FALSE
+    mov sdDecision, ecx
+    inc edx
+    cmp edx, ebx
+    jle @B
+  jmp @@EOM
+
+@@Clipped:
+  SetObject xsi
+  mov ebx, dRadius
+  cmp ebx, 40000000h
+  jae @@General
+  Pxm_JumpIfRedefined xsi, SetPixel, @@General
+
+  ;Partly visible circle: same as above, but each position is checked
+  mov eax, [xsi].dWidth
+  mov dCols, eax
+  shl xax, LOG2_RGBQUAD_SIZE
+  mov xRowSize, xax
+  m2m dRows, [xsi].dHeight, ecx
+  mov eax, sdPosX                                       ;Nothing visible?
+  add eax, ebx
+  js @@EOM
+  mov eax, sdPosY
+  add eax, ebx
+  js @@EOM
+  mov eax, sdPosX
+  sub eax, ebx
+  .if SDWORD ptr eax >= dCols
+    ExitMethod
+  .endif
+  mov eax, sdPosY
+  sub eax, ebx
+  .if SDWORD ptr eax >= dRows
+    ExitMethod
+  .endif
+
+  mov xdi, $Pxm_PixelAddrSgn(sdPosX, sdPosY, xsi)
+  ReleaseObject
+  mov pUpper, xdi
+  mov pLower, xdi
+  mov xax, xRowSize
+  mul xbx
+  mov xsi, xdi
+  add xdi, xax                                          ;-> center + y rows
+  sub xsi, xax                                          ;-> center - y rows
+  mov eax, dColor
+  RGB2BGR eax
+  mov dPixel, eax
+  xor edx, edx                                          ;edx = x
+@@:
+    Pxm_CircleRow add, ebx, xdi, edx
+    Pxm_CircleRow sub, ebx, xsi, edx
+    Pxm_CircleRow add, edx, pLower, ebx
+    Pxm_CircleRow sub, edx, pUpper, ebx
+    mov xax, xRowSize
+    add pLower, xax
+    sub pUpper, xax
+    mov ecx, sdDecision
+    .if SDWORD ptr ecx < 0
+      lea ecx, [ecx + 2*edx + 3]
+    .else
+      sub ecx, ebx
+      sub ecx, ebx
+      lea ecx, [ecx + 2*edx + 5]
+      dec ebx
+      add xsi, xax
+      sub xdi, xax
+    .endif
+    mov sdDecision, ecx
+    inc edx
+    cmp edx, ebx
+    jle @B
+  jmp @@EOM
+
+@@General:
+  SetObject xsi
+  xor edi, edi
+  .while SDWORD ptr edi <= ebx
+    Pxm_CirclePixels edi, ebx                           ;8 pixels, 4 for each order of the distances
+    Pxm_CirclePixels ebx, edi
+    mov ecx, sdDecision
+    .if SDWORD ptr ecx < 0
+      lea ecx, [ecx + 2*edi + 3]
+    .else
+      sub ecx, ebx
+      sub ecx, ebx
+      lea ecx, [ecx + 2*edi + 5]
+      dec ebx
+    .endif
+    mov sdDecision, ecx
+    inc edi
+  .endw
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -3159,10 +3496,228 @@ MethodEnd
 ;             Arg4: End y coordinate.
 ;             Arg5: Color to use.
 ; Return:     Nothing.
+; Note:       The line is written directly with a moving pointer. If a derived object has its own
+;             SetPixel, it draws the pixels.
 
-Method Pixelmap_SCL.DrawLine, uses xsi, x0:SDWORD, y0:SDWORD, x1:SDWORD, y1:SDWORD, dColor:DWORD
+Method Pixelmap_SCL.DrawLine, uses xbx xdi xsi, x0:SDWORD, y0:SDWORD, x1:SDWORD, y1:SDWORD, dColor:DWORD
   local sdDeltaY:SDWORD, sdDeltaX:SDWORD, sdStepX:SDWORD, sdStepY:SDWORD, sdFraction:SDWORD
+  local xMajor:XWORD, xMinor:XWORD, dDelta1:DWORD, dDelta2:DWORD
+  local sdPosA:SDWORD, sdPosB:SDWORD, sdIncA:SDWORD, sdIncB:SDWORD, dLimitA:DWORD, dLimitB:DWORD
+  local dVisible:DWORD, dSkip:DWORD
 
+  SetObject xsi
+  Pxm_JumpIfRedefined xsi, SetPixel, @@General
+  cmp [xsi].hDIBSection, 0
+  je @@EOM
+
+  mov eax, [xsi].dWidth
+  mov ecx, [xsi].dHeight
+  cmp x0, eax                                           ;Negative values are big unsigned values
+  jae @@Clipped
+  cmp x1, eax
+  jae @@Clipped
+  cmp y0, ecx
+  jae @@Clipped
+  cmp y1, ecx
+  jae @@Clipped
+
+  ;The line is completely inside of the Pixelmap
+  mov ecx, [xsi].dWidth
+  shl xcx, LOG2_RGBQUAD_SIZE                            ;Step in y direction
+  mov eax, RGBQUAD_SIZE                                 ;Step in x direction
+  mov edi, x1
+  sub edi, x0
+  .if SIGN?
+    neg edi
+    neg xax
+  .endif
+  mov ebx, y1
+  sub ebx, y0
+  .if SIGN?
+    neg ebx
+    neg xcx
+  .endif
+  .if edi <= ebx                                        ;y is the main direction
+    xchg edi, ebx
+    xchg xax, xcx
+  .endif
+  add xcx, xax
+  mov xMajor, xax                                       ;Step in the main direction only
+  mov xMinor, xcx                                       ;Step in both directions
+  mov xsi, $Pxm_PixelAddr(x0, y0, xsi)
+  ReleaseObject
+  lea edx, [2*xbx]                                      ;Change of the fraction for both kinds of steps
+  lea ecx, [2*xdi]
+  mov ebx, edx
+  sub ebx, edi                                          ;ebx = fraction, edi = number of steps
+  mov eax, edx
+  sub eax, ecx
+  mov dDelta1, eax
+  mov eax, dColor
+  RGB2BGR eax
+  mov [xsi], eax
+  test edi, edi
+  jz @@EOM
+  mov xcx, xMajor
+
+  ;Each kind of step has its own loop, so that the CPU can predict the jumps better
+  test ebx, ebx
+  js @@Straight
+  align 16
+@@Diagonal:
+  add xsi, xMinor
+  add ebx, dDelta1
+  mov [xsi], eax
+  dec edi
+  jz @@EOM
+  test ebx, ebx
+  jns @@Diagonal
+@@Straight:
+  add xsi, xcx
+  add ebx, edx
+  mov [xsi], eax
+  dec edi
+  jz @@EOM
+  test ebx, ebx
+  js @@Straight
+  jmp @@Diagonal
+
+@@Clipped:
+  SetObject xsi
+  mov eax, x0                                           ;Both ends at the same side: nothing is visible
+  and eax, x1
+  js @@EOM
+  mov eax, y0
+  and eax, y1
+  js @@EOM
+  mov eax, [xsi].dWidth
+  .if SDWORD ptr x0 >= eax && SDWORD ptr x1 >= eax
+    ExitMethod
+  .endif
+  mov eax, [xsi].dHeight
+  .if SDWORD ptr y0 >= eax && SDWORD ptr y1 >= eax
+    ExitMethod
+  .endif
+  mov eax, [xsi].dWidth
+  mov ecx, [xsi].dHeight
+  mov dLimitA, eax
+  mov dLimitB, ecx
+  shl xax, LOG2_RGBQUAD_SIZE
+  mov xMinor, xax                                       ;Step in y direction
+  mov xMajor, RGBQUAD_SIZE                              ;Step in x direction
+  mov sdIncA, 1
+  mov sdIncB, 1
+  mov edi, x1
+  sub edi, x0
+  .if SIGN?
+    neg edi
+    neg xMajor
+    neg sdIncA
+  .endif
+  mov ebx, y1
+  sub ebx, y0
+  .if SIGN?
+    neg ebx
+    neg xMinor
+    neg sdIncB
+  .endif
+  mov eax, edi
+  or eax, ebx
+  cmp eax, 40000000h                                    ;Too long for the following calculations
+  jae @@General
+  m2m sdPosA, x0, eax
+  m2m sdPosB, y0, eax
+
+  .if edi <= ebx                                        ;y is the main direction
+    xchg edi, ebx
+    mov xax, xMajor
+    mov xcx, xMinor
+    mov xMajor, xcx
+    mov xMinor, xax
+    for Name, <Pos, Inc>
+      mov eax, sd&Name&A
+      mov ecx, sd&Name&B
+      mov sd&Name&A, ecx
+      mov sd&Name&B, eax
+    endm
+    mov eax, dLimitA
+    mov ecx, dLimitB
+    mov dLimitA, ecx
+    mov dLimitB, eax
+  .endif
+  lea eax, [2*xdi]
+  mov dDelta1, eax
+  lea eax, [2*xbx]
+  mov dDelta2, eax
+  mov ebx, eax
+  sub ebx, edi                                          ;ebx = fraction, edi = number of steps
+
+  mov xsi, $Pxm_PixelAddrSgn(x0, y0, xsi)
+  ReleaseObject
+
+  ;Skip the steps before the main direction reaches the Pixelmap
+  mov eax, sdPosA
+  .if eax >= dLimitA
+    .if SDWORD ptr eax < 0
+      neg eax
+    .else
+      sub eax, dLimitA
+      inc eax
+    .endif
+    mov dSkip, eax                                      ;Steps in the main direction
+    dec eax
+    mul dDelta2
+    mov ecx, dDelta2
+    add ecx, edi
+    add eax, ecx
+    adc edx, 0
+    div dDelta1
+    mov ecx, eax                                        ;Steps in the other direction
+    mul dDelta1
+    sub ebx, eax
+    mov eax, dSkip
+    sub edi, eax
+    mul dDelta2
+    add ebx, eax
+    mov eax, sdIncA
+    imul eax, dSkip
+    add sdPosA, eax
+    mov eax, sdIncB
+    imul eax, ecx
+    add sdPosB, eax
+    mov xax, xMinor
+    imul xax, xcx
+    add xsi, xax
+    mov eax, dSkip
+    imul xax, xMajor
+    add xsi, xax
+  .endif
+
+  mov eax, dColor
+  RGB2BGR eax
+  mov dVisible, FALSE
+  mov ecx, sdPosA
+  mov edx, sdPosB
+  .repeat
+    .if ecx < dLimitA && edx < dLimitB
+      mov [xsi], eax
+      mov dVisible, TRUE
+    .elseif dVisible != FALSE                           ;The line left the Pixelmap
+      ExitMethod
+    .endif
+    .if SDWORD ptr ebx >= 0
+      add xsi, xMinor
+      add edx, sdIncB
+      sub ebx, dDelta1
+    .endif
+    add xsi, xMajor
+    add ecx, sdIncA
+    add ebx, dDelta2
+    dec edi
+  .until SIGN?
+  ExitMethod
+
+@@General:
   SetObject xsi
 
   mov eax, y1
@@ -3416,6 +3971,72 @@ PxmDrawString macro StrType:req
   .endif
 
   ;Perform the pixel blending for each pixel in the temp bitmap
+  invoke GdiFlush
+  Pxm_JumpIfRedefined xsi, Gamma2Linear, @@Redefined
+  Pxm_JumpIfRedefined xsi, Linear2Gamma, @@Redefined
+  m2m pGam2Lin, [xsi].pGam2LinTable, xax
+  m2m pLin2Gam, [xsi].pLin2GamTable, xax
+  mov edx, dRGBColor
+  RGB2BGR edx
+  mov ecx, edx
+  and ecx, PXM_MASK_0101
+  mov dPixelBR, ecx
+  movzx edx, dh
+  mov dPixelG, edx
+  m2z dTempXDI                                          ;Row
+  .while TRUE
+    mov eax, dTempXDI
+    .break .if eax >= BmpSize.y
+    mov ecx, BmpSize.x
+    shl xcx, LOG2_RGBQUAD_SIZE
+    mov xdi, pTempBits
+    add xcx, xdi
+    mov pTempBits, xcx                                  ;-> Next row
+    add eax, pt.y
+    .if eax < [xsi].dHeight                             ;Visible row
+      .while xdi < pTempBits
+        mov eax, [xdi]
+        and eax, PXM_MASK_REG_RGB                       ;Ignore alpha value, evaluate RGB components only
+        .if !ZERO?
+          mov xcx, xdi
+          sub xcx, pTempBits
+          sar xcx, LOG2_RGBQUAD_SIZE
+          add ecx, BmpSize.x
+          add ecx, pt.x
+          .if ecx < [xsi].dWidth
+            mov dTempXBX, ecx
+            mul dAlphaColor
+            shr eax, 24
+            inc eax                                     ;Density of the color
+            mov ecx, 101h
+            sub ecx, eax
+            mov dDens2, ecx                             ;Density of the background
+            mov ecx, dPixelBR
+            imul ecx, eax
+            mov dDens1, ecx
+            imul eax, dPixelG
+            mov dARGB, eax
+            mov ecx, pt.y
+            add ecx, dTempXDI
+            mov eax, [xsi].dWidth
+            mul ecx
+            add eax, dTempXBX
+            shl xax, LOG2_RGBQUAD_SIZE
+            add xax, [xsi].pPixels
+            mov pPixel, xdi
+            mov xdi, xax
+            Pxm_BlendGamma xdi, pGam2Lin, pLin2Gam, dDens1, dARGB, dDens2
+            mov xdi, pPixel
+          .endif
+        .endif
+        add xdi, RGBQUAD_SIZE
+      .endw
+    .endif
+    inc dTempXDI
+  .endw
+  jmp @@Drawn
+
+@@Redefined:
   xor edi, edi                                          ;edi = Vertical counter
   .while edi < BmpSize.y
     xor ebx, ebx                                        ;ebx = Horizontal counter
@@ -3467,6 +4088,7 @@ PxmDrawString macro StrType:req
     .endw
     inc edi
   .endw
+@@Drawn:
   invoke DeleteObject, hTempDIBSect
 endm
 
@@ -3493,10 +4115,12 @@ Method Pixelmap_SCL.DrawStrA, uses xbx xdi xsi, pText:PSTRINGA, pt:POINT, dColor
   local dARGB:DWORD, dDens1:DWORD, dDens2:DWORD
   local XF:XFORM, BmpSize:POINT
   local hPrevFont:HFONT, hPrevDIBSect:HBITMAP
-  local dTempXBX:DWORD, dTempXDI:DWORD
+  local dTempXBX:DWORD, dTempXDI:DWORD, dPixelBR:DWORD, dPixelG:DWORD
+  local pGam2Lin:POINTER, pLin2Gam:POINTER, pPixel:POINTER
 
   ANNOTATION use: xbx xdi xsi
   ANNOTATION use: BmpInfo BmpSize TextRect XF dARGB dAlphaColor dDens1 dDens2 dPixColor dRGBColor
+  ANNOTATION use: dPixelBR dPixelG pGam2Lin pLin2Gam pPixel
   ANNOTATION use: dTempXBX dTempXDI hPrevDIBSect hPrevFont hTempDC hTempDIBSect pTempBits
   ANNOTATION use: dColor pText pt
 
@@ -3526,10 +4150,12 @@ Method Pixelmap_SCL.DrawStrW, uses xbx xdi xsi, pText:PSTRINGW, pt:POINT, dColor
   local dARGB:DWORD, dDens1:DWORD, dDens2:DWORD
   local XF:XFORM, BmpSize:POINT
   local hPrevFont:HFONT, hPrevDIBSect:HBITMAP
-  local dTempXBX:DWORD, dTempXDI:DWORD
+  local dTempXBX:DWORD, dTempXDI:DWORD, dPixelBR:DWORD, dPixelG:DWORD
+  local pGam2Lin:POINTER, pLin2Gam:POINTER, pPixel:POINTER
 
   ANNOTATION use: xbx xdi xsi
   ANNOTATION use: BmpInfo BmpSize TextRect XF dARGB dAlphaColor dDens1 dDens2 dPixColor dRGBColor
+  ANNOTATION use: dPixelBR dPixelG pGam2Lin pLin2Gam pPixel
   ANNOTATION use: dTempXBX dTempXDI hPrevDIBSect hPrevFont hTempDC hTempDIBSect pTempBits
   ANNOTATION use: dColor pText pt
 
@@ -3604,11 +4230,23 @@ Method Pixelmap_SCL.FillRect, uses xbx xdi xsi, pDstRct:PRECT, dARGB:DWORD
       .while !ZERO?
         mov edi, dWidth
         test edi, edi
-        .while !ZERO?
-          mov [xsi], ecx
-          add xsi, RGBQUAD_SIZE
-          dec edi
-        .endw
+        .if !ZERO?
+          sub edi, 4
+          .while !CARRY?
+            mov [xsi], ecx
+            mov [xsi + 1*RGBQUAD_SIZE], ecx
+            mov [xsi + 2*RGBQUAD_SIZE], ecx
+            mov [xsi + 3*RGBQUAD_SIZE], ecx
+            add xsi, 4*RGBQUAD_SIZE
+            sub edi, 4
+          .endw
+          add edi, 4
+          .while !ZERO?
+            mov [xsi], ecx
+            add xsi, RGBQUAD_SIZE
+            dec edi
+          .endw
+        .endif
         add xsi, xSkipY
         dec ebx
       .endw
@@ -3625,14 +4263,17 @@ Method Pixelmap_SCL.FillRect, uses xbx xdi xsi, pDstRct:PRECT, dARGB:DWORD
       .while !ZERO?
         mov edi, dWidth
         test edi, edi
-        .while !ZERO?
-          mov eax, [xsi]                                ;Get original pixel
-          Pxm_Blend_ARGB eax, ebx, dDens2
-          Pxm_BlendMerge_ARGB eax, ebx, ecx, edx
-          mov [xsi], eax                                ;Store new color
-          add xsi, RGBQUAD_SIZE
-          dec edi
-        .endw
+        .if !ZERO?
+          align 16
+          .repeat
+            mov eax, [xsi]                                ;Get original pixel
+            Pxm_Blend_ARGB eax, ebx, dDens2
+            Pxm_BlendMerge_ARGB eax, ebx, ecx, edx
+            mov [xsi], eax                                ;Store new color
+            add xsi, RGBQUAD_SIZE
+            dec edi
+          .until ZERO?
+        .endif
         add xsi, xSkipY
         dec dHeight
       .endw
@@ -3690,11 +4331,23 @@ Method Pixelmap_SCL.FillRectChannel, uses xsi, pDstRct:PRECT, dChannel:DWORD, dF
     .while !ZERO?
       mov edx, dWidth
       test edx, edx
-      .while !ZERO?
-        mov [xsi], al
-        add xsi, RGBQUAD_SIZE
-        dec edx
-      .endw
+      .if !ZERO?
+        sub edx, 4
+        .while !CARRY?
+          mov [xsi], al
+          mov [xsi + 1*RGBQUAD_SIZE], al
+          mov [xsi + 2*RGBQUAD_SIZE], al
+          mov [xsi + 3*RGBQUAD_SIZE], al
+          add xsi, 4*RGBQUAD_SIZE
+          sub edx, 4
+        .endw
+        add edx, 4
+        .while !ZERO?
+          mov [xsi], al
+          add xsi, RGBQUAD_SIZE
+          dec edx
+        .endw
+      .endif
       add xsi, xSkipY
       dec ecx
     .endw
@@ -3711,7 +4364,7 @@ MethodEnd
 
 Method Pixelmap_SCL.FillRectGradHor, uses xbx xdi xsi, pDstRct:PRECT, dLftColor:DWORD, dRgtColor:DWORD
   local dRed:DWORD, dGreen:DWORD, dBlue:DWORD, dAlpha:DWORD, dBuffer:DWORD
-  local xSkipX:XWORD, xSkipY:XWORD, dWidth:DWORD, dHeight:DWORD
+  local xSkipX:XWORD, xSkipY:XWORD, dWidth:DWORD, dHeight:DWORD, dRows:DWORD, pFirst:POINTER
   local DstSpace:RECT, OutRct:RECT, DstRct:RECT
   local dDens1:DWORD, dDens2:DWORD, dColor:DWORD
 
@@ -3830,20 +4483,23 @@ Method Pixelmap_SCL.FillRectGradHor, uses xbx xdi xsi, pDstRct:PRECT, dLftColor:
       .while !ZERO?
         mov edi, dHeight
         test edi, edi
-        .while !ZERO?
-          mov dColor, eax
-          mov ecx, eax
-          Pxm_Alpha_Densities ecx
-          Pxm_Blend_ARGB eax, ebx, dDens1
-          mov ecx, [xsi]                      ;Get source pixel
-          Pxm_Blend_ARGB ecx, edx, dDens2
-          Pxm_BlendMerge_ARGB eax, ebx, ecx, edx
-          mov [xsi], eax                      ;Store new color
-          mov eax, dColor
-    
-          add xsi, xSkipY
-          dec edi
-        .endw
+        .if !ZERO?
+          align 16
+          .repeat
+            mov dColor, eax
+            mov ecx, eax
+            Pxm_Alpha_Densities ecx
+            Pxm_Blend_ARGB eax, ebx, dDens1
+            mov ecx, [xsi]                      ;Get source pixel
+            Pxm_Blend_ARGB ecx, edx, dDens2
+            Pxm_BlendMerge_ARGB eax, ebx, ecx, edx
+            mov [xsi], eax                      ;Store new color
+            mov eax, dColor
+      
+            add xsi, xSkipY
+            dec edi
+          .until ZERO?
+        .endif
   
         ;Compute new color
         fxch st(3)
@@ -3895,18 +4551,31 @@ Method Pixelmap_SCL.FillRectGradHor, uses xbx xdi xsi, pDstRct:PRECT, dLftColor:
       mov dBuffer, eax
       fild dBuffer
 
+      mov pFirst, xsi
+      ;Narrow areas are drawn column by column. Otherwise only the first row is drawn and then copied
+      mov eax, dHeight
+      .if dWidth >= 64
+        mov eax, 1
+      .endif
+      mov dRows, eax
+      imul xax, xSkipY
+      sub xax, RGBQUAD_SIZE
+      mov xSkipX, xax                                   ;From the end of a column to the next one
       mov ebx, dWidth
       mov eax, dLftColor
       RGB2BGR eax
       test ebx, ebx
       .while !ZERO?
-        mov edi, dHeight
+        mov edi, dRows
         test edi, edi
-        .while !ZERO?
-          mov [xsi], eax
-          add xsi, xSkipY
-          dec edi
-        .endw
+        .if !ZERO?
+          align 16
+          .repeat
+            mov [xsi], eax
+            add xsi, xSkipY
+            dec edi
+          .until ZERO?
+        .endif
   
         ;Compute new color
         fxch st(2)
@@ -3934,6 +4603,20 @@ Method Pixelmap_SCL.FillRectGradHor, uses xbx xdi xsi, pDstRct:PRECT, dLftColor:
         dec ebx
       .endw
       fUnload 6
+
+      mov xsi, pFirst
+      mov xdx, xsi
+      mov ebx, dHeight
+      sub ebx, dRows
+      .while !ZERO?
+        add xdx, xSkipY
+        mov xdi, xdx
+        mov xax, xsi
+        mov ecx, dWidth
+        rep movsd
+        mov xsi, xax
+        dec ebx
+      .endw
 
     .endif
   .endif
@@ -4062,19 +4745,22 @@ Method Pixelmap_SCL.FillRectGradVer, uses xbx xdi xsi, pDstRct:PRECT, dTopColor:
       .while !ZERO?
         mov edi, dWidth
         test edi, edi
-        .while !ZERO?
-          mov dColor, eax
-          mov ecx, eax
-          Pxm_Alpha_Densities ecx
-          Pxm_Blend_ARGB eax, ebx, dDens1
-          mov ecx, [xsi]                      ;Get source pixel
-          Pxm_Blend_ARGB ecx, edx, dDens2
-          Pxm_BlendMerge_ARGB eax, ebx, ecx, edx
-          mov [xsi], eax                      ;Store new color
-          mov eax, dColor                     ;Restore current color
-          add xsi, RGBQUAD_SIZE
-          dec edi
-        .endw
+        .if !ZERO?
+          align 16
+          .repeat
+            mov dColor, eax
+            mov ecx, eax
+            Pxm_Alpha_Densities ecx
+            Pxm_Blend_ARGB eax, ebx, dDens1
+            mov ecx, [xsi]                      ;Get source pixel
+            Pxm_Blend_ARGB ecx, edx, dDens2
+            Pxm_BlendMerge_ARGB eax, ebx, ecx, edx
+            mov [xsi], eax                      ;Store new color
+            mov eax, dColor                     ;Restore current color
+            add xsi, RGBQUAD_SIZE
+            dec edi
+          .until ZERO?
+        .endif
 
         ;Compute new color
         fxch st(3)
@@ -4134,11 +4820,23 @@ Method Pixelmap_SCL.FillRectGradVer, uses xbx xdi xsi, pDstRct:PRECT, dTopColor:
       .while !ZERO?
         mov edi, dWidth
         test edi, edi
-        .while !ZERO?
-          mov [xsi], eax
-          add xsi, RGBQUAD_SIZE
-          dec edi
-        .endw
+        .if !ZERO?
+          sub edi, 4
+          .while !CARRY?
+            mov [xsi], eax
+            mov [xsi + 1*RGBQUAD_SIZE], eax
+            mov [xsi + 2*RGBQUAD_SIZE], eax
+            mov [xsi + 3*RGBQUAD_SIZE], eax
+            add xsi, 4*RGBQUAD_SIZE
+            sub edi, 4
+          .endw
+          add edi, 4
+          .while !ZERO?
+            mov [xsi], eax
+            add xsi, RGBQUAD_SIZE
+            dec edi
+          .endw
+        .endif
 
         ;Compute new color
         fxch st(2)
@@ -4223,15 +4921,18 @@ Method Pixelmap_SCL.FlipRectHor, uses xbx xdi xsi, pDstRct:PRECT
       mov edi, dWidth
       lea xdx, [xsi + RGBQUAD_SIZE*xdi - RGBQUAD_SIZE]     ;-> Last pixel of the row
       shr xdi, 1
-      .while !ZERO?
-        mov eax, [xsi]
-        mov ecx, [xdx]
-        mov [xsi], ecx
-        mov [xdx], eax
-        add xsi, RGBQUAD_SIZE
-        sub xdx, RGBQUAD_SIZE
-        dec edi
-      .endw
+      .if !ZERO?
+        align 16
+        .repeat
+          mov eax, [xsi]
+          mov ecx, [xdx]
+          mov [xsi], ecx
+          mov [xdx], eax
+          add xsi, RGBQUAD_SIZE
+          sub xdx, RGBQUAD_SIZE
+          dec edi
+        .until ZERO?
+      .endif
       add xsi, xSkipY
       dec ebx
     .endw
@@ -4299,15 +5000,18 @@ Method Pixelmap_SCL.FlipRectVer, uses xbx xdi xsi, pDstRct:PRECT
     .while !ZERO?                                       ;Use flags from prev. instruction
       mov edi, dWidth
       test edi, edi
-      .while !ZERO?
-        mov eax, [xsi]
-        mov ecx, [xdx]
-        mov [xsi], ecx
-        mov [xdx], eax
-        add xsi, RGBQUAD_SIZE
-        add xdx, RGBQUAD_SIZE
-        dec edi
-      .endw
+      .if !ZERO?
+        align 16
+        .repeat
+          mov eax, [xsi]
+          mov ecx, [xdx]
+          mov [xsi], ecx
+          mov [xdx], eax
+          add xsi, RGBQUAD_SIZE
+          add xdx, RGBQUAD_SIZE
+          dec edi
+        .until ZERO?
+      .endif
       add xsi, xSkipYPos
       sub xdx, xSkipYNeg
       dec ebx
@@ -4361,26 +5065,29 @@ Method Pixelmap_SCL.Gray, uses xbx xdi xsi, pDstRct:PRECT
     .while !ZERO?
       mov edi, dWidth
       test edi, edi
-      .while !ZERO?
-        mov eax, [xsi]
-        movzx ecx, al                                   ;Blue
-        imul ecx, ecx, 25
-        movzx edx, ah                                   ;Green
-        imul edx, edx, 129
-        add edx, ecx
-        shr eax, 16                                     ;Red
-        and eax, 0FFh                                   ;Remove alpha
-        imul eax, eax, 66
-        add eax, edx
-        add eax, 128
-        shr eax, 8
-        add eax, 16
-        and eax, 0FFh
-        imul eax, eax, 010101h
-        mov [xsi], eax
-        add xsi, RGBQUAD_SIZE
-        dec edi
-      .endw
+      .if !ZERO?
+        align 16
+        .repeat
+          mov eax, [xsi]
+          movzx ecx, al                                   ;Blue
+          imul ecx, ecx, 25
+          movzx edx, ah                                   ;Green
+          imul edx, edx, 129
+          add edx, ecx
+          shr eax, 16                                     ;Red
+          and eax, 0FFh                                   ;Remove alpha
+          imul eax, eax, 66
+          add eax, edx
+          add eax, 128
+          shr eax, 8
+          add eax, 16
+          and eax, 0FFh
+          imul eax, eax, 010101h
+          mov [xsi], eax
+          add xsi, RGBQUAD_SIZE
+          dec edi
+        .until ZERO?
+      .endif
       add xsi, xSkipY
       dec ebx
     .endw
@@ -4447,33 +5154,36 @@ Method Pixelmap_SCL.Litho, uses xbx xdi xsi, pDstRct:PRECT, dThreshhold:DWORD
     .while !ZERO?
       mov edi, dWidth
       test edi, edi
-      .while !ZERO?
-        mov eax, [xsi]
-        movzx ecx, al                                   ;Blue
-        imul ecx, ecx, 25
-        movzx edx, ah                                   ;Green
-        imul edx, edx, 129
-        add edx, ecx
-        shr eax, 16                                     ;Red
-        and eax, 0FFh                                   ;Remove alpha
-        imul eax, eax, 66
-        add eax, edx
-        add eax, 128
-        shr eax, 8
-        add eax, 16
-        and eax, 0FFh
+      .if !ZERO?
+        align 16
+        .repeat
+          mov eax, [xsi]
+          movzx ecx, al                                   ;Blue
+          imul ecx, ecx, 25
+          movzx edx, ah                                   ;Green
+          imul edx, edx, 129
+          add edx, ecx
+          shr eax, 16                                     ;Red
+          and eax, 0FFh                                   ;Remove alpha
+          imul eax, eax, 66
+          add eax, edx
+          add eax, 128
+          shr eax, 8
+          add eax, 16
+          and eax, 0FFh
 
-        .if eax <= dThreshhold
-          mov eax, dBlack
-        .else
-          mov eax, dWhite
-        .endif
-        mov [xsi], eax
+          .if eax <= dThreshhold
+            mov eax, dBlack
+          .else
+            mov eax, dWhite
+          .endif
+          mov [xsi], eax
 
-        mov [xsi], eax
-        add xsi, RGBQUAD_SIZE
-        dec edi
-      .endw
+          mov [xsi], eax
+          add xsi, RGBQUAD_SIZE
+          dec edi
+        .until ZERO?
+      .endif
       add xsi, xSkipY
       dec ebx
     .endw
@@ -4530,15 +5240,21 @@ Method Pixelmap_SCL.Replace_ARGB_ARGB, uses xbx xdi xsi, pDstRct:PRECT, dDstARGB
     .while !ZERO?
       mov edi, dWidth
       test edi, edi
-      .while !ZERO?
-        mov edx, [xsi]
-        sub edx, eax
-        .if ZERO?
-          mov [xsi], ecx
-        .endif
+      .if !ZERO?
+        align 16
+      @@NextPixel:
+        cmp [xsi], eax
+        je @@Replace                                    ;Rare case out of the loop
+      @@Done:
         add xsi, RGBQUAD_SIZE
         dec edi
-      .endw
+        jnz @@NextPixel
+        jmp @@RowDone
+      @@Replace:
+        mov [xsi], ecx
+        jmp @@Done
+      @@RowDone:
+      .endif
       add xsi, xSkipY
       dec ebx
     .endw
@@ -4596,16 +5312,23 @@ Method Pixelmap_SCL.Replace_RGB_ARGB, uses xbx xdi xsi, pDstRct:PRECT, dDstARGB:
     .while !ZERO?
       mov edi, dWidth
       test edi, edi
-      .while !ZERO?
+      .if !ZERO?
+        align 16
+      @@NextPixel:
         mov edx, [xsi]
         and edx, PXM_MASK_REG_RGB
-        sub edx, eax
-        .if ZERO?
-          mov [xsi], ecx
-        .endif
+        cmp edx, eax
+        je @@Replace                                    ;Rare case out of the loop
+      @@Done:
         add xsi, RGBQUAD_SIZE
         dec edi
-      .endw
+        jnz @@NextPixel
+        jmp @@RowDone
+      @@Replace:
+        mov [xsi], ecx
+        jmp @@Done
+      @@RowDone:
+      .endif
       add xsi, xSkipY
       dec ebx
     .endw
@@ -4664,19 +5387,26 @@ Method Pixelmap_SCL.Replace_RGB_RGB, uses xbx xdi xsi, pDstRct:PRECT, dDstRGB:DW
     .while !ZERO?
       mov edi, dWidth
       test edi, edi
-      .while !ZERO?
+      .if !ZERO?
+        align 16
+      @@NextPixel:
         mov edx, [xsi]
         and edx, PXM_MASK_REG_RGB
-        sub edx, eax
-        .if ZERO?
-          mov edx, [xsi]
-          and edx, PXM_MASK_REG_ALPHA                   ;Preserve alfa value
-          or edx, ecx
-          mov [xsi], edx
-        .endif
+        cmp edx, eax
+        je @@Replace                                    ;Rare case out of the loop
+      @@Done:
         add xsi, RGBQUAD_SIZE
         dec edi
-      .endw
+        jnz @@NextPixel
+        jmp @@RowDone
+      @@Replace:
+        mov edx, [xsi]
+        and edx, PXM_MASK_REG_ALPHA                     ;Preserve alpha value
+        or edx, ecx
+        mov [xsi], edx
+        jmp @@Done
+      @@RowDone:
+      .endif
       add xsi, xSkipY
       dec ebx
     .endw
@@ -4806,18 +5536,21 @@ Method Pixelmap_SCL.SetAlphaMask, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PRE
     .while !ZERO?
       mov ebx, dWidth
       test ebx, ebx
-      .while !ZERO?
-        mov eax, [xsi]
-        mov edx, [xdi]
-        and eax, dSrcMask
-        and edx, PXM_MASK_REG_RGB
-        shl eax, cl
-        or eax, edx
-        mov [xdi], eax
-        add xsi, RGBQUAD_SIZE
-        add xdi, RGBQUAD_SIZE
-        dec ebx
-      .endw
+      .if !ZERO?
+        align 16
+        .repeat
+          mov eax, [xsi]
+          mov edx, [xdi]
+          and eax, dSrcMask
+          and edx, PXM_MASK_REG_RGB
+          shl eax, cl
+          or eax, edx
+          mov [xdi], eax
+          add xsi, RGBQUAD_SIZE
+          add xdi, RGBQUAD_SIZE
+          dec ebx
+        .until ZERO?
+      .endif
       add xsi, xSrcSkipY
       add xdi, xDstSkipY
       dec dHeight
@@ -4837,7 +5570,7 @@ MethodEnd
 ;                    - PXM_ADDR_CLAMP: returns 1 or 0 if range [0..1] is exceeded.
 ; Return:     eax = Error code.
 
-Method Pixelmap_SCL.UV2XY, uses xsi, pOutCoords:POINTER, pInCoords:POINTER, dMode:DWORD
+Method Pixelmap_SCL.UV2XY, uses xbx xsi, pOutCoords:POINTER, pInCoords:POINTER, dMode:DWORD
   local wCurFpuCtrl:WORD, wPrvFpuCtrl:WORD, dBuffer:DWORD
 
 .const
@@ -4849,11 +5582,11 @@ Method Pixelmap_SCL.UV2XY, uses xsi, pOutCoords:POINTER, pInCoords:POINTER, dMod
 
 .code
   SetObject xsi
-  mov xax, pInCoords
-  test xax, pInCoords
+  mov xbx, pInCoords                                    ;xbx -> Input coordinates
+  test xbx, xbx
   jz @@Err
   mov xax, pOutCoords
-  test xax, pOutCoords
+  test xax, xax
   jnz @F
 @@Err:
   OCall xsi.ErrorReport, NULL, PXM_INVALID_POINTER
@@ -4868,8 +5601,8 @@ Method Pixelmap_SCL.UV2XY, uses xsi, pOutCoords:POINTER, pInCoords:POINTER, dMod
   jmp @@EOM
 
 @@ADDR_LIN:
-  fld REAL4 ptr [xax]
-  fld REAL4 ptr [xax + REAL4_SIZE]
+  fld REAL4 ptr [xbx]
+  fld REAL4 ptr [xbx + REAL4_SIZE]
   jmp @@Final
 
 @@ADDR_WRAP:
@@ -4880,12 +5613,12 @@ Method Pixelmap_SCL.UV2XY, uses xsi, pOutCoords:POINTER, pInCoords:POINTER, dMod
   BitClr wCurFpuCtrl, BIT11                             ;  round to -inf
   fldcw wCurFpuCtrl                                     ;Restore modified FPU control word
 
-  fld REAL4 ptr [xax]
+  fld REAL4 ptr [xbx]
   fld st(0)
   frndint                                               ;Round down
   fsubp st(1), st(0)                                    ;Frac(x) = x - int(x)
 
-  fld REAL4 ptr [xax + REAL4_SIZE]
+  fld REAL4 ptr [xbx + REAL4_SIZE]
   fld st(0)
   frndint                                               ;Round down
   fsubp st(1), st(0)                                    ;Frac(x) = x - int(x)
@@ -4901,7 +5634,7 @@ Method Pixelmap_SCL.UV2XY, uses xsi, pOutCoords:POINTER, pInCoords:POINTER, dMod
   BitClr wCurFpuCtrl, BIT11                             ;  round to -inf
   fldcw wCurFpuCtrl                                     ;Restore modified FPU control word
 
-  fld REAL4 ptr [xax + REAL4_SIZE]                      ;y = abs(x-z) and z = int((x+1)/2)*2
+  fld REAL4 ptr [xbx]                      ;y = abs(x-z) and z = int((x+1)/2)*2
   fld st(0)
   fld1
   faddp st(1), st(0)
@@ -4911,7 +5644,7 @@ Method Pixelmap_SCL.UV2XY, uses xsi, pOutCoords:POINTER, pInCoords:POINTER, dMod
   fsubp st(1), st(0)
   fabs
 
-  fld REAL4 ptr [xax]
+  fld REAL4 ptr [xbx + REAL4_SIZE]
   fld st(0)
   fld1
   faddp st(1), st(0)
@@ -4926,11 +5659,11 @@ Method Pixelmap_SCL.UV2XY, uses xsi, pOutCoords:POINTER, pInCoords:POINTER, dMod
   jmp @@Final
 
 @@ADDR_CLAMP:
-  fcmp REAL4 ptr [xax], 3F800000h                       ;1.0
+  fcmp REAL4 ptr [xbx], 3F800000h                       ;1.0
   jg @@XClampTo1
-  fcmp REAL4 ptr [xax], 00000000h                       ;0.0
+  fcmp REAL4 ptr [xbx], 00000000h                       ;0.0
   jl @@XClampTo0
-  fld REAL4 ptr [xax]
+  fld REAL4 ptr [xbx]
   jmp @F
 @@XClampTo1:
   fld1
@@ -4939,11 +5672,11 @@ Method Pixelmap_SCL.UV2XY, uses xsi, pOutCoords:POINTER, pInCoords:POINTER, dMod
   fldz
 
 @@:
-  fcmp REAL4 ptr [xax + REAL4_SIZE], 3F800000h          ;1.0
+  fcmp REAL4 ptr [xbx + REAL4_SIZE], 3F800000h          ;1.0
   jg @@YClampTo1
-  fcmp REAL4 ptr [xax + REAL4_SIZE], 00000000h          ;0.0
+  fcmp REAL4 ptr [xbx + REAL4_SIZE], 00000000h          ;0.0
   jl @@YClampTo0
-  fld REAL4 ptr [xax + REAL4_SIZE]
+  fld REAL4 ptr [xbx + REAL4_SIZE]
   jmp @F
 @@YClampTo1:
   fld1

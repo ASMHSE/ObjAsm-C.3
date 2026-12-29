@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas.inc
 ; Author:     G. Friedrich
-; Version:    C.2.3
+; Version:    C.2.4
 ; Purpose:    Select the code of the PixelCanvas object: drawing surface, derived from Pixelmap,
 ;             with a clip/origin stack, blits, fills, raster operations and smooth lines.
-; Notes:      Version C.2.3, December 2026
+; Notes:      Version C.2.4, December 2026
+;                 - Blits and tiles are faster.
+;             Version C.2.3, December 2026
 ;               - Filled smooth polygons are faster.
 ;             Version C.2.2, December 2026
 ;               - Filled smooth polygons, see FillSmoothPolygon and FillSmoothPolyPolygon.
@@ -109,6 +111,8 @@ PXC_ROW struct
   KeyMask   DWORD     8 dup(?)                          ;-1: color key active
   Overall   WORD      16 dup(?)                         ;Overall alpha
   ColorW    WORD      16 dup(?)                         ;Color channels
+  Color     DWORD     8 dup(?)                          ;Same as pixels
+  SrcWeight WORD      16 dup(?)                         ;src*SrcWeight + dst*Weight
   Weight    WORD      16 dup(?)                         ;dst*Weight + Bias
   Bias      WORD      16 dup(?)
   Value     DWORD     8 dup(?)                          ;Operand of bitwise and saturated operations
@@ -196,6 +200,7 @@ PXC_POLY_FULL         equ   20000h                      ;Sum of a completely cov
 PXC_POLY_RUN          equ   8                           ;Shorter runs of equal pixels are not filled. 4..8
 PXC_POLY_STACK        equ   2560                        ;BYTEs, small shapes need no heap memory
 
+PXC_TILE_PIXELS       equ   64                          ;BlitTile: longer rows need an allocated buffer
 PXC_COVER_SLACK       equ   16                          ;Unused BYTEs behind the coverage of a row
 
 ;Row procedure: -> Destination pixels, -> source, pixel count (> 0), -> PXC_ROW
@@ -233,6 +238,12 @@ PXC_KERNEL struct
   pLineInit     POINTER   ?
   pLineRow      POINTER   ?
   pFillColor    POINTER   ?                             ;Smooth shapes: color channels only, no source
+  pRowConst     POINTER   ?                             ;Blits with one option: overall alpha,
+  pRowAlpha     POINTER   ?                             ;source alpha,
+  pRowKey       POINTER   ?                             ;color key,
+  pRowPremul1   POINTER   ?                             ;premultiplied, no overall alpha,
+  pRowAdd1      POINTER   ?                             ;add or subtract without alpha
+  pRowSub1      POINTER   ?
 PXC_KERNEL ends
 
 .const
@@ -337,6 +348,7 @@ Pxc_SetTint proc uses xbx pRow:POINTER, dColor:DWORD
   shr edx, 16                                           ;Red
   and edx, 0FFh
   PXC_SplatQ [xbx].PXC_ROW.ColorW, ecx, edx
+  PXC_Splat8 [xbx].PXC_ROW.Color, eax
   shr eax, 24
   imul ecx, eax, 10001h
   PXC_Splat8 [xbx].PXC_ROW.Overall, ecx
@@ -364,9 +376,45 @@ Pxc_SetBlit proc uses xbx xdi pKernel:POINTER, pRow:POINTER, dAlpha:DWORD, dFlag
   .if eax > 255
     mov eax, 255
   .endif
-  .if eax == 255 && dFlags == PXC_BLT_COPY
-    mov xax, [xdi].PXC_KERNEL.pRowCopy
-    ret
+
+  mov edx, dFlags
+  and edx, PXC_BLT_SRCALPHA or PXC_BLT_COLORKEY or PXC_BLT_ADD or PXC_BLT_SUB or PXC_BLT_PREMUL
+  .if eax == 255                                        ;Simple cases have faster procedures
+    .if dFlags == PXC_BLT_COPY
+      mov xax, [xdi].PXC_KERNEL.pRowCopy
+      ret
+    .elseif edx == PXC_BLT_SRCALPHA
+      mov xdi, [xdi].PXC_KERNEL.pRowAlpha
+    .elseif edx == PXC_BLT_COLORKEY
+      mov xdi, [xdi].PXC_KERNEL.pRowKey
+    .elseif edx == PXC_BLT_PREMUL || edx == (PXC_BLT_PREMUL or PXC_BLT_SRCALPHA)
+      mov xdi, [xdi].PXC_KERNEL.pRowPremul1
+    .elseif edx == PXC_BLT_ADD
+      mov xdi, [xdi].PXC_KERNEL.pRowAdd1
+    .elseif edx == PXC_BLT_SUB
+      mov xdi, [xdi].PXC_KERNEL.pRowSub1
+    .else
+      jmp @@General
+    .endif
+  .elseif edx == 0
+    mov ecx, eax                                        ;The alpha channels of the destination are kept
+    imul edx, eax, 10001h
+    PXC_SplatQ [xbx].PXC_ROW.SrcWeight, edx, ecx
+    xor edx, 00FF00FFh
+    xor ecx, 00FF00FFh
+    PXC_SplatQ [xbx].PXC_ROW.Weight, edx, ecx
+    mov xdi, [xdi].PXC_KERNEL.pRowConst
+  .else
+@@General:
+    .if edx & PXC_BLT_ADD
+      mov xdi, [xdi].PXC_KERNEL.pRowAdd
+    .elseif edx & PXC_BLT_SUB
+      mov xdi, [xdi].PXC_KERNEL.pRowSub
+    .elseif edx & PXC_BLT_PREMUL
+      mov xdi, [xdi].PXC_KERNEL.pRowPremul
+    .else
+      mov xdi, [xdi].PXC_KERNEL.pRowBlend
+    .endif
   .endif
 
   imul eax, eax, 10001h
@@ -389,16 +437,7 @@ Pxc_SetBlit proc uses xbx xdi pKernel:POINTER, pRow:POINTER, dAlpha:DWORD, dFlag
     xor eax, eax
   .endif
   PXC_Splat8 [xbx].PXC_ROW.AlphaOr, eax
-
-  .if dFlags & PXC_BLT_ADD
-    mov xax, [xdi].PXC_KERNEL.pRowAdd
-  .elseif dFlags & PXC_BLT_SUB
-    mov xax, [xdi].PXC_KERNEL.pRowSub
-  .elseif dFlags & PXC_BLT_PREMUL
-    mov xax, [xdi].PXC_KERNEL.pRowPremul
-  .else
-    mov xax, [xdi].PXC_KERNEL.pRowBlend
-  .endif
+  mov xax, xdi
   ret
 Pxc_SetBlit endp
 

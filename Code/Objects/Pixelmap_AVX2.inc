@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      Pixelmap_AVX2.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    Pixelmap object, AVX2 code.
-; Notes:      Version C.1.0, December 2026
+; Notes:      Version C.1.1, December 2026
+;                 - CopyPixelmap: AVX2 code.
+;                 - All other methods are faster, same pixels. The constants are aligned to 32 bytes.
+;             Version C.1.0, December 2026
 ;               - Initial release.
 ;             Derived from Pixelmap_SSE2. Only the methods with faster code are redefined, all other
 ;               methods are inherited. Methods, arguments and resulting pixels are the same.
@@ -22,6 +25,7 @@ Object Pixelmap_AVX2, Pixelmap_AVX2_ID, Pixelmap_SSE2
   RedefineMethod  AlphaBlend,           POINTER, PRECT, POINT
   RedefineMethod  Brightness,           DWORD
   RedefineMethod  Clone
+  RedefineMethod  CopyPixelmap,         POINTER, PRECT, POINT
   RedefineMethod  FillRect,             PRECT, DWORD
   RedefineMethod  FillRectChannel,      PRECT, DWORD, DWORD
   RedefineMethod  FillRectGradHor,      PRECT, DWORD, DWORD
@@ -45,59 +49,101 @@ ObjectEnd
 
 if IMPLEMENT
 
-.const
-align 16
+PXM_DATA segment align(32) readonly 'CONST'            ;.const is aligned to 16 bytes only. A YMMWORD that
+align 32                                                ;  crosses a cache line would be read slowly
 PXM_V_w1          WORD    16 dup(1)
-PXM_V_w257        WORD    16 dup(257)
-PXM_V_Gray        WORD    4 dup(25, 129, 66, 0)
-PXM_V_d128        DWORD   8 dup(128)
-PXM_V_d16         DWORD   8 dup(16)
+PXM_V_w255        WORD    16 dup(255)
+PXM_V_wFF00       WORD    16 dup(0FF00h)
+PXM_V_dGreen      DWORD   8 dup(0000FF00h)
+PXM_V_Luma        SBYTE   8 dup(25, 94, 66, 35)         ;129 = 94 + 35: the factors are signed BYTEs
+PXM_V_LumaAdd     DWORD   8 dup(16*256 + 128)
 PXM_V_MaskRGB     DWORD   8 dup(PXM_MASK_REG_RGB)
 PXM_V_MaskAlpha   DWORD   8 dup(PXM_MASK_REG_ALPHA)
 PXM_V_MaskARGB    DWORD   8 dup(PXM_MASK_REG_ARGB)
 PXM_V_Reverse     DWORD   7, 6, 5, 4, 3, 2, 1, 0        ;vpermd: reverse the order of 8 pixels
-PXM_V_AlphaLo     BYTE    2 dup( 3,80h, 3,80h, 3,80h, 3,80h, 7,80h, 7,80h, 7,80h, 7,80h)
-PXM_V_AlphaHi     BYTE    2 dup(11,80h,11,80h,11,80h,11,80h,15,80h,15,80h,15,80h,15,80h)
-PXM_V_LumaToRGB   BYTE    2 dup(0,0,0,80h, 4,4,4,80h, 8,8,8,80h, 12,12,12,80h)
+PXM_V_Diff        SBYTE   16 dup(1, -1)
+PXM_V_AlphaLo     BYTE    2 dup(3,80h,3,80h,3,80h,3,80h, 7,80h,7,80h,7,80h,7,80h)
+PXM_V_AlphaHi     BYTE    2 dup(11,80h,11,80h,11,80h,11,80h, 15,80h,15,80h,15,80h,15,80h)
+PXM_V_High        BYTE    2 dup(1,80h,3,80h, 5,80h,7,80h, 9,80h,11,80h, 13,80h,15,80h)  ;WORD/256
+PXM_V_Green2      BYTE    2 dup(0,1,2,1, 4,5,6,5, 8,9,10,9, 12,13,14,13)        ;Alpha = green
+PXM_V_LumaToRGB   BYTE    2 dup(1,1,1,80h, 5,5,5,80h, 9,9,9,80h, 13,13,13,80h)
+PXM_DATA ends
 
 .code
 
-; The Body macros have 2 arguments, to use the same code for 8 pixels and for the rest of a row:
-;   R = xmm or ymm (register names), P = XMMWORD or YMMWORD (size of the memory operands).
+; --------------------------------------------------------------------------------------------------
+; Macros:     PXM_AVX2_LoadPart, PXM_AVX2_StorePart
+; Purpose:    Load or store 1 to 7 pixels. ebx = pixel count.
+; Arguments:  Arg1: Register number, not 2.
+;             Arg2: Register that points to the first pixel.
+; Note:       4 to 7 pixels: the lower half are the first 4 pixels, the upper half are the last 4 ones.
+
+PXM_AVX2_LoadPart macro Index:req, PtrReg:req
+  .if ebx >= 4
+    vmovdqu xmm&Index, XMMWORD ptr [PtrReg]
+    vinserti128 ymm&Index, ymm&Index, XMMWORD ptr [PtrReg + RGBQUAD_SIZE*xbx - 4*RGBQUAD_SIZE], 1
+  .elseif ebx & 2
+    vmovq xmm&Index, QWORD ptr [PtrReg]
+    .if ebx & 1
+      vpinsrd xmm&Index, xmm&Index, DWORD ptr [PtrReg + 2*RGBQUAD_SIZE], 2
+    .endif
+  .else
+    vmovd xmm&Index, DWORD ptr [PtrReg]
+  .endif
+endm
+
+PXM_AVX2_StorePart macro PtrReg:req
+  .if ebx >= 4
+    vmovdqu XMMWORD ptr [PtrReg], xmm0
+    vextracti128 XMMWORD ptr [PtrReg + RGBQUAD_SIZE*xbx - 4*RGBQUAD_SIZE], ymm0, 1
+  .elseif ebx & 2
+    vmovq QWORD ptr [PtrReg], xmm0
+    .if ebx & 1
+      vpextrd DWORD ptr [PtrReg + 2*RGBQUAD_SIZE], xmm0, 2
+    .endif
+  .else
+    vmovd DWORD ptr [PtrReg], xmm0
+  .endif
+endm
 
 ; --------------------------------------------------------------------------------------------------
 ; Macro:      PXM_AVX2_Row
-; Purpose:    Process a row of pixels in place, 8 pixels per step. The rest is done with a step of 4
-;             pixels and then pixel by pixel.
-; Arguments:  Arg1: Name of a macro that changes the pixels in ymm0/xmm0.
+; Purpose:    Process a row of pixels in place, 8 pixels per step. The rest is done together.
+; Arguments:  Arg1: Name of a macro that changes the pixels in ymm0.
 ; Uses:       ebx, xsi -> first pixel. Returns xsi -> behind the last pixel.
 
 PXM_AVX2_Row macro Body:req
+  local @@Next2, @@Rest, @@Single
   mov ebx, dWidth
-  shr ebx, 3
-  .while !ZERO?
-    vmovdqu ymm0, YMMWORD ptr [xsi]
-    Body ymm, YMMWORD
-    vmovdqu YMMWORD ptr [xsi], ymm0
-    add xsi, 8*RGBQUAD_SIZE
-    dec ebx
-  .endw
-  test dWidth, 4
+  sub ebx, 16
+  jc @@Single
+  align 16
+@@Next2:
+  vmovdqu ymm0, YMMWORD ptr [xsi]
+  Body
+  vmovdqu YMMWORD ptr [xsi], ymm0
+  vmovdqu ymm0, YMMWORD ptr [xsi + 8*RGBQUAD_SIZE]
+  Body
+  vmovdqu YMMWORD ptr [xsi + 8*RGBQUAD_SIZE], ymm0
+  add xsi, 16*RGBQUAD_SIZE
+  sub ebx, 16
+  jnc @@Next2
+@@Single:
+  add ebx, 8
+  jnc @@Rest
+  vmovdqu ymm0, YMMWORD ptr [xsi]
+  Body
+  vmovdqu YMMWORD ptr [xsi], ymm0
+  add xsi, 8*RGBQUAD_SIZE
+  sub ebx, 8
+@@Rest:
+  add ebx, 8
   .if !ZERO?
-    vmovdqu xmm0, XMMWORD ptr [xsi]
-    Body xmm, XMMWORD
-    vmovdqu XMMWORD ptr [xsi], xmm0
-    add xsi, 4*RGBQUAD_SIZE
+    PXM_AVX2_LoadPart 0, xsi
+    Body
+    PXM_AVX2_StorePart xsi
+    lea xsi, [xsi + RGBQUAD_SIZE*xbx]
   .endif
-  mov ebx, dWidth
-  and ebx, 3
-  .while !ZERO?
-    vmovd xmm0, DWORD ptr [xsi]
-    Body xmm, XMMWORD
-    vmovd DWORD ptr [xsi], xmm0
-    add xsi, RGBQUAD_SIZE
-    dec ebx
-  .endw
 endm
 
 ; --------------------------------------------------------------------------------------------------
@@ -115,43 +161,36 @@ endm
 ; --------------------------------------------------------------------------------------------------
 ; Macro:      PXM_AVX2_Transfer
 ; Purpose:    Process dHeight rows from a source (xsi) to a destination (xdi).
-; Arguments:  Arg1: Name of a macro that gets source pixels in ymm0/xmm0, destination pixels in
-;                   ymm1/xmm1 and returns the result in ymm0/xmm0.
+; Arguments:  Arg1: Name of a macro that gets source pixels in ymm0, destination pixels in ymm1 and
+;                   returns the result in ymm0.
 ; Uses:       ebx, xsi, xdi
 
 PXM_AVX2_Transfer macro Body:req
+  local @@Next, @@Rest
   .repeat
     mov ebx, dWidth
-    shr ebx, 3
-    .while !ZERO?
-      vmovdqu ymm0, YMMWORD ptr [xsi]
-      vmovdqu ymm1, YMMWORD ptr [xdi]
-      Body ymm, YMMWORD
-      vmovdqu YMMWORD ptr [xdi], ymm0
-      add xsi, 8*RGBQUAD_SIZE
-      add xdi, 8*RGBQUAD_SIZE
-      dec ebx
-    .endw
-    test dWidth, 4
+    sub ebx, 8
+    jc @@Rest
+    align 16
+  @@Next:
+    vmovdqu ymm0, YMMWORD ptr [xsi]
+    vmovdqu ymm1, YMMWORD ptr [xdi]
+    Body
+    vmovdqu YMMWORD ptr [xdi], ymm0
+    add xsi, 8*RGBQUAD_SIZE
+    add xdi, 8*RGBQUAD_SIZE
+    sub ebx, 8
+    jnc @@Next
+  @@Rest:
+    add ebx, 8
     .if !ZERO?
-      vmovdqu xmm0, XMMWORD ptr [xsi]
-      vmovdqu xmm1, XMMWORD ptr [xdi]
-      Body xmm, XMMWORD
-      vmovdqu XMMWORD ptr [xdi], xmm0
-      add xsi, 4*RGBQUAD_SIZE
-      add xdi, 4*RGBQUAD_SIZE
+      PXM_AVX2_LoadPart 0, xsi
+      PXM_AVX2_LoadPart 1, xdi
+      Body
+      PXM_AVX2_StorePart xdi
+      lea xsi, [xsi + RGBQUAD_SIZE*xbx]
+      lea xdi, [xdi + RGBQUAD_SIZE*xbx]
     .endif
-    mov ebx, dWidth
-    and ebx, 3
-    .while !ZERO?
-      vmovd xmm0, DWORD ptr [xsi]
-      vmovd xmm1, DWORD ptr [xdi]
-      Body xmm, XMMWORD
-      vmovd DWORD ptr [xdi], xmm0
-      add xsi, RGBQUAD_SIZE
-      add xdi, RGBQUAD_SIZE
-      dec ebx
-    .endw
     add xsi, xSrcSkipY
     add xdi, xDstSkipY
     dec dHeight
@@ -174,98 +213,168 @@ endm
 ; --------------------------------------------------------------------------------------------------
 ; Macro:      PXM_AVX2_BodyAlpha
 ; Purpose:    Result = (Src*(Alpha + 1) + Dst*(256 - Alpha))/256
-; Uses:       ymm2, ymm3, ymm4. ymm5 = 0.
+; Uses:       ymm2 - ymm4. ymm5 = PXM_V_Diff
+; Note:       = (Dst*256 + Src + (Src - Dst)*Alpha)/256. Unpacked pixels are WORDs Dst*256 + Src.
+;             Few instructions are important here, because the CPU can then load more pixels at the same
+;             time. A faster way for opaque and transparent pixels would cost more than it saves.
 
-PXM_AVX2_HalfAlpha macro R:req, P:req, Unpack:req, AlphaTab:req, Dst:req
-  vpshufb R&4, R&0, P ptr AlphaTab                      ;Alpha. First, because Dst can be 0
-  Unpack R&Dst, R&0, R&5
-  Unpack R&3, R&1, R&5
-  vpaddw R&4, R&4, P ptr PXM_V_w1
-  vpmullw R&Dst, R&Dst, R&4
-  vpsubw R&4, R&4, P ptr PXM_V_w257                     ;-(256 - Alpha)
-  vpmullw R&3, R&3, R&4
-  vpsubw R&Dst, R&Dst, R&3
-  vpsrlw R&Dst, R&Dst, 8
-endm
-
-PXM_AVX2_BodyAlpha macro R:req, P:req
-  PXM_AVX2_HalfAlpha R, P, vpunpcklbw, PXM_V_AlphaLo, 2
-  PXM_AVX2_HalfAlpha R, P, vpunpckhbw, PXM_V_AlphaHi, 0
-  vpackuswb R&0, R&2, R&0
+PXM_AVX2_BodyAlpha macro
+  vpunpcklbw ymm2, ymm0, ymm1
+  vpunpckhbw ymm1, ymm0, ymm1
+  vpshufb ymm3, ymm0, YMMWORD ptr PXM_V_AlphaLo
+  vpshufb ymm0, ymm0, YMMWORD ptr PXM_V_AlphaHi
+  vpmaddubsw ymm4, ymm2, ymm5                           ;Src - Dst
+  vpmullw ymm4, ymm4, ymm3
+  vpaddw ymm2, ymm2, ymm4
+  vpmaddubsw ymm4, ymm1, ymm5
+  vpmullw ymm4, ymm4, ymm0
+  vpaddw ymm1, ymm1, ymm4
+  vpsrlw ymm2, ymm2, 8
+  vpsrlw ymm1, ymm1, 8
+  vpackuswb ymm0, ymm2, ymm1
 endm
 
 ; --------------------------------------------------------------------------------------------------
 ; Macro:      PXM_AVX2_BodyMix
 ; Purpose:    Result = (Color + Dst*Density)/256
-; Uses:       ymm1. ymm3 = Density, ymm4 = Color*(its density), ymm5 = 0.
+; Uses:       ymm1. ymm2 = PXM_V_w255, ymm3 = Density, ymm4 = Color*(its density) of blue and red, ymm5 = same of green
+;             and alpha.
 
-PXM_AVX2_BodyMix macro R:req, P:req
-  vpunpckhbw R&1, R&0, R&5
-  vpunpcklbw R&0, R&0, R&5
-  vpmullw R&1, R&1, R&3
-  vpmullw R&0, R&0, R&3
-  vpaddw R&1, R&1, R&4
-  vpaddw R&0, R&0, R&4
-  vpsrlw R&1, R&1, 8
-  vpsrlw R&0, R&0, 8
-  vpackuswb R&0, R&0, R&1
+PXM_AVX2_BodyMix macro
+  vpand ymm1, ymm0, ymm2
+  vpshufb ymm0, ymm0, YMMWORD ptr PXM_V_High
+  vpmullw ymm1, ymm1, ymm3
+  vpmullw ymm0, ymm0, ymm3
+  vpaddw ymm1, ymm1, ymm4
+  vpaddw ymm0, ymm0, ymm5
+  vpsrlw ymm1, ymm1, 8
+  vpand ymm0, ymm0, YMMWORD ptr PXM_V_wFF00
+  vpor ymm0, ymm0, ymm1
 endm
 
-; Prepare ymm3, ymm4 and ymm5. RegColor = pixel color, RegDens1 = its density, RegDens2 = density of
+; Prepare ymm2 - ymm5. RegColor = pixel color, RegDens1 = its density, RegDens2 = density of
 ; the destination. ymm0 is destroyed.
 PXM_AVX2_InitMix macro RegColor:req, RegDens1:req, RegDens2:req
-  vpxor ymm5, ymm5, ymm5
-  vmovd xmm4, RegColor
-  vpunpcklbw xmm4, xmm4, xmm5
-  vpbroadcastq ymm4, xmm4
+  PXM_AVX2_SplatD 5, RegColor
   PXM_AVX2_SplatW 0, RegDens1
+  vpand ymm4, ymm5, YMMWORD ptr PXM_V_w255
+  vpsrlw ymm5, ymm5, 8
   vpmullw ymm4, ymm4, ymm0
+  vpmullw ymm5, ymm5, ymm0
   PXM_AVX2_SplatW 3, RegDens2
+  vmovdqa ymm2, YMMWORD ptr PXM_V_w255
+endm
+
+; Fill a row with the color in eax. xsi -> first pixel. Returns xsi -> behind the last pixel.
+PXM_AVX2_FillRow macro
+  mov ecx, dWidth
+  .if ecx >= 512
+    mov xdi, xsi
+    rep stosd                                           ;Faster for long rows only
+    mov xsi, xdi
+  .elseif ecx >= 8
+    PXM_AVX2_SplatD 0, eax
+    lea xdx, [xsi + RGBQUAD_SIZE*xcx]                   ;-> Behind the last pixel
+    vmovdqu YMMWORD ptr [xsi], ymm0
+    vmovdqu YMMWORD ptr [xdx - 8*RGBQUAD_SIZE], ymm0
+    add xsi, 8*RGBQUAD_SIZE
+    and xsi, -32
+    lea xcx, [xdx - 8*RGBQUAD_SIZE]
+    .while xsi < xcx
+      vmovdqa YMMWORD ptr [xsi], ymm0
+      add xsi, 8*RGBQUAD_SIZE
+    .endw
+    mov xsi, xdx
+  .else
+    .repeat
+      mov [xsi], eax
+      add xsi, RGBQUAD_SIZE
+      dec ecx
+    .until ZERO?
+  .endif
+endm
+
+; Copy a row: ecx = pixel count (> 0), xsi -> source, xdi -> destination. Both move to the end.
+; RepPixels = pixel count from which on rep movsd is faster. This is the case for shorter rows if the
+; source is not in the L1 cache.
+; Uses: xcx, xdx, ymm0 - ymm3
+PXM_AVX2_CopyRow macro RepPixels:req
+  .if ecx >= RepPixels
+    rep movsd
+  .elseif ecx >= 8
+    vmovdqu ymm3, YMMWORD ptr [xsi + RGBQUAD_SIZE*xcx - 32]    ;Last pixels
+    lea xdx, [xdi + RGBQUAD_SIZE*xcx - 32]
+    sub xsi, xdi                                        ;Distance
+    .if ecx >= 48
+      vmovdqu ymm0, YMMWORD ptr [xsi + xdi]                ;Align the destination
+      vmovdqu YMMWORD ptr [xdi], ymm0
+      and xdi, -32
+      add xdi, 32
+      lea xcx, [xdx - 32]
+      .while xdi < xcx
+        vmovdqu ymm0, YMMWORD ptr [xsi + xdi]
+        vmovdqu ymm1, YMMWORD ptr [xsi + xdi + 32]
+        vmovdqa YMMWORD ptr [xdi], ymm0
+        vmovdqa YMMWORD ptr [xdi + 32], ymm1
+        add xdi, 64
+      .endw
+    .endif
+    .while xdi < xdx
+      vmovdqu ymm0, YMMWORD ptr [xsi + xdi]
+      vmovdqu YMMWORD ptr [xdi], ymm0
+      add xdi, 32
+    .endw
+    vmovdqu YMMWORD ptr [xdx], ymm3
+    lea xdi, [xdx + 32]
+    add xsi, xdi
+  .else
+    .repeat
+      vmovd xmm0, DWORD ptr [xsi]
+      vmovd DWORD ptr [xdi], xmm0
+      add xsi, RGBQUAD_SIZE
+      add xdi, RGBQUAD_SIZE
+      dec ecx
+    .until ZERO?
+  .endif
 endm
 
 ; --------------------------------------------------------------------------------------------------
 ; Gray, Litho
 
-PXM_AVX2_Luma macro R:req, P:req                        ;ymm4 = Factors, ymm5 = 0
-  vpunpckhbw R&1, R&0, R&5
-  vpunpcklbw R&0, R&0, R&5
-  vpmaddwd R&1, R&1, R&4                                ;25*Blue + 129*Green, 66*Red
-  vpmaddwd R&0, R&0, R&4
-  vphaddd R&0, R&0, R&1
-  vpaddd R&0, R&0, P ptr PXM_V_d128
-  vpsrld R&0, R&0, 8
-  vpaddd R&0, R&0, P ptr PXM_V_d16
+;Return: ymm0 = 25*Blue + 129*Green + 66*Red
+PXM_AVX2_Luma macro                                     ;ymm4 = Factors, ymm5 = WORDs with value 1
+  vpshufb ymm0, ymm0, YMMWORD ptr PXM_V_Green2
+  vpmaddubsw ymm0, ymm0, ymm4                           ;25*Blue + 94*Green, 66*Red + 35*Green
+  vpmaddwd ymm0, ymm0, ymm5
 endm
 
-PXM_AVX2_BodyGray macro R:req, P:req
-  PXM_AVX2_Luma R, P
-  vpshufb R&0, R&0, P ptr PXM_V_LumaToRGB
+PXM_AVX2_BodyGray macro                                 ;ymm3 = PXM_V_LumaToRGB
+  PXM_AVX2_Luma
+  vpaddd ymm0, ymm0, YMMWORD ptr PXM_V_LumaAdd
+  vpshufb ymm0, ymm0, ymm3                              ;Value/256
 endm
 
-PXM_AVX2_BodyLitho macro R:req, P:req                   ;ymm3 = Threshhold
-  PXM_AVX2_Luma R, P
-  vpcmpgtd R&0, R&0, R&3                                ;-1 => white
-  vpbroadcastd R&1, dBlack
-  vpxor R&0, R&0, R&1                                   ;Exchange black and white
-  vpand R&0, R&0, P ptr PXM_V_MaskRGB
+PXM_AVX2_BodyLitho macro                                ;ymm2 = Inversion, ymm3 = Limit
+  PXM_AVX2_Luma
+  vpcmpgtd ymm0, ymm0, ymm3                             ;-1 => white
+  vpxor ymm0, ymm0, ymm2                                ;Exchange black and white
+  vpand ymm0, ymm0, YMMWORD ptr PXM_V_MaskRGB
 endm
 
 ; --------------------------------------------------------------------------------------------------
-; Brightness
+; Brightness, see PXM_SSE2_BodyBright
 
-PXM_AVX2_BodyBright macro R:req, P:req                  ;ymm3 = Factor, ymm4 = Inversion, ymm5 = 0
-  vpxor R&0, R&0, R&4
-  vpand R&2, R&0, P ptr PXM_V_MaskAlpha                 ;Preserve alpha
-  vpunpckhbw R&1, R&0, R&5
-  vpunpcklbw R&0, R&0, R&5
-  vpmullw R&1, R&1, R&3
-  vpmullw R&0, R&0, R&3
-  vpsrlw R&1, R&1, 7
-  vpsrlw R&0, R&0, 7
-  vpackuswb R&0, R&0, R&1
-  vpand R&0, R&0, P ptr PXM_V_MaskRGB
-  vpor R&0, R&0, R&2
-  vpxor R&0, R&0, R&4
+PXM_AVX2_BodyBright macro                               ;ymm3 = Factor*512, ymm4 = Inversion
+  vpxor ymm0, ymm0, ymm4
+  vpand ymm1, ymm0, YMMWORD ptr PXM_V_dGreen
+  vpand ymm2, ymm0, YMMWORD ptr PXM_V_MaskAlpha         ;Preserve alpha
+  vpand ymm0, ymm0, YMMWORD ptr PXM_V_w255              ;Blue and red
+  vpmulhuw ymm1, ymm1, ymm3
+  vpmulhuw ymm0, ymm0, ymm3
+  vpand ymm1, ymm1, YMMWORD ptr PXM_V_dGreen
+  vpor ymm0, ymm0, ymm2
+  vpor ymm0, ymm0, ymm1
+  vpxor ymm0, ymm0, ymm4
 endm
 
 ; --------------------------------------------------------------------------------------------------
@@ -274,11 +383,17 @@ endm
 ; Arguments:  Arg1: Mask of the compared bits (PXM_V_MaskXXX).
 ;             Arg2: Mask of the replaced bits (PXM_V_MaskXXX).
 
-PXM_AVX2_BodyReplace macro R:req, P:req                 ;ymm3 = Old color, ymm4 = New color
-  vpand R&1, R&0, P ptr $$PxmCmpMask
-  vpcmpeqd R&1, R&1, R&3
-  vpand R&1, R&1, P ptr $$PxmSetMask
-  vpblendvb R&0, R&0, R&4, R&1
+PXM_AVX2_BodyReplace macro                              ;ymm3 = Old color, ymm4 = New color
+  ifidn $$PxmCmpMask, <PXM_V_MaskARGB>                  ;ymm2 = Compared bits, ymm5 = Replaced bits
+    vpcmpeqd ymm1, ymm0, ymm3
+  else
+    vpand ymm1, ymm0, ymm2
+    vpcmpeqd ymm1, ymm1, ymm3
+  endif
+  ifdif $$PxmSetMask, <PXM_V_MaskARGB>
+    vpand ymm1, ymm1, ymm5
+  endif
+  vpblendvb ymm0, ymm0, ymm4, ymm1
 endm
 
 PXM_AVX2_Replace macro CmpMask:req, SetMask:req
@@ -286,22 +401,24 @@ PXM_AVX2_Replace macro CmpMask:req, SetMask:req
   $$PxmSetMask textequ <SetMask>
   PXM_AVX2_SplatD 3, eax
   PXM_AVX2_SplatD 4, ecx
+  vmovdqa ymm2, YMMWORD ptr CmpMask
+  vmovdqa ymm5, YMMWORD ptr SetMask
   PXM_AVX2_Rect PXM_AVX2_BodyReplace
 endm
 
 ; --------------------------------------------------------------------------------------------------
 ; Channels
 
-PXM_AVX2_BodyChannel macro R:req, P:req                 ;ymm4 = Channel mask, ymm5 = Value
-  vpandn R&0, R&4, R&0
-  vpor R&0, R&0, R&5
+PXM_AVX2_BodyChannel macro                              ;ymm4 = Channel mask, ymm5 = Value
+  vpandn ymm0, ymm4, ymm0
+  vpor ymm0, ymm0, ymm5
 endm
 
-PXM_AVX2_BodyAlphaMask macro R:req, P:req               ;ymm4 = Source mask, xmm5 = Shift
-  vpand R&0, R&0, R&4
-  vpslld R&0, R&0, xmm5
-  vpand R&1, R&1, P ptr PXM_V_MaskRGB
-  vpor R&0, R&0, R&1
+PXM_AVX2_BodyAlphaMask macro                            ;ymm4 = Source mask, xmm5 = Shift
+  vpand ymm0, ymm0, ymm4
+  vpslld ymm0, ymm0, xmm5
+  vpand ymm1, ymm1, YMMWORD ptr PXM_V_MaskRGB
+  vpor ymm0, ymm0, ymm1
 endm
 
 ; ==================================================================================================
@@ -318,9 +435,35 @@ Method Pixelmap_AVX2.AlphaBlend, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PREC
   local SrcSpace:RECT, DstSpace:RECT, OutRct:RECT, SrcRct:RECT
 
   PXM_SSE2_ClipXfer
-  vpxor ymm5, ymm5, ymm5
+  vmovdqa ymm5, YMMWORD ptr PXM_V_Diff
   PXM_AVX2_Transfer PXM_AVX2_BodyAlpha
   vzeroupper
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_AVX2.CopyPixelmap
+; Purpose:    Copy the pixels contained in a RECT of a source Pixelmap to the destination on this
+;             Pixelmap.
+; Notes:      Arguments and return value: see Pixelmap_SCL.inc
+
+Method Pixelmap_AVX2.CopyPixelmap, uses xdi xsi, pSrcPxm:POINTER, pSrcRct:PRECT, DstPnt:POINT
+  local xDstSkipY:XWORD, xSrcSkipY:XWORD, dWidth:DWORD, dHeight:DWORD
+  local SrcSpace:RECT, DstSpace:RECT, OutRct:RECT, SrcRct:RECT
+
+  mov xax, pSrcPxm
+  .if xax == pSelf                                      ;Overlapping areas: copy pixel by pixel
+    ACall pSelf::Pixelmap_AVX2.CopyPixelmap, pSrcPxm, pSrcRct, DstPnt
+  .else
+    PXM_SSE2_ClipXfer
+    .repeat
+      mov ecx, dWidth
+      PXM_AVX2_CopyRow 128
+      add xsi, xSrcSkipY
+      add xdi, xDstSkipY
+      dec dHeight
+    .until ZERO?
+    vzeroupper
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -355,6 +498,12 @@ MethodEnd
 Method Pixelmap_AVX2.Brightness, uses xbx xdi xsi, dLum:DWORD
   local dWidth:DWORD
 
+  .if dLum > 255
+    ACall pSelf::Pixelmap_AVX2.Brightness, dLum
+    ExitMethod
+  .elseif dLum == 128                                   ;No change
+    ExitMethod
+  .endif
   SetObject xsi
   .if [xsi].hDIBSection != 0
     mov eax, [xsi].BmpInfo.BITMAPINFO.bmiHeader.biSizeImage     ;In BYTEs
@@ -362,14 +511,14 @@ Method Pixelmap_AVX2.Brightness, uses xbx xdi xsi, dLum:DWORD
     mov dWidth, eax                                     ;All rows are processed as one row
     mov xsi, [xsi].pPixels
     ReleaseObject
-    vpxor ymm5, ymm5, ymm5
     vpxor ymm4, ymm4, ymm4
     mov eax, dLum
     .if eax > 127
-      vpcmpeqd ymm4, ymm4, ymm4                          ;Work with the inverted colors
+      vpcmpeqd ymm4, ymm4, ymm4                         ;Work with the inverted colors
       neg eax
       add eax, 256
     .endif
+    shl eax, 9
     PXM_AVX2_SplatW 3, eax
     PXM_AVX2_Row PXM_AVX2_BodyBright
     vzeroupper
@@ -393,10 +542,11 @@ Method Pixelmap_AVX2.FillRect, uses xbx xdi xsi, pDstRct:PRECT, dARGB:DWORD
   .if eax == 255
     mov eax, ecx
     .repeat
-      PXM_SSE2_FillRow
+      PXM_AVX2_FillRow
       add xsi, xSkipY
       dec dHeight
     .until ZERO?
+    vzeroupper
   .elseif eax != 0
     mov edx, 255
     sub edx, eax
@@ -480,10 +630,11 @@ Method Pixelmap_AVX2.FillRectGradHor, uses xbx xdi xsi, pDstRct:PRECT, dLftColor
       add xdi, xSkipY
       mov xax, xdi
       mov ecx, dWidth
-      rep movsd                                         ;xsi -> previous row
+      PXM_AVX2_CopyRow 512                              ;xsi -> previous row
       mov xsi, xax
       dec ebx
     .endw
+    vzeroupper
   .else                                                 ;Blend the buffer on each row
     m2m xDstSkipY, xSkipY, xax
     mov eax, dWidth
@@ -492,7 +643,7 @@ Method Pixelmap_AVX2.FillRectGradHor, uses xbx xdi xsi, pDstRct:PRECT, dLftColor
     mov xSrcSkipY, xax                                  ;Back to the first color
     mov xdi, xsi
     mov xsi, pRow
-    vpxor ymm5, ymm5, ymm5
+    vmovdqa ymm5, YMMWORD ptr PXM_V_Diff
     PXM_AVX2_Transfer PXM_AVX2_BodyAlpha
     vzeroupper
     MemFree pRow
@@ -518,11 +669,12 @@ Method Pixelmap_AVX2.FillRectGradVer, uses xbx xdi xsi, pDstRct:PRECT, dTopColor
   and ecx, dBtmColor
   .if ecx >= PXM_MASK_REG_ALPHA                         ;Opaque
     .repeat
-      PXM_SSE2_FillRow
+      PXM_AVX2_FillRow
       PXM_SSE2_GradNext
       add xsi, xSkipY
       dec dHeight
     .until ZERO?
+    vzeroupper
   .else                                                 ;Transparent
     .repeat
       mov ecx, eax
@@ -563,7 +715,20 @@ Method Pixelmap_AVX2.FlipRectHor, uses xbx xdi xsi, pDstRct:PRECT
     mov edi, dWidth
     lea xdx, [xsi + RGBQUAD_SIZE*xdi - RGBQUAD_SIZE]    ;-> Last pixel of the row
     shr edi, 1                                          ;Number of pixel pairs
-    .while edi >= 8                                     ;Exchange 8 pixels of both ends
+    .while edi >= 16                                    ;Exchange 16 pixels of both ends
+      vpermd ymm0, ymm2, YMMWORD ptr [xsi]
+      vpermd ymm1, ymm2, YMMWORD ptr [xsi + 8*RGBQUAD_SIZE]
+      vpermd ymm3, ymm2, YMMWORD ptr [xdx - 7*RGBQUAD_SIZE]
+      vpermd ymm4, ymm2, YMMWORD ptr [xdx - 15*RGBQUAD_SIZE]
+      vmovdqu YMMWORD ptr [xsi], ymm3
+      vmovdqu YMMWORD ptr [xsi + 8*RGBQUAD_SIZE], ymm4
+      vmovdqu YMMWORD ptr [xdx - 7*RGBQUAD_SIZE], ymm0
+      vmovdqu YMMWORD ptr [xdx - 15*RGBQUAD_SIZE], ymm1
+      add xsi, 16*RGBQUAD_SIZE
+      sub xdx, 16*RGBQUAD_SIZE
+      sub edi, 16
+    .endw
+    .if edi >= 8                                        ;Exchange 8 pixels of both ends
       vpermd ymm0, ymm2, YMMWORD ptr [xsi]
       vpermd ymm1, ymm2, YMMWORD ptr [xdx - 7*RGBQUAD_SIZE]
       vmovdqu YMMWORD ptr [xsi], ymm1
@@ -571,7 +736,7 @@ Method Pixelmap_AVX2.FlipRectHor, uses xbx xdi xsi, pDstRct:PRECT
       add xsi, 8*RGBQUAD_SIZE
       sub xdx, 8*RGBQUAD_SIZE
       sub edi, 8
-    .endw
+    .endif
     .if edi >= 4                                        ;Exchange 4 pixels of both ends
       vpshufd xmm0, XMMWORD ptr [xsi], 01Bh
       vpshufd xmm1, XMMWORD ptr [xdx - 3*RGBQUAD_SIZE], 01Bh
@@ -618,7 +783,20 @@ Method Pixelmap_AVX2.FlipRectVer, uses xbx xdi xsi, pDstRct:PRECT
   shr ebx, 1
   .while ebx != 0
     mov ecx, dWidth
-    .while ecx >= 8                                     ;Exchange 8 pixels of both rows
+    .while ecx >= 16                                    ;Exchange 16 pixels of both rows
+      vmovdqu ymm0, YMMWORD ptr [xsi]
+      vmovdqu ymm1, YMMWORD ptr [xsi + 8*RGBQUAD_SIZE]
+      vmovdqu ymm2, YMMWORD ptr [xdx]
+      vmovdqu ymm3, YMMWORD ptr [xdx + 8*RGBQUAD_SIZE]
+      vmovdqu YMMWORD ptr [xsi], ymm2
+      vmovdqu YMMWORD ptr [xsi + 8*RGBQUAD_SIZE], ymm3
+      vmovdqu YMMWORD ptr [xdx], ymm0
+      vmovdqu YMMWORD ptr [xdx + 8*RGBQUAD_SIZE], ymm1
+      add xsi, 16*RGBQUAD_SIZE
+      add xdx, 16*RGBQUAD_SIZE
+      sub ecx, 16
+    .endw
+    .if ecx >= 8                                        ;Exchange 8 pixels of both rows
       vmovdqu ymm0, YMMWORD ptr [xsi]
       vmovdqu ymm1, YMMWORD ptr [xdx]
       vmovdqu YMMWORD ptr [xsi], ymm1
@@ -626,7 +804,7 @@ Method Pixelmap_AVX2.FlipRectVer, uses xbx xdi xsi, pDstRct:PRECT
       add xsi, 8*RGBQUAD_SIZE
       add xdx, 8*RGBQUAD_SIZE
       sub ecx, 8
-    .endw
+    .endif
     .while ecx != 0
       vmovd xmm0, DWORD ptr [xsi]
       vmovd xmm1, DWORD ptr [xdx]
@@ -653,8 +831,9 @@ Method Pixelmap_AVX2.Gray, uses xbx xsi, pDstRct:PRECT
   local DstSpace:RECT, OutRct:RECT, DstRct:RECT
 
   PXM_SSE2_ClipDst pDstRct
-  vpxor ymm5, ymm5, ymm5
-  vmovdqu ymm4, YMMWORD ptr PXM_V_Gray
+  vmovdqu ymm3, YMMWORD ptr PXM_V_LumaToRGB
+  vmovdqu ymm4, YMMWORD ptr PXM_V_Luma
+  vmovdqu ymm5, YMMWORD ptr PXM_V_w1
   PXM_AVX2_Rect PXM_AVX2_BodyGray
   vzeroupper
 MethodEnd
@@ -667,19 +846,18 @@ MethodEnd
 Method Pixelmap_AVX2.Litho, uses xbx xsi, pDstRct:PRECT, dThreshhold:DWORD
   local xSkipY:XWORD, dWidth:DWORD, dHeight:DWORD
   local DstSpace:RECT, OutRct:RECT, DstRct:RECT
-  local dBlack:DWORD
-
   PXM_SSE2_ClipDst pDstRct
-  mov dBlack, 0
+  vpxor ymm2, ymm2, ymm2
   mov eax, dThreshhold
   test eax, eax
   .if SIGN?                                             ;Negative => exchange black and white
-    mov dBlack, 0FFFFFFFFh
+    vpcmpeqd ymm2, ymm2, ymm2
     neg eax
   .endif
+  PXM_LithoLimit
   PXM_AVX2_SplatD 3, eax
-  vpxor ymm5, ymm5, ymm5
-  vmovdqu ymm4, YMMWORD ptr PXM_V_Gray
+  vmovdqu ymm4, YMMWORD ptr PXM_V_Luma
+  vmovdqu ymm5, YMMWORD ptr PXM_V_w1
   PXM_AVX2_Rect PXM_AVX2_BodyLitho
   vzeroupper
 MethodEnd
@@ -745,27 +923,46 @@ MethodEnd
 ; Purpose:    Inner RECT of Convolve3x3, 2 pixels (8 channels) per step.
 ; Notes:      Arguments and return value: see Pixelmap_SCL.inc
 
-PXM_AVX2_ConvAdd macro R:req, M:req, P:req, Index:req, Addr:req
-  vpmovzxbd R&1, M ptr [Addr + RGBQUAD_SIZE*(Index mod 3)]
-  vcvtdq2ps R&1, R&1
-  vmulps R&1, R&1, P ptr [xbx + 32*Index]
-  if Index eq 0
-    vmovaps R&0, R&1
-  else
-    vaddps R&0, R&0, R&1
-  endif
+; Convert dCols + 2 pixels. xsi -> pixels, xax -> REAL4 values. Changes xax, ecx, xdx
+PXM_AVX2_ConvLoad macro
+  mov xdx, xsi
+  mov ecx, dCols
+  add ecx, 2
+  .while ecx >= 2
+    vpmovzxbd ymm0, QWORD ptr [xsi]
+    vcvtdq2ps ymm0, ymm0
+    vmovups YMMWORD ptr [xax], ymm0
+    add xsi, 2*RGBQUAD_SIZE
+    add xax, 32
+    sub ecx, 2
+  .endw
+  .if ecx != 0
+    vpmovzxbd xmm0, DWORD ptr [xsi]
+    vcvtdq2ps xmm0, xmm0
+    vmovups XMMWORD ptr [xax], xmm0
+  .endif
+  mov xsi, xdx
 endm
 
-PXM_AVX2_ConvSum macro R:req, M:req, P:req
-  PXM_AVX2_ConvAdd R, M, P, 0, xsi
-  PXM_AVX2_ConvAdd R, M, P, 1, xsi
-  PXM_AVX2_ConvAdd R, M, P, 2, xsi
-  PXM_AVX2_ConvAdd R, M, P, 3, xsi + xdx
-  PXM_AVX2_ConvAdd R, M, P, 4, xsi + xdx
-  PXM_AVX2_ConvAdd R, M, P, 5, xsi + xdx
-  PXM_AVX2_ConvAdd R, M, P, 6, xsi + 2*xdx
-  PXM_AVX2_ConvAdd R, M, P, 7, xsi + 2*xdx
-  PXM_AVX2_ConvAdd R, M, P, 8, xsi + 2*xdx
+PXM_AVX2_ConvSum macro R:req, P:req
+  local Index
+  vmovups R&0, P ptr [xbx]
+  vmulps R&0, R&0, P ptr [xax]
+  for Index, <1, 2>
+    vmovups R&1, P ptr [xbx + 32*Index]
+    vmulps R&1, R&1, P ptr [xax + 16*Index]
+    vaddps R&0, R&0, R&1
+  endm
+  for Index, <0, 1, 2>
+    vmovups R&1, P ptr [xbx + 32*(Index + 3)]
+    vmulps R&1, R&1, P ptr [xcx + 16*Index]
+    vaddps R&0, R&0, R&1
+  endm
+  for Index, <0, 1, 2>
+    vmovups R&1, P ptr [xbx + 32*(Index + 6)]
+    vmulps R&1, R&1, P ptr [xdx + 16*Index]
+    vaddps R&0, R&0, R&1
+  endm
   vcvtps2dq R&0, R&0
 endm
 
@@ -773,13 +970,16 @@ Method Pixelmap_AVX2.ConvolveInner, uses xbx xdi xsi, pDst:POINTER, pSrc:POINTER
                                                 dHeight:DWORD, xDstBytes:XWORD, xSrcBytes:XWORD, \
                                                 pFilterData:POINTER
   local r4Filter[80]:REAL4                              ;9*8 values + alignment
+  local pMem:POINTER, pBuffer:POINTER, xPitch:XWORD, dStrip:DWORD
+  local bRows[3*16*(PXM_CONV_COLS + 2) + 32]:BYTE, pRow0:POINTER, pRow1:POINTER, pRow2:POINTER
+  local dCols:DWORD, dRows:DWORD, xDstSkip:XWORD, pSrcRow:POINTER
 
   cmp dWidth, 0
   jle @@EOM
   cmp dHeight, 0
   jle @@EOM
-  mov xsi, pSrc
-  mov xdi, pDst
+
+  PXM_ConvBuffer 32
 
   ;Copy each filter value to 8 channels, aligned to 32 bytes
   lea xbx, r4Filter
@@ -795,40 +995,79 @@ Method Pixelmap_AVX2.ConvolveInner, uses xbx xdi xsi, pDst:POINTER, pSrc:POINTER
   .until ecx == 9*32
 
   vmovdqu xmm4, XMMWORD ptr PXM_V_MaskAlpha
-  mov xdx, xSrcBytes
   .repeat
-    mov ecx, dWidth
-    shr ecx, 1
-    .while !ZERO?
-      PXM_AVX2_ConvSum ymm, QWORD, YMMWORD
-      vextracti128 xmm1, ymm0, 1
-      vpackssdw xmm0, xmm0, xmm1
-      vpackuswb xmm0, xmm0, xmm0                        ;Limit to 0..255
-      vpor xmm0, xmm0, xmm4                             ;Set Alpha = 255
-      vmovq QWORD ptr [xdi], xmm0
-      add xsi, 2*RGBQUAD_SIZE
-      add xdi, 2*RGBQUAD_SIZE
-      dec ecx
-    .endw
-    test dWidth, 1
-    .if !ZERO?
-      PXM_AVX2_ConvSum xmm, DWORD, XMMWORD
-      vpackssdw xmm0, xmm0, xmm0
-      vpackuswb xmm0, xmm0, xmm0                        ;Limit to 0..255
-      vpor xmm0, xmm0, xmm4                             ;Set Alpha = 255
-      vmovd DWORD ptr [xdi], xmm0
-      add xsi, RGBQUAD_SIZE
-      add xdi, RGBQUAD_SIZE
+    mov eax, dWidth                                     ;Next strip
+    .if eax > dStrip
+      mov eax, dStrip
     .endif
-    mov eax, dWidth
+    mov dCols, eax
     shl xax, LOG2_RGBQUAD_SIZE
-    sub xsi, xax
-    sub xdi, xax
-    add xsi, xdx
-    add xdi, xDstBytes
-    dec dHeight
-  .until ZERO?
+    mov xcx, xDstBytes
+    sub xcx, xax
+    mov xDstSkip, xcx
+    m2m dRows, dHeight, eax
+    mov xdi, pDst
+    mov xsi, pSrc
+    mov xax, pBuffer
+    mov pRow0, xax
+    mov xcx, xax
+    add xcx, xPitch
+    mov pRow1, xcx
+    add xcx, xPitch
+    mov pRow2, xcx
+    PXM_AVX2_ConvLoad
+    add xsi, xSrcBytes
+    mov xax, pRow1
+    PXM_AVX2_ConvLoad
+    .repeat
+      add xsi, xSrcBytes
+      mov pSrcRow, xsi
+      mov xax, pRow2
+      PXM_AVX2_ConvLoad
+      mov xax, pRow0
+      mov xcx, pRow1
+      mov xdx, pRow2
+      mov pRow0, xcx                                    ;For the next row
+      mov pRow1, xdx
+      mov pRow2, xax
+      mov esi, dCols
+      sub esi, 2
+      .while !CARRY?
+        PXM_AVX2_ConvSum ymm, YMMWORD
+        vextracti128 xmm1, ymm0, 1
+        vpackssdw xmm0, xmm0, xmm1
+        vpackuswb xmm0, xmm0, xmm0                      ;Limit to 0..255
+        vpor xmm0, xmm0, xmm4                           ;Set Alpha = 255
+        vmovq QWORD ptr [xdi], xmm0
+        add xax, 32
+        add xcx, 32
+        add xdx, 32
+        add xdi, 2*RGBQUAD_SIZE
+        sub esi, 2
+      .endw
+      .if esi == -1
+        PXM_AVX2_ConvSum xmm, XMMWORD
+        vpackssdw xmm0, xmm0, xmm0
+        vpackuswb xmm0, xmm0, xmm0
+        vpor xmm0, xmm0, xmm4
+        vmovd DWORD ptr [xdi], xmm0
+        add xdi, RGBQUAD_SIZE
+      .endif
+      mov xsi, pSrcRow
+      add xdi, xDstSkip
+      dec dRows
+    .until ZERO?
+    mov eax, dStrip
+    mov ecx, eax
+    shl xax, LOG2_RGBQUAD_SIZE
+    add pSrc, xax
+    add pDst, xax
+    sub dWidth, ecx
+  .until CARRY? || ZERO?
   vzeroupper
+  .if pMem != NULL
+    MemFree pMem
+  .endif
 MethodEnd
 
 ; ==================================================================================================

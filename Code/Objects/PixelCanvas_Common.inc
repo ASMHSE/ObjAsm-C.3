@@ -1,10 +1,14 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas_Common.inc
 ; Author:     G. Friedrich
-; Version:    C.2.3
+; Version:    C.2.4
 ; Purpose:    PixelCanvas object: declaration and all methods. The procedures that depend on the
 ;             instruction set are called through a table (PXC_KERNEL).
-; Notes:      Version C.2.3, December 2026
+; Notes:      Version C.2.4, December 2026
+;                 - Blit and BlitTint are faster, special procedures for the frequent combinations of flags.
+;                 - BlitTile builds a complete row only once and uses it for all equal rows.
+;                 - Same pixels as before.
+;             Version C.2.3, December 2026
 ;               - FillSmoothPolygon and FillSmoothPolyPolygon are faster, same pixels.
 ;             Version C.2.2, December 2026
 ;               - New methods FillSmoothPolygon and FillSmoothPolyPolygon.
@@ -537,9 +541,12 @@ MethodEnd
 %Method &PXC_THIS&.BlitTile, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PRECT, pDstRct:PRECT, \
                                               Offset_:POINT, dAlpha:DWORD, dFlags:DWORD, \
                                               dColorKey:DWORD
-  local bRow[sizeof(PXC_ROW) + 32]:BYTE, Src:PXC_SOURCE, SavedClip:PXC_CLIP, pProc:POINTER
-  local Tile:RECT, Area:RECT, Pnt:POINT, sdWidth:SDWORD, sdHeight:SDWORD, sdStartX:SDWORD
-  local pBuffer:POINTER, dIndex:DWORD
+  local bRow[sizeof(PXC_ROW) + 32]:BYTE, Src:PXC_SOURCE, SavedClip:PXC_CLIP, pRow:POINTER
+  local Tile:RECT, Area:RECT, sdWidth:SDWORD, sdHeight:SDWORD, dOfsX:DWORD, dOfsY:DWORD
+  local pBuffer:POINTER, dIndex:DWORD, dCols:DWORD, dRows:DWORD, dDone:DWORD, pLine:POINTER
+  local pFirst:POINTER, pSrcRow:POINTER, xDstStep:XWORD, xTileStep:XWORD, pRowProc:PPXC_RowProc
+  local pTileRow:POINTER, xSrcStep:XWORD, dUpToEnd:DWORD
+  local pLineMem:POINTER, dSplit:DWORD, bLine[PXC_TILE_PIXELS*4]:BYTE
 
   SetObject xsi
   .if pDstRct == NULL
@@ -594,12 +601,16 @@ MethodEnd
   .if xax == NULL
     ExitMethod
   .endif
-  mov pProc, xax
+  mov pRowProc, xax
+  mov pRow, xbx
 
   ;Enter the area without using the clip stack
   invoke MemClone, addr SavedClip, addr [xsi].Clip, sizeof(PXC_CLIP)
   invoke Pxc_NestClip, addr [xsi].Clip, pDstRct
   mov pBuffer, NULL
+  mov pLine, NULL
+  mov pLineMem, NULL
+  m2z dSplit
   OCall xsi.GetClip, addr Area
   .if eax != FALSE
     ;A tile of this canvas can be overwritten before it is completely used: work with a copy
@@ -643,7 +654,15 @@ MethodEnd
       mov Tile.bottom, ecx
     .endif
 
-    ;Position of the first visible tile: Area.left - ((Offset + Area.left) mod width)
+    ;Visible area
+    mov eax, Area.right
+    sub eax, Area.left
+    mov dCols, eax
+    mov eax, Area.bottom
+    sub eax, Area.top
+    mov dRows, eax
+
+    ;Position inside of the tile at the left top corner: (Offset + Area.left) mod width
     mov eax, Offset_.x
     PXC_LimitReg eax
     add eax, Area.left
@@ -652,9 +671,7 @@ MethodEnd
     .if SDWORD ptr edx < 0
       add edx, sdWidth
     .endif
-    mov eax, Area.left
-    sub eax, edx
-    mov sdStartX, eax
+    mov dOfsX, edx
     mov eax, Offset_.y
     PXC_LimitReg eax
     add eax, Area.top
@@ -663,25 +680,165 @@ MethodEnd
     .if SDWORD ptr edx < 0
       add edx, sdHeight
     .endif
-    mov eax, Area.top
-    sub eax, edx
-    mov Pnt.y, eax
+    mov dOfsY, edx
 
-    .repeat
-      m2m Pnt.x, sdStartX, eax
-      .repeat
-        OCall xsi.BlitRows, addr Src, addr Tile, Pnt, pProc, xbx
+    ;If the area contains parts of more than one tile side by side, complete rows are put together
+    ;first. Each one is used for all rows of the area that show the same row of the tile
+    mov eax, dOfsX
+    add eax, dCols
+    mov ecx, sdWidth
+    mov edx, dRows
+    .if eax > ecx
+      add ecx, ecx
+      .if eax <= ecx && edx <= sdHeight                 ;2 parts, drawn only once
         mov eax, sdWidth
-        add Pnt.x, eax
-        mov eax, Pnt.x
-      .until SDWORD ptr eax >= Area.right
-      mov eax, sdHeight
-      add Pnt.y, eax
-      mov eax, Pnt.y
-    .until SDWORD ptr eax >= Area.bottom
+        sub eax, dOfsX
+        mov dSplit, eax
+        jmp @@Ready
+      .endif
+      lea xax, bLine
+      mov ecx, dCols
+      .if ecx > PXC_TILE_PIXELS
+        mov eax, ecx
+        shl xax, PXC_LOG2_PIXEL
+        mov pLineMem, $MemAlloc(xax)
+        .if xax == NULL
+          OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+          jmp @@Restore
+        .endif
+      .endif
+      mov pLine, xax
+    .endif
+@@Ready:
+
+    mov eax, [xsi].dWidth
+    shl xax, PXC_LOG2_PIXEL
+    mov xDstStep, xax
+    mov ecx, sdHeight
+    mul xcx
+    mov xTileStep, xax
+    mov eax, Area.top
+    add eax, [xsi].Clip.Origin.y
+    mul [xsi].dWidth
+    add eax, Area.left
+    add eax, [xsi].Clip.Origin.x
+    shl xax, PXC_LOG2_PIXEL
+    add xax, [xsi].pPixels
+    mov pFirst, xax
+
+    mov eax, dOfsY                                      ;First row of the tile
+    add eax, Tile.top
+    mul Src.dWidth
+    add eax, Tile.left
+    shl xax, PXC_LOG2_PIXEL
+    add xax, Src.pPixels
+    mov pTileRow, xax
+    mov eax, Src.dWidth
+    shl xax, PXC_LOG2_PIXEL
+    mov xSrcStep, xax
+    mov eax, sdHeight
+    sub eax, dOfsY
+    mov dUpToEnd, eax                                   ;Rows up to the end of the tile
+
+    .if eax >= dRows && pLine == NULL && dSplit == 0    ;The area shows one tile only
+      mov eax, dOfsX
+      shl xax, PXC_LOG2_PIXEL
+      add xax, pTileRow
+      mov xbx, xax
+      mov xdi, pFirst
+      .repeat
+        invoke pRowProc, xdi, xbx, dCols, pRow
+        add xbx, xSrcStep
+        add xdi, xDstStep
+        dec dRows
+      .until ZERO?
+      jmp @@Restore
+    .endif
+
+    m2z dIndex
+    .repeat
+      mov xdi, pTileRow                                 ;xdi -> First pixel of the row
+      mov eax, dOfsX
+      shl xax, PXC_LOG2_PIXEL
+      add xax, xdi                                      ;xax -> First pixel to draw
+      .if pLine != NULL
+        mov ebx, sdWidth
+        sub ebx, dOfsX                                  ;Pixels up to the end of the tile, < dCols
+        mov xdx, xax
+        mov eax, ebx
+        shl eax, PXC_LOG2_PIXEL
+        invoke MemClone, pLine, xdx, eax
+        mov eax, sdWidth
+        .if eax > dCols
+          mov eax, dCols
+        .endif
+        mov dDone, eax
+        sub eax, ebx
+        .if !ZERO?
+          shl eax, PXC_LOG2_PIXEL
+          shl xbx, PXC_LOG2_PIXEL
+          add xbx, pLine
+          invoke MemClone, xbx, xdi, eax
+        .endif
+        mov ebx, dDone
+        .while ebx < dCols                              ;Double the finished part
+          mov eax, dCols
+          sub eax, ebx
+          .if eax > ebx
+            mov eax, ebx
+          .endif
+          add dDone, eax
+          shl eax, PXC_LOG2_PIXEL
+          shl xbx, PXC_LOG2_PIXEL
+          add xbx, pLine
+          invoke MemClone, xbx, pLine, eax
+          mov ebx, dDone
+        .endw
+        mov xax, pLine
+      .endif
+      mov pSrcRow, xax
+
+      .if dSplit != 0
+        mov xbx, xdi
+        mov xdi, pFirst
+        invoke pRowProc, xdi, pSrcRow, dSplit, pRow
+        mov eax, dSplit
+        mov ecx, dCols
+        sub ecx, eax
+        mov dDone, ecx
+        shl xax, PXC_LOG2_PIXEL
+        add xdi, xax
+        invoke pRowProc, xdi, xbx, dDone, pRow
+        jmp @@NextRow
+      .endif
+
+      mov xdi, pFirst
+      mov ebx, dIndex
+      .repeat
+        invoke pRowProc, xdi, pSrcRow, dCols, pRow
+        add xdi, xTileStep
+        add ebx, sdHeight
+      .until ebx >= dRows
+    @@NextRow:
+      mov xax, xDstStep
+      add pFirst, xax
+      mov xax, xSrcStep
+      add pTileRow, xax
+      dec dUpToEnd
+      .if ZERO?                                         ;Continue with the first row of the tile
+        mov ecx, sdHeight
+        mul xcx
+        sub pTileRow, xax
+      .endif
+      inc dIndex
+      mov eax, dIndex
+    .until eax >= dRows || eax >= sdHeight
   .endif
 @@Restore:
   invoke MemClone, addr [xsi].Clip, addr SavedClip, sizeof(PXC_CLIP)
+  .if pLineMem != NULL
+    MemFree pLineMem
+  .endif
   .if pBuffer != NULL
     MemFree pBuffer
   .endif

@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas_SCL.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    PixelCanvas object, scalar code (no SIMD instructions).
-; Notes:      Version C.1.1, December 2026
+; Notes:      Version C.1.2, December 2026
+;                 - New entries of the kernel table, aligned loops.
+;             Version C.1.1, December 2026
 ;               - FillColor added, used by the filled smooth polygons.
 ;             Version C.1.0, December 2026
 ;               - Initial release.
@@ -117,6 +119,7 @@ Pxc_SCL_RowCopy proc uses xdi xsi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow
   .if ecx >= 16
     rep movsd
   .else
+    align 16
     .repeat                                             ;rep movsd starts too slowly for some pixels
       mov eax, [xsi]
       mov [xdi], eax
@@ -156,6 +159,7 @@ Pxc_SCL_RowBlend proc uses xbx xdi xsi pDst:POINTER, pSrc:POINTER, dCount:DWORD,
   local dOverall:DWORD, dAlphaOr:DWORD, dKey:DWORD
 
   PXC_SCL_BlitInit
+  align 16
   .repeat
     PXC_SCL_BlitLoad
     .if !ZERO?
@@ -176,6 +180,7 @@ Pxc_SCL_RowPremul proc uses xbx xdi xsi pDst:POINTER, pSrc:POINTER, dCount:DWORD
 
   PXC_SCL_BlitInit
   m2z dAlphaOr
+  align 16
   .repeat
     PXC_SCL_BlitLoad
     .if !ZERO?
@@ -225,6 +230,7 @@ PXC_SCL_SatRowProc macro ProcName:req, OpRB:req
     local dOverall:DWORD, dAlphaOr:DWORD, dKey:DWORD
 
     PXC_SCL_BlitInit
+    align 16
     .repeat
       PXC_SCL_BlitLoad
       .if !ZERO?
@@ -275,6 +281,7 @@ PXC_SCL_TintRowProc macro ProcName:req, SrcOffset:req, SrcSize:req
     shl eax, 8
     mov al, BYTE ptr [xbx].PXC_ROW.ColorW[0]
     mov dColor, eax
+    align 16
     .repeat
       movzx ecx, BYTE ptr [xsi + SrcOffset]             ;Alpha of the source
       .if ecx != 0
@@ -314,6 +321,7 @@ Pxc_SCL_FillCopy proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:PO
   .if ecx >= 16
     rep stosd
   .else
+    align 16
     .repeat                                             ;rep stosd starts too slowly for some pixels
       mov [xdi], eax
       add xdi, 4
@@ -327,6 +335,7 @@ align ALIGN_CODE
 Pxc_SCL_FillMix proc uses xbx xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:POINTER
   mov xdi, pDst
   mov xbx, pRow
+  align 16
   .repeat
     for Channel, <0, 1, 2>
       movzx eax, BYTE ptr [xdi + Channel]
@@ -360,6 +369,7 @@ Pxc_SCL_FillColor proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:P
   mov xdx, pRow
   mov ecx, dCount
   mov edx, DWORD ptr [xdx].PXC_ROW.Value
+  align 16
   .repeat
     mov eax, [xdi]
     and eax, PXC_MASK_ALPHA
@@ -381,6 +391,7 @@ PXC_SCL_SatFillProc macro ProcName:req, OpRB:req
     and esi, 00FF00FFh                                  ;Red and blue
     shr ebx, 8
     and ebx, 00FF00FFh                                  ;Alpha (0) and green
+    align 16
     .repeat
       mov eax, [xdi]
       mov edx, eax
@@ -409,11 +420,34 @@ PXC_SCL_BitFillProc macro ProcName:req, Operation:req
     mov xdx, pRow
     mov eax, DWORD ptr [xdx].PXC_ROW.Value
     mov ecx, dCount
-    .repeat
-      Operation [xdi], eax
-      add xdi, 4
-      dec ecx
-    .until ZERO?
+    sub ecx, 4
+    .if !CARRY?
+      align 16
+      .repeat                                           ;4 pixels per step
+        mov edx, [xdi]
+        Operation edx, eax
+        mov [xdi], edx
+        mov edx, [xdi + 4]
+        Operation edx, eax
+        mov [xdi + 4], edx
+        mov edx, [xdi + 8]
+        Operation edx, eax
+        mov [xdi + 8], edx
+        mov edx, [xdi + 12]
+        Operation edx, eax
+        mov [xdi + 12], edx
+        add xdi, 16
+        sub ecx, 4
+      .until CARRY?
+    .endif
+    add ecx, 4
+    .if !ZERO?
+      .repeat
+        Operation [xdi], eax
+        add xdi, 4
+        dec ecx
+      .until ZERO?
+    .endif
     ret
   ProcName endp
 endm
@@ -493,6 +527,7 @@ Pxc_SCL_BezierCount proc uses xdi pPoints:POINTER
   mov xdi, pPoints
   mov ecx, 2
   fldz                                                  ;Max. squared length
+  align 16
   .repeat
     for Coor, <x, y>
       fld [xdi + 0*sizeof(PXC_POINT)].PXC_POINT.Coor
@@ -539,6 +574,7 @@ Pxc_SCL_BezierPoints proc uses xbx xdi pDst:POINTER, pPoints:POINTER, dSegments:
   mov xdi, pDst
   mov xbx, pPoints
   m2z dIndex
+  align 16
   .repeat
     ;Weights of the 4 points
     fild dIndex
@@ -651,6 +687,7 @@ Pxc_SCL_LineInit proc uses xbx xdi xsi pLine:POINTER, pPoints:POINTER, dCount:DW
   fstp [xsi].YMax
 
   m2m dSeg, [xsi].dSegs, eax
+  align 16
   .repeat
     mov xcx, xbx                                        ;Next point or the same one (dot)
     .if dCount > 1
@@ -875,7 +912,9 @@ PXC_SCL_Kernel PXC_KERNEL {\
   offset Pxc_SCL_FillAdd, offset Pxc_SCL_FillSub, offset Pxc_SCL_FillAnd, \
   offset Pxc_SCL_FillOr, offset Pxc_SCL_FillXor, offset Pxc_SCL_BezierCount, \
   offset Pxc_SCL_BezierPoints, offset Pxc_SCL_LineInit, offset Pxc_SCL_LineRow, \
-  offset Pxc_SCL_FillColor }
+  offset Pxc_SCL_FillColor, offset Pxc_SCL_RowBlend, offset Pxc_SCL_RowBlend, \
+  offset Pxc_SCL_RowBlend, offset Pxc_SCL_RowPremul, offset Pxc_SCL_RowAdd, \
+  offset Pxc_SCL_RowSub }
 
 .code
 

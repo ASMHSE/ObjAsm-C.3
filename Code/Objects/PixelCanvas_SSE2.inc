@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas_SSE2.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    PixelCanvas object, SSE2 code.
-; Notes:      Version C.1.1, December 2026
+; Notes:      Version C.1.2, December 2026
+;                 - Row procedures for the frequent combinations of flags, the end of a row is faster.
+;             Version C.1.1, December 2026
 ;               - FillColor added, used by the filled smooth polygons. FillMix is faster.
 ;             Version C.1.0, December 2026
 ;               - Initial release.
@@ -16,188 +18,356 @@ if IMPLEMENT
 
 .const
 align 16
-PXC_wRGB      WORD      0FFFFh, 0FFFFh, 0FFFFh, 0, 0FFFFh, 0FFFFh, 0FFFFh, 0
-PXC_w255      WORD      8 dup(255)
+PXC_w255      WORD      8 dup(255)                      ;Also the mask of the channels blue and red
 PXC_w128      WORD      8 dup(128)
 PXC_w257      WORD      8 dup(257)
-PXC_dRGB      DWORD     4 dup(000FFFFFFh)
+PXC_wFF00     WORD      8 dup(0FF00h)
+PXC_dRGB      DWORD     4 dup(PXC_MASK_RGB)
+PXC_dAlpha    DWORD     4 dup(PXC_MASK_ALPHA)
+PXC_dHardAdd  DWORD     4 dup(01000000h)                ;Alpha values 0 and 255 become 1 and 0
+PXC_dHardMask DWORD     4 dup(0FE000000h)
+PXC_dLow      DWORD     4 dup(0000FFFFh)
+PXC_dZero     DWORD     4 dup(0)
 
 .code
 
 ; --------------------------------------------------------------------------------------------------
-; Macro:      PXC_Div255
-; Purpose:    Calculate round(x/255) of 8 WORDs. 128 must already be added to x.
-
-PXC_Div255 macro XReg:req, XTmp:req
-  movdqa XTmp, XReg
-  psrlw XTmp, 8
-  paddw XReg, XTmp
-  psrlw XReg, 8
-endm
-
-; --------------------------------------------------------------------------------------------------
 ; Macro:      PXC_RowLoop
-; Purpose:    Process a pixel row: groups of 4 pixels first, then the remaining ones one by one with
-;             the same calculation.
+; Purpose:    Process a pixel row: groups of 4 pixels first, then the remaining 1 to 3 pixels together
+;             with the same calculation.
 ; Arguments:  Arg1: Name of a macro that gets source pixels in xmm0, destination pixels in xmm1 and
 ;                   returns the result in xmm0. Only xmm0..xmm5 may be used (WIN64 calling
-;                   convention).
-; Note:       xdi -> Destination pixels, xsi -> source pixels, xbx -> PXC_ROW, ecx = pixel count.
+;                   convention). eax can be used, too.
+;             Arg2: Source: 0 = none, 1 = pixels => xmm0, 2 = coverage BYTEs => xmm2 (DWORDs).
+; Note:       xdi -> Destination pixels, xsi -> source, xbx -> PXC_ROW, ecx = pixel count.
 
-PXC_RowLoop macro Body:req
-  .while ecx >= 4
-    movdqu xmm0, [xsi]
-    movdqu xmm1, [xdi]
-    Body
-    movdqu [xdi], xmm0
-    add xsi, 16
-    add xdi, 16
-    sub ecx, 4
-  .endw
-  .while ecx != 0
-    movd xmm0, DWORD ptr [xsi]
+PXC_LoadCover macro
+  movd xmm2, DWORD ptr [xsi]                            ;There are PXC_COVER_SLACK BYTEs behind a row
+  pxor xmm0, xmm0
+  punpcklbw xmm2, xmm0
+  punpcklwd xmm2, xmm0
+endm
+
+PXC_LoadPart macro Source:req
+  if Source eq 2
+    PXC_LoadCover
+  endif
+  .if ecx & 2
+    movq xmm1, QWORD ptr [xdi]
+    if Source eq 1
+      movq xmm0, QWORD ptr [xsi]
+    endif
+    .if ecx & 1
+      if Source eq 1
+        movd xmm3, DWORD ptr [xsi + 8]
+        punpcklqdq xmm0, xmm3
+        movd xmm3, DWORD ptr [xdi + 8]
+        punpcklqdq xmm1, xmm3
+      else
+        movd xmm0, DWORD ptr [xdi + 8]                  ;xmm3 can contain a constant
+        punpcklqdq xmm1, xmm0
+      endif
+    .endif
+  .else
     movd xmm1, DWORD ptr [xdi]
-    Body
-    movd DWORD ptr [xdi], xmm0
+    if Source eq 1
+      movd xmm0, DWORD ptr [xsi]
+    endif
+  .endif
+endm
+
+PXC_RowLoop macro Body:req, Source:req
+  local @@Next, @@Rest
+  sub ecx, 4
+  jc @@Rest
+  align 16
+@@Next:
+  if Source eq 1
+    movdqu xmm0, XMMWORD ptr [xsi]
+    add xsi, 16
+  elseif Source eq 2
+    PXC_LoadCover
     add xsi, 4
-    add xdi, 4
-    dec ecx
-  .endw
+  endif
+  movdqu xmm1, XMMWORD ptr [xdi]
+  Body
+  movdqu XMMWORD ptr [xdi], xmm0
+  add xdi, 16
+  sub ecx, 4
+  jnc @@Next
+@@Rest:
+  add ecx, 4
+  .if !ZERO?
+    PXC_LoadPart Source
+    Body
+    .if ecx & 2
+      movq QWORD ptr [xdi], xmm0
+      .if ecx & 1
+        psrldq xmm0, 8
+        movd DWORD ptr [xdi + 8], xmm0
+      .endif
+    .else
+      movd DWORD ptr [xdi], xmm0
+    .endif
+  .endif
 endm
 
 ; --------------------------------------------------------------------------------------------------
-; Macro:      PXC_HalfAlpha
-; Purpose:    Expand 2 source pixels and calculate their alpha.
-; Arguments:  Arg1: punpcklbw or punpckhbw.
-;             Arg2: Register that receives the source WORDs.
-; Return:     xmm4 = source alpha*overall alpha, zero in the alpha channels.
+; Macro:      PXC_Div255x2
+; Purpose:    Calculate round(x/255) of 2*8 WORDs: (x + 128)*257/65536.
 
-PXC_HalfAlpha macro Unpack:req, XReg:req
-  movdqa XReg, xmm0
-  pxor xmm5, xmm5
-  Unpack XReg, xmm5
-  pshuflw xmm4, XReg, 0FFh
-  pshufhw xmm4, xmm4, 0FFh
-  pmullw xmm4, XMMWORD ptr [xbx].PXC_ROW.Overall
-  paddw xmm4, XMMWORD ptr PXC_w128
-  PXC_Div255 xmm4, xmm5
-  pand xmm4, XMMWORD ptr PXC_wRGB
+PXC_Div255x2 macro XReg1:req, XReg2:req
+  paddw XReg1, XMMWORD ptr PXC_w128
+  paddw XReg2, XMMWORD ptr PXC_w128
+  pmulhuw XReg1, XMMWORD ptr PXC_w257
+  pmulhuw XReg2, XMMWORD ptr PXC_w257
 endm
 
 ; --------------------------------------------------------------------------------------------------
-; Macro:      PXC_HalfMix
-; Purpose:    XReg = (XReg*xmm4 + dst*(255 - xmm4))/255
-; Arguments:  Arg1: punpcklbw or punpckhbw.
-;             Arg2: Register with color WORDs.
+; Macros:     PXC_Weights, PXC_SrcWeights
+; Purpose:    Get the weights of the channels from alpha DWORDs in xmm2 or from the source pixels.
+; Return:     xmm3 = weights of blue and red, xmm2 = weights of green and alpha (0).
+; Note:       Shuffles are used because many CPUs have only one unit for shifts and multiplications.
 
-PXC_HalfMix macro Unpack:req, XReg:req
-  pmullw XReg, xmm4
-  paddw XReg, XMMWORD ptr PXC_w128
-  pxor xmm4, XMMWORD ptr PXC_w255                       ;255 - alpha
-  pxor xmm5, xmm5
-  Unpack xmm5, xmm1                                     ;dst*256
-  psrlw xmm5, 8
-  pmullw xmm5, xmm4
-  paddw XReg, xmm5                                      ;Max. 255*255 + 128
-  PXC_Div255 XReg, xmm5
+PXC_Weights macro
+  pshuflw xmm3, xmm2, 0A0h
+  pshufhw xmm3, xmm3, 0A0h
+endm
+
+PXC_SrcWeights macro
+  movdqa xmm2, xmm0
+  psrlw xmm2, 8
+  pshuflw xmm3, xmm2, 0F5h
+  pshufhw xmm3, xmm3, 0F5h
+  movdqa xmm2, xmm3
+  pand xmm2, XMMWORD ptr PXC_dLow
 endm
 
 ; --------------------------------------------------------------------------------------------------
-; Macro:      PXC_KeySelect
-; Purpose:    Keep the destination where the source pixel has the key color.
-; Arguments:  None. xmm0 = source, xmm1 = destination, xmm2 = calculated pixels.
-; Return:     xmm0 = result.
+; Macro:      PXC_MixAlpha
+; Purpose:    Return: xmm0 = (xmm0*alpha + xmm1*(255 - alpha))/255, alpha channels of xmm1.
+; Arguments:  None. xmm2, xmm3 = weights, see PXC_Weights. The alpha channels of xmm0 are not used.
+; Note:       The channels blue and red are processed in one register, green and alpha in another one:
+;             dst*256 - dst + (src - dst)*alpha
 
-PXC_KeySelect macro
-  pand xmm0, XMMWORD ptr PXC_dRGB
-  pcmpeqd xmm0, XMMWORD ptr [xbx].PXC_ROW.Key
-  pand xmm0, XMMWORD ptr [xbx].PXC_ROW.KeyMask
-  movdqa xmm4, xmm0
-  pand xmm0, xmm1
-  pandn xmm4, xmm2
-  por xmm0, xmm4
+PXC_MixAlpha macro
+  movdqa xmm4, xmm1
+  movdqa xmm5, xmm0
+  pand xmm4, XMMWORD ptr PXC_w255
+  pand xmm5, XMMWORD ptr PXC_w255
+  psubw xmm5, xmm4
+  pmullw xmm5, xmm3
+  psubw xmm5, xmm4
+  psllw xmm4, 8
+  paddw xmm5, xmm4                                      ;Max. 255*255
+  movdqa xmm4, xmm1
+  psrlw xmm0, 8
+  psrlw xmm4, 8
+  psubw xmm0, xmm4
+  pmullw xmm0, xmm2
+  pand xmm1, XMMWORD ptr PXC_wFF00
+  psubw xmm0, xmm4
+  paddw xmm0, xmm1
+  PXC_Div255x2 xmm5, xmm0
+  psllw xmm0, 8
+  por xmm0, xmm5
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PXC_OverAlpha
+; Purpose:    xmm2 = alpha DWORDs*overall alpha/255.
+
+PXC_OverAlpha macro
+  pmullw xmm2, XMMWORD ptr [xbx].PXC_ROW.Overall
+  paddw xmm2, XMMWORD ptr PXC_w128
+  pmulhuw xmm2, XMMWORD ptr PXC_w257
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PXC_SrcAlpha
+; Purpose:    Get the alpha values of the source pixels. Pixels with the key color become 0.
+; Arguments:  Arg1: TRUE = ignore the source alpha if this is selected.
+; Return:     xmm0 = source pixels, xmm2 = alpha DWORDs*overall alpha.
+
+PXC_SrcAlpha macro UseOr:req
+  if UseOr
+    por xmm0, XMMWORD ptr [xbx].PXC_ROW.AlphaOr
+  endif
+  movdqa xmm2, xmm0
+  pand xmm2, XMMWORD ptr PXC_dRGB
+  pcmpeqd xmm2, XMMWORD ptr [xbx].PXC_ROW.Key
+  pand xmm2, XMMWORD ptr [xbx].PXC_ROW.KeyMask
+  pandn xmm2, xmm0
+  movdqa xmm0, xmm2
+  psrld xmm2, 24
+  PXC_OverAlpha
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PXC_MixVisible
+; Purpose:    PXC_MixAlpha, but faster if all pixels are transparent.
+
+PXC_MixVisible macro
+  movdqa xmm3, xmm2
+  pcmpeqd xmm3, XMMWORD ptr PXC_dZero
+  movmskps eax, xmm3
+  .if eax == 15
+    movdqa xmm0, xmm1
+  .else
+    PXC_Weights
+    PXC_MixAlpha
+  .endif
 endm
 
 ; --------------------------------------------------------------------------------------------------
 ; Bodies for PXC_RowLoop
 
-PXC_BodyBlend macro
-  por xmm0, XMMWORD ptr [xbx].PXC_ROW.AlphaOr
-  PXC_HalfAlpha punpcklbw, xmm2
-  PXC_HalfMix punpcklbw, xmm2
-  PXC_HalfAlpha punpckhbw, xmm3
-  PXC_HalfMix punpckhbw, xmm3
-  packuswb xmm2, xmm3
-  PXC_KeySelect
+PXC_BodyBlend macro                                     ;All options
+  PXC_SrcAlpha TRUE
+  PXC_Weights
+  PXC_MixAlpha
 endm
 
-PXC_BodyTint macro
-  PXC_HalfAlpha punpcklbw, xmm2
-  movdqa xmm2, XMMWORD ptr [xbx].PXC_ROW.ColorW
-  PXC_HalfMix punpcklbw, xmm2
-  PXC_HalfAlpha punpckhbw, xmm3
-  movdqa xmm3, XMMWORD ptr [xbx].PXC_ROW.ColorW
-  PXC_HalfMix punpckhbw, xmm3
-  packuswb xmm2, xmm3
+PXC_BodyAlpha macro                                     ;Source alpha only
+  movdqa xmm2, xmm0
+  paddd xmm2, XMMWORD ptr PXC_dHardAdd
+  pand xmm2, XMMWORD ptr PXC_dHardMask
+  pcmpeqd xmm2, XMMWORD ptr PXC_dZero
+  movmskps eax, xmm2
+  movdqa xmm2, xmm0
+  .if eax == 15                                         ;Transparent and opaque pixels only
+    psrad xmm2, 31
+    psrld xmm2, 8                                       ;Keep the alpha channels
+    pxor xmm0, xmm1
+    pand xmm0, xmm2
+    pxor xmm0, xmm1
+  .else
+    PXC_SrcWeights
+    PXC_MixAlpha
+  .endif
+endm
+
+PXC_BodyConst macro                                     ;Overall alpha only, xmm4 and xmm5 = weights
+  movdqa xmm2, xmm0
+  movdqa xmm3, xmm1
+  punpcklbw xmm0, XMMWORD ptr PXC_dZero
+  punpckhbw xmm2, XMMWORD ptr PXC_dZero
+  punpcklbw xmm3, XMMWORD ptr PXC_dZero
+  punpckhbw xmm1, XMMWORD ptr PXC_dZero
+  pmullw xmm0, xmm4
+  pmullw xmm2, xmm4
+  pmullw xmm3, xmm5
+  pmullw xmm1, xmm5
+  paddw xmm0, xmm3
+  paddw xmm2, xmm1
+  PXC_Div255x2 xmm0, xmm2
+  packuswb xmm0, xmm2
+endm
+
+PXC_BodyKey macro                                       ;Color key only, xmm4 = key, xmm5 = PXC_dAlpha
+  movdqa xmm2, xmm0
+  pand xmm2, XMMWORD ptr PXC_dRGB
+  pcmpeqd xmm2, xmm4
+  por xmm2, xmm5
+  pand xmm1, xmm2
+  pandn xmm2, xmm0
+  por xmm2, xmm1
   movdqa xmm0, xmm2
 endm
 
-PXC_HalfPremul macro Unpack:req, XReg:req
-  PXC_HalfAlpha Unpack, XReg
-  pmullw XReg, XMMWORD ptr [xbx].PXC_ROW.Overall
-  paddw XReg, XMMWORD ptr PXC_w128
-  PXC_Div255 XReg, xmm5
-  pand XReg, XMMWORD ptr PXC_wRGB
-  pxor xmm4, XMMWORD ptr PXC_w255                       ;255 - alpha
-  pxor xmm5, xmm5
-  Unpack xmm5, xmm1
-  psrlw xmm5, 8
-  pmullw xmm5, xmm4
-  paddw xmm5, XMMWORD ptr PXC_w128
-  PXC_Div255 xmm5, xmm4
-  paddw XReg, xmm5                                      ;packuswb saturates
+PXC_BodyTint macro
+  movdqa xmm2, xmm0
+  psrld xmm2, 24
+  PXC_OverAlpha
+  movdqa xmm0, XMMWORD ptr [xbx].PXC_ROW.Color
+  PXC_Weights
+  PXC_MixAlpha
+endm
+
+PXC_BodyCover macro
+  PXC_OverAlpha
+  movdqa xmm0, XMMWORD ptr [xbx].PXC_ROW.Color
+  PXC_MixVisible
+endm
+
+;xmm0 = xmm0 (without alpha) + xmm1*(255 - alpha)/255, xmm2, xmm3 = weights
+PXC_PremulMix macro
+  pxor xmm3, XMMWORD ptr PXC_w255                       ;255 - alpha
+  pxor xmm2, XMMWORD ptr PXC_w255
+  movdqa xmm4, xmm1
+  pand xmm4, XMMWORD ptr PXC_w255
+  psrlw xmm1, 8
+  pmullw xmm4, xmm3
+  pmullw xmm1, xmm2
+  PXC_Div255x2 xmm4, xmm1
+  psllw xmm1, 8
+  por xmm1, xmm4
+  pand xmm0, XMMWORD ptr PXC_dRGB
+  paddusb xmm0, xmm1
+endm
+
+PXC_BodyPremul1 macro                                   ;No overall alpha, no color key
+  PXC_SrcWeights
+  PXC_PremulMix
 endm
 
 PXC_BodyPremul macro
-  PXC_HalfPremul punpcklbw, xmm2
-  PXC_HalfPremul punpckhbw, xmm3
-  packuswb xmm2, xmm3
-  PXC_KeySelect
+  PXC_SrcAlpha FALSE
+  movdqa xmm5, xmm0
+  pand xmm5, XMMWORD ptr PXC_w255
+  psrlw xmm0, 8
+  pmullw xmm5, XMMWORD ptr [xbx].PXC_ROW.Overall
+  pmullw xmm0, XMMWORD ptr [xbx].PXC_ROW.Overall
+  PXC_Div255x2 xmm5, xmm0
+  psllw xmm0, 8
+  por xmm0, xmm5
+  PXC_Weights
+  PXC_PremulMix
 endm
 
-PXC_HalfScale macro Unpack:req, XReg:req
-  PXC_HalfAlpha Unpack, XReg
-  pmullw XReg, xmm4
-  paddw XReg, XMMWORD ptr PXC_w128
-  PXC_Div255 XReg, xmm5
-endm
-
-PXC_BodySaturate macro Operation:req
-  por xmm0, XMMWORD ptr [xbx].PXC_ROW.AlphaOr
-  PXC_HalfScale punpcklbw, xmm2
-  PXC_HalfScale punpckhbw, xmm3
-  packuswb xmm2, xmm3
-  pand xmm0, XMMWORD ptr PXC_dRGB
-  pcmpeqd xmm0, XMMWORD ptr [xbx].PXC_ROW.Key
-  pand xmm0, XMMWORD ptr [xbx].PXC_ROW.KeyMask
-  pandn xmm0, xmm2                                      ;Zero where the key color was found
-  Operation xmm1, xmm0
-  movdqa xmm0, xmm1
+PXC_BodyScale macro                                     ;xmm0 = source*alpha, zero in the alpha channels
+  PXC_SrcAlpha TRUE
+  PXC_Weights
+  movdqa xmm5, xmm0
+  pand xmm5, XMMWORD ptr PXC_w255
+  psrlw xmm0, 8
+  pmullw xmm5, xmm3
+  pmullw xmm0, xmm2
+  PXC_Div255x2 xmm5, xmm0
+  psllw xmm0, 8
+  por xmm0, xmm5
 endm
 
 PXC_BodyAdd macro
-  PXC_BodySaturate paddusb
+  PXC_BodyScale
+  paddusb xmm0, xmm1
 endm
 
 PXC_BodySub macro
-  PXC_BodySaturate psubusb
+  PXC_BodyScale
+  psubusb xmm1, xmm0
+  movdqa xmm0, xmm1
+endm
+
+PXC_BodyAdd1 macro                                      ;No alpha, no color key, xmm5 = PXC_dRGB
+  pand xmm0, xmm5
+  paddusb xmm0, xmm1
+endm
+
+PXC_BodySub1 macro
+  pand xmm0, xmm5
+  psubusb xmm1, xmm0
+  movdqa xmm0, xmm1
 endm
 
 ; --------------------------------------------------------------------------------------------------
-; Procedures: Pxc_SSE2_RowCopy, Pxc_SSE2_RowBlend, Pxc_SSE2_RowPremul, Pxc_SSE2_RowTint, Pxc_SSE2_RowAdd, Pxc_SSE2_RowSub
-; Purpose:    Row procedures of the blits.
+; Procedures: Pxc_SSE2_RowCopy, Pxc_SSE2_RowBlend, Pxc_SSE2_RowPremul, Pxc_SSE2_RowAdd,
+;             Pxc_SSE2_RowSub, Pxc_SSE2_RowTint, Pxc_SSE2_RowCover, Pxc_SSE2_RowConst,
+;             Pxc_SSE2_RowAlpha, Pxc_SSE2_RowKey, Pxc_SSE2_RowPremul1, Pxc_SSE2_RowAdd1,
+;             Pxc_SSE2_RowSub1
+; Purpose:    Row procedures, see PXC_KERNEL.
 ; Arguments:  Arg1: -> Destination pixels.
-;             Arg2: -> Source pixels.
+;             Arg2: -> Source pixels or coverage BYTEs (RowCover).
 ;             Arg3: Pixel count.
 ;             Arg4: -> PXC_ROW.
 ; Return:     Nothing.
@@ -207,16 +377,19 @@ Pxc_SSE2_RowCopy proc uses xdi xsi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRo
   mov xdi, pDst
   mov xsi, pSrc
   mov ecx, dCount
-  .if ecx >= 256
+  .if ecx >= 128
     rep movsd                                           ;Faster for long rows only
-  .else
-    .while ecx >= 4
-      movdqu xmm0, [xsi]
-      movdqu [xdi], xmm0
+  .elseif ecx >= 4
+    movdqu xmm1, XMMWORD ptr [xsi + 4*xcx - 16]         ;Last pixels
+    lea xdx, [xdi + 4*xcx - 16]
+    .while xdi < xdx
+      movdqu xmm0, XMMWORD ptr [xsi]
+      movdqu XMMWORD ptr [xdi], xmm0
       add xsi, 16
       add xdi, 16
-      sub ecx, 4
     .endw
+    movdqu XMMWORD ptr [xdx], xmm1
+  .else
     .while ecx != 0
       mov eax, [xsi]
       mov [xdi], eax
@@ -228,67 +401,74 @@ Pxc_SSE2_RowCopy proc uses xdi xsi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRo
   ret
 Pxc_SSE2_RowCopy endp
 
-PXC_BlitRowProc macro ProcName:req, Body:req
+PXC_NoInit macro
+endm
+
+PXC_InitConst macro
+  movdqa xmm4, XMMWORD ptr [xbx].PXC_ROW.SrcWeight
+  movdqa xmm5, XMMWORD ptr [xbx].PXC_ROW.Weight
+endm
+
+PXC_InitKey macro
+  movdqa xmm4, XMMWORD ptr [xbx].PXC_ROW.Key
+  movdqa xmm5, XMMWORD ptr PXC_dAlpha
+endm
+
+PXC_InitRGB macro
+  movdqa xmm5, XMMWORD ptr PXC_dRGB
+endm
+
+PXC_InitMix macro
+  movdqa xmm4, XMMWORD ptr [xdx].PXC_ROW.Weight
+  movdqa xmm5, XMMWORD ptr [xdx].PXC_ROW.Bias
+  movdqa xmm3, XMMWORD ptr PXC_w257
+endm
+
+PXC_InitValue macro
+  movdqa xmm5, XMMWORD ptr [xdx].PXC_ROW.Value
+endm
+
+PXC_BlitRowProc macro ProcName:req, Body:req, Source:req, Init:req
   align ALIGN_CODE
   ProcName proc uses xbx xdi xsi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:POINTER
     mov xdi, pDst
     mov xsi, pSrc
     mov xbx, pRow
     mov ecx, dCount
-    PXC_RowLoop Body
+    Init
+    PXC_RowLoop Body, Source
     ret
   ProcName endp
 endm
 
-PXC_BlitRowProc Pxc_SSE2_RowBlend, PXC_BodyBlend
-PXC_BlitRowProc Pxc_SSE2_RowPremul, PXC_BodyPremul
-PXC_BlitRowProc Pxc_SSE2_RowTint, PXC_BodyTint
-PXC_BlitRowProc Pxc_SSE2_RowAdd, PXC_BodyAdd
-PXC_BlitRowProc Pxc_SSE2_RowSub, PXC_BodySub
+PXC_AreaRowProc macro ProcName:req, Body:req, Init:req
+  align ALIGN_CODE
+  ProcName proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:POINTER
+    mov xdi, pDst
+    mov xdx, pRow
+    mov ecx, dCount
+    Init
+    PXC_RowLoop Body, 0
+    ret
+  ProcName endp
+endm
+
+PXC_BlitRowProc Pxc_SSE2_RowBlend, PXC_BodyBlend, 1, PXC_NoInit
+PXC_BlitRowProc Pxc_SSE2_RowPremul, PXC_BodyPremul, 1, PXC_NoInit
+PXC_BlitRowProc Pxc_SSE2_RowAdd, PXC_BodyAdd, 1, PXC_NoInit
+PXC_BlitRowProc Pxc_SSE2_RowSub, PXC_BodySub, 1, PXC_NoInit
+PXC_BlitRowProc Pxc_SSE2_RowTint, PXC_BodyTint, 1, PXC_NoInit
+PXC_BlitRowProc Pxc_SSE2_RowCover, PXC_BodyCover, 2, PXC_NoInit
+PXC_BlitRowProc Pxc_SSE2_RowConst, PXC_BodyConst, 1, PXC_InitConst
+PXC_BlitRowProc Pxc_SSE2_RowAlpha, PXC_BodyAlpha, 1, PXC_NoInit
+PXC_BlitRowProc Pxc_SSE2_RowKey, PXC_BodyKey, 1, PXC_InitKey
+PXC_BlitRowProc Pxc_SSE2_RowPremul1, PXC_BodyPremul1, 1, PXC_NoInit
+PXC_BlitRowProc Pxc_SSE2_RowAdd1, PXC_BodyAdd1, 1, PXC_InitRGB
+PXC_BlitRowProc Pxc_SSE2_RowSub1, PXC_BodySub1, 1, PXC_InitRGB
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  Pxc_SSE2_RowCover
-; Purpose:    Blend a color, weighted with coverage values, on a pixel row.
-; Arguments:  Arg1: -> Destination pixels.
-;             Arg2: -> Coverage BYTEs.
-;             Arg3: Pixel count.
-;             Arg4: -> PXC_ROW.
-; Return:     Nothing.
-
-align ALIGN_CODE
-Pxc_SSE2_RowCover proc uses xbx xdi xsi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:POINTER
-  mov xdi, pDst
-  mov xsi, pSrc
-  mov xbx, pRow
-  mov ecx, dCount
-  .while ecx >= 4
-    movd xmm0, DWORD ptr [xsi]
-    punpcklbw xmm0, xmm0
-    punpcklwd xmm0, xmm0                                ;Coverage in all channels
-    movdqu xmm1, [xdi]
-    PXC_BodyTint
-    movdqu [xdi], xmm0
-    add xsi, 4
-    add xdi, 16
-    sub ecx, 4
-  .endw
-  .while ecx != 0
-    movzx eax, BYTE ptr [xsi]
-    shl eax, 24
-    movd xmm0, eax
-    movd xmm1, DWORD ptr [xdi]
-    PXC_BodyTint
-    movd DWORD ptr [xdi], xmm0
-    inc xsi
-    add xdi, 4
-    dec ecx
-  .endw
-  ret
-Pxc_SSE2_RowCover endp
-
-; --------------------------------------------------------------------------------------------------
-; Procedures: Pxc_SSE2_FillCopy, Pxc_SSE2_FillMix, Pxc_SSE2_FillAdd, Pxc_SSE2_FillSub, Pxc_SSE2_FillAnd, Pxc_SSE2_FillOr,
-;             Pxc_SSE2_FillXor
+; Procedures: Pxc_SSE2_FillCopy, Pxc_SSE2_FillMix, Pxc_SSE2_FillAdd, Pxc_SSE2_FillSub,
+;             Pxc_SSE2_FillAnd, Pxc_SSE2_FillOr, Pxc_SSE2_FillXor
 ; Purpose:    Row procedures of FillArea.
 ; Arguments:  Arg1: -> Destination pixels.
 ;             Arg2: Not used.
@@ -302,15 +482,33 @@ Pxc_SSE2_FillCopy proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:P
   mov xdx, pRow
   mov ecx, dCount
   mov eax, DWORD ptr [xdx].PXC_ROW.Value
-  .if ecx >= 256
+  .if ecx >= 512
     rep stosd                                           ;Faster for long rows only
-  .else
+  .elseif ecx >= 4
     movdqa xmm0, XMMWORD ptr [xdx].PXC_ROW.Value
-    .while ecx >= 4
-      movdqu [xdi], xmm0
+    lea xdx, [xdi + 4*xcx - 16]                         ;-> Last 4 pixels
+    movdqu XMMWORD ptr [xdx], xmm0
+    .if ecx >= 48
+      movdqu XMMWORD ptr [xdi], xmm0
       add xdi, 16
+      and xdi, -16
+      align 16
+      .repeat                                           ;The last pixels can be written twice
+        movdqa XMMWORD ptr [xdi], xmm0
+        add xdi, 16
+      .until xdi >= xdx
+    .else
       sub ecx, 4
-    .endw
+      .if !ZERO?
+        align 16
+        .repeat
+          movdqu XMMWORD ptr [xdi], xmm0
+          add xdi, 16
+          sub ecx, 4
+        .until CARRY? || ZERO?
+      .endif
+    .endif
+  .else
     .while ecx != 0
       mov [xdi], eax
       add xdi, 4
@@ -334,30 +532,37 @@ PXC_BodyMix macro                                       ;xmm4 = Weight, xmm5 = B
   packuswb xmm0, xmm1
 endm
 
-align ALIGN_CODE
-Pxc_SSE2_FillMix proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:POINTER
-  mov xdi, pDst
-  mov xdx, pRow
-  mov ecx, dCount
-  movdqa xmm4, XMMWORD ptr [xdx].PXC_ROW.Weight
-  movdqa xmm5, XMMWORD ptr [xdx].PXC_ROW.Bias
-  movdqa xmm3, XMMWORD ptr PXC_w257
-  .while ecx >= 4
-    movdqu xmm1, [xdi]
-    PXC_BodyMix
-    movdqu [xdi], xmm0
-    add xdi, 16
-    sub ecx, 4
-  .endw
-  .while ecx != 0
-    movd xmm1, DWORD ptr [xdi]
-    PXC_BodyMix
-    movd DWORD ptr [xdi], xmm0
-    add xdi, 4
-    dec ecx
-  .endw
-  ret
-Pxc_SSE2_FillMix endp
+PXC_BodySubFill macro
+  psubusb xmm1, xmm5
+  movdqa xmm0, xmm1
+endm
+
+PXC_BodyAddFill macro
+  movdqa xmm0, xmm5
+  paddusb xmm0, xmm1
+endm
+
+PXC_BodyAndFill macro
+  movdqa xmm0, xmm5
+  pand xmm0, xmm1
+endm
+
+PXC_BodyOrFill macro
+  movdqa xmm0, xmm5
+  por xmm0, xmm1
+endm
+
+PXC_BodyXorFill macro
+  movdqa xmm0, xmm5
+  pxor xmm0, xmm1
+endm
+
+PXC_AreaRowProc Pxc_SSE2_FillMix, PXC_BodyMix, PXC_InitMix
+PXC_AreaRowProc Pxc_SSE2_FillAdd, PXC_BodyAddFill, PXC_InitValue
+PXC_AreaRowProc Pxc_SSE2_FillSub, PXC_BodySubFill, PXC_InitValue
+PXC_AreaRowProc Pxc_SSE2_FillAnd, PXC_BodyAndFill, PXC_InitValue
+PXC_AreaRowProc Pxc_SSE2_FillOr, PXC_BodyOrFill, PXC_InitValue
+PXC_AreaRowProc Pxc_SSE2_FillXor, PXC_BodyXorFill, PXC_InitValue
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  Pxc_SSE2_FillColor
@@ -411,37 +616,6 @@ Pxc_SSE2_FillColor proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:
   .endif
   ret
 Pxc_SSE2_FillColor endp
-
-PXC_FillRowProc macro ProcName:req, Operation:req
-  align ALIGN_CODE
-  ProcName proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:POINTER
-    mov xdi, pDst
-    mov xdx, pRow
-    mov ecx, dCount
-    movdqa xmm1, XMMWORD ptr [xdx].PXC_ROW.Value
-    .while ecx >= 4
-      movdqu xmm0, [xdi]
-      Operation xmm0, xmm1
-      movdqu [xdi], xmm0
-      add xdi, 16
-      sub ecx, 4
-    .endw
-    .while ecx != 0
-      movd xmm0, DWORD ptr [xdi]
-      Operation xmm0, xmm1
-      movd DWORD ptr [xdi], xmm0
-      add xdi, 4
-      dec ecx
-    .endw
-    ret
-  ProcName endp
-endm
-
-PXC_FillRowProc Pxc_SSE2_FillAdd, paddusb
-PXC_FillRowProc Pxc_SSE2_FillSub, psubusb
-PXC_FillRowProc Pxc_SSE2_FillAnd, pand
-PXC_FillRowProc Pxc_SSE2_FillOr, por
-PXC_FillRowProc Pxc_SSE2_FillXor, pxor
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  Pxc_SSE2_BezierCount
@@ -867,7 +1041,9 @@ PXC_SSE2_Kernel PXC_KERNEL {\
   offset Pxc_SSE2_FillAdd, offset Pxc_SSE2_FillSub, offset Pxc_SSE2_FillAnd, \
   offset Pxc_SSE2_FillOr, offset Pxc_SSE2_FillXor, offset Pxc_SSE2_BezierCount, \
   offset Pxc_SSE2_BezierPoints, offset Pxc_SSE2_LineInit, offset Pxc_SSE2_LineRow, \
-  offset Pxc_SSE2_FillColor }
+  offset Pxc_SSE2_FillColor, offset Pxc_SSE2_RowConst, offset Pxc_SSE2_RowAlpha, \
+  offset Pxc_SSE2_RowKey, offset Pxc_SSE2_RowPremul1, offset Pxc_SSE2_RowAdd1, \
+  offset Pxc_SSE2_RowSub1 }
 
 .code
 
