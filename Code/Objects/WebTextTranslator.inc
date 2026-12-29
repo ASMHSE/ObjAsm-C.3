@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      WebTextTranslator.inc
 ; Author:     G. Friedrich
-; Version:    C.1.3
+; Version:    C.1.4
 ; Purpose:    ObjAsm support of WebTextTranslator objects.
 ; Notes:      Version C.1.0, November 2022
 ;               - Initial release.
@@ -25,6 +25,8 @@
 ;               - Load, Store: the languages are stored behind the collection. Older streams can
 ;                 still be loaded. Their translations are used for all languages.
 ;               - Translate: HTML character references in the translation are decoded.
+;             Version C.1.4, December 2026
+;               - Translate: quotation marks inside the translation no longer end it.
 ;             Note: this object requires WIDE strings (Compare, KeyOf and PutItem use them).
 ; ==================================================================================================
 
@@ -314,6 +316,75 @@ _WTT_DecodeHtml_ proc uses xbx xdi xsi, pText:PSTRINGW
   .endw
   ret
 _WTT_DecodeHtml_ endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  _WTT_FindText_
+; Purpose:    Find the translated text between its delimiters and terminate it with a ZTC.
+; Arguments:  Arg1: -> Content of the result container (WIDE string, still HTML coded).
+;             Arg2: TRUE = the content includes the translation of a hint.
+; Return:     xax -> Text or NULL if not found.
+; Notes:      - The page is HTML and doesn't escape the quotation marks of the text. They look like the
+;               delimiters. A backslash is a normal character and part of the text.
+;             - The text ends at the last end delimiter if there is no hint or if the hint is in front
+;               of the text. If the content begins with the text, the hint is behind it. Then further
+;               marks may belong to the hint and the text ends at the first end delimiter.
+;             - The first pair of WTT_DELIMITER_LIST that is found is used. A pair that encloses it has
+;               priority, since the other marks belong to the text then.
+
+_WTT_FindText_ proc uses xbx xdi xsi, pContent:PSTRINGW, dHint:DWORD
+  local pBegin:PSTRINGW, pText:PSTRINGW, pEnd:PSTRINGW, dLast:DWORD
+
+  xor eax, eax
+  mov pBegin, xax
+  mov pText, xax
+  mov pEnd, xax
+  mov xbx, offset WTT_DELIMITER_LIST
+  .while [xbx].WTT_DELIMITERS.dBegSize != 0
+    invoke StrPosW, pContent, [xbx].WTT_DELIMITERS.pBegDelimiter
+    .if xax != NULL
+      mov xdi, xax                                      ;xdi -> begin delimiter
+      mov dLast, TRUE
+      .if dHint != FALSE
+        mov dLast, FALSE
+        mov xcx, pContent
+        .while xcx < xdi
+          .if CHRW ptr [xcx] > 20h                      ;Something is in front of the text
+            mov dLast, TRUE
+            .break
+          .endif
+          add xcx, sizeof(CHRW)
+        .endw
+      .endif
+      mov ecx, [xbx].WTT_DELIMITERS.dBegSize
+      lea xax, [xdi + xcx]
+      xor esi, esi                                      ;xsi -> end delimiter
+      .while TRUE
+        invoke StrPosW, xax, [xbx].WTT_DELIMITERS.pEndDelimiter
+        .break .if xax == NULL
+        mov xsi, xax
+        .break .if dLast == FALSE
+        mov ecx, [xbx].WTT_DELIMITERS.dEndSize
+        add xax, xcx
+      .endw
+      .if xsi != NULL
+        .if pText == NULL || (dLast != FALSE && xdi < pBegin && xsi > pEnd)
+          mov pBegin, xdi
+          mov pEnd, xsi
+          mov ecx, [xbx].WTT_DELIMITERS.dBegSize
+          add xdi, xcx
+          mov pText, xdi
+        .endif
+      .endif
+    .endif
+    add xbx, sizeof WTT_DELIMITERS
+  .endw
+  .if pText != NULL
+    mov xcx, pEnd
+    mov CHRW ptr [xcx], 0
+  .endif
+  mov xax, pText
+  ret
+_WTT_FindText_ endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  _WTT_SameStr_
@@ -609,6 +680,9 @@ MethodEnd
 ; Purpose:    Translates a given text. For a better translation, a hint text can be supplied, e.g.
 ;             a context keyword. Translations are cached using the text, the hint and the languages as
 ;             key. HTML character references in the translation are decoded.
+;             The text is sent in quotation marks to separate it from the hint. The translation can
+;             contain quotation marks itself. Only if the service puts the hint behind the text, it
+;             still ends at the first one, since the others may belong to the hint.
 ; Arguments:  Arg1: -> Text to be translated.
 ;             Arg2: -> Text hint or NULL. An empty hint is the same as NULL.
 ; Return:     xax -> Translated WIDE text or NULL if failed. The returned string belongs to the
@@ -616,7 +690,7 @@ MethodEnd
 
 Method WebTextTranslator.Translate, uses xbx xdi xsi, pSrcText:PSTRING, pHint:PSTRING
   local hRequest:HINTERNET, pURI:PSTRINGW, pItem:PWTT_TRANSLATION
-  local dBytesRead:DWORD, pStartChar:POINTER, dBufferSize:DWORD
+  local dBytesRead:DWORD, dBufferSize:DWORD
 
   SetObject xsi
   mov xax, pHint
@@ -751,25 +825,17 @@ Method WebTextTranslator.Translate, uses xbx xdi xsi, pSrcText:PSTRING, pHint:PS
           invoke StrPosW, xdi, $OfsCStrW(3Ch, "/div", 3Eh)
           .if xax != NULL
             mov CHRW ptr [xax], 0
-            mov xbx, offset WTT_DELIMITER_LIST
-            .while [xbx].WTT_DELIMITERS.dBegSize != 0
-              invoke StrPosW, xdi, [xbx].WTT_DELIMITERS.pBegDelimiter
-              .if xax != NULL
-                mov ecx, [xbx].WTT_DELIMITERS.dBegSize
-                add xax, xcx
-                mov pStartChar, xax
-                invoke StrPosW, xax, [xbx].WTT_DELIMITERS.pEndDelimiter
-                .if xax != NULL
-                  mov CHRW ptr [xax], 0
-                  invoke _WTT_DecodeHtml_, pStartChar
-                  invoke StrNewW, pStartChar
-                  mov xcx, pItem
-                  mov [xcx].WTT_TRANSLATION.pTranslation, xax
-                  .break
-                .endif
-              .endif
-              add xbx, sizeof WTT_DELIMITERS
-            .endw
+            xor eax, eax
+            cmp pHint, NULL
+            setne al
+            invoke _WTT_FindText_, xdi, eax
+            .if xax != NULL
+              mov xbx, xax
+              invoke _WTT_DecodeHtml_, xbx
+              invoke StrNewW, xbx
+              mov xcx, pItem
+              mov [xcx].WTT_TRANSLATION.pTranslation, xax
+            .endif
           .endif
         .endif
       .endif
