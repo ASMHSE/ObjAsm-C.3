@@ -1,8 +1,10 @@
 ; ==================================================================================================
 ; Title:      NetComSupervisor.inc
 ; Author:     G. Friedrich
-; Version:    C.1.5
+; Version:    C.1.6
 ; Purpose:    ObjAsm support of NetComSupervisor objects.
+;             Version C.1.6, December 2026
+;               - Done: the HANDLE of the worker thread is closed.
 ;             Version C.1.5, December 2026
 ;               - The handshake and receive pause timeouts apply after QueueDestroy too, because
 ;                 such a connection goes on receiving.
@@ -54,6 +56,10 @@ Method NetComSupervisor.Done, uses xsi
   invoke WaitForSingleObject, [xsi].hWorker, 4000
   .if eax == WAIT_TIMEOUT
     invoke TerminateThread, [xsi].hWorker, INVALID_HANDLE_VALUE
+  .endif
+  .if [xsi].hWorker != 0
+    invoke CloseHandle, [xsi].hWorker
+    m2z [xsi].hWorker
   .endif
   invoke CloseHandle, [xsi].WaitHandles[NCS_EVENT_INDEX_RUN*sizeof(HANDLE)]
   invoke CloseHandle, [xsi].WaitHandles[NCS_EVENT_INDEX_STOP*sizeof(HANDLE)]

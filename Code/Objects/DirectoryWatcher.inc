@@ -1,9 +1,16 @@
 ; ==================================================================================================
 ; Title:      DirectoryWatcher.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of Windows directory watching objects.
-; Notes:      Version C.1.0, February 2025
+; Notes:      Version C.1.2, December 2026
+;               - DWF_WATCH_SUBDIRECTORIES works (it was inverted), DWF_WATCH_CHANGE_SECURITY works.
+;               - Both threads start when all HANDLEs are stored.
+;               - Done closes the directory and closes no HANDLE twice. It can be called after a
+;                 failed Init. A pending read operation is canceled before its buffer is released.
+;               - The buffer of ReadDirectoryChangesW has the correct size. Notifications without
+;                 data are ignored. File names can have any length.
+;             Version C.1.0, February 2025
 ;               - Initial release.
 ;             Version C.1.1, February 2025
 ;               - Shutdown sequence corrected.
@@ -77,23 +84,64 @@ if IMPLEMENT
 
 
 ; --------------------------------------------------------------------------------------------------
+; Macro:      CloseHandleAndClear
+; Purpose:    Close a HANDLE if it is not zero and set its variable to zero.
+; Arguments:  Arg1: HANDLE variable.
+
+CloseHandleAndClear macro HandleVar:req
+  .if HandleVar != 0
+    invoke CloseHandle, HandleVar
+    m2z HandleVar
+  .endif
+endm
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     DirectoryWatcher.Done
 ; Purpose:    Finalize the DirectoryWatcher object.
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method DirectoryWatcher.Done, uses xsi
+Method DirectoryWatcher.Done, uses xbx xdi xsi
   SetObject xsi
-  invoke SetEvent, [xsi + sizeof HANDLE].WatchEvents          ;Trigger stop event
-  invoke WaitForSingleObject, [xsi].hProcessThread, 3000      ;Wait until all has stopped
+  .if [xsi + sizeof HANDLE].WatchEvents != 0
+    invoke SetEvent, [xsi + sizeof HANDLE].WatchEvents  ;Trigger stop event
+  .endif
+  mov ebx, WAIT_OBJECT_0
+  .if [xsi].hWatcherThread != 0
+    invoke WaitForSingleObject, [xsi].hWatcherThread, 3000  ;Wait until all has stopped
+    or ebx, eax
+  .endif
+  .if [xsi].hProcessThread != 0
+    invoke WaitForSingleObject, [xsi].hProcessThread, 3000
+    .if eax == WAIT_TIMEOUT                             ;Slow callback, many changes left
+      m2z [xsi].pCallBack                               ;Skip them
+      invoke WaitForSingleObject, [xsi].hProcessThread, 3000
+    .endif
+    or ebx, eax
+  .endif
 
-  invoke CloseHandle, [xsi].WatchEvents
-  invoke CloseHandle, [xsi + sizeof HANDLE].WatchEvents
-  invoke CloseHandle, [xsi].ProcessEvents
-  invoke CloseHandle, [xsi + sizeof HANDLE].ProcessEvents
+  ;Release the changes that were not processed
+  .if ebx == WAIT_OBJECT_0
+    lea xdi, [xsi].Linkage
+    .while [xdi].LDLL_CONTROL.pFirstMember != NULL
+      mov xbx, [xdi].LDLL_CONTROL.pFirstMember
+      LDLL_RemoveFirst xdi, xax
+      MemFree xbx
+    .endw
+  .endif
 
-  invoke CloseHandle, [xsi].hProcessThread
-  invoke CloseHandle, [xsi].hWatcherThread
+  CloseHandleAndClear [xsi].hWatcherThread
+  CloseHandleAndClear [xsi].hProcessThread
+  CloseHandleAndClear [xsi].WatchEvents
+  CloseHandleAndClear [xsi + sizeof HANDLE].WatchEvents
+  CloseHandleAndClear [xsi].ProcessEvents
+  m2z [xsi + sizeof HANDLE].ProcessEvents               ;Copy of hWatcherThread, already closed
+  .if [xsi].hDirectory != INVALID_HANDLE_VALUE
+    invoke CloseHandle, [xsi].hDirectory
+    mov [xsi].hDirectory, INVALID_HANDLE_VALUE
+  .endif
+
+  ACall xsi.Done
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -123,43 +171,40 @@ Method DirectoryWatcher.Init, uses xsi, pOwner:POINTER, pDirectoryNameW:PSTRINGW
                       FILE_FLAG_BACKUP_SEMANTICS or FILE_FLAG_OVERLAPPED, NULL
   .if xax != INVALID_HANDLE_VALUE
     mov [xsi].hDirectory, xax
-    invoke CreateEvent, NULL, TRUE , FALSE , NULL       ;Create a stop event: manual reset, not signaled
-    .if xax != 0
-      mov [xsi + sizeof(HANDLE)].WatchEvents, xax
+    ;Create a stop event: manual reset, not signaled
+    mov [xsi + sizeof(HANDLE)].WatchEvents, $invoke(CreateEvent, NULL, TRUE, FALSE, NULL)
+    ;Create an event for the Overlapped structure
+    mov [xsi].WatchEvents, $invoke(CreateEvent, NULL, FALSE, FALSE, NULL)
+    mov [xsi].Overlapped.hEvent, xax
+    ;Create an event for ProcessThread
+    mov [xsi].ProcessEvents, $invoke(CreateEvent, NULL, FALSE, FALSE, NULL)
 
-      invoke CreateEvent, NULL, FALSE , FALSE , NULL    ;Create an event for Overlapped structure
+    .if xax != 0 && [xsi].WatchEvents != 0 && [xsi + sizeof(HANDLE)].WatchEvents != 0
+      xor eax, eax
+      test dFlags, DWF_WATCH_SUBDIRECTORIES
+      setnz al
+      mov [xsi].dWatchSubTree, eax
+
+      mov eax, dFlags
+      and eax, (FILE_NOTIFY_CHANGE_SECURITY shl 1) - 1
+      mov [xsi].dSubscription, eax
+
+      invoke InitializeSRWLock, addr [xsi].SRWLock
+
+      ;Both threads use the HANDLE of hWatcherThread, so they are started at the end
+      mov xax, $MethodAddr(DirectoryWatcher.Run)
+      mov [xsi].hWatcherThread, $invoke(CreateThread, NULL, 0, xax, xsi, CREATE_SUSPENDED, NULL)
       .if xax != 0
-        mov [xsi].Overlapped.hEvent, xax
-        mov [xsi].WatchEvents, xax
-
-        invoke CreateEvent, NULL, FALSE , FALSE , NULL  ;Create an event for ProcessThread
-        .if xax != NULL
-          mov [xsi].ProcessEvents, xax
-
-          xor eax, eax
-          test dFlags, DWF_WATCH_SUBDIRECTORIES
-          setz al
-          mov [xsi].dWatchSubTree, eax
-
-          mov eax, dFlags
-          and eax, (FILE_NOTIFY_CHANGE_SECURITY shr 1) - 1
-          mov [xsi].dSubscription, eax
-
-          invoke InitializeSRWLock, addr [xsi].SRWLock
-
-          mov xax, $MethodAddr(DirectoryWatcher.ProcessChanges)
-          invoke CreateThread, NULL, 0, xax, xsi, CREATE_SUSPENDED, NULL
-          mov [xsi].hProcessThread, xax
-          invoke ResumeThread, xax
-
-          mov xax, $MethodAddr(DirectoryWatcher.Run)
-          invoke CreateThread, NULL, 0, xax , xsi, CREATE_SUSPENDED, NULL
-          mov [xsi].hWatcherThread, xax
-          mov [xsi + sizeof(HANDLE)].ProcessEvents, xax   ;Signals the exit of hWatcherThread
-          invoke ResumeThread, xax
-
+        mov [xsi + sizeof(HANDLE)].ProcessEvents, xax   ;Signals the exit of hWatcherThread
+        mov xax, $MethodAddr(DirectoryWatcher.ProcessChanges)
+        mov [xsi].hProcessThread, $invoke(CreateThread, NULL, 0, xax, xsi, CREATE_SUSPENDED, NULL)
+        .if xax != 0
+          invoke ResumeThread, [xsi].hProcessThread
           mov dRetValue, TRUE
+        .else
+          invoke SetEvent, [xsi + sizeof(HANDLE)].WatchEvents   ;Run returns at once
         .endif
+        invoke ResumeThread, [xsi].hWatcherThread
       .endif
     .endif
   .endif
@@ -173,9 +218,16 @@ MethodEnd
 ; Return:     Nothing.
 
 Method DirectoryWatcher.ProcessChanges, uses xbx xdi xsi
-  local pMemBlock:POINTER, cFileNameW[1024]:CHRW
+  local pMemBlock:POINTER, pFileNameW:PSTRINGW
 
   SetObject xsi
+  ;The longest file name fills the whole buffer of ReadDirectoryChangesW
+  MemAlloc DIR_WATCHER_BUFFER_SIZE + sizeof(CHRW)
+  mov pFileNameW, xax
+  .if xax == NULL
+    OCall xsi.ErrorReport, NULL, DWE_OUT_OF_MEMORY
+    ExitMethod
+  .endif
   lea xdi, [xsi].Linkage                                ;xdi -> LDLL_CONTROL structure
   .while TRUE
     invoke WaitForMultipleObjects, 2, addr [xsi].ProcessEvents, FALSE, INFINITE
@@ -188,15 +240,18 @@ Method DirectoryWatcher.ProcessChanges, uses xbx xdi xsi
         .break .if xbx == NULL
         add xbx, sizeof LDLL_MEMBER                     ;xbx -> FILE_NOTIFY_INFORMATION
         .while TRUE
-          invoke MemClone, addr cFileNameW, addr [xbx].FILE_NOTIFY_INFORMATION.FileName, \
+          invoke MemClone, pFileNameW, addr [xbx].FILE_NOTIFY_INFORMATION.FileName, \
                            [xbx].FILE_NOTIFY_INFORMATION.FileNameLength  ;eax = # bytes copied
-          m2z CHRW ptr cFileNameW[xax]
+          mov xcx, pFileNameW
+          m2z CHRW ptr [xcx + xax]                      ;ZTC
 
          ;Perform the callback passing the LPARAM as the first parameter (pSelf)
           .if xax != NULL
-            invoke DWCALLBACK ptr [xsi].pCallBack, [xsi].lParam, \
-                                                   [xbx].FILE_NOTIFY_INFORMATION.Action, \
-                                                   addr cFileNameW
+            mov xax, [xsi].pCallBack
+            .if xax != NULL                             ;Done does not wait for the rest
+              invoke DWCALLBACK ptr xax, [xsi].lParam, [xbx].FILE_NOTIFY_INFORMATION.Action, \
+                                         pFileNameW
+            .endif
           .endif
 
           ;Move to next FILE_NOTIFY_INFORMATION
@@ -222,6 +277,7 @@ Method DirectoryWatcher.ProcessChanges, uses xbx xdi xsi
 
     .endif
   .endw
+  MemFree pFileNameW
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -230,12 +286,17 @@ MethodEnd
 ; Arguments:  None.
 ; Return:     Nothing.
 
+CancelPendingRead macro                                 ;Windows must not write in a released buffer
+  invoke CancelIo, [xsi].hDirectory
+  invoke GetOverlappedResult, [xsi].hDirectory, addr [xsi].Overlapped, addr dBytesReturned, TRUE
+endm
+
 Method DirectoryWatcher.Run, uses xsi
   local dBytesReturned:DWORD, pBuffer:POINTER, pStorage:POINTER
 
   SetObject xsi
   .while TRUE
-    MemAlloc DIR_WATCHER_BUFFER_SIZE
+    MemAlloc sizeof(LDLL_MEMBER) + DIR_WATCHER_BUFFER_SIZE
     .if xax != NULL
       mov pBuffer, xax
       add xax, sizeof LDLL_MEMBER
@@ -248,6 +309,14 @@ Method DirectoryWatcher.Run, uses xsi
           ;Wait for overlapped-function or the exit event
           invoke WaitForMultipleObjects, 2, addr [xsi].WatchEvents, FALSE, 3000
           .if eax == WAIT_OBJECT_0
+            m2z dBytesReturned
+            invoke GetOverlappedResult, [xsi].hDirectory, addr [xsi].Overlapped, \
+                                        addr dBytesReturned, FALSE
+            .if eax == FALSE || dBytesReturned == 0     ;Too many changes: there is no data
+              MemFree pBuffer
+              .break                                    ;Restart again
+            .endif
+
             ;Add the new buffer to the linked list and resume the Process Thread
             invoke AcquireSRWLockExclusive, addr [xsi].SRWLock
             lea xcx, [xsi].Linkage
@@ -259,6 +328,7 @@ Method DirectoryWatcher.Run, uses xsi
 
           .elseif eax == WAIT_OBJECT_0 + 1                ;This is the stop event signal
             ;DbgText "Exit from DirectoryWatcher.Run"
+            CancelPendingRead
             MemFree pBuffer
             ret
 
@@ -268,6 +338,7 @@ Method DirectoryWatcher.Run, uses xsi
           .else
             ;DbgWarning "ERROR: unhandled Wait"
             OCall xsi.ErrorReport, NULL, DWE_UNHANDLED_WAIT
+            CancelPendingRead
             MemFree pBuffer
             ret
 

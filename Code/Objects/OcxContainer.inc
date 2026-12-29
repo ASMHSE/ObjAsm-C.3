@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      OcxContainer.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of Active X Control Container objects.
-; Notes:      Version C.1.0, October 2017
+; Notes:      Version C.1.1, December 2026
+;               - ANSI: OcxClientSite.GetName finds the name of the control.
+;               - CreateControlLic: the class factory and the license key are always released.
+;             Version C.1.0, October 2017
 ;               - Initial release.
 ; Link:       https://docs.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/platform-apis/cc678965(v=vs.85)
 ; ==================================================================================================
@@ -532,13 +535,16 @@ Method OcxClientSite.GetName, uses xsi
   endif
 
   SetObject xsi
-  FillTextW cText, <CLSID\>
-  lea xdx, [cText + 12]
-  invoke StringFromGUID2, [xsi].pCtrlClsID, xdx, lengthof(cText) - 6
-  IF TARGET_STR_TYPE eq STR_TYPE_ANSI
-    lea xax, [cText]
-    invoke WideCharToMultiByte, CP_ACP, 0, xax, -1, xax, sizeof cCLSID, NULL, NULL
-  ENDIF
+  if TARGET_STR_TYPE eq STR_TYPE_ANSI
+    FillTextW cCLSID, <CLSID\>
+    lea xdx, [cCLSID + 12]
+    invoke StringFromGUID2, [xsi].pCtrlClsID, xdx, lengthof(cCLSID) - 6
+    invoke WideCharToMultiByte, CP_ACP, 0, addr cCLSID, -1, addr cText, sizeof cText, NULL, NULL
+  else
+    FillTextW cText, <CLSID\>
+    lea xdx, [cText + 12]
+    invoke StringFromGUID2, [xsi].pCtrlClsID, xdx, lengthof(cText) - 6
+  endif
 
   invoke RegOpenKeyEx, HKEY_CLASSES_ROOT, addr cText, 0, KEY_READ, addr hKey
 
@@ -668,7 +674,7 @@ MethodEnd
 
 Method OcxContainer.CreateControlLic, uses xbx xsi, pCtrlClsID:REFGUID, dClsCtx:DWORD, \
                                                     pLicKey:BSTR, pClientSite:POINTER
-  local pClassFactory2:POINTER, LicInfo:LICINFO, bInternalLicKey:BOOL
+  local pClassFactory2:POINTER, LicInfo:LICINFO, bInternalLicKey:BOOL, dResult:DWORD
 
   SetObject xsi
   m2z bInternalLicKey
@@ -680,6 +686,9 @@ Method OcxContainer.CreateControlLic, uses xbx xsi, pCtrlClsID:REFGUID, dClsCtx:
     invoke CoGetClassObject, pCtrlClsID, dClsCtx, NULL, addr IID_IClassFactory2, addr pClassFactory2
     .if SUCCEEDED(eax)
       .if pLicKey == NULL
+        mov LicInfo.cbLicInfo, sizeof LICINFO
+        m2z LicInfo.fRuntimeKeyAvail
+        m2z LicInfo.fLicVerified
         ICall pClassFactory2::IClassFactory2.GetLicInfo, addr LicInfo
         DbgHex LicInfo.fRuntimeKeyAvail, "fRuntimeKeyAvail"
         DbgHex LicInfo.fLicVerified, "fLicVerified"
@@ -693,13 +702,16 @@ Method OcxContainer.CreateControlLic, uses xbx xsi, pCtrlClsID:REFGUID, dClsCtx:
 
       ICall pClassFactory2::IClassFactory2.CreateInstanceLic, NULL, NULL, offset IID_IUnknown, \
                                                               pLicKey, addr [xbx].pIUnknown
-      .if SUCCEEDED(eax)
-        ;Cleanup
-        .if (pLicKey != NULL) && (bInternalLicKey == TRUE)
-          invoke SysFreeString, pLicKey
-        .endif
-        ICall pClassFactory2::IClassFactory2.Release
+      mov dResult, eax
 
+      ;Cleanup
+      .if (pLicKey != NULL) && (bInternalLicKey == TRUE)
+        invoke SysFreeString, pLicKey
+      .endif
+      ICall pClassFactory2::IClassFactory2.Release
+
+      mov eax, dResult
+      .if SUCCEEDED(eax)
         ;Insert new OcxClientSite
         OCall [xsi].OcxClientSiteColl::Collection.Insert, xbx
         m2m [xbx].pCtrlClsID, pCtrlClsID, xax

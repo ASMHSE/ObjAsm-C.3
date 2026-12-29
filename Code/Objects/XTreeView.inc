@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      XTreeView.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of XTreeView objects.
-; Notes:      Version C.1.1, December 2026
+; Notes:      Version C.1.2, December 2026
+;               - A font set with WM_SETFONT belongs to the program and is not deleted any more.
+;             Version C.1.1, December 2026
 ;               - Per monitor DPI: dDpi holds the DPI of the window (DpiGetForWindow). The text
 ;                 font, toggler size, node indent, client offset, scroll activation area and the
 ;                 scrollbar metrics follow it. Node sizes are pixels of the current DPI; UpdateDpi
@@ -2372,7 +2374,9 @@ Method XTreeView.OnDestroy, uses xsi, wParam:WPARAM, lParam:LPARAM
 
   invoke DeleteObject, [xsi].hPenLine
   invoke DeleteObject, [xsi].hPenToggler
-  invoke DeleteObject, [xsi].hFontText
+  .if [xsi].dFontDpi != 0                               ;Own font, not set with WM_SETFONT
+    invoke DeleteObject, [xsi].hFontText
+  .endif
 
   .if [xsi].hCursorArrow
     invoke DestroyCursor, [xsi].hCursorArrow
@@ -3355,11 +3359,11 @@ MethodEnd
 Method XTreeView.OnSetFont, uses xsi, wParam:WPARAM, lParam:LPARAM
 ;  DbgText "XTreeView.OnSetFont"
   SetObject xsi
-  .if [xsi].hFontText != 0
+  .if [xsi].dFontDpi != 0                               ;Own font
     invoke DeleteObject, [xsi].hFontText
-    m2m [xsi].hFontText, wParam, xax
-    m2z [xsi].dFontDpi                                  ;User font: not rescaled on DPI changes
   .endif
+  m2m [xsi].hFontText, wParam, xax
+  m2z [xsi].dFontDpi                                    ;User font: not rescaled on DPI changes
   .if lParam != 0
     OCall xsi.Draw
   .endif

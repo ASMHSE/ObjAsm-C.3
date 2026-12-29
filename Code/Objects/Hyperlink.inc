@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      Hyperlink.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    ObjAsm support of Hyperlink objects.
-; Notes:      Version C.1.1, December 2026
+; Notes:      Version C.1.3, December 2026
+;               - OnSetText: the old text is released.
+;               - GetArgs: texts with more than 511 characters are cut.
+;             Version C.1.1, December 2026
 ;               - Per monitor DPI: the icon size and the text separation follow the DPI of the
 ;                 control. WM_DPICHANGED_AFTERPARENT reloads the icon, WM_SIZE recomputes the
 ;                 layout and the memory bitmap. The font is set by the parent (WM_SETFONT).
@@ -181,7 +184,10 @@ Method Hyperlink.GetArgs, uses xbx xdi xsi
   mov pPos2, xax
 
   lea xbx, cBuffer
-  invoke StrCopy, xbx, [xsi].pTextBuffer
+  m2z CHR ptr [xbx]
+  .if [xsi].pTextBuffer != NULL
+    invoke StrCCopy, xbx, [xsi].pTextBuffer, lengthof(cBuffer) - 1
+  .endif
   invoke StrLScan, xbx, HYPERLINK_CHAR_RESOURCE         ;Resource indicator char
   .if xax != NULL
     mov CHR ptr [xax], HYPERLINK_CHAR_LITERAL
@@ -191,7 +197,10 @@ Method Hyperlink.GetArgs, uses xbx xdi xsi
     mov edx, eax
     mov xax, sizeof(cBuffer)
     add xax, xbx
-    sub xax, xdi
+    sub xax, xdi                                        ;Remaining BYTEs
+    if TARGET_STR_TYPE eq STR_TYPE_WIDE
+      shr eax, 1                                        ;Remaining characters
+    endif
     invoke LoadString, hInstance, edx, xdi, eax
   .endif
 
@@ -615,7 +624,7 @@ MethodEnd
 
 Method Hyperlink.OnSetText, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
-  mov [xsi].pTextBuffer, $invoke(StrNew, lParam)
+  invoke StrReplaceWithCopy, addr [xsi].pTextBuffer, lParam
   OCall xsi.GetArgs
   invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_UPDATENOW or RDW_INVALIDATE
   mov eax, TRUE

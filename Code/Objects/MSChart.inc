@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      MSChartDemo_Main.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm hosting of MSChart objects.
 ; Notes:      Requires mschrt20.ocx.
+;             Version C.1.1, December 2026
+;               - The connection point and the IUnknown interface of the control are released.
 ;             Version C.1.0, October 2017
 ;               - Initial release.
 ; ==================================================================================================
@@ -178,6 +180,7 @@ Method MSChart.Done, uses xsi
   .if [xsi].pIEventsCP != NULL
     ICall [xsi].pIEventsCP::IConnectionPoint.Unadvise, [xsi].dEventsCookie
   .endif
+  SAFE_RELEASE_AND_NULLIFY [xsi].pIEventsCP
   SAFE_RELEASE_AND_NULLIFY [xsi].pIOleObject
   SAFE_RELEASE_AND_NULLIFY [xsi].pIChart
   invoke FreeLibrary, [xsi].hATL
@@ -222,6 +225,7 @@ Method MSChart.Init, uses xbx xsi, pOwner:POINTER
         invoke PAtlAxGetControl ptr xax, [xsi].hWnd, xdx
         .if SUCCEEDED(eax)
           ICall pIUnknown::IUnknown.QueryInterface, offset IID__DMSChart, addr [xsi].pIChart
+          ICall pIUnknown::IUnknown.Release
 
           ;Now we need to create the event sink object to get notifications from the chart
           mov [xsi].pIChartEvents, $New(IMSChartEvents)

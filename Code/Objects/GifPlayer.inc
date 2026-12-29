@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      GifPlayer.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of GIF objects.
-; Notes:      Version C.1.0, October 2017
+; Notes:      Version C.1.1, December 2026
+;               - LoadFileData: the memory block has the size of the file (it had 1 BYTE).
+;               - OnDestroy: the background bitmap is released.
+;             Version C.1.0, October 2017
 ;               - First relese.
 ; ==================================================================================================
 
@@ -595,7 +598,7 @@ MethodEnd
 ;             ecx = Number of loaded bytes.
 
 Method GifPlayer.LoadFileData, uses xdi xsi, pFileName:PSTRING
-  local dBytesRead:DWORD, dFileSize:DWORD, hFile:HANDLE
+  local dBytesRead:DWORD, qFileSize:QWORD, hFile:HANDLE
 
   SetObject xsi
   invoke CreateFile, pFileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, NULL, NULL
@@ -605,14 +608,16 @@ Method GifPlayer.LoadFileData, uses xdi xsi, pFileName:PSTRING
     xor ecx, ecx
   .else
     mov hFile, xax
-    invoke GetFileSizeEx, hFile, addr dFileSize
-    .if xax == -1
+    invoke GetFileSizeEx, hFile, addr qFileSize
+    mov ecx, DWORD ptr qFileSize
+    .if eax == FALSE || ecx == 0 || DWORD ptr qFileSize[sizeof(DWORD)] != 0   ;Limit: 4 GB
       OCall xsi.ErrorReport, NULL, GIF_FILE_LOAD_ERROR
       invoke CloseHandle, hFile
       xor eax, eax
       xor ecx, ecx
     .else
-      MemAlloc xax
+      mov eax, ecx
+      MemAlloc eax
       .if xax == 0
         OCall xsi.ErrorReport, NULL, GIF_OUT_OF_MEMORY
         invoke CloseHandle, hFile
@@ -620,9 +625,11 @@ Method GifPlayer.LoadFileData, uses xdi xsi, pFileName:PSTRING
         xor ecx, ecx
       .else
         mov xdi, xax
-        invoke ReadFile, hFile, xdi, dFileSize, addr dBytesRead, NULL
+        m2z dBytesRead
+        invoke ReadFile, hFile, xdi, DWORD ptr qFileSize, addr dBytesRead, NULL
         mov ecx, dBytesRead
-        .if (xax == NULL) || (ecx != dFileSize)
+        .if (eax == FALSE) || (ecx != DWORD ptr qFileSize)
+          MemFree xdi
           OCall xsi.ErrorReport, NULL, GIF_FILE_LOAD_ERROR
           invoke CloseHandle, hFile
           xor eax, eax
@@ -699,7 +706,7 @@ Method GifPlayer.OnDestroy, uses xsi, wParam:WPARAM, lParam:LPARAM
     m2z [xsi].hTimer
   .endif
   OCall [xsi].FrameColl::Collection.Done
-  invoke DeleteObject, [xsi].hBackBmp
+  invoke DeleteObject, $invoke(SelectObject, [xsi].hBackDC, [xsi].hPrevBackBmp)
   invoke DeleteObject, $invoke(SelectObject, [xsi].hMemDC, [xsi].hPrevMemBmp)
   invoke DeleteDC, [xsi].hMemDC
   invoke DeleteDC, [xsi].hBackDC

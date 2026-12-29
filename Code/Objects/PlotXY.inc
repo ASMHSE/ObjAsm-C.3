@@ -1,9 +1,13 @@
 ; ==================================================================================================
 ; Title:      PlotXY.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of PlotXY objects.
-; Notes:      Version C.1.1, December 2026
+; Notes:      Version C.1.2, December 2026
+;               - WIDE: the date labels of the x-axis and the date values in the setup dialog show
+;                 the date (it was the address of the date string).
+;               - The second label line shows the date without the first digit of the time.
+;             Version C.1.1, December 2026
 ;               - Per monitor DPI: the scale fonts are created for the DPI of the window (dDpi,
 ;                 DpiGetForWindow) and recreated on WM_DPICHANGED / WM_DPICHANGED_AFTERPARENT.
 ;                 Both messages are passed on to the intercepted window procedure.
@@ -898,24 +902,25 @@ Method PlotXY.Frame, uses xbx xdi xsi, hDC:HDC, bUseColor:BYTE
       fstp r8TimeCurrent
 
       SaveFpuContext FpuContext
-      if TARGET_STR_TYPE eq STR_TYPE_ANSI
-        lea xax, pTimeCurrent
-      else
-        lea xax, cBuffer
-      endif
-      invoke VarBstrFromDate, r8TimeCurrent, 0, LOCALE_NOUSEROVERRIDE, xax
+      m2z pTimeCurrent
+      invoke VarBstrFromDate, r8TimeCurrent, 0, LOCALE_NOUSEROVERRIDE, addr pTimeCurrent
+      m2z CHR ptr cBuffer
       if TARGET_STR_TYPE eq STR_TYPE_ANSI
         invoke WideCharToMultiByte, CP_ACP, 0, pTimeCurrent, -1, \
                                     addr cBuffer, lengthof cBuffer, NULL, NULL
         invoke SysFreeString, pTimeCurrent
+      else
+        .if pTimeCurrent != NULL
+          invoke StrCCopy, addr cBuffer, pTimeCurrent, lengthof(cBuffer) - 1
+          invoke SysFreeString, pTimeCurrent
+        .endif
       endif
 
       mov xdi, $invoke(StrLScan, addr cBuffer, ' ')
       .if xdi != NULL
         add xdi, sizeof CHR
         invoke TextOut, hDC, dVal, dTickMjrEnd, xdi, $32($invoke(StrLength, xdi))
-        add xdi, sizeof CHR
-        m2z CHR ptr [xdi]
+        m2z CHR ptr [xdi - sizeof CHR]                  ;Date only
       .else
         invoke TextOut, hDC, dVal, dTickMjrEnd, $OfsCStr(" "), 1
       .endif
@@ -1973,15 +1978,17 @@ Method DialogSetupScale.CtlsSet, uses xbx xdi xsi
     fstp r8TimeCurrent
 
     ;We have to build the VarBstrFromDate stack manually since its proto has a bug
-    if TARGET_STR_TYPE eq STR_TYPE_ANSI
-      lea xax, pTimeCurrent
-    else
-      lea xax, cBuffer
-    endif
-    invoke VarBstrFromDate, r8TimeCurrent, 0, LOCALE_NOUSEROVERRIDE, xax
+    m2z pTimeCurrent
+    invoke VarBstrFromDate, r8TimeCurrent, 0, LOCALE_NOUSEROVERRIDE, addr pTimeCurrent
+    m2z CHR ptr cBuffer
     if TARGET_STR_TYPE eq STR_TYPE_ANSI
       invoke WideCharToMultiByte, CP_ACP, 0, pTimeCurrent, -1, xbx, lengthof cBuffer, NULL, NULL
       invoke SysFreeString, pTimeCurrent
+    else
+      .if pTimeCurrent != NULL
+        invoke StrCCopy, addr cBuffer, pTimeCurrent, lengthof(cBuffer) - 1
+        invoke SysFreeString, pTimeCurrent
+      .endif
     endif
   .else
     invoke St0ToStr, xbx, 0, -1, f_NOR or f_NOR or f_TRIM
@@ -2007,15 +2014,17 @@ Method DialogSetupScale.CtlsSet, uses xbx xdi xsi
     fadd [xdi].r8TimeStart
     fstp r8TimeCurrent
 
-    if TARGET_STR_TYPE eq STR_TYPE_ANSI
-      lea xax, pTimeCurrent
-    else
-      lea xax, cBuffer
-    endif
-    invoke VarBstrFromDate, r8TimeCurrent, 0, LOCALE_NOUSEROVERRIDE, xax
+    m2z pTimeCurrent
+    invoke VarBstrFromDate, r8TimeCurrent, 0, LOCALE_NOUSEROVERRIDE, addr pTimeCurrent
+    m2z CHR ptr cBuffer
     if TARGET_STR_TYPE eq STR_TYPE_ANSI
       invoke WideCharToMultiByte, CP_ACP, 0, pTimeCurrent, -1, xbx, lengthof cBuffer, NULL, NULL
       invoke SysFreeString, pTimeCurrent
+    else
+      .if pTimeCurrent != NULL
+        invoke StrCCopy, addr cBuffer, pTimeCurrent, lengthof(cBuffer) - 1
+        invoke SysFreeString, pTimeCurrent
+      .endif
     endif
   .else
     invoke St0ToStr, xbx, 0, -1, f_NOR or f_TRIM

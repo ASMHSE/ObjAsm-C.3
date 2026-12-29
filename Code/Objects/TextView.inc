@@ -1,11 +1,14 @@
 ; ==================================================================================================
 ; Title:      TextView.inc
 ; Author:     G. Friedrich
-; Version:    C.1.7
+; Version:    C.1.8
 ; Purpose:    ObjAsm support of TextView objects.
 ;             It displays formatted text using styles like font, color, background, etc. and
 ;             control commands using a MASM friendly markup string.
-; Notes:      Version C.1.7, December 2026
+; Notes:      Version C.1.8, December 2026
+;               - Parse: values with more than 1023 characters are cut.
+;               - {TAB} without a tab stop: correct width in ANSI programs.
+;             Version C.1.7, December 2026
 ;               - Per monitor DPI: the fonts use the DPI of the window (DpiGetForWindow) instead of
 ;                 the system DPI. Indents, tab stops, padding and SIZE.X/SIZE.Y are 96 dpi values
 ;                 that are scaled with the window DPI (dPixZoom = zoom * DPI / 96). The scrollbar
@@ -974,7 +977,7 @@ Method TextView.Calc, uses xbx xdi xsi
         ;Get the size of dTab2Spaces spaces
         mov xax, [xdi].TVENTRY.pStyle
         invoke SelectObject, [xsi].hMemDC, [xax].TVSTYLE.hFont
-        invoke DrawTextW, [xsi].hMemDC, $OfsCStr(" "), -1, addr [xdi].TVENTRY.Extent, \
+        invoke DrawTextW, [xsi].hMemDC, $OfsCStrW(" "), -1, addr [xdi].TVENTRY.Extent, \
                           DT_CALCRECT or DT_NOPREFIX or DT_SINGLELINE
         mov xdx, [xdi].TVENTRY.pStyle
         mov eax, [xdi].TVENTRY.Extent.right
@@ -3611,6 +3614,9 @@ Method TextView.Parse, uses xdi xsi
       .if IsBlankChar || cCurChr == "," || cCurChr == TVTAG_STYLE_CLOSE
         mov xax, pBlockEnd
         sub xax, pBlockBeg
+        .if xax > sizeof(cBuffer) - sizeof(CHR)
+          mov eax, sizeof(cBuffer) - sizeof(CHR)        ;Too long, cut it
+        .endif
         lea xcx, cBuffer
         m2z CHR ptr [xcx + xax]                         ;ZTC
         invoke MemClone, xcx, pBlockBeg, eax
@@ -3639,6 +3645,9 @@ Method TextView.Parse, uses xdi xsi
       .if IsBlankChar || cCurChr == "," || cCurChr == TVTAG_STYLE_CLOSE
         mov xax, pBlockEnd
         sub xax, pBlockBeg
+        .if xax > sizeof(cBuffer) - sizeof(CHR)
+          mov eax, sizeof(cBuffer) - sizeof(CHR)        ;Too long, cut it
+        .endif
         lea xcx, cBuffer
         m2z CHR ptr [xcx + xax]                         ;ZTC
         invoke MemClone, xcx, pBlockBeg, eax
@@ -3689,6 +3698,9 @@ Method TextView.Parse, uses xdi xsi
       .if cCurChr == "'"
         mov xax, pBlockEnd
         sub xax, pBlockBeg
+        .if xax > sizeof(cBuffer) - sizeof(CHR)
+          mov eax, sizeof(cBuffer) - sizeof(CHR)        ;Too long, cut it
+        .endif
         lea xcx, [cBuffer]
         m2z CHR ptr [xcx + xax]                         ;Set ZTC
         invoke MemClone, xcx, pBlockBeg, eax
@@ -3703,6 +3715,9 @@ Method TextView.Parse, uses xdi xsi
       .if cCurChr == '"'
         mov xax, pBlockEnd
         sub xax, pBlockBeg
+        .if xax > sizeof(cBuffer) - sizeof(CHR)
+          mov eax, sizeof(cBuffer) - sizeof(CHR)        ;Too long, cut it
+        .endif
         lea xcx, [cBuffer]
         m2z CHR ptr [xcx + xax]                         ;Set ZTC
         invoke MemClone, xcx, pBlockBeg, eax
@@ -3914,6 +3929,9 @@ Method TextView.Parse, uses xdi xsi
       .if IsBlankChar || cCurChr == TVTAG_CMD_CLOSE || cCurChr == ","
         mov xax, pBlockEnd
         sub xax, pBlockBeg
+        .if xax > sizeof(cBuffer) - sizeof(CHR)
+          mov eax, sizeof(cBuffer) - sizeof(CHR)        ;Too long, cut it
+        .endif
         lea xcx, cBuffer
         m2z CHR ptr [xcx + xax]                         ;ZTC
         invoke MemClone, xcx, pBlockBeg, eax

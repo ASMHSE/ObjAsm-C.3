@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      MemoryStream.inc
 ; Author:     G. Friedrich
-; Version:    C.1.3
+; Version:    C.1.4
 ; Purpose:    ObjAsm support of memory streaming objects.
-; Notes:      Version C.1.2, December 2020
+; Notes:      Version C.1.4, December 2026
+;               - FileLoad: the sizes stored in the file are checked. A damaged file gives
+;                 STM_READ_ERROR and an empty stream.
+;             Version C.1.2, December 2020
 ;               - Initial release.
 ;             Version C.1.3, October 2025
 ;               - BinWriteXXX update dCurrSize bug corrected.
@@ -481,6 +484,7 @@ MethodEnd
 
 Method MemoryStream.FileLoad, uses xsi, pFileName:PSTRING
   local hFile:HANDLE, dBytesRead:DWORD, dNewLimit:DWORD
+  local dNewSize:DWORD, dNewPosition:DWORD
 
   SetObject xsi
   invoke CreateFile, pFileName, GENERIC_READ, 0, NULL, \
@@ -490,34 +494,58 @@ Method MemoryStream.FileLoad, uses xsi, pFileName:PSTRING
     ExitMethod
   .endif
   mov hFile, xax
+  mov dBytesRead, 0
   invoke ReadFile, hFile, addr [xsi].dErrorCode, sizeof $Obj(MemoryStream).dErrorCode, \
                    addr dBytesRead, NULL
   test eax, eax
   je @@Error
+  cmp dBytesRead, sizeof $Obj(MemoryStream).dErrorCode
+  jne @@Error
   invoke ReadFile, hFile, addr dNewLimit, sizeof $Obj(MemoryStream).dLimit, addr dBytesRead, NULL
   test eax, eax
   je @@Error
+  cmp dBytesRead, sizeof $Obj(MemoryStream).dLimit
+  jne @@Error
   mov eax, dNewLimit
   .if eax > [xsi].dMaxSize
     OCall xsi.ErrorReport, NULL, STM_OVERFLOW
     jmp @@Exit
   .endif
   and [xsi].dCurrSize, 0                          ;Forget old content!
+  and [xsi].dPosition, 0
   OCall xsi.SetCapacity, eax
   cmp [xsi].dErrorCode, OBJ_OK
   jne @@Error
-  invoke ReadFile, hFile, addr [xsi].dCurrSize, sizeof $Obj(MemoryStream).dCurrSize, \
+  invoke ReadFile, hFile, addr dNewSize, sizeof $Obj(MemoryStream).dCurrSize, \
          addr dBytesRead, NULL
   test eax, eax
   je @@Error
-  invoke ReadFile, hFile, addr [xsi].dPosition, sizeof $Obj(MemoryStream).dPosition, \
+  cmp dBytesRead, sizeof $Obj(MemoryStream).dCurrSize
+  jne @@Error
+  mov eax, dNewSize
+  cmp eax, [xsi].dLimit                           ;The data must fit in the buffer
+  ja @@Error
+  invoke ReadFile, hFile, addr dNewPosition, sizeof $Obj(MemoryStream).dPosition, \
          addr dBytesRead, NULL
   test eax, eax
   je @@Error
-  invoke ReadFile, hFile, [xsi].pBuffer, [xsi].dCurrSize, addr dBytesRead, NULL
+  cmp dBytesRead, sizeof $Obj(MemoryStream).dPosition
+  jne @@Error
+  mov eax, dNewPosition
+  cmp eax, dNewSize
+  ja @@Error
+  invoke ReadFile, hFile, [xsi].pBuffer, dNewSize, addr dBytesRead, NULL
   test eax, eax
-  jne @@Exit
+  je @@Error
+  mov eax, dBytesRead
+  cmp eax, dNewSize
+  jne @@Error
+  mov [xsi].dCurrSize, eax
+  m2m [xsi].dPosition, dNewPosition, eax
+  jmp @@Exit
 @@Error:
+  and [xsi].dCurrSize, 0                          ;Damaged file: empty stream
+  and [xsi].dPosition, 0
   OCall xsi.ErrorReport, NULL, STM_READ_ERROR
 @@Exit:
   invoke CloseHandle, hFile

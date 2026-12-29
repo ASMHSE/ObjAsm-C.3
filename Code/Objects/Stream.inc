@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      Stream.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support for streaming objects.
-; Notes:      Version C.1.0, October 2017
+; Notes:      Version C.1.1, December 2026
+;               - StrRead: returns NULL if the stream ends before the string is complete. The string
+;                 is always terminated.
+;             Version C.1.0, October 2017
 ;               - Initial release.
 ; ==================================================================================================
 
@@ -462,24 +465,41 @@ MethodEnd
 ; Method:     Stream.StrRead
 ; Purpose:    Reads a zero-terminated string from the stream and allocates it on the heap.
 ; Arguments:  None.
-; Return:     xax -> Allocated string or NULL.
+; Return:     xax -> Allocated string or NULL (no string, damaged stream or out of memory).
 
-Method Stream.StrRead, uses xbx xsi
+Method Stream.StrRead, uses xbx xdi xsi
   SetObject xsi
-  OCall xsi.BinRead32
-  .if eax != 0
-    mov ebx, eax
+  OCall xsi.BinRead32                                   ;eax = Size in BYTEs, ecx = BYTEs read
+  .if ecx != sizeof(DWORD)                              ;End of stream
+    xor eax, eax
+  .endif
+  .if SDWORD ptr eax > 0
+    mov edi, eax
+    add eax, sizeof(DWORD)                              ;Room for an additional ZTC (ANSI or WIDE)
     if TARGET_PLATFORM eq PLATFORM_WINDOWS
       invoke GlobalAlloc, 0, eax
     elseif TARGET_PLATFORM eq PLATFORM_UEFI
       MemAlloc eax
     endif
     .if xax != NULL
-      mov xdx, xax
-      xchg xbx, xax
-      OCall xsi.BinRead, xdx, eax
+      mov xbx, xax
+      m2z DWORD ptr [xbx + xdi]                         ;Set ZTC
+      OCall xsi.BinRead, xbx, edi
+      .if eax != edi                                    ;Incomplete string
+        if TARGET_PLATFORM eq PLATFORM_WINDOWS
+          invoke GlobalFree, xbx
+        elseif TARGET_PLATFORM eq PLATFORM_UEFI
+          MemFree xbx
+        endif
+        xor ebx, ebx
+        .if [xsi].dErrorCode == OBJ_OK
+          OCall xsi.ErrorReport, NULL, STM_READ_ERROR
+        .endif
+      .endif
       mov xax, xbx
     .endif
+  .else
+    xor eax, eax
   .endif
 MethodEnd
 
