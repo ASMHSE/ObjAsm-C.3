@@ -530,7 +530,7 @@ Method PlotXY.CalcTicks, uses xbx, pScaleData:PSCALE_DATA
   .const
     bSclMjrTicks  db  05, 04, 06, 04, 05, 06, 07, 08, 09, 10, 11, 06
     bSclMnrTicks  db  04, 05, 05, 05, 05, 05, 02, 02, 05, 02, 02, 05
-  .code
+  % .code ??MtdSeg
 
   mov xbx, pScaleData
   assume xbx:PSCALE_DATA

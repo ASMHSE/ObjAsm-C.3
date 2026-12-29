@@ -2013,7 +2013,7 @@ PXM_SetComponent macro
   POINTER offset @@Red
   POINTER offset @@Alpha
 
-.code
+% .code ??MtdSeg
   mov edx, dChannel
   mov xax, offset PXM_CHANNEL_OFFSET_TABLE
   movzx eax, BYTE ptr [xax + xdx]
@@ -5580,7 +5580,7 @@ Method Pixelmap_SCL.UV2XY, uses xbx xsi, pOutCoords:POINTER, pInCoords:POINTER, 
   POINTER offset @@ADDR_MIRROR
   POINTER offset @@ADDR_CLAMP
 
-.code
+% .code ??MtdSeg
   SetObject xsi
   mov xbx, pInCoords                                    ;xbx -> Input coordinates
   test xbx, xbx

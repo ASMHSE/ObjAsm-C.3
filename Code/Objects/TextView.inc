@@ -3244,7 +3244,7 @@ Method TextView.Parse, uses xdi xsi
 ;  DefineTextViewState CMD_STR2                          ; TVStateID = 24
 ;  DefineTextViewState CMD_STR_END                       ; TVStateID = 25
 
-  .code
+  % .code ??MtdSeg
 ;  DbgText "TextView.Parse"
 
   SetObject xsi

@@ -242,6 +242,13 @@ endm
 ; Arguments:  None.
 ; Return:     Nothing.
 
+;; Each method has its own code segment, _TEXT$ObjectMethod. Assembling is much faster this way, since
+;; the jump distances of a method don't depend on the code of the other methods. The linker merges
+;; these segments into .text. ??MtdSeg is the segment of the current method, or _TEXT outside of
+;; methods. Inside a method, return from .const or .data with "% .code ??MtdSeg", a plain .code
+;; changes to _TEXT ("Unmatched block nesting").
+??MtdSeg textequ <_TEXT>
+
 ;; Remember the current segment in ??PrvSeg and close it if it is a user defined segment
 ;; (SEG_TEXT, SEG_TEXT_ALIGN, SEG_OBJID, SEG_OBJERR, SEG_PROF, bss, ...), so that another segment
 ;; directive can follow. Simplified segments (_TEXT, _DATA, _BSS, CONST) don't need to be closed.
@@ -253,14 +260,17 @@ $$SegLeave macro
 %   elseifidn <??PrvSeg>, <_BSS>
 %   elseifidn <??PrvSeg>, <CONST>
     else
-%     ??PrvSeg ends
+      ??PrvSeg5 SubStr ??PrvSeg, 1, 5
+%     ifdif <??PrvSeg5>, <_TEXT>                        ;;Segments of methods
+%       ??PrvSeg ends
+      endif
     endif
   endif
 endm
 
 .SegCode macro
   $$SegLeave
-  .code
+% .code ??MtdSeg
 endm
 
 .SegData macro
@@ -291,7 +301,8 @@ endm
 .SegRestore macro
 % ifnb <??PrvSeg>
 %   ifidn <??PrvSeg>, <_TEXT>
-      .SegCode
+      $$SegLeave
+      .code
 %   elseifidn <??PrvSeg>, <_DATA>
       .SegData
 %   elseifidn <??PrvSeg>, <_BSS>
@@ -304,8 +315,14 @@ endm
       .SegTextAlign
     else                                                ;;Any other user defined segment
       $$SegTarget textequ ??PrvSeg
-      $$SegLeave
-%     $$SegTarget segment
+      ??PrvSeg5 SubStr ??PrvSeg, 1, 5
+%     ifidn <??PrvSeg5>, <_TEXT>                        ;;Segments of methods
+        $$SegLeave
+%       .code $$SegTarget
+      else
+        $$SegLeave
+%       $$SegTarget segment
+      endif
     endif
   endif
 endm
@@ -3264,6 +3281,9 @@ $CurSeg macro
     exitm <SEG_TEXT_ALIGN segment>
   elseifidn $$Arg, <SEG_TEXT>
     exitm <SEG_TEXT segment>
+  elseifidn @SubStr(%$$Arg, 1, 5), <_TEXT>              ;;Segment of a method
+    $$Arg CatStr <.code >, $$Arg
+    exitm $$Arg
   else
     exitm <>
   endif

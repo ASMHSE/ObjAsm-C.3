@@ -80,7 +80,7 @@ SEG_EXCEP_DATA ends
 ; Return:     Nothing.
 
 .try macro HandlerName
-  .code                                                 ;;Required to generate correct addresses
+  % .code ??MtdSeg                                                 ;;Required to generate correct addresses
   ??ExceptNesting = ??ExceptNesting + 1                 ;;Each nesting level has its own symbols
   @CatStr(<??TryBeg_>, %??ExceptNesting) = $
   @CatStr(<??ExceptId_>, %??ExceptNesting) = 0          ;;0 = no .catch (yet)
@@ -94,7 +94,7 @@ endm
 ; Note:       This macro can be omitted.
 
 .catch macro HandlerName
-  .code                                                 ;;Required to generate correct addresses
+  % .code ??MtdSeg                                                 ;;Required to generate correct addresses
   ??ExceptCounter = ??ExceptCounter + 1                 ;;Incremental number for unique labeling
   @CatStr(<??ExceptId_>, %??ExceptNesting) = ??ExceptCounter
   %jmp @CatStr(<??Finally_>, %??ExceptCounter)
@@ -119,7 +119,7 @@ endm
 ; Note:       This macro must always be present!
 
 .finally macro HandlerName
-  .code                                                 ;;Required to generate correct addresses
+  % .code ??MtdSeg                                                 ;;Required to generate correct addresses
   ??ExceptId = @CatStr(<??ExceptId_>, %??ExceptNesting)
   if ??ExceptId ne 0
     @CatStr(<??Finally_>, %??ExceptId):                 ;;Define jump label

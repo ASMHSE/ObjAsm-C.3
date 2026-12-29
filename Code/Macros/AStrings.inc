@@ -87,7 +87,7 @@ endm
 JStrA macro TextReference:req, QuotedText:vararg
   local Lbl
 
-  .code
+  % .code ??MtdSeg
   jmp Lbl
   align @WordSize
   StringA <TextReference>, <QuotedText>
@@ -132,7 +132,7 @@ $JStrA macro QuotedText:vararg
   local ??StrLocation
   local Lbl
 
-  .code
+  % .code ??MtdSeg
   jmp Lbl
   align @WordSize
   ??StrLocation label CHRA                              ;;A label: "= $" in the code segment
@@ -187,7 +187,7 @@ $OfsJStrA macro QuotedText:vararg
   local ??StrLocation
   local Lbl
 
-  .code
+  % .code ??MtdSeg
   jmp Lbl
   align @WordSize
   ??StrLocation = $

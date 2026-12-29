@@ -49,7 +49,7 @@ GetMethodDispatchID macro InterfacePointer:req, InterfaceName:req, MethodName:re
   endif
   .const
     OfsMtdName  POINTER  $OfsCStrW(MethodName)          ;;Allocate method name and store its offset
-  .code
+  % .code ??MtdSeg
   ICall InterfacePointer::InterfaceName.GetIDsOfNames, offset IID_NULL, addr OfsMtdName, 1, \
                                                        $$ArgLCID, $$ArgDest
 endm

@@ -123,7 +123,7 @@ Print macro FormatText, Args:VARARG
     endm
   endif
 
-  .code
+  % .code ??MtdSeg
   mov CHR ptr UEFI_Print_OutBBuffer, 0
   mov CHR ptr UEFI_Print_AuxBBuffer, 0
   cuenta = 0
@@ -246,7 +246,7 @@ TimingUEFIInit macro
   nada    dword   0
   CStr nohay, "no hay nanosegundos", 13, 10
 
-.code
+% .code ??MtdSeg
   mov r8, pRuntimeServices
   invoke [r8].EFI_RUNTIME_SERVICES.GetTime, addr TimeUEFI1, addr capabilities
 endm

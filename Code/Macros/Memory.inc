@@ -139,7 +139,7 @@ POCTOWORD typedef ptr OCTOWORD
 Static macro VarName:req, VarType:req, VarIni:=<?>
   .data
     VarName   VarType   VarIni
-  .code
+  % .code ??MtdSeg
 endm
 
 ; --------------------------------------------------------------------------------------------------

@@ -224,7 +224,7 @@ Method IDispatch.Invoke, uses xbx xsi, dMethodID:DWORD, pIID:REFIID, dLCID:DWORD
   POINTER offset @@IDispatch_VirtualInterface
   POINTER offset @@IDispatch_Dynamic
 
-.code
+% .code ??MtdSeg
   if TARGET_BITNESS eq 32
     $$Reg textequ <edx>
   else

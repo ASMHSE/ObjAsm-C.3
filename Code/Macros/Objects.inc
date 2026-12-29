@@ -2495,7 +2495,8 @@ Method macro Expression:req, MtdOpts:=<>, Args:vararg
 
     ;Note: The following lines MUST be the last.
     ;      An "endif" after the proc definition is not tolerated!
-    .code
+    ??MtdSeg textequ @CatStr(<_TEXT$>, %$$OName, %$$PName)  ;;Each method has its own segment
+%   .code ??MtdSeg
 
     ;Check the calling convention: c if ArgCnt < 0
     $$CallConv textequ <StdCall>
@@ -2541,7 +2542,8 @@ Method macro Expression:req, MtdOpts:=<>, Args:vararg
     endif
 
   else
-    .code
+    ??MtdSeg textequ @CatStr(<_TEXT$>, %$$OName, %$$PName)  ;;Each method has its own segment
+%   .code ??MtdSeg
     align ALIGN_CODE
     if ??MethodErrFree
       ifb <Args>
@@ -2578,6 +2580,8 @@ MethodEnd macro
   else
     @CatStr(%??ObjectContext, %??ObjRedefIndex, %??MethodContext, < endp>)
   endif
+  ??MtdSeg textequ <_TEXT>                            ;;Outside of methods
+  .code
   ??ObjectContext textequ <>                          ;;Reset global symbol
   ??MethodContext textequ <>                          ;;Reset global symbol
 

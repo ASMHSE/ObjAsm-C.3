@@ -199,7 +199,7 @@ xMsg macro MsgName:req, Text:req
   endm
 
   &MsgName&_nb DWORD ??ParamCount
-  .code
+  % .code ??MtdSeg
 endm
 
 ; --------------------------------------------------------------------------------------------------

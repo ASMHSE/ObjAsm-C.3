@@ -96,7 +96,7 @@ DbgSockError macro WarningText:req, InfoText, Dest
   $$Buffersize = 1024
   .data?
     MsgBuffer CHR $$Buffersize dup(?)
-  .code
+  % .code ??MtdSeg
   if DEBUGGING
     DbgSaveContext
     DbgSetDestWnd Dest
