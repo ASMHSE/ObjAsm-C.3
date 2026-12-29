@@ -657,3 +657,4 @@ NeoSegmentsID                     equ     0000012845
 NeoRangeID                        equ     0000012846
 NeoPathBarID                      equ     0000012847
 NeoChipsID                        equ     0000012848
+NeoGripperID                      equ     0000012851

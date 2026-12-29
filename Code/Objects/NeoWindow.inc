@@ -1,10 +1,13 @@
 ; ==================================================================================================
 ; Title:      NeoWindow.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of NeoWindow objects: common ancestor of all NeoUX windows and controls.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release. Independent of Window.inc.
+;             Version C.1.1, December 2026
+;               - Title beside the menu bar: always in the middle of the free space. It does not jump any
+;                 more while the size changes.
 ; ==================================================================================================
 
 
@@ -222,7 +225,7 @@ Object NeoWindow, NeoWindowID, WinPrimer
   StaticMethod      PaintAlertTitle, PRECT
   StaticMethod      PaintButton,    DWORD
   StaticMethod      PlaceBar,       PRECT, DWORD
-  StaticMethod      PlaceTitle,     PSTRING, PRECT
+  StaticMethod      PlaceTitle,     PRECT
   StaticMethod      SaveFocus,      HWND
   StaticMethod      ShowButtonTip,  DWORD
   StaticMethod      UpdateLayout
@@ -2409,7 +2412,7 @@ Method NeoWindow.PaintCaption, uses xbx xdi xsi, pRect:PRECT
     .else
       mov edi, DT_LEFT
       .if [xsi].MenuRect.right != 0 || [xsi].dBarRight != 0
-        OCall xsi.PlaceTitle, addr cText, addr Rct
+        OCall xsi.PlaceTitle, addr Rct
         mov edi, DT_CENTER
       .endif
       or edi, DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX or DT_END_ELLIPSIS
@@ -2680,15 +2683,12 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoWindow.PlaceTitle
-; Purpose:    Find the place of the title beside the menu bar: the middle of the window, or the middle
-;             of the free space if the menu bar or the buttons are in the way.
-; Arguments:  Arg1: -> Title.
-;             Arg2: -> RECT. In: free area of the caption with the menu bar, out: area of the title.
+; Purpose:    Find the place of the title beside the menu bar: the free space up to the buttons. The title
+;             is drawn in the middle of it.
+; Arguments:  Arg1: -> RECT. In: free area of the caption with the menu bar, out: area of the title.
 ; Return:     Nothing.
 
-Method NeoWindow.PlaceTitle, uses xbx xdi xsi, pTitle:PSTRING, pRect:PRECT
-  local CRect:RECT, TextSize:POINT, dLength:DWORD
-
+Method NeoWindow.PlaceTitle, uses xbx xdi xsi, pRect:PRECT
   SetObject xsi
   mov xbx, pRect
   mov edi, $32($OCall(xsi.Scale, 2*NEO_CAPTION_GAP))
@@ -2699,18 +2699,6 @@ Method NeoWindow.PlaceTitle, uses xbx xdi xsi, pTitle:PSTRING, pRect:PRECT
   .endif
   mov [xbx].RECT.left, eax
   sub [xbx].RECT.right, edi
-  mov dLength, $32($invoke(StrLength, pTitle))
-  invoke GetTextExtentPoint32, [xsi].Canvas.hDC, pTitle, dLength, addr TextSize
-  invoke GetClientRect, [xsi].hWnd, addr CRect
-  mov eax, CRect.right
-  sub eax, TextSize.x
-  sar eax, 1
-  mov ecx, TextSize.x
-  add ecx, eax
-  .if SDWORD ptr eax >= [xbx].RECT.left && SDWORD ptr ecx <= [xbx].RECT.right
-    mov [xbx].RECT.left, eax
-    mov [xbx].RECT.right, ecx
-  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
