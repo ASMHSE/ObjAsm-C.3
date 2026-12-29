@@ -1530,6 +1530,10 @@ DrawLineMark proc uses xbx xsi pView:POINTER, pLine:POINTER, pRect:PRECT
   local dTint:DWORD
 
   mov xsi, pView
+  mov xax, pLine
+  .ifBitSet [xax].$Obj(EditorLine).dDbgMark, BIT01      ;DBGM_CURRENT
+    invoke DbgDrawLine, [xsi].$Obj(EditorView).hViewDC, pRect
+  .endif
   mov xbx, [xsi].$Obj(EditorView).pResources
   invoke LineMarkFind, xbx, pLine
   .if xax == NULL
@@ -2363,7 +2367,7 @@ Method EditorView.DrawSelectionBar, uses xbx xdi xsi
   local hFoldPen:HPEN, dFoldX:DWORD, dFoldMidY:DWORD, dBoxMidY:DWORD, dLineEndY:DWORD, dLineFlags:DWORD
   local BookmarkRect:RECT, BmBoxRect:RECT, dRegForeColor:DWORD
   local hBmPen:HPEN, hBmBrush:HBRUSH, dBmForeColor:DWORD
-  local cBmText[2]:CHR, MarkRect:RECT, hMarkBrush:HBRUSH
+  local cBmText[2]:CHR, MarkRect:RECT, hMarkBrush:HBRUSH, dRegBackColor:DWORD, hRegFont:HFONT
 
 ;  DbgText "EditorView.DrawSelectionBar"
   SetObject xsi
@@ -2383,7 +2387,7 @@ Method EditorView.DrawSelectionBar, uses xbx xdi xsi
   mov PrevLineIndicatorRect.right, edx
   mov CurrLineIndicatorRect.right, edx
   mov NextLineIndicatorRect.right, edx
-  sub edx, [xdi].$Obj(EditorResources).dLineIndicatorWidth
+  sub edx, [xsi].dMarkWidth
   mov PrevLineIndicatorRect.left, edx
   mov CurrLineIndicatorRect.left, edx
   mov NextLineIndicatorRect.left, edx
@@ -2435,6 +2439,8 @@ Method EditorView.DrawSelectionBar, uses xbx xdi xsi
   invoke SelectObject, [xsi].hViewDC, [xdi].$Obj(EditorResources).SelBarTextRegular.hFont
   m2m hBrush, [xdi].$Obj(EditorResources).SelBarTextRegular.Background.hBrush, xax
   m2m dRegForeColor, [xdi].$Obj(EditorResources).SelBarTextRegular.ForeColor, eax
+  m2m dRegBackColor, [xdi].$Obj(EditorResources).SelBarTextRegular.Background.Color, eax
+  m2m hRegFont, [xdi].$Obj(EditorResources).SelBarTextRegular.hFont, xax
   m2m hBmPen, [xdi].$Obj(EditorResources).hBookmarkPen, xax
   m2m hBmBrush, [xdi].$Obj(EditorResources).hBookmarkBrush, xax
   m2m dBmForeColor, [xdi].$Obj(EditorResources).dBookmarkForeColor, eax
@@ -2471,8 +2477,27 @@ Method EditorView.DrawSelectionBar, uses xbx xdi xsi
     sub edx, [xsi].sdLineNumberOffset                   ;Relative zero
     invoke sdword2dec, addr cLineNumberBuffer, edx
     invoke FillRect, [xsi].hViewDC, addr LineNumberRect, hBrush
+    .if [xdi].$Obj(EditorLine).dDbgMark != 0            ;Breakpoint, current line of the debugger
+      ;The breakpoint marker has the size of a change marker (current line indicator)
+      mov eax, LineNumberRect.left
+      mov MarkRect.left, eax
+      add eax, CurrLineIndicatorRect.right
+      sub eax, CurrLineIndicatorRect.left
+      mov MarkRect.right, eax
+      m2m MarkRect.top, CurrLineIndicatorRect.top, eax
+      m2m MarkRect.bottom, CurrLineIndicatorRect.bottom, eax
+      invoke DbgDrawNumber, [xsi].hViewDC, addr MarkRect, [xdi].$Obj(EditorLine).dDbgMark, \
+                            dRegBackColor, hRegFont
+      .if eax != CLR_INVALID
+        invoke SetTextColor, [xsi].hViewDC, eax
+      .endif
+    .endif
     invoke DrawText, [xsi].hViewDC, addr cLineNumberBuffer, -1, addr LineNumberRect, \
                      DT_SINGLELINE or DT_VCENTER or DT_RIGHT
+    .if [xdi].$Obj(EditorLine).dDbgMark != 0
+      invoke SetTextColor, [xsi].hViewDC, dRegForeColor
+      invoke SelectObject, [xsi].hViewDC, hRegFont
+    .endif
 
     ;Draw the bookmark marker: a box with the key inside
     mov eax, [xdi].$Obj(EditorLine).dBookmark
@@ -2818,7 +2843,7 @@ Method EditorView.OnContextMenu, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     invoke EnableMenuItem, hContextMenu, IDM_ALIGN_ADD, dAddState
     invoke EnableMenuItem, hContextMenu, IDM_ALIGN_DEL, dDelState
 
-    ;Get the Application.hWnd since the XMenu is acting as an interceptor on that window
+    ;Get the Application.hWnd since the NeoMenu is acting as an interceptor on that window
     invoke TrackPopupMenuEx, hContextMenu, TPM_LEFTALIGN or TPM_TOPALIGN or TPM_RIGHTBUTTON, \
                              SceenPoint.x, SceenPoint.y, [xbx].$Obj(Application).hWnd, NULL
     invoke PostMessage, [xbx].$Obj(Application).hWnd, WM_NULL, 0, 0     ;Fix: not popping up right
@@ -3469,7 +3494,14 @@ Method EditorView.OnLButtonDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       jmp @@Exit
     .elseif eax == SBHT_BOOKMARK
       ;Click into the bookmark column => menu to set or remove the bookmark of the line
-      invoke BmLineMenu, xsi, edx, addr CursorPos
+      ;<CTRL>+Click => breakpoint of the debugger on or off
+      mov dFoldLine, edx
+      invoke GetKeyState, VK_CONTROL
+      .ifBitSet eax, BIT15
+        invoke DbgBpToggle, xbx, dFoldLine
+      .else
+        invoke BmLineMenu, xsi, dFoldLine, addr CursorPos
+      .endif
       jmp @@Exit
     .endif
 
@@ -4888,7 +4920,7 @@ Method EditorView.SelBarHitTest, uses xbx xdi xsi, pPoint:PPOINT
 
   ;Fold box (same geometry as DrawSelectionBar)
   mov eax, [xsi].SelBarRect.right
-  sub eax, [xdi].$Obj(EditorResources).dLineIndicatorWidth
+  sub eax, [xsi].dMarkWidth
   mov dRight, eax                                       ;Right side of the folding column
   .ifAnyBitSet [xbx].$Obj(EditorLine).dFlags, ELF_FOLD_HEAD_EXPAND or ELF_FOLD_HEAD_COLLAPSE
     mov eax, dRight
@@ -4935,6 +4967,7 @@ MethodEnd
 
 Method EditorView.SetGuiLayout, uses xbx xdi xsi
   local ClientRect:RECT, dLineNumWidth:DWORD, dLastVisLineIndex:DWORD, dLineHeight:DWORD
+  local dNaturalWidth:DWORD
 
 ;  DbgText "EditorView.SetGuiLayout"
   SetObject xsi
@@ -5038,8 +5071,25 @@ Method EditorView.SetGuiLayout, uses xbx xdi xsi
   mov [xsi].dBookmarkColWidth, edx
   add eax, edx
   add eax, [xdi].$Obj(EditorResources).dLineIndicatorWidth
-  ;Set min width
-  .if eax < [xdi].$Obj(EditorResources).dSelBarWidthMin
+  mov ecx, dAdeDpi
+  .if eax >= [xdi].$Obj(EditorResources).dSelBarWidthMin
+    m2m [xsi].dMarkWidth, [xdi].$Obj(EditorResources).dLineIndicatorWidth, edx
+    mov [xsi].dMarkDpi, ecx
+  .else
+    ;Min width reached: the marks keep the width that they had before. If there is none, calculate the
+    ;  width that they have at the zoom where the min width is reached.
+    .if [xsi].dMarkWidth == 0 || ecx != [xsi].dMarkDpi
+      mov [xsi].dMarkDpi, ecx
+      shl eax, 10                                       ;ZOOM_FACTOR_INIT = 1024
+      mov dNaturalWidth, eax
+      invoke AdeScale, 3                                ;ER_LINE_INDICATOR_WIDTH
+      mul [xdi].$Obj(EditorResources).dZoomFactor
+      invoke MulDiv, eax, [xdi].$Obj(EditorResources).dSelBarWidthMin, dNaturalWidth
+      .if SDWORD ptr eax < 2
+        mov eax, 2
+      .endif
+      mov [xsi].dMarkWidth, eax
+    .endif
     mov eax, [xdi].$Obj(EditorResources).dSelBarWidthMin
   .endif
   mov [xsi].dSelBarWidth, eax                           ;Store result

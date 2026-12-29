@@ -281,6 +281,8 @@ Method Application.OnCastNews, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     invoke wsprintf, addr cText, pTrFormat, \
                      pName, addr [xbx].CAST_NEWS.cApp
     OCall xsi.PlayStop, addr cText
+  .elseif edi == CN_SHARED                              ;The name of the app would only be our own player
+    OCall xsi.CastStopped, $OfsCStr("%s is in use")
   .elseif edi == CN_ENDED
     OCall xsi.CastStopped, $OfsCStr("Stopped on %s")
   .elseif edi == CN_NOPLAY

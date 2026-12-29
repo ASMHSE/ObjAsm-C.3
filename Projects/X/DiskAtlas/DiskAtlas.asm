@@ -50,6 +50,7 @@ SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU)
 MakeObjects Primer, Stream, DiskStream, Collection, DataCollection, StrCollectionW
 MakeObjects SortedCollection, SortedDataCollection, Vector, DWordVector, SortedDWordVector
 MakeObjects WinPrimer, Window, Dialog, DialogModal
+PIXELMAP_AVX2 equ FALSE                                 ;Not used, see Pixelmap.inc
 MakeObjects Pixelmap, PixelCanvas
 MakeObjects SimpleImageList, MaskedImageList, MsgInterceptor, DialogModalIndirect
 MakeObjects COM_Primers, NeoAccess

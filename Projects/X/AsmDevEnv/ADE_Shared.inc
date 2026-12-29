@@ -16,8 +16,8 @@ VER_PRODUCTVERSION            equ       1,0,0,0
 VER_PRODUCTVERSION_STR        textequ   <1.0>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       224
-BUILD_DATE_STR                textequ   <2026-12-23>
+BUILD_NUMBER                  equ       244
+BUILD_DATE_STR                textequ   <2026-12-29>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       RLS
 
@@ -138,6 +138,7 @@ IDM_WINDOW_ZOOMIN             equ       257
 IDM_WINDOW_ZOOMOUT            equ       258
 IDM_WINDOW_OUTPUT             equ       259
 IDM_WINDOW_ZOOMRESET          equ       260
+IDM_GS_POPUP                  equ       261           ;Submenu "Global scripts" (ADE_GlobalScripts.inc)
 
 IDM_VIEW                      equ       270
 IDM_VIEW_TOOLBARS             equ       271
@@ -150,6 +151,22 @@ IDM_VIEW_OUTPUT               equ       277
 IDM_VIEW_STATUSBAR            equ       278
 IDM_OUTPUT_CLEAR              equ       279
 IDM_OUTPUT_SAVE               equ       280
+
+;Debugger (ADE_Debugger.inc)
+IDM_DEBUG                     equ       290
+IDM_DBG_START                 equ       291
+IDM_DBG_BREAK                 equ       292
+IDM_DBG_STOP                  equ       293
+IDM_DBG_STEPOVER              equ       294
+IDM_DBG_STEPINTO              equ       295
+IDM_DBG_STEPOUT               equ       296
+IDM_DBG_TOLINE                equ       297
+IDM_DBG_BPTOGGLE              equ       298
+IDM_DBG_BPCLEAR               equ       299
+IDM_DBG_COMMAND               equ       300
+IDM_DBG_WINDOW                equ       301
+IDM_VIEW_TB_DEBUG             equ       302
+IDM_VIEW_DOCTABS              equ       303
 
 IDM_HELP                      equ       900
 IDM_HELP_HELP                 equ       901
@@ -222,6 +239,17 @@ IDB_HELP_ABOUT                equ       029
 IDB_HELP_SYSINFO              equ       039
 
 IDB_VIEW_OUTPUT               equ       036
+IDB_DBG_START                 equ       040
+IDB_DBG_BREAK                 equ       041
+IDB_DBG_STOP                  equ       042
+IDB_DBG_STEPOVER              equ       043
+IDB_DBG_STEPINTO              equ       044
+IDB_DBG_STEPOUT               equ       045
+IDB_DBG_TOLINE                equ       046
+IDB_DBG_BPTOGGLE              equ       047
+IDB_DBG_BPCLEAR               equ       048
+IDB_DBG_COMMAND               equ       049
+IDB_DBG_WINDOW                equ       050
 
 
 ;Control IDs
@@ -230,6 +258,7 @@ IDC_TOOLBAREDIT               equ       101
 IDC_TOOLBARWINDOW             equ       102
 IDC_STATUSBAR                 equ       103
 IDC_TOOLBAROUTPUT             equ       104
+IDC_TOOLBARDEBUG              equ       107
 
 IDC_CONTROL                   equ       800
 IDC_CHOICE1                   equ       810

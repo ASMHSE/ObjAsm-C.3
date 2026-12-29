@@ -110,7 +110,11 @@ MethodEnd
 FilterAll proc hCombo:HWND, pText:PSTRING
   invoke AppTrStr, $OfsCStr("All")
   invoke SendMessage, hCombo, CB_INSERTSTRING, 0, xax
-  invoke SendMessage, hCombo, CB_SETMINVISIBLE, 20, 0
+  mov eax, 20
+  .if dTouchDpi != 0
+    mov eax, 8                                          ;TOUCH_DROP
+  .endif
+  invoke SendMessage, hCombo, CB_SETMINVISIBLE, xax, 0
   invoke SendMessage, hCombo, CB_SETCURSEL, 0, 0
   invoke FilterSelect, hCombo, pText
   ret
@@ -279,12 +283,7 @@ Method Application.LangLists, uses xbx xdi xsi, dOld:DWORD
     m2m dCols, [xcx + sizeof(DWORD)*xax], edx
     xor ebx, ebx
     .while ebx < dCols
-      imul eax, dKind, LIST_COLS
-      add eax, ebx
-      lea xcx, ListTitles
-      mov xcx, [xcx + sizeof(POINTER)*xax]
-      invoke AppTrStr, xcx
-      mov LvCol.pszText, xax
+      mov LvCol.pszText, $invoke(ListTitle, dKind, ebx)
       mov LvCol.mask_, LVCF_TEXT
       invoke SendMessage, [xdi].LIST_VIEW.hList, LVM_SETCOLUMN, xbx, addr LvCol
       .if dKind != LV_STATIONS && ebx != 0
@@ -312,6 +311,10 @@ MethodEnd
 
 Method Application.LayoutLabels, uses xbx xdi xsi
   SetObject xsi
+  .if [xsi].dMouseCy != 0 && [xsi].dTouch != FALSE      ;Other positions
+    OCall xsi.TouchLabels
+    ExitMethod
+  .endif
   lea xdi, [xsi].Bases
   assume xdi:ptr CTL_BASE
   .if [xsi].VolBase.right == 0                          ;The values of the dialog template
@@ -322,6 +325,8 @@ Method Application.LayoutLabels, uses xbx xdi xsi
         m2m [xsi].hVolLabel, [xdi].hCtl, xax
       .elseif [xdi].dID == IDC_BTN_MUTE
         m2m [xsi].VolBase.top, [xdi].Rct.left, eax
+      .elseif [xdi].dID == IDC_BTN_VOL_DOWN
+        m2m [xsi].dVolMinus, [xdi].Rct.left, eax
       .elseif [xdi].dID == IDC_VOLUME
         m2m [xsi].VolBase.right, [xdi].Rct.right, eax
         m2m [xsi].VolBase.bottom, [xdi].Rct.left, eax
@@ -347,6 +352,10 @@ Method Application.LayoutLabels, uses xbx xdi xsi
       mov [xdi].Rct.right, eax
     .elseif [xdi].dID == IDC_BTN_MUTE
       mov eax, [xsi].VolBase.top
+      add eax, edx
+      mov [xdi].Rct.left, eax
+    .elseif [xdi].dID == IDC_BTN_VOL_DOWN
+      mov eax, [xsi].dVolMinus
       add eax, edx
       mov [xdi].Rct.left, eax
     .elseif [xdi].dID == IDC_VOLUME
@@ -400,8 +409,7 @@ MethodEnd
 ; Return:     Nothing.
 
 Method Application.SetLanguage, uses xbx xdi xsi, dLang:DWORD
-  local dOld:DWORD, cNew[2*MAX_NAME_CHARS]:CHR, hFocus:HWND, EqRct:RECT, OutRct:RECT, HistRct:RECT
-  local dEqOpen:DWORD, dOutOpen:DWORD, dHistOpen:DWORD, dOutRow:DWORD, dHistRow:DWORD
+  local dOld:DWORD, cNew[2*MAX_NAME_CHARS]:CHR, hFocus:HWND
 
   SetObject xsi
   m2m dOld, dTrLang, eax
@@ -414,27 +422,7 @@ Method Application.SetLanguage, uses xbx xdi xsi, dLang:DWORD
   .endif
   mov hFocus, $invoke(GetFocus)
 
-  ;These windows are opened again below, at the same place
-  m2z dEqOpen
-  m2z dOutOpen
-  m2z dHistOpen
-  .if [xsi].Equalizer.hWnd != 0
-    inc dEqOpen
-    invoke GetWindowRect, [xsi].Equalizer.hWnd, addr EqRct
-    OCall [xsi].Equalizer::RadioEqualizer.DestroyDialog, 0
-  .endif
-  .if [xsi].OutputDlg.hWnd != 0
-    inc dOutOpen
-    mov dOutRow, $32($invoke(SendMessage, [xsi].OutputDlg.hList, LVM_GETNEXTITEM, -1, LVNI_SELECTED))
-    invoke GetWindowRect, [xsi].OutputDlg.hWnd, addr OutRct
-    OCall [xsi].OutputDlg::RadioOutputDlg.DestroyDialog, 0
-  .endif
-  .if [xsi].History.hWnd != 0
-    inc dHistOpen
-    mov dHistRow, $32($invoke(SendMessage, [xsi].History.hList, LVM_GETNEXTITEM, -1, LVNI_SELECTED))
-    invoke GetWindowRect, [xsi].History.hWnd, addr HistRct
-    OCall [xsi].History::RadioHistory.DestroyDialog, 0
-  .endif
+  OCall xsi.DlgsAway                                    ;Opened again below, at the same place
 
   ;Labels, buttons, number of stations, results
   invoke AppTrWindow, [xsi].hWnd, dOld
@@ -454,6 +442,14 @@ Method Application.SetLanguage, uses xbx xdi xsi, dLang:DWORD
   .if eax != FALSE
     OCall [xsi].Display::RadioDisplay.SetNote, addr cNew
   .endif
+  invoke StrComp, addr [xsi].Display.cSong, addr [xsi].cReason
+  .if eax == 0 && [xsi].cReason[0] != 0
+    invoke AppTrAgain, dOld, addr [xsi].cReason, addr cNew, lengthof(cNew)
+    .if eax != FALSE
+      invoke StrCCopy, addr [xsi].cReason, addr cNew, MAX_NAME_CHARS - 1
+      OCall [xsi].Display::RadioDisplay.SetTitle, $OfsCStr(""), addr [xsi].cReason
+    .endif
+  .endif
   .if [xsi].Cast.dSelected != FALSE
     OCall xsi.CastStatus
   .endif
@@ -463,24 +459,7 @@ Method Application.SetLanguage, uses xbx xdi xsi, dLang:DWORD
   OCall [xsi].Menus::RadioXMenu.SetBar
   OCall xsi.LayoutAgain
 
-  .if dEqOpen != FALSE
-    OCall [xsi].Equalizer::RadioEqualizer.Open
-    invoke MoveWindowVisible, [xsi].Equalizer.hWnd, EqRct.left, EqRct.top
-  .endif
-  .if dOutOpen != FALSE
-    OCall [xsi].OutputDlg::RadioOutputDlg.Open
-    invoke MoveWindowVisible, [xsi].OutputDlg.hWnd, OutRct.left, OutRct.top
-    .if dOutRow != -1
-      invoke SelectItem, [xsi].OutputDlg.hList, dOutRow
-    .endif
-  .endif
-  .if dHistOpen != FALSE
-    OCall [xsi].History::RadioHistory.Open
-    invoke MoveWindowVisible, [xsi].History.hWnd, HistRct.left, HistRct.top
-    .if dHistRow != -1
-      invoke SelectItem, [xsi].History.hList, dHistRow
-    .endif
-  .endif
+  OCall xsi.DlgsBack
   .if hFocus != 0
     invoke IsWindow, hFocus                             ;It may have been in one of these windows
     .if eax != FALSE

@@ -11,7 +11,11 @@
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  RenderTypedefFuncPtr
 ; Purpose:    Translate a typedef function pointer.
-; Arguments:  Arg1: -> Parent.
+; Arguments:  Arg1: -> Parent. Prefix of the type names, can be NULL.
+;             Arg2: TRUE if it is a member of a struct or union. The member itself is written too:
+;                     TYPE_<Parent>_<Name> typedef proto ...
+;                     P<Parent>_<Name> typedef ptr TYPE_<Parent>_<Name>
+;                     <Name> P<Parent>_<Name> ?
 ; Return:     xax -> Last Token, usually ';' or NULL if failed.
 ;             xdx -> Name.
 ; Syntax:     typedef function pointer
@@ -21,17 +25,19 @@
 ;             types. That means, that we have to write to an intermediate buffer (szPrototype) until
 ;             we returned from the last recursive call.
 
-RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA
+RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA, bMember:DWORD
   local pToken:PTOKEN, pName:PSTRINGA, pType:PSTRINGA, dTypeCSpec:DWORD
   local dQualifier:DWORD, dPtrCount:DWORD, bFirstParam:DWORD
   local cPrototype[1024*3]:CHRA, cType[512]:CHRA, cTransBuffer[128]:CHRA, dInside:DWORD
-  local pInnerName:PSTRINGA, bComMethod:DWORD, pArgName:PSTRINGA
+  local pInnerName:PSTRINGA, bComMethod:DWORD, pArgName:PSTRINGA, pDupList:POINTER
+  local cUniqueParent[MAX_NAME_CHARS + 16]:CHRA
 
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("RenderTypedefFuncPtr")
   mov dPtrCount, 0
   mov dQualifier, 0
   mov cPrototype, 0
   mov pName, NULL
+  mov pDupList, NULL
 
   ;Get Qualifiers & Name ----------------------------------------------------------------
   .while TRUE
@@ -52,6 +58,25 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA
     .break .if CHRA ptr [xax] == ')'
     .if CHRA ptr [xax] == '*'
       inc dPtrCount
+    .elseif CHRA ptr [xax] == '['                       ;Array of function pointers: (*Name[4])
+      .while TRUE
+        OCall xbx::IncFile.GetNextTokenC
+        test xax, xax
+        jz @ErrorEoF
+        .break .if CHRA ptr [xax] == ']'
+        mov pToken, xax
+        .if pDupList == NULL
+          mov pDupList, $Create@Stacklist()
+        .endif
+        Add@Stacklist pDupList, pToken, xdx
+      .endw
+      .if pDupList != NULL
+        OCall xbx::IncFile.PeekNextTokenC
+        .if xax != NULL && CHRA ptr [xax] == '['        ;Multidimensional
+          mov xax, $OfsCStrA("*")
+          Add@Stacklist pDupList, xax, xdx
+        .endif
+      .endif
     .else
       invoke GetProtoQualifier, xax
       .if xax != NULL
@@ -63,6 +88,23 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA
       .endif
     .endif
   .endw
+
+  ;Member of a struct or union: embedded containers have often the same name (e.g. "u"), but the
+  ;type names must be unique
+  .if bMember != FALSE && pName != NULL && [xbx].$Obj(IncFile).bInsideInterface == FALSE
+    invoke wsprintfA, addr cType, $OfsCStrA("P%hs_%hs"), pParent, pName
+    OCall pRunTypes::List.Search, addr cType
+    .if eax != FALSE
+      invoke wsprintfA, addr cUniqueParent, $OfsCStrA("%hs%u"), pParent, \
+                        $ObjTmpl(Application).dRecordNameSuffix
+      inc $ObjTmpl(Application).dRecordNameSuffix
+      lea xax, cUniqueParent
+      mov pParent, xax
+      invoke wsprintfA, addr cType, $OfsCStrA("P%hs_%hs"), pParent, pName
+    .endif
+    invoke StrLengthA, addr cType
+    invoke InsertStrg, pRunTypes, addr cType, eax
+  .endif
 
   ;Parse function header ----------------------------------------------------------------
   OCall xbx::IncFile.GetNextTokenC
@@ -162,7 +204,7 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA
         movzx eax, [xbx].$Obj(IncFile).bInsideInterface ;If we are inside an interface declaration
         mov dInside, eax                                ;  then we want to declare a typedef
         mov [xbx].$Obj(IncFile).bInsideInterface, FALSE
-        invoke RenderTypedefFuncPtr, pName              ;Possible recursion here!!!
+        invoke RenderTypedefFuncPtr, pName, FALSE       ;Possible recursion here!!!
         test xax, xax
         jz @ErrorEoF
         mov pToken, xax
@@ -323,12 +365,16 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA
       .endif
       OCall xbx::IncFile.StmWriteEoL
 
-      .if pParent != NULL
-        OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs "), pName
-        OCall xbx::IncFile.StmWriteF, $OfsCStrA("P%hs_%hs ?"), pParent, pName
-;      .else
-;        invoke TranslateReservedWord, pName, addr cTransBuffer
-;        OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs ?"), xax
+      .if bMember != FALSE && pParent != NULL           ;The member itself
+        invoke TranslateReservedWord, pName, addr cTransBuffer
+        OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs "), xax
+        OCall xbx::IncFile.StmWriteF, $OfsCStrA("P%hs_%hs "), pParent, pName
+        .if pDupList != NULL
+          invoke WriteStackList, pDupList
+          OCall xbx::IncFile.StmWrite, $OfsCStrA($Esc(" dup \{?)"))
+        .else
+          OCall xbx::IncFile.StmWriteChar, "?"
+        .endif
       .endif
       OCall xbx::IncFile.StmWriteEoL
     .endif
@@ -336,11 +382,13 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA
 
   ;Exit ---------------------------------------------------------------------------------
 @Exit:
+  Destroy@Stacklist pDupList
   mov xdx, pName
   mov xax, pToken
   ret
 
 @ErrorSyntax:
+  Destroy@Stacklist pDupList
   OCall xbx::IncFile.ShowError, $OfsCStr("RenderTypedefFuncPtr")
   OCall xbx::IncFile.StmWriteError
   invoke GotoNextToken, addr szSemiColon

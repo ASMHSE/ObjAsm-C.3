@@ -852,7 +852,6 @@ Method NeoScrollView.Paint, uses xbx xsi, pRect:PRECT
   mov ebx, dRadius
   sub ebx, dPixel
   OCall xsi.FillBox, addr Rct, ebx, eax
-  OCall xsi.PaintFrameEdge, addr Rct, NEO_EDGE_SUNKEN
 
   ;Nothing of the rows is painted outside of the view, not with GDI and not with PixelCanvas
   OCall [xsi].Canvas::PixelCanvas.PushClip, addr [xsi].View
@@ -984,12 +983,6 @@ Method NeoScrollView.PaintCheck, uses xbx xdi xsi, pRect:PRECT, dMark:DWORD, dRo
     .endif
   .endif
   invoke GdiFlush
-  mov xdx, [xsi].pTheme
-  .if dClrFace == NTC_ACCENT && ([xdx].$Obj(NeoTheme).dState & NTS_EDGES)
-    mov dClrFace, NTC_FACE                              ;A dark mark on the normal face
-    mov dClrBorder, NTC_BORDER
-    mov dClrMark, NTC_TEXT
-  .endif
   mov edi, $32($OCall(xsi.Scale, NEO_RADIUS - 1))
   OCall xsi.GetColor, dClrBorder
   OCall xsi.FillBox, addr Rct, edi, eax
@@ -998,7 +991,6 @@ Method NeoScrollView.PaintCheck, uses xbx xdi xsi, pRect:PRECT, dMark:DWORD, dRo
   add edi, ebx
   OCall xsi.GetColor, dClrFace
   OCall xsi.FillBox, addr Rct, edi, eax
-  OCall xsi.PaintFrameEdge, addr Rct, NEO_EDGE_SUNKEN
   OCall xsi.GetColor, dClrMark
   OCall xsi.DrawCheckMark, pRect, dMark, eax
 MethodEnd

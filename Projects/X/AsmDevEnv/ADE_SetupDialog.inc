@@ -27,7 +27,7 @@ IDC_SETUP_TAB       equ   100
 ;SETUPITEM kinds
 SIK_END             equ   0
 SIK_EDIT            equ   1                             ;Edit control, text as is
-SIK_CHECK           equ   2                             ;Check box, ON/OFF
+SIK_CHECK           equ   2                             ;Check box, ON/OFF, xExtra = TRUE: missing = ON
 SIK_COMBO           equ   3                             ;Drop down list, xExtra -> choices
 SIK_COLOR           equ   4                             ;Color button, RRR:GGG:BBB
 SIK_STYLE           equ   5                             ;Fore (+0), back (+1, optional), B/I/U (+2..+4)
@@ -146,6 +146,7 @@ SupFileTypeItems label SETUPITEM
 SupEditorItems label SETUPITEM
   SetupItem SIK_FONT,      1401, szSupEditor, szFont
   SetupItem SIK_COLOR,     1402, szSupEditor, szBackground
+  SetupItem SIK_CHECK,     1403, szSupEditor, szSyntaxColors, TRUE
   SetupItem SIK_STYLE,     1410, szSupEditor, szRegular
   SetupItem SIK_STYLE,     1420, szSupEditor, szSelect
   SetupItem SIK_STYLE,     1430, szSupEditor, szHighlight
@@ -1308,6 +1309,9 @@ SupItemLoad proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pPrefix:PSTRING
     invoke SetDlgItemText, hDlg, dCtlID, addr cValue
 
   .elseif eax == SIK_CHECK
+    .if cValue == 0 && [xsi].SETUPITEM.xExtra != 0
+      invoke StrCopy, addr cValue, addr szSupOn         ;Missing key: ON
+    .endif
     invoke StrIComp, addr cValue, addr szSupOn
     mov dArgVal, FALSE
     .if eax == 0
@@ -1325,6 +1329,8 @@ SupItemLoad proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pPrefix:PSTRING
     invoke SendMessage, hCtl, CB_FINDSTRINGEXACT, -1, addr cValue
     .if eax == CB_ERR && cValue != 0
       invoke SendMessage, hCtl, CB_ADDSTRING, 0, addr cValue   ;Unknown value: keep it
+    .elseif eax == CB_ERR && dCtlID == 1109
+      xor eax, eax                                      ;Touch mode, missing key: Auto
     .endif
     .if eax != CB_ERR
       mov xArg, xax
@@ -1453,6 +1459,9 @@ SupItemSave proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pPrefix:PSTRING
     mov pArg, xcx
     invoke StrCopy, addr cNew, pArg
     ;Normalize the old value
+    .if cOld == 0 && [xsi].SETUPITEM.xExtra != 0
+      invoke StrCopy, addr cOld, addr szSupOn           ;Missing key: ON
+    .endif
     invoke StrIComp, addr cOld, addr szSupOn
     lea xcx, szSupOff
     .if eax == 0
@@ -2116,12 +2125,16 @@ Method SetupDialog.OnInitDialog, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   mov TabDef.dExStyle, WS_EX_CONTROLPARENT              ;TAB key into the pages
   mov TabDef.pTitle, NULL
   mov TabDef.sdPosX, 6
-  mov TabDef.sdPosY, 6
+  invoke NdtTop, [xsi].hWnd                             ;Below the Neo caption
+  mov ebx, eax
+  add eax, 6
+  mov TabDef.sdPosY, eax
   mov eax, ClientRect.right
   sub eax, 12
   mov TabDef.dWidth, eax
   mov eax, BtnRect.top
   sub eax, 12
+  sub eax, ebx
   mov TabDef.dHeight, eax
   lea xbx, [xsi].TabControl
   OCall xbx::TabCtrl.Init, xsi, [xsi].hWnd, NULL, addr TabDef

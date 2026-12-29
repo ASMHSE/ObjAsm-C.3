@@ -15,7 +15,8 @@
 ;               station lists again. These cuts are in base pixels.
 ;             - The compact view has the width of the full view. Its height is always the one of the
 ;               display.
-;             - Radio.ini has the position and the size of the normal window. At start the window is moved
+;             - Radio.ini has the position and the size of the normal window. Mouse and touch mode have the
+;               same position, but each its own size, see PosAway. At start the window is moved
 ;               completely into the work area of the nearest monitor.
 ; ==================================================================================================
 
@@ -27,7 +28,7 @@
 ; Return:     eax = TRUE if the cuts have changed.
 
 Method Application.FitHeight, uses xbx xdi xsi, pWork:PRECT
-  local Wnd:RECT, Rct:RECT, Info:MONITORINFO, dList:DWORD, dGap:DWORD, dHead:DWORD
+  local Wnd:RECT, Rct:RECT, Info:MONITORINFO, dList:DWORD, dGap:DWORD, dHead:DWORD, dLay:DWORD
 
   SetObject xsi
   invoke GetWindowRect, [xsi].hWnd, addr Wnd
@@ -53,6 +54,7 @@ Method Application.FitHeight, uses xbx xdi xsi, pWork:PRECT
     add ebx, Rct.bottom
   .endif
   invoke MulDiv, ebx, [xsi].dBaseDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
+  mov edi, eax
   mov ebx, [xsi].dBaseCy
   sub ebx, [xsi].dMaxList
   sub ebx, eax                                          ;ebx = missing base pixels
@@ -71,7 +73,28 @@ Method Application.FitHeight, uses xbx xdi xsi, pWork:PRECT
   .endif
   mov dList, $uMin(ebx, [xsi].dMaxList2)
 
+  mov dLay, $32($invoke(DpiGetForWindow, [xsi].hWnd))
   xor ebx, ebx
+  .if [xsi].dTouch != FALSE                             ;Not enough: all gets smaller, see RadioTouch.inc
+    mov eax, [xsi].dBaseCy
+    sub eax, [xsi].dMaxList
+    sub eax, [xsi].dMaxGap
+    sub eax, [xsi].dMaxHead
+    .if SDWORD ptr edi < eax
+      invoke MulDiv, dLay, edi, eax
+      dec eax                                           ;Rounding
+      .if SDWORD ptr eax < 48
+        mov eax, 48
+      .endif
+      mov dLay, eax
+    .endif
+    mov eax, dLay
+    .if eax != [xsi].dLayDpi
+      inc ebx
+    .endif
+  .endif
+  m2m [xsi].dLayDpi, dLay, eax
+
   mov eax, dList
   .if eax != [xsi].dCutList
     mov [xsi].dCutList, eax
@@ -114,6 +137,11 @@ Method Application.Layout, uses xbx xdi xsi
   mov dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
   m2z dFit
   m2z dCuts
+  .if [xsi].dTouch != FALSE && [xsi].dMoving == FALSE && dZoomed == FALSE && eax != [xsi].dDpi
+    inc [xsi].dSizing
+    invoke TouchWiden, [xsi].hWnd                       ;Otherwise FitHeight sees a menu bar with two lines
+    dec [xsi].dSizing
+  .endif
   .if [xsi].dMoving == FALSE                            ;The work area waits until the user drops the window
     mov dCuts, $32($OCall(xsi.FitHeight, addr Work))
     or eax, [xsi].dFitLater
@@ -136,10 +164,13 @@ Method Application.Layout, uses xbx xdi xsi
 
   .if dNewDpi != FALSE
     mov [xsi].dDpi, eax
+    .if [xsi].dMoving != FALSE                          ;FitHeight comes later
+      mov [xsi].dLayDpi, eax
+    .endif
     OCall xsi.SetIcons
   .endif
   ;Limits. The compact view has only one height
-  mov [xsi].Dynamic.Header.MinSize.x, $32($invoke(MulDiv, [xsi].dBaseCx, dDpi, [xsi].dBaseDpi))
+  mov [xsi].Dynamic.Header.MinSize.x, $32($invoke(MulDiv, [xsi].dBaseCx, [xsi].dLayDpi, [xsi].dBaseDpi))
   mov eax, [xsi].dBaseCy
   sub eax, [xsi].dMaxList
   sub eax, [xsi].dCutGap
@@ -149,7 +180,7 @@ Method Application.Layout, uses xbx xdi xsi
     mov eax, [xsi].dHeadCy
   .endif
   mov ecx, eax
-  mov dMinY, $32($invoke(MulDiv, ecx, dDpi, [xsi].dBaseDpi))
+  mov dMinY, $32($invoke(MulDiv, ecx, [xsi].dLayDpi, [xsi].dBaseDpi))
   mov [xsi].Dynamic.Header.MinSize.y, eax
   mov [xsi].Dynamic.Header.MaxSize.y, eax
   and [xsi].Dynamic.Header.dFlags, not DLF_LIMIT_MAX_Y
@@ -249,6 +280,10 @@ Method Application.Layout, uses xbx xdi xsi
 
   ;Controls
   .if dNewDpi != FALSE || dCuts != FALSE || [xsi].pDynamicLayout == NULL
+    .if [xsi].dTouch != FALSE
+      m2m dTouchDpi, [xsi].dLayDpi, eax
+      OCall xsi.TouchFonts
+    .endif
     lea xdi, [xsi].Bases
     xor ebx, ebx
     .while ebx < [xsi].dBases
@@ -309,12 +344,14 @@ Method Application.LayoutFold, uses xbx xdi xsi, pWindow:PRECT, dHeight:DWORD, p
   .endif
   .if [xsi].dCompact != FALSE
     .if [xsi].dFold == FALSE || ecx != [xsi].sdFoldFull
+      mov [xsi].dFoldFit, FALSE
       mov [xsi].sdFoldFull, ecx
       mov [xsi].sdFoldCompact, ecx
     .endif
     mov eax, [xsi].sdFoldCompact
   .else
     .if [xsi].dFold == FALSE || ecx != [xsi].sdFoldCompact
+      mov [xsi].dFoldFit, FALSE
       mov [xsi].sdFoldCompact, ecx
       mov eax, [xdi].RECT.bottom
       sub eax, dHeight
@@ -327,6 +364,13 @@ Method Application.LayoutFold, uses xbx xdi xsi, pWindow:PRECT, dHeight:DWORD, p
       mov [xsi].sdFoldFull, eax
     .endif
     mov eax, [xsi].sdFoldFull
+  .endif
+  .if [xsi].dFoldFit != FALSE                           ;The mode has changed, this view has an other height
+    mov [xsi].dFoldFit, FALSE
+    invoke PosClamp, eax, dHeight, [xdi].RECT.top, [xdi].RECT.bottom
+    mov ecx, [xsi].dCompact
+    mov [xsi].sdFoldFull[sizeof(SDWORD)*xcx], eax
+    mov [xsi].sdNowFull[sizeof(SDWORD)*xcx], eax
   .endif
   mov [xbx].RECT.top, eax
   m2m [xsi].sdFoldX, [xbx].RECT.left, eax
@@ -357,13 +401,13 @@ Method Application.LayoutMeasure, uses xbx xdi xsi
   .endif
 
   ;The positions belong to this size, and not to the present one of the window
-  mov [xsi].Dynamic.Header.IniSize.x, $32($invoke(MulDiv, [xsi].dBaseCx, [xsi].dDpi, [xsi].dBaseDpi))
+  mov [xsi].Dynamic.Header.IniSize.x, $32($invoke(MulDiv, [xsi].dBaseCx, [xsi].dLayDpi, [xsi].dBaseDpi))
   mov eax, [xsi].dBaseCy
   sub eax, [xsi].dCutGap
   sub eax, [xsi].dCutHead
   sub eax, [xsi].dCutList
   mov ecx, eax
-  mov [xsi].Dynamic.Header.IniSize.y, $32($invoke(MulDiv, ecx, [xsi].dDpi, [xsi].dBaseDpi))
+  mov [xsi].Dynamic.Header.IniSize.y, $32($invoke(MulDiv, ecx, [xsi].dLayDpi, [xsi].dBaseDpi))
 
   ;Comboboxes need the height with the open list
   lea xdi, [xsi].Bases
@@ -372,7 +416,7 @@ Method Application.LayoutMeasure, uses xbx xdi xsi
   .while dCount != 0
     .if [xdi].CTL_BASE.dField != 0
       mov [xbx].DL_CHILD_INFO.PositionInfo.bottom, \
-          $32($invoke(MulDiv, [xdi].CTL_BASE.Rct.bottom, [xsi].dDpi, [xsi].dBaseDpi))
+          $32($invoke(MulDiv, [xdi].CTL_BASE.Rct.bottom, [xsi].dLayDpi, [xsi].dBaseDpi))
     .endif
     add xdi, sizeof(CTL_BASE)
     add xbx, sizeof(DL_CHILD_INFO)
@@ -477,14 +521,14 @@ Method Application.LayoutControl, uses xbx xdi xsi, pCtl:POINTER
     sub ebx, [xsi].dCutGap
   .endif
 
-  mov Rct.top, $32($invoke(MulDiv, ebx, [xsi].dDpi, [xsi].dBaseDpi))
-  mov Rct.bottom, $32($invoke(MulDiv, Rct.bottom, [xsi].dDpi, [xsi].dBaseDpi))
-  mov Rct.left, $32($invoke(MulDiv, [xdi].Rct.left, [xsi].dDpi, [xsi].dBaseDpi))
-  mov Rct.right, $32($invoke(MulDiv, [xdi].Rct.right, [xsi].dDpi, [xsi].dBaseDpi))
+  mov Rct.top, $32($invoke(MulDiv, ebx, [xsi].dLayDpi, [xsi].dBaseDpi))
+  mov Rct.bottom, $32($invoke(MulDiv, Rct.bottom, [xsi].dLayDpi, [xsi].dBaseDpi))
+  mov Rct.left, $32($invoke(MulDiv, [xdi].Rct.left, [xsi].dLayDpi, [xsi].dBaseDpi))
+  mov Rct.right, $32($invoke(MulDiv, [xdi].Rct.right, [xsi].dLayDpi, [xsi].dBaseDpi))
   invoke SetWindowPos, [xdi].hCtl, 0, Rct.left, Rct.top, Rct.right, Rct.bottom, \
                        SWP_NOZORDER or SWP_NOACTIVATE or SWP_NOCOPYBITS or SWP_NOREDRAW
   .if [xdi].dField != 0                                 ;Combobox: as high as the edit control beside
-    invoke MulDiv, [xdi].dField, [xsi].dDpi, [xsi].dBaseDpi
+    invoke MulDiv, [xdi].dField, [xsi].dLayDpi, [xsi].dBaseDpi
     sub eax, [xdi].dBorder
     mov ebx, eax
     invoke SendMessage, [xdi].hCtl, CB_SETITEMHEIGHT, -1, xbx
@@ -504,7 +548,11 @@ Method Application.LayoutInit, uses xbx xdi xsi
   SetObject xsi
   mov [xsi].dBaseDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
   mov [xsi].dDpi, eax
+  mov [xsi].dLayDpi, eax
   OCall xsi.SetIcons
+  .if [xsi].dTouch != FALSE
+    invoke TouchWiden, [xsi].hWnd
+  .endif
   OCall [xsi].Menus::RadioXMenu.Setup, xsi, [xsi].hWnd  ;Before the height of the menu bar is used
 
   ;Dialog units of Radio.rc => pixels
@@ -571,6 +619,10 @@ Method Application.LayoutInit, uses xbx xdi xsi
   mov [xsi].Dynamic.Header.dFlags, DLF_LIMIT_MIN or DLF_CHILD_COUNT or DLF_ADD_GRIPPER
   m2m [xsi].Dynamic.Header.dChildCount, [xsi].dBases, eax
 
+  .if [xsi].dTouch != FALSE
+    OCall xsi.LayoutLabels
+    OCall xsi.TouchApply
+  .endif
   m2m [xsi].SizeFull.x, [xsi].dBaseCx, eax
   m2m [xsi].SizeFull.y, [xsi].dBaseCy, eax
   m2m [xsi].dSizeDpi, [xsi].dBaseDpi, eax
@@ -634,11 +686,13 @@ Method Application.RestoreSize, uses xbx xdi xsi
   local cText[48]:CHR, dValues[4]:DWORD, dDpi:DWORD
 
   SetObject xsi
-  invoke GetPrivateProfileInt, offset szSettings, $OfsCStr("WindowMaximized"), 0, addr [xsi].cIniFile
+  mov xbx, $invoke(TouchKey, $OfsCStr("WindowMaximized"))
+  invoke GetPrivateProfileInt, offset szSettings, xbx, 0, addr [xsi].cIniFile
   .if eax == 1
     mov [xsi].dMaxView, TRUE                            ;See Init and SetCompact
   .endif
-  invoke GetPrivateProfileString, offset szSettings, $OfsCStr("WindowSize"), $OfsCStr(""), \
+  mov xbx, $invoke(TouchKey, $OfsCStr("WindowSize"))
+  invoke GetPrivateProfileString, offset szSettings, xbx, $OfsCStr(""), \
                                   addr cText, lengthof(cText), addr [xsi].cIniFile
   lea xdi, cText
   xor ebx, ebx
@@ -678,10 +732,21 @@ MethodEnd
 
 Method Application.RestorePos, uses xbx xdi xsi
   local Rct:RECT, Info:MONITORINFO, cText[32]:CHR, sdX:SDWORD, sdY:SDWORD, sdSavedY:SDWORD, sdOther:SDWORD
+  local pOther:PSTRING
 
   SetObject xsi
-  invoke GetPrivateProfileString, offset szSettings, $OfsCStr("WindowPos"), $OfsCStr(""), \
-                                  addr cText, lengthof(cText), addr [xsi].cIniFile
+  ;An older version had an own position for the touch mode. The mode that was active counts
+  m2m pOther, $OfsCStr("TouchWindowOtherTop"), xax
+  mov cText[0], 0
+  .if [xsi].dTouch != FALSE
+    invoke GetPrivateProfileString, offset szSettings, $OfsCStr("TouchWindowPos"), $OfsCStr(""), \
+                                    addr cText, lengthof(cText), addr [xsi].cIniFile
+  .endif
+  .if cText[0] == 0
+    m2m pOther, $OfsCStr("WindowOtherTop"), xax
+    invoke GetPrivateProfileString, offset szSettings, $OfsCStr("WindowPos"), $OfsCStr(""), \
+                                    addr cText, lengthof(cText), addr [xsi].cIniFile
+  .endif
   invoke PosValue, addr cText, addr sdX
   .if xax == NULL || CHR ptr [xax] != ","
     ExitMethod
@@ -737,7 +802,7 @@ Method Application.RestorePos, uses xbx xdi xsi
   OCall xsi.Layout
 
   ;The top in the other view, if it is different
-  invoke GetPrivateProfileString, offset szSettings, $OfsCStr("WindowOtherTop"), $OfsCStr(""), \
+  invoke GetPrivateProfileString, offset szSettings, pOther, $OfsCStr(""), \
                                   addr cText, lengthof(cText), addr [xsi].cIniFile
   invoke PosValue, addr cText, addr sdOther
   .if xax != NULL && CHR ptr [xax] == 0
@@ -753,8 +818,124 @@ Method Application.RestorePos, uses xbx xdi xsi
       .endif
       m2m [xsi].sdFoldX, Rct.left, eax
       mov [xsi].dFold, TRUE
+      mov [xsi].dFoldFit, TRUE
     .endif
   .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  PosClamp
+; Purpose:    Move one edge of the window as far as needed into the work area.
+; Arguments:  Arg1: Left or top edge.
+;             Arg2: Width or height.
+;             Arg3: Begin of the work area.
+;             Arg4: End of the work area.
+; Return:     eax = New edge.
+
+PosClamp proc sdPos:SDWORD, dSize:DWORD, sdLow:SDWORD, sdHigh:SDWORD
+  mov eax, sdHigh
+  sub eax, dSize
+  .if SDWORD ptr eax > sdPos
+    mov eax, sdPos
+  .endif
+  .if SDWORD ptr eax < sdLow
+    mov eax, sdLow
+  .endif
+  ret
+PosClamp endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.PosAway
+; Purpose:    The mode changes between mouse and touch: find the place that the window shall have. That
+;             is the present one. If PosBack had to move the window and the user has not moved it since,
+;             it is the place before, so the window does not wander when the mode changes several times.
+;             The tops of the compact and the full view can be different, see LayoutFold.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method Application.PosAway, uses xbx xdi xsi
+  local Rct:RECT
+
+  SetObject xsi
+  mov [xsi].hPosMon, $invoke(MonitorFromWindow, [xsi].hWnd, MONITOR_DEFAULTTONEAREST)
+  invoke GetWindowRect, [xsi].hWnd, addr Rct
+  mov ebx, [xsi].dCompact                               ;xbx = index of this view, xdi = the other one
+  mov edi, ebx
+  xor edi, 1
+  mov eax, Rct.left
+  mov ecx, Rct.top
+  .if eax != [xsi].sdFoldX || ecx != [xsi].sdFoldFull[sizeof(SDWORD)*xbx]
+    mov [xsi].dFold, FALSE
+  .endif
+  .if [xsi].dFold == FALSE                              ;Both views have the same top
+    mov [xsi].sdFoldFull[sizeof(SDWORD)*xdi], ecx
+  .endif
+  mov edx, [xsi].sdNowX
+  .if eax == edx
+    mov eax, [xsi].sdWantX
+    .if ecx == [xsi].sdNowFull[sizeof(SDWORD)*xbx]
+      mov ecx, [xsi].sdWantFull[sizeof(SDWORD)*xbx]
+    .endif
+    mov edx, [xsi].sdFoldFull[sizeof(SDWORD)*xdi]
+    .if [xsi].dFold != FALSE && edx == [xsi].sdNowFull[sizeof(SDWORD)*xdi]
+      mov edx, [xsi].sdWantFull[sizeof(SDWORD)*xdi]
+    .endif
+  .else
+    mov edx, [xsi].sdFoldFull[sizeof(SDWORD)*xdi]
+  .endif
+  .if [xsi].dFold == FALSE
+    mov edx, ecx
+  .endif
+  mov [xsi].sdWantX, eax
+  mov [xsi].sdWantFull[sizeof(SDWORD)*xbx], ecx
+  mov [xsi].sdWantFull[sizeof(SDWORD)*xdi], edx
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.PosBack
+; Purpose:    The mode has changed and the window has its new size: put it at the place that PosAway has
+;             found, but completely into the work area of the same monitor.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method Application.PosBack, uses xbx xdi xsi
+  local Rct:RECT, Info:MONITORINFO, sdX:SDWORD, dSize:DWORD
+
+  SetObject xsi
+  mov ebx, [xsi].dCompact
+  mov Info.cbSize, sizeof(Info)
+  invoke GetMonitorInfo, [xsi].hPosMon, addr Info
+  .if eax != FALSE
+    invoke GetWindowRect, [xsi].hWnd, addr Rct
+    mov eax, Rct.right
+    sub eax, Rct.left
+    mov dSize, eax
+    mov sdX, $32($invoke(PosClamp, [xsi].sdWantX, dSize, Info.rcWork.left, Info.rcWork.right))
+    mov eax, Rct.bottom
+    sub eax, Rct.top
+    mov dSize, eax
+    invoke PosClamp, [xsi].sdWantFull[sizeof(SDWORD)*xbx], dSize, Info.rcWork.top, Info.rcWork.bottom
+    mov edi, eax
+    invoke SetWindowPos, [xsi].hWnd, 0, sdX, edi, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE
+    mov [xsi].dFitLater, TRUE                           ;As in RestorePos
+    OCall xsi.Layout
+  .endif
+
+  invoke GetWindowRect, [xsi].hWnd, addr Rct
+  mov edi, ebx
+  xor edi, 1
+  mov eax, Rct.left
+  mov [xsi].sdNowX, eax
+  mov [xsi].sdFoldX, eax
+  mov eax, Rct.top
+  mov [xsi].sdNowFull[sizeof(SDWORD)*xbx], eax
+  mov [xsi].sdFoldFull[sizeof(SDWORD)*xbx], eax
+  .if [xsi].dFold != FALSE
+    mov eax, [xsi].sdWantFull[sizeof(SDWORD)*xdi]        ;LayoutFold moves it into the work area
+    mov [xsi].dFoldFit, TRUE
+  .endif
+  mov [xsi].sdNowFull[sizeof(SDWORD)*xdi], eax
+  mov [xsi].sdFoldFull[sizeof(SDWORD)*xdi], eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -768,9 +949,11 @@ Method Application.SavePos, uses xbx xsi
 
   SetObject xsi
   invoke wsprintf, addr cText, $OfsCStr("%u,%u,%u"), [xsi].SizeFull.x, [xsi].SizeFull.y, [xsi].dSizeDpi
-  invoke WritePrivateProfileString, offset szSettings, $OfsCStr("WindowSize"), addr cText, \
+  mov xbx, $invoke(TouchKey, $OfsCStr("WindowSize"))
+  invoke WritePrivateProfileString, offset szSettings, xbx, addr cText, \
                                     addr [xsi].cIniFile
-  OCall xsi.WriteSetting, $OfsCStr("WindowMaximized"), [xsi].dMaxView
+  mov xbx, $invoke(TouchKey, $OfsCStr("WindowMaximized"))
+  OCall xsi.WriteSetting, xbx, [xsi].dMaxView
   invoke IsIconic, [xsi].hWnd
   .if eax == FALSE
     invoke IsZoomed, [xsi].hWnd
@@ -818,6 +1001,9 @@ Method Application.SavePos, uses xbx xsi
     .endif
   .endif
   invoke WritePrivateProfileString, offset szSettings, $OfsCStr("WindowOtherTop"), xbx, addr [xsi].cIniFile
+  ;Keys of an older version, see RestorePos
+  invoke WritePrivateProfileString, offset szSettings, $OfsCStr("TouchWindowPos"), NULL, addr [xsi].cIniFile
+  invoke WritePrivateProfileString, offset szSettings, $OfsCStr("TouchWindowOtherTop"), NULL, addr [xsi].cIniFile
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -831,6 +1017,9 @@ Method Application.AlignVolume, uses xbx xdi xsi
   local Rct:RECT, Thumb:RECT
 
   SetObject xsi
+  .if [xsi].dTouch != FALSE                             ;SliderProc draws it in the middle
+    ExitMethod
+  .endif
   mov xdi, $invoke(GetDlgItem, [xsi].hWnd, IDC_VOLUME)
   mov xbx, $invoke(GetDlgItem, [xsi].hWnd, IDC_TXT_VOLUME)
   invoke GetWindowRect, xbx, addr Rct

@@ -238,46 +238,15 @@ AdeNcTheme endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  AppMsgBoxThemesSet
-; Purpose:    Frame themes and flashing of the message boxes (MsgBox_TX), none in high contrast.
+; Purpose:    Colored and blinking captions of the message boxes with an error or a warning.
 ; Arguments:  None.
 ; Return:     Nothing.
 
 AppMsgBoxThemesSet proc
-  .if dAdeNativeFrames != FALSE
-    invoke SetMsgBoxThemes, NULL, NULL, NULL            ;Also stops the flashing
-  .else
-    invoke SetMsgBoxThemes, NULL, offset NCBlinkWarningTheme, offset NCMBBlinkErrorTheme
-    invoke SetMsgBoxFlash, MBXNC_WARNING, 800, NCFP_BLINK, NCFP_BLINK_BITS
-    invoke SetMsgBoxFlash, MBXNC_ERROR, 250, NCFP_HEARTBEAT, NCFP_HEARTBEAT_BITS
-  .endif
+  ;NeoUX keeps the colors of high contrast and doesn't blink then
+  OCall $ObjTmpl(NeoTheme)::NeoTheme.SetBoxAlert, NCA_STRIPES or NCA_BLINK, NCA_STRIPES or NCA_BLINK
   ret
 AppMsgBoxThemesSet endp
-
-; --------------------------------------------------------------------------------------------------
-; Procedure:  AppMenuBarColor
-; Purpose:    Menu bar background in the current COLOR_MENUBAR. XMenu.OnSysColorChange reads the
-;             color when WM_SYSCOLORCHANGE arrives, in the middle of a high contrast switch, and
-;             its brush is deleted right after SetMenuInfo. The empty part of the menu bar stayed
-;             white in high contrast (20.12.2026). The system color brush follows every later
-;             color change by itself and must not be deleted.
-; Arguments:  Arg1: -> Application.
-; Return:     Nothing.
-
-AppMenuBarColor proc uses xsi pApp:POINTER
-  local MenuInfo:MENUINFO
-
-  mov xsi, pApp
-  invoke GetSysColor, COLOR_MENUBAR
-  mov DWORD ptr [xsi].$Obj(Application).Menu.MenuBarBkColor, eax ;Used by XMenu (items)
-  mov MenuInfo.cbSize, sizeof(MENUINFO)
-  mov MenuInfo.fMask, MIM_BACKGROUND
-  mov MenuInfo.hbrBack, $invoke(GetSysColorBrush, COLOR_MENUBAR)
-  invoke GetMenu, [xsi].$Obj(Application).hWnd
-  .if xax != 0
-    invoke SetMenuInfo, xax, addr MenuInfo
-  .endif
-  ret
-AppMenuBarColor endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  AppMdiChildHc
@@ -334,8 +303,6 @@ AppHighContrastFrames proc uses xsi pApp:POINTER
     ret
   .endif
   mov dAdeHcFrames, eax
-  invoke AppMenuBarColor, xsi
-  invoke DrawMenuBar, [xsi].$Obj(Application).hWnd
   .if dAdeHighContrast == FALSE
     ;Windows frames until restart (AdeNcTheme). Layout and repaint (Application.OnMetricsRefresh)
     .if [xsi].$Obj(Application).dMetricsPosted == FALSE
@@ -347,13 +314,10 @@ AppHighContrastFrames proc uses xsi pApp:POINTER
   HcEnter
   HcLog "AppHighContrastFrames >"
   mov dAdeHcBusy, TRUE
-  invoke AdeNcTheme, [xsi].$Obj(Application).pFrameTheme
-  OCall xsi::Application.SetNCTheme, xax
   invoke SetWindowPos, [xsi].$Obj(Application).hWnd, 0, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or \
                        SWP_NOZORDER or SWP_NOACTIVATE or SWP_FRAMECHANGED
   invoke GetWindowLongPtr, [xsi].$Obj(Application).hWnd, GWL_STYLE
   HcLog "  main style", xax
-  HcLog "  main SetNCTheme", [xsi].$Obj(Application).pNCTheme
   invoke AppMsgBoxThemesSet
   mov xax, [xsi].$Obj(Application).pClientWnd
   .if xax != NULL
@@ -362,7 +326,6 @@ AppHighContrastFrames proc uses xsi pApp:POINTER
   .endif
   mov dAdeHcBusy, FALSE
   HcLog "  mdi children"
-  invoke DrawMenuBar, [xsi].$Obj(Application).hWnd
   ;Layout (toolbars, statusbar) for the new frame and a full repaint (Application.OnMetricsRefresh)
   .if [xsi].$Obj(Application).dMetricsPosted == FALSE
     mov [xsi].$Obj(Application).dMetricsPosted, TRUE
@@ -431,8 +394,6 @@ AppHighContrastApply proc uses xbx xsi pApp:POINTER
   .endif
   HcLog "  UpdateEditors"
 
-  invoke AppMenuBarColor, xsi
-  invoke DrawMenuBar, [xsi].$Obj(Application).hWnd
   HcLog "  DrawMenuBar"
   invoke RedrawWindow, [xsi].$Obj(Application).hWnd, NULL, 0, \
                        RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN

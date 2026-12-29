@@ -99,6 +99,7 @@ RenderContainerMember proc uses xdi pToken:PTOKEN, pContainerName:PSTRINGA
   local dTypeCSpec:DWORD, dPtrCount:DWORD, InpStat:INP_STAT
   local pType:PSTRINGA, pName:PSTRINGA, pDupList:POINTER, pEndToken:PSTRINGA
   local cSuffix[UDWORD2DEC_MAX_CHARS + 20]:CHRA, dSquareBracketCount:DWORD, dPtr32:DWORD
+  local cFuncPtrParent[UDWORD2DEC_MAX_CHARS + 20]:CHRA
 
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("RenderContainerMember")
   ;Initialize ---------------------------------------------------------------------------
@@ -329,7 +330,15 @@ RenderContainerMember proc uses xdi pToken:PTOKEN, pContainerName:PSTRINGA
     .if CHRA ptr [xax] == '('
       invoke IsFunctionPtr?, xax
       .if eax != FALSE
-        invoke RenderTypedefFuncPtr, NULL
+        ;The container name makes the type names unique
+        mov xax, pContainerName
+        .if xax == NULL
+          lea xdi, cFuncPtrParent
+          WriteFA xdi, "ANONYMOUS_FPTR¦UD", $ObjTmpl(Application).dRecordNameSuffix   ;Make unique
+          inc $ObjTmpl(Application).dRecordNameSuffix
+          lea xax, cFuncPtrParent
+        .endif
+        invoke RenderTypedefFuncPtr, xax, TRUE
         test xax, xax
         jz @ErrorEoF
         mov pToken, xax

@@ -648,36 +648,22 @@ Method NeoUpDown.Paint, uses xbx xdi xsi, pRect:PRECT
       .endif
     .endif
     mov dClrArrow, NTC_TEXT
-    mov xdx, [xsi].pTheme
-    .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-      OCall xsi.GetColor, NTC_BUTTON
-      OCall xsi.FillBox, addr Rct, 0, eax
-      mov ebx, NEO_EDGE_RAISED
-      mov eax, dPart
-      .if eax == [xsi].dPressedPart
-        mov ebx, NEO_EDGE_SUNKEN
-      .endif
-      OCall xsi.PaintEdge, addr Rct, ebx
-    .endif
     mov eax, dPart
     .ifBitSet [xsi].dCtlState, NEOS_DISABLED
       mov dClrArrow, NTC_TEXT_DISABLED
     .elseif eax == [xsi].dHotPart
-      mov xdx, [xsi].pTheme
-      .ifBitClr [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-        mov dClrFace, NTC_FACE_HOT
-        .if eax == [xsi].dPressedPart
-          mov dClrFace, NTC_FACE_PRESSED
-        .endif
-        mov ebx, $32($OCall(xsi.Scale, -2))
-        GrowRect Rct, ebx
-        OCall xsi.GetColor, dClrFace
-        mov edi, dRadius
-        sub edi, dPixel
-        OCall xsi.FillBox, addr Rct, edi, eax
-        neg ebx
-        GrowRect Rct, ebx
+      mov dClrFace, NTC_FACE_HOT
+      .if eax == [xsi].dPressedPart
+        mov dClrFace, NTC_FACE_PRESSED
       .endif
+      mov ebx, $32($OCall(xsi.Scale, -2))
+      GrowRect Rct, ebx
+      OCall xsi.GetColor, dClrFace
+      mov edi, dRadius
+      sub edi, dPixel
+      OCall xsi.FillBox, addr Rct, edi, eax
+      neg ebx
+      GrowRect Rct, ebx
     .endif
     mov ebx, NEO_ARROW_UP
     .if dPart == NUD_PART_DOWN

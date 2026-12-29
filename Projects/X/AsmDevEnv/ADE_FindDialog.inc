@@ -199,6 +199,7 @@ Method FindDialog.CtlsSet, uses xbx xsi
 
   OCall xsi.OnUpdateScope, 0, 0                         ;Enable/disable the file scope buttons
   invoke AppTrDialog, [xsi].hWnd
+  invoke FindFitGroups, [xsi].hWnd
   mov eax, TRUE
 MethodEnd
 
@@ -917,7 +918,7 @@ MethodEnd
 .data
 align ALIGN_DATA
 FindDlgChildrenInfo label DL_HEADER
-DL_HEADER     {DLF_LOAD_MINMAX or DLF_LIMIT_MIN or DLF_LIMIT_MAX_Y or DLF_ADD_GRIPPER}
+DL_HEADER     {DLF_LOAD_MINMAX or DLF_LIMIT_MIN or DLF_LIMIT_MAX_Y} ;NeoGripper: see NdtFrameAttach
 DL_CHILD_INFO {{000, 000, 000, 000}}                    ;Search Label
 DL_CHILD_INFO {{000, 000, 100, 000}}                    ;Search Combo
 DL_CHILD_INFO {{000, 000, 000, 000}}                    ;Replace Label
@@ -954,6 +955,153 @@ Method FindDialog.Init, uses xsi, pOwner:POINTER
   OCall [xsi].ReplStrings::%StrCollection.Init, xsi, 20, 20, COL_MAX_CAPACITY
   OCall [xsi].EditorWndHandles::XWCollection.Init, xsi, 20, 20, COL_MAX_CAPACITY
 MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  FindFitGroups
+; Purpose:    Make the groups "Scope", "Options" and "Direction" of the Find dialog as wide as their
+;             texts in the ADE language, so that no check box covers the border of its group.
+; Arguments:  Arg1: Dialog HANDLE.
+; Return:     Nothing.
+; Note:       The positions are changed in FindDlgChildrenInfo, the dynamic layout then moves the
+;             controls. Call it after AppTrDialog.
+
+.const
+align 4
+FindFitIds          DWORD     IDC_GRP_SCOPE             ;Entries 4 to 17 of FindDlgChildrenInfo
+                    DWORD     IDC_RBN_CURRFILE, IDC_RBN_OPENFILES, IDC_RBN_PROJFILES
+                    DWORD     IDC_RBN_SLNFILES, IDC_RBN_ALLFILES
+                    DWORD     IDC_GRP_OPTIONS
+                    DWORD     IDC_CHK_MATCHCASE, IDC_CHK_WHOLEWORD, IDC_CHK_USEREGEX
+                    DWORD     IDC_GRP_DIRECTION
+                    DWORD     IDC_RBN_DOWN, IDC_RBN_UP, IDC_RBN_ALL
+FIND_FIT_FIRST      equ       4
+FIND_FIT_LAST       equ       17
+FIND_FIT_COMBO1     equ       1
+FIND_FIT_COMBO2     equ       3
+FIND_FIT_BUTTON     equ       18                        ;First and last button on the right side
+FIND_FIT_LASTBTN    equ       22
+
+.code
+FindFitGroups proc uses xbx xdi xsi hDlg:HWND
+  local pGroup:POINTER, sdGroupWidth:SDWORD, sdShift:SDWORD, TextSize:POINT, WRect:RECT
+
+  m2z sdShift                                           ;Sum of the changes of the groups at the left side
+  m2z pGroup
+  m2z sdGroupWidth
+  lea xdi, FindDlgChildrenInfo
+  add xdi, sizeof(DL_HEADER) + FIND_FIT_FIRST*sizeof(DL_CHILD_INFO)
+  mov ebx, FIND_FIT_FIRST
+  .while ebx <= FIND_FIT_LAST + 1
+    m2z TextSize.x
+    .if ebx <= FIND_FIT_LAST
+      lea xcx, FindFitIds
+      mov eax, DWORD ptr [xcx + sizeof(DWORD)*xbx - FIND_FIT_FIRST*sizeof(DWORD)]
+      invoke GetDlgItem, hDlg, eax
+      .if xax != 0
+        invoke GetWindowLongPtr, xax, GWLP_USERDATA
+      .endif
+      mov xsi, xax                                      ;xsi -> Neo control
+    .endif
+
+    .if ebx == FIND_FIT_FIRST || ebx == 10 || ebx == 14 || ebx == FIND_FIT_LAST + 1
+      ;The previous group is complete
+      mov xdx, pGroup
+      .if xdx != NULL
+        mov eax, sdGroupWidth
+        mov ecx, eax
+        sub ecx, [xdx].DL_CHILD_INFO.PositionInfo.right ;Width
+        mov [xdx].DL_CHILD_INFO.PositionInfo.right, eax
+        add sdShift, ecx
+      .endif
+      .break .if ebx == FIND_FIT_LAST + 1
+      mov pGroup, xdi
+      mov eax, sdShift
+      add [xdi].DL_CHILD_INFO.PositionInfo.left, eax
+      .if xsi != NULL
+        OCall xsi::NeoControl.GetLabelSize, addr TextSize
+      .endif
+      invoke AdeScale, 18                               ;Space around the title
+      add eax, TextSize.x
+      mov sdGroupWidth, eax
+    .else
+      mov eax, sdShift
+      add [xdi].DL_CHILD_INFO.PositionInfo.left, eax
+      .if xsi != NULL
+        OCall xsi::NeoControl.GetIdealSize, addr TextSize
+        m2m [xdi].DL_CHILD_INFO.PositionInfo.right, TextSize.x, eax
+      .endif
+      invoke AdeScale, 6                                ;Space to the border of the group
+      add eax, [xdi].DL_CHILD_INFO.PositionInfo.right
+      add eax, [xdi].DL_CHILD_INFO.PositionInfo.left
+      mov xdx, pGroup
+      sub eax, [xdx].DL_CHILD_INFO.PositionInfo.left
+      .if SDWORD ptr eax > sdGroupWidth
+        mov sdGroupWidth, eax
+      .endif
+    .endif
+    add xdi, sizeof(DL_CHILD_INFO)
+    inc ebx
+  .endw
+
+  ;Comboboxes, buttons and dialog
+  lea xdi, FindDlgChildrenInfo
+  mov eax, sdShift
+  add [xdi].DL_HEADER.IniSize.x, eax
+  add [xdi].DL_HEADER.MinSize.x, eax
+  add [xdi].DL_HEADER.MaxSize.x, eax
+  add xdi, sizeof(DL_HEADER)
+  add [xdi + FIND_FIT_COMBO1*sizeof(DL_CHILD_INFO)].DL_CHILD_INFO.PositionInfo.right, eax
+  add [xdi + FIND_FIT_COMBO2*sizeof(DL_CHILD_INFO)].DL_CHILD_INFO.PositionInfo.right, eax
+  add xdi, FIND_FIT_BUTTON*sizeof(DL_CHILD_INFO)
+  mov ebx, FIND_FIT_BUTTON
+  .while ebx <= FIND_FIT_LASTBTN
+    mov eax, sdShift
+    add [xdi].DL_CHILD_INFO.PositionInfo.left, eax
+    add xdi, sizeof(DL_CHILD_INFO)
+    inc ebx
+  .endw
+  invoke GetWindowRect, hDlg, addr WRect
+  mov eax, WRect.right
+  sub eax, WRect.left
+  add eax, sdShift
+  mov WRect.right, eax                                  ;Width
+  mov eax, WRect.bottom
+  sub eax, WRect.top
+  mov WRect.bottom, eax                                 ;Height
+  invoke SetWindowPos, hDlg, NULL, 0, 0, WRect.right, WRect.bottom, \
+                       SWP_NOMOVE or SWP_NOZORDER or SWP_NOACTIVATE
+  invoke GetClientRect, hDlg, addr WRect                ;Also if the width is the same as before
+  mov eax, WRect.bottom
+  shl eax, 16
+  or eax, WRect.right
+  invoke SendMessage, hDlg, WM_SIZE, SIZE_RESTORED, xax
+  invoke InvalidateRect, hDlg, NULL, TRUE
+  ret
+FindFitGroups endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  FindTrimRows
+; Purpose:    Same space around the marks in the dynamic layout as NdtFitProc gives the check boxes.
+; Arguments:  None.
+; Return:     Nothing.
+; Note:       Call it once after InitWindow.
+
+FindTrimRows proc uses xbx xdi
+  lea xdi, FindDlgChildrenInfo
+  add xdi, sizeof(DL_HEADER) + FIND_FIT_FIRST*sizeof(DL_CHILD_INFO)
+  mov ebx, FIND_FIT_FIRST
+  .while ebx <= FIND_FIT_LAST
+    .if ebx != FIND_FIT_FIRST && ebx != 10 && ebx != 14 ;Not the groups
+      invoke AdeScale, 1
+      add [xdi].DL_CHILD_INFO.PositionInfo.top, eax
+      shl eax, 1
+      sub [xdi].DL_CHILD_INFO.PositionInfo.bottom, eax  ;Height
+    .endif
+    add xdi, sizeof(DL_CHILD_INFO)
+    inc ebx
+  .endw
+  ret
+FindTrimRows endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     FindDialog.OnActivate
@@ -1236,6 +1384,7 @@ Method FindDialog.OnInitDialog, uses xsi, wParam:WPARAM, lParam:LPARAM
 ;  DbgText "FindDialog.OnInitDialog"
   SetObject xsi
   OCall xsi.InitWindow
+  invoke FindTrimRows
   OCall xsi.CtlsSet
   mov eax, TRUE
 MethodEnd

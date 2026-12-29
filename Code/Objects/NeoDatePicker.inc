@@ -1484,7 +1484,6 @@ Method NeoDatePicker.Paint, uses xbx xdi xsi, pRect:PRECT
   add dRadius, ebx
   OCall xsi.GetColor, edi
   OCall xsi.FillBox, addr Rct, dRadius, eax
-  OCall xsi.PaintFrameEdge, addr Rct, NEO_EDGE_SUNKEN
 
   ;Buttons
   .if [xsi].dStyle & DTS_UPDOWN
@@ -1615,12 +1614,6 @@ Method NeoDatePicker.PaintCheck, uses xbx xdi xsi
     OCall xsi.FillBox, addr Rct, edi, eax
     CloneRect Rct, Box, xax
   .endif
-  mov xdx, [xsi].pTheme
-  .if dClrFace == NTC_ACCENT && ([xdx].$Obj(NeoTheme).dState & NTS_EDGES)
-    mov dClrFace, NTC_FACE                              ;A dark mark on the normal face
-    mov dClrBorder, NTC_BORDER
-    mov dClrMark, NTC_TEXT
-  .endif
   mov edi, $32($OCall(xsi.Scale, NEO_RADIUS - 1))
   OCall xsi.GetColor, dClrBorder
   OCall xsi.FillBox, addr Rct, edi, eax
@@ -1629,7 +1622,6 @@ Method NeoDatePicker.PaintCheck, uses xbx xdi xsi
   add edi, ebx
   OCall xsi.GetColor, dClrFace
   OCall xsi.FillBox, addr Rct, edi, eax
-  OCall xsi.PaintFrameEdge, addr Rct, NEO_EDGE_SUNKEN
   .if [xsi].dState == GDT_VALID
     OCall xsi.GetColor, dClrMark
     OCall xsi.DrawCheckMark, addr Box, BST_CHECKED, eax

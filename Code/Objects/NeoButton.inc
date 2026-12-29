@@ -1003,10 +1003,6 @@ Method NeoButton.Paint, uses xbx xdi xsi, pRect:PRECT
     mov edi, eax
   .endif
   mov dDefault, edi
-  mov xdx, [xsi].pTheme
-  .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-    xor edi, edi                                        ;A default button only has a black frame
-  .endif
   m2z dBarWidth
   mov dLine, 1
   .ifBitSet [xsi].dCtlState, NEOS_DISABLED
@@ -1033,7 +1029,7 @@ Method NeoButton.Paint, uses xbx xdi xsi, pRect:PRECT
       mov dClrBorder, eax
       mov dClrText, NTC_ACCENT_TEXT
     .else
-      lea eax, [ebx + NTC_BUTTON]
+      lea eax, [ebx + NTC_FACE]
       mov dClrFace, eax
       lea eax, [ebx + NTC_TEXT]
       mov dClrText, eax
@@ -1066,14 +1062,6 @@ Method NeoButton.Paint, uses xbx xdi xsi, pRect:PRECT
   .endif
 
   ;Border and face
-  mov xdx, [xsi].pTheme
-  .if dDefault != 0 && ([xdx].$Obj(NeoTheme).dState & NTS_EDGES) && !([xsi].dCtlState & NEOS_DISABLED)
-    CloneRect Bar, Rct, xax
-    mov ebx, $32($OCall(xsi.Scale, 1))
-    GrowRect Bar, ebx
-    OCall xsi.GetColor, NTC_FOCUS
-    OCall xsi.FillBox, addr Bar, 0, eax
-  .endif
   OCall xsi.GetFrameColor, dClrBorder
   OCall xsi.FillBox, addr Rct, dRadius, eax
   OCall xsi.Scale, dLine
@@ -1112,11 +1100,6 @@ Method NeoButton.Paint, uses xbx xdi xsi, pRect:PRECT
     .endif
   .endif
   .ifBitClr [xsi].dStyle, BS_FLAT
-    mov edi, NEO_EDGE_RAISED
-    .if dClrFace == NTC_BUTTON_PRESSED || [xsi].dCheck != BST_UNCHECKED
-      mov edi, NEO_EDGE_SUNKEN
-    .endif
-    OCall xsi.PaintFrameEdge, addr Rct, edi
     CloneRect Bar, Rct, xax
     mov edi, $32($OCall(xsi.Scale, -3))
     GrowRect Bar, edi

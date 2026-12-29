@@ -15,7 +15,7 @@
 ;             - A list is updated each time a solution, project or file was opened successfully
 ;               (dialog, drag & drop, command line, solution tree, bookmark or Recent menu).
 ;             - The "Recent" submenus (Solution, Project and File menu) are rebuilt each time they
-;               are opened (WM_INITMENUPOPUP) and converted by XMenu (owner drawn).
+;               are opened (WM_INITMENUPOPUP) and converted by NeoMenu (owner drawn).
 ;             - An entry whose file no longer exists is removed when it is selected.
 ;             - ADE.ini is a UTF-16 LE file (with BOM): the INI APIs then keep all characters of
 ;               the file names. MruInit converts an ANSI or UTF-8 ADE.ini once and moves the lists
@@ -680,7 +680,7 @@ MruAdd endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  MruMenuText
-; Purpose:    Build the XMenu text of an entry: "|&1 path". The characters that XMenu interprets
+; Purpose:    Build the NeoMenu text of an entry: "|&1 path". The characters that NeoMenu interprets
 ;             ($ resource marker, ~ shortcut separator) are replaced by look-alikes, a "&" is doubled.
 ; Arguments:  Arg1: -> Destination buffer.
 ;             Arg2: Buffer size in chars.
@@ -745,7 +745,7 @@ MruMenuFill proc uses xbx xdi xsi pApp:POINTER, hMenu:HMENU, dKind:DWORD
   local pItem:PSTRING, pSection:PSTRING, cKey[16]:CHR, cText[MAX_PATH + 32]:CHR, dEmptyID:DWORD
 
   mov xsi, pApp
-  lea xdi, [xsi].$Obj(Application).Menu                 ;xdi -> XMenu
+  lea xdi, [xsi].$Obj(Application).Menu                 ;xdi -> NeoMenu
 
   ;Remove the old items and their XMenuItems
   invoke GetMenuItemCount, hMenu
@@ -760,7 +760,7 @@ MruMenuFill proc uses xbx xdi xsi pApp:POINTER, hMenu:HMENU, dKind:DWORD
     mov MII.dwItemData, 0
     invoke GetMenuItemInfo, hMenu, dCount, TRUE, addr MII
     .if eax != FALSE && MII.dwItemData != 0
-      OCall [xdi].$Obj(XMenu).MenuItemColl::Collection.Dispose, MII.dwItemData
+      OCall [xdi].$Obj(NeoMenu).MenuItemColl::Collection.Dispose, MII.dwItemData
     .endif
     invoke DeleteMenu, hMenu, dCount, MF_BYPOSITION
   .endw
@@ -814,7 +814,7 @@ MruMenuFill proc uses xbx xdi xsi pApp:POINTER, hMenu:HMENU, dKind:DWORD
     invoke AppendMenu, hMenu, MF_STRING or MF_GRAYED, xbx, addr cText
   .endif
 
-  OCall xdi::XMenu.Convert, hMenu, FALSE                ;Owner drawn like all other items
+  OCall xdi::NeoMenu.Convert, hMenu, FALSE                ;Owner drawn like all other items
   ret
 MruMenuFill endp
 

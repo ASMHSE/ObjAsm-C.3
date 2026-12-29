@@ -1499,19 +1499,19 @@ ifndef _WINBASE_
     ifndef UNICODE
       FindResourceEx equ <FindResourceExA>
     endif
-    @DefProto DllImport, EnumResourceTypesA, WIN_STD_CALL_CONV,, <:HMODULE, :ENUMRESTYPEPROCA, :LONG_PTR>, 16
-    @DefProto DllImport, EnumResourceTypesW, WIN_STD_CALL_CONV,, <:HMODULE, :ENUMRESTYPEPROCW, :LONG_PTR>, 16
+    @DefProto DllImport, EnumResourceTypesA, WIN_STD_CALL_CONV,, <:HMODULE, :ENUMRESTYPEPROCA, :LONG_PTR>, 12
+    @DefProto DllImport, EnumResourceTypesW, WIN_STD_CALL_CONV,, <:HMODULE, :ENUMRESTYPEPROCW, :LONG_PTR>, 12
     ifdef UNICODE
       EnumResourceTypes equ <EnumResourceTypesW>
     else
       EnumResourceTypes equ <EnumResourceTypesA>
     endif
-    @DefProto DllImport, EnumResourceNamesA, WIN_STD_CALL_CONV,, <:HMODULE, :LPCSTR, :ENUMRESNAMEPROCA, :LONG_PTR>, 20
+    @DefProto DllImport, EnumResourceNamesA, WIN_STD_CALL_CONV,, <:HMODULE, :LPCSTR, :ENUMRESNAMEPROCA, :LONG_PTR>, 16
     ifndef UNICODE
       EnumResourceNames equ <EnumResourceNamesA>
     endif
-    @DefProto DllImport, EnumResourceLanguagesA, WIN_STD_CALL_CONV,, <:HMODULE, :LPCSTR, :LPCSTR, :ENUMRESLANGPROCA, :LONG_PTR>, 24
-    @DefProto DllImport, EnumResourceLanguagesW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :LPCWSTR, :ENUMRESLANGPROCW, :LONG_PTR>, 24
+    @DefProto DllImport, EnumResourceLanguagesA, WIN_STD_CALL_CONV,, <:HMODULE, :LPCSTR, :LPCSTR, :ENUMRESLANGPROCA, :LONG_PTR>, 20
+    @DefProto DllImport, EnumResourceLanguagesW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :LPCWSTR, :ENUMRESLANGPROCW, :LONG_PTR>, 20
     ifdef UNICODE
       EnumResourceLanguages equ <EnumResourceLanguagesW>
     else

@@ -199,22 +199,22 @@ ifndef _APISETLIBLOADER_
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     if (_WIN32_WINNT ge _WIN32_WINNT_VISTA)
-      @DefProto DllImport, EnumResourceLanguagesExA, WIN_STD_CALL_CONV,, <:HMODULE, :LPCSTR, :LPCSTR, :ENUMRESLANGPROCA, :LONG_PTR, :DWORD, :LANGID>, 32
-      @DefProto DllImport, EnumResourceLanguagesExW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :LPCWSTR, :ENUMRESLANGPROCW, :LONG_PTR, :DWORD, :LANGID>, 32
+      @DefProto DllImport, EnumResourceLanguagesExA, WIN_STD_CALL_CONV,, <:HMODULE, :LPCSTR, :LPCSTR, :ENUMRESLANGPROCA, :LONG_PTR, :DWORD, :LANGID>, 28
+      @DefProto DllImport, EnumResourceLanguagesExW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :LPCWSTR, :ENUMRESLANGPROCW, :LONG_PTR, :DWORD, :LANGID>, 28
       ifdef UNICODE
         EnumResourceLanguagesEx equ <EnumResourceLanguagesExW>
       else
         EnumResourceLanguagesEx equ <EnumResourceLanguagesExA>
       endif
-      @DefProto DllImport, EnumResourceNamesExA, WIN_STD_CALL_CONV,, <:HMODULE, :LPCSTR, :ENUMRESNAMEPROCA, :LONG_PTR, :DWORD, :LANGID>, 28
-      @DefProto DllImport, EnumResourceNamesExW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :ENUMRESNAMEPROCW, :LONG_PTR, :DWORD, :LANGID>, 28
+      @DefProto DllImport, EnumResourceNamesExA, WIN_STD_CALL_CONV,, <:HMODULE, :LPCSTR, :ENUMRESNAMEPROCA, :LONG_PTR, :DWORD, :LANGID>, 24
+      @DefProto DllImport, EnumResourceNamesExW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :ENUMRESNAMEPROCW, :LONG_PTR, :DWORD, :LANGID>, 24
       ifdef UNICODE
         EnumResourceNamesEx equ <EnumResourceNamesExW>
       else
         EnumResourceNamesEx equ <EnumResourceNamesExA>
       endif
-      @DefProto DllImport, EnumResourceTypesExA, WIN_STD_CALL_CONV,, <:HMODULE, :ENUMRESTYPEPROCA, :LONG_PTR, :DWORD, :LANGID>, 24
-      @DefProto DllImport, EnumResourceTypesExW, WIN_STD_CALL_CONV,, <:HMODULE, :ENUMRESTYPEPROCW, :LONG_PTR, :DWORD, :LANGID>, 24
+      @DefProto DllImport, EnumResourceTypesExA, WIN_STD_CALL_CONV,, <:HMODULE, :ENUMRESTYPEPROCA, :LONG_PTR, :DWORD, :LANGID>, 20
+      @DefProto DllImport, EnumResourceTypesExW, WIN_STD_CALL_CONV,, <:HMODULE, :ENUMRESTYPEPROCW, :LONG_PTR, :DWORD, :LANGID>, 20
       ifdef UNICODE
         EnumResourceTypesEx equ <EnumResourceTypesExW>
       else
@@ -236,7 +236,7 @@ ifndef _APISETLIBLOADER_
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    @DefProto DllImport, EnumResourceNamesW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :ENUMRESNAMEPROCW, :LONG_PTR>, 20
+    @DefProto DllImport, EnumResourceNamesW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :ENUMRESNAMEPROCW, :LONG_PTR>, 16
     ifdef UNICODE
       EnumResourceNames equ <EnumResourceNamesW>
     endif

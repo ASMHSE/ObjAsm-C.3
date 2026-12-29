@@ -5956,7 +5956,7 @@ ifndef _INC_COMMCTRL
         ifdef _WIN32
           include pshpack1.inc
         endif
-        NMPGSCROLL struct
+        NMPGSCROLL struct 1
           hdr NMHDR <>
           fwKeys WORD ?
           rcParent RECT <>

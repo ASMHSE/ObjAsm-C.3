@@ -804,8 +804,15 @@ TranslateLogOperator proc pToken:PTOKEN
     mov xax, $OfsCStrA("lt")
   .elseif eax == ">"
     mov xax, $OfsCStrA("gt")
-  .elseif eax == "!"
-    mov xax, $OfsCStrA("not")
+  .elseif eax == "!"                                    ;"not" works bitwise: not 1 = -2 = TRUE
+    mov xax, [xbx].$Obj(IncFile).pStmInpPos
+    .if WORD ptr [xax] == '!'                           ;"!!X" => "0 ne X"
+      OCall xbx::IncFile.GetNextTokenPP                 ;Consume the second "!"
+      mov xax, $OfsCStrA("0 ne")
+    .else
+      mov xax, $OfsCStrA("0 eq")
+    .endif
+    mov edx, TRUE
   .else
     mov xax, pToken
     xor edx, edx
@@ -1226,6 +1233,22 @@ If_ElIf proc uses xdi xsi bCondType:DWORD
           OCall xbx::IncFile.StmWriteChar, 29h          ;')'
         .endif
       .else
+        ;Logical "!": the MASM operator "not" works bitwise (not 1 = -2 = TRUE) => "0 eq X".
+        ;"not Defined(X)" is correct, since Defined returns 0 or -1.
+        .if WORD ptr [xsi] == '!'                       ;"!" + ZTC
+          mov xax, [xbx].$Obj(IncFile).pStmInpPos
+          .if $DoesStringMatchA?([xax], <defined>)
+            OCall xbx::IncFile.StmWrite, $OfsCStrA(" not ")
+          .else
+            invoke TranslateLogOperator, xsi            ;Consumes the second "!" of "!!"
+            mov xsi, xax
+            OCall xbx::IncFile.StmWriteChar, SPC
+            OCall xbx::IncFile.StmWrite, xsi
+            OCall xbx::IncFile.StmWriteChar, SPC
+          .endif
+          .continue
+        .endif
+
         ;Translate operators in an "#if" expression.
         mov ecx, OpConvTabEntries
         lea xax, OpConvTable
@@ -2356,8 +2379,9 @@ ClassifyDefine proc uses xdi xsi
         mov edx, ecx
         OCall pRunSymbols::List.ItemAt, edx
         mov edx, [xax - sizeof(DWORD)]
+        mov ecx, [xax + xdx]                            ;ecx = symbol kind
         xor eax, eax
-        .if DWORD ptr [xax + xdx] == SYM_TYPE
+        .if ecx == SYM_TYPE
           mov eax, TRUE
         .endif
       .endif
@@ -2373,6 +2397,190 @@ ClassifyDefine proc uses xdi xsi
   mov ecx, dPtrCount
   ret
 ClassifyDefine endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  StoreFieldList
+; Purpose:    Check if the body of a "#define" is a list of structure fields and save its tokens, e.g.
+;             prsht.h: #define PROPSHEETPAGEW_V1_FIELDS DWORD dwSize; DWORD dwFlags; ...
+; Arguments:  Arg1: -> Name.
+;             xbx -> IncFile. pStmInpPos -> first token of the body. It is not changed.
+; Return:     eax = TRUE if the tokens were saved in the list RunFields, otherwise FALSE.
+; Note:       The tokens are saved as one string, with FLD_SEPARATOR instead of the ZTCs.
+
+FLD_SEPARATOR     equ 1
+
+StoreFieldList proc uses xdi xsi pName:PSTRINGA
+  local pBuffer:POINTER, dCount:DWORD, dStatements:DWORD, dSize:DWORD
+
+  invoke IsMacro?, pName                                ;E.g. BEGIN_INTERFACE
+  .if eax != 0
+    xor eax, eax
+    ret
+  .endif
+
+  ;Check the tokens ---------------------------------------------------------------------
+  mov dCount, 0                                         ;Token number of the statement
+  mov dStatements, 0
+  mov xsi, [xbx].$Obj(IncFile).pStmInpPos
+  .while CHRA ptr [xsi] != PCT_EOL && CHRA ptr [xsi] != 0
+    mov al, [xsi]
+    .if al != PCT_WEAKEOL && al != PCT_COMMENT && al != PCT_IGNORE
+      .if al == '#' || (al == '=' && CHRA ptr [xsi + 1] == 0)
+        jmp @NoFields
+      .endif
+      .if al == ';'
+        .if dStatements == 0 && dCount < 2
+          jmp @NoFields
+        .endif
+        inc dStatements
+        mov dCount, 0
+      .else
+        inc dCount
+        .if dStatements == 0                            ;"Type Name" or "Type * Name" or "union {"
+          .if al == '('
+            jmp @NoFields
+          .endif
+          .if dCount == 1
+            IsValidName? xsi
+            test eax, eax
+            jz @NoFields
+            .if $DoesStringMatchA?([xsi], <return>)
+              jmp @NoFields
+            .endif
+            .if $DoesStringMatchA?([xsi], <goto>)
+              jmp @NoFields
+            .endif
+            .if $DoesStringMatchA?([xsi], <do>)
+              jmp @NoFields
+            .endif
+            .if $DoesStringMatchA?([xsi], <extern>)
+              jmp @NoFields
+            .endif
+            .if $DoesStringMatchA?([xsi], <typedef>)
+              jmp @NoFields
+            .endif
+            .if $DoesStringMatchA?([xsi], <static>)
+              jmp @NoFields
+            .endif
+          .elseif dCount == 2
+            mov al, [xsi]
+            .if al != '*' && al != '{'
+              IsValidName? xsi
+              test eax, eax
+              jz @NoFields
+            .endif
+          .endif
+        .endif
+      .endif
+    .endif
+    TS_NextToken xsi
+  .endw
+  .if dStatements == 0
+    jmp @NoFields
+  .endif
+
+  ;Save the tokens ----------------------------------------------------------------------
+  mov xax, xsi
+  sub xax, [xbx].$Obj(IncFile).pStmInpPos
+  add eax, 16
+  mov dSize, eax
+  MemAlloc dSize
+  .if xax == NULL
+    jmp @NoFields
+  .endif
+  mov pBuffer, xax
+  mov xdi, xax
+  mov xsi, [xbx].$Obj(IncFile).pStmInpPos
+  .while CHRA ptr [xsi] != PCT_EOL && CHRA ptr [xsi] != 0
+    mov al, [xsi]
+    .if al == PCT_WEAKEOL || al == PCT_COMMENT || al == PCT_IGNORE
+      TS_NextToken xsi
+    .else
+      .while CHRA ptr [xsi] != 0
+        movsb
+      .endw
+      inc xsi
+      mov al, FLD_SEPARATOR
+      stosb
+    .endif
+  .endw
+  dec xdi                                               ;Remove the last separator
+  mov CHRA ptr [xdi], 0
+  sub xdi, pBuffer                                      ;edi = length
+
+  OCall pRunFields::List.Search, pName                  ;Defined again => use the last one
+  .if eax != FALSE
+    mov edx, ecx
+    OCall pRunFields::List.DeleteAt, edx
+  .endif
+  invoke StrLengthA, pName
+  invoke InsertEqui, pRunFields, pName, eax, pBuffer, edi
+  MemFree pBuffer
+  mov eax, TRUE
+  ret
+
+@NoFields:
+  xor eax, eax
+  ret
+StoreFieldList endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ExpandFieldList
+; Purpose:    If the token is the name of a field list (see StoreFieldList), replace it in the token
+;             stream by the fields.
+; Arguments:  Arg1: -> Token, just read from the token stream.
+;             xbx -> IncFile.
+; Return:     eax = TRUE if the token was replaced. The next token is then the first inserted one.
+; Note:       The tokens behind Arg1 are moved!
+
+ExpandFieldList proc uses xdi xsi pToken:PTOKEN
+  local pBuffer:POINTER, dSize:DWORD, pEnd:PTOKEN
+
+  OCall pRunFields::List.Search, pToken
+  .if eax == FALSE
+    ret
+  .endif
+  mov edx, ecx
+  OCall pRunFields::List.ItemAt, edx
+  mov edx, [xax - sizeof(DWORD)]                        ;edx = length of the name incl. ZTC
+  lea xsi, [xax + xdx + sizeof(DWORD)]                  ;xsi -> fields
+
+  invoke StrLengthA, xsi
+  add eax, 16
+  mov dSize, eax
+  MemAlloc dSize
+  .if xax == NULL
+    ret                                                 ;xax = NULL = FALSE
+  .endif
+  mov pBuffer, xax
+  mov xdi, xax
+  .while CHRA ptr [xsi] != 0
+    lodsb
+    .if al == FLD_SEPARATOR
+      xor eax, eax
+    .endif
+    stosb
+  .endw
+  xor eax, eax                                          ;ZTC of the last token
+  stosb
+
+  mov xax, pToken
+  TS_NextToken xax
+  .if WORD ptr [xax] == ';' && CHRA ptr [xsi - 1] == ';'  ;"X_FIELDS;" => avoid ";;"
+    add xax, 2
+  .endif
+  mov pEnd, xax
+  mov xsi, $invoke(TS_Replace, pToken, pEnd, pBuffer, xdi)
+  MemFree pBuffer
+  .if esi == FALSE
+    invoke Report, $OfsCStrA("list of fields not inserted, buffer too small"), pToken
+    xor eax, eax
+    ret
+  .endif
+  m2m [xbx].$Obj(IncFile).pStmInpPos, pToken, xax
+  mov eax, TRUE
+  ret
+ExpandFieldList endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  ReplaceSizeofStr

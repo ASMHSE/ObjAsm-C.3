@@ -29,6 +29,8 @@
 ;             - The program speaks seven languages, see RadioLanguage.inc. The texts are in Radio_Lang.rc.
 ;             - The stop timer is in RadioTimer.inc (dialog) and RadioSleep.inc. There is also what happens
 ;               when the PC goes to sleep and wakes up.
+;             - Options > Touch mode (F9) shows larger controls for fingers, see RadioTouch.inc for the main
+;               window and RadioTouchDlg.inc for the dialogs.
 ; ==================================================================================================
 
 
@@ -52,6 +54,7 @@ include Bass\Bass.inc
 % includelib &LibPath&Windows\Msimg32.lib
 % includelib &LibPath&Windows\winhttp.lib
 % includelib &LibPath&Windows\DnsAPI.lib
+% includelib &LibPath&Windows\gdiplus.lib
 if TARGET_BITNESS eq 64
   includelib Bass\x64\bass.lib
 else
@@ -73,6 +76,7 @@ include RadioOutput.inc                                 ;Sound devices
 include RadioPlayer.inc                                 ;BASS player object
 include RadioFinder.inc                                 ;Search of new addresses
 include RadioCastNet.inc                                ;Google Cast: network
+include RadioRelay.inc                                  ;AAC stations that start slowly
 include RadioLogo.inc                                   ;Logos of the stations for the TV
 include RadioSongs.inc                                  ;Titles of the station while the TV plays
 include RadioCast.inc                                   ;Google Cast: TV or speaker
@@ -95,10 +99,15 @@ include RadioSleep.inc                                  ;Application: stop timer
 include RadioCompact.inc                                ;Application: compact view, volume, on top
 include RadioHeader.inc                                 ;Colors of the column titles
 include RadioMute.inc                                   ;Application: mute
+include RadioVolume.inc                                 ;Application: buttons beside the volume slider
 include RadioSort.inc                                   ;Application: columns and sorting of the lists
 include RadioView.inc                                   ;Application: the window opens as it was closed
 include RadioFirst.inc                                  ;Application: first start without Radio.ini
+include RadioList.inc                                   ;Application: new addresses for an older Radio.ini
 include RadioLanguage.inc                               ;Application: selection of the language
+include RadioTouch.inc                                  ;Application: touch mode
+include RadioScroll.inc                                 ;Wide scroll bars for the touch mode
+include RadioTouchDlg.inc                               ;Dialogs in the touch mode
 
 .code
 start proc                                              ;Program entry point

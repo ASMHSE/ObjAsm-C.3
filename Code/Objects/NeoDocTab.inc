@@ -889,24 +889,26 @@ Method NeoDocTab.Paint, uses xbx xdi xsi, pRect:PRECT
   CloneRect Rct, RECT ptr [xbx], xax
   m2m Rct.right, [xsi].sdRoom, eax
   OCall [xsi].Canvas::PixelCanvas.PushClip, addr Rct
-  mov dSaved, $32($invoke(SaveDC, [xsi].Canvas.hDC))
-  invoke IntersectClipRect, [xsi].Canvas.hDC, 0, 0, Rct.right, Rct.bottom
-  OCall xsi.OnGetFont, 0, 0
-  mov hPrevFont, $invoke(SelectObject, [xsi].Canvas.hDC, xax)
-  invoke SetBkMode, [xsi].Canvas.hDC, TRANSPARENT
-  xor ebx, ebx
-  .while ebx < [xsi].Items.dCount
-    .if ebx != [xsi].dCurSel
-      OCall xsi.PaintTab, ebx
+  .if eax != FALSE
+    mov dSaved, $32($invoke(SaveDC, [xsi].Canvas.hDC))
+    invoke IntersectClipRect, [xsi].Canvas.hDC, 0, 0, Rct.right, Rct.bottom
+    OCall xsi.OnGetFont, 0, 0
+    mov hPrevFont, $invoke(SelectObject, [xsi].Canvas.hDC, xax)
+    invoke SetBkMode, [xsi].Canvas.hDC, TRANSPARENT
+    xor ebx, ebx
+    .while ebx < [xsi].Items.dCount
+      .if ebx != [xsi].dCurSel
+        OCall xsi.PaintTab, ebx
+      .endif
+      inc ebx
+    .endw
+    .if [xsi].dCurSel != NEO_NOITEM
+      OCall xsi.PaintTab, [xsi].dCurSel
     .endif
-    inc ebx
-  .endw
-  .if [xsi].dCurSel != NEO_NOITEM
-    OCall xsi.PaintTab, [xsi].dCurSel
+    invoke SelectObject, [xsi].Canvas.hDC, hPrevFont
+    invoke RestoreDC, [xsi].Canvas.hDC, dSaved
+    OCall [xsi].Canvas::PixelCanvas.PopClip
   .endif
-  invoke SelectObject, [xsi].Canvas.hDC, hPrevFont
-  invoke RestoreDC, [xsi].Canvas.hDC, dSaved
-  OCall [xsi].Canvas::PixelCanvas.PopClip
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -939,59 +941,28 @@ Method NeoDocTab.PaintTab, uses xbx xdi xsi, dIndex:DWORD
 
   mov dClrText, NTC_WINDOWTEXT
   mov eax, dIndex
-  mov xdx, [xsi].pTheme
-  .if [xdx].$Obj(NeoTheme).dState & NTS_EDGES
-    ;A raised card, the selected one is open to the page
-    CloneRect Rct, Tab, xax
-    mov eax, dIndex
-    .if eax != [xsi].dCurSel
-      mov edi, $32($OCall(xsi.Scale, NDT_LINE))
-      add Rct.top, edi
-    .endif
-    OCall xsi.GetColor, NTC_BUTTON
-    OCall xsi.FillBox, addr Rct, 0, eax
-    OCall xsi.PaintEdge, addr Rct, NEO_EDGE_RAISED
-    mov ebx, NTC_EDGE_LIGHT
-    mov edi, sdPixel
-    mov eax, Rct.bottom
-    sub eax, edi
-    mov ecx, dIndex
-    .if ecx == [xsi].dCurSel
-      mov ebx, NTC_BUTTON
-      sub eax, edi
-      shl edi, 1
-      add Rct.left, edi
-      sub Rct.right, edi
-    .endif
-    mov Rct.top, eax
-    OCall xsi.GetColor, ebx
-    OCall xsi.FillBox, addr Rct, 0, eax
-  .endif
 
   mov eax, dIndex
   .if eax == [xsi].dCurSel
     ;Border: left, top and right side. The tab covers the line below all tabs
-    mov xdx, [xsi].pTheme
-    .ifBitClr [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-      mov dClr, $32($OCall(xsi.GetColor, NTC_BORDER_DISABLED))
-      OCall xsi.FillBox, addr Tab, 0, dClr
-      CloneRect Rct, Tab, xax
-      mov eax, sdPixel
-      add Rct.left, eax
-      sub Rct.right, eax
-      add Rct.top, eax
-      mov dClr, $32($OCall(xsi.GetColor, [xsi].dBackColor))
-      OCall xsi.FillBox, addr Rct, 0, dClr
-      ;Accent line
-      CloneRect Rct, Tab, xax
-      mov Rct.bottom, $32($OCall(xsi.Scale, NDT_LINE))
-      mov eax, NTC_ACCENT
-      .ifBitSet [xsi].dCtlState, NEOS_DISABLED
-        mov eax, NTC_BORDER_DISABLED
-      .endif
-      mov dClr, $32($OCall(xsi.GetColor, eax))
-      OCall xsi.FillBox, addr Rct, 0, dClr
+    mov dClr, $32($OCall(xsi.GetColor, NTC_BORDER_DISABLED))
+    OCall xsi.FillBox, addr Tab, 0, dClr
+    CloneRect Rct, Tab, xax
+    mov eax, sdPixel
+    add Rct.left, eax
+    sub Rct.right, eax
+    add Rct.top, eax
+    mov dClr, $32($OCall(xsi.GetColor, [xsi].dBackColor))
+    OCall xsi.FillBox, addr Rct, 0, dClr
+    ;Accent line
+    CloneRect Rct, Tab, xax
+    mov Rct.bottom, $32($OCall(xsi.Scale, NDT_LINE))
+    mov eax, NTC_ACCENT
+    .ifBitSet [xsi].dCtlState, NEOS_DISABLED
+      mov eax, NTC_BORDER_DISABLED
     .endif
+    mov dClr, $32($OCall(xsi.GetColor, eax))
+    OCall xsi.FillBox, addr Rct, 0, dClr
     ;Focus ring
     CloneRect Rct, Tab, xax
     mov edi, $32($OCall(xsi.Scale, 3))

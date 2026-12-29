@@ -251,20 +251,6 @@ Method NeoCheckBox.PaintMarkFace, uses xbx xdi xsi, pRect:PRECT, dRadius:DWORD, 
     .endif
   .endif
 
-  ;Style with edges: a dark mark on the normal face, but not in a switch
-  mov eax, Rct.right
-  sub eax, Rct.left
-  mov ecx, Rct.bottom
-  sub ecx, Rct.top
-  mov xdx, [xsi].pTheme
-  .if eax == ecx && dMarked != 0 && ([xdx].$Obj(NeoTheme).dState & NTS_EDGES) && \
-      !([xsi].dCtlState & NEOS_DISABLED)
-    lea eax, [edi + NTC_FACE]
-    mov dClrFace, eax
-    mov dClrBorder, NTC_BORDER
-    mov dClrSymbol, NTC_TEXT
-  .endif
-
   OCall xsi.GetColor, dClrBorder
   OCall xsi.FillBox, addr Rct, dRadius, eax
   mov edi, $32($OCall(xsi.Scale, 1))
@@ -274,9 +260,6 @@ Method NeoCheckBox.PaintMarkFace, uses xbx xdi xsi, pRect:PRECT, dRadius:DWORD, 
   GrowRect Rct, edi
   OCall xsi.GetColor, dClrFace
   OCall xsi.FillBox, addr Rct, ebx, eax
-  .if $32($OCall(xsi.Scale, NEO_RADIUS)) >= dRadius         ;Not for round marks
-    OCall xsi.PaintFrameEdge, addr Rct, NEO_EDGE_SUNKEN
-  .endif
   OCall xsi.GetColor, dClrSymbol
 MethodEnd
 

@@ -164,6 +164,7 @@ MethodEnd
 
 Method EditorDisplay.Done, uses xsi
   SetObject xsi
+  invoke ScrollMapDetach, xsi
   invoke KillTimer, [xsi].hWnd, EDD_TIMER_PANELCLICK
   OCall [xsi].View::EditorView.Done
   invoke SelectObject, [xsi].hPanelDC, [xsi].hPrvPanelBmp  ;xax = hViewBmp
@@ -314,6 +315,7 @@ Method EditorDisplay.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   mov DefStruc.dStyle, SBS_HORZ
   mov DefStruc.xCtlID, IDC_SCROLLBARHORZ
   OCall [xsi].ScrollBarHorz::ScrollBar.Init, xsi, [xsi].hWnd, addr DefStruc
+  invoke ScrollMapAttach, xsi
 
   mov hDC, $invoke(GetWindowDC, [xsi].hWnd)
   mov [xsi].hPanelDC, $invoke(CreateCompatibleDC, hDC)
@@ -652,6 +654,11 @@ Method EditorDisplay.OnScrollVert, uses xsi, wParam:WPARAM, lParam:LPARAM
     invoke RedrawWindow, [xsi].hWnd, NULL, 0, RDW_UPDATENOW or RDW_ALLCHILDREN
   .endif
 
+  mov xax, wParam
+  .if ax != SB_ENDSCROLL
+    invoke ScrollMapScrolled, xsi                       ;Code map beside the scrollbar
+  .endif
+
   xor eax, eax
 MethodEnd
 
@@ -815,7 +822,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  EdModeItem
-; Purpose:    Append an item to the status panel menu in XMenu format: type character, literal
+; Purpose:    Append an item to the status panel menu in NeoMenu format: type character, literal
 ;             marker, translated text ("Text~Key", AppTrStr).
 ; Arguments:  Arg1: Menu HANDLE.
 ;             Arg2: Flags (MF_xxx).
@@ -849,7 +856,7 @@ EdModeItem endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     EditorDisplay.ModeMenu
-; Purpose:    XMenu of the status panel: Insert, Overwrite (radio), Block mode (check), Collapse all
+; Purpose:    NeoMenu of the status panel: Insert, Overwrite (radio), Block mode (check), Collapse all
 ;             blocks, Expand all blocks. The texts are translated (AppTrStr).
 ; Arguments:  Arg1: -> Screen position.
 ; Return:     Nothing.
@@ -888,7 +895,7 @@ Method EditorDisplay.ModeMenu, uses xbx xdi xsi, pPos:PPOINT
   invoke EdModeItem, hMenu, MF_STRING, EDM_COLLAPSE, 0, $OfsCStr("Collapse all blocks")
   invoke EdModeItem, hMenu, MF_STRING, EDM_EXPAND, 0, $OfsCStr("Expand all blocks")
 
-  ;Drawn by the XMenu of the Application; BmMenuTrack also frees the items and the menu
+  ;Drawn by the NeoMenu of the Application; BmMenuTrack also frees the items and the menu
   mov xdi, pPos
   lea xax, $ObjTmpl(Application).SlnMgr
   invoke BmMenuTrack, xax, hMenu, [xdi].POINT.x, [xdi].POINT.y
@@ -1105,6 +1112,7 @@ Method EditorDisplay.SetupScrollBarVert, uses xbx xsi
     mov dEnable, TRUE
   .endif
   invoke UpdateScrollBar, [xsi].ScrollBarVert.hWnd, dMax, dPage, dPos, dEnable
+  invoke ScrollMarksChanged, xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

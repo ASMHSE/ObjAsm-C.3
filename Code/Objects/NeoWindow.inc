@@ -163,7 +163,6 @@ Object NeoWindow, NeoWindowID, WinPrimer
   VirtualMethod     GetColor,       DWORD
   VirtualMethod     GetWorkRect,    PRECT
   VirtualMethod     Invalidate
-  VirtualMethod     PaintEdge,      PRECT, DWORD
   VirtualMethod     PaintGrip,      PRECT
   VirtualMethod     Render,         HDC
   VirtualMethod     Scale,          SDWORD
@@ -319,19 +318,20 @@ NeoCaptionSymbols     POINTER offset NeoCaptionTheme, offset NeoCaptionPin, offs
 
 align 4
 ;Colors of an alert caption: BACK, TEXT, MARK, FRAME, HOT, HOTTEXT, PRESSED, PRESTEXT for an active and an
-;inactive window and for the second phase of the blinking. From the NC themes of ADE_NCStaticThemes.inc
+;inactive window and for the second phase of the blinking. The frame has the color of the
+;caption. From the NC themes of ADE_NCStaticThemes.inc
 NeoAlertColors label COLORREF
-  COLORREF $RGB(255,185,000), $RGB(020,020,020), $RGB(020,020,020), $RGB(176,088,004)   ;NMK_WARNING
+  COLORREF $RGB(255,185,000), $RGB(020,020,020), $RGB(020,020,020), $RGB(255,185,000)   ;NMK_WARNING
   COLORREF $RGB(255,222,120), $RGB(020,020,020), $RGB(226,158,000), $RGB(020,020,020)
-  COLORREF $RGB(112,086,034), $RGB(236,226,206), $RGB(060,048,030), $RGB(086,066,028)
+  COLORREF $RGB(112,086,034), $RGB(236,226,206), $RGB(060,048,030), $RGB(112,086,034)
   COLORREF $RGB(140,110,052), $RGB(255,255,255), $RGB(088,066,022), $RGB(255,255,255)
-  COLORREF $RGB(240,126,012), $RGB(020,020,020), $RGB(020,020,020), $RGB(176,088,004)
+  COLORREF $RGB(240,126,012), $RGB(020,020,020), $RGB(020,020,020), $RGB(240,126,012)
   COLORREF $RGB(255,160,070), $RGB(020,020,020), $RGB(214,104,000), $RGB(020,020,020)
-  COLORREF $RGB(163,032,032), $RGB(255,255,255), $RGB(240,230,228), $RGB(110,021,021)   ;NMK_ERROR
+  COLORREF $RGB(163,032,032), $RGB(255,255,255), $RGB(240,230,228), $RGB(163,032,032)   ;NMK_ERROR
   COLORREF $RGB(196,068,068), $RGB(255,255,255), $RGB(126,020,020), $RGB(255,255,255)
-  COLORREF $RGB(110,058,058), $RGB(234,218,218), $RGB(196,176,172), $RGB(078,040,040)
+  COLORREF $RGB(110,058,058), $RGB(234,218,218), $RGB(196,176,172), $RGB(110,058,058)
   COLORREF $RGB(138,080,080), $RGB(255,255,255), $RGB(086,042,042), $RGB(255,255,255)
-  COLORREF $RGB(255,090,078), $RGB(042,010,008), $RGB(240,230,228), $RGB(255,107,107)
+  COLORREF $RGB(255,090,078), $RGB(042,010,008), $RGB(240,230,228), $RGB(255,090,078)
   COLORREF $RGB(255,130,120), $RGB(042,010,008), $RGB(226,070,060), $RGB(042,010,008)
 ;NAC_xxx for NTC_CAPTION to NTC_CAPTION_CHECK
 NeoAlertMap label BYTE
@@ -676,18 +676,6 @@ Method NeoWindow.FillBox, uses xbx xsi, pRect:PRECT, dRadius:DWORD, dColor:COLOR
   sub ecx, [xbx].RECT.top
   mov dHeight, ecx
   .if SDWORD ptr eax > 0 && SDWORD ptr ecx > 0
-    ;The style limits the corners, but a circle stays a circle
-    mov edx, dRadius
-    lea edx, [edx + edx + 1]
-    .if [xsi].pTheme != NULL && (eax != ecx || edx < eax)
-      mov xcx, [xsi].pTheme
-      .if [xcx].$Obj(NeoTheme).dRadius < 255
-        mov eax, [xcx].$Obj(NeoTheme).dRadius
-        OCall xsi.Scale, eax
-        uMin eax, dRadius, eax
-        mov dRadius, eax
-      .endif
-    .endif
     .if dRadius == 0
       or dColor, 0FF000000h
       OCall [xsi].Canvas::PixelCanvas.FillArea, xbx, dColor, PXC_OP_COPY
@@ -880,7 +868,7 @@ MethodEnd
 ; Method:     NeoWindow.GetCaptionBack
 ; Purpose:    Return the background of the caption.
 ; Arguments:  None.
-; Return:     eax = NTC_xxx: NTC_CAPTION if the style has an own color for it, otherwise the
+; Return:     eax = NTC_xxx: NTC_CAPTION with an alert color or NTS_CAPTION, otherwise the
 ;             background of the window.
 
 
@@ -2191,44 +2179,6 @@ Method NeoWindow.PaintButton, uses xbx xdi xsi, dItem:DWORD
     OCall xsi.GetColor, ebx
     mov dColor, eax
   .endif
-  mov xdx, [xsi].pTheme
-  .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-    ;A small raised button
-    CloneRect Line, Rct, xax
-    mov edi, $32($OCall(xsi.Scale, 6))
-    add Line.top, edi
-    sub Line.bottom, edi
-    mov edi, $32($OCall(xsi.Scale, 9))
-    add Line.left, edi
-    mov edi, $32($OCall(xsi.Scale, 9))
-    sub Line.right, edi
-    ;Not higher than wide, for example in the touch size
-    mov eax, Line.bottom
-    sub eax, Line.top
-    mov ecx, Line.right
-    sub ecx, Line.left
-    sub eax, ecx
-    .if SDWORD ptr eax > 0
-      shr eax, 1
-      add Line.top, eax
-      sub Line.bottom, eax
-    .endif
-    OCall xsi.GetColor, NTC_BUTTON
-    OCall xsi.FillBox, addr Line, 0, eax
-    mov edi, NEO_EDGE_RAISED
-    mov eax, dItem
-    .if eax == [xsi].dHotItem && eax == [xsi].dPushedItem
-      mov edi, NEO_EDGE_SUNKEN
-    .endif
-    mov eax, edi
-    OCall xsi.PaintEdge, addr Line, eax
-    mov edi, NTC_WINDOWTEXT
-    .if dFlags & NCB_DISABLED
-      mov edi, NTC_TEXT_DISABLED
-    .endif
-    OCall xsi.GetColor, edi
-    mov dColor, eax
-  .endif
   or dColor, 0FF000000h
 
   .if dItem >= NEO_HTBUTTON
@@ -2247,9 +2197,6 @@ Method NeoWindow.PaintButton, uses xbx xdi xsi, dItem:DWORD
       mov xdx, [xsi].pTheme
       .if ([xdx].$Obj(NeoTheme).dState & NTS_CAPTION) || [xsi].dAlertKind != NMK_NONE
         mov eax, NTC_CAPTION_TEXT
-        .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-          mov eax, NTC_ACCENT
-        .endif
       .endif
       OCall xsi.GetColor, eax
       or eax, 0FF000000h
@@ -2532,77 +2479,6 @@ Method NeoWindow.PaintCaptionSymbol, uses xbx xdi xsi, pRect:PRECT, xSymbol:XWOR
         dec ecx
       .endw
       OCall [xsi].Canvas::PixelCanvas.DrawSmoothPolyline, addr Points, dCount, r4Line, dColor
-    .endw
-  .endif
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:     NeoWindow.PaintEdge
-; Purpose:    Paint a raised or sunken edge, 2 lines wide, inside of a RECT. Only for a style with
-;             edges, otherwise it does nothing.
-; Arguments:  Arg1: -> RECT.
-;             Arg2: NEO_EDGE_xxx.
-; Return:     Nothing.
-
-
-Method NeoWindow.PaintEdge, uses xbx xdi xsi, pRect:PRECT, dEdge:DWORD
-  local Rct:RECT, Line:RECT, sdPixel:SDWORD, dUpper:DWORD, dLower:DWORD
-
-  SetObject xsi
-  mov xdx, [xsi].pTheme
-  .if xdx != NULL && ([xdx].$Obj(NeoTheme).dState & NTS_EDGES)
-    mov xbx, pRect
-    CloneRect Rct, RECT ptr [xbx], xax
-    mov sdPixel, $32($OCall(xsi.Scale, 1))
-    xor edi, edi
-    .while edi < 2
-      .if dEdge == NEO_EDGE_RAISED
-        mov dUpper, NTC_EDGE_LIGHT
-        mov dLower, NTC_EDGE_DARK
-        .if edi != 0
-          mov dUpper, NTC_BUTTON
-          mov dLower, NTC_EDGE_SHADOW
-        .endif
-      .else
-        mov dUpper, NTC_EDGE_SHADOW
-        mov dLower, NTC_EDGE_LIGHT
-        .if edi != 0
-          mov dUpper, NTC_EDGE_DARK
-          mov dLower, NTC_BUTTON
-        .endif
-      .endif
-      mov eax, Rct.right
-      mov ecx, Rct.bottom
-      .break .if SDWORD ptr eax <= Rct.left || SDWORD ptr ecx <= Rct.top
-      mov dUpper, $32($OCall(xsi.GetColor, dUpper))
-      mov dLower, $32($OCall(xsi.GetColor, dLower))
-      CloneRect Line, Rct, xax                          ;Bottom
-      mov eax, Rct.bottom
-      sub eax, sdPixel
-      mov Line.top, eax
-      OCall xsi.FillBox, addr Line, 0, dLower
-      CloneRect Line, Rct, xax                          ;Right
-      mov eax, Rct.right
-      sub eax, sdPixel
-      mov Line.left, eax
-      OCall xsi.FillBox, addr Line, 0, dLower
-      mov eax, sdPixel
-      sub Rct.right, eax
-      sub Rct.bottom, eax
-      CloneRect Line, Rct, xax                          ;Top
-      mov eax, Rct.top
-      add eax, sdPixel
-      mov Line.bottom, eax
-      OCall xsi.FillBox, addr Line, 0, dUpper
-      CloneRect Line, Rct, xax                          ;Left
-      mov eax, Rct.left
-      add eax, sdPixel
-      mov Line.right, eax
-      OCall xsi.FillBox, addr Line, 0, dUpper
-      mov eax, sdPixel
-      add Rct.left, eax
-      add Rct.top, eax
-      inc edi
     .endw
   .endif
 MethodEnd
@@ -3070,6 +2946,10 @@ Method NeoWindow.UpdateAlert, uses xsi
   invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
   .if [xsi].hCaptionBar != 0 && [xsi].dBarRight != 0
     invoke RedrawWindow, [xsi].hCaptionBar, NULL, 0, RDW_INVALIDATE or RDW_ALLCHILDREN
+  .endif
+  .if [xsi].dWndState & NWS_FRAME
+    OCall xsi.GetAlertColor, NAC_FRAME                  ;CLR_INVALID = normal color
+    OCall [xsi].pTheme::NeoTheme.SetFrameColor, [xsi].hWnd, eax
   .endif
 MethodEnd
 

@@ -13,8 +13,13 @@
 ;             - File name: <BackupDir>\<name.ext>.<YYYYMMDDHHMMSS>.bak (local date and time of the
 ;               backup, ObjMem DateToStr / TimeToStr). The content is written like a normal save
 ;               (same encoding and line termination), but the Editor stays dirty.
+;             - Crash: AdeCrashBackup is called before the exception report (ADE.asm) and writes a
+;               backup of all changed files, also of new files without a name (Unnamed 1...), always
+;               and independent of BackupInterval. Without BackupDir the folder is "Backup".
 ; ==================================================================================================
 
+
+AdeCrashNeeded      proto :POINTER
 
 .code
 
@@ -152,6 +157,184 @@ AdeBackupWrite proc uses xbx xdi xsi pApp:POINTER, pEditor:POINTER
   .endif
   ret
 AdeBackupWrite endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  AdeCrashThread
+; Purpose:    Write the backup of one Editor (see AdeCrashBackup).
+; Arguments:  Arg1: -> Editor or NULL = show the result.
+; Return:     Nothing.
+
+CRASH_TIMEOUT       equ   5000                          ;ms per file
+
+.data
+align ALIGN_DATA
+dCrashBusy          DWORD     FALSE
+dCrashThreadID      DWORD     0                         ;Thread that writes a file
+dCrashSaved         DWORD     0                         ;Number of files
+dCrashFailed        DWORD     0
+dCrashDone          DWORD     0                         ;AdeCrashThread: result of the current file
+CStr szCrashDir,    "Backup"
+
+.code
+AdeCrashThread proc uses xbx xdi pEditor:POINTER
+  local cText[ADE_PATH_CHARS + 256]:CHR, cPath[ADE_PATH_CHARS]:CHR
+
+  lea xdi, $ObjTmpl(Application)
+  mov xbx, pEditor
+  .if xbx != NULL
+    BitSet [xbx].$Obj(Editor).dFlags, EDF_BACKUP_PENDING
+    invoke AdeBackupWrite, xdi, xbx
+    mov dCrashDone, eax
+  .else
+    invoke AdeBackupDirGet, xdi, addr cPath
+    lea xdi, cText
+    .if dCrashFailed == 0
+      WriteF xdi, "ADE has crashed. Changed files saved: ¦UD\n\nFolder: ¦ST", dCrashSaved, addr cPath
+    .else
+      WriteF xdi, "ADE has crashed. Changed files saved: ¦UD, not saved: ¦UD\n\nFolder: ¦ST", dCrashSaved, dCrashFailed, addr cPath
+    .endif
+    invoke MessageBox, 0, addr cText, $OfsCStr("ADE"), MB_OK or MB_ICONWARNING or MB_TOPMOST or MB_SETFOREGROUND
+  .endif
+  xor eax, eax
+  ret
+AdeCrashThread endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  AdeCrashBackup
+; Purpose:    Write a backup of all changed files after an unhandled exception.
+; Arguments:  Arg1: -> EXCEPTION_POINTERS.
+; Return:     eax = 0 => the exception report follows.
+; Note:       Each file is written by an own thread: it has its own stack (stack overflow) and if it
+;             also crashes, only this file is lost. If the thread hangs (e.g. the heap is locked by
+;             the crashed thread), the files are written by the crashed thread itself.
+;             No window messages are sent, the main thread may be the crashed one.
+
+AdeCrashBackup proc uses xbx xdi xsi pExceptInfo:POINTER
+  local hChild:HWND, hThread:HANDLE, dDirect:DWORD, cClass[32]:CHRW
+
+  .if dCrashBusy != FALSE
+    invoke GetCurrentThreadId
+    .if eax == dCrashThreadID
+      invoke ExitThread, 0                              ;Crash while writing: the next file follows
+    .endif
+    xor eax, eax
+    ret
+  .endif
+  mov dCrashBusy, TRUE
+  mov dDirect, FALSE
+
+  lea xsi, $ObjTmpl(Application)
+  mov xax, [xsi].$Obj(Application).pBackupDir
+  .if xax == NULL || CHR ptr [xax] == 0
+    lea xax, szCrashDir
+    mov [xsi].$Obj(Application).pBackupDir, xax
+  .endif
+
+  mov xbx, [xsi].$Obj(Application).pClientWnd
+  .if xbx == NULL || [xsi].$Obj(Application).pIniFile == NULL
+    xor eax, eax                                        ;Crash at the start: nothing opened yet
+    ret
+  .endif
+  invoke GetWindow, [xbx].$Obj(ClientWnd).hWnd, GW_CHILD
+  .while xax != 0
+    mov hChild, xax
+    invoke GetClassNameW, hChild, addr cClass, lengthof cClass
+    invoke StrCompW, addr cClass, offset szEditorClassName
+    .if eax == 0
+      invoke GetWindowLongPtr, hChild, GWLP_USERDATA
+      mov xdi, xax
+      .if xdi != NULL && [xdi].$Obj(Editor).pFullFileName != NULL
+        invoke AdeCrashNeeded, xdi
+        .if eax != FALSE
+          mov dCrashDone, FALSE
+          .if dDirect == FALSE
+            invoke CreateThread, NULL, 0, offset AdeCrashThread, xdi, CREATE_SUSPENDED, addr dCrashThreadID
+            .if xax == 0
+              mov dDirect, TRUE
+            .else
+              mov hThread, xax
+              invoke ResumeThread, hThread
+              invoke WaitForSingleObject, hThread, CRASH_TIMEOUT
+              .if eax != WAIT_OBJECT_0
+                invoke TerminateThread, hThread, 0
+                mov dDirect, TRUE
+              .endif
+              invoke CloseHandle, hThread
+            .endif
+          .endif
+          .if dDirect != FALSE && dCrashDone == FALSE
+            invoke AdeCrashThread, xdi
+          .endif
+          .if dCrashDone != FALSE
+            inc dCrashSaved
+          .else
+            inc dCrashFailed
+          .endif
+        .endif
+      .endif
+    .endif
+    invoke GetWindow, hChild, GW_HWNDNEXT
+  .endw
+
+  mov eax, dCrashSaved
+  add eax, dCrashFailed
+  .if eax != 0
+    invoke CreateThread, NULL, 0, offset AdeCrashThread, NULL, 0, addr dCrashThreadID
+    .if xax != 0
+      mov hThread, xax
+      invoke WaitForSingleObject, hThread, INFINITE
+      invoke CloseHandle, hThread
+    .endif
+  .endif
+  xor eax, eax
+  ret
+AdeCrashBackup endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  AdeCrashVectored
+; Purpose:    Vectored exception handler. An exception inside a callback of Windows (e.g. a window
+;             procedure called by CreateWindowEx or SetWindowPos) ends the application with this code,
+;             possibly without calling the unhandled exception filter.
+; Arguments:  Arg1: -> EXCEPTION_POINTERS.
+; Return:     eax = EXCEPTION_CONTINUE_SEARCH.
+
+STATUS_USER_CALLBACK_FATAL    equ   0C000041Dh          ;STATUS_FATAL_USER_CALLBACK_EXCEPTION
+
+AdeCrashVectored proc pExceptInfo:POINTER
+  mov xax, pExceptInfo
+  mov xax, [xax].EXCEPTION_POINTERS.ExceptionRecord
+  .if [xax].EXCEPTION_RECORD.ExceptionCode == STATUS_USER_CALLBACK_FATAL
+    invoke AdeCrashBackup, pExceptInfo
+  .endif
+  xor eax, eax                                          ;EXCEPTION_CONTINUE_SEARCH
+  ret
+AdeCrashVectored endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  AdeCrashNeeded
+; Purpose:    Check if an Editor has changes. A new file counts only if something was typed, the output
+;             pane does not count.
+; Arguments:  Arg1: -> Editor.
+; Return:     eax = TRUE or FALSE.
+
+AdeCrashNeeded proc uses xbx pEditor:POINTER
+  mov xbx, pEditor
+  mov eax, [xbx].$Obj(Editor).dFlags
+  .if !(eax & EDF_DIRTY)
+    xor eax, eax
+    ret
+  .endif
+  .if (eax & EDF_NEW_FILE) && !(eax & EDF_BACKUP_PENDING)
+    xor eax, eax
+    ret
+  .endif
+  invoke PathFindExtensionW, [xbx].$Obj(Editor).pFullFileName
+  invoke StrICompW, xax, $OfsCStrW(".adeout")
+  .if eax != 0
+    mov eax, TRUE
+  .endif
+  ret
+AdeCrashNeeded endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.OnTimer

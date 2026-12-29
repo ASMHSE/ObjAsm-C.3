@@ -226,6 +226,17 @@ CStr szAppIco36, "ICON_VIEW_OUTPUT"
 CStr szAppIco37, "ICON_EDIT_ALIGN_ADD"
 CStr szAppIco38, "ICON_EDIT_ALIGN_DEL"
 CStr szAppIco39, "ICON_HELP_SYSINFO"
+CStr szAppIco40, "ICON_DBG_START"
+CStr szAppIco41, "ICON_DBG_BREAK"
+CStr szAppIco42, "ICON_DBG_STOP"
+CStr szAppIco43, "ICON_DBG_STEPOVER"
+CStr szAppIco44, "ICON_DBG_STEPINTO"
+CStr szAppIco45, "ICON_DBG_STEPOUT"
+CStr szAppIco46, "ICON_DBG_TOLINE"
+CStr szAppIco47, "ICON_DBG_BPTOGGLE"
+CStr szAppIco48, "ICON_DBG_BPCLEAR"
+CStr szAppIco49, "ICON_DBG_COMMAND"
+CStr szAppIco50, "ICON_DBG_WINDOW"
 
 AppIconNames    POINTER   offset szAppIco00, offset szAppIco01, offset szAppIco02, offset szAppIco03
                 POINTER   offset szAppIco04, offset szAppIco05, offset szAppIco06, offset szAppIco07
@@ -237,7 +248,10 @@ AppIconNames    POINTER   offset szAppIco00, offset szAppIco01, offset szAppIco0
                 POINTER   offset szAppIco28, offset szAppIco29, offset szAppIco30, offset szAppIco31
                 POINTER   offset szAppIco32, offset szAppIco33, offset szAppIco34, offset szAppIco35
                 POINTER   offset szAppIco36, offset szAppIco37, offset szAppIco38, offset szAppIco39
-APP_ICON_COUNT  equ       40                ;Entries of AppIconNames
+                POINTER   offset szAppIco40, offset szAppIco41, offset szAppIco42, offset szAppIco43
+                POINTER   offset szAppIco44, offset szAppIco45, offset szAppIco46, offset szAppIco47
+                POINTER   offset szAppIco48, offset szAppIco49, offset szAppIco50
+APP_ICON_COUNT  equ       51                ;Entries of AppIconNames
 
 .data?
 ;Copy of AppStatusbar with the part widths scaled to dAdeDpi (Statusbar keeps the pointer)
@@ -247,7 +261,7 @@ AppStatusbarScaled  BYTE  (sizeof(DEF_STATUSBAR) + APP_SB_PARTS*sizeof(DEF_STATU
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  AppIconsLoad
 ; Purpose:    (Re)load the menu and toolbar icons in the size of dAdeDpi. The image list keeps its
-;             HANDLE (ImageList_SetIconSize), so the toolbars and XMenu keep using it.
+;             HANDLE (ImageList_SetIconSize), so the toolbars and NeoMenu keep using it.
 ; Arguments:  Arg1: -> Application.
 ; Return:     Nothing.
 
@@ -277,28 +291,14 @@ AppIconsLoad endp
 ;             Arg2: DC HANDLE.
 ;             Arg3: Window HANDLE whose client coordinates the DC uses (toolbar or main window).
 ; Return:     Nothing.
-; Note:       The clip box is first filled with COLOR_BTNFACE (areas outside the rebar, or a rebar
-;             that does not erase), then the rebar paints its own part via WM_ERASEBKGND with the
-;             viewport origin moved to rebar coordinates.
+; Note:       The rebar has the window color of the theme too (AppRebarProc).
 
-AppRebarBkgnd proc uses xbx xsi pApp:POINTER, hDC:HDC, hWndFrom:HWND
-  local Rct:RECT, Pt:POINT, OldOrg:POINT
+AppRebarBkgnd proc pApp:POINTER, hDC:HDC, hWndFrom:HWND
+  local Rct:RECT
 
-  mov xsi, pApp
+  ANNOTATION use:pApp hWndFrom
   invoke GetClipBox, hDC, addr Rct
-  invoke GetSysColorBrush, COLOR_BTNFACE
-  invoke FillRect, hDC, addr Rct, xax
-  mov xbx, [xsi].$Obj(Application).RBar.hWnd
-  .if xbx != 0
-    m2z Pt.x
-    m2z Pt.y
-    invoke MapWindowPoints, hWndFrom, xbx, addr Pt, 1   ;Origin of hWndFrom in rebar coords
-    neg Pt.x
-    neg Pt.y
-    invoke OffsetViewportOrgEx, hDC, Pt.x, Pt.y, addr OldOrg
-    invoke SendMessage, xbx, WM_ERASEBKGND, hDC, 0
-    invoke SetViewportOrgEx, hDC, OldOrg.x, OldOrg.y, NULL
-  .endif
+  invoke FillRect, hDC, addr Rct, hAdeThemeBrush
   ret
 AppRebarBkgnd endp
 
@@ -382,6 +382,7 @@ AppToolbarsDpi proc uses xbx xdi xsi pApp:POINTER
   .if xax != 0 && xax != hAdeToolbarFont
     invoke DeleteObject, xax                            ;No longer used by any toolbar
   .endif
+  invoke DbgCapImages                                   ;Toolbar of the debugger window
   ret
 AppToolbarsDpi endp
 
@@ -571,13 +572,10 @@ AdeDpiLogState proc uses xbx xdi xsi pApp:POINTER, pTag:POINTER
   invoke GetRgnBox, hRgn, addr RRct
   invoke DeleteObject, hRgn
   invoke wsprintfA, addr cAdeDpiLogLine, \
-         $OfsCStrA("%-24s ade=%u prev=%u wnd=%u busy=%u W=(%d,%d,%d,%d) C=(%d,%d) Rgn=%u(%d,%d,%d,%d) M=(%d,%d,%d,%d) Theme=%u", 13, 10), \
+         $OfsCStrA("%-24s ade=%u prev=%u wnd=%u busy=%u W=(%d,%d,%d,%d) C=(%d,%d) Rgn=%u(%d,%d,%d,%d)", 13, 10), \
          pTag, dAdeDpi, dAdeDpiPrev, dWndDpi, dAdeDpiBusy, \
          WRct.left, WRct.top, WRct.right, WRct.bottom, CRct.right, CRct.bottom, \
-         dRgnType, RRct.left, RRct.top, RRct.right, RRct.bottom, \
-         [xsi].$Obj(Application).NCMargin.left, [xsi].$Obj(Application).NCMargin.top, \
-         [xsi].$Obj(Application).NCMargin.right, [xsi].$Obj(Application).NCMargin.bottom, \
-         [xsi].$Obj(Application).pNCTheme
+         dRgnType, RRct.left, RRct.top, RRct.right, RRct.bottom
   invoke AdeDpiLogWrite
   ret
 AdeDpiLogState endp

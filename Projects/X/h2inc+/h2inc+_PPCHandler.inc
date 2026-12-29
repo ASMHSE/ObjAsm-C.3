@@ -63,6 +63,14 @@ PPCH_Define proc uses xdi xsi
       mov pDefType, xdx
       mov dDefPtrs, ecx
       .if eax == DBC_CODE                               ;C code can't be translated
+        invoke StoreFieldList, pName
+        .if eax != FALSE                                ;E.g. "DWORD dwSize; DWORD dwFlags;"
+          OCall xbx::IncFile.StmWriteF, $OfsCStrA(";%hs: list of fields, inserted where it is used"), pName
+          OCall xbx::IncFile.StmWriteEoL
+          invoke Report, $OfsCStrA("#define with a list of fields"), pName
+          SkipPPLine
+          jmp @Exit
+        .endif
         OCall xbx::IncFile.StmWriteF, $OfsCStrA(";%hs: C code, not translated"), pName
         OCall xbx::IncFile.StmWriteEoL
         invoke Report, $OfsCStrA("#define with C code skipped"), pName
@@ -350,6 +358,32 @@ PPCH_Include proc uses xsi xdi
       .endif
       inc xax
     .endw
+
+    ;pshpackN.h and poppack.h change only the packing => @PackPush N and @PackPop (WinAsm.inc)
+    lea xax, cHdrKey
+    .if DWORD ptr [xax] == "phsp" && DWORD ptr [xax + 3] == "kcap" && DWORD ptr [xax + 7] != 0
+      movzx ecx, CHRA ptr [xax + 7]
+      .if cl >= '1' && cl <= '8' && CHRA ptr [xax + 8] == '.'
+        mov xdi, [xbx].$Obj(IncFile).pStmOutPos
+        sub xdi, 8                                      ;xdi -> "include "
+        invoke wsprintfA, xdi, $OfsCStrA("@PackPush %c"), ecx
+        mov ecx, eax                                    ;Zero extended
+        add xdi, xcx
+        mov [xbx].$Obj(IncFile).bPackSeen, TRUE
+        jmp @IncludeEoL
+      .endif
+    .endif
+    invoke StrCompA, addr cHdrKey, $OfsCStrA("poppack.h")
+    .if eax == 0
+      mov xdi, [xbx].$Obj(IncFile).pStmOutPos
+      sub xdi, 8                                        ;xdi -> "include "
+      invoke wsprintfA, xdi, $OfsCStrA("@PackPop")
+      mov ecx, eax                                      ;Zero extended
+      add xdi, xcx
+      mov [xbx].$Obj(IncFile).bPackSeen, TRUE
+      jmp @IncludeEoL
+    .endif
+
     OCall pKnwHeaderMap::List.Search, addr cHdrKey
     .if eax != FALSE
       mov edx, ecx
@@ -449,6 +483,7 @@ PPCH_Error endp
 
 PPCH_Pragma proc uses xsi
   local InpStat:INP_STAT, dParenthesesCount:DWORD, pToken:PTOKEN
+  local dPackMode:DWORD, pPackValue:PTOKEN
 
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("PPCH-Pragma")
   OCall xbx::IncFile.InputStatusSave, addr InpStat
@@ -512,8 +547,55 @@ PPCH_Pragma proc uses xsi
   OCall xbx::IncFile.GetNextTokenPP
   .if xax != NULL
     ;"#pragma once" => include guard around the whole inc-file (see IncFile.Save)
+    mov pToken, xax
     .if $DoesStringMatchA?([xax], <once>)
       mov [xbx].$Obj(IncFile).bPragmaOnce, TRUE
+    .endif
+
+    mov xax, pToken
+    .if $DoesStringMatchA?([xax], <pack>)
+      ;"#pragma pack([push|pop][, identifier][, n])" => @PackPush, @PackPop, @PackSet (WinAsm.inc)
+      ;Identifiers are ignored, since push and pop are used in pairs.
+      mov dPackMode, 0
+      mov pPackValue, NULL
+      .while TRUE
+        OCall xbx::IncFile.GetNextTokenPP
+        .break .if xax == NULL
+        mov pToken, xax
+        .if $DoesStringMatchA?([xax], <push>)
+          mov dPackMode, 1
+        .else
+          mov xax, pToken
+          .if $DoesStringMatchA?([xax], <pop>)
+            mov dPackMode, 2
+          .else
+            mov xax, pToken
+            .if CHRA ptr [xax] >= '0' && CHRA ptr [xax] <= '9'
+              mov pPackValue, xax
+            .endif
+          .endif
+        .endif
+      .endw
+      mov [xbx].$Obj(IncFile).bPackSeen, TRUE
+      .if dPackMode == 2
+        OCall xbx::IncFile.StmWrite, $OfsCStrA("@PackPop")
+        .if pPackValue != NULL                          ;"pop, n" => pop and set
+          OCall xbx::IncFile.StmWriteEoL
+          mov dPackMode, 0
+        .endif
+      .endif
+      .if dPackMode != 2
+        .if dPackMode == 1
+          OCall xbx::IncFile.StmWrite, $OfsCStrA("@PackPush")
+        .else
+          OCall xbx::IncFile.StmWrite, $OfsCStrA("@PackSet")
+        .endif
+        .if pPackValue != NULL
+          OCall xbx::IncFile.StmWriteF, $OfsCStrA(" %hs"), pPackValue
+        .endif
+      .endif
+      OCall xbx::IncFile.StmWriteEoL
+      ret                                               ;The whole line is consumed
     .endif
     .while TRUE
       OCall xbx::IncFile.GetNextTokenPP

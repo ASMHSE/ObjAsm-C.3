@@ -482,7 +482,7 @@ Method NeoExpander.Paint, uses xbx xdi xsi, pRect:PRECT
       mov edi, 2
     .endif
   .endif
-  lea eax, [edi + NTC_BUTTON]
+  lea eax, [edi + NTC_FACE]
   mov dClrFace, eax
   lea eax, [edi + NTC_TEXT]
   mov dClrText, eax
@@ -522,11 +522,6 @@ Method NeoExpander.Paint, uses xbx xdi xsi, pRect:PRECT
   .else
     OCall xsi.FillBox, addr Head, ebx, edi
   .endif
-  mov ebx, NEO_EDGE_RAISED
-  .if dClrFace == NTC_BUTTON_PRESSED
-    mov ebx, NEO_EDGE_SUNKEN
-  .endif
-  OCall xsi.PaintFrameEdge, addr Head, ebx
 
   ;Chevron, then image, text, second line and badge like a button
   mov dState, NEO_ARROW_RIGHT

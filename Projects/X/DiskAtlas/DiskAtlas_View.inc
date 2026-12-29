@@ -881,7 +881,7 @@ Method AtlasView.PaintButtons, uses xbx xdi xsi
   OCall xsi.FillBox, addr Rct, dRadius, eax
   neg ebx
   GrowRect Rct, ebx
-  OCall xsi.GetColor, NTC_BUTTON
+  OCall xsi.GetColor, NTC_FACE
   OCall xsi.FillBox, addr Rct, dRadius, eax
 
   mov edi, VIEW_ZOOMIN
@@ -890,12 +890,12 @@ Method AtlasView.PaintButtons, uses xbx xdi xsi
     ;Colors of a NeoButton: normal, hot, pressed
     xor ebx, ebx
     .if edi == [xsi].dHotPart
-      mov ebx, NTC_BUTTON_HOT - NTC_BUTTON
+      mov ebx, NTC_FACE_HOT - NTC_FACE
       .if edi == [xsi].dPressedPart
-        mov ebx, NTC_BUTTON_PRESSED - NTC_BUTTON
+        mov ebx, NTC_FACE_PRESSED - NTC_FACE
       .endif
     .endif
-    lea eax, [ebx + NTC_BUTTON]
+    lea eax, [ebx + NTC_FACE]
     mov dFace, $32($OCall(xsi.GetColor, eax))
     lea eax, [ebx + NTC_TEXT]
     mov dColor, $32($OCall(xsi.GetColor, eax))

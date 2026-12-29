@@ -303,6 +303,64 @@ AppFormat proc uses xbx xdi xsi pDest:PSTRING, dChars:DWORD, pTemplate:POINTER, 
 AppFormat endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  AppNeoBox
+; Purpose:    Message box with NeoUX. Errors and warnings have a colored caption that blinks.
+; Arguments:  Arg1: Owner window HANDLE.
+;             Arg2: -> Text.
+;             Arg3: -> Caption.
+;             Arg4: MessageBox type (MB_xxx).
+; Return:     eax = Result like MessageBox.
+; Note:       The button texts are those of Windows (user32.dll, strings 800...), so they have the
+;             same language as before.
+
+.const
+;Buttons of MB_OK to MB_CANCELTRYCONTINUE: user32 string 800 + n, -1 = none
+AppBoxButtons       SBYTE     0, -1, -1,  0, 1, -1,  2, 3, 4,  5, 6, 1,  5, 6, -1,  3, 1, -1,  1, 9, 10
+.code
+
+AppNeoBox proc uses xbx xdi hWnd:HWND, pText:PSTRING, pCaption:PSTRING, dType:DWORD
+  local Box:NEO_BOX, cButtons[128]:CHR, cButton[32]:CHR, hUser:HANDLE, dID:DWORD
+
+  invoke MemZero, addr Box, sizeof(NEO_BOX)
+  m2m Box.pTitle, pCaption, xax
+  m2m Box.pText, pText, xax
+  m2m Box.dFlags, dType, eax
+
+  mov cButtons[0], 0
+  mov hUser, $invoke(GetModuleHandle, $OfsCStr("user32.dll"))
+  mov eax, dType
+  and eax, 0Fh                                          ;MB_TYPEMASK
+  .if eax <= MB_CANCELTRYCONTINUE
+    lea eax, [eax + 2*eax]
+    mov ebx, eax
+    lea edi, [eax + 3]
+    .while ebx < edi
+      lea xcx, AppBoxButtons
+      movsx eax, SBYTE ptr [xcx + xbx]
+      .break .if eax == -1
+      add eax, 800
+      mov dID, eax
+      invoke LoadString, hUser, dID, addr cButton, lengthof cButton
+      .if eax == 0
+        mov cButtons[0], 0                              ;Texts of NeoMessageBox
+        .break
+      .endif
+      .if cButtons[0] != 0
+        invoke StrCatW, addr cButtons, $OfsCStrW("|")
+      .endif
+      invoke StrCatW, addr cButtons, addr cButton
+      inc ebx
+    .endw
+  .endif
+  .if cButtons[0] != 0
+    lea xax, cButtons
+    mov Box.pButtons, xax
+  .endif
+  DCall NULL::NeoMessageBox.Popup, hWnd, addr Box
+  ret
+AppNeoBox endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  AppMsgBox
 ; Purpose:    MsgBox with language dependent text and caption.
 ; Arguments:  Arg1: Owner window HANDLE.
@@ -341,7 +399,7 @@ AppMsgBox proc hWnd:HWND, pText:POINTER, pCaption:POINTER, dType:DWORD
     lea xax, cCaption
     mov pCaption, xax
   .endif
-  invoke MsgBox, hWnd, pText, pCaption, dType
+  invoke AppNeoBox, hWnd, pText, pCaption, dType
   ret
 AppMsgBox endp
 
@@ -386,6 +444,6 @@ AppMsgBoxTV proc dTitle:DWORD, dDetail:DWORD, dIcon:DWORD
   invoke AppStrLoad, dDetail, addr cDetail, lengthof cDetail
   invoke AppFormat, addr cText, lengthof cText, offset szAppTVWarning, \
                     addr cTitle, addr cDetail, NULL
-  invoke MsgBox, $ObjTmpl(Application).hWnd, addr cText, addr cCaption, dIcon
+  invoke AppNeoBox, $ObjTmpl(Application).hWnd, addr cText, addr cCaption, dIcon
   ret
 AppMsgBoxTV endp

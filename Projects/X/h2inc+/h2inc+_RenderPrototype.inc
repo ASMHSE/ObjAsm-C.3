@@ -59,7 +59,7 @@ RenderPrototype proc uses xdi pProcName:PSTRINGA, pImportSpec:PSTRINGA
   local pName:PSTRINGA, pToken:PTOKEN, pPrefix:PSTRINGA, pCallConvStr:PSTRINGA
   local dPtrCount:DWORD, dParenthesisCount:DWORD, dParamBytes:DWORD
   local InpStat:INP_STAT, szSuffix[8]:CHRA
-  local dTypeCSpec:DWORD, pType:PSTRINGA, cTransBuffer[128]:CHRA
+  local dTypeCSpec:DWORD, pType:PSTRINGA, cTransBuffer[128]:CHRA, cNameBuffer[128]:CHRA
   local cArgNames[MAX_ARG_NAMES_CHARS]:CHRA, dArgIndex:DWORD
 
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, \
@@ -245,6 +245,9 @@ RenderPrototype proc uses xdi pProcName:PSTRINGA, pImportSpec:PSTRINGA
       .endif
 
       lea xdx, cTransBuffer
+      .if pType != NULL                                 ;Type and name need separate buffers, since
+        lea xdx, cNameBuffer                            ;  both can be reserved, e.g. "INT length"
+      .endif
       invoke TranslateReservedWord, xax, xdx
       .if pType == NULL
         mov pType, xax

@@ -994,18 +994,6 @@ Method NeoHeader.PaintItem, uses xbx xdi xsi, dIndex:DWORD, pRect:PRECT
     OCall xsi.GetColor, edi
     OCall xsi.FillBox, addr Rct, 0, eax
   .endif
-  mov xdx, [xsi].pTheme
-  .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-    OCall xsi.GetColor, NTC_BUTTON
-    OCall xsi.FillBox, addr Rct, 0, eax
-    mov ebx, NEO_EDGE_RAISED
-    .if edi == NTC_FACE_PRESSED
-      mov ebx, NEO_EDGE_SUNKEN
-    .endif
-    OCall xsi.PaintEdge, addr Rct, ebx
-    OCall xsi.GetItem, dIndex
-    mov xbx, xax
-  .endif
   OCall xsi.GetColor, dClrText
   mov dClrText, eax
   invoke SetTextColor, [xsi].Canvas.hDC, dClrText

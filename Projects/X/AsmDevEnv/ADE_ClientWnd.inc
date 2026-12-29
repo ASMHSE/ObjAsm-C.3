@@ -205,6 +205,9 @@ Method ClientWnd.Init, uses xsi, pOwner:POINTER
 
   SetObject xsi
   ACall xsi.Init, pOwner
+  invoke GetWindowLongPtr, [xsi].hWnd, GWL_EXSTYLE      ;No sunken edge
+  and eax, not WS_EX_CLIENTEDGE
+  invoke SetWindowLongPtr, [xsi].hWnd, GWL_EXSTYLE, xax
   mov hBmp, $invoke(LoadBitmap, hInstance, $OfsCStr("BMP_BACKGROUND"))
   mov [xsi].hBackgroundBrush, $invoke(CreatePatternBrush, hBmp)
   invoke DeleteObject, hBmp

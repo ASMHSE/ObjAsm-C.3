@@ -39,6 +39,9 @@ STATION struct
 STATION ends
 PSTATION typedef ptr STATION
 
+VE_LOW            equ   1                               ;Application.dVolEnds: nothing to do for minus
+VE_HIGH           equ   2                               ;  for plus
+
 MAX_CTLS          equ   48
 MAX_ORDER_CHARS   equ   512
 
@@ -124,6 +127,20 @@ Object Application,, DlgApp
   StaticMethod      LayoutMeasure
   StaticMethod      LayoutLabels
   StaticMethod      LayoutAgain
+  StaticMethod      LayoutRule
+  StaticMethod      ListsMode
+  StaticMethod      SetTouch,       DWORD                       ;TRUE = touch mode, see RadioTouch.inc
+  StaticMethod      DlgsAway                                    ;See RadioTouchDlg.inc
+  StaticMethod      DlgsBack
+  StaticMethod      TouchApply
+  StaticMethod      TouchFonts
+  StaticMethod      TouchFormat,    POINTER, DWORD, PRECT       ;-> NMCUSTOMDRAW, row, -> column
+  StaticMethod      TouchInit
+  StaticMethod      TouchLabels
+  StaticMethod      TouchList,      POINTER, DWORD              ;-> NMLVCUSTOMDRAW, LV_xxx
+  StaticMethod      TouchMark
+  StaticMethod      TouchNotify,    POINTER                     ;-> NMHDR
+  StaticMethod      TouchPlaying,   DWORD, DWORD                ;LV_xxx, row
   StaticMethod      LangCue
   StaticMethod      LangInit
   StaticMethod      LangLists,      DWORD                       ;Previous language
@@ -131,6 +148,7 @@ Object Application,, DlgApp
   StaticMethod      LangSave
   StaticMethod      SetLanguage,    DWORD                       ;Index, see RadioLanguage.inc
   StaticMethod      LayoutMove,     DWORD, DWORD, DWORD         ;SIZE_xxx, width, height
+  StaticMethod      ListUpdate
   StaticMethod      ListsInit
   StaticMethod      ListsSave
   StaticMethod      CurrentList
@@ -175,6 +193,7 @@ Object Application,, DlgApp
   StaticMethod      SetMaxBox
   StaticMethod      SetOnTop,       DWORD                       ;TRUE = in front of other windows
   StaticMethod      ShowNote,       PSTRING
+  StaticMethod      StepFine,       SDWORD                      ;Percent
   StaticMethod      StepVolume,     SDWORD                      ;Steps
   StaticMethod      CanDo,          DWORD                       ;Command ID
   StaticMethod      WillStop
@@ -204,6 +223,8 @@ Object Application,, DlgApp
   StaticMethod      RestorePos
   StaticMethod      RestoreSize
   StaticMethod      SavePos
+  StaticMethod      PosAway                                     ;Before and after a change of the mode
+  StaticMethod      PosBack
   StaticMethod      FirstStart
   StaticMethod      FirstCopy
   StaticMethod      IniReady
@@ -269,6 +290,7 @@ Object Application,, DlgApp
   VirtualEvent      OnRadioFailed,  WM_RADIO_FAILED
   VirtualEvent      OnRadioMeta,    WM_RADIO_META
   VirtualEvent      OnRadioOpened,  WM_RADIO_OPENED
+  VirtualEvent      OnRadioSlow,    WM_RADIO_SLOW
   VirtualEvent      OnRadioStall,   WM_RADIO_STALL
   VirtualEvent      OnOutChanged,   WM_OUT_CHANGED
   VirtualEvent      OnSongNews,     WM_SONG_NEWS
@@ -321,9 +343,12 @@ Object Application,, DlgApp
   DefineVariable    cSongNext,      CHR,        MAX_TITLE_CHARS dup(0) ;Title for TIMER_SONG
   DefineVariable    cSongStation,   CHR,        MAX_NAME_CHARS dup(0)  ;Name sent with the titles
   DefineVariable    dOnTop,         DWORD,      FALSE           ;In front of all windows
+  DefineVariable    dVolEnds,       DWORD,      0               ;VE_xxx, see SetVolumeText
   DefineVariable    sdWheel,        SDWORD,     0               ;Rest of the mouse wheel
   DefineVariable    dAutoPlay,      DWORD,      FALSE           ;Play the last station at start
   DefineVariable    cAddress,       CHR,        MAX_URL_CHARS dup(0)  ;Address typed by the user
+  DefineVariable    cReason,        CHR,        MAX_NAME_CHARS dup(0) ;Why the station failed, over the status
+  DefineVariable    dPlayTick,      DWORD,      0               ;Tick of the last PlayStart
   DefineVariable    cPlayName,      CHR,        MAX_NAME_CHARS dup(0) ;Station of the last PlayStart
   DefineVariable    cPlayURL,       CHR,        MAX_URL_CHARS + 8 dup(0)
   DefineVariable    StopTimer,      STOP_TIMER, {}              ;See RadioSleep.inc
@@ -363,9 +388,24 @@ Object Application,, DlgApp
   DefineVariable    dCutHead,       DWORD,      0
   DefineVariable    dBases,         DWORD,      0       ;Used entries of Bases
   DefineVariable    Bases,          CTL_BASE,   MAX_CTLS dup({})
+  DefineVariable    dVolMinus,      DWORD,      0       ;Basic position of the minus button
   DefineVariable    VolBase,        RECT,       {}      ;Basic widths and positions, see LayoutLabels
   DefineVariable    hVolLabel,      HWND,       0
   DefineVariable    dLangNew,       DWORD,      FALSE   ;TRUE = the language of Windows, first start
+  DefineVariable    dTouch,         DWORD,      FALSE   ;TRUE = touch mode, see RadioTouch.inc
+  DefineVariable    dLayDpi,        DWORD,      0       ;DPI for the controls, less than dDpi on a low monitor
+  DefineVariable    MouseBases,     CTL_BASE,   MAX_CTLS dup({})  ;Values of the normal mode
+  DefineVariable    dMouseCx,       DWORD,      0
+  DefineVariable    dMouseCy,       DWORD,      0
+  DefineVariable    dMouseHead,     DWORD,      0
+  DefineVariable    dMouseBelow,    DWORD,      0
+  DefineVariable    dMouseRow,      DWORD,      0
+  DefineVariable    dMouseList,     DWORD,      0
+  DefineVariable    dMouseGap,      DWORD,      0
+  DefineVariable    dMouseCut,      DWORD,      0
+  DefineVariable    dMouseList2,    DWORD,      0
+  DefineVariable    pMark,          POINTER,    NULL    ;Station that the lists show as playing
+  DefineVariable    sdMark,         SDWORD,     -4
   DefineVariable    Dynamic,        RADIO_LAYOUT, {}    ;See LayoutMeasure
   DefineVariable    SizeFull,       POINT,      {}      ;Normal size of the client area. Both views have
                                                         ;  this width, the height is for the full view
@@ -376,8 +416,16 @@ Object Application,, DlgApp
                                                         ;  2 = calculate it for the DPI
   DefineVariable    dFold,          DWORD,      FALSE   ;TRUE = the next three are valid, see LayoutFold
   DefineVariable    sdFoldX,        SDWORD,     0       ;Left side of the window
-  DefineVariable    sdFoldFull,     SDWORD,     0       ;Its top in the full view
-  DefineVariable    sdFoldCompact,  SDWORD,     0       ;Its top in the compact view
+  DefineVariable    sdFoldFull,     SDWORD,     0       ;Its top in the full view. PosAway uses dCompact as
+  DefineVariable    sdFoldCompact,  SDWORD,     0       ;  index: its top in the compact view must follow
+  DefineVariable    dFoldFit,       DWORD,      FALSE   ;TRUE = LayoutFold must check the top of the other view
+  DefineVariable    hPosMon,        HANDLE,     0       ;Monitor before a change of the mode, see PosAway
+  DefineVariable    sdWantX,        SDWORD,     0       ;Wanted place
+  DefineVariable    sdWantFull,     SDWORD,     0       ;  and its tops in the full and the compact view, as
+  DefineVariable    sdWantCompact,  SDWORD,     0       ;  above
+  DefineVariable    sdNowX,         SDWORD,     80000000h  ;The same after PosBack, inside of the work area
+  DefineVariable    sdNowFull,      SDWORD,     0
+  DefineVariable    sdNowCompact,   SDWORD,     0
   DefineVariable    dMaxView,       DWORD,      FALSE   ;TRUE = the full view is maximized
   DefineVariable    dSizing,        DWORD,      0       ;> 0: Layout changes the size
   DefineVariable    dFocus,         DWORD,      0       ;ID of the control that had the focus last
@@ -419,7 +467,19 @@ FilterSelect      proto :HWND, :PSTRING
 FilterText        proto :HWND, :PSTRING, :DWORD
 SetResultText     proto :HWND, :DWORD, :DWORD, :PSTRING
 ResultItem        proto :HWND, :DWORD
-MuteDraw          proto :HWND, :POINTER, :DWORD
+SoundDraw         proto :HWND, :POINTER, :DWORD
+VolumeInit        proto :HWND, :POINTER
+DlgStep           proto :HWND
+TouchKey          proto :PSTRING
+PosClamp          proto :SDWORD, :DWORD, :SDWORD, :SDWORD
+TouchWiden        proto :HWND
+VolumeStep        proto :HWND, :POINTER, :UINT_PTR
+TouchHold         proto :HWND, :UINT, :WPARAM, :LPARAM
+TouchLast         proto :POINTER
+TouchColumns      proto :POINTER, :DWORD, :POINTER
+NameFrame         proto :HWND
+ComboDraw         proto :POINTER
+ListTitle         proto :DWORD, :DWORD
 StationText       proto :POINTER, :DWORD
 ColumnsLayout     proto :POINTER, :SDWORD
 InternetGetConnectedState proto WIN_STD_CALL_CONV :POINTER, :DWORD
@@ -461,8 +521,10 @@ LayoutRules       LAYOUT_RULE {IDC_DISPLAY,     {  0,   0, 100,   0}}
                   LAYOUT_RULE {IDC_BTN_NONE,    {100, 100,   0,   0}}
                   LAYOUT_RULE {IDC_BTN_PLAY,    {  0, 100,   0,   0}}
                   LAYOUT_RULE {IDC_BTN_MUTE,    {100, 100,   0,   0}}
+                  LAYOUT_RULE {IDC_BTN_VOL_DOWN, {100, 100,  0,   0}}
                   LAYOUT_RULE {IDC_LBL_VOLUME,  {100, 100,   0,   0}}
                   LAYOUT_RULE {IDC_VOLUME,      {100, 100,   0,   0}}
+                  LAYOUT_RULE {IDC_BTN_VOL_UP,  {100, 100,   0,   0}}
                   LAYOUT_RULE {IDC_TXT_VOLUME,  {100, 100,   0,   0}}
                   LAYOUT_RULE {0,               {  0,   0,   0,   0}}
 
@@ -575,15 +637,27 @@ Method Application.CtlsSet, uses xbx xdi xsi
     .endif
   .endif
 
+  invoke GetPrivateProfileInt, offset szSettings, $OfsCStr("TouchMode"), 0, addr [xsi].cIniFile
+  .if eax == 1
+    mov [xsi].dTouch, TRUE
+    mov [xsi].Menus.dTouch, TRUE
+    mov dTouchDpi, 96                                   ;TouchApply and Layout set the right one
+  .endif
+  OCall xsi.TouchInit
+
   ;Station list
   invoke SetWindowTheme, [xsi].hList, $OfsCStr("Explorer"), NULL
   invoke SendMessage, [xsi].hList, LVM_SETEXTENDEDLISTVIEWSTYLE, 0, \
                       LVS_EX_FULLROWSELECT or LVS_EX_DOUBLEBUFFER
   OCall xsi.ListsInit
+  .if [xsi].dTouch != FALSE
+    OCall xsi.ListsMode
+  .endif
   invoke SendDlgItemMessage, xdi, IDC_NAME, EM_LIMITTEXT, MAX_NAME_CHARS - 1, 0
   invoke GetPrivateProfileString, offset szSettings, $OfsCStr("CountryOrder"), offset szOrder, \
                                   addr [xsi].cOrder, MAX_ORDER_CHARS, addr [xsi].cIniFile
   OCall xsi.LoadStations
+  OCall xsi.ListUpdate
 
   ;Settings
   invoke GetPrivateProfileInt, offset szSettings, $OfsCStr("Station"), 1, addr [xsi].cIniFile
@@ -669,6 +743,7 @@ Method Application.CtlsSet, uses xbx xdi xsi
   .endif
   invoke SendDlgItemMessage, xdi, IDC_VOLUME, TBM_SETRANGE, FALSE, 100 shl 16
   invoke SendDlgItemMessage, xdi, IDC_VOLUME, TBM_SETPAGESIZE, 0, 10
+  invoke VolumeInit, xdi, xsi
   invoke SendDlgItemMessage, xdi, IDC_VOLUME, TBM_SETPOS, TRUE, xbx
   OCall [xsi].Player::RadioPlayer.SetVolume, ebx
   OCall xsi.SetVolumeText
@@ -820,7 +895,7 @@ MethodEnd
 ;             restored the old address.
 
 Method Application.FindStart, uses xbx xsi, dItem:DWORD, dByUser:DWORD
-  local dFlags:DWORD, dRejected:DWORD, cCode[4]:CHR
+  local dFlags:DWORD, dRejected:DWORD, dWaited:DWORD, cCode[4]:CHR
 
   SetObject xsi
   OCall xsi.GetStation, dItem
@@ -841,12 +916,24 @@ Method Application.FindStart, uses xbx xsi, dItem:DWORD, dByUser:DWORD
   .endif
   mov [xbx].STATION.dSearched, TRUE
 
+  m2z dWaited
+  .if dByUser == FALSE
+    invoke GetTickCount
+    sub eax, [xsi].dPlayTick
+    mov dWaited, eax
+  .endif
   OCall xsi.FindCancel
   invoke CountryCode, addr [xbx].STATION.cCountry, addr cCode
   OCall [xsi].Finder::RadioFinder.Start, dItem, addr [xbx].STATION.cName, addr [xbx].STATION.cURL, \
-                                         addr cCode, [xsi].Player.dHls, dRejected
+                                         addr cCode, [xsi].Player.dHls, dRejected, dWaited
   .if eax != FALSE && [xsi].Player.dState == RPS_STOPPED
     OCall [xsi].Display::RadioDisplay.SetStation, addr [xbx].STATION.cName
+    .if dByUser == FALSE                                ;The reason stays, the status shows the search
+      OCall [xsi].Display::RadioDisplay.SetTitle, $OfsCStr(""), addr [xsi].cReason
+    .elseif [xsi].cReason[0] != 0
+      m2z [xsi].cReason[0]
+      OCall [xsi].Display::RadioDisplay.SetTitle, $OfsCStr(""), $OfsCStr("")
+    .endif
     OCall [xsi].Display::RadioDisplay.SetStatus, $OfsCStr("Searching for a new address...")
     invoke SetDlgItemText, [xsi].hWnd, IDC_BTN_PLAY, $invoke(AppTrStr, $OfsCStr("&Stop"))
   .endif
@@ -965,6 +1052,9 @@ Method Application.ChoiceShow, uses xbx xdi xsi, pJob:PFINDER_JOB
   .endw
   invoke SelectItem, hFound, 0
   invoke ColumnsLayout, addr [xsi].Lists[LV_FOUND*sizeof(LIST_VIEW)], 0  ;There may be a scroll bar now
+  .if [xsi].dTouch != FALSE
+    invoke PostMessage, [xsi].hWnd, WM_APP_LAYOUT, 0, 0  ;Or none any more
+  .endif
 
   invoke ShowView, [xsi].hWnd, RV_CHOICE
   invoke GetFocus
@@ -1050,7 +1140,7 @@ MethodEnd
 ; Return:     eax = FALSE.
 
 Method Application.OnFinderDone, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
-  local pText:PSTRING
+  local pText:PSTRING, cWhy[MAX_NAME_CHARS]:CHR
 
   SetObject xsi
   mov xbx, lParam
@@ -1080,12 +1170,19 @@ Method Application.OnFinderDone, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
         lea xax, $OfsCStr("No answer. The station directory is not reachable")
       .elseif eax == FDR_HLS
         lea xax, $OfsCStr("Found only as HLS, this needs basshls.dll")
+      .elseif [xsi].cReason[0] != 0
+        lea xax, $OfsCStr("This station cannot be reached now")
       .else
         lea xax, $OfsCStr("No working address found")
       .endif
       mov pText, xax
       .if [xsi].Player.dState == RPS_STOPPED
+        invoke StrCopy, addr cWhy, addr [xsi].cReason
         OCall xsi.PlayStop, pText
+        .if cWhy[0] != 0                                ;The reason stays above it
+          invoke StrCopy, addr [xsi].cReason, addr cWhy
+          OCall [xsi].Display::RadioDisplay.SetTitle, $OfsCStr(""), addr [xsi].cReason
+        .endif
       .else                                             ;The status line belongs to the player
         invoke MessageBeep, MB_ICONINFORMATION
       .endif
@@ -1822,6 +1919,11 @@ Method Application.OnCommand, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   mov ecx, eax
   shr ecx, 16
   movzx edx, ax
+  .if ecx == EN_CHANGE && edx == IDC_NAME && dTouchDpi != 0
+    invoke NameFrame, lParam
+    mov ecx, EN_CHANGE
+    mov edx, IDC_NAME
+  .endif
   .if (ecx == CBN_SELCHANGE && (edx == IDC_COUNTRY || edx == IDC_STYLE)) || \
       (ecx == EN_CHANGE && edx == IDC_NAME)
     .if [xsi].dFilling == FALSE
@@ -1948,6 +2050,10 @@ Method Application.OnCommand, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     mov eax, [xsi].dCompact
     xor eax, TRUE
     OCall xsi.SetCompact, eax
+  .elseif eax == IDM_TOUCH
+    mov eax, [xsi].dTouch
+    xor eax, TRUE
+    OCall xsi.SetTouch, eax
   .elseif eax == IDM_ONTOP
     mov eax, [xsi].dOnTop
     xor eax, TRUE
@@ -2039,6 +2145,9 @@ Method Application.OnDrawItem, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     mov xbx, lParam
     OCall [xsi].Display::RadioDisplay.Draw, [xbx].DRAWITEMSTRUCT.hDC, addr [xbx].DRAWITEMSTRUCT.rcItem
     mov eax, TRUE
+  .elseif wParam == IDC_COUNTRY || wParam == IDC_STYLE  ;Only in the touch mode
+    invoke ComboDraw, lParam
+    mov eax, TRUE
   .else
     xor eax, eax
   .endif
@@ -2104,8 +2213,28 @@ Method Application.OnNotify, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   .if eax != FALSE
     ExitMethod
   .endif
+  .if [xsi].dTouch != FALSE
+    OCall xsi.TouchNotify, xbx
+    .if eax != FALSE
+      ExitMethod
+    .endif
+  .endif
   .if [xbx].NMHDR.idFrom == IDC_BTN_MUTE && [xbx].NMHDR.code == NM_CUSTOMDRAW
-    invoke MuteDraw, [xsi].hWnd, xbx, [xsi].dMute
+    invoke SoundDraw, [xsi].hWnd, xbx, [xsi].dMute        ;SD_SOUND or SD_MUTED
+    ExitMethod
+  .elseif [xbx].NMHDR.idFrom == IDC_BTN_VOL_DOWN && [xbx].NMHDR.code == NM_CUSTOMDRAW
+    mov eax, SD_MINUS
+    .if [xsi].dVolEnds & VE_LOW
+      mov eax, SD_MINUS or SD_DIM
+    .endif
+    invoke SoundDraw, [xsi].hWnd, xbx, eax
+    ExitMethod
+  .elseif [xbx].NMHDR.idFrom == IDC_BTN_VOL_UP && [xbx].NMHDR.code == NM_CUSTOMDRAW
+    mov eax, SD_PLUS
+    .if [xsi].dVolEnds & VE_HIGH
+      mov eax, SD_PLUS or SD_DIM
+    .endif
+    invoke SoundDraw, [xsi].hWnd, xbx, eax
     ExitMethod
   .endif
   .if [xbx].NMHDR.code == TTN_GETDISPINFO
@@ -2241,6 +2370,15 @@ Method Application.OnRadioOpened, uses xsi, wParam:WPARAM, lParam:LPARAM
     .endif
   .elseif eax != -1                                     ;-1: stale, the player released it
     OCall xsi.ShowError, eax
+  .endif
+  xor eax, eax
+MethodEnd
+
+Method Application.OnRadioSlow, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  mov eax, DWORD ptr wParam
+  .if eax == [xsi].Player.dRequest && [xsi].Player.dState == RPS_CONNECTING && [xsi].dWake == WAKE_NONE
+    OCall [xsi].Display::RadioDisplay.SetStatus, $OfsCStr("The station is sending slowly, please wait...")
   .endif
   xor eax, eax
 MethodEnd
@@ -2448,6 +2586,8 @@ Method Application.PlayStart, uses xsi, pName:PSTRING, pURL:PSTRING
   OCall [xsi].Display::RadioDisplay.SetStation, pName
   OCall xsi.SongsEnd, FALSE
   OCall xsi.SetSong, $OfsCStr(""), $OfsCStr("")
+  m2z [xsi].cReason[0]
+  mov [xsi].dPlayTick, $32($invoke(GetTickCount))
   invoke StrCCopy, addr [xsi].cPlayName, pName, MAX_NAME_CHARS - 1
   invoke StrCCopy, addr [xsi].cPlayURL, pURL, MAX_URL_CHARS + 7
   .if [xsi].Cast.dSelected != FALSE
@@ -2494,6 +2634,7 @@ Method Application.PlayStop, uses xsi, pStatus:PSTRING
     OCall [xsi].Cast::RadioCast.Stop
   .endif
   OCall xsi.SongsEnd, FALSE
+  m2z [xsi].cReason[0]
   OCall xsi.SetSong, $OfsCStr(""), $OfsCStr("")
   OCall [xsi].Display::RadioDisplay.SetStatus, pStatus
   invoke SetDlgItemText, [xsi].hWnd, IDC_BTN_PLAY, $invoke(AppTrStr, $OfsCStr("&Play"))
@@ -2598,6 +2739,7 @@ Method Application.SaveValues, uses xsi
   OCall xsi.WriteSetting, $OfsCStr("Volume"), [xsi].Player.dVolume
   OCall xsi.WriteSetting, $OfsCStr("AutoPlay"), [xsi].dAutoPlay
   OCall xsi.WriteSetting, $OfsCStr("Compact"), [xsi].dCompact
+  OCall xsi.WriteSetting, $OfsCStr("TouchMode"), [xsi].dTouch
   OCall xsi.WriteSetting, $OfsCStr("OnTop"), [xsi].dOnTop
   OCall xsi.LangSave
   OCall xsi.WriteSetting, $OfsCStr("TvLogo"), [xsi].dShowLogo
@@ -2619,15 +2761,31 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.SetVolumeText
-; Purpose:    Show the volume.
+; Purpose:    Show the volume with the text and with the buttons beside the slider.
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method Application.SetVolumeText, uses xsi
+Method Application.SetVolumeText, uses xbx xsi
   local cText[16]:CHR
 
   SetObject xsi
   OCall xsi.GetVolume
+  mov ebx, eax
+  xor ecx, ecx
+  .if SDWORD ptr eax <= 0                               ;-1 = not known: none can be used
+    or ecx, VE_LOW
+  .endif
+  .if eax == 100 || eax == -1
+    or ecx, VE_HIGH
+  .endif
+  .if ecx != [xsi].dVolEnds
+    mov [xsi].dVolEnds, ecx
+    invoke GetDlgItem, [xsi].hWnd, IDC_BTN_VOL_DOWN
+    invoke InvalidateRect, xax, NULL, FALSE
+    invoke GetDlgItem, [xsi].hWnd, IDC_BTN_VOL_UP
+    invoke InvalidateRect, xax, NULL, FALSE
+  .endif
+  mov eax, ebx
   .if eax == -1
     invoke AppTrCopy, addr cText, $OfsCStr("TV")          ;Not known yet
   .else
@@ -2673,6 +2831,7 @@ Method Application.ShowError, uses xbx xsi, dError:DWORD
   mov pTrFormat, $invoke(AppTrStr, $OfsCStr("%s (error %i)"))
   invoke wsprintf, addr cText, pTrFormat, xbx, dError
   OCall xsi.PlayStop, addr cText
+  invoke StrCopy, addr [xsi].cReason, addr cText        ;Shown if a search follows
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

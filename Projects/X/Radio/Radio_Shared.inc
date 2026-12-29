@@ -16,8 +16,8 @@ VER_PRODUCTVERSION            equ       1,0,0,0
 VER_PRODUCTVERSION_STR        equ       <1.0>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       10
-BUILD_DATE_STR                textequ   <2026-12-24>
+BUILD_NUMBER                  equ       14
+BUILD_DATE_STR                textequ   <2026-12-27>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       RLS
 
@@ -56,6 +56,8 @@ IDC_LBL_STYLE                 equ       1032
 IDC_LBL_NAME                  equ       1033
 IDC_LBL_VOLUME                equ       1034
 IDC_BTN_MUTE                  equ       1035
+IDC_BTN_VOL_DOWN              equ       1036
+IDC_BTN_VOL_UP                equ       1037
 
 ;Menus. The items have the IDs of the commands above
 IDM_MAIN                      equ       1040
@@ -102,6 +104,7 @@ IDM_TIMER_MORE                equ       1091
 
 ;Menu "Options"
 IDM_LOGO                      equ       1092
+IDM_TOUCH                     equ       1094
 IDM_BAR_LANG                  equ       1093        ;Menu "Language", in the order of Radio_Lang.rc
 IDM_LANG_EN                   equ       1110
 IDM_LANG_DE                   equ       1111
@@ -111,9 +114,10 @@ IDM_LANG_IT                   equ       1114
 IDM_LANG_RU                   equ       1115
 IDM_LANG_ZH                   equ       1116
 
-;Menu icons: first ID of each set
+;Menu icons: first ID of each set. Only the ones of the mute button are icon resources
 IDI_MENU                      equ       2000
 IDI_MENU_LIGHT                equ       2100        ;For dark menus
+IDI_MENU_STRIP                equ       2200        ;Plus the size: PNG picture with all icons
 
 ;Address dialog
 IDD_DLG_ADDRESS               equ       1050
@@ -132,6 +136,7 @@ IDC_EQ_RESET                  equ       1203
 IDC_EQ_STATUS                 equ       1204
 IDC_EQ_LABEL                  equ       1205
 IDC_EQ_SLIDER                 equ       1210
+IDC_EQ_FREQ                   equ       1220        ;Labels
 IDC_EQ_VALUE                  equ       1230
 
 ;Output dialog
@@ -168,6 +173,9 @@ IDC_TMR_CANCEL                equ       1515
 IDC_TMR_NOTE                  equ       1516
 IDC_TMR_LBL_H                 equ       1517
 IDC_TMR_LBL_M                 equ       1518
+IDC_TMR_STEP                  equ       1520        ;Touch mode: 8 buttons minus and plus, 1520 is even
+IDC_TMR_TEXT_H                equ       1528
+IDC_TMR_TEXT_M                equ       1529
 
 ;Recently played dialog
 IDD_DLG_SONGS                 equ       1400

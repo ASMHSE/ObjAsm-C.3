@@ -9,7 +9,7 @@
 CLSSTYLE  equ   CS_BYTEALIGNWINDOW or CS_BYTEALIGNCLIENT or CS_VREDRAW or CS_HREDRAW
 
 TBSTYLE   equ   WS_CHILD or WS_VISIBLE or WS_CLIPCHILDREN or TBSTYLE_TOOLTIPS or \
-                CCS_NORESIZE or CCS_NODIVIDER or CCS_ADJUSTABLE or TBSTYLE_FLAT or TBSTYLE_LIST
+                CCS_NORESIZE or CCS_NOPARENTALIGN or CCS_NODIVIDER or CCS_ADJUSTABLE or TBSTYLE_FLAT or TBSTYLE_LIST
 
 SBSTYLE   equ   WS_CHILD or WS_VISIBLE or SBARS_TOOLTIPS or SBARS_SIZEGRIP
 
@@ -65,10 +65,26 @@ ToolbarOutput DEF_TOOLBAR {IDC_TOOLBAROUTPUT, TBSTYLE, TBSTYLE_EX_MIXEDBUTTONS, 
   TBBUTTON {IDB_EDIT_DELETE,      IDM_OUTPUT_CLEAR,     TBSTATE_ENABLED, TBSTYLE_BUTTON}
   TBBUTTON {IDB_FILE_SAVE,        IDM_OUTPUT_SAVE,      TBSTATE_ENABLED, TBSTYLE_BUTTON}
 
+ToolbarDebug DEF_TOOLBAR {IDC_TOOLBARDEBUG, TBSTYLE, TBSTYLE_EX_MIXEDBUTTONS, \
+                          $OfsTStr("Debug"), {<0,0,0,0>}, 13}
+  TBBUTTON {IDB_DBG_START,        IDM_DBG_START,        TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_DBG_BREAK,        IDM_DBG_BREAK,        TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_DBG_STOP,         IDM_DBG_STOP,         TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {0,                    -5,                   TBSTATE_ENABLED, TBSTYLE_SEP}
+  TBBUTTON {IDB_DBG_STEPOVER,     IDM_DBG_STEPOVER,     TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_DBG_STEPINTO,     IDM_DBG_STEPINTO,     TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_DBG_STEPOUT,      IDM_DBG_STEPOUT,      TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_DBG_TOLINE,       IDM_DBG_TOLINE,       TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {0,                    -5,                   TBSTATE_ENABLED, TBSTYLE_SEP}
+  TBBUTTON {IDB_DBG_BPTOGGLE,     IDM_DBG_BPTOGGLE,     TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_DBG_BPCLEAR,      IDM_DBG_BPCLEAR,      TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_DBG_COMMAND,      IDM_DBG_COMMAND,      TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_DBG_WINDOW,       IDM_DBG_WINDOW,       TBSTATE_ENABLED, TBSTYLE_BUTTON}
+
 APP_SB_PARTS  equ   6                                   ;Parts of AppStatusbar
 AppStatusbar DEF_STATUSBAR {IDC_STATUSBAR, SBSTYLE, 0, APP_SB_PARTS}  ;96 dpi, see AppStatusbarScale
-  DEF_STATUSBAR_PART {280, 100, 5, SBT_NOBORDERS, NULL} ;Help text (200 + 40%)
-  DEF_STATUSBAR_PART {220,  20, 1, SBT_SUNKEN,    NULL} ;Caret position
+  DEF_STATUSBAR_PART {280, 100, 1, SBT_NOBORDERS, NULL} ;Help text, shrinks after the spring
+  DEF_STATUSBAR_PART {120,  20, 5, SBT_SUNKEN,    NULL} ;Caret position, shrinks last
   DEF_STATUSBAR_PART {100,  20, 2, SBT_SUNKEN,    NULL} ;Line count
   DEF_STATUSBAR_PART {120,  -2, 0, SBT_SUNKEN,    NULL} ;Spring (selection)
   DEF_STATUSBAR_PART {060,  20, 3, SBT_SUNKEN,    NULL} ;Content type
@@ -470,6 +486,7 @@ Object EditorLine, ADE_EditorLineID, Primer
   ;Selection: [0..dLength] 0 means before the 1st & dLength includes the ZTC
   DefineVariable    Selection,            RANGE,        {0,0}     ;In characters
   DefineVariable    dBookmark,            DWORD,        0         ;Bookmark key char or 0
+  DefineVariable    dDbgMark,             DWORD,        0         ;DBGM_xxx (ADE_Debugger.inc)
   DefineVariable    dFlags,               DWORD,        0         ;ELF_xxx
   DefineVariable    dFoldEnd,             DWORD,        -1        ;Fold head: last hidden line index
   DefineVariable    dVisIndex,            DWORD,        0         ;Visible lines before this line
@@ -532,6 +549,12 @@ IDM_ATP_LAST        equ   3699
 IDM_ITEMKEY_FIRST   equ   3700                          ;Keys of Solution Manager items (ADE_Keys.inc)
 IDM_ITEMKEY_LAST    equ   3763                          ;  = 64 different keys
 MRU_EMPTY_INDEX     equ   99
+
+;Global scripts (ADE_GlobalScripts.inc)
+GS_MAX              equ   60                            ;Max. entries of [Global Scripts]
+IDM_GS_FIRST        equ   3800                          ;Command = IDM_GS_FIRST + entry number - 1
+IDM_GS_LAST         equ   IDM_GS_FIRST + GS_MAX - 1
+IDM_GS_EDIT         equ   3898                          ;Open the section in ADE.ini
 
 ;Popup IDs of the Recent submenus: see ADE_Shared.inc (shared with ADE.rc)
 
@@ -747,6 +770,8 @@ Object EditorView, ADE_EditorViewID, Window
 
   ;Metrics
   DefineVariable    dSelBarWidth,         DWORD,        0
+  DefineVariable    dMarkWidth,           DWORD,        0       ;Change, breakpoint and line marks (SetGuiLayout)
+  DefineVariable    dMarkDpi,             DWORD,        0       ;dAdeDpi of dMarkWidth
   DefineVariable    dFoldColWidth,        DWORD,        0       ;Folding column (scales with zoom)
   DefineVariable    dBookmarkColWidth,    DWORD,        0       ;Bookmark column (scales with zoom)
   DefineVariable    dBoxSize,             DWORD,        5       ;Fold/bookmark box size
@@ -828,8 +853,8 @@ Object EditorDisplay, ADE_EditorDisplayID, Window
 
   ;UI elements
   Embed             View,                 EditorView
-  Embed             ScrollBarVert,        ScrollBar
-  Embed             ScrollBarHorz,        ScrollBar
+  Embed             ScrollBarVert,        AdeScrollBar
+  Embed             ScrollBarHorz,        AdeScrollBar
 
   DefineVariable    PosIndDirty,          POINT,          {04,3}
   DefineVariable    PosInd2,              POINT,          {24,3}
@@ -839,6 +864,7 @@ Object EditorDisplay, ADE_EditorDisplayID, Window
   DefineVariable    ScrollPage,           POINT,          {10,10} ;CharPage and LinePage to scroll
   DefineVariable    dThumbTracking,       DWORD,          FALSE   ;A scrollbar thumb is being dragged
   DefineVariable    dPanelToggle,         DWORD,          0       ;Mode to switch when the panel click is single
+  DefineVariable    pScrollMarks,         POINTER,        NULL    ;-> SBM_DATA (ADE_ScrollMap.inc)
 
   ;Backbuffering => flickerfree display
   DefineVariable    hPanelDC,             HDC,            0   ;Memory DC for back buffer drawing
@@ -1210,7 +1236,7 @@ Object SolutionManager, ADE_SolutionManagerID, Window
   DefineVariable    dBaseFontValid,       DWORD,        FALSE
 
   Embed     TBar,               Toolbar
-  Embed     TView,              TreeView
+  Embed     TView,              AdeTreeView
   Embed     IconImageList,      MaskedImageList
   Embed     DragDrop,           Component
   Embed     DefaultGroups,      %StrCollection          ;New default Groups
@@ -1224,7 +1250,7 @@ IPD_PROJECT_NEW     equ   0                             ;ItemPropsDialog.dMode
 IPD_PROJECT         equ   1
 IPD_SOLUTION        equ   2
 
-Object ItemPropsDialog, ADE_ProjPropsDialogID, DialogModal
+Object ItemPropsDialog, ADE_ProjPropsDialogID, AdeDialogModal
   RedefineMethod    CtlsGet
   RedefineMethod    CtlsSet
   StaticMethod      GetDirectoryName
@@ -1238,7 +1264,7 @@ ObjectEnd
 ; Object:  FilePropsDialog
 ; Purpose: Implement a file properties dialog.
 
-Object FilePropsDialog, ADE_FilePropsDialogID, DialogModal
+Object FilePropsDialog, ADE_FilePropsDialogID, AdeDialogModal
   RedefineMethod    CtlsGet
   RedefineMethod    CtlsSet
   StaticMethod      GetFileName
@@ -1266,6 +1292,7 @@ WM_ADE_OUTPUTTB     equ   WM_APP + 106              ;Posted to the Application: 
 WM_ADE_METRICS      equ   WM_APP + 107              ;Posted to the Application: toolbars/statusbar again
 WM_ADE_HIGHCONTRAST equ   WM_APP + 108              ;Posted to the Application: high contrast state/colors
 WM_ADE_TOUCHCMD     equ   WM_APP + 109              ;Posted to the Application: gesture command
+WM_ADE_DEBUG        equ   WM_APP + 110              ;Posted to the Application: event of the debugger
 ADE_COPYDATA_OPEN   equ   4F454441h                 ;WM_COPYDATA dwData "ADEO": open "file[:line[:col]]"
 
 FDO_MATCH_CASE      equ   BIT00
@@ -1276,7 +1303,7 @@ FDD_DOWN            equ   0
 FDD_UP              equ   1
 FDD_ALL             equ   2
 
-Object FindDialog, , DialogModeless
+Object FindDialog, , AdeDialogModeless
   RedefineMethod    CtlsGet
   RedefineMethod    CtlsSet
   StaticMethod      Find
@@ -1322,7 +1349,7 @@ ObjectEnd
 ; Object:  SimpleInputDialog
 ; Purpose: Implement a SimpleInput dialog.
 
-Object FileAssocDialog,, DialogModal                    ;File > File associations (ADE_FileAssoc.inc)
+Object FileAssocDialog,, AdeDialogModal                    ;File > File associations (ADE_FileAssoc.inc)
   RedefineMethod    CtlsSet
   RedefineMethod    Init,                 POINTER, HWND
   RedefineMethod    OnCommand,            WPARAM, LPARAM
@@ -1338,7 +1365,7 @@ ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
 
-Object SimpleInputDialog, ADE_SimpleInputDialogID, DialogModal
+Object SimpleInputDialog, ADE_SimpleInputDialogID, AdeDialogModal
   RedefineMethod    Done
   RedefineMethod    CtlsGet
   RedefineMethod    CtlsSet
@@ -1462,7 +1489,7 @@ ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
 
-Object Application, AsmDevEnvID, MdiApp                         ;MDI application.
+Object Application, AsmDevEnvID, AdeFrame                         ;MDI application.
   StaticMethod      ChangeLanguage,       DWORD                 ;IDLANG_XXX
   StaticMethod      ColorsReload                        ;Colors of ADE.ini at runtime (Setup)
   StaticMethod      ConfigLoad
@@ -1479,7 +1506,7 @@ Object Application, AsmDevEnvID, MdiApp                         ;MDI application
   StaticMethod      LaunchEditor,         PSTRING, DWORD
   StaticMethod      ManageGuiCmds,        HWND
   RedefineMethod    OnSettingChange,      WPARAM, LPARAM        ;WinPrimer event (high contrast)
-  RedefineMethod    OnSize,               WPARAM, LPARAM
+  RedefineMethod    Layout
   RedefineMethod    OnSysColorChange,     WPARAM, LPARAM        ;WinPrimer event (high contrast)
   RedefineMethod    OnThemeChanged,       WPARAM, LPARAM        ;WinPrimer event (theme, contrast)
   StaticMethod      FileDialogOpen,       POINTER, POINTER, DWORD, DWORD
@@ -1519,14 +1546,16 @@ Object Application, AsmDevEnvID, MdiApp                         ;MDI application
   StaticEvent       OnCodeTips,           WM_ADE_CODETIPS
   StaticEvent       OnOutputTb,           WM_ADE_OUTPUTTB
   StaticEvent       OnTouchCmd,           WM_ADE_TOUCHCMD   ;ADE_Touch.inc
-  StaticEvent       OnCreate,             WM_CREATE
-  StaticEvent       OnDestroy,            WM_DESTROY
-  StaticEvent       OnDpiChanged,         02E0h             ;WM_DPICHANGED
-  StaticEvent       OnEraseBkgnd,         WM_ERASEBKGND
+  StaticEvent       OnDebug,              WM_ADE_DEBUG      ;ADE_Debugger.inc
+  RedefineMethod    OnCreate,             WPARAM, LPARAM
+  RedefineMethod    OnDestroy,            WPARAM, LPARAM
+  RedefineMethod    OnDpiChanged,         WPARAM, LPARAM
+  RedefineMethod    OnEraseBkgnd,         WPARAM, LPARAM
   StaticEvent       OnLuaFinished,        SEM_SCRIPT_FINISHED
   StaticEvent       OnNotify,             WM_NOTIFY
   StaticEvent       OnInitMenuPopup,      WM_INITMENUPOPUP
   StaticEvent       OnTimer,              WM_TIMER
+  StaticEvent       OnCtlColorStatic,     WM_CTLCOLORSTATIC ;Splitter
 
 
   DefineVariable    dReqMainVersion,      DWORD,        1
@@ -1570,13 +1599,14 @@ Object Application, AsmDevEnvID, MdiApp                         ;MDI application
 
   ;UI elements
   Embed     IconImageList,      MaskedImageList
-  Embed     RBar,               Rebar
-  Embed     SBar,               Statusbar
-  Embed     TbFile,             Toolbar
-  Embed     TbEdit,             Toolbar
-  Embed     TbWindow,           Toolbar
-  Embed     TbOutput,           Toolbar
-  Embed     Menu,               XMenu
+  Embed     RBar,               AdeRebar
+  Embed     SBar,               AdeStatusbar
+  Embed     TbFile,             AdeToolbar
+  Embed     TbEdit,             AdeToolbar
+  Embed     TbWindow,           AdeToolbar
+  Embed     TbOutput,           AdeToolbar
+  Embed     TbDebug,            AdeToolbar
+  Embed     Menu,               AdeMenu
   Embed     SlnMgr,             SolutionManager
   Embed     SplitterVert,       Splitter
   Embed     SharedResources,    EditorSharedResources
@@ -1595,7 +1625,7 @@ ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
 
-Object SetupPage,, DialogModeless                       ;A tab of the setup dialog
+Object SetupPage,, AdeDialogModeless                       ;A tab of the setup dialog
   RedefineMethod    CtlsGet
   RedefineMethod    CtlsSet
   RedefineMethod    OnCommand,          WPARAM, LPARAM
@@ -1609,7 +1639,7 @@ ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
 
-Object KeysPage,, DialogModeless                        ;Setup > Keys (ADE_Keys.inc)
+Object KeysPage,, AdeDialogModeless                        ;Setup > Keys (ADE_Keys.inc)
   RedefineMethod    CtlsGet
   RedefineMethod    CtlsSet
   RedefineMethod    OnCommand,          WPARAM, LPARAM
@@ -1619,7 +1649,7 @@ ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
 
-Object SetupDialog,, DialogModal
+Object SetupDialog,, AdeDialogModal
   RedefineMethod    CtlsGet
   RedefineMethod    CtlsSet
   RedefineMethod    Done
@@ -1629,7 +1659,7 @@ Object SetupDialog,, DialogModal
   StaticEvent       OnGesture,            WM_GESTURE        ;Swipe = page (ADE_Touch.inc)
   StaticEvent       OnGestureNotify,      WM_GESTURENOTIFY
 
-  Embed     TabControl,       TabCtrl
+  Embed     TabControl,       AdeTabCtrl
   Embed     PageGeneral,      SetupPage
   Embed     PageSolution,     SetupPage
   Embed     PageFileTypes,    SetupPage
@@ -1787,6 +1817,7 @@ include ADE_ItemPropsDialog.inc
 include ADE_FilePropsDialog.inc
 include ADE_MRU.inc
 include ADE_Application.inc
+include ADE_FrameMenu.inc                               ;Menu bar in the caption
 include ADE_EditorSharedResources.inc
 include ADE_EditorResources.inc
 include ADE_ClientWnd.inc
@@ -1820,5 +1851,12 @@ include ADE_ScriptNet.inc                               ;Http.Request, secrets (
 include ADE_ScriptEngine.inc
 include ADE_Bookmarks.inc
 include ADE_AddToProject.inc
+include ADE_GlobalScripts.inc                           ;Scripts without a project
 include ADE_FileAssoc.inc                               ;File associations dialog
 include ADE_Touch.inc                                   ;Touch gestures
+include ADE_Debugger.inc                                ;Debugger (dbgeng.dll)
+include ADE_Breakpoints.inc                             ;Breakpoints stored in the project files
+include ADE_DbgWnd.inc                                  ;Debugger window: registers, locals, globals
+include ADE_DocTabs.inc                                 ;Document tabs (prototype)
+include ADE_Explorer.inc                                ;Explorer view of the left panel
+include ADE_ScrollMap.inc                               ;Code map and marks of the scrollbar

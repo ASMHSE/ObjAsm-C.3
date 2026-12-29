@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      Pixelmap_SSE2.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    Pixelmap object, SSE2 code.
-; Notes:      Version C.1.1, December 2026
+; Notes:      Version C.1.2, December 2026
+;               - BlurRect: SSE2 code.
+;             Version C.1.1, December 2026
 ;                 - CopyPixelmap, GetVirtualComponent, SetVirtualComponent: SSE2 code.
 ;                 - All other methods are faster, same pixels. DrawLine is inherited now.
 ;             Version C.1.0, December 2026
@@ -44,6 +46,8 @@ Object Pixelmap_SSE2, Pixelmap_SSE2_ID, Pixelmap_SCL
   RedefineMethod  SetVirtualPixel,      REAL4, REAL4, DWORD
 
   Private
+  RedefineMethod  BlurRowHor,           POINTER, POINTER
+  RedefineMethod  BlurRowVer,           POINTER, POINTER
   RedefineMethod  ConvolveInner,        POINTER, POINTER, DWORD, DWORD, XWORD, XWORD, POINTER
   PrivateEnd
 ObjectEnd
@@ -1241,6 +1245,185 @@ Method Pixelmap_SSE2.ConvolveInner, uses xbx xdi xsi, pDst:POINTER, pSrc:POINTER
   .until CARRY? || ZERO?
   .if pMem != NULL
     MemFree pMem
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PXM_SSE2_BlurTaps
+; Purpose:    Calculate p0 - 2*p1 + p2 for each channel of a pixel row, 4 pixels per step.
+; Arguments:  Arg1: Index of the first POINTER in pTaps. xax -> PXM_BLUR, ecx = number of pixels.
+;             Arg2: TRUE = subtract the result from the values in pDiff.
+
+PXM_SSE2_BlurTaps macro Index:req, Subtract:req
+  mov xsi, [xax].PXM_BLUR.pTaps[(Index + 0)*sizeof(POINTER)]
+  mov xbx, [xax].PXM_BLUR.pTaps[(Index + 1)*sizeof(POINTER)]
+  mov xdx, [xax].PXM_BLUR.pTaps[(Index + 2)*sizeof(POINTER)]
+  mov xdi, [xax].PXM_BLUR.pDiff
+  pxor xmm5, xmm5
+  align 16
+  .repeat
+    movdqu xmm0, [xsi]
+    movdqu xmm2, [xbx]
+    movdqa xmm1, xmm0
+    movdqa xmm3, xmm2
+    punpcklbw xmm0, xmm5
+    punpckhbw xmm1, xmm5
+    punpcklbw xmm2, xmm5
+    punpckhbw xmm3, xmm5
+    psllw xmm2, 1
+    psllw xmm3, 1
+    psubw xmm0, xmm2
+    psubw xmm1, xmm3
+    movdqu xmm2, [xdx]
+    movdqa xmm3, xmm2
+    punpcklbw xmm2, xmm5
+    punpckhbw xmm3, xmm5
+    paddw xmm0, xmm2
+    paddw xmm1, xmm3
+    if Subtract
+      movdqa xmm2, [xdi]
+      movdqa xmm3, [xdi + 16]
+      psubw xmm2, xmm0
+      psubw xmm3, xmm1
+      movdqa [xdi], xmm2
+      movdqa [xdi + 16], xmm3
+    else
+      movdqa [xdi], xmm0
+      movdqa [xdi + 16], xmm1
+    endif
+    add xsi, 4*RGBQUAD_SIZE
+    add xbx, 4*RGBQUAD_SIZE
+    add xdx, 4*RGBQUAD_SIZE
+    add xdi, 32
+    sub ecx, 4
+  .until CARRY? || ZERO?
+endm
+
+; Divide the sums of a pixel in Reg and store it. xbx -> PXM_BLUR. Changes xmm4, xmm5
+PXM_SSE2_BlurDivide macro Reg:req, Dst:req
+  movdqa xmm4, Reg
+  movdqa xmm5, Reg
+  psrlq xmm5, 32
+  pmuludq xmm4, XMMWORD ptr [xbx].PXM_BLUR.dMul
+  pmuludq xmm5, XMMWORD ptr [xbx].PXM_BLUR.dMul
+  psrlq xmm4, XMMWORD ptr [xbx].PXM_BLUR.dShifts
+  psrlq xmm5, XMMWORD ptr [xbx].PXM_BLUR.dShifts
+  psllq xmm5, 32
+  por xmm4, xmm5
+  packssdw xmm4, xmm4
+  packuswb xmm4, xmm4
+  movd DWORD ptr Dst, xmm4
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_SSE2.BlurRowHor
+; Purpose:    Blur a pixel row in horizontal direction, one pixel (4 channels) per step.
+; Notes:      Arguments and return value: see Pixelmap_SCL.inc
+
+Method Pixelmap_SSE2.BlurRowHor, uses xbx xdi xsi, pDst:POINTER, pBlur:POINTER
+  mov xax, pBlur
+  mov ecx, [xax].PXM_BLUR.dLag
+  add ecx, [xax].PXM_BLUR.dSkip
+  add ecx, [xax].PXM_BLUR.dCount
+  PXM_SSE2_BlurTaps 0, FALSE
+
+  mov xbx, pBlur
+  mov xdi, pDst
+  mov xsi, [xbx].PXM_BLUR.pDiff                         ;-> e[n-c]
+  mov edx, [xbx].PXM_BLUR.dLag
+  shl edx, 3                                            ;Distance to e[n]
+  pxor xmm0, xmm0                                       ;A
+  pxor xmm1, xmm1                                       ;B
+  movdqa xmm2, XMMWORD ptr [xbx].PXM_BLUR.dStart        ;Sum
+  mov ecx, [xbx].PXM_BLUR.dSkip
+  .if ecx != 0
+    align 16
+    .repeat
+      movq xmm3, QWORD ptr [xsi + xdx]
+      movq xmm4, QWORD ptr [xsi]
+      psubw xmm3, xmm4
+      punpcklwd xmm3, xmm3
+      psrad xmm3, 16
+      paddd xmm0, xmm3
+      paddd xmm1, xmm0
+      paddd xmm2, xmm1
+      add xsi, 8
+      dec ecx
+    .until ZERO?
+  .endif
+  mov ecx, [xbx].PXM_BLUR.dCount
+  align 16
+  .repeat
+    movdqu xmm3, [xsi + xdx]
+    movdqu xmm4, [xsi]
+    psubw xmm3, xmm4
+    movdqa xmm4, xmm3
+    punpcklwd xmm4, xmm4
+    psrad xmm4, 16
+    paddd xmm0, xmm4
+    paddd xmm1, xmm0
+    paddd xmm2, xmm1
+    PXM_SSE2_BlurDivide xmm2, [xdi]
+    punpckhwd xmm3, xmm3
+    psrad xmm3, 16
+    paddd xmm0, xmm3
+    paddd xmm1, xmm0
+    paddd xmm2, xmm1
+    PXM_SSE2_BlurDivide xmm2, [xdi + RGBQUAD_SIZE]
+    add xsi, 16
+    add xdi, 2*RGBQUAD_SIZE
+    sub ecx, 2
+  .until CARRY? || ZERO?
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_SSE2.BlurRowVer
+; Purpose:    Go to the next row of the vertical direction, one pixel (4 channels) per step.
+; Notes:      Arguments and return value: see Pixelmap_SCL.inc
+
+PXM_SSE2_BlurSums macro
+  movq xmm0, QWORD ptr [xsi]
+  punpcklwd xmm0, xmm0
+  psrad xmm0, 16
+  paddd xmm0, [xax]
+  movdqa [xax], xmm0                                    ;A
+  paddd xmm0, [xax + xdx]
+  movdqa [xax + xdx], xmm0                              ;B
+  paddd xmm0, [xax + 2*xdx]
+  movdqa [xax + 2*xdx], xmm0                            ;Sum
+endm
+
+Method Pixelmap_SSE2.BlurRowVer, uses xbx xdi xsi, pDst:POINTER, pBlur:POINTER
+  mov xax, pBlur
+  mov ecx, [xax].PXM_BLUR.dCount
+  PXM_SSE2_BlurTaps 0, FALSE
+  mov ecx, [xax].PXM_BLUR.dCount
+  PXM_SSE2_BlurTaps 3, TRUE
+
+  mov xbx, xax
+  mov xdi, pDst
+  mov xsi, [xbx].PXM_BLUR.pDiff
+  mov xax, [xbx].PXM_BLUR.pState
+  mov xdx, [xbx].PXM_BLUR.xStatePitch
+  mov ecx, [xbx].PXM_BLUR.dCount
+  .if xdi != NULL
+    align 16
+    .repeat
+      PXM_SSE2_BlurSums
+      PXM_SSE2_BlurDivide xmm0, [xdi]
+      add xsi, 8
+      add xax, 16
+      add xdi, RGBQUAD_SIZE
+      dec ecx
+    .until ZERO?
+  .else
+    align 16
+    .repeat
+      PXM_SSE2_BlurSums
+      add xsi, 8
+      add xax, 16
+      dec ecx
+    .until ZERO?
   .endif
 MethodEnd
 

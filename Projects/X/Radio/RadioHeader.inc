@@ -118,6 +118,9 @@ HeaderDraw proc uses xbx xdi pDraw:POINTER
   .endif
 
   mov dDpi, $32($invoke(DpiGetForWindow, [xbx].hdr.hwndFrom))
+  .if dTouchDpi != 0
+    m2m dDpi, dTouchDpi, eax
+  .endif
   mov dLine, $32($invoke(MulDiv, 1, dDpi, 96))
   mov dMargin, $32($invoke(MulDiv, RH_MARGIN, dDpi, 96))
   mov dArrow, $32($invoke(MulDiv, RH_ARROW, dDpi, 96))
@@ -214,6 +217,18 @@ HeaderProc proc uses xbx xdi hWnd:HWND, uMsg:UINT, wParam:WPARAM, lParam:LPARAM,
 
   .if uMsg == WM_NCDESTROY
     invoke RemoveWindowSubclass, hWnd, offset HeaderProc, uID
+  .elseif uMsg == HDM_LAYOUT && dTouchDpi != 0          ;Higher in the touch mode
+    invoke DefSubclassProc, hWnd, uMsg, wParam, lParam
+    mov xdi, xax
+    mov ebx, $32($invoke(MulDiv, 44, dTouchDpi, 96))    ;TOUCH_HEADER
+    mov xdx, lParam
+    mov xcx, [xdx].HDLAYOUT.pwpos
+    mov [xcx].WINDOWPOS.cy, ebx
+    add ebx, [xcx].WINDOWPOS.y
+    mov xcx, [xdx].HDLAYOUT.prc
+    mov [xcx].RECT.top, ebx
+    mov xax, xdi
+    ret
   .elseif uMsg == WM_ERASEBKGND
     invoke HighContrast
     .if eax == FALSE

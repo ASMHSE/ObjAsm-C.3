@@ -95,18 +95,6 @@ COND_ENDIF  equ 3                                       ;#endif
 .code
 
 ; --------------------------------------------------------------------------------------------------
-; Macro:      TS_NextToken
-; Purpose:    Move a register to the next token of the token stream.
-; Arguments:  Arg1: Register -> token.
-
-TS_NextToken macro Reg:req
-  .while CHRA ptr [Reg] != 0
-    inc Reg
-  .endw
-  inc Reg
-endm
-
-; --------------------------------------------------------------------------------------------------
 ; Procedure:  TS_SkipNonCode
 ; Purpose:    Skip end of line, comment and ignored tokens.
 ; Arguments:  Arg1: -> Token.

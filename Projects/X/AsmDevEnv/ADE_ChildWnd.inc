@@ -83,6 +83,7 @@ Method ChildWnd.OnMdiActivate, uses xsi, wParam:WPARAM, lParam:LPARAM
     OCall [xcx].$Obj(Application).SBar::Statusbar.SetPartText, 5, NULL, SBT_SUNKEN
   .endif
   ACall xsi.OnMdiActivate, wParam, lParam
-
+  invoke DocTabsSync
+  xor eax, eax
 MethodEnd
 

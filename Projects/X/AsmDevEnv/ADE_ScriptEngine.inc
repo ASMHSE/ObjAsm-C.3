@@ -242,6 +242,7 @@ SEP_SetupState proc uses xbx pLuaState:ptr lua_State, pScriptName:PSTRINGA
   LuaAddToTable Application, DbgPrint
   LuaAddToTable Application, DbgPrintLn
   LuaAddToTable Application, FreezeUI
+  LuaAddToTable Application, DebugStart
   LuaAddToTable Application, GetActiveEditor
   LuaAddToTable Application, GetClipboard
   LuaAddToTable Application, GetEditors

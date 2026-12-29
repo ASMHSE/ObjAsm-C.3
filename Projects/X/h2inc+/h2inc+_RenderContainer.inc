@@ -217,7 +217,8 @@ RenderContainer proc uses xdi pContainerType:PSTRINGA, dEmbedded:DWORD
       .endif
       .if eax != 0
         OCall xbx::IncFile.StmWriteF, $OfsCStrA(" %u"), eax
-      .elseif $ObjTmpl(Application).Options.bAddAlign != FALSE
+      .elseif dEmbedded == FALSE && ($ObjTmpl(Application).Options.bAddAlign != FALSE || \
+                                     [xbx].$Obj(IncFile).bPackSeen != FALSE)
         OCall xbx::IncFile.StmWrite, $OfsCStrA(" @Align")
       .endif
     .endif

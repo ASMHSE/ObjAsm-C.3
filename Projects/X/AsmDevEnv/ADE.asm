@@ -114,6 +114,7 @@ SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU);, DEBUG(WND, INFO);, ResGuard) 
 % include &IncPath&Windows\Richedit.inc
 % include &IncPath&Windows\IImgCtx.inc
 % include &IncPath&Windows\sGUID.inc
+% include &IncPath&Windows\OleCtl.inc                  ;Pixelmap
 % include &IncPath&Windows\ShellApi.inc
 % include &IncPath&Windows\ShObjIDL.inc
 % include &IncPath&Windows\winhttp.inc
@@ -158,6 +159,15 @@ DefGUID IID_IShellItem, %sIID_IShellItem
 DefGUID IID_ADE_IImageList, <46EB5926-582E-4017-9FDF-E8998DAA0950>   ;SHGetImageList
 
 .code
+;Item characters of XMenu.inc for Rebar.inc. The menus use NeoMenu, which has the same format
+MENU_CHAR_SIDEBAR       equ   "*"
+MENU_CHAR_LITERAL       equ   "|"
+MENU_CHAR_RESOURCE      equ   "$"
+MENU_CHAR_RADIO         equ   "o"
+MENU_CHAR_CHECK         equ   "#"
+MENU_CHAR_SHORTCUT      equ   "~"
+MENU_CHAR_SEPARATOR     equ   "-"
+
 ;Load or build the following objects
 MakeObjects Primer, Stream, DiskStream, Json
 MakeObjects Collection, SortedCollection, DataCollection, SortedDataCollection, StrCollection
@@ -165,15 +175,27 @@ MakeObjects Vector, XWordVector
 MakeObjects WinPrimer, Window, Dialog, DialogModal, DialogModeless
 MakeObjects SimpleImageList, MaskedImageList
 MakeObjects Button, IconButton, Hyperlink
-MakeObjects MsgInterceptor, DialogModalIndirect, XMenu, Magnetism, Image
+MakeObjects MsgInterceptor, DialogModalIndirect, Magnetism, Image
 MakeObjects WinControl, Toolbar, Rebar, Statusbar, ComboBox, TreeView, ListView, TabCtrl, ScrollBar
 MakeObjects XWCollection, TextView
 MakeObjects FlipBox, Splitter
 MakeObjects WinApp, MdiApp
 MakeObjects COM_Primers, StopWatch
+MakeObjects Pixelmap, PixelCanvas                       ;NeoUX, used by the debugger window
+MakeObjects NeoAccess, NeoTheme, NeoPopupMenu, NeoWindow, NeoApp, NeoMenu, NeoControl, NeoButton, NeoTooltip, NeoEdit
+MakeObjects NeoLabel, NeoCheckBox, NeoRadioButton, NeoDialog, NeoMessageBox
+;Controls of the dialogs, see ADE_NeoDialog.inc
+MakeObjects NeoGroupBox, NeoScrollBar, NeoMemo, NeoItems, NeoList, NeoPopup, NeoComboBox, NeoHotKey
+MakeObjects NeoScrollView, NeoHeader, NeoListView, NeoTab, NeoTreeView, NeoBar, NeoStatusBar
+MakeObjects NeoToolbar, NeoToolDialog, NeoRebar, NeoGripper
+MakeObjects NeoDocTab, NeoDockMark, NeoDockFrame, NeoDockBar, NeoDock
 
 include ADE_NCStaticThemes.inc
+include ADE_DbgEng.inc                                  ;Debugger engine interfaces
 include ADE_Globals.inc                                 ;Application globals
+include ADE_Frame.inc                                   ;Main window: NeoWindow as MDI frame
+include ADE_NeoDialog.inc                               ;Dialogs with Neo controls
+include ADE_NeoControls.inc                             ;Neo controls behind the ObjAsm objects
 include ADE_Main.inc                                    ;Application objects
 
 start proc SEH_FRAME                                    ;Program entry point
@@ -190,8 +212,11 @@ start proc SEH_FRAME                                    ;Program entry point
 ;  ResGuard_Start
   invoke InitCommonControls
   invoke OleInitialize, NULL                            ;Calls CoInitializeEx(COINIT_APARTMENTTHREADED)
+  invoke AddVectoredExceptionHandler, TRUE, offset AdeCrashVectored   ;Crash in a callback of Windows
   if DEBUGGING eq FALSE
-    invoke SetExceptionMessage, NULL, NULL, NULL
+    invoke SetExceptionMessage, NULL, NULL, offset AdeCrashBackup   ;Saves the changed files first
+  else
+    invoke SetUnhandledExceptionFilter, offset AdeCrashBackup   ;Returns 0 = EXCEPTION_CONTINUE_SEARCH
   endif
 
   OCall $ObjTmpl(Application)::Application.Init         ;Initialize application

@@ -265,6 +265,15 @@ Method Application.OnInitMenuPopup, uses xbx xdi xsi, wParam:WPARAM, lParam:LPAR
   .else
     OCall [xsi].Menus::RadioXMenu.SetItem, xdi, IDM_COMPACT, $OfsCStr("&Full view"), $OfsCStr("F11"), RXI_FULL
   .endif
+  OCall [xsi].Menus::RadioXMenu.SetItem, xdi, IDM_TOUCH, $OfsCStr("To&uch mode"), $OfsCStr("F9"), RXI_TOUCH
+  .if [xsi].dTouch != FALSE                             ;A check mark in place of the icon
+    OCall [xsi].Menus::RadioXMenu.SetKind, xdi, IDM_TOUCH, MENU_TYPE_CHECK
+    mov ebx, MF_BYCOMMAND or MF_CHECKED
+  .else
+    OCall [xsi].Menus::RadioXMenu.SetKind, xdi, IDM_TOUCH, MENU_TYPE_NORMAL
+    mov ebx, MF_BYCOMMAND or MF_UNCHECKED
+  .endif
+  invoke CheckMenuItem, xdi, IDM_TOUCH, ebx
 
   OCall xsi.AutostartGet
   mov ecx, MF_BYCOMMAND or MF_UNCHECKED

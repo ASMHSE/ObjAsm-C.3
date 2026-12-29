@@ -1,0 +1,418 @@
+; ==================================================================================================
+; Title:      ADE_DbgEng.inc
+; Author:     G. Friedrich
+; Version:    C.1.0
+; Purpose:    Interfaces, structures and constants of the Microsoft Debugger Engine (dbgeng.dll).
+; Notes:      Version C.1.0, December 2026
+;               - Initial release: base interfaces (ANSI methods, available since Windows XP).
+;               - Needs &COMPath&COM.inc.
+;               - The methods with variable arguments (Output, ControlledOutput, OutputPrompt)
+;                 are declared without them.
+; ==================================================================================================
+
+DEBUG_ANY_ID                     equ   -1
+
+DEBUG_STATUS_NO_CHANGE           equ   0
+DEBUG_STATUS_GO                  equ   1
+DEBUG_STATUS_GO_HANDLED          equ   2
+DEBUG_STATUS_GO_NOT_HANDLED      equ   3
+DEBUG_STATUS_STEP_OVER           equ   4
+DEBUG_STATUS_STEP_INTO           equ   5
+DEBUG_STATUS_BREAK               equ   6
+DEBUG_STATUS_NO_DEBUGGEE         equ   7
+DEBUG_STATUS_STEP_BRANCH         equ   8
+
+DEBUG_LEVEL_SOURCE               equ   0
+DEBUG_LEVEL_ASSEMBLY             equ   1
+
+DEBUG_BREAKPOINT_CODE            equ   0
+DEBUG_BREAKPOINT_DATA            equ   1
+DEBUG_BREAKPOINT_ENABLED         equ   4
+DEBUG_BREAKPOINT_ONE_SHOT        equ   10h
+
+DEBUG_BREAK_READ                 equ   1
+DEBUG_BREAK_WRITE                equ   2
+DEBUG_BREAK_EXECUTE              equ   4
+
+DEBUG_ENGOPT_INITIAL_BREAK       equ   20h
+DEBUG_ENGOPT_FINAL_BREAK         equ   80h
+
+DEBUG_EVENT_BREAKPOINT           equ   1
+DEBUG_EVENT_EXCEPTION            equ   2
+DEBUG_EVENT_EXIT_PROCESS         equ   20h
+
+DEBUG_SCOPE_GROUP_ARGUMENTS      equ   1
+DEBUG_SCOPE_GROUP_LOCALS         equ   2
+DEBUG_SCOPE_GROUP_ALL            equ   3
+
+DEBUG_OUTCTL_THIS_CLIENT         equ   0
+DEBUG_EXECUTE_DEFAULT            equ   0
+
+DEBUG_OUTPUT_NORMAL              equ   1
+DEBUG_OUTPUT_DEBUGGEE            equ   80h
+DEBUG_OUTPUT_ERROR               equ   2
+DEBUG_OUTPUT_WARNING             equ   4
+DEBUG_OUTPUT_SYMBOLS             equ   200h
+
+DEBUG_END_PASSIVE                equ   0
+DEBUG_END_ACTIVE_TERMINATE       equ   1
+DEBUG_END_ACTIVE_DETACH          equ   2
+
+DEBUG_VALUE_INT32                equ   3
+DEBUG_VALUE_INT64                equ   4
+
+DEBUG_STACK_FRAME struct
+  InstructionOffset QWORD     ?
+  ReturnOffset      QWORD     ?
+  FrameOffset       QWORD     ?
+  StackOffset       QWORD     ?
+  FuncTableEntry    QWORD     ?
+  Params            QWORD     4 dup(?)
+  Reserved          QWORD     6 dup(?)
+  bVirtual          DWORD     ?
+  FrameNumber       DWORD     ?
+DEBUG_STACK_FRAME ends
+
+DEBUG_VALUE_FLOAT80    equ   7
+DEBUG_VALUE_VECTOR64   equ   10
+DEBUG_VALUE_VECTOR128  equ   11
+
+DEBUG_VALUE struct
+  union
+    I32             DWORD     ?
+    I64             QWORD     ?
+    RawBytes        BYTE      24 dup(?)
+  ends
+  TailOfRawBytes    DWORD     ?
+  dType             DWORD     ?                         ;DEBUG_VALUE_xxx
+DEBUG_VALUE ends
+
+DEBUG_SYMBOL_PARAMETERS struct
+  Module            QWORD     ?
+  TypeId            DWORD     ?
+  ParentSymbol      DWORD     ?
+  SubElements       DWORD     ?
+  Flags             DWORD     ?
+  Reserved          QWORD     ?
+DEBUG_SYMBOL_PARAMETERS ends
+
+COM_INTERFACE_BEG IDebugBreakpoint, IUnknown, <5BD9D474-5975-423A-B88B-65A8E7110E65>
+  COM_MTD_STD GetId, POINTER
+  COM_MTD_STD GetType, POINTER, POINTER
+  COM_MTD_STD GetAdder, POINTER
+  COM_MTD_STD GetFlags, POINTER
+  COM_MTD_STD AddFlags, DWORD
+  COM_MTD_STD RemoveFlags, DWORD
+  COM_MTD_STD SetFlags, DWORD
+  COM_MTD_STD GetOffset, POINTER
+  COM_MTD_STD SetOffset, QWORD
+  COM_MTD_STD GetDataParameters, POINTER, POINTER
+  COM_MTD_STD SetDataParameters, DWORD, DWORD
+  COM_MTD_STD GetPassCount, POINTER
+  COM_MTD_STD SetPassCount, DWORD
+  COM_MTD_STD GetCurrentPassCount, POINTER
+  COM_MTD_STD GetMatchThreadId, POINTER
+  COM_MTD_STD SetMatchThreadId, DWORD
+  COM_MTD_STD GetCommand, POINTER, DWORD, POINTER
+  COM_MTD_STD SetCommand, POINTER
+  COM_MTD_STD GetOffsetExpression, POINTER, DWORD, POINTER
+  COM_MTD_STD SetOffsetExpression, POINTER
+  COM_MTD_STD GetParameters, POINTER
+COM_INTERFACE_END
+
+COM_INTERFACE_BEG IDebugOutputCallbacks, IUnknown, <4BF58045-D654-4C40-B0AF-683090F356DC>
+  COM_MTD_STD Output, DWORD, POINTER
+COM_INTERFACE_END
+
+COM_INTERFACE_BEG IDebugClient, IUnknown, <27FE5639-8407-4F47-8364-EE118FB08AC8>
+  COM_MTD_STD AttachKernel, DWORD, POINTER
+  COM_MTD_STD GetKernelConnectionOptions, POINTER, DWORD, POINTER
+  COM_MTD_STD SetKernelConnectionOptions, POINTER
+  COM_MTD_STD StartProcessServer, DWORD, POINTER, POINTER
+  COM_MTD_STD ConnectProcessServer, POINTER, POINTER
+  COM_MTD_STD DisconnectProcessServer, QWORD
+  COM_MTD_STD GetRunningProcessSystemIds, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD GetRunningProcessSystemIdByExecutableName, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD GetRunningProcessDescription, QWORD, DWORD, DWORD, POINTER, DWORD, POINTER, POINTER, DWORD, POINTER
+  COM_MTD_STD AttachProcess, QWORD, DWORD, DWORD
+  COM_MTD_STD CreateProcess, QWORD, POINTER, DWORD
+  COM_MTD_STD CreateProcessAndAttach, QWORD, POINTER, DWORD, DWORD, DWORD
+  COM_MTD_STD GetProcessOptions, POINTER
+  COM_MTD_STD AddProcessOptions, DWORD
+  COM_MTD_STD RemoveProcessOptions, DWORD
+  COM_MTD_STD SetProcessOptions, DWORD
+  COM_MTD_STD OpenDumpFile, POINTER
+  COM_MTD_STD WriteDumpFile, POINTER, DWORD
+  COM_MTD_STD ConnectSession, DWORD, DWORD
+  COM_MTD_STD StartServer, POINTER
+  COM_MTD_STD OutputServers, DWORD, POINTER, DWORD
+  COM_MTD_STD TerminateProcesses
+  COM_MTD_STD DetachProcesses
+  COM_MTD_STD EndSession, DWORD
+  COM_MTD_STD GetExitCode, POINTER
+  COM_MTD_STD DispatchCallbacks, DWORD
+  COM_MTD_STD ExitDispatch, POINTER
+  COM_MTD_STD CreateClient, POINTER
+  COM_MTD_STD GetInputCallbacks, POINTER
+  COM_MTD_STD SetInputCallbacks, POINTER
+  COM_MTD_STD GetOutputCallbacks, POINTER
+  COM_MTD_STD SetOutputCallbacks, POINTER
+  COM_MTD_STD GetOutputMask, POINTER
+  COM_MTD_STD SetOutputMask, DWORD
+  COM_MTD_STD GetOtherOutputMask, POINTER, POINTER
+  COM_MTD_STD SetOtherOutputMask, POINTER, DWORD
+  COM_MTD_STD GetOutputWidth, POINTER
+  COM_MTD_STD SetOutputWidth, DWORD
+  COM_MTD_STD GetOutputLinePrefix, POINTER, DWORD, POINTER
+  COM_MTD_STD SetOutputLinePrefix, POINTER
+  COM_MTD_STD GetIdentity, POINTER, DWORD, POINTER
+  COM_MTD_STD OutputIdentity, DWORD, DWORD, POINTER
+  COM_MTD_STD GetEventCallbacks, POINTER
+  COM_MTD_STD SetEventCallbacks, POINTER
+  COM_MTD_STD FlushCallbacks
+COM_INTERFACE_END
+
+COM_INTERFACE_BEG IDebugControl, IUnknown, <5182E668-105E-416E-AD92-24EF800424BA>
+  COM_MTD_STD GetInterrupt
+  COM_MTD_STD SetInterrupt, DWORD
+  COM_MTD_STD GetInterruptTimeout, POINTER
+  COM_MTD_STD SetInterruptTimeout, DWORD
+  COM_MTD_STD GetLogFile, POINTER, DWORD, POINTER, POINTER
+  COM_MTD_STD OpenLogFile, POINTER, DWORD
+  COM_MTD_STD CloseLogFile
+  COM_MTD_STD GetLogMask, POINTER
+  COM_MTD_STD SetLogMask, DWORD
+  COM_MTD_STD Input, POINTER, DWORD, POINTER
+  COM_MTD_STD ReturnInput, POINTER
+  COM_MTD_STD Output, DWORD, POINTER
+  COM_MTD_STD OutputVaList, DWORD, POINTER, POINTER
+  COM_MTD_STD ControlledOutput, DWORD, DWORD, POINTER
+  COM_MTD_STD ControlledOutputVaList, DWORD, DWORD, POINTER, POINTER
+  COM_MTD_STD OutputPrompt, DWORD, POINTER
+  COM_MTD_STD OutputPromptVaList, DWORD, POINTER, POINTER
+  COM_MTD_STD GetPromptText, POINTER, DWORD, POINTER
+  COM_MTD_STD OutputCurrentState, DWORD, DWORD
+  COM_MTD_STD OutputVersionInformation, DWORD
+  COM_MTD_STD GetNotifyEventHandle, POINTER
+  COM_MTD_STD SetNotifyEventHandle, QWORD
+  COM_MTD_STD Assemble, QWORD, POINTER, POINTER
+  COM_MTD_STD Disassemble, QWORD, DWORD, POINTER, DWORD, POINTER, POINTER
+  COM_MTD_STD GetDisassembleEffectiveOffset, POINTER
+  COM_MTD_STD OutputDisassembly, DWORD, QWORD, DWORD, POINTER
+  COM_MTD_STD OutputDisassemblyLines, DWORD, DWORD, DWORD, QWORD, DWORD, POINTER, POINTER, POINTER, POINTER
+  COM_MTD_STD GetNearInstruction, QWORD, DWORD, POINTER
+  COM_MTD_STD GetStackTrace, QWORD, QWORD, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD GetReturnOffset, POINTER
+  COM_MTD_STD OutputStackTrace, DWORD, POINTER, DWORD, DWORD
+  COM_MTD_STD GetDebuggeeType, POINTER, POINTER
+  COM_MTD_STD GetActualProcessorType, POINTER
+  COM_MTD_STD GetExecutingProcessorType, POINTER
+  COM_MTD_STD GetNumberPossibleExecutingProcessorTypes, POINTER
+  COM_MTD_STD GetPossibleExecutingProcessorTypes, DWORD, DWORD, POINTER
+  COM_MTD_STD GetNumberProcessors, POINTER
+  COM_MTD_STD GetSystemVersion, POINTER, POINTER, POINTER, POINTER, DWORD, POINTER, POINTER, POINTER, DWORD, POINTER
+  COM_MTD_STD GetPageSize, POINTER
+  COM_MTD_STD IsPointer64Bit
+  COM_MTD_STD ReadBugCheckData, POINTER, POINTER, POINTER, POINTER, POINTER
+  COM_MTD_STD GetNumberSupportedProcessorTypes, POINTER
+  COM_MTD_STD GetSupportedProcessorTypes, DWORD, DWORD, POINTER
+  COM_MTD_STD GetProcessorTypeNames, DWORD, POINTER, DWORD, POINTER, POINTER, DWORD, POINTER
+  COM_MTD_STD GetEffectiveProcessorType, POINTER
+  COM_MTD_STD SetEffectiveProcessorType, DWORD
+  COM_MTD_STD GetExecutionStatus, POINTER
+  COM_MTD_STD SetExecutionStatus, DWORD
+  COM_MTD_STD GetCodeLevel, POINTER
+  COM_MTD_STD SetCodeLevel, DWORD
+  COM_MTD_STD GetEngineOptions, POINTER
+  COM_MTD_STD AddEngineOptions, DWORD
+  COM_MTD_STD RemoveEngineOptions, DWORD
+  COM_MTD_STD SetEngineOptions, DWORD
+  COM_MTD_STD GetSystemErrorControl, POINTER, POINTER
+  COM_MTD_STD SetSystemErrorControl, DWORD, DWORD
+  COM_MTD_STD GetTextMacro, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD SetTextMacro, DWORD, POINTER
+  COM_MTD_STD GetRadix, POINTER
+  COM_MTD_STD SetRadix, DWORD
+  COM_MTD_STD Evaluate, POINTER, DWORD, POINTER, POINTER
+  COM_MTD_STD CoerceValue, POINTER, DWORD, POINTER
+  COM_MTD_STD CoerceValues, DWORD, POINTER, POINTER, POINTER
+  COM_MTD_STD Execute, DWORD, POINTER, DWORD
+  COM_MTD_STD ExecuteCommandFile, DWORD, POINTER, DWORD
+  COM_MTD_STD GetNumberBreakpoints, POINTER
+  COM_MTD_STD GetBreakpointByIndex, DWORD, POINTER
+  COM_MTD_STD GetBreakpointById, DWORD, POINTER
+  COM_MTD_STD GetBreakpointParameters, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD AddBreakpoint, DWORD, DWORD, POINTER
+  COM_MTD_STD RemoveBreakpoint, POINTER
+  COM_MTD_STD AddExtension, POINTER, DWORD, POINTER
+  COM_MTD_STD RemoveExtension, QWORD
+  COM_MTD_STD GetExtensionByPath, POINTER, POINTER
+  COM_MTD_STD CallExtension, QWORD, POINTER, POINTER
+  COM_MTD_STD GetExtensionFunction, QWORD, POINTER, POINTER
+  COM_MTD_STD GetWindbgExtensionApis32, POINTER
+  COM_MTD_STD GetWindbgExtensionApis64, POINTER
+  COM_MTD_STD GetNumberEventFilters, POINTER, POINTER, POINTER
+  COM_MTD_STD GetEventFilterText, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD GetEventFilterCommand, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD SetEventFilterCommand, DWORD, POINTER
+  COM_MTD_STD GetSpecificFilterParameters, DWORD, DWORD, POINTER
+  COM_MTD_STD SetSpecificFilterParameters, DWORD, DWORD, POINTER
+  COM_MTD_STD GetSpecificFilterArgument, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD SetSpecificFilterArgument, DWORD, POINTER
+  COM_MTD_STD GetExceptionFilterParameters, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD SetExceptionFilterParameters, DWORD, POINTER
+  COM_MTD_STD GetExceptionFilterSecondCommand, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD SetExceptionFilterSecondCommand, DWORD, POINTER
+  COM_MTD_STD WaitForEvent, DWORD, DWORD
+  COM_MTD_STD GetLastEventInformation, POINTER, POINTER, POINTER, POINTER, DWORD, POINTER, POINTER, DWORD, POINTER
+COM_INTERFACE_END
+
+COM_INTERFACE_BEG IDebugDataSpaces, IUnknown, <88F7DFAB-3EA7-4C3A-AEFB-C4E8106173AA>
+  COM_MTD_STD ReadVirtual, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD WriteVirtual, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD SearchVirtual, QWORD, QWORD, POINTER, DWORD, DWORD, POINTER
+  COM_MTD_STD ReadVirtualUncached, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD WriteVirtualUncached, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD ReadPointersVirtual, DWORD, QWORD, POINTER
+  COM_MTD_STD WritePointersVirtual, DWORD, QWORD, POINTER
+  COM_MTD_STD ReadPhysical, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD WritePhysical, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD ReadControl, DWORD, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD WriteControl, DWORD, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD ReadIo, DWORD, DWORD, DWORD, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD WriteIo, DWORD, DWORD, DWORD, QWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD ReadMsr, DWORD, POINTER
+  COM_MTD_STD WriteMsr, DWORD, QWORD
+  COM_MTD_STD ReadBusData, DWORD, DWORD, DWORD, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD WriteBusData, DWORD, DWORD, DWORD, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD CheckLowMemory
+  COM_MTD_STD ReadDebuggerData, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD ReadProcessorSystemData, DWORD, DWORD, POINTER, DWORD, POINTER
+COM_INTERFACE_END
+
+COM_INTERFACE_BEG IDebugRegisters, IUnknown, <CE289126-9E84-45A7-937E-67BB18691493>
+  COM_MTD_STD GetNumberRegisters, POINTER
+  COM_MTD_STD GetDescription, DWORD, POINTER, DWORD, POINTER, POINTER
+  COM_MTD_STD GetIndexByName, POINTER, POINTER
+  COM_MTD_STD GetValue, DWORD, POINTER
+  COM_MTD_STD SetValue, DWORD, POINTER
+  COM_MTD_STD GetValues, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD SetValues, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD OutputRegisters, DWORD, DWORD
+  COM_MTD_STD GetInstructionOffset, POINTER
+  COM_MTD_STD GetStackOffset, POINTER
+  COM_MTD_STD GetFrameOffset, POINTER
+COM_INTERFACE_END
+
+COM_INTERFACE_BEG IDebugSymbolGroup, IUnknown, <F2528316-0F1A-4431-AEED-11D096E1E2AB>
+  COM_MTD_STD GetNumberSymbols, POINTER
+  COM_MTD_STD AddSymbol, POINTER, POINTER
+  COM_MTD_STD RemoveSymbolByName, POINTER
+  COM_MTD_STD RemoveSymbolByIndex, DWORD
+  COM_MTD_STD GetSymbolName, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD GetSymbolParameters, DWORD, DWORD, POINTER
+  COM_MTD_STD ExpandSymbol, DWORD, DWORD
+  COM_MTD_STD OutputSymbols, DWORD, DWORD, DWORD, DWORD
+  COM_MTD_STD WriteSymbol, DWORD, POINTER
+  COM_MTD_STD OutputAsType, DWORD, POINTER
+COM_INTERFACE_END
+
+COM_INTERFACE_BEG IDebugSymbolGroup2, IDebugSymbolGroup, <6A7CCC5F-FB5E-4DCC-B41C-6C20307BCCC7>
+  COM_MTD_STD AddSymbolWide, POINTER, POINTER
+  COM_MTD_STD RemoveSymbolByNameWide, POINTER
+  COM_MTD_STD GetSymbolNameWide, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD WriteSymbolWide, DWORD, POINTER
+  COM_MTD_STD OutputAsTypeWide, DWORD, POINTER
+  COM_MTD_STD GetSymbolTypeName, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD GetSymbolTypeNameWide, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD GetSymbolSize, DWORD, POINTER
+  COM_MTD_STD GetSymbolOffset, DWORD, POINTER
+  COM_MTD_STD GetSymbolRegister, DWORD, POINTER
+  COM_MTD_STD GetSymbolValueText, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD GetSymbolValueTextWide, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD GetSymbolEntryInformation, DWORD, POINTER
+COM_INTERFACE_END
+
+COM_INTERFACE_BEG IDebugSymbols, IUnknown, <8C31E98C-983A-48A5-9016-6FE5D667A950>
+  COM_MTD_STD GetSymbolOptions, POINTER
+  COM_MTD_STD AddSymbolOptions, DWORD
+  COM_MTD_STD RemoveSymbolOptions, DWORD
+  COM_MTD_STD SetSymbolOptions, DWORD
+  COM_MTD_STD GetNameByOffset, QWORD, POINTER, DWORD, POINTER, POINTER
+  COM_MTD_STD GetOffsetByName, POINTER, POINTER
+  COM_MTD_STD GetNearNameByOffset, QWORD, DWORD, POINTER, DWORD, POINTER, POINTER
+  COM_MTD_STD GetLineByOffset, QWORD, POINTER, POINTER, DWORD, POINTER, POINTER
+  COM_MTD_STD GetOffsetByLine, DWORD, POINTER, POINTER
+  COM_MTD_STD GetNumberModules, POINTER, POINTER
+  COM_MTD_STD GetModuleByIndex, DWORD, POINTER
+  COM_MTD_STD GetModuleByModuleName, POINTER, DWORD, POINTER, POINTER
+  COM_MTD_STD GetModuleByOffset, QWORD, DWORD, POINTER, POINTER
+  COM_MTD_STD GetModuleNames, DWORD, QWORD, POINTER, DWORD, POINTER, POINTER, DWORD, POINTER, POINTER, DWORD, POINTER
+  COM_MTD_STD GetModuleParameters, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD GetSymbolModule, POINTER, POINTER
+  COM_MTD_STD GetTypeName, QWORD, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD GetTypeId, QWORD, POINTER, POINTER
+  COM_MTD_STD GetTypeSize, QWORD, DWORD, POINTER
+  COM_MTD_STD GetFieldOffset, QWORD, DWORD, POINTER, POINTER
+  COM_MTD_STD GetSymbolTypeId, POINTER, POINTER, POINTER
+  COM_MTD_STD GetOffsetTypeId, QWORD, POINTER, POINTER
+  COM_MTD_STD ReadTypedDataVirtual, QWORD, QWORD, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD WriteTypedDataVirtual, QWORD, QWORD, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD OutputTypedDataVirtual, DWORD, QWORD, QWORD, DWORD, DWORD
+  COM_MTD_STD ReadTypedDataPhysical, QWORD, QWORD, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD WriteTypedDataPhysical, QWORD, QWORD, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD OutputTypedDataPhysical, DWORD, QWORD, QWORD, DWORD, DWORD
+  COM_MTD_STD GetScope, POINTER, POINTER, POINTER, DWORD
+  COM_MTD_STD SetScope, QWORD, POINTER, POINTER, DWORD
+  COM_MTD_STD ResetScope
+  COM_MTD_STD GetScopeSymbolGroup, DWORD, POINTER, POINTER
+  COM_MTD_STD CreateSymbolGroup, POINTER
+  COM_MTD_STD StartSymbolMatch, POINTER, POINTER
+  COM_MTD_STD GetNextSymbolMatch, QWORD, POINTER, DWORD, POINTER, POINTER
+  COM_MTD_STD EndSymbolMatch, QWORD
+  COM_MTD_STD Reload, POINTER
+  COM_MTD_STD GetSymbolPath, POINTER, DWORD, POINTER
+  COM_MTD_STD SetSymbolPath, POINTER
+  COM_MTD_STD AppendSymbolPath, POINTER
+  COM_MTD_STD GetImagePath, POINTER, DWORD, POINTER
+  COM_MTD_STD SetImagePath, POINTER
+  COM_MTD_STD AppendImagePath, POINTER
+  COM_MTD_STD GetSourcePath, POINTER, DWORD, POINTER
+  COM_MTD_STD GetSourcePathElement, DWORD, POINTER, DWORD, POINTER
+  COM_MTD_STD SetSourcePath, POINTER
+  COM_MTD_STD AppendSourcePath, POINTER
+  COM_MTD_STD FindSourceFile, DWORD, POINTER, DWORD, POINTER, POINTER, DWORD, POINTER
+  COM_MTD_STD GetSourceFileLineOffsets, POINTER, POINTER, DWORD, POINTER
+COM_INTERFACE_END
+
+COM_INTERFACE_BEG IDebugSystemObjects, IUnknown, <6B86FE2C-2C4F-4F0C-9DA2-174311ACC327>
+  COM_MTD_STD GetEventThread, POINTER
+  COM_MTD_STD GetEventProcess, POINTER
+  COM_MTD_STD GetCurrentThreadId, POINTER
+  COM_MTD_STD SetCurrentThreadId, DWORD
+  COM_MTD_STD GetCurrentProcessId, POINTER
+  COM_MTD_STD SetCurrentProcessId, DWORD
+  COM_MTD_STD GetNumberThreads, POINTER
+  COM_MTD_STD GetTotalNumberThreads, POINTER, POINTER
+  COM_MTD_STD GetThreadIdsByIndex, DWORD, DWORD, POINTER, POINTER
+  COM_MTD_STD GetThreadIdByProcessor, DWORD, POINTER
+  COM_MTD_STD GetCurrentThreadDataOffset, POINTER
+  COM_MTD_STD GetThreadIdByDataOffset, QWORD, POINTER
+  COM_MTD_STD GetCurrentThreadTeb, POINTER
+  COM_MTD_STD GetThreadIdByTeb, QWORD, POINTER
+  COM_MTD_STD GetCurrentThreadSystemId, POINTER
+  COM_MTD_STD GetThreadIdBySystemId, DWORD, POINTER
+  COM_MTD_STD GetCurrentThreadHandle, POINTER
+  COM_MTD_STD GetThreadIdByHandle, QWORD, POINTER
+  COM_MTD_STD GetNumberProcesses, POINTER
+  COM_MTD_STD GetProcessIdsByIndex, DWORD, DWORD, POINTER, POINTER
+  COM_MTD_STD GetCurrentProcessDataOffset, POINTER
+  COM_MTD_STD GetProcessIdByDataOffset, QWORD, POINTER
+  COM_MTD_STD GetCurrentProcessPeb, POINTER
+  COM_MTD_STD GetProcessIdByPeb, QWORD, POINTER
+  COM_MTD_STD GetCurrentProcessSystemId, POINTER
+  COM_MTD_STD GetProcessIdBySystemId, DWORD, POINTER
+  COM_MTD_STD GetCurrentProcessHandle, POINTER
+  COM_MTD_STD GetProcessIdByHandle, QWORD, POINTER
+  COM_MTD_STD GetCurrentProcessExecutableName, POINTER, DWORD, POINTER
+COM_INTERFACE_END

@@ -14,6 +14,7 @@
 ;                 Artist - text="Song" song_spot="M" ...
 ;                 title="Song",artist="Artist"
 ;                 <?xml ...                                        ignored
+;                 no desc                                          ignored, see EmptyTitles
 ;             - All texts come from outside. They are only shown, stored as one line without control
 ;               characters and sent percent-encoded.
 ; ==================================================================================================
@@ -44,6 +45,14 @@ CStr szEntAmp,    "&amp;"                                 ;Must be the last one
 align ALIGN_DATA
 EntityTexts       POINTER offset szEntLt, offset szEntGt, offset szEntQuot, offset szEntApos1
                   POINTER offset szEntApos2, offset szEntAmp, NULL
+CStr szNoTitle1,  "no desc"                               ;Sent if there is no title
+CStr szNoTitle2,  "no description"
+CStr szNoTitle3,  "no title"
+CStr szNoTitle4,  "unknown"
+CStr szNoTitle5,  "n/a"
+align ALIGN_DATA
+EmptyTitles       POINTER offset szNoTitle1, offset szNoTitle2, offset szNoTitle3, offset szNoTitle4
+                  POINTER offset szNoTitle5, NULL
 EntityChars       CHR   "<", ">", 34, 39, 39, "&"
 
 .data?
@@ -230,6 +239,14 @@ TitleSplit proc uses xbx xdi xsi pText:PSTRING, pArtist:PSTRING, pSong:PSTRING
     ret
   .endif
   invoke TitleDecode, addr cText
+  lea xbx, EmptyTitles                                  ;Only if it is the whole text
+  .while POINTER ptr [xbx] != NULL
+    invoke StrIComp, addr cText, POINTER ptr [xbx]
+    .if eax == 0
+      ret
+    .endif
+    add xbx, sizeof(POINTER)
+  .endw
 
   invoke TitleField, addr cText, "*", 3, NULL
   .if eax != FALSE

@@ -49,7 +49,7 @@ Object NeoBar, NeoBarID, NeoControl
   DefineVariable    dDefDock,       DWORD,      CCS_TOP ;Without a CCS_xxx style
   DefineVariable    dAligning,      DWORD,      FALSE   ;Align is running
 
-  RedefineVariable  dBackColor,     NTC_BUTTON
+  RedefineVariable  dBackColor,     NTC_FACE
 ObjectEnd
 
 

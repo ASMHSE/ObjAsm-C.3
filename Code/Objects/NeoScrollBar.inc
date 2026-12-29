@@ -644,17 +644,6 @@ Method NeoScrollBar.Paint, uses xbx xdi xsi, pRect:PRECT
     .if Layout.sdThumbLen == 0
       mov dClrArrow, NTC_TEXT_DISABLED
     .endif
-    mov xdx, [xsi].pTheme
-    .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-      OCall xsi.GetColor, NTC_BUTTON
-      OCall xsi.FillBox, addr Rct, 0, eax
-      mov ebx, NEO_EDGE_RAISED
-      mov eax, dPart
-      .if eax == [xsi].dPressedPart
-        mov ebx, NEO_EDGE_SUNKEN
-      .endif
-      OCall xsi.PaintEdge, addr Rct, ebx
-    .endif
     OCall xsi.GetColor, dClrArrow
     OCall xsi.DrawArrow, addr Rct, edi, eax
     add dPart, NSB_PART_LINEDOWN - NSB_PART_LINEUP
@@ -665,10 +654,6 @@ Method NeoScrollBar.Paint, uses xbx xdi xsi, pRect:PRECT
     mov eax, NSB_THUMB_GAP
     .if [xsi].dHotPart == NSB_PART_THUMB || [xsi].dPressedPart == NSB_PART_THUMB
       mov eax, NSB_THUMB_GAP_HOT
-    .endif
-    mov xdx, [xsi].pTheme
-    .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-      xor eax, eax
     .endif
     mov sdGap, $32($OCall(xsi.Scale, eax))
     mov ecx, sdThickness
@@ -688,17 +673,12 @@ Method NeoScrollBar.Paint, uses xbx xdi xsi, pRect:PRECT
       mov Rct.right, edx
     .endif
     OCall xsi.GetPartColor, NSB_PART_THUMB
-    mov xdx, [xsi].pTheme
-    .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-      mov eax, NTC_BUTTON
-    .endif
     OCall xsi.GetColor, eax
     mov ebx, sdThickness
     sub ebx, sdGap
     sub ebx, sdGap
     shr ebx, 1                                          ;Round ends
     OCall xsi.FillBox, addr Rct, ebx, eax
-    OCall xsi.PaintEdge, addr Rct, NEO_EDGE_RAISED
   .endif
 MethodEnd
 

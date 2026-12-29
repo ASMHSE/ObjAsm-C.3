@@ -54,7 +54,10 @@ PCAST_SEARCH typedef ptr CAST_SEARCH
 
 CAST_KEEP struct                                        ;What must survive a lost connection
   cOwn            CHR       MAX_SESSION_CHARS dup(?)    ;Session started by Radio, empty = none
-  cLevel          CHR       24 dup(?)                   ;Volume before the first change, as received
+  dUsed           DWORD     ?                           ;TRUE = Radio has played or changed the volume. Until
+                                                        ;  then cLevel and dMuteOld follow the device
+  cLevel          CHR       24 dup(?)                   ;Volume before that, as received
+  dMuteOld        DWORD     ?                           ;Mute state before that
   dMuteSet        DWORD     ?                           ;TRUE = Radio has changed the mute state
   dMuted          DWORD     ?                           ;  and this was it before
 CAST_KEEP ends
@@ -81,6 +84,7 @@ CN_ENDED          equ   3                               ;Somebody has ended the 
 CN_NOPLAY         equ   4                               ;The device cannot play this station
 CN_NOLAUNCH       equ   5                               ;The player of the device does not start
 CN_LOST           equ   6                               ;No connection any more, the thread ends
+CN_SHARED         equ   8                               ;An other program plays in our player session
 CN_RETRY          equ   7
 
 ;State of the playback
@@ -100,6 +104,7 @@ CAST_NEWS struct
   dLevelBusy      DWORD     ?                           ;TRUE = the volume is still being changed
   dMuted          DWORD     ?                           ;Shown and wanted state, see CaMute
   dMuteNo         DWORD     ?                           ;Last command of RadioCast.SetMute in it
+  dLevelNo        DWORD     ?                           ;  and of RadioCast.SetLevel
   dFixed          DWORD     ?                           ;TRUE = the volume cannot be changed
   dAddr           DWORD     ?
   dPort           DWORD     ?
@@ -118,6 +123,7 @@ CAST_JOB struct
   dStopCmd        DWORD     ?
   dPlayCmd        DWORD     ?
   sdLevelCmd      SDWORD    ?                           ;0..100, -1 = none
+  dLevelCmdNo     DWORD     ?
   sdMuteCmd       SDWORD    ?                           ;TRUE, FALSE, -1 = none
   dMuteCmdNo      DWORD     ?
   dAwake          DWORD     ?                           ;TRUE = the PC was asleep, see RadioCast.Wake
@@ -156,8 +162,16 @@ CAST_JOB struct
   dMuteTick       DWORD     ?
   dMuteOwn        DWORD     ?                           ;Last tick with a session of Radio
   sdLevel         SDWORD    ?
+  sdMine          SDWORD    ?                           ;Last level while Radio used the device, -1 = none.
+  dMuteMine       DWORD     ?                           ;  Mute state at that time
+  sdStep          SDWORD    ?                           ;Level of the last step
+  dRestore        DWORD     ?                           ;TRUE = taken over: restore once, see CaRestoreOnce
+  dFresh          DWORD     ?                           ;TRUE = no state since the connection
+  dFreshMedia     DWORD     ?                           ;TRUE = no state of our media since then
   sdTarget        SDWORD    ?                           ;Volume wanted by the user, -1 = none
   sdBefore        SDWORD    ?                           ;Level before the last step
+  sdAsked         SDWORD    ?                           ;sdTarget at that time
+  dLevelNo        DWORD     ?
   dLevelReq       DWORD     ?
   dLevelTick      DWORD     ?
   dIdle           DWORD     ?
@@ -172,6 +186,8 @@ CAST_JOB struct
   dLoadTick       DWORD     ?
   dMedia          DWORD     ?                           ;mediaSessionId
   dOldMedia       DWORD     ?
+  dLoadId         DWORD     ?                           ;Request number of the last LOAD, 0 = none
+  dMediaSure      DWORD     ?                           ;TRUE = dMedia is from the answer to this LOAD
   dReloads        DWORD     ?
   dReloadTick     DWORD     ?                           ;0 = no reload
   dPlayTick       DWORD     ?
@@ -1308,6 +1324,7 @@ CaNews proc uses xbx xsi pJob:PCAST_JOB, dKind:DWORD
     .endif
     m2m [xbx].dMuted, [xsi].dMuteWant, eax
     m2m [xbx].dMuteNo, [xsi].dMuteNo, eax
+    m2m [xbx].dLevelNo, [xsi].dLevelNo, eax
     m2m [xbx].dFixed, [xsi].dFixed, eax
     m2m [xbx].dAddr, [xsi].Device.dAddr, eax
     m2m [xbx].dPort, [xsi].Device.dPort, eax
@@ -1881,6 +1898,12 @@ CaJoin endp
 
 CaLaunch proc uses xsi pJob:PCAST_JOB
   mov xsi, pJob
+  .if [xsi].dRestore != FALSE                           ;Too late: note the present state again
+    m2z [xsi].dRestore
+    invoke StrCopy, addr [xsi].Keep.cLevel, addr [xsi].cLevel
+    m2m [xsi].Keep.dMuteOld, [xsi].dMuted, eax
+  .endif
+  mov [xsi].Keep.dUsed, TRUE                            ;cLevel and dMuteOld stay as they are now
   invoke StrCopy, addr [xsi].cBefore, addr [xsi].cSession
   mov [xsi].dPlay, CP_STARTING
   invoke CaSetText, xsi, $OfsCStr("{'type':'LAUNCH','appId':'CC1AD845'")
@@ -1901,6 +1924,7 @@ CaLoad proc uses xbx xsi pJob:PCAST_JOB
     m2m [xsi].dOldMedia, [xsi].dMedia, eax
   .endif
   m2z [xsi].dMedia
+  m2z [xsi].dMediaSure
   m2z [xsi].dReloadTick
   lea xbx, [xsi].cJson
   invoke CaSetText, xsi, $OfsCStr("{'type':'LOAD','autoplay':true,'media':{'streamType':'LIVE','contentId':'")
@@ -1943,6 +1967,7 @@ CaLoad proc uses xbx xsi pJob:PCAST_JOB
   invoke StrCat, xbx, $OfsCStr(22h)
   invoke CaRequest, xsi, addr [xsi].cJoined, offset szCaMedia
   mov [xsi].dLoadReq, eax
+  mov [xsi].dLoadId, eax
   invoke GetTickCount
   mov [xsi].dLoadTick, eax
   mov eax, [xsi].dLoadReq
@@ -1954,6 +1979,7 @@ CaStop proc uses xbx xsi pJob:PCAST_JOB
   mov [xsi].dStopping, TRUE
   mov [xsi].dStopTick, $32($invoke(GetTickCount))
   m2z [xsi].dLoadReq
+  m2z [xsi].dLoadId
   m2z [xsi].dReloadTick
   m2z [xsi].dMedia
   mov [xsi].dPlay, CP_NONE
@@ -1967,6 +1993,7 @@ CaStop endp
 
 CaSetLevel proc uses xsi pJob:PCAST_JOB, pLevel:PSTRING
   mov xsi, pJob
+  mov [xsi].Keep.dUsed, TRUE
   invoke CaSetText, xsi, $OfsCStr("{'type':'SET_VOLUME','volume':{'level':")
   invoke StrCat, addr [xsi].cJson, pLevel
   invoke StrCat, addr [xsi].cJson, $OfsCStr("}")
@@ -1980,6 +2007,7 @@ CaSetLevel endp
 
 CaSetMute proc uses xsi pJob:PCAST_JOB, dMute:DWORD
   mov xsi, pJob
+  mov [xsi].Keep.dUsed, TRUE
   .if dMute != FALSE
     invoke CaSetText, xsi, $OfsCStr("{'type':'SET_VOLUME','volume':{'muted':true}")
   .else
@@ -2114,6 +2142,39 @@ CaPlayFailed proc uses xsi pJob:PCAST_JOB, dKind:DWORD
 CaPlayFailed endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  CaGiveUp
+; Purpose:    An other program has loaded its media into our player session. The session belongs to it
+;             now: no STOP. The volume is restored once, see CaRestoreOnce.
+; Arguments:  Arg1: -> CAST_JOB.
+; Return:     Nothing.
+
+CaGiveUp proc uses xsi pJob:PCAST_JOB
+  mov xsi, pJob
+  m2z [xsi].Keep.cOwn[0]
+  .if [xsi].Keep.dUsed != FALSE && [xsi].dFreshMedia == FALSE
+    mov [xsi].dRestore, TRUE                            ;With the next state of the device
+    invoke CaSetText, xsi, $OfsCStr("{'type':'GET_STATUS'")
+    invoke CaRequest, xsi, offset szCaMain, offset szCaReceiver
+  .else
+    invoke StrCopy, addr [xsi].Keep.cLevel, addr [xsi].cLevel
+    m2m [xsi].Keep.dMuteOld, [xsi].dMuted, eax
+  .endif
+  m2z [xsi].Keep.dUsed
+  m2z [xsi].cJoined[0]
+  m2z [xsi].dLoadReq
+  m2z [xsi].dLoadId
+  m2z [xsi].dReloadTick
+  m2z [xsi].dMedia
+  m2z [xsi].dMediaSure
+  m2z [xsi].dPend
+  m2z [xsi].dStopNow
+  mov [xsi].sdTarget, -1
+  mov [xsi].dPlay, CP_NONE
+  invoke CaNews, xsi, CN_SHARED
+  ret
+CaGiveUp endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  CaRetryLoad
 ; Purpose:    The stream has ended: load it again after 2 seconds, up to 3 times.
 ; Arguments:  Arg1: -> CAST_JOB.
@@ -2135,6 +2196,47 @@ CaRetryLoad proc uses xsi pJob:PCAST_JOB
 CaRetryLoad endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  CaRestoreOnce
+; Purpose:    An other program has taken over the device: give it back the volume and the sound that it
+;             had before Radio. This is done only once, and not if somebody else has changed the volume.
+; Arguments:  Arg1: -> CAST_JOB. Its state is from the takeover or later.
+; Return:     Nothing.
+; Note:       A device that was muted before Radio is not muted again: the other program wants to be heard.
+
+CaRestoreOnce proc uses xbx xsi pJob:PCAST_JOB
+  mov xsi, pJob
+  m2z [xsi].dRestore
+  xor ebx, ebx                                          ;ebx = TRUE: the level is still ours
+  mov eax, [xsi].sdLevel
+  .if [xsi].sdMine != -1
+    sub eax, [xsi].sdMine
+    .if SDWORD ptr eax >= -1 && SDWORD ptr eax <= 1     ;Rounding
+      inc ebx
+    .elseif [xsi].dLevelReq != 0                        ;Our last step has no answer yet
+      mov eax, [xsi].sdLevel
+      sub eax, [xsi].sdStep
+      .if SDWORD ptr eax >= -3 && SDWORD ptr eax <= 3
+        inc ebx
+      .endif
+    .endif
+  .endif
+  .if ebx != FALSE && [xsi].dFixed == FALSE && [xsi].Keep.cLevel[0] != 0
+    invoke StrComp, addr [xsi].Keep.cLevel, addr [xsi].cLevel
+    .if eax != 0 || [xsi].dLevelReq != 0
+      invoke CaSetLevel, xsi, addr [xsi].Keep.cLevel
+    .endif
+  .endif
+  .if [xsi].dMuted != FALSE && [xsi].Keep.dMuteOld == FALSE && [xsi].sdMuteReq == 0
+    .if ([xsi].Keep.dMuteSet != FALSE && [xsi].Keep.dMuted == FALSE) || (ebx != FALSE && [xsi].dMuteMine != FALSE)
+      invoke CaSetMute, xsi, FALSE
+      m2z [xsi].Keep.dMuteSet
+    .endif
+  .endif
+  m2z [xsi].Keep.dUsed                                  ;Forget it
+  ret
+CaRestoreOnce endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  CaOnReceiver
 ; Purpose:    Process the state of the device: volume and running application.
 ; Arguments:  Arg1: -> CAST_JOB.
@@ -2142,9 +2244,10 @@ CaRetryLoad endp
 ; Return:     eax = FALSE if the connection has failed.
 
 CaOnReceiver proc uses xbx xdi xsi pJob:PCAST_JOB, dRequest:DWORD
-  local pStatus:PSTRING, pApp:PSTRING, pVolume:PSTRING, dKind:DWORD, cControl[24]:CHR
+  local pStatus:PSTRING, pApp:PSTRING, pVolume:PSTRING, dKind:DWORD, cControl[24]:CHR, dHasLevel:DWORD
 
   mov xsi, pJob
+  m2z dHasLevel
   mov dKind, CN_STATE
   mov pStatus, $invoke(CaFind, addr [xsi].cText, $OfsCStr("status"))
   .if xax == NULL || CHR ptr [xax] != "{"
@@ -2166,6 +2269,11 @@ CaOnReceiver proc uses xbx xdi xsi pJob:PCAST_JOB, dRequest:DWORD
     invoke CaPercent, xbx
     .if eax != -1
       mov [xsi].sdLevel, eax
+      mov dHasLevel, TRUE
+      mov ecx, dRequest
+      .if ecx != 0 && ecx == [xsi].dLevelReq
+        mov [xsi].sdMine, eax                           ;Our own change
+      .endif
       xor ecx, ecx
       .while ecx < 23
         mov ax, [xbx + sizeof(CHR)*xcx]
@@ -2190,8 +2298,9 @@ CaOnReceiver proc uses xbx xdi xsi pJob:PCAST_JOB, dRequest:DWORD
   .if eax != 0 && eax == [xsi].dLevelReq
     m2z [xsi].dLevelReq
     mov eax, [xsi].sdLevel
-    .if eax == [xsi].sdTarget || eax == [xsi].sdBefore
-      mov [xsi].sdTarget, -1                            ;Reached or refused
+    mov ecx, [xsi].sdTarget
+    .if eax == ecx || (eax == [xsi].sdBefore && ecx == [xsi].sdAsked)
+      mov [xsi].sdTarget, -1                            ;Reached or refused, and no newer command
     .endif
   .endif
 
@@ -2212,9 +2321,6 @@ CaOnReceiver proc uses xbx xdi xsi pJob:PCAST_JOB, dRequest:DWORD
     invoke StrComp, addr [xsi].Keep.cOwn, addr [xsi].cSession
     .if eax != 0                                        ;Not our session any more
       .if [xsi].dStopping == FALSE
-        .if [xsi].dIdle == FALSE
-          m2z [xsi].Keep.cLevel[0]                      ;The volume belongs to the other app now
-        .endif
         .if [xsi].dPlay != CP_NONE
           mov dKind, CN_TAKEN
           .if [xsi].dIdle != FALSE
@@ -2254,6 +2360,24 @@ CaOnReceiver proc uses xbx xdi xsi pJob:PCAST_JOB, dRequest:DWORD
     .endif
   .endif
   m2z [xsi].dAdopt
+  .if [xsi].dIdle == FALSE && [xsi].Keep.cOwn[0] == 0 && [xsi].dLaunchReq == 0
+    .if [xsi].Keep.dUsed != FALSE && [xsi].dFresh == FALSE  ;Otherwise it may run for a long time
+      mov [xsi].dRestore, TRUE
+    .endif
+    m2z [xsi].Keep.dUsed                                ;The volume belongs to another app now
+  .endif
+  .if [xsi].dRestore != FALSE && dHasLevel != FALSE
+    invoke CaRestoreOnce, xsi
+  .endif
+  .if [xsi].Keep.dUsed == FALSE && [xsi].dRestore == FALSE
+    invoke StrCopy, addr [xsi].Keep.cLevel, addr [xsi].cLevel
+    m2m [xsi].Keep.dMuteOld, [xsi].dMuted, eax
+  .endif
+  .if [xsi].Keep.cOwn[0] != 0 || ([xsi].Keep.dUsed == FALSE && [xsi].dRestore == FALSE)
+    m2m [xsi].sdMine, [xsi].sdLevel, eax
+    m2m [xsi].dMuteMine, [xsi].dMuted, eax
+  .endif
+  m2z [xsi].dFresh
   mov edi, TRUE
   .if [xsi].Keep.cOwn[0] != 0 && [xsi].cJoined[0] == 0 && [xsi].cTransport[0] != 0
     invoke CaJoin, xsi
@@ -2284,15 +2408,27 @@ CaOnMedia proc uses xbx xdi xsi pJob:PCAST_JOB, dRequest:DWORD
     ret
   .endif
   mov eax, dRequest
-  .if [xsi].dLoadReq != 0
-    .if eax == [xsi].dLoadReq || ebx != [xsi].dOldMedia
-      mov [xsi].dMedia, ebx
-    .endif
+  .if eax != 0 && eax == [xsi].dLoadId                  ;The answer to our last LOAD: this is our media
+    mov [xsi].dMedia, ebx
+    mov [xsi].dMediaSure, TRUE
+  .elseif [xsi].dLoadReq != 0 && [xsi].dMediaSure == FALSE && ebx != [xsi].dOldMedia
+    mov [xsi].dMedia, ebx                               ;Probably, see the answer
   .endif
-  .if ebx != [xsi].dMedia || [xsi].dStopping != FALSE
+  .if [xsi].dStopping != FALSE
     ret
   .endif
   invoke CaGetText, pItem, $OfsCStr("playerState"), addr cState, lengthof(cState)
+  .if ebx == [xsi].dMedia
+    m2z [xsi].dFreshMedia
+  .else
+    .if [xsi].dMediaSure != FALSE && [xsi].dPend == FALSE && ebx != [xsi].dOldMedia
+      invoke StrComp, addr cState, $OfsCStr("IDLE")
+      .if eax != 0 && cState[0] != 0                    ;An other media plays, and we have not loaded it
+        invoke CaGiveUp, xsi
+      .endif
+    .endif
+    ret
+  .endif
   invoke CaGetText, pItem, $OfsCStr("idleReason"), addr cReason, lengthof(cReason)
   mov edi, [xsi].dPlay
   invoke StrComp, addr cState, $OfsCStr("PLAYING")
@@ -2309,6 +2445,19 @@ CaOnMedia proc uses xbx xdi xsi pJob:PCAST_JOB, dRequest:DWORD
   .endif
   invoke StrComp, addr cState, $OfsCStr("IDLE")
   .if eax == 0
+    invoke StrComp, addr cReason, $OfsCStr("INTERRUPTED")
+    .if eax == 0                                        ;By a LOAD. Ours has set dMedia to 0
+      invoke GetTickCount
+      sub eax, [xsi].dLoadTick
+      .if [xsi].dMediaSure != FALSE || SDWORD ptr eax > 5000
+        .if [xsi].dPend == FALSE
+          invoke CaGiveUp, xsi
+        .endif
+      .else
+        m2z [xsi].dMedia                                ;It was an older one of ours
+      .endif
+      ret
+    .endif
     .if cReason[0] == 0 || [xsi].dReloadTick != 0       ;It is still loading
       ret
     .endif
@@ -2318,7 +2467,7 @@ CaOnMedia proc uses xbx xdi xsi pJob:PCAST_JOB, dRequest:DWORD
     .if eax != 0
       invoke StrComp, addr cReason, $OfsCStr("FINISHED")
     .endif
-    .if eax != 0                                        ;CANCELLED, INTERRUPTED
+    .if eax != 0                                        ;CANCELLED
       invoke CaPlayFailed, xsi, CN_ENDED
     .elseif ebx == 0 && [xsi].dPlay == CP_LOADING && [xsi].dReloads == 0
       invoke CaPlayFailed, xsi, CN_NOPLAY               ;It has never played
@@ -2401,6 +2550,12 @@ CaOnMessage proc uses xbx xsi pJob:PCAST_JOB
       invoke StrComp, addr cType, $OfsCStr("MEDIA_STATUS")
       .if eax == 0
         invoke CaOnMedia, xsi, ebx
+        mov eax, TRUE
+        ret
+      .endif
+      invoke StrComp, addr cType, $OfsCStr("LOAD_CANCELLED")
+      .if eax == 0 && ebx != 0 && ebx == [xsi].dLoadId && [xsi].dPend == FALSE
+        invoke CaGiveUp, xsi                            ;By a newer LOAD, and it is not from us
       .elseif ebx != 0 && ebx == [xsi].dLoadReq         ;LOAD_FAILED, LOAD_CANCELLED, INVALID_REQUEST
         m2z [xsi].dLoadReq
         .if [xsi].dReloads == 0
@@ -2602,6 +2757,9 @@ CaConnect proc uses xbx xsi pJob:PCAST_JOB
     ret
   .endif
   invoke GetTickCount
+  mov [xsi].dFresh, TRUE
+  mov [xsi].dFreshMedia, TRUE
+  m2z [xsi].dRestore
   mov [xsi].dSeen, eax
   mov [xsi].dPing, eax
   mov [xsi].dSince, eax
@@ -2642,6 +2800,7 @@ CaStep proc uses xbx xdi xsi pJob:PCAST_JOB
   .endif
   .if [xsi].sdLevelCmd != -1
     m2m [xsi].sdTarget, [xsi].sdLevelCmd, eax
+    m2m [xsi].dLevelNo, [xsi].dLevelCmdNo, eax
     mov [xsi].sdLevelCmd, -1
   .endif
   .if [xsi].sdMuteCmd != -1
@@ -2706,11 +2865,28 @@ CaStep proc uses xbx xdi xsi pJob:PCAST_JOB
       mov [xsi].dQuitStage, 2
       m2m [xsi].dQuitTick, dNow, eax
       xor ebx, ebx                                      ;ebx = TRUE: wait for an answer
-      .if [xsi].Keep.cLevel[0] != 0 && [xsi].dKnown != FALSE
-        invoke CaSetLevel, xsi, addr [xsi].Keep.cLevel
-        inc ebx
-      .endif
-      .if [xsi].Keep.dMuteSet != FALSE && [xsi].dKnown != FALSE
+      .if [xsi].Keep.dUsed != FALSE && [xsi].dKnown != FALSE && \
+          ([xsi].dIdle != FALSE || [xsi].Keep.cOwn[0] != 0)  ;Not while another app plays
+        .if [xsi].Keep.cLevel[0] != 0 && [xsi].dFixed == FALSE
+          invoke StrComp, addr [xsi].Keep.cLevel, addr [xsi].cLevel
+          .if eax != 0 || [xsi].dLevelReq != 0          ;Changed, or the answer is still missing
+            invoke CaSetLevel, xsi, addr [xsi].Keep.cLevel
+            inc ebx
+          .endif
+        .endif
+        mov ecx, [xsi].dMuted
+        .if [xsi].sdMuteReq == -1
+          mov ecx, -1
+        .elseif [xsi].sdMuteReq != 0
+          mov ecx, [xsi].dMuteSent
+        .endif
+        .if [xsi].dMuteSeen != FALSE && ecx != [xsi].Keep.dMuteOld
+          invoke CaSetMute, xsi, [xsi].Keep.dMuteOld
+          mov ebx, TRUE
+        .elseif [xsi].sdMuteReq != 0
+          mov ebx, TRUE                                 ;Already sent
+        .endif
+      .elseif [xsi].Keep.dMuteSet != FALSE && [xsi].dKnown != FALSE  ;Muted by Radio, then another app came
         mov ecx, [xsi].dMuted
         .if [xsi].sdMuteReq == -1
           mov ecx, -1
@@ -2731,11 +2907,11 @@ CaStep proc uses xbx xdi xsi pJob:PCAST_JOB
       m2z [xsi].dLevelReq
       m2z [xsi].sdMuteReq
     .endif
-    .if ([xsi].dLevelReq != 0 || [xsi].sdMuteReq != 0) && ebx < 2000
+    .if ([xsi].dLevelReq != 0 || [xsi].sdMuteReq != 0) && ebx < 1000
       mov eax, 1
       ret
     .endif
-    m2z [xsi].Keep.cLevel[0]
+    m2z [xsi].Keep.dUsed
     m2z [xsi].Keep.dMuteSet
     invoke CaSetText, xsi, $OfsCStr("{'type':'CLOSE'}")
     invoke CaSend, xsi, offset szCaMain, offset szCaConnect, addr [xsi].cJson
@@ -2855,12 +3031,10 @@ CaStep proc uses xbx xdi xsi pJob:PCAST_JOB
         invoke CaNews, xsi, CN_STATE
       .endif
     .elseif SDWORD ptr eax >= 150
-      .if [xsi].Keep.cLevel[0] == 0
-        invoke StrCopy, addr [xsi].Keep.cLevel, addr [xsi].cLevel
-      .endif
       mov ebx, [xsi].sdTarget
       mov ecx, [xsi].sdLevel
       mov [xsi].sdBefore, ecx
+      mov [xsi].sdAsked, ebx
       .if ebx == ecx
         mov [xsi].sdTarget, -1
         invoke CaNews, xsi, CN_STATE
@@ -2877,6 +3051,7 @@ CaStep proc uses xbx xdi xsi pJob:PCAST_JOB
         .else
           invoke wsprintf, addr cText, $OfsCStr("0.%02u"), ebx
         .endif
+        mov [xsi].sdStep, ebx
         invoke CaSetLevel, xsi, addr cText
         .if eax == 0
           ret
@@ -2908,7 +3083,7 @@ CaThread proc uses xbx xdi xsi pJob:PCAST_JOB
   invoke WSAStartup, 202h, addr Data
   .if eax == 0
     .while TRUE
-      .break .if [xsi].dQuit != FALSE && ([xsi].Keep.cOwn[0] == 0 && [xsi].Keep.cLevel[0] == 0 && \
+      .break .if [xsi].dQuit != FALSE && ([xsi].Keep.cOwn[0] == 0 && [xsi].Keep.dUsed == FALSE && \
               [xsi].Keep.dMuteSet == FALSE || dFails > 1)
       ;The address may have changed
       .if [xsi].Device.dAddr == 0 || dFails == 1 || dFails == 3 || dFails == 7

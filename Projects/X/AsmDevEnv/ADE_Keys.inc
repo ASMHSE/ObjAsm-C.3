@@ -133,6 +133,32 @@ KEY_NAME_COUNT      equ   ($ - KeyNames)/sizeof(KEYNAME)
 
 
 ;Commands that can get keys (writable: dFlags)
+CStr szKcND0, "Debug.Start"
+CStr szKcTD0, "Debug: Start / Continue"
+CStr szKcND1, "Debug.Break"
+CStr szKcTD1, "Debug: Break"
+CStr szKcND2, "Debug.Stop"
+CStr szKcTD2, "Debug: Stop"
+CStr szKcND3, "Debug.StepOver"
+CStr szKcTD3, "Debug: Step over"
+CStr szKcND4, "Debug.StepInto"
+CStr szKcTD4, "Debug: Step into"
+CStr szKcND5, "Debug.StepOut"
+CStr szKcTD5, "Debug: Step out"
+CStr szKcND6, "Debug.RunToCursor"
+CStr szKcTD6, "Debug: Run to cursor"
+CStr szKcND7, "Debug.Breakpoint"
+CStr szKcTD7, "Debug: Toggle breakpoint"
+CStr szKcND8, "Debug.ClearBreakpoints"
+CStr szKcTD8, "Debug: Delete all breakpoints"
+CStr szKcND9, "Debug.Command"
+CStr szKcTD9, "Debug: Debugger command"
+CStr szKcND11, "Debug.PreviousBreakpoint"
+CStr szKcTD11, "Debug: Previous breakpoint"
+CStr szKcND12, "Debug.NextBreakpoint"
+CStr szKcTD12, "Debug: Next breakpoint"
+CStr szKcND10, "Debug.Window"
+CStr szKcTD10, "Debug: Debugger window"
 CStr szKcN00, "File.New"
 CStr szKcT00, "File: New"
 CStr szKcN01, "File.Open"
@@ -269,6 +295,8 @@ CStr szKcNV2, "View.ToolbarWindow"
 CStr szKcTV2, "View: Window toolbar"
 CStr szKcNV3, "View.ToolbarOutput"
 CStr szKcTV3, "View: Output toolbar"
+CStr szKcNVD, "View.ToolbarDebug"
+CStr szKcTVD, "View: Debug toolbar"
 CStr szKcNV4, "View.SolutionManager"
 CStr szKcTV4, "View: Solution Manager"
 CStr szKcNV5, "View.OutputPane"
@@ -349,11 +377,25 @@ KeyCmds label KEYCMD
   KeyCmd IDM_VIEW_TB_EDIT      , szKcNV1, szKcTV1, NULL
   KeyCmd IDM_VIEW_TB_WINDOW    , szKcNV2, szKcTV2, NULL
   KeyCmd IDM_VIEW_TB_OUTPUT    , szKcNV3, szKcTV3, NULL
+  KeyCmd IDM_VIEW_TB_DEBUG     , szKcNVD, szKcTVD, NULL
   KeyCmd IDM_VIEW_SLNMGR       , szKcNV4, szKcTV4, NULL
   KeyCmd IDM_VIEW_OUTPUT       , szKcNV5, szKcTV5, NULL
   KeyCmd IDM_VIEW_STATUSBAR    , szKcNV6, szKcTV6, NULL
   KeyCmd IDM_OUTPUT_CLEAR      , szKcNV7, szKcTV7, NULL
   KeyCmd IDM_OUTPUT_SAVE       , szKcNV8, szKcTV8, NULL
+  KeyCmd IDM_DBG_START        , szKcND0, szKcTD0, NULL
+  KeyCmd IDM_DBG_BREAK        , szKcND1, szKcTD1, NULL
+  KeyCmd IDM_DBG_STOP         , szKcND2, szKcTD2, NULL
+  KeyCmd IDM_DBG_STEPOVER     , szKcND3, szKcTD3, NULL
+  KeyCmd IDM_DBG_STEPINTO     , szKcND4, szKcTD4, NULL
+  KeyCmd IDM_DBG_STEPOUT      , szKcND5, szKcTD5, NULL
+  KeyCmd IDM_DBG_TOLINE       , szKcND6, szKcTD6, NULL
+  KeyCmd IDM_DBG_BPTOGGLE     , szKcND7, szKcTD7, NULL
+  KeyCmd IDM_DBG_BPPREV       , szKcND11, szKcTD11, NULL
+  KeyCmd IDM_DBG_BPNEXT       , szKcND12, szKcTD12, NULL
+  KeyCmd IDM_DBG_BPCLEAR      , szKcND8, szKcTD8, NULL
+  KeyCmd IDM_DBG_COMMAND      , szKcND9, szKcTD9, NULL
+  KeyCmd IDM_DBG_WINDOW       , szKcND10, szKcTD10, NULL
   KeyCmd IDM_HELP_HELP         , szKcN58, szKcT58, NULL
   KeyCmd IDM_HELP_ABOUT        , szKcN59, szKcT59, NULL
   KeyCmd IDM_HELP_SYSINFO      , szKcNSi, szKcTSi, NULL
@@ -371,6 +413,7 @@ dKpHotKeySet        DWORD     ?                         ;Value set into the hotk
 KEY_ITEM_MAX        equ   IDM_ITEMKEY_LAST - IDM_ITEMKEY_FIRST + 1
 KeyItemKeys         DWORD     KEY_ITEM_MAX dup(?)       ;Different keys of the Solution Manager items
 dKeyItemCount       DWORD     ?
+GsKeys              DWORD     GS_MAX dup(?)             ;Keys of the global scripts (0 = none)
 
 .code
 
@@ -921,11 +964,11 @@ KeyApply proc uses xbx xdi
   .endw
 
   ;Accelerator table: commands first (they have priority), then the keys of the items of the
-  ;  Solution Manager. At least one entry is allocated.
+  ;  Solution Manager, then the keys of the global scripts. At least one entry is allocated.
   mov eax, dKeyCount
   add eax, dKeyItemCount
-  mov dTotal, eax
-  inc eax
+  mov dTotal, eax                                       ;The global scripts are added below
+  add eax, GS_MAX + 1
   imul eax, sizeof(ACCEL)
   MemAlloc eax
   .if xax == NULL
@@ -966,6 +1009,25 @@ KeyApply proc uses xbx xdi
     add xdi, sizeof(ACCEL)
     inc dIndex
     mov eax, dIndex
+  .endw
+  lea xbx, GsKeys
+  mov dIndex, 0
+  .while dIndex < GS_MAX
+    mov eax, [xbx]
+    .if eax != 0
+      shr eax, 16
+      or eax, FVIRTKEY or FNOINVERT
+      mov [xdi].ACCEL.fVirt, al
+      mov eax, [xbx]
+      mov [xdi].ACCEL.key, ax
+      mov eax, dIndex
+      add eax, IDM_GS_FIRST
+      mov [xdi].ACCEL.cmd, ax
+      add xdi, sizeof(ACCEL)
+      inc dTotal
+    .endif
+    add xbx, sizeof(DWORD)
+    inc dIndex
   .endw
   m2m hOld, hKeyAccel, xax
   xor eax, eax
@@ -1029,13 +1091,14 @@ KeyInit proc uses xbx xdi hDefault:HACCEL
     .endif
   .endif
   invoke KeyLoadIni
+  invoke GsKeysLoad                                     ;Global scripts (ADE_GlobalScripts.inc)
   invoke KeyApply
   ret
 KeyInit endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  KeyUpdatePopup
-; Purpose:    Show the current keys in the items of a popup menu (XMenuItem.pSCutStr). Only the
+; Purpose:    Show the current keys in the items of a popup menu (NeoMenuItem.pSCutStr). Only the
 ;             changed commands (and the ones changed before) are touched, the others keep the text
 ;             of ADE.rc.
 ; Arguments:  Arg1: Popup menu HANDLE.
@@ -1057,15 +1120,15 @@ KeyUpdatePopup proc uses xbx xdi hPopup:HMENU
     mov MII.hSubMenu, 0
     invoke GetMenuItemInfo, hPopup, dIndex, TRUE, addr MII
     .continue .if eax == FALSE || MII.hSubMenu != 0 || MII.dwItemData == 0
-    .continue .if !(MII.fType & MFT_OWNERDRAW)          ;Not (yet) an XMenu item
+    .continue .if !(MII.fType & MFT_OWNERDRAW)          ;Not (yet) an NeoMenu item
     invoke KeyFindCmd, MII.wID
     .continue .if xax == NULL
     mov xdi, xax                                        ;xdi -> KEYCMD
     mov eax, [xdi].KEYCMD.dFlags
     .continue .if !(eax & (KCF_CUSTOM or KCF_SHOWN))
-    mov xbx, MII.dwItemData                             ;xbx -> XMenuItem
+    mov xbx, MII.dwItemData                             ;xbx -> NeoMenuItem
     mov eax, MII.wID
-    .continue .if [xbx].$Obj(XMenuItem).dID != eax
+    .continue .if [xbx].$Obj(NeoMenuItem).dID != eax
 
     ;Text: first key, default key or the key of the editor
     .ifBitSet [xdi].KEYCMD.dFlags, KCF_CUSTOM
@@ -1078,17 +1141,17 @@ KeyUpdatePopup proc uses xbx xdi hPopup:HMENU
     .endif
     BitSet [xdi].KEYCMD.dFlags, KCF_SHOWN
 
-    mov xax, [xbx].$Obj(XMenuItem).pSCutStr
+    mov xax, [xbx].$Obj(NeoMenuItem).pSCutStr
     .if xax != NULL
       invoke StrComp, xax, addr cText
       .continue .if eax == 0                            ;Unchanged
     .else
       .continue .if cText == 0
     .endif
-    invoke StrDispose, [xbx].$Obj(XMenuItem).pSCutStr
-    mov [xbx].$Obj(XMenuItem).pSCutStr, NULL
+    invoke StrDispose, [xbx].$Obj(NeoMenuItem).pSCutStr
+    mov [xbx].$Obj(NeoMenuItem).pSCutStr, NULL
     .if cText != 0
-      mov [xbx].$Obj(XMenuItem).pSCutStr, $invoke(StrNew, addr cText)
+      mov [xbx].$Obj(NeoMenuItem).pSCutStr, $invoke(StrNew, addr cText)
     .endif
     ;Measure the item again (WM_MEASUREITEM)
     mov MII.fMask, MIIM_FTYPE

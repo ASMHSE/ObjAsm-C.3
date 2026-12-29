@@ -123,6 +123,79 @@ AppSaveDlgPlace       proto :POINTER, :PSTRING, :PSTRING, :PSTRING
 SlnScopeOf            proto :POINTER, :HTREEITEM
 AtpCommand            proto :POINTER, :DWORD
 AtpInitMenuPopup      proto :POINTER, :HMENU
+GsCommand             proto :POINTER, :DWORD            ;Implemented in ADE_GlobalScripts.inc
+GsInitMenuPopup       proto :POINTER, :HMENU
+GsKeysLoad            proto
+DbgMenuCommand        proto :POINTER, :DWORD            ;Implemented in ADE_Debugger.inc
+DbgBpToggle           proto :POINTER, :DWORD
+BRK_ENTRY struct                                        ;Breakpoint, see ADE_Breakpoints.inc
+  pFileName         PSTRING   ?                         ;Full file name
+  hProject          HTREEITEM ?                         ;Project that stores it, 0 = not yet known
+  dLineIndex        DWORD     ?
+BRK_ENTRY ends
+BrkApplyToEditor      proto :POINTER                    ;Implemented in ADE_Breakpoints.inc
+BrkClearAll           proto :POINTER, :DWORD
+BrkDone               proto
+BrkLoadFromJson       proto :POINTER, :POINTER, :HTREEITEM
+BrkProjectRemoved     proto :POINTER, :HTREEITEM
+BrkSaveToJson         proto :POINTER, :POINTER, :HTREEITEM
+BrkStep               proto :POINTER, :POINTER, :SDWORD
+ScrollMapAttach       proto :POINTER                    ;ADE_ScrollMap.inc
+ScrollMapDetach       proto :POINTER
+ScrollMapScrolled     proto :POINTER
+ScrollMarksChanged    proto :POINTER
+AdeCrashBackup        proto :POINTER                    ;ADE_Backup.inc
+AdeCrashVectored      proto :POINTER
+BrkSync               proto :POINTER
+DbgDrawLine           proto :HDC, :PRECT
+DbgDrawNumber         proto :HDC, :PRECT, :DWORD, :COLORREF, :HFONT 
+DbgShutdown           proto
+DbgTbUpdate           proto                             ;Implemented in ADE_Debugger.inc
+DocTabsCreate         proto :HWND                       ;Implemented in ADE_DocTabs.inc
+DocTabsDone           proto
+DocTabsNotify         proto :POINTER
+DocTabsPlace          proto :DWORD, :DWORD, :DWORD
+DocTabsSync           proto
+EdModeItem            proto :HMENU, :DWORD, :DWORD, :DWORD, :PSTRING
+SlnRowHeight          proto :HWND
+ExpImages             proto
+ExpColors             proto
+ExpTexts              proto
+ExpStart              proto
+ExpDone               proto
+ExpSetView            proto :DWORD
+ExpCreateTab          proto :HWND
+ExpNotify             proto :POINTER
+ExpContextMenu        proto :LPARAM
+DbgCapImages          proto
+AppMenuGet            proto
+AppMenuSet            proto :HMENU
+AppMenuInit           proto :POINTER, :HWND
+AppThemeInit          proto
+DbgWinTheme           proto
+AppThemeApply         proto
+AppThemeToggle        proto
+AdeTreeDragImage      proto :HWND, :HTREEITEM
+IDM_VIEW_THEME        equ   304                         ;Caption button: light/dark
+IDM_VIEW_EXPLORER     equ   305                         ;View > Explorer (also in ADE.rc)
+IDM_DBG_BPPREV        equ   306                         ;Debug > Previous breakpoint (also in ADE.rc)
+IDM_DBG_BPNEXT        equ   307                         ;Debug > Next breakpoint (also in ADE.rc)
+
+externdef hAdeThemeBrush:HBRUSH
+
+.data
+dAdeDark              DWORD FALSE                       ;ADE.ini [Application] Dark
+.code
+DbgWinClear           proto                             ;Implemented in ADE_DbgWnd.inc
+DbgWinDone            proto
+DbgWinHide            proto
+DbgWinIniLoad         proto
+DbgWinWhere           proto :POINTER, :DWORD, :POINTER
+DbgWinOwns            proto :HWND
+DbgWinRows            proto :POINTER
+DbgWinShow            proto
+DbgWinToggle          proto
+ApplicationDebugStart proto :ptr lua_State
 PrnJobDone            proto :POINTER
 PrnJobDrawPage        proto :POINTER, :HDC, :DWORD
 PrnJobInit            proto :POINTER, :POINTER, :HDC, :DWORD
@@ -192,8 +265,10 @@ VWH_TB_WINDOW     equ   BIT02
 VWH_TB_OUTPUT     equ   BIT03
 VWH_SLNMGR        equ   BIT04
 VWH_STATUSBAR     equ   BIT05
+VWH_TB_DEBUG      equ   BIT06                           ;Its buttons are not stored
+VWH_DOCTABS       equ   BIT07                           ;ADE_DocTabs.inc (prototype)
 VWH_MASK          equ   VWH_TB_FILE or VWH_TB_EDIT or VWH_TB_WINDOW or VWH_TB_OUTPUT or \
-                        VWH_SLNMGR or VWH_STATUSBAR
+                        VWH_SLNMGR or VWH_STATUSBAR or VWH_TB_DEBUG or VWH_DOCTABS
 
 ;EditorView.SelBarHitTest results
 SBHT_NONE         equ   0
@@ -232,6 +307,7 @@ CStr szLineSpace,             "LineSpace"
 CStr szTabWidth,              "TabWidth"
 CStr szTab2Spaces,            "Tab2Spaces"
 CStr szDrawBlanks,            "DrawBlanks"
+CStr szSyntaxColors,          "SyntaxColors"
 CStr szAlignmentLines,        "AlignmentLines"
 CStr szAlignmentLinesColor,   "AlignmentLinesColor"
 CStr szAlignLines,            "AlignLines"

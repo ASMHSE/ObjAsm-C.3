@@ -12,7 +12,7 @@
 ;             This dialog uses the DIALOGABOUT resurce which must be located in application resource
 ;             file (*.rc). DialogAbout.rc may be included for this purpose.
 
-Object DialogAbout, ADE_DialogAboutID, DialogModal
+Object DialogAbout, ADE_DialogAboutID, AdeDialogModal
   RedefineMethod    CtlsSet
   RedefineMethod    Done
   RedefineMethod    Init,             POINTER, HWND
@@ -172,13 +172,15 @@ Method DialogAbout.CtlsSet, uses xbx xsi
   invoke wsprintf, xbx, offset szAboutMarkup, CRect.right, \
                    addr cResStr1, addr cResStr2, addr cResStr3
 
+  invoke NdtTop, [xsi].hWnd                             ;Below the Neo caption
+  mov TV_Def.sdPosY, eax
+  sub CRect.bottom, eax
   sub CRect.bottom, 55
   mov TV_Def.xCtlID, VIEW_CTRL_ID
   mov TV_Def.dStyle, 0
   mov TV_Def.dExStyle, 0
   m2m TV_Def.pText, xbx
   mov TV_Def.sdPosX, 0
-  mov TV_Def.sdPosY, 0
   m2m TV_Def.dWidth, CRect.right, ecx
   m2m TV_Def.dHeight, CRect.bottom, edx
   OCall [xsi].TxtView::TextView.Init, xsi, [xsi].hWnd, addr TV_Def

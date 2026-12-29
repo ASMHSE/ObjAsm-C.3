@@ -1918,15 +1918,15 @@ Method EditorView.StatusInfoUpdate, uses xbx xdi xsi, dForce:DWORD
   mov xax, [xax].$Obj(ClientWnd).pOwner                 ;xax -> Application
   mov pApp, xax
 
-  ;--- Part 1: caret position, e.g. "Caret at line 12, position 5"
+  ;--- Part 1: caret position, e.g. "Ln 12, Col 5"
   invoke HorzIndex2Pos, xbx, CaretLoc.dCharIndex, CaretLoc.dLineIndex
   inc eax
   mov dCol, eax
   mov eax, CaretLoc.dLineIndex
   inc eax
   mov dLine, eax
-  invoke SbLoadText, xbx, 140, addr cWord1, lengthof cWord1  ;"Caret at line"
-  invoke SbLoadText, xbx, 141, addr cWord2, lengthof cWord2  ;"position"
+  invoke SbLoadText, xbx, 140, addr cWord1, lengthof cWord1  ;"Ln"
+  invoke SbLoadText, xbx, 141, addr cWord2, lengthof cWord2  ;"Col"
   lea xdi, cText
   WriteF xdi, "¦ST ¦UD, ¦ST ¦UD", addr cWord1, dLine, addr cWord2, dCol
   mov xdi, pApp

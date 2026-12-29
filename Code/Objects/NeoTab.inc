@@ -953,12 +953,7 @@ Method NeoTab.Paint, uses xbx xdi xsi, pRect:PRECT
   OCall xsi.Scale, 1
   sub ebx, eax
   mov Rct.top, ebx
-  mov eax, NTC_BORDER_DISABLED
-  mov xdx, [xsi].pTheme
-  .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-    mov eax, NTC_EDGE_LIGHT
-  .endif
-  OCall xsi.GetColor, eax
+  OCall xsi.GetColor, NTC_BORDER_DISABLED
   OCall xsi.FillBox, addr Rct, 0, eax
 
   OCall xsi.OnGetFont, 0, 0
@@ -972,34 +967,6 @@ Method NeoTab.Paint, uses xbx xdi xsi, pRect:PRECT
       mov dClrText, NTC_TEXT_DISABLED
     .endif
 
-    ;Style with edges: a raised card, the selected one is open to the page
-    mov xdx, [xsi].pTheme
-    .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-      CloneRect Rct, Tab, xax
-      .if ebx != [xsi].dCurSel
-        mov edi, $32($OCall(xsi.Scale, NEO_TAB_RING))
-        add Rct.top, edi
-      .endif
-      OCall xsi.GetColor, NTC_BUTTON
-      OCall xsi.FillBox, addr Rct, 0, eax
-      OCall xsi.PaintEdge, addr Rct, NEO_EDGE_RAISED
-      mov edi, $32($OCall(xsi.Scale, 1))
-      mov eax, Rct.bottom
-      sub eax, edi
-      .if ebx == [xsi].dCurSel
-        sub eax, edi
-        shl edi, 1
-        add Rct.left, edi
-        sub Rct.right, edi
-      .endif
-      mov Rct.top, eax
-      mov eax, NTC_EDGE_LIGHT
-      .if ebx == [xsi].dCurSel
-        mov eax, NTC_BUTTON
-      .endif
-      OCall xsi.GetColor, eax
-      OCall xsi.FillBox, addr Rct, 0, eax
-    .endif
 
     ;Room for the lines below, then focus ring or hot face
     CloneRect Rct, Tab, xax
@@ -1035,8 +1002,7 @@ Method NeoTab.Paint, uses xbx xdi xsi, pRect:PRECT
     .endif
 
     ;Accent line
-    mov xdx, [xsi].pTheme
-    .if ebx == [xsi].dCurSel && !([xdx].$Obj(NeoTheme).dState & NTS_EDGES)
+    .if ebx == [xsi].dCurSel
       CloneRect Rct, Tab, xax
       mov edi, $32($OCall(xsi.Scale, NEO_TAB_RING))
       add Rct.left, edi

@@ -42,7 +42,7 @@ AtpItemData endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  AtpMenuText
-; Purpose:    Build an XMenu item text "|Name" (XMenu control chars are replaced, "&" is doubled).
+; Purpose:    Build an NeoMenu item text "|Name" (NeoMenu control chars are replaced, "&" is doubled).
 ; Arguments:  Arg1: -> Destination (at least 2*ATP_NAME_CHARS + 2 chars).
 ;             Arg2: -> Name or NULL.
 ; Return:     Nothing.
@@ -64,7 +64,7 @@ AtpMenuText endp
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  AtpMenuClear
 ; Purpose:    Remove all items of a popup and their XMenuItems, nested popups included.
-; Arguments:  Arg1: -> XMenu.
+; Arguments:  Arg1: -> NeoMenu.
 ;             Arg2: Popup menu HANDLE.
 ; Return:     Nothing.
 
@@ -89,7 +89,7 @@ AtpMenuClear proc uses xbx pXMenu:POINTER, hPopup:HMENU
       .endif
       .if MII.dwItemData != 0
         mov xbx, pXMenu
-        OCall [xbx].$Obj(XMenu).MenuItemColl::Collection.Dispose, MII.dwItemData
+        OCall [xbx].$Obj(NeoMenu).MenuItemColl::Collection.Dispose, MII.dwItemData
       .endif
     .endif
     invoke DeleteMenu, hPopup, dIndex, MF_BYPOSITION   ;Destroys a nested popup too
@@ -135,7 +135,7 @@ AtpAppendGroups endp
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  AtpAppendScope
 ; Purpose:    Append a popup "Name" with the groups of a project or of the solution.
-; Arguments:  Arg1: -> XMenu.
+; Arguments:  Arg1: -> NeoMenu.
 ;             Arg2: Popup menu HANDLE.
 ;             Arg3: TreeView HANDLE.
 ;             Arg4: Project or solution HTREEITEM.
@@ -163,7 +163,7 @@ AtpAppendScope proc uses xbx pXMenu:POINTER, hPopup:HMENU, hTView:HWND, hScope:H
   invoke AtpMenuText, addr cText, pName
   invoke AppendMenu, hPopup, MF_POPUP or MF_STRING, hScopeMenu, addr cText
   mov xbx, pXMenu
-  OCall xbx::XMenu.Convert, hScopeMenu, FALSE
+  OCall xbx::NeoMenu.Convert, hScopeMenu, FALSE
   ret
 AtpAppendScope endp
 
@@ -195,7 +195,7 @@ AtpInitMenuPopup proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
     ret
   .endif
 
-  lea xdi, [xsi].$Obj(Application).Menu                 ;xdi -> XMenu
+  lea xdi, [xsi].$Obj(Application).Menu                 ;xdi -> NeoMenu
   invoke AtpMenuClear, xdi, hPopup
   mov dAtpCount, 0
 
@@ -251,7 +251,7 @@ AtpInitMenuPopup proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
   .if eax == 0
     invoke AppendMenu, hPopup, MF_STRING or MF_GRAYED, 0, $OfsCStr("$185")     ;No projects
   .endif
-  OCall xdi::XMenu.Convert, hPopup, FALSE               ;Owner drawn like all other items
+  OCall xdi::NeoMenu.Convert, hPopup, FALSE               ;Owner drawn like all other items
   ret
 AtpInitMenuPopup endp
 

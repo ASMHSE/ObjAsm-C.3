@@ -19,10 +19,12 @@
 ;                 - Access letters that are not Latin work, too.
 ;                 - The icons are loaded in the size for the DPI. Dark menus, for example in a high
 ;                   contrast theme, get icons with light shapes.
+;                 - The icons are in one PNG picture for each size, see LoadStrip. This makes Radio.exe
+;                   much smaller than an icon resource for each of them.
 ; ==================================================================================================
 
 
-RXM_ICONS         equ   24                              ;Icons of each set
+RXM_ICONS         equ   25                              ;Icons of each set
 RXM_ICON_SIZE     equ   16                              ;Pixels at 96 DPI
 RXM_SEPARATOR     equ   9                               ;Height at 96 DPI
 RXM_TIMER         equ   100                             ;Timer ID, the main window has 1 to 6
@@ -40,6 +42,67 @@ RXI_FULL          equ   18
 RXI_TIMER         equ   20
 RXI_SOUND         equ   9                               ;Loudspeaker, also the icon of "Output"
 RXI_MUTE          equ   22
+RXI_TOUCH         equ   24
+
+;Touch mode, pixels at 96 DPI
+RXM_TOUCH_ICON    equ   20
+RXM_TOUCH_ITEM    equ   48                              ;Height of the items and of the menu bar
+RXM_TOUCH_BAR     equ   80                              ;Width of the items of the menu bar, Windows adds 16
+RXM_TOUCH_FONT    equ   17
+
+RXM_STRIP_SIZES   equ   6                               ;Sizes of the icons in the resources
+RXM_STRIP_MAX     equ   48                              ;Largest size
+RXM_BITS_SIZE     equ   sizeof(BITMAPINFOHEADER) + RXM_STRIP_MAX*RXM_STRIP_MAX*4 + RXM_STRIP_MAX*8 ;Colors and mask
+RXM_ICON_VERSION  equ   00030000h                       ;For CreateIconFromResourceEx
+
+;GDI+ reads the PNG pictures
+RXM_GDIP_ARGB     equ   26200Ah                         ;PixelFormat32bppARGB
+RXM_GDIP_READ     equ   1                               ;ImageLockModeRead
+
+RXM_GDIP_INPUT struct                                   ;GdiplusStartupInput
+  dVersion        DWORD     ?
+  pDebugProc      POINTER   ?
+  dNoThread       DWORD     ?
+  dNoCodecs       DWORD     ?
+RXM_GDIP_INPUT ends
+
+RXM_GDIP_DATA struct                                    ;BitmapData
+  dWidth          DWORD     ?
+  dHeight         DWORD     ?
+  sdStride        SDWORD    ?
+  dFormat         DWORD     ?
+  pBits           POINTER   ?
+  xReserved       XWORD     ?
+RXM_GDIP_DATA ends
+
+RXM_DIR_ENTRY struct 1                                  ;Entry of an icon directory in the resources
+  bWidth          BYTE      ?
+  bHeight         BYTE      ?
+  bColors         BYTE      ?
+  bReserved       BYTE      ?
+  wPlanes         WORD      ?
+  wBits           WORD      ?
+  dSize           DWORD     ?
+  wID             WORD      ?
+RXM_DIR_ENTRY ends
+
+GdiplusStartup              proto :POINTER, :POINTER, :POINTER
+GdiplusShutdown             proto :XWORD
+GdipCreateBitmapFromStream  proto :POINTER, :POINTER
+GdipBitmapLockBits          proto :POINTER, :POINTER, :DWORD, :DWORD, :POINTER
+GdipBitmapUnlockBits        proto :POINTER, :POINTER
+GdipDisposeImage            proto :POINTER
+
+.const
+;Directory of an icon with all sizes: Windows selects the best one with it, see LoadStrip
+align 4
+RxmIconDir        dw    0, 1, RXM_STRIP_SIZES
+                  RXM_DIR_ENTRY {16, 16, 0, 0, 1, 32, 1128, 16}
+                  RXM_DIR_ENTRY {20, 20, 0, 0, 1, 32, 1720, 20}
+                  RXM_DIR_ENTRY {24, 24, 0, 0, 1, 32, 2440, 24}
+                  RXM_DIR_ENTRY {28, 28, 0, 0, 1, 32, 3288, 28}
+                  RXM_DIR_ENTRY {32, 32, 0, 0, 1, 32, 4264, 32}
+                  RXM_DIR_ENTRY {48, 48, 0, 0, 1, 32, 9640, 48}
 
 % include &ObjPath&DpiSupport.inc
 
@@ -49,7 +112,11 @@ RXI_MUTE          equ   22
 
 Object RadioXMenu,, XMenu
   RedefineMethod    Done
+  RedefineMethod    UpdateFonts
+  StaticMethod      SetTouch,         DWORD                           ;TRUE = large items
   StaticMethod      LoadIcons
+  StaticMethod      LoadStrip,        DWORD, DWORD                    ;First icon, size
+  StaticMethod      AddStrip,         POINTER, DWORD, DWORD, DWORD    ;-> RXM_GDIP_DATA, first icon, size, new size
   StaticMethod      SetItem,          HMENU, DWORD, PSTRING, PSTRING, DWORD ;Menu, ID, -> text, -> shortcut, icon
   StaticMethod      SetKind,          HMENU, DWORD, DWORD             ;Menu, ID, MENU_TYPE_xxx
   StaticMethod      SetTexts,         HMENU, DWORD                    ;Menu, TRUE = syntax of XMenu
@@ -65,10 +132,12 @@ Object RadioXMenu,, XMenu
   RedefineMethod    OnInitMenuPopup,  WPARAM, LPARAM
   VirtualEvent      OnEnterIdle,      WM_ENTERIDLE                      ;Paints a new popup menu again
   VirtualEvent      OnTimer,          WM_TIMER
+  RedefineMethod    OnMeasureItem,    WPARAM, LPARAM
   RedefineMethod    OnMenuChar,       WPARAM, LPARAM
   RedefineMethod    OnSettingChange,  WPARAM, LPARAM
   RedefineMethod    OnSysColorChange, WPARAM, LPARAM
 
+  DefineVariable    dTouch,           DWORD,      FALSE ;TRUE = large items
   DefineVariable    hContext,         HMENU,      0     ;Context menus. XMenu keeps data for each item, so
                                                         ;  they are loaded only once
   DefineVariable    hPainted,         HWND,       0                     ;Last popup window that was painted again
@@ -111,7 +180,11 @@ Method RadioXMenu.LoadIcons, uses xbx xdi xsi
 
   SetObject xsi
   mov ebx, $32($invoke(DpiGetForWindow, [xsi].hWnd))
-  mov dSize, $32($invoke(MulDiv, RXM_ICON_SIZE, ebx, 96))
+  mov eax, RXM_ICON_SIZE
+  .if [xsi].dTouch != FALSE
+    mov eax, RXM_TOUCH_ICON
+  .endif
+  mov dSize, $32($invoke(MulDiv, eax, ebx, 96))
   invoke ImageList_SetIconSize, [xsi].Icons.hImageList, dSize, dSize  ;Removes all images
   invoke GetSysColor, COLOR_MENU
   movzx ecx, al                                         ;Brightness: 30% red, 59% green, 11% blue
@@ -123,16 +196,178 @@ Method RadioXMenu.LoadIcons, uses xbx xdi xsi
   movzx eax, al
   imul eax, eax, 11
   add ecx, eax
-  mov edi, IDI_MENU
+  xor edi, edi
   .if ecx < 128*100
-    mov edi, IDI_MENU_LIGHT
+    mov edi, RXM_ICONS                                  ;Second set
   .endif
-  xor ebx, ebx
-  .while ebx < RXM_ICONS
-    OCall [xsi].Icons::MaskedImageList.IconLoadResource, xdi
-    inc edi
-    inc ebx
+  OCall xsi.LoadStrip, edi, dSize
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     RadioXMenu.LoadStrip
+; Purpose:    Load the picture with the icons of the best size and add one set to the image list.
+; Arguments:  Arg1: Position of the first icon in the picture.
+;             Arg2: Size of the icons in the image list.
+; Return:     Nothing.
+; Note:       Windows selects the size and scales the icons, exactly as with icon resources.
+
+Method RadioXMenu.LoadStrip, uses xbx xdi xsi, dFirst:DWORD, dSize:DWORD
+  local Input:RXM_GDIP_INPUT, Data:RXM_GDIP_DATA, xToken:XWORD, pBitmap:POINTER, pStream:POINTER
+  local hRes:HRSRC, dStrip:DWORD, dBytes:DWORD, pID:POINTER
+
+  SetObject xsi
+  invoke LookupIconIdFromDirectoryEx, offset RxmIconDir, TRUE, dSize, dSize, LR_DEFAULTCOLOR
+  mov dStrip, eax
+  add eax, IDI_MENU_STRIP
+  mov pID, xax
+  mov hRes, $invoke(FindResource, hInstance, pID, RT_RCDATA)
+  .if xax == NULL
+    ExitMethod
+  .endif
+  mov dBytes, $32($invoke(SizeofResource, hInstance, hRes))
+  mov xdi, $invoke(LoadResource, hInstance, hRes)
+  invoke SHCreateMemStream, xdi, dBytes                 ;Copies the data
+  .if xax == NULL
+    ExitMethod
+  .endif
+  mov pStream, xax
+
+  invoke MemZero, addr Input, sizeof(Input)
+  mov Input.dVersion, 1
+  invoke GdiplusStartup, addr xToken, addr Input, NULL
+  .if eax == 0
+    invoke GdipCreateBitmapFromStream, pStream, addr pBitmap
+    .if eax == 0
+      invoke MemZero, addr Data, sizeof(Data)
+      invoke GdipBitmapLockBits, pBitmap, NULL, RXM_GDIP_READ, RXM_GDIP_ARGB, addr Data
+      .if eax == 0
+        mov ebx, dStrip
+        imul eax, ebx, 2*RXM_ICONS
+        .if Data.dWidth == ebx && Data.dHeight == eax
+          OCall xsi.AddStrip, addr Data, dFirst, ebx, dSize
+        .endif
+        invoke GdipBitmapUnlockBits, pBitmap, addr Data
+      .endif
+      invoke GdipDisposeImage, pBitmap
+    .endif
+    invoke GdiplusShutdown, xToken
+  .endif
+  ICall pStream::IUnknown.Release
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     RadioXMenu.AddStrip
+; Purpose:    Add the icons of one set to the image list.
+; Arguments:  Arg1: -> Pixels of the picture.
+;             Arg2: Position of the first icon in the picture.
+;             Arg3: Size of the icons in the picture.
+;             Arg4: Size of the icons in the image list.
+; Return:     Nothing.
+; Note:       Each icon is copied in the format of an icon resource: header, colors from the bottom to
+;             the top and a mask of one bit per pixel, 1 = transparent.
+
+Method RadioXMenu.AddStrip, uses xbx xdi xsi, pData:POINTER, dFirst:DWORD, dStrip:DWORD, dSize:DWORD
+  local pIcon:POINTER, dIcon:DWORD, dRow:DWORD, dBytes:DWORD, dMaskRow:DWORD, pLine:POINTER, hIcon:HICON
+
+  SetObject xsi
+  MemAlloc RXM_BITS_SIZE, MEM_INIT_ZERO
+  .if xax == NULL
+    ExitMethod
+  .endif
+  mov pIcon, xax
+  mov xdx, xax
+  mov ecx, dStrip
+  mov [xdx].BITMAPINFOHEADER.biSize, sizeof(BITMAPINFOHEADER)
+  mov [xdx].BITMAPINFOHEADER.biWidth, ecx
+  lea eax, [2*ecx]                                      ;Colors and mask
+  mov [xdx].BITMAPINFOHEADER.biHeight, eax
+  mov [xdx].BITMAPINFOHEADER.biPlanes, 1
+  mov [xdx].BITMAPINFOHEADER.biBitCount, 32
+  lea eax, [ecx + 31]
+  shr eax, 5
+  shl eax, 2
+  mov dMaskRow, eax
+  lea eax, [eax + 4*ecx]
+  imul eax, ecx
+  add eax, sizeof(BITMAPINFOHEADER)
+  mov dBytes, eax
+
+  mov dIcon, 0
+  .while dIcon < RXM_ICONS
+    mov dRow, 0
+    mov eax, dRow
+    .while eax < dStrip
+      ;Line of the picture
+      mov eax, dFirst
+      add eax, dIcon
+      imul eax, dStrip
+      add eax, dRow
+      mov xbx, pData
+      imul eax, [xbx].RXM_GDIP_DATA.sdStride
+      if TARGET_BITNESS eq 64
+        cdqe
+      endif
+      add xax, [xbx].RXM_GDIP_DATA.pBits
+      mov pLine, xax
+
+      ;Same line of the icon, from the bottom to the top
+      mov ebx, dStrip
+      dec ebx
+      sub ebx, dRow                                     ;ebx = line from the end
+      mov eax, ebx
+      imul eax, dStrip
+      mov xdi, pIcon
+      lea xdi, [xdi + 4*xax + sizeof(BITMAPINFOHEADER)] ;xdi -> colors
+      mov eax, dStrip
+      imul eax, eax
+      mov ecx, ebx
+      imul ecx, dMaskRow
+      lea xcx, [xcx + 4*xax + sizeof(BITMAPINFOHEADER)]
+      add xcx, pIcon                                    ;xcx -> mask
+      mov xdx, pLine
+      xor ebx, ebx
+      .while ebx < dStrip
+        mov eax, [xdx + 4*xbx]
+        mov [xdi + 4*xbx], eax
+        shr eax, 24
+        cmp eax, 1                                      ;Carry = transparent
+        mov al, [xcx]
+        adc al, al
+        mov [xcx], al
+        inc ebx
+        test ebx, 7
+        .if ZERO?
+          inc xcx
+        .endif
+      .endw
+      and ebx, 7
+      .if !ZERO?                                        ;Last byte: move the bits to the left
+        mov xdx, xcx
+        mov ecx, 8
+        sub ecx, ebx
+        shl BYTE ptr [xdx], cl
+      .endif
+      inc dRow
+      mov eax, dRow
+    .endw
+    invoke CreateIconFromResourceEx, pIcon, dBytes, TRUE, RXM_ICON_VERSION, dSize, dSize, LR_DEFAULTCOLOR
+    .if xax != NULL
+      mov hIcon, xax
+      OCall [xsi].Icons::MaskedImageList.IconAppend, hIcon
+      invoke DestroyIcon, hIcon
+    .endif
+    mov eax, dStrip                                     ;Empty mask for the next icon
+    imul eax, eax
+    mov ecx, eax
+    mov xdi, pIcon
+    lea xdi, [xdi + 4*xcx + sizeof(BITMAPINFOHEADER)]
+    mov ecx, dMaskRow
+    imul ecx, dStrip
+    xor eax, eax
+    rep stosb
+    inc dIcon
   .endw
+  MemFree pIcon
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -209,6 +444,35 @@ Method RadioXMenu.OnInitMenuPopup, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARA
     inc ebx
   .endw
   OCall xsi.SetTexts, wParam, FALSE
+  mov xax, xResult
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     RadioXMenu.OnMeasureItem
+; Purpose:    Event procedure for WM_MEASUREITEM: large items of the menu bar in the touch mode.
+; Arguments:  Arg1: Control ID, zero = menu.
+;             Arg2: -> MEASUREITEMSTRUCT.
+; Return:     xax = result.
+
+Method RadioXMenu.OnMeasureItem, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
+  local xResult:XWORD
+
+  SetObject xsi
+  ACall xsi.OnMeasureItem, wParam, lParam
+  mov xResult, xax
+  mov xbx, lParam
+  .if [xsi].dTouch != FALSE && [xbx].MEASUREITEMSTRUCT.CtlType == ODT_MENU
+    mov xdi, [xbx].MEASUREITEMSTRUCT.itemData
+    .if xdi != NULL && [xdi].$Obj(XMenuItem).dType == MENU_TYPE_MAINBAR
+      mov edi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
+      invoke MulDiv, RXM_TOUCH_ITEM, edi, 96
+      mov [xbx].MEASUREITEMSTRUCT.itemHeight, eax
+      invoke MulDiv, RXM_TOUCH_BAR, edi, 96
+      .if [xbx].MEASUREITEMSTRUCT.itemWidth < eax
+        mov [xbx].MEASUREITEMSTRUCT.itemWidth, eax
+      .endif
+    .endif
+  .endif
   mov xax, xResult
 MethodEnd
 
@@ -499,6 +763,10 @@ Method RadioXMenu.SetBar, uses xbx xsi
     mov Info.fMask, MIIM_FTYPE or MIIM_DATA or MIIM_BITMAP
     invoke GetMenuItemInfo, [xsi].hMenu, ebx, TRUE, addr Info
     .if eax != FALSE
+      m2z Info.hbmpItem
+      .if [xsi].dTouch != FALSE                         ;Without it Windows ignores the height of the items
+        mov Info.hbmpItem, HBMMENU_CALLBACK
+      .endif
       invoke SetMenuItemInfo, [xsi].hMenu, ebx, TRUE, addr Info  ;Windows forgets the old size
     .endif
     inc ebx
@@ -612,5 +880,63 @@ Method RadioXMenu.OnTimer, uses xsi, wParam:WPARAM, lParam:LPARAM
     xor eax, eax
   .else
     invoke CallWindowProc, [xsi].pPrevWndProc, [xsi].hWnd, WM_TIMER, wParam, lParam
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     RadioXMenu.SetTouch
+; Purpose:    Switch between normal and large items.
+; Arguments:  Arg1: TRUE = large items.
+; Return:     Nothing.
+
+Method RadioXMenu.SetTouch, uses xsi, dOn:DWORD
+  SetObject xsi
+  m2m [xsi].dTouch, dOn, eax
+  OCall xsi.LoadIcons
+  OCall [xsi].Icons::MaskedImageList.GetSize, addr [xsi].ImageSize
+  OCall xsi.UpdateFonts
+  OCall xsi.SetBar
+  OCall xsi.PrepareAll
+  invoke SetWindowPos, [xsi].hWnd, 0, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or \
+                       SWP_NOACTIVATE or SWP_FRAMECHANGED
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     RadioXMenu.UpdateFonts
+; Purpose:    Create the fonts. The touch mode has larger ones and higher items.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method RadioXMenu.UpdateFonts, uses xbx xdi xsi
+  local Info:LOGFONT
+
+  SetObject xsi
+  ACall xsi.UpdateFonts
+  m2z [xsi].dItemExtra
+  .if [xsi].dTouch != FALSE
+    mov edi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
+    invoke GetObject, [xsi].hFontTxtNorm, sizeof(Info), addr Info
+    .if eax != 0
+      invoke MulDiv, RXM_TOUCH_FONT, edi, 96
+      neg eax
+      mov Info.lfHeight, eax
+      invoke DeleteObject, [xsi].hFontTxtNorm
+      mov [xsi].hFontTxtNorm, $invoke(CreateFontIndirect, addr Info)
+      mov Info.lfWeight, FW_BOLD
+      invoke DeleteObject, [xsi].hFontTxtBold
+      mov [xsi].hFontTxtBold, $invoke(CreateFontIndirect, addr Info)
+    .endif
+    mov ebx, $32($invoke(DpiGetSystemMetric, SM_CYMENU, edi))
+    inc ebx
+    mov eax, [xsi].ImageSize.y                          ;Height of a line, see XMenu.Convert
+    add eax, 2*MENU_ICON_BORDER
+    .if eax > ebx
+      mov ebx, eax
+    .endif
+    invoke MulDiv, RXM_TOUCH_ITEM, edi, 96
+    sub eax, ebx
+    .if SDWORD ptr eax > 0
+      mov [xsi].dItemExtra, eax
+    .endif
   .endif
 MethodEnd

@@ -100,7 +100,7 @@ RenderTypedef proc
     .endif
   .else
     StmOutSave PrevOutStat                              ;Save output stream status
-    invoke RenderTypedefFuncPtr, NULL
+    invoke RenderTypedefFuncPtr, NULL, FALSE
     .ifBitClr $ObjTmpl(Application).Options.dSelectiveOutput, OUTPUT_TYPEDEFS
       StmOutLoad PrevOutStat                            ;Restore initial output stream status
       mov CHRA ptr [xax], 0
@@ -251,7 +251,7 @@ RenderTypedef proc
         jmp @NextTypedefToken
       .endif
       .if eax != FALSE
-        invoke RenderTypedefFuncPtr, NULL
+        invoke RenderTypedefFuncPtr, NULL, FALSE
         test xax, xax
         jz @ErrorEoF
       .else

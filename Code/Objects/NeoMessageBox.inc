@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      NeoMessageBox.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of NeoMessageBox objects.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - The icons are those of Windows.
 ; ==================================================================================================
 
 
@@ -61,7 +63,9 @@ Object NeoMessageBox, NeoMessageBoxID, NeoDialog
   Private
   StaticMethod      AddButtons,     PSTRING
   StaticMethod      AddControl,     PSTRING, PSTRING, DWORD, DWORD
+  StaticMethod      FreeIcon
   StaticMethod      GetCtlSize,     HWND, PPOINT
+  StaticMethod      LoadIcons,      DWORD
   StaticMethod      Measure,        PSTRING, DWORD, DWORD, PPOINT
   PrivateEnd
 
@@ -69,6 +73,9 @@ Object NeoMessageBox, NeoMessageBoxID, NeoDialog
   DefineVariable    pText,          PSTRING,    NULL
   DefineVariable    dFlags,         DWORD,      0       ;MB_xxx
   DefineVariable    dKind,          DWORD,      NMK_NONE  ;Icon
+  DefineVariable    hIcon,          HICON,      0       ;Icon of Windows for dIconSize
+  DefineVariable    dIconSize,      DWORD,      0       ;[pixels]
+  DefineVariable    dIconOwned,     DWORD,      FALSE   ;TRUE = destroy hIcon
   DefineVariable    dButtons,       DWORD,      0       ;Number of buttons
   DefineVariable    hButtons,       HWND,       NMB_MAXBUTTONS dup(0)
   DefineVariable    hCheck,         HWND,       0
@@ -100,6 +107,11 @@ else
   NBX_CF_TEXT         equ   CF_TEXT
 endif
 
+NBX_IDI_FIRST         equ   32512                       ;IDI_APPLICATION, + 1 to 4 = MB_ICONxxx/16
+
+NeoLoadScaledProc     typedef proto :HINSTANCE, :POINTER, :SDWORD, :SDWORD, :POINTER
+PNeoLoadScaledProc    typedef ptr NeoLoadScaledProc
+
 .const
 ;Buttons of MB_OK to MB_CANCELTRYCONTINUE, 0 = none
 NeoBoxButtons         BYTE  IDOK, 0, 0
@@ -111,6 +123,8 @@ NeoBoxButtons         BYTE  IDOK, 0, 0
                       BYTE  IDCANCEL, 10, 11
 
 CStr szNeoBoxTexts, "OK|Cancel|&Abort|&Retry|&Ignore|&Yes|&No|Close|Help|&Try again|&Continue"
+szNeoBoxComCtl        BYTE  "comctl32.dll", 0
+szNeoBoxLoadScaled    BYTE  "LoadIconWithScaleDown", 0
 CStr szNeoBoxLine, 13, 10, "---------------------------", 13, 10
 CStr szNeoBoxBreak, 13, 10
 CStr szNeoBoxSpace, "   "
@@ -339,6 +353,7 @@ MethodEnd
 
 Method NeoMessageBox.Done, uses xsi
   SetObject xsi
+  OCall xsi.FreeIcon
   invoke StrDispose, [xsi].pHead
   m2z [xsi].pHead
   invoke StrDispose, [xsi].pText
@@ -367,6 +382,22 @@ Method NeoMessageBox.FilterMsg, uses xsi, pMsg:PMSG
   xor eax, eax
 MethodEnd
 
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoMessageBox.FreeIcon
+; Purpose:    Release the icon.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method NeoMessageBox.FreeIcon, uses xsi
+  SetObject xsi
+  .if [xsi].hIcon != 0 && [xsi].dIconOwned != FALSE
+    invoke DestroyIcon, [xsi].hIcon
+  .endif
+  m2z [xsi].hIcon
+  m2z [xsi].dIconOwned
+  m2z [xsi].dIconSize
+MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoMessageBox.GetCtlSize
@@ -676,6 +707,45 @@ MethodEnd
 
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoMessageBox.LoadIcons
+; Purpose:    Load the icon that MessageBox of Windows shows for MB_ICONxxx.
+; Arguments:  Arg1: Size in pixels.
+; Return:     Nothing. hIcon is zero if it failed.
+
+Method NeoMessageBox.LoadIcons, uses xbx xsi, dSize:DWORD
+  local pLoadScaled:PNeoLoadScaledProc, hLoaded:HICON
+
+  SetObject xsi
+  OCall xsi.FreeIcon
+  m2m [xsi].dIconSize, dSize, eax
+  mov ebx, [xsi].dFlags
+  and ebx, MB_ICONMASK
+  shr ebx, 4
+  add ebx, NBX_IDI_FIRST                                ;IDI_HAND, IDI_QUESTION, IDI_EXCLAMATION, IDI_ASTERISK
+
+  ;Sharp in all sizes, but only in version 6 of ComCtl32
+  invoke GetModuleHandleA, offset szNeoBoxComCtl
+  .if xax == 0
+    invoke LoadLibraryA, offset szNeoBoxComCtl
+  .endif
+  .if xax != 0
+    invoke GetProcAddress, xax, offset szNeoBoxLoadScaled
+    .if xax != NULL
+      mov pLoadScaled, xax
+      m2z hLoaded
+      invoke pLoadScaled, 0, xbx, dSize, dSize, addr hLoaded
+      .if SDWORD ptr eax >= 0 && hLoaded != 0
+        m2m [xsi].hIcon, hLoaded, xax
+        mov [xsi].dIconOwned, TRUE
+        ExitMethod
+      .endif
+    .endif
+  .endif
+  invoke LoadImage, 0, xbx, IMAGE_ICON, 0, 0, LR_SHARED or LR_DEFAULTSIZE
+  mov [xsi].hIcon, xax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoMessageBox.Measure
 ; Purpose:    Return the size of a text.
 ; Arguments:  Arg1: -> Text.
@@ -750,7 +820,7 @@ MethodEnd
 ; Return:     Nothing.
 
 Method NeoMessageBox.Paint, uses xbx xdi xsi, pRect:PRECT
-  local Rct:RECT, dColor:COLORREF, hPrevFont:HFONT
+  local Rct:RECT, dColor:COLORREF, hPrevFont:HFONT, dSize:DWORD
 
   SetObject xsi
   mov xbx, pRect
@@ -759,7 +829,18 @@ Method NeoMessageBox.Paint, uses xbx xdi xsi, pRect:PRECT
     CloneRect Rct, [xsi].IconRect, xax
     add Rct.top, ebx
     add Rct.bottom, ebx
-    OCall xsi.DrawMessageIcon, addr Rct, [xsi].dKind
+    mov eax, Rct.right
+    sub eax, Rct.left
+    mov dSize, eax
+    .if eax != [xsi].dIconSize                          ;First time or another DPI
+      OCall xsi.LoadIcons, dSize
+    .endif
+    .if [xsi].hIcon != 0
+      invoke DrawIconEx, [xsi].Canvas.hDC, Rct.left, Rct.top, [xsi].hIcon, dSize, dSize, 0, 0, DI_NORMAL
+      invoke GdiFlush                                   ;PixelCanvas accesses the bitmap directly
+    .else
+      OCall xsi.DrawMessageIcon, addr Rct, [xsi].dKind
+    .endif
   .endif
   .if [xsi].pHead != NULL
     CloneRect Rct, [xsi].HeadRect, xax

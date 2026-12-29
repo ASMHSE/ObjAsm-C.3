@@ -1184,7 +1184,7 @@ TouchSlnQuick proc uses xbx xdi pSlnMgr:POINTER, hTree:HWND, hItem:HTREEITEM
   ;The commands act on the selected item
   invoke SendMessage, hTree, TVM_SELECTITEM, TVGN_CARET, hItem
   mov hMenu, $invoke(CreatePopupMenu)
-  invoke AppendMenu, hMenu, MF_STRING, dProps, pProps   ;"$nnn" is converted by XMenu
+  invoke AppendMenu, hMenu, MF_STRING, dProps, pProps   ;"$nnn" is converted by NeoMenu
   invoke AppendMenu, hMenu, MF_STRING, dRemove, pRemove
   mov xax, hItem
   mov POINTER ptr Rct, xax
@@ -1629,6 +1629,7 @@ TouchBarClick proc uses xbx xdi xsi pApp:POINTER, pNM:POINTER
   mov xax, hBar
   .if xax != [xsi].$Obj(Application).TbFile.hWnd && xax != [xsi].$Obj(Application).TbEdit.hWnd && \
       xax != [xsi].$Obj(Application).TbWindow.hWnd && xax != [xsi].$Obj(Application).TbOutput.hWnd && \
+      xax != [xsi].$Obj(Application).TbDebug.hWnd && \
       xax != [xsi].$Obj(Application).RBar.hWnd
     xor eax, eax
     ret

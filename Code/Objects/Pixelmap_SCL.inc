@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      Pixelmap_SCL.inc
 ; Author:     G. Friedrich / Homer / HSE
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    Pixelmap object, scalar code (no SIMD instructions).
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
@@ -40,6 +40,8 @@
 ;               - GetPixel: the error codes of X and Y were exchanged.
 ;               - CreateDDB: returns 0 if there is no bitmap.
 ;               - CreateDIB: the bitmap is a DIB section now, no longer a device dependent bitmap.
+;             Version C.1.3, December 2026
+;               - New method BlurRect.
 ; ==================================================================================================
 
 
@@ -162,6 +164,12 @@ Object Pixelmap_SCL, Pixelmap_SCL_ID, Streamable
   VirtualMethod   Replace_RGB_ARGB,     PRECT, DWORD, DWORD
   VirtualMethod   Replace_RGB_RGB,      PRECT, DWORD, DWORD
   VirtualMethod   SetAlphaMask,         POINTER, PRECT, POINT, DWORD
+  VirtualMethod   BlurRect,             PRECT, DWORD
+
+  Private
+  VirtualMethod   BlurRowHor,           POINTER, POINTER
+  VirtualMethod   BlurRowVer,           POINTER, POINTER
+  PrivateEnd
 
 
   DefineVariable  dWidth,         DWORD,        0       ;Don't change the order of the
@@ -238,6 +246,8 @@ PXM_ADDR_WRAP       equ   1
 PXM_ADDR_MIRROR     equ   2
 PXM_ADDR_CLAMP      equ   3
 
+PXM_BLUR_MAX_RADIUS equ   381                             ;The sums must fit into 32 bits: 255^3*255 < 2^32
+
 
 ; ==================================================================================================
 
@@ -274,6 +284,22 @@ LOG2_RGBQUAD_SIZE         equ   $Log2(RGBQUAD_SIZE)
 
 HIMETRIC_INCH   equ   2540      ;25.4 mm/inch * 100
 
+;Data of BlurRect and its row methods. The structure must be aligned to 32 bytes.
+PXM_BLUR struct
+  dMul            DWORD     8 dup(?)                    ;s/(a*a*c) = (s*dMul) >> (32 + dShift)
+  dShifts         DWORD     4 dup(?)                    ;32 + dShift as QWORD, for psrlq
+  dStart          DWORD     4 dup(?)                    ;First sum of each channel (BlurRowHor)
+  pTaps           POINTER   6 dup(?)                    ;See BlurRowHor and BlurRowVer
+  pDiff           POINTER   ?                           ;Buffer for the differences d or e
+  pState          POINTER   ?                           ;A, B and sum of each column (BlurRowVer)
+  xStatePitch     XWORD     ?                           ;Distance from A to B and from B to the sum
+  dShift          DWORD     ?
+  dLag            DWORD     ?                           ;Length c
+  dSkip           DWORD     ?                           ;Number of sums in front of the first pixel
+  dCount          DWORD     ?                           ;Number of pixels per row
+PXM_BLUR ends
+PXM_BLUR_SIZE   equ   (sizeof(PXM_BLUR) + 31) and -32
+
 .const
 PXM_CHANNEL_OFFSET_TABLE   BYTE  -1, PXM_CHANNEL_OFFSET_RED, PXM_CHANNEL_OFFSET_BLUE, -1, \
                                  PXM_CHANNEL_OFFSET_GREEN, -1, -1, -1, PXM_CHANNEL_OFFSET_ALPHA
@@ -283,6 +309,14 @@ PXM_CHANNEL_MEM_MASK_TABLE DWORD PXM_MASK_MEM_ARGB, PXM_MASK_MEM_RED, PXM_MASK_M
 PXM_CHANNEL_REG_MASK_TABLE DWORD PXM_MASK_REG_ARGB, PXM_MASK_REG_RED, PXM_MASK_REG_BLUE, \
                                  PXM_MASK_REG_ARGB, PXM_MASK_REG_GREEN, PXM_MASK_REG_ARGB, \
                                  PXM_MASK_REG_ARGB, PXM_MASK_REG_ARGB, PXM_MASK_REG_ALPHA
+
+PXM_BLUR_DIV label DWORD                                ;255*2^24/alpha, rounded up
+DWORD 0
+$$Alpha = 1
+repeat 255
+  DWORD (255*1000000h + $$Alpha - 1)/$$Alpha
+  $$Alpha = $$Alpha + 1
+endm
 
 DefGUID IID_IPicture, %sIID_IPicture
 
@@ -2629,6 +2663,403 @@ Method Pixelmap_SCL.AlphaBlend, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PRECT
       add xsi, xSrcSkipY
       dec dHeight
     .endw
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_SCL.BlurRect
+; Purpose:    Blur a RECT, close to a Gaussian blur.
+; Arguments:  Arg1: -> RECT to blur.
+;             Arg2: Radius in pixels, limited to PXM_BLUR_MAX_RADIUS. 0 = no change.
+;                   A pixel is spread over 2*Radius + 1 columns and rows. The standard deviation of the
+;                   comparable Gaussian blur is about Radius/3 + 0.5.
+; Return:     Nothing.
+; Notes:      - Only the pixels of the RECT are used. Its border pixels are repeated outside of it.
+;             - If all pixels of the RECT have the same alpha value, it doesn't change. Otherwise the
+;               alpha channel is blurred too and the colors are weighted with it. This way fully
+;               transparent pixels don't change the color of the visible ones. A pixel with a resulting
+;               alpha value of 0 gets the color 0.
+;             - The time depends very little on the radius.
+;
+;             Three moving averages with the lengths a, a and c are calculated at once, first along
+;             the rows, then along the columns. Their sum s follows from the pixels x with
+;               e[n] = x[n] - 2*x[n-a] + x[n-2*a],  d[n] = e[n] - e[n-c]
+;               A += d[n],  B += A,  s += B
+;             All calculations are exact integer operations modulo 2^32. The only roundings are the
+;             divisions of s by a*a*c, one per direction.
+
+; Get the POINTER to a blurred row in the ring buffer. eax = row index, may be out of the RECT
+PXM_BlurRowPtr macro
+  .if SDWORD ptr eax < 0
+    xor eax, eax
+  .elseif eax >= dHeight
+    mov eax, dHeight
+    dec eax
+  .endif
+  xor edx, edx
+  div dRingRows
+  mov eax, edx
+  mul dRingPitch
+  add xax, pRing
+endm
+
+Method Pixelmap_SCL.BlurRect, uses xbx xdi xsi, pDstRct:PRECT, dRadius:DWORD
+  local DstSpace:RECT, OutRct:RECT, DstRct:RECT
+  local dWidth:DWORD, dHeight:DWORD, xRowBytes:XWORD, pSrcRow:POINTER, pDstRow:POINTER
+  local dLenA:DWORD, dLenC:DWORD, dArea:DWORD, dWeighted:DWORD, dSteps:DWORD, dRow:DWORD, dNext:DWORD
+  local dRingRows:DWORD, dRingPitch:DWORD, dStatePitch:DWORD, dDiffBytes:DWORD
+  local pMem:POINTER, pLine:POINTER, pDiff:POINTER, pState:POINTER, pRing:POINTER
+
+  SetObject xsi
+  .if [xsi].hDIBSection != 0 && dRadius != 0
+    ;Flip DstRct if necessary
+    ?mov edx, pDstRct
+    CloneRect DstRct, RECT ptr [xdx], xax, xcx
+    Pxm_FlipInvertedRect DstRct
+
+    ;Clip DstRct to DstSpace
+    m2z DstSpace.left
+    m2z DstSpace.top
+    m2m DstSpace.right, [xsi].dWidth, eax
+    m2m DstSpace.bottom, [xsi].dHeight, eax
+    Pxm_ClipRect OutRct, DstRct, DstSpace
+
+    mov eax, OutRct.right
+    sub eax, OutRct.left
+    jle @@EOM
+    mov dWidth, eax
+    mov ecx, OutRct.bottom
+    sub ecx, OutRct.top
+    jle @@EOM
+    mov dHeight, ecx
+
+    mov eax, [xsi].dWidth
+    shl xax, LOG2_RGBQUAD_SIZE
+    mov xRowBytes, xax
+    mov xax, $Pxm_PixelAddr(OutRct.left, OutRct.top, xsi)
+    mov pSrcRow, xax
+    mov pDstRow, xax
+
+    ;Lengths of the moving averages: 2*k + 1, 2*k + 1, 2*(dRadius - 2*k) + 1, k = (dRadius + 1)/3
+    mov eax, dRadius
+    .if eax > PXM_BLUR_MAX_RADIUS
+      mov eax, PXM_BLUR_MAX_RADIUS
+      mov dRadius, eax
+    .endif
+    inc eax
+    xor edx, edx
+    mov ecx, 3
+    div ecx
+    lea ecx, [2*xax + 1]
+    mov dLenA, ecx
+    shl eax, 2
+    mov edx, dRadius
+    add edx, edx
+    sub edx, eax
+    inc edx
+    mov dLenC, edx
+    imul ecx, ecx
+    imul ecx, edx
+    mov dArea, ecx
+
+    ;Buffers: PXM_BLUR | source row | differences | sums of the columns | ring of blurred rows
+    mov eax, dRadius
+    lea ecx, [2*xax + 4]                                ;Rows used at the same time
+    .if ecx > dHeight
+      mov ecx, dHeight
+    .endif
+    mov dRingRows, ecx
+    add eax, dWidth
+    dec eax
+    mov dSteps, eax
+    mov ecx, dWidth
+    lea ecx, [4*xcx + 95]                               ;The SSE2/AVX2 code reads and writes in blocks
+    and ecx, -32
+    mov dRingPitch, ecx
+    mov ecx, dWidth
+    shl ecx, 4
+    add ecx, 95
+    and ecx, -32
+    mov dStatePitch, ecx
+    mov eax, dSteps
+    add eax, dLenC
+    shl eax, 4
+    add eax, 95
+    and eax, -32
+    mov dDiffBytes, eax
+    mov ebx, dRadius
+    add ebx, ebx
+    add ebx, dSteps
+    lea ebx, [4*xbx + 4*3 + 95]
+    and ebx, -32                                        ;Bytes of the source row
+    mov eax, dRingRows
+    mul dRingPitch
+    add eax, ebx
+    add eax, dDiffBytes
+    imul ecx, dStatePitch, 3
+    lea eax, [xax + xcx + PXM_BLUR_SIZE + 31]
+    MemAlloc eax
+    mov pMem, xax
+    .if xax == NULL
+      OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+      jmp @@EOM
+    .endif
+    ReleaseObject
+    add xax, 31
+    and xax, -32
+    mov xsi, xax                                        ;xsi -> PXM_BLUR
+    assume xsi:ptr PXM_BLUR
+    add xax, PXM_BLUR_SIZE
+    mov pLine, xax
+    add xax, xbx
+    mov pDiff, xax
+    mov [xsi].pDiff, xax
+    mov ecx, dDiffBytes
+    add xax, xcx
+    mov pState, xax
+    mov [xsi].pState, xax
+    mov ecx, dStatePitch
+    mov [xsi].xStatePitch, xcx
+    lea xcx, [xcx + 2*xcx]
+    add xax, xcx
+    mov pRing, xax
+
+    ;Division by dArea: (s*dMul) >> (32 + dShift)
+    bsr ecx, dArea
+    mov [xsi].dShift, ecx
+    mov edx, 1
+    shl edx, cl
+    xor eax, eax
+    div dArea
+    inc eax
+    xor ebx, ebx
+    .repeat
+      mov [xsi].dMul[4*xbx], eax
+      inc ebx
+    .until ebx == 8
+    add ecx, 32
+    xor eax, eax
+    mov [xsi].dShifts[0], ecx
+    mov [xsi].dShifts[4], eax
+    mov [xsi].dShifts[8], eax
+    mov [xsi].dShifts[12], eax
+
+    ;Has the RECT more than one alpha value?
+    mov xdi, pSrcRow
+    mov ebx, [xdi]
+    mov edx, dHeight
+    .repeat
+      mov ecx, dWidth
+      xor eax, eax
+      align 16
+      .repeat
+        mov eax, [xdi + 4*xcx - 4]
+        xor eax, ebx
+        test eax, PXM_MASK_REG_ALPHA
+        jnz @F
+        dec ecx
+      .until ZERO?
+      add xdi, xRowBytes
+      dec edx
+    .until ZERO?
+    xor eax, eax
+@@:
+    mov dWeighted, eax
+
+    m2z dNext
+    mov dRow, 1
+    .repeat
+      ;Get the source rows up to dRow
+      .while TRUE
+        mov eax, dNext
+        .break .if eax >= dHeight || eax > dRow
+
+        ;Copy the source row and repeat its first and last pixel
+        mov eax, dRadius
+        lea xax, [8*xax + 8]
+        mov xdi, pLine
+        add xdi, xax                                    ;-> first pixel
+        mov xdx, pSrcRow
+        .if dWeighted == 0
+          mov ecx, dWidth
+          mov xax, xsi
+          mov xsi, xdx
+          mov xbx, xdi
+          rep movsd
+          mov xdi, xbx
+          mov xsi, xax
+        .else
+          xor ecx, ecx
+          align 16
+          .repeat
+            mov eax, [xdx + 4*xcx]
+            mov ebx, eax
+            shr ebx, 24
+            .if ebx != 255                              ;Color*alpha/255, rounded
+              for Channel, <0, 1, 2>
+                movzx eax, BYTE ptr [xdx + 4*xcx + Channel]
+                imul eax, ebx
+                add eax, 128
+                imul eax, eax, 257
+                shr eax, 16
+                mov [xdi + 4*xcx + Channel], al
+              endm
+              mov [xdi + 4*xcx + 3], bl
+            .else
+              mov [xdi + 4*xcx], eax
+            .endif
+            inc ecx
+          .until ecx == dWidth
+        .endif
+        mov eax, [xdi]
+        mov ecx, dRadius
+        lea ecx, [2*xcx + 2]
+        mov xbx, xdi
+        .repeat
+          sub xbx, 4
+          mov [xbx], eax
+          dec ecx
+        .until ZERO?
+        mov ecx, dWidth
+        lea xbx, [xdi + 4*xcx]
+        mov eax, [xbx - 4]
+        mov ecx, dRadius
+        .repeat
+          mov [xbx], eax
+          add xbx, 4
+          dec ecx
+        .until ZERO?
+
+        ;Start values of the sums
+        xor ebx, ebx
+        .repeat
+          movzx eax, BYTE ptr [xdi + xbx]
+          imul eax, dArea
+          mov ecx, dArea
+          shr ecx, 1                                    ;To round
+          add eax, ecx
+          mov [xsi].dStart[4*xbx], eax
+          inc ebx
+        .until ebx == 4
+
+        ;Blur the row
+        mov ecx, dLenC
+        dec ecx
+        shl ecx, 2
+        sub xdi, xcx
+        mov [xsi].pTaps[0*sizeof(POINTER)], xdi
+        mov ecx, dLenA
+        shl ecx, 2
+        sub xdi, xcx
+        mov [xsi].pTaps[1*sizeof(POINTER)], xdi
+        sub xdi, xcx
+        mov [xsi].pTaps[2*sizeof(POINTER)], xdi
+        m2m [xsi].dLag, dLenC, eax
+        mov eax, dRadius
+        dec eax
+        mov [xsi].dSkip, eax
+        m2m [xsi].dCount, dWidth, eax
+        mov eax, dNext
+        PXM_BlurRowPtr
+        mov xdi, xax
+        OCall pSelf::Pixelmap_SCL.BlurRowHor, xdi, xsi
+
+        ;Start values of the columns, from the first row
+        .if dNext == 0
+          mov xbx, pRing
+          mov xdi, pState
+          mov edx, dWidth
+          shl edx, 2
+          .repeat
+            xor eax, eax
+            mov [xdi], eax
+            mov ecx, dStatePitch
+            mov [xdi + xcx], eax
+            movzx eax, BYTE ptr [xbx]
+            imul eax, dArea
+            mov ecx, dArea
+            shr ecx, 1
+            add eax, ecx
+            mov ecx, dStatePitch
+            mov [xdi + 2*xcx], eax
+            inc xbx
+            add xdi, 4
+            dec edx
+          .until ZERO?
+        .endif
+
+        mov xax, xRowBytes
+        add pSrcRow, xax
+        inc dNext
+      .endw
+
+      ;Blur the columns
+      mov edi, dRow
+      mov eax, edi
+      PXM_BlurRowPtr
+      mov [xsi].pTaps[0*sizeof(POINTER)], xax
+      mov eax, edi
+      sub eax, dLenA
+      PXM_BlurRowPtr
+      mov [xsi].pTaps[1*sizeof(POINTER)], xax
+      mov eax, edi
+      sub eax, dLenA
+      sub eax, dLenA
+      PXM_BlurRowPtr
+      mov [xsi].pTaps[2*sizeof(POINTER)], xax
+      sub edi, dLenC
+      mov eax, edi
+      PXM_BlurRowPtr
+      mov [xsi].pTaps[3*sizeof(POINTER)], xax
+      mov eax, edi
+      sub eax, dLenA
+      PXM_BlurRowPtr
+      mov [xsi].pTaps[4*sizeof(POINTER)], xax
+      mov eax, edi
+      sub eax, dLenA
+      sub eax, dLenA
+      PXM_BlurRowPtr
+      mov [xsi].pTaps[5*sizeof(POINTER)], xax
+      xor edi, edi
+      mov eax, dRow
+      .if eax >= dRadius
+        mov xdi, pDstRow
+        mov xax, xRowBytes
+        add pDstRow, xax
+      .endif
+      OCall pSelf::Pixelmap_SCL.BlurRowVer, xdi, xsi
+
+      .if dWeighted != 0 && xdi != NULL                 ;Color*255/alpha, rounded
+        mov ebx, dWidth
+        align 16
+        .repeat
+          movzx ecx, BYTE ptr [xdi + 3]
+          .if ecx != 255
+            .if ecx == 0
+              mov [xdi], ecx
+            .else
+              mov xdx, offset PXM_BLUR_DIV
+              mov ecx, [xdx + 4*xcx]
+              for Channel, <0, 1, 2>
+                movzx eax, BYTE ptr [xdi + Channel]
+                imul eax, ecx
+                add eax, 800000h
+                shr eax, 24
+                mov [xdi + Channel], al
+              endm
+            .endif
+          .endif
+          add xdi, RGBQUAD_SIZE
+          dec ebx
+        .until ZERO?
+      .endif
+
+      inc dRow
+      mov eax, dRadius
+      add eax, dHeight
+    .until dRow == eax
+    assume xsi:nothing
+    MemFree pMem
   .endif
 MethodEnd
 
@@ -5788,6 +6219,159 @@ Method Pixelmap_SCL.ConvolveInner, uses xbx xdi xsi, pDst:POINTER, pSrc:POINTER,
       dec dHeight
     .until ZERO?
     fUnload 1                                           ;Free the last FPU register
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PXM_SCL_BlurTaps
+; Purpose:    Calculate p0 - 2*p1 + p2 for each channel of a pixel row.
+; Arguments:  Arg1: Index of the first POINTER in pTaps.
+;             Arg2: Operation with the values in pDiff: mov or sub.
+;             Arg3: Number of pixels (register or memory).
+
+PXM_SCL_BlurTaps macro Index:req, Operation:req, Count:req
+  mov xax, pBlur
+  mov ecx, Count
+  mov dCounter, ecx
+  mov xsi, [xax].PXM_BLUR.pTaps[(Index + 0)*sizeof(POINTER)]
+  mov xbx, [xax].PXM_BLUR.pTaps[(Index + 1)*sizeof(POINTER)]
+  mov xdx, [xax].PXM_BLUR.pTaps[(Index + 2)*sizeof(POINTER)]
+  mov xdi, [xax].PXM_BLUR.pDiff
+  align 16
+  .repeat
+    for Channel, <0, 1, 2, 3>
+      movzx eax, BYTE ptr [xsi + Channel]
+      movzx ecx, BYTE ptr [xbx + Channel]
+      sub eax, ecx
+      sub eax, ecx
+      movzx ecx, BYTE ptr [xdx + Channel]
+      add eax, ecx
+      Operation [xdi + 4*Channel], eax
+    endm
+    add xsi, RGBQUAD_SIZE
+    add xbx, RGBQUAD_SIZE
+    add xdx, RGBQUAD_SIZE
+    add xdi, 16
+    dec dCounter
+  .until ZERO?
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PXM_SCL_BlurDivide
+; Purpose:    Divide the sums of dCount pixels. xsi -> sums, xdi -> destination pixels.
+
+PXM_SCL_BlurDivide macro
+  mov xax, pBlur
+  mov ebx, [xax].PXM_BLUR.dCount
+  mov ecx, [xax].PXM_BLUR.dShift
+  m2m dCounter, [xax].PXM_BLUR.dMul, edx
+  align 16
+  .repeat
+    for Channel, <0, 1, 2, 3>
+      mov eax, [xsi + 4*Channel]
+      mul dCounter
+      shr edx, cl
+      mov [xdi + Channel], dl
+    endm
+    add xsi, 16
+    add xdi, RGBQUAD_SIZE
+    dec ebx
+  .until ZERO?
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_SCL.BlurRowHor
+; Purpose:    Blur a pixel row in horizontal direction.
+; Arguments:  Arg1: -> Destination row. Up to 7 pixels behind it can be changed.
+;             Arg2: -> PXM_BLUR. pTaps[0..2] -> x[n], x[n-a], x[n-2*a] of the first value of e.
+; Return:     Nothing.
+
+Method Pixelmap_SCL.BlurRowHor, uses xbx xdi xsi, pDst:POINTER, pBlur:POINTER
+  local dCounter:DWORD, pEnd:POINTER, dLagBytes:DWORD, pSum:POINTER
+
+  mov xax, pBlur
+  mov ecx, [xax].PXM_BLUR.dLag
+  add ecx, [xax].PXM_BLUR.dSkip
+  add ecx, [xax].PXM_BLUR.dCount
+  PXM_SCL_BlurTaps 0, mov, ecx
+
+  mov xax, pBlur
+  mov ecx, [xax].PXM_BLUR.dLag
+  shl ecx, 4
+  mov dLagBytes, ecx
+  mov ecx, [xax].PXM_BLUR.dSkip
+  shl ecx, 4
+  add xcx, [xax].PXM_BLUR.pDiff
+  mov pSum, xcx                                         ;Sum of the first destination pixel
+  for Channel, <0, 1, 2, 3>
+    mov xax, pBlur
+    mov ecx, [xax].PXM_BLUR.dSkip
+    add ecx, [xax].PXM_BLUR.dCount
+    shl ecx, 4
+    mov edi, [xax].PXM_BLUR.dStart[4*Channel]           ;Sum
+    mov xdx, [xax].PXM_BLUR.pDiff
+    add xdx, 4*Channel
+    add xcx, xdx
+    mov pEnd, xcx
+    mov ecx, dLagBytes
+    xor ebx, ebx                                        ;A
+    xor esi, esi                                        ;B
+    align 16
+    .repeat
+      mov eax, [xdx + xcx]
+      sub eax, [xdx]
+      add ebx, eax
+      add esi, ebx
+      add edi, esi
+      mov [xdx], edi                                    ;This value of e is no longer used
+      add xdx, 16
+    .until xdx == pEnd
+  endm
+
+  mov xsi, pSum
+  mov xdi, pDst
+  PXM_SCL_BlurDivide
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_SCL.BlurRowVer
+; Purpose:    Go to the next row of the vertical direction.
+; Arguments:  Arg1: -> Destination row or NULL (only update the sums).
+;             Arg2: -> PXM_BLUR. pTaps[0..5] -> rows n, n-a, n-2*a, n-c, n-c-a, n-c-2*a.
+; Return:     Nothing.
+
+Method Pixelmap_SCL.BlurRowVer, uses xbx xdi xsi, pDst:POINTER, pBlur:POINTER
+  local dCounter:DWORD
+
+  PXM_SCL_BlurTaps 0, mov, [xax].PXM_BLUR.dCount
+  PXM_SCL_BlurTaps 3, sub, [xax].PXM_BLUR.dCount
+
+  mov xax, pBlur
+  mov xsi, [xax].PXM_BLUR.pDiff
+  mov xdi, [xax].PXM_BLUR.pState
+  mov xcx, [xax].PXM_BLUR.xStatePitch
+  mov edx, [xax].PXM_BLUR.dCount
+  shl edx, 2
+  align 16
+  .repeat
+    mov eax, [xsi]
+    add eax, [xdi]
+    mov [xdi], eax                                      ;A
+    add eax, [xdi + xcx]
+    mov [xdi + xcx], eax                                ;B
+    add eax, [xdi + 2*xcx]
+    mov [xdi + 2*xcx], eax                              ;Sum
+    mov [xsi], eax
+    add xsi, 4
+    add xdi, 4
+    dec edx
+  .until ZERO?
+
+  mov xdi, pDst
+  .if xdi != NULL
+    mov xax, pBlur
+    mov xsi, [xax].PXM_BLUR.pDiff
+    PXM_SCL_BlurDivide
   .endif
 MethodEnd
 

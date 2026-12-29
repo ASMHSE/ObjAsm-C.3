@@ -118,6 +118,7 @@ Method RadioEqualizer.CtlsSet, uses xbx xdi xsi
   local cName[32]:CHR
 
   SetObject xsi
+  invoke DlgTouch, [xsi].hWnd, DT_EQ
   invoke AppTrDialog, [xsi].hWnd, offset EqRows
   mov xdi, $invoke(GetDlgItem, [xsi].hWnd, IDC_EQ_PRESET)
   xor ebx, ebx

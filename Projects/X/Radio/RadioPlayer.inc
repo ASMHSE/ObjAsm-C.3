@@ -33,8 +33,20 @@ RADIO_JOB struct
   pPending        POINTER   ?                           ;-> DWORD: number of running workers
   hNotify         HWND      ?
   dRequest        DWORD     ?
+  pRequest        POINTER   ?                           ;-> DWORD: present request
   cURL            CHRW      MAX_URL_CHARS dup(?)
 RADIO_JOB ends
+
+RADIO_OPEN struct                                       ;See RadioOpenURL
+  pURL            POINTER   ?
+  dFlags          DWORD     ?                           ;Flags of BASS_StreamCreateURL
+  dUser           DWORD     ?                           ;For BASS_StreamCancel
+  pNumber         POINTER   ?                           ;-> DWORD: if it is not dNumber any more, or if
+  dNumber         DWORD     ?
+  pStop           POINTER   ?                           ;-> DWORD that is not 0, nobody is waiting. NULL is allowed
+  hNotify         HWND      ?                           ;Receives WM_RADIO_SLOW with dNumber, or 0
+RADIO_OPEN ends
+PRADIO_OPEN typedef ptr RADIO_OPEN
 
 
 ; --------------------------------------------------------------------------------------------------
@@ -83,6 +95,8 @@ ObjectEnd
 
 
 TagId3            proto :POINTER, :PSTRING, :DWORD       ;See RadioTitle.inc
+RadioOpenURL      proto :PRADIO_OPEN                    ;See RadioRelay.inc
+RadioIsLive       proto :PRADIO_OPEN
 
 .const
 ;Center frequencies in Hz. BASS allows 80 to 16000 Hz, but not more than a third of the sample rate.
@@ -151,10 +165,20 @@ RadioSyncStall endp
 ; Return:     eax = 0.
 
 RadioWorker proc uses xbx xdi xsi pJob:POINTER
+  local Open_:RADIO_OPEN
+
   mov xsi, pJob
   assume xsi:ptr RADIO_JOB
   mov ebx, [xsi].dRequest
-  invoke BASS_StreamCreateURL, addr [xsi].cURL, 0, BASS_STREAM_BLOCK or BASS_UNICODE, NULL, xbx
+  lea xax, [xsi].cURL
+  mov Open_.pURL, xax
+  mov Open_.dFlags, BASS_STREAM_BLOCK or BASS_UNICODE
+  mov Open_.dUser, ebx
+  m2m Open_.pNumber, [xsi].pRequest, xax
+  mov Open_.dNumber, ebx
+  m2z Open_.pStop
+  m2m Open_.hNotify, [xsi].hNotify, xax
+  invoke RadioOpenURL, addr Open_
   mov edi, eax
   .if edi != 0
     invoke PostMessage, [xsi].hNotify, WM_RADIO_OPENED, xbx, xdi
@@ -261,6 +285,9 @@ Method RadioPlayer.Done, uses xbx xsi
   OCall xsi.Stop                                        ;Cancels a pending connection
   xor ebx, ebx
   .while [xsi].dPending != 0 && ebx < RADIO_EXITWAIT/10
+    mov eax, [xsi].dRequest
+    dec eax
+    invoke BASS_StreamCancel, xax                       ;The worker could be between two attempts
     invoke Sleep, 10
     inc ebx
   .endw
@@ -801,6 +828,8 @@ Method RadioPlayer.Open, uses xbx xsi, pURL:PSTRING
     mov [xbx].RADIO_JOB.pPending, xax
     m2m [xbx].RADIO_JOB.hNotify, [xsi].hNotify, xax
     m2m [xbx].RADIO_JOB.dRequest, [xsi].dRequest, eax
+    lea xax, [xsi].dRequest
+    mov [xbx].RADIO_JOB.pRequest, xax
     invoke StrCCopy, addr [xbx].RADIO_JOB.cURL, pURL, MAX_URL_CHARS - 1
 
     lock inc [xsi].dPending
@@ -897,11 +926,11 @@ MethodEnd
 
 Method RadioPlayer.Stop, uses xbx xsi
   SetObject xsi
-  .if [xsi].dState == RPS_CONNECTING
-    mov ebx, [xsi].dRequest
-    invoke BASS_StreamCancel, xbx
-  .endif
+  mov ebx, [xsi].dRequest
   inc [xsi].dRequest                                    ;Older results are stale from now on
+  .if [xsi].dState == RPS_CONNECTING
+    invoke BASS_StreamCancel, xbx                       ;After inc, see RadioOpenURL
+  .endif
   .if [xsi].hStream != 0
     .if [xsi].pOutput != NULL
       mov xcx, [xsi].pOutput

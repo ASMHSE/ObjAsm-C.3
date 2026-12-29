@@ -115,6 +115,7 @@ Object DiskTree, DiskTreeID, Primer
   StaticMethod    Enter
   StaticMethod    FileKind,         POINTER, DWORD
   StaticMethod    Find,             DWORD, POINTER
+  StaticMethod    Like,             POINTER, DWORD, POINTER
   StaticMethod    FreeTree,         DWORD, DWORD
   StaticMethod    GetNode,          DWORD
   StaticMethod    GetNodeName,      DWORD
@@ -669,23 +670,79 @@ Method DiskTree.FileKind, uses xdi xsi, pName:POINTER, dChars:DWORD
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     DiskTree.Like
+; Purpose:    Compare a whole name with a pattern: * = any characters or none, ? = one character.
+; Arguments:  Arg1: -> Name, not zero terminated.
+;             Arg2: Length of the name in characters.
+;             Arg3: -> Pattern in lower case, zero terminated.
+; Return:     eax = TRUE if the name fits.
+
+Method DiskTree.Like, uses xbx xdi xsi, pName:POINTER, dChars:DWORD, pPattern:POINTER
+  local pEnd:POINTER, pStar:POINTER, pRetry:POINTER
+
+  SetObject xsi
+  mov xbx, [xsi].pFold
+  mov xdi, pName
+  mov eax, dChars
+  lea xax, [xdi + 2*xax]
+  mov pEnd, xax
+  mov pStar, NULL
+  mov xsi, pPattern                                     ;xsi -> pattern from here on
+  .while xdi < pEnd
+    movzx ecx, WORD ptr [xsi]
+    .if ecx == "*"
+      add xsi, 2
+      mov pStar, xsi                                    ;-> Behind the last *
+      mov pRetry, xdi                                   ;It stands for no character at first
+    .else
+      movzx eax, WORD ptr [xdi]
+      movzx eax, WORD ptr [xbx + 2*xax]
+      .if eax == ecx || ecx == "?"
+        add xsi, 2
+        add xdi, 2
+      .else
+        mov xsi, pStar
+        .if xsi == NULL
+          xor eax, eax
+          ExitMethod
+        .endif
+        mov xdi, pRetry                                 ;The last * takes one more character
+        add xdi, 2
+        mov pRetry, xdi
+      .endif
+    .endif
+  .endw
+  .while WORD ptr [xsi] == "*"
+    add xsi, 2
+  .endw
+  xor eax, eax
+  .if WORD ptr [xsi] == 0
+    inc eax
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     DiskTree.Find
 ; Purpose:    Collect the largest files or the largest things with a certain name.
 ; Arguments:  Arg1: Folder.
-;             Arg2: -> Part of the name. Empty: all files.
+;             Arg2: -> Part of the name. With * or ? it is a pattern for the whole name. Empty: all files.
 ; Return:     Nothing. dFound, qFoundSize, qLargest, dTop, Top_ and the flags of the nodes are set.
 
 Method DiskTree.Find, uses xbx xdi xsi, dFolder:DWORD, pText:POINTER
   local dIndex:DWORD, dChars:DWORD, cPart[DISK_FIND_CHARS + 2]:WCHAR, pName:POINTER, dStarts:DWORD, dLine:DWORD
-  local dEnd:DWORD, dAbove:DWORD
+  local dEnd:DWORD, dAbove:DWORD, bPattern:DWORD
 
   SetObject xsi
+  mov bPattern, FALSE
   ;Lower case of the text
   mov xdi, pText
   xor ecx, ecx
   .while ecx < DISK_FIND_CHARS
     movzx eax, WORD ptr [xdi + 2*xcx]
     .break .if eax == 0
+    .if eax == "*" || eax == "?"
+      mov bPattern, TRUE
+    .endif
     mov xdx, [xsi].pFold
     movzx eax, WORD ptr [xdx + 2*xax]
     mov cPart[2*xcx], ax
@@ -720,6 +777,15 @@ Method DiskTree.Find, uses xbx xdi xsi, dFolder:DWORD, pText:POINTER
         test [xbx].DISKNODE.dFlags, NODE_FOLDER
         jnz @@Next
       .else
+        .if bPattern != FALSE
+          mov eax, [xbx].DISKNODE.dNameAt
+          mov xdi, [xsi].pNames
+          lea xdi, [xdi + 2*xax]
+          OCall xsi.Like, xdi, [xbx].DISKNODE.dNameLen, addr cPart
+          test eax, eax
+          jz @@Next
+          jmp @@Match
+        .endif
         ;Compare
         mov eax, [xbx].DISKNODE.dNameLen
         sub eax, dChars

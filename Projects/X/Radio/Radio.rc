@@ -19,55 +19,20 @@ LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
 ICON_APP  ICON DISCARDABLE "Radio.ico"
 ICON_OBJASM  ICON DISCARDABLE "Icons\\ObjAsm.ico"
 
-// Menu icons, drawn by Icons\MakeIcons.ps1. The second set is for dark menus ---------------------
-2000  ICON DISCARDABLE "Icons\\Play.ico"
-2001  ICON DISCARDABLE "Icons\\Stop.ico"
-2002  ICON DISCARDABLE "Icons\\Address.ico"
-2003  ICON DISCARDABLE "Icons\\FindStations.ico"
-2004  ICON DISCARDABLE "Icons\\FindAddress.ico"
-2005  ICON DISCARDABLE "Icons\\Restore.ico"
-2006  ICON DISCARDABLE "Icons\\Remove.ico"
-2007  ICON DISCARDABLE "Icons\\Exit.ico"
-2008  ICON DISCARDABLE "Icons\\Equalizer.ico"
+// Menu icons, drawn by Icons\MakeIcons.ps1: one picture for each size with the icons one below the
+// other, first the set for bright menus, then the one for dark menus. See RadioXMenu.LoadIcons -----
+2216  RCDATA DISCARDABLE "Icons\\Menu_16.png"
+2220  RCDATA DISCARDABLE "Icons\\Menu_20.png"
+2224  RCDATA DISCARDABLE "Icons\\Menu_24.png"
+2228  RCDATA DISCARDABLE "Icons\\Menu_28.png"
+2232  RCDATA DISCARDABLE "Icons\\Menu_32.png"
+2248  RCDATA DISCARDABLE "Icons\\Menu_48.png"
+
+// The same icons of the mute button. LoadIconWithScaleDown needs them as icons -----------------------
 2009  ICON DISCARDABLE "Icons\\Output.ico"
-2010  ICON DISCARDABLE "Icons\\Songs.ico"
-2011  ICON DISCARDABLE "Icons\\Copy.ico"
-2012  ICON DISCARDABLE "Icons\\WebSearch.ico"
-2013  ICON DISCARDABLE "Icons\\About.ico"
-2014  ICON DISCARDABLE "Icons\\AddStation.ico"
-2015  ICON DISCARDABLE "Icons\\VolumeUp.ico"
-2016  ICON DISCARDABLE "Icons\\VolumeDown.ico"
-2017  ICON DISCARDABLE "Icons\\Compact.ico"
-2018  ICON DISCARDABLE "Icons\\Full.ico"
-2019  ICON DISCARDABLE "Icons\\Sort.ico"
-2020  ICON DISCARDABLE "Icons\\Timer.ico"
-2021  ICON DISCARDABLE "Icons\\TimerMore.ico"
 2022  ICON DISCARDABLE "Icons\\Mute.ico"
-2023  ICON DISCARDABLE "Icons\\Language.ico"
-2100  ICON DISCARDABLE "Icons\\Play_Light.ico"
-2101  ICON DISCARDABLE "Icons\\Stop_Light.ico"
-2102  ICON DISCARDABLE "Icons\\Address_Light.ico"
-2103  ICON DISCARDABLE "Icons\\FindStations_Light.ico"
-2104  ICON DISCARDABLE "Icons\\FindAddress_Light.ico"
-2105  ICON DISCARDABLE "Icons\\Restore_Light.ico"
-2106  ICON DISCARDABLE "Icons\\Remove_Light.ico"
-2107  ICON DISCARDABLE "Icons\\Exit_Light.ico"
-2108  ICON DISCARDABLE "Icons\\Equalizer_Light.ico"
 2109  ICON DISCARDABLE "Icons\\Output_Light.ico"
-2110  ICON DISCARDABLE "Icons\\Songs_Light.ico"
-2111  ICON DISCARDABLE "Icons\\Copy_Light.ico"
-2112  ICON DISCARDABLE "Icons\\WebSearch_Light.ico"
-2113  ICON DISCARDABLE "Icons\\About_Light.ico"
-2114  ICON DISCARDABLE "Icons\\AddStation_Light.ico"
-2115  ICON DISCARDABLE "Icons\\VolumeUp_Light.ico"
-2116  ICON DISCARDABLE "Icons\\VolumeDown_Light.ico"
-2117  ICON DISCARDABLE "Icons\\Compact_Light.ico"
-2118  ICON DISCARDABLE "Icons\\Full_Light.ico"
-2119  ICON DISCARDABLE "Icons\\Sort_Light.ico"
-2120  ICON DISCARDABLE "Icons\\Timer_Light.ico"
-2121  ICON DISCARDABLE "Icons\\TimerMore_Light.ico"
 2122  ICON DISCARDABLE "Icons\\Mute_Light.ico"
-2123  ICON DISCARDABLE "Icons\\Language_Light.ico"
 
 // Main dialog -------------------------------------------------------------------------------------
 #define LV_STYLE  LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | WS_BORDER | WS_TABSTOP
@@ -106,8 +71,10 @@ BEGIN
 
   DEFPUSHBUTTON   "&Play", IDC_BTN_PLAY, 8, 320, 84, 16
   PUSHBUTTON      "Mute", IDC_BTN_MUTE, 130, 320, 16, 16       // Before the label: Alt+V is the slider
+  PUSHBUTTON      "Volume down", IDC_BTN_VOL_DOWN, 148, 320, 16, 16
   LTEXT           "&Volume", IDC_LBL_VOLUME, 101, 324, 26, 9
-  CONTROL         "", IDC_VOLUME, "msctls_trackbar32", TBS_HORZ | TBS_NOTICKS | WS_TABSTOP, 148, 321, 118, 15
+  CONTROL         "", IDC_VOLUME, "msctls_trackbar32", TBS_HORZ | TBS_NOTICKS | WS_TABSTOP, 165, 321, 84, 15
+  PUSHBUTTON      "Volume up", IDC_BTN_VOL_UP, 250, 320, 16, 16
   RTEXT           "", IDC_TXT_VOLUME, 268, 324, 24, 9
 END
 
@@ -151,6 +118,7 @@ BEGIN
   POPUP "&Options", IDM_BAR_OPTIONS, MFT_STRING, MFS_ENABLED
   BEGIN
     MENUITEM "17|&Compact view~F11", IDM_COMPACT, MFT_STRING, MFS_ENABLED
+    MENUITEM "24|To&uch mode~F9", IDM_TOUCH, MFT_STRING, MFS_ENABLED
     MENUITEM "#|Always on &top", IDM_ONTOP, MFT_STRING, MFS_ENABLED
     MENUITEM "#|Show station l&ogo on TV", IDM_LOGO, MFT_STRING, MFS_ENABLED
     POPUP "19|&Sort by", IDM_BAR_SORT, MFT_STRING, MFS_ENABLED
@@ -241,34 +209,34 @@ BEGIN
   COMBOBOX        IDC_EQ_PRESET, 132, 9, 90, 200, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   PUSHBUTTON      "&Reset", IDC_EQ_RESET, 232, 8, 60, 15
 
-  CTEXT           "80 Hz", -1, 5, 136, 29, 9
+  CTEXT           "80 Hz", IDC_EQ_FREQ + 0, 5, 136, 29, 9
   CONTROL         "80 Hz", IDC_EQ_SLIDER + 0, "msctls_trackbar32", EQ_STYLE, 7, 42, 25, 92
   CTEXT           "", IDC_EQ_VALUE + 0, 5, 32, 29, 9
-  CTEXT           "140 Hz", -1, 34, 136, 29, 9
+  CTEXT           "140 Hz", IDC_EQ_FREQ + 1, 34, 136, 29, 9
   CONTROL         "140 Hz", IDC_EQ_SLIDER + 1, "msctls_trackbar32", EQ_STYLE, 36, 42, 25, 92
   CTEXT           "", IDC_EQ_VALUE + 1, 34, 32, 29, 9
-  CTEXT           "250 Hz", -1, 63, 136, 29, 9
+  CTEXT           "250 Hz", IDC_EQ_FREQ + 2, 63, 136, 29, 9
   CONTROL         "250 Hz", IDC_EQ_SLIDER + 2, "msctls_trackbar32", EQ_STYLE, 65, 42, 25, 92
   CTEXT           "", IDC_EQ_VALUE + 2, 63, 32, 29, 9
-  CTEXT           "450 Hz", -1, 92, 136, 29, 9
+  CTEXT           "450 Hz", IDC_EQ_FREQ + 3, 92, 136, 29, 9
   CONTROL         "450 Hz", IDC_EQ_SLIDER + 3, "msctls_trackbar32", EQ_STYLE, 94, 42, 25, 92
   CTEXT           "", IDC_EQ_VALUE + 3, 92, 32, 29, 9
-  CTEXT           "800 Hz", -1, 121, 136, 29, 9
+  CTEXT           "800 Hz", IDC_EQ_FREQ + 4, 121, 136, 29, 9
   CONTROL         "800 Hz", IDC_EQ_SLIDER + 4, "msctls_trackbar32", EQ_STYLE, 123, 42, 25, 92
   CTEXT           "", IDC_EQ_VALUE + 4, 121, 32, 29, 9
-  CTEXT           "1.4 kHz", -1, 150, 136, 29, 9
+  CTEXT           "1.4 kHz", IDC_EQ_FREQ + 5, 150, 136, 29, 9
   CONTROL         "1.4 kHz", IDC_EQ_SLIDER + 5, "msctls_trackbar32", EQ_STYLE, 152, 42, 25, 92
   CTEXT           "", IDC_EQ_VALUE + 5, 150, 32, 29, 9
-  CTEXT           "2.5 kHz", -1, 179, 136, 29, 9
+  CTEXT           "2.5 kHz", IDC_EQ_FREQ + 6, 179, 136, 29, 9
   CONTROL         "2.5 kHz", IDC_EQ_SLIDER + 6, "msctls_trackbar32", EQ_STYLE, 181, 42, 25, 92
   CTEXT           "", IDC_EQ_VALUE + 6, 179, 32, 29, 9
-  CTEXT           "4.5 kHz", -1, 208, 136, 29, 9
+  CTEXT           "4.5 kHz", IDC_EQ_FREQ + 7, 208, 136, 29, 9
   CONTROL         "4.5 kHz", IDC_EQ_SLIDER + 7, "msctls_trackbar32", EQ_STYLE, 210, 42, 25, 92
   CTEXT           "", IDC_EQ_VALUE + 7, 208, 32, 29, 9
-  CTEXT           "8 kHz", -1, 237, 136, 29, 9
+  CTEXT           "8 kHz", IDC_EQ_FREQ + 8, 237, 136, 29, 9
   CONTROL         "8 kHz", IDC_EQ_SLIDER + 8, "msctls_trackbar32", EQ_STYLE, 239, 42, 25, 92
   CTEXT           "", IDC_EQ_VALUE + 8, 237, 32, 29, 9
-  CTEXT           "14 kHz", -1, 266, 136, 29, 9
+  CTEXT           "14 kHz", IDC_EQ_FREQ + 9, 266, 136, 29, 9
   CONTROL         "14 kHz", IDC_EQ_SLIDER + 9, "msctls_trackbar32", EQ_STYLE, 268, 42, 25, 92
   CTEXT           "", IDC_EQ_VALUE + 9, 266, 32, 29, 9
 

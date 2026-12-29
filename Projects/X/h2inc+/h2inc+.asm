@@ -53,6 +53,14 @@
 ;               - Enumerator values in parentheses, e.g. "A = (B + 1)", are no longer lost.
 ;               - Several bitfield groups in a structure: X_REC, X_REC_2, ...
 ;               - Bitfields with multi word types, e.g. "unsigned long long a:40".
+;               - Function pointers as members of structures and unions got no storage.
+;               - Structure packing: "#pragma pack", pshpackN.h and poppack.h are translated to
+;                 @PackPush, @PackPop and @PackSet. The structures use @Align (see WinAsm.inc).
+;               - Logical "!" translated as "0 eq" instead of the bitwise "not".
+;               - Crash with "#define X T", if T is a type defined in the same run.
+;               - "#define X_FIELDS DWORD a; DWORD b;" is inserted in the structures that use it,
+;                 e.g. PROPSHEETPAGE and PROPSHEETHEADER.
+;               - Prototypes: wrong parameter type if type and name are reserved words, "INT length".
 ; ==================================================================================================
 
 ;void proto WIN_STD_CALL_CONV :ptr __RPC_USER
@@ -229,6 +237,7 @@ Object IncFile,, Primer
   DefineVariable  bEOF,               BYTE,     FALSE
   DefineVariable  bPragmaOnce,        BYTE,     FALSE   ;"#pragma once" found => include guard
   DefineVariable  bForwardContainer,  BYTE,     FALSE   ;"struct X Y;" with X not yet defined
+  DefineVariable  bPackSeen,          BYTE,     FALSE   ;"#pragma pack"/pshpackN.h found => use @Align
   DefineVariable  cComIfc,            CHRA,     MAX_NAME_CHARS dup (0) ;COM: interface name
   DefineVariable  cComAnc,            CHRA,     MAX_NAME_CHARS dup (0) ;COM: ancestor name
   DefineVariable  cComDecl,           CHRA,     MAX_NAME_CHARS dup (0) ;COM: declaring interface

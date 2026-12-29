@@ -15,7 +15,7 @@ LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
 
 
 // Icons ------------------------------------------------------------------------------------------
-ICON_APP  ICON DISCARDABLE "ICO\OA.ico"
+ICON_APP  ICON DISCARDABLE "Res\\DiskAtlas.ico"            //ICO\OA.ico, only the images with 32 bit colors as PNG
 
 // Texture ----------------------------------------------------------------------------------------
 TEX_PLAIN PNG "Res/Plain.png"

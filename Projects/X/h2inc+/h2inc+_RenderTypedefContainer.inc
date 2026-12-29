@@ -104,7 +104,7 @@ RenderTypedefContainer proc pContainerType:PSTRINGA
     .endif
     .if eax != 0
       OCall xbx::IncFile.StmWriteF, $OfsCStrA(" %u"), eax
-    .elseif $ObjTmpl(Application).Options.bAddAlign != FALSE
+    .elseif $ObjTmpl(Application).Options.bAddAlign != FALSE || [xbx].$Obj(IncFile).bPackSeen != FALSE
       OCall xbx::IncFile.StmWrite, $OfsCStrA(" @Align")
     .endif
     OCall xbx::IncFile.StmWriteEoL

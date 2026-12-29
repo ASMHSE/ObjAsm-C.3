@@ -352,3 +352,15 @@ StmOutSave macro Var, RetReg:=<xax>
   m2m Var.dIndentation, [xbx].$Obj(IncFile).dIndentation, eax
   mrm Var.pStmOutPos, [xbx].$Obj(IncFile).pStmOutPos, RetReg
 endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      TS_NextToken
+; Purpose:    Move a register to the next token of the token stream.
+; Arguments:  Arg1: Register -> token.
+
+TS_NextToken macro Reg:req
+  .while CHRA ptr [Reg] != 0
+    inc Reg
+  .endw
+  inc Reg
+endm

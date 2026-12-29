@@ -51,6 +51,13 @@ RenderBlock proc uses xsi pBlockName:PSTRINGA, dBlockType:DWORD
       jmp @Exit
     .endif
 
+    .if dBlockType == RBT_CONTAINER                     ;"#define X_FIELDS DWORD a; DWORD b;"
+      mov pPrevToken, xax
+      invoke ExpandFieldList, xax
+      .continue .if eax != FALSE                        ;Read the inserted tokens
+      mov xax, pPrevToken
+    .endif
+
     .if CHRA ptr [xax] == '}'
       dec esi                                           ;dec block nesting level
 

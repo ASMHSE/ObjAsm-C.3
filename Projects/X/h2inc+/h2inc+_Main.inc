@@ -84,6 +84,9 @@ Method Application.Done, uses xbx xdi xsi
   .if UsedTypes.pList != NULL
     Destroy UsedTypes.pList::List.Done
   .endif
+  .if RunFields.pList != NULL
+    Destroy RunFields.pList::List.Done
+  .endif
   .if RunTypes.pList != NULL
     Destroy RunTypes.pList::List.Done
   .endif
@@ -464,6 +467,8 @@ Method Application.Init, uses xbx xdi xsi
   OCall xax::List.Init, NULL, Overrides.dAlloc, Overrides.dIncr, Overrides.dFlags
   mov UsedTypes.pList, $New(List)
   OCall xax::List.Init, NULL, UsedTypes.dAlloc, UsedTypes.dIncr, UsedTypes.dFlags
+  mov RunFields.pList, $New(List)
+  OCall xax::List.Init, NULL, RunFields.dAlloc, RunFields.dIncr, RunFields.dFlags
   mov RunTypes.pList, $New(List)
   OCall xax::List.Init, NULL, RunTypes.dAlloc, RunTypes.dIncr, RunTypes.dFlags
   invoke LoadOverrides                                  ;.\Overrides\*.inc

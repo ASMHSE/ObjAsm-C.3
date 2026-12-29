@@ -637,6 +637,10 @@ endif
   mov [xbx].pStmOutPos, xcx
   mov xax, pParent
   mov [xbx].pParent, xax
+  .if xax != NULL                                       ;The packing is still valid in included files
+    mov cl, [xax].$Obj(IncFile).bPackSeen
+    mov [xbx].bPackSeen, cl
+  .endif
   mov [xbx].bNewLine, TRUE
 
   mov eax, TRUE

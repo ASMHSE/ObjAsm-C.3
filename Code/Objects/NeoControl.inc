@@ -99,7 +99,6 @@ Object NeoControl, NeoControlID, NeoWindow
   VirtualMethod     PaintFocus,     PRECT
   VirtualMethod     PaintFocusMark, PRECT, COLORREF
   VirtualMethod     PaintFocusBox,  PRECT, DWORD, COLORREF
-  VirtualMethod     PaintFrameEdge, PRECT, DWORD
   VirtualMethod     SendNotify,     POINTER, DWORD
   StaticMethod      CopyAccessText, PSTRINGW, PSTRING
   VirtualMethod     SendCommand,    DWORD
@@ -1168,28 +1167,6 @@ Method NeoControl.PaintFocusMark, uses xbx xdi xsi, pRect:PRECT, BackColor:COLOR
     mov ebx, dRadius
     add ebx, dPixel
     OCall xsi.FillBox, addr Rct, ebx, BackColor
-  .endif
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:     NeoControl.PaintFrameEdge
-; Purpose:    Paint the edge of a style with raised and sunken edges in place of a frame of 1 pixel.
-; Arguments:  Arg1: -> RECT of the face inside of the frame.
-;             Arg2: NEO_EDGE_xxx.
-; Return:     Nothing.
-
-
-Method NeoControl.PaintFrameEdge, uses xbx xsi, pRect:PRECT, dEdge:DWORD
-  local Rct:RECT
-
-  SetObject xsi
-  mov xdx, [xsi].pTheme
-  .if xdx != NULL && ([xdx].$Obj(NeoTheme).dState & NTS_EDGES)
-    mov xbx, pRect
-    CloneRect Rct, RECT ptr [xbx], xax
-    mov ebx, $32($OCall(xsi.Scale, 1))
-    GrowRect Rct, ebx
-    OCall xsi.PaintEdge, addr Rct, dEdge
   .endif
 MethodEnd
 

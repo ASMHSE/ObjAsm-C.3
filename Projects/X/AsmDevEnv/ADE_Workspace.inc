@@ -8,6 +8,8 @@
 ;               "Save" asks for a name if the workspace was not saved or loaded before.
 ;             - On exit, a workspace that has a name (saved or loaded before) is saved automatically
 ;               if it changed. "Close workspace" does the same and closes the solution and the files.
+;             - A workspace without a name is asked for only if a solution is open. With loose files
+;               only, nothing is asked; "Save workspace" is still available.
 ;             - The Undo/Redo history is stored in a separate file (.adeudo, ADE_Undo.inc).
 ;             - Changes are detected with a hash of the stream (WspHashStream): the state is stored
 ;               into the hash stream and compared with the hash taken when the workspace was saved
@@ -2271,7 +2273,7 @@ WspCheckFile endp
 ; Procedure:  WspNeedsQuestions
 ; Purpose:    Check if closing the workspace may ask questions: an Editor with unsaved changes, a
 ;             solution or project with unsaved changes (an untitled solution is asked for) or an
-;             untitled workspace with a content (asked if it should be saved).
+;             untitled workspace with a solution (asked if it should be saved).
 ; Arguments:  Arg1: -> Application.
 ; Return:     eax = TRUE if a question may be shown, otherwise FALSE.
 
@@ -2295,10 +2297,10 @@ WspNeedsQuestions proc uses xbx xdi xsi pApp:POINTER
       .endif
     .endif
   .endif
-  ;Untitled workspace with a content (asked if it should be saved)
+  ;Untitled workspace with a solution (asked if it should be saved, see WorkspaceClose)
   .if [xsi].$Obj(Application).pWspFile == NULL
-    OCall xsi::Application.WorkspaceHasContent
-    .if eax != FALSE
+    .ifBitClr [xsi].$Obj(Application).SlnMgr.dFlags, SMF_EMPTY
+      mov eax, TRUE
       ret
     .endif
   .endif
@@ -2484,11 +2486,11 @@ Method Application.WorkspaceClose, uses xbx xdi xsi, dSaveWorkspace:DWORD
     invoke GetWindow, xdi, GW_HWNDNEXT
   .endw
 
-  ;Untitled workspace with a content: ask if it should be saved (its content is lost otherwise).
+  ;Untitled workspace with a solution: ask if it should be saved (its content is lost otherwise).
+  ;  Loose files only (e.g. opened from the Explorer): no question, WspNeedsQuestions must match.
   ;  Yes opens Save As; cancelling it returns to the question. Cancel stops the operation.
   .if dSaveWorkspace != FALSE && [xsi].pWspFile == NULL
-    OCall xsi.WorkspaceHasContent
-    .if eax != FALSE
+    .ifBitClr [xsi].SlnMgr.dFlags, SMF_EMPTY
       invoke QopTexts, addr cOpA, addr cOpB, lengthof cOpA
       .while TRUE
         invoke AppMsgBoxF, [xsi].hWnd, MB_YESNOCANCEL or MB_ICONQUESTION, MSG_Q_WSP, \

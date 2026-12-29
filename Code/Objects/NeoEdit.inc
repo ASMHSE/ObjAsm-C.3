@@ -1625,7 +1625,6 @@ Method NeoEdit.Paint, uses xbx xdi xsi, pRect:PRECT
   mov ebx, dRadius
   sub ebx, dPixel
   OCall xsi.FillBox, addr Rct, ebx, eax
-  OCall xsi.PaintFrameEdge, addr Rct, NEO_EDGE_SUNKEN
 
   .if [xsi].pText != NULL
     OCall xsi.PaintText, dClrText

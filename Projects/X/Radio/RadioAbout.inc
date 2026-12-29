@@ -16,6 +16,7 @@
 
 
 RA_MAX_TEXT       equ   4096                            ;Markup text in characters
+RA_TOUCH_ZOOM     equ   5*TVZOOM_BASE/4                 ;Touch mode
 
 ; --------------------------------------------------------------------------------------------------
 ; Object:     RadioAboutView
@@ -165,6 +166,7 @@ Method RadioAbout.CtlsSet, uses xbx xdi xsi
   local Rct:RECT, BRect:RECT, Def:DEF_TEXTVIEW, pText:PSTRING, cLine[256]:CHR
 
   SetObject xsi
+  invoke DlgTouch, [xsi].hWnd, DT_ABOUT
   invoke AppTrDialog, [xsi].hWnd, NULL
   MemAlloc RA_MAX_TEXT*sizeof(CHR)
   mov pText, xax
@@ -271,6 +273,14 @@ Method RadioAbout.Fit, uses xbx xdi xsi
   local dFrameX:DWORD, dFrameY:DWORD, dBar:DWORD
 
   SetObject xsi
+  .if dTouchDpi != 0                                    ;Larger text. Extent follows
+    invoke MulDiv, RA_TOUCH_ZOOM, dTouchDpi, [xsi].View.dLogPixY
+    OCall [xsi].View::RadioAboutView.SetZoomFactor, eax
+    OCall [xsi].View::RadioAboutView.Reset
+    OCall [xsi].View::RadioAboutView.Parse
+    OCall [xsi].View::RadioAboutView.SetExtent
+    invoke BarAttach, [xsi].View.hWnd, BAR_ABOUT
+  .endif
   invoke GetWindowRect, [xsi].hWnd, addr Wnd
   invoke GetClientRect, [xsi].hWnd, addr Rct
   mov eax, Wnd.right
@@ -330,6 +340,10 @@ Method RadioAbout.Fit, uses xbx xdi xsi
       sub edi, ecx
       .if edi > eax
         mov edi, eax
+        .if dTouchDpi != 0                              ;The wide bar needs its own space
+          invoke BarSpace, 0
+          add ebx, eax
+        .endif
       .endif
     .endif
   .endif
@@ -346,6 +360,9 @@ Method RadioAbout.Fit, uses xbx xdi xsi
   sub eax, dBar
   mov Rct.top, eax
   invoke SetWindowPos, [xsi].View.hWnd, 0, 0, 0, ebx, Rct.top, SWP_NOZORDER or SWP_NOACTIVATE
+  .if dTouchDpi != 0                                    ;Bars of the old size. If one is needed, it comes back
+    invoke ShowScrollBar, [xsi].View.hWnd, SB_BOTH, FALSE
+  .endif
   mov eax, ebx
   sub eax, dGapX
   sub eax, Btn.right

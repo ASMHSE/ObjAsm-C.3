@@ -15,7 +15,8 @@
 ; ==================================================================================================
 
 
-BP_CHECKBOX_      equ   3                               ;Part of the class "Button"
+BP_RADIO_         equ   2                               ;Parts of the class "Button"
+BP_CHECKBOX_      equ   3
 CBS_NORMAL        equ   1                               ;+1 hot, +2 pressed, +3 disabled; +4 if checked
 
 .data
@@ -41,6 +42,10 @@ MarksOpen proc uses xbx hWnd:HWND
     xor eax, eax
   .else
     mov ebx, $32($invoke(DpiGetForWindow, hWnd))
+    .if dTouchDpi != 0                                  ;Twice as large in the touch mode
+      mov ebx, dTouchDpi
+      add ebx, ebx
+    .endif
     if TARGET_BITNESS eq 64
       mov rcx, hWnd
       lea rdx, szMarksClass
@@ -71,7 +76,7 @@ CStrW szMarksClass, "Button"
 
 MarksCustomDraw proc uses xbx xdi xsi hDlg:HWND, pNotify:POINTER
   local Rct:RECT, Box:RECT, TxtRct:RECT, BoxSize:SIZE_, TxtSize:SIZE_, hTheme:HANDLE, dState:DWORD
-  local dFormat:DWORD, dUI:DWORD, hPrvFont:HANDLE, cText[128]:CHR
+  local dFormat:DWORD, dUI:DWORD, hPrvFont:HANDLE, dPart:DWORD, cText[128]:CHR
 
   mov xbx, pNotify
   .if [xbx].NMHDR.code != NM_CUSTOMDRAW || [xbx].NMCUSTOMDRAW.dwDrawStage != CDDS_PREPAINT
@@ -86,7 +91,10 @@ MarksCustomDraw proc uses xbx xdi xsi hDlg:HWND, pNotify:POINTER
   .endif
   invoke GetWindowLong, [xbx].NMHDR.hwndFrom, GWL_STYLE
   and eax, BS_TYPEMASK
-  .if eax != BS_AUTOCHECKBOX
+  mov dPart, BP_CHECKBOX_
+  .if eax == BS_AUTORADIOBUTTON && dTouchDpi != 0
+    mov dPart, BP_RADIO_                                ;The states have the same numbers
+  .elseif eax != BS_AUTOCHECKBOX
     xor eax, eax
     ret
   .endif
@@ -114,7 +122,7 @@ MarksCustomDraw proc uses xbx xdi xsi hDlg:HWND, pNotify:POINTER
   ;Box, in the middle of the height
   invoke GetClientRect, [xbx].NMHDR.hwndFrom, addr Rct
   invoke DrawThemeParentBackground, [xbx].NMHDR.hwndFrom, [xbx].NMCUSTOMDRAW.hdc, addr Rct
-  invoke GetThemePartSize, hTheme, [xbx].NMCUSTOMDRAW.hdc, BP_CHECKBOX_, dState, NULL, TS_DRAW, addr BoxSize
+  invoke GetThemePartSize, hTheme, [xbx].NMCUSTOMDRAW.hdc, dPart, dState, NULL, TS_DRAW, addr BoxSize
   mov eax, Rct.bottom
   sub eax, BoxSize.cy
   sar eax, 1
@@ -123,7 +131,7 @@ MarksCustomDraw proc uses xbx xdi xsi hDlg:HWND, pNotify:POINTER
   mov Box.bottom, eax
   mov Box.left, 0
   m2m Box.right, BoxSize.cx_, eax
-  invoke DrawThemeBackground, hTheme, [xbx].NMCUSTOMDRAW.hdc, BP_CHECKBOX_, dState, addr Box, NULL
+  invoke DrawThemeBackground, hTheme, [xbx].NMCUSTOMDRAW.hdc, dPart, dState, addr Box, NULL
 
   ;Text, half a digit beside the box
   invoke SendMessage, [xbx].NMHDR.hwndFrom, WM_GETFONT, 0, 0
@@ -134,6 +142,10 @@ MarksCustomDraw proc uses xbx xdi xsi hDlg:HWND, pNotify:POINTER
   shr eax, 1
   add eax, BoxSize.cx_
   mov TxtRct.left, eax
+  .if dTouchDpi != 0
+    invoke TouchPix, 4
+    add TxtRct.left, eax
+  .endif
   m2m TxtRct.right, Rct.right, eax
   invoke GetWindowText, [xbx].NMHDR.hwndFrom, addr cText, lengthof(cText)
   mov dUI, $32($invoke(SendMessage, [xbx].NMHDR.hwndFrom, WM_QUERYUISTATE, 0, 0))
@@ -201,7 +213,7 @@ MarksReset endp
 
 MarksSetList proc uses xbx xdi xsi hList:HWND
   local hTheme:HANDLE, hDC:HDC, hBmp:HANDLE, hPrvBmp:HANDLE, hImages:HANDLE, pBits:POINTER, BoxSize:SIZE_
-  local Rct:RECT, Info:BITMAPINFO, dGap:DWORD, dCell:DWORD, dAlpha:DWORD
+  local Rct:RECT, Info:BITMAPINFO, dGap:DWORD, dCell:DWORD, dAlpha:DWORD, dEnd:DWORD
 
   mov hTheme, $invoke(MarksOpen, hList)
   .if xax == 0
@@ -210,7 +222,14 @@ MarksSetList proc uses xbx xdi xsi hList:HWND
   invoke GetThemePartSize, hTheme, 0, BP_CHECKBOX_, CBS_NORMAL, NULL, TS_DRAW, addr BoxSize
   mov ebx, $32($invoke(DpiGetForWindow, hList))
   mov dGap, $32($invoke(MulDiv, 3, ebx, 96))
+  .if dTouchDpi != 0                                    ;Space at both sides, the tap counts there
+    mov dGap, $32($invoke(TouchPix, 10))
+  .endif
   add eax, BoxSize.cx_
+  mov dEnd, eax
+  .if dTouchDpi != 0
+    add eax, dGap
+  .endif
   mov dCell, eax
   mov hImages, $invoke(ImageList_Create, dCell, BoxSize.cy, ILC_COLOR32, 2, 0)
   mov hDC, $invoke(CreateCompatibleDC, 0)
@@ -269,7 +288,7 @@ MarksSetList proc uses xbx xdi xsi hList:HWND
         mov eax, ebx
         xor edx, edx
         div dCell
-        .if edx >= dGap                                 ;Not the gap
+        .if edx >= dGap && edx < dEnd                   ;Not the gap
           or DWORD ptr [xdi], 0FF000000h
         .endif
         add xdi, 4

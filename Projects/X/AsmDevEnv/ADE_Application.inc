@@ -11,6 +11,8 @@
 ; ==================================================================================================
 
 .code
+FindFitGroups       proto :HWND                         ;ADE_FindDialog.inc
+
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.ChangeLanguage
 ; Purpose:    Switch the application language.
@@ -43,8 +45,10 @@ Method Application.ChangeLanguage, uses xbx xdi xsi, dLangID:DWORD
   m2m [xsi].dLangID, dLangID, eax                       ;Save setting
   invoke AppTrReset                                     ;Fixed GUI texts (ADE_Translate.inc)
   invoke AppTrSpecs                                     ;Type names of the file dialogs
+  invoke ExpTexts                                       ;Tabs of the left panel
   .if [xsi].FindDlg.hWnd != 0                           ;Modeless => translate it again
     invoke AppTrDialog, [xsi].FindDlg.hWnd
+    invoke FindFitGroups, [xsi].FindDlg.hWnd
   .endif
 
   ;Keep updated both menus!
@@ -68,14 +72,14 @@ Method Application.ChangeLanguage, uses xbx xdi xsi, dLangID:DWORD
                              edi, MF_BYCOMMAND
 
   ;Language switch
-  mov xbx, $invoke(GetMenu, [xsi].hWnd)                 ;Get the current menu
-  OCall [xsi].Menu::XMenu.ChangeLanguage, xbx, dLangID  ;Active menu is converted
+  mov xbx, $invoke(AppMenuGet)                 ;Get the current menu
+  OCall [xsi].Menu::NeoMenu.ChangeLanguage, xbx, dLangID  ;Active menu is converted
 
   ;Convert remaining main menu
   .if xbx == [xsi].hMenuInit
-    OCall [xsi].Menu::XMenu.Convert, [xsi].hMenuChild, TRUE
+    OCall [xsi].Menu::NeoMenu.Convert, [xsi].hMenuChild, TRUE
   .else
-    OCall [xsi].Menu::XMenu.Convert, [xsi].hMenuInit, TRUE
+    OCall [xsi].Menu::NeoMenu.Convert, [xsi].hMenuInit, TRUE
   .endif
 
   ;Set Toolbar button texts
@@ -121,6 +125,19 @@ Method Application.ChangeLanguage, uses xbx xdi xsi, dLangID:DWORD
   SetButtonText IDM_WINDOW_OUTPUT,    59
   SetButtonText IDM_OUTPUT_CLEAR,     73
   SetButtonText IDM_OUTPUT_SAVE,      74
+
+  lea xbx, [xsi].TbDebug
+  SetButtonText IDM_DBG_START,        81
+  SetButtonText IDM_DBG_BREAK,        82
+  SetButtonText IDM_DBG_STOP,         83
+  SetButtonText IDM_DBG_STEPOVER,     84
+  SetButtonText IDM_DBG_STEPINTO,     85
+  SetButtonText IDM_DBG_STEPOUT,      86
+  SetButtonText IDM_DBG_TOLINE,       87
+  SetButtonText IDM_DBG_BPTOGGLE,     88
+  SetButtonText IDM_DBG_BPCLEAR,      89
+  SetButtonText IDM_DBG_COMMAND,      90
+  SetButtonText IDM_DBG_WINDOW,       91
 
   mov xdx, [xsi].pClientWnd
   mov xcx, [xdx].$Obj(ClientWnd).hWnd
@@ -487,6 +504,8 @@ MethodEnd
 
 Method Application.Done, uses xsi
   SetObject xsi
+  invoke ExpDone                                        ;Needs pIniFile
+  invoke DbgShutdown                                    ;Ends a program being debugged
   invoke AppTrDone
 
   lea xax, szConfigurationFile
@@ -525,11 +544,12 @@ Method Application.Done, uses xsi
   OCall [xsi].TbEdit::Toolbar.Done
   OCall [xsi].TbWindow::Toolbar.Done
   OCall [xsi].TbOutput::Toolbar.Done
+  OCall [xsi].TbDebug::Toolbar.Done
 ;  OCall [xsi].PropWnd::PropertiesWnd.Done
   OCall [xsi].SlnMgr::SolutionManager.Done
   OCall [xsi].SplitterVert::Splitter.Done
 ;  OCall [xsi].SplitterHorz::Splitter.Done
-  OCall [xsi].Menu::XMenu.Done
+  OCall [xsi].Menu::NeoMenu.Done
 
   OCall [xsi].FindDlg::DialogModeless.Done
 
@@ -1055,10 +1075,8 @@ Method Application.Init, uses xbx xdi xsi
   mov xax, [xsi].pClientWnd
   mov xdi, [xax].$Obj(ClientWnd).hWnd
 
-  ;Create and initialize XMenu
-  mov xbx, $MethodAddr(Application.StatusbarHelp)
-  OCall [xsi].Menu::XMenu.Init, xsi, [xsi].hWnd, xdi, [xsi].hMenuChildWnd, \
-                                addr [xsi].IconImageList, xbx, IDLANG_ENGLISH
+  ;Create and initialize NeoMenu
+  invoke AppMenuInit, xsi, xdi                          ;In the caption (ADE_FrameMenu.inc)
   .if dTouchActive != FALSE
     invoke AdeScale, TOUCH_MENU_EXTRA                   ;Higher menu items in touch mode
     mov [xsi].Menu.dItemExtra, eax
@@ -1102,6 +1120,7 @@ Method Application.Init, uses xbx xdi xsi
     inc ebx
   .endw
   MemFree pAppArgsW
+  invoke ExpStart                                       ;Explorer in the left panel, if it was the last view
 
   invoke UpdateWindow, [xsi].hWnd
 MethodEnd
@@ -1277,7 +1296,7 @@ Method Application.ManageGuiCmds, uses xbx xdi xsi, hActiveWnd:HWND
       invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN, dHasMDIChildren
       invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT, dHasMDIChildren
 
-      mov xbx, $invoke(GetMenu, [xsi].hWnd)             ;Get the current menu
+      mov xbx, $invoke(AppMenuGet)             ;Get the current menu
       .if dActiveEditorDirty == FALSE
         mov edi, MF_BYCOMMAND or MF_DISABLED or MF_GRAYED
       .else
@@ -1337,7 +1356,7 @@ Method Application.ManageGuiCmds, uses xbx xdi xsi, hActiveWnd:HWND
   invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN,   FALSE
   invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT,  FALSE
 
-  mov xbx, $invoke(GetMenu, [xsi].hWnd)               ;Get the current menu
+  mov xbx, $invoke(AppMenuGet)               ;Get the current menu
   invoke EnableMenuItem, xbx, IDM_FILE_SAVE,          MF_BYCOMMAND or MF_DISABLED or MF_GRAYED
   invoke EnableMenuItem, xbx, IDM_FILE_SAVEAS,        MF_BYCOMMAND or MF_DISABLED or MF_GRAYED
   invoke EnableMenuItem, xbx, IDM_FILE_SAVEALL,       MF_BYCOMMAND or MF_DISABLED or MF_GRAYED
@@ -1396,7 +1415,7 @@ Method Application.ManageGuiCmds, uses xbx xdi xsi, hActiveWnd:HWND
     mov dProjDirty, eax
   .endif
 
-  invoke GetMenu, [xsi].hWnd
+  invoke AppMenuGet
   mov hMenu1, xax
   m2m hMenu2, [xsi].hMenuContextProject, xax
   xor ebx, ebx
@@ -1891,6 +1910,11 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     movzx eax, ax
     mov dIndex, eax
     invoke AtpCommand, xsi, dIndex                      ;Editor context menu > Add to project
+    xor eax, eax
+  .elseif (ax >= IDM_GS_FIRST && ax <= IDM_GS_LAST) || ax == IDM_GS_EDIT
+    movzx eax, ax
+    mov dIndex, eax
+    invoke GsCommand, xsi, dIndex                       ;Global script
     xor eax, eax
   .elseif ax >= IDM_MRU_FIRST && ax <= IDM_MRU_LAST
     mov dIndex, eax                                     ;Recent solution, project or file
@@ -2509,6 +2533,28 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       .endif
     .endif
     xor eax, eax
+  .elseif ax == IDM_VIEW_THEME                           ;Caption button
+    invoke AppThemeToggle
+
+  .elseif ax == IDM_VIEW_EXPLORER                        ;Explorer in the left panel, again = solution
+    mov ebx, EXPV_EXPLORER
+    .ifBitSet [xsi].dViewHide, VWH_SLNMGR
+      BitClr [xsi].dViewHide, VWH_SLNMGR
+      invoke ViewApply, xsi
+    .elseif dExpView == EXPV_EXPLORER
+      mov ebx, EXPV_SOLUTION
+    .endif
+    invoke ExpSetView, ebx
+    xor eax, eax
+  .elseif ax == IDM_VIEW_DOCTABS                         ;Document tabs (prototype)
+    xor [xsi].dViewHide, VWH_DOCTABS
+    invoke ViewApply, xsi
+    invoke DocTabsSync
+    xor eax, eax
+  .elseif ax == IDM_VIEW_TB_DEBUG
+    xor [xsi].dViewHide, VWH_TB_DEBUG
+    invoke ViewApply, xsi
+    xor eax, eax
   .elseif ax >= IDM_VIEW_TB_FILE && ax <= IDM_VIEW_STATUSBAR
     .if ax == IDM_VIEW_TB_FILE
       xor [xsi].dViewHide, VWH_TB_FILE
@@ -2571,6 +2617,20 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   ;Messages for help menu
   .elseif ax == IDM_HELP_HELP
     invoke PdfView, [xsi].hWnd, $OfsCStr("ADE_Manual.pdf"), NULL
+    xor eax, eax
+
+  .elseif ax == IDM_DBG_BPPREV || ax == IDM_DBG_BPNEXT
+    mov ebx, 1
+    .if ax == IDM_DBG_BPPREV
+      neg ebx
+    .endif
+    OCall xsi.GetActiveEditor
+    invoke BrkStep, addr [xsi].SlnMgr, xax, ebx         ;ADE_Breakpoints.inc
+    xor eax, eax
+
+  .elseif ax >= IDM_DBG_START && ax <= IDM_DBG_WINDOW
+    movzx eax, ax
+    invoke DbgMenuCommand, xsi, eax                     ;ADE_Debugger.inc
     xor eax, eax
 
   .elseif ax == IDM_HELP_SYSINFO
@@ -2653,11 +2713,12 @@ Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     invoke SetTimer, [xsi].hWnd, IDT_BACKUP, 60*1000, NULL
   .endif
 
-  ;Set the Frame Window theme (high contrast: the frame of Windows, ADE_Contrast.inc)
+  ;Frame and caption: NeoWindow
+  ACall xsi.OnCreate, wParam, lParam
+  invoke AppThemeInit                                   ;Light or dark (ADE_FrameMenu.inc)
+  OCall xsi.AddCaptionButton, IDM_VIEW_THEME, NWG_THEME, $OfsCStr("Light / Dark")
   lea xax, NcFrameTheme
-  mov [xsi].pFrameTheme, xax
-  invoke AdeNcTheme, xax
-  OCall xsi.SetNCTheme, xax
+  mov [xsi].pFrameTheme, xax                            ;See OnFrameTheme
   m2m dAdeHcFrames, dAdeHighContrast, eax
 
   ;Set the MsgBox themes and the flashing
@@ -2666,6 +2727,7 @@ Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   ;Initialize project window
   OCall [xsi].SlnMgr::SolutionManager.Init, xsi, [xsi].hWnd
   OCall [xsi].SlnMgr::SolutionManager.ConfigLoad
+  invoke AppThemeApply                                  ;Its background
 
   ;Initialize properties window
 ;  OCall [xsi].PropWnd::PropertiesWnd.Init, xsi, [xsi].hWnd
@@ -2679,11 +2741,19 @@ Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
                        SWP_NOMOVE or SWP_NOZORDER or SWP_NOACTIVATE
 ;  OCall [xsi].SplitterHorz::Splitter.Init, xsi, [xsi].hWnd, SPT_FLAG_HORIZONTAL, 450, 55, 75
 
+  invoke DocTabsCreate, [xsi].hWnd                      ;Document tabs (prototype)
+
   ;Initialize statusbar
   OCall [xsi].SBar::Statusbar.Init, xsi, [xsi].hWnd, offset AppStatusbarScaled  ;dAdeDpi widths
 
   ;Create rebar and toolbars
   OCall [xsi].RBar::Rebar.Init, xsi, [xsi].hWnd
+
+  OCall [xsi].TbDebug::Toolbar.Init, xsi, [xsi].hWnd, offset ToolbarDebug, \
+             addr [xsi].IconImageList, NULL, NULL
+  mov ebx, $32($OCall([xsi].TbDebug::Toolbar.GetHeight))
+  OCall [xsi].TbDebug::Toolbar.GetWidth
+  OCall [xsi].RBar::Rebar.InsertBand, [xsi].TbDebug.hWnd, eax, ebx
 
   OCall [xsi].TbOutput::Toolbar.Init, xsi, [xsi].hWnd, offset ToolbarOutput, \
              addr [xsi].IconImageList, NULL, NULL
@@ -2712,6 +2782,7 @@ Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   ;Button and bitmap size of the toolbars for the icon size (dAdeDpi), band sizes accordingly.
   ;  Without TB_SETBITMAPSIZE the toolbars keep the 16 x 15 default and the larger icons overlap.
   invoke AppToolbarsDpi, xsi
+  invoke DbgTbUpdate
 
   OCall xsi.ManageGuiCmds, 0                            ;Disable toolbar buttons
 
@@ -2746,6 +2817,7 @@ Method Application.OnDestroy, uses xsi, wParam:WPARAM, lParam:LPARAM
   .if [xsi].hAccelerators
     invoke DestroyAcceleratorTable, [xsi].hAccelerators
   .endif
+  ACall xsi.OnDestroy, wParam, lParam
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -2756,7 +2828,7 @@ MethodEnd
 ; Arguments:  Arg1: New DPI.
 ;             Arg2: TRUE if called by WM_DPICHANGED (OnDpiChanged), FALSE at startup.
 ; Return:     Nothing.
-; Note:       With Arg2 = TRUE, XMenu.OnDpiChanged updates the menu after this method (XMenu
+; Note:       With Arg2 = TRUE, NeoMenu.OnDpiChanged updates the menu after this method (NeoMenu
 ;             subclasses the main window and calls its window procedure first) and the caller
 ;             sets the new window rectangle. With FALSE, both are done here.
 
@@ -2816,23 +2888,19 @@ Method Application.DpiApply, uses xbx xdi xsi, dNewDpi:DWORD, dByMessage:DWORD
     OCall xax::ClientWnd.UpdateEditors
   .endif
 
-  ;Main frame: the invisible frame margins (NCF_KEEP_SIZE) were measured by SetNCTheme for the
-  ;  old DPI. They scale with the DPI like SM_CXSIZEFRAME. RecalcFrame drops the caption fonts.
-  mov [xsi].NCMargin.left, $32($invoke(MulDiv, [xsi].NCMargin.left, dAdeDpi, dAdeDpiPrev))
-  mov [xsi].NCMargin.top, $32($invoke(MulDiv, [xsi].NCMargin.top, dAdeDpi, dAdeDpiPrev))
-  mov [xsi].NCMargin.right, $32($invoke(MulDiv, [xsi].NCMargin.right, dAdeDpi, dAdeDpiPrev))
-  mov [xsi].NCMargin.bottom, $32($invoke(MulDiv, [xsi].NCMargin.bottom, dAdeDpi, dAdeDpiPrev))
-  OCall xsi.RecalcFrame
+  ;Main frame: caption with the menu bar
+  m2m [xsi].dDpi, dAdeDpi, eax
+  invoke PostMessage, [xsi].hWnd, WM_NEO_LAYOUT, 0, 0
   DpiLogState "  RecalcFrame"
 
   .if dByMessage == FALSE
-    ;Menu (XMenu.OnDpiChanged does the same after WM_DPICHANGED)
+    ;Menu (NeoMenu.OnDpiChanged does the same after WM_DPICHANGED)
     lea xbx, [xsi].Menu
-    OCall [xsi].IconImageList::MaskedImageList.GetSize, addr [xbx].$Obj(XMenu).ImageSize
-    OCall xbx::XMenu.UpdateFonts
-    OCall [xbx].$Obj(XMenu).MenuItemColl::Collection.DisposeAll
-    OCall xbx::XMenu.Convert, [xbx].$Obj(XMenu).hMenu, TRUE
-    invoke DrawMenuBar, [xsi].hWnd
+    OCall [xsi].IconImageList::MaskedImageList.GetSize, addr [xbx].$Obj(NeoMenu).ImageSize
+    OCall xbx::NeoMenu.UpdateFonts
+    OCall [xbx].$Obj(NeoMenu).MenuItemColl::Collection.DisposeAll
+    OCall xbx::NeoMenu.Convert, [xbx].$Obj(NeoMenu).hMenu, TRUE
+    OCall [xsi].Menu::NeoMenu.ApplyTheme
     ;Layout of the client area
     OCall xsi.OnSize, SIZE_RESTORED, 0
     DpiLogState "  menu, OnSize"
@@ -2963,6 +3031,18 @@ Method Application.OnMetricsRefresh, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnCtlColorStatic
+; Purpose:    Event procedure for WM_CTLCOLORSTATIC message: background of the splitter.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     xax = Brush HANDLE.
+
+Method Application.OnCtlColorStatic,, wParam:WPARAM, lParam:LPARAM
+  ANNOTATION use:wParam lParam
+  mov xax, hAdeThemeBrush
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.OnEraseBkgnd
 ; Purpose:    Event procedure for WM_ERASEBKGND message.
 ; Arguments:  Arg1: First message parameter.
@@ -2972,15 +3052,8 @@ MethodEnd
 ;             with 32 bit alpha icons (toolbars) draw their background with the help of the parent
 ;             (DrawThemeParentBackground: WM_ERASEBKGND with a memory DC or with the DC of the
 ;             child). That DC must be filled, otherwise the toolbar background stays black.
-;             The DC of the main window itself is filled with COLOR_BTNFACE (the children are
-;             clipped, WS_CLIPCHILDREN): after a frame or style change (high contrast) the
-;             children are placed again and strips between them were left unpainted, showing
-;             old content or the window behind ADE (20.12.2026).
 
 Method Application.OnEraseBkgnd, uses xsi, wParam:WPARAM, lParam:LPARAM
-  local Rct:RECT
-
-  ANNOTATION use:lParam
   SetObject xsi
   if ADE_DPI_LOG
     invoke AdeHcLogErase, $OfsCStrA("erase"), wParam, [xsi].hWnd
@@ -2990,9 +3063,7 @@ Method Application.OnEraseBkgnd, uses xsi, wParam:WPARAM, lParam:LPARAM
     ;DrawThemeParentBackground: the DC uses client coordinates of the main window
     invoke AppRebarBkgnd, xsi, wParam, [xsi].hWnd
   .else
-    invoke GetClipBox, wParam, addr Rct
-    invoke GetSysColorBrush, COLOR_BTNFACE
-    invoke FillRect, wParam, addr Rct, xax
+    ACall xsi.OnEraseBkgnd, wParam, lParam              ;NeoWindow paints its background in WM_PAINT
   .endif
   mov eax, -1
 MethodEnd
@@ -3018,7 +3089,7 @@ MethodEnd
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.OnInitMenuPopup
 ; Purpose:    Event procedure for WM_INITMENUPOPUP message. The Recent submenus are rebuilt.
-;             XMenu (subclass) has already processed the message when it arrives here.
+;             NeoMenu (subclass) has already processed the message when it arrives here.
 ; Arguments:  Arg1: First message parameter (popup menu HANDLE).
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
@@ -3029,6 +3100,7 @@ Method Application.OnInitMenuPopup, uses xsi, wParam:WPARAM, lParam:LPARAM
     invoke MruInitMenuPopup, xsi, wParam
     invoke BmInitMenuPopup, xsi, wParam                 ;Editor context menu > Bookmarks
     invoke AtpInitMenuPopup, xsi, wParam                ;Editor context menu > Add to project
+    invoke GsInitMenuPopup, xsi, wParam                 ;Workspace and context menu > Global scripts
     invoke KeyUpdatePopup, wParam                       ;Shortcut texts of changed keys
     invoke GetMenuState, wParam, IDM_WSP_SAVE, MF_BYCOMMAND
     .if eax != -1                                       ;Workspace menu
@@ -3054,27 +3126,12 @@ Method Application.OnNotify, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
 ;  DbgText "Application.OnNotify"
   SetObject xsi
   mov xbx, lParam
-  .if [xbx].NMHDR.code == NM_CUSTOMDRAW
-    ;Toolbar background. The toolbars draw it with the help of the parent
-    ;  (DrawThemeParentBackground). After a DPI change this sometimes fails and the toolbars
-    ;  stay black (32 bpp alpha icons on a black buffer). Filling the client area in the prepaint
-    ;  stage covers whatever the background step left; the buttons are drawn afterwards.
-    mov xax, [xbx].NMHDR.hwndFrom
-    .if xax == [xsi].TbFile.hWnd || xax == [xsi].TbEdit.hWnd || \
-        xax == [xsi].TbWindow.hWnd || xax == [xsi].TbOutput.hWnd
-      .if [xbx].NMCUSTOMDRAW.dwDrawStage == CDDS_PREPAINT
-        if ADE_DPI_LOG
-          invoke AdeHcLogErase, $OfsCStrA("tb prepaint"), [xbx].NMCUSTOMDRAW.hdc, [xbx].NMHDR.hwndFrom
-        endif
-        ;Same background as the rebar band (the DC uses toolbar client coordinates)
-        invoke AppRebarBkgnd, xsi, [xbx].NMCUSTOMDRAW.hdc, [xbx].NMHDR.hwndFrom
-      .endif
-      mov eax, CDRF_DODEFAULT
-    .else
-      invoke DefWindowProc, [xsi].hWnd, WM_NOTIFY, wParam, lParam
-    .endif
-
-  .elseif [xbx].NMHDR.code == TBN_DROPDOWN && [xbx].NMTOOLBAR.iItem == IDM_FILE_NEW
+  mov xax, [xbx].NMHDR.hwndFrom
+  .if xax == hDocTabs && xax != 0
+    invoke DocTabsNotify, xbx                           ;ADE_DocTabs.inc
+    ExitMethod
+  .endif
+  .if [xbx].NMHDR.code == TBN_DROPDOWN && [xbx].NMTOOLBAR.iItem == IDM_FILE_NEW
     ;Get the coordinates of the button.
     invoke SendMessage, [xbx].NMHDR.hwndFrom, TB_GETRECT, [xbx].NMTOOLBAR.iItem, addr BtnRect
 
@@ -3108,6 +3165,10 @@ Method Application.OnNotify, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       invoke DefWindowProc, [xsi].hWnd, WM_NOTIFY, wParam, lParam
     .endif
 
+  .elseif [xbx].NMHDR.code == TBN_INITCUSTOMIZE          ;NeoToolDialog. It is behind TBN_LAST
+    invoke AppTrDialog, [xbx].NMTBCUSTOMIZEDLG.hDlg     ;ADE language
+    mov eax, TBNRF_HIDEHELP
+
   .elseif [xbx].NMHDR.code <= TBN_FIRST && [xbx].NMHDR.code >= TBN_LAST
     ;Toolbar notifications, among them those of the customization dialog that a double-click on
     ;  a toolbar (CCS_ADJUSTABLE) opens. Without TRUE for TBN_QUERYINSERT/TBN_QUERYDELETE and the
@@ -3121,6 +3182,8 @@ Method Application.OnNotify, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       OCall [xsi].TbWindow::Toolbar.HandleNotify, xbx
     .elseif xax == [xsi].TbOutput.hWnd
       OCall [xsi].TbOutput::Toolbar.HandleNotify, xbx
+    .elseif xax == [xsi].TbDebug.hWnd
+      OCall [xsi].TbDebug::Toolbar.HandleNotify, xbx
     .else
       invoke DefWindowProc, [xsi].hWnd, WM_NOTIFY, wParam, lParam
     .endif
@@ -3131,34 +3194,33 @@ Method Application.OnNotify, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     Application.OnSize
-; Purpose:    Event procedure for WM_SIZE message.
-; Arguments:  Arg1: First message parameter.
-;             Arg2: Second message parameter.
-; Return:     eax = Zero if handled.
+; Method:     Application.Layout
+; Purpose:    Arrange the child windows below the caption. Called by NeoWindow, e.g. for WM_SIZE.
+; Arguments:  None.
+; Return:     Nothing.
 
-Method Application.OnSize, uses xsi, wParam:WPARAM, lParam:LPARAM
+Method Application.Layout, uses xsi
   local dHeight:DWORD, dWidth:DWORD, dTop:DWORD, dLeft:DWORD, dRight:DWORD, dThick:DWORD
   local CtRect:RECT, SbRect:RECT, RbRect:RECT, SpVerRect:RECT
 
-  ANNOTATION use:wParam lParam
-
-  .if wParam != SIZE_MINIMIZED
-    SetObject xsi
-    invoke GetClientRect, [xsi].hWnd, addr CtRect
+  SetObject xsi
+  .if [xsi].RBar.hWnd != 0                              ;Can come before the controls exist
+    OCall xsi.GetWorkRect, addr CtRect
     m2m dHeight, CtRect.bottom, eax
     m2m dWidth, CtRect.right, ecx
 
     ;Place rebar (hidden if all toolbars are hidden, see ViewApply)
-    mov dTop, 0
+    m2m dTop, CtRect.top, eax
     mov eax, [xsi].dViewHide
-    and eax, VWH_TB_FILE or VWH_TB_EDIT or VWH_TB_WINDOW or VWH_TB_OUTPUT
-    .if eax != VWH_TB_FILE or VWH_TB_EDIT or VWH_TB_WINDOW or VWH_TB_OUTPUT
+    and eax, VWH_TB_FILE or VWH_TB_EDIT or VWH_TB_WINDOW or VWH_TB_OUTPUT or VWH_TB_DEBUG
+    .if eax != VWH_TB_FILE or VWH_TB_EDIT or VWH_TB_WINDOW or VWH_TB_OUTPUT or VWH_TB_DEBUG
       invoke GetWindowRect, [xsi].RBar.hWnd, addr RbRect
       mov eax, RbRect.bottom
       sub eax, RbRect.top
-      mov dTop, eax
-      invoke MoveWindow, [xsi].RBar.hWnd, 0, 0, dWidth, eax, FALSE
+      mov RbRect.right, eax                             ;Height
+      invoke MoveWindow, [xsi].RBar.hWnd, 0, dTop, dWidth, RbRect.right, FALSE
+      mov eax, RbRect.right
+      add dTop, eax
     .endif
 
     ;Place statusbar
@@ -3223,13 +3285,16 @@ Method Application.OnSize, uses xsi, wParam:WPARAM, lParam:LPARAM
     .if xcx != NULL
       mov eax, dRight
       sub eax, dLeft
-      invoke MoveWindow, [xcx].$Obj(ClientWnd).hWnd, dLeft, dTop, eax, dHeight, FALSE
+      mov dWidth, eax
+      invoke DocTabsPlace, dLeft, dTop, dWidth          ;Document tabs above it
+      add dTop, eax
+      sub dHeight, eax
+      mov xcx, [xsi].pClientWnd
+      invoke MoveWindow, [xcx].$Obj(ClientWnd).hWnd, dLeft, dTop, dWidth, dHeight, FALSE
     .endif
 
-    ;Redraw all child windows
-    invoke RedrawWindow, [xsi].hWnd, NULL, NULL, \
-                         RDW_ERASE or RDW_INVALIDATE or RDW_UPDATENOW or RDW_ALLCHILDREN
-    xor eax, eax                                      ;Return zero
+    ;Redraw all child windows. NeoWindow.OnSize updates them at once
+    invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_ERASE or RDW_INVALIDATE or RDW_ALLCHILDREN
   .endif
 MethodEnd
 
@@ -3456,8 +3521,15 @@ Method Application.OnFrameTheme, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   .endif
   .if xbx != [xsi].pFrameTheme
     mov [xsi].pFrameTheme, xbx
-    invoke AdeNcTheme, xbx                              ;High contrast: NULL
-    OCall xsi.SetNCTheme, xax
+    lea xcx, NcFrameErrorTheme
+    lea xdx, NcFrameWarningTheme
+    mov eax, NMK_NONE
+    .if xbx == xcx
+      mov eax, NMK_ERROR
+    .elseif xbx == xdx
+      mov eax, NMK_WARNING
+    .endif
+    OCall xsi.SetCaptionAlert, eax, NCA_STRIPES
   .endif
   xor eax, eax
 MethodEnd
@@ -3493,6 +3565,7 @@ ViewApply proc uses xbx xdi xsi pApp:POINTER
   ViewBand TbEdit,   VWH_TB_EDIT
   ViewBand TbWindow, VWH_TB_WINDOW
   ViewBand TbOutput, VWH_TB_OUTPUT
+  ViewBand TbDebug,  VWH_TB_DEBUG
   .if dAny != FALSE
     mov edi, SW_SHOWNA
   .else
@@ -3559,8 +3632,17 @@ ViewUpdateMenu proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
   ViewCheck IDM_VIEW_TB_EDIT,   VWH_TB_EDIT
   ViewCheck IDM_VIEW_TB_WINDOW, VWH_TB_WINDOW
   ViewCheck IDM_VIEW_TB_OUTPUT, VWH_TB_OUTPUT
+  ViewCheck IDM_VIEW_TB_DEBUG,  VWH_TB_DEBUG
   ViewCheck IDM_VIEW_SLNMGR,    VWH_SLNMGR
   ViewCheck IDM_VIEW_STATUSBAR, VWH_STATUSBAR
+  ViewCheck IDM_VIEW_DOCTABS,   VWH_DOCTABS
+  mov edi, MF_BYCOMMAND or MF_UNCHECKED
+  .ifBitClr [xsi].dViewHide, VWH_SLNMGR
+    .if dExpView == EXPV_EXPLORER
+      mov edi, MF_BYCOMMAND or MF_CHECKED
+    .endif
+  .endif
+  invoke CheckMenuItem, xbx, IDM_VIEW_EXPLORER, edi
   invoke ScriptOutputIsOpen
   .if eax != FALSE
     mov edi, MF_BYCOMMAND or MF_CHECKED

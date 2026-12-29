@@ -268,6 +268,13 @@ ColumnsLayout proc uses xbx xdi xsi pList:POINTER, sdChange:SDWORD
     .break .if SDWORD ptr edi <= 0 || edi == dWhole
     m2m dLast, dWhole, eax
     mov dWhole, edi                                     ;Rct.right = rest
+    invoke TouchLast, xsi
+    .if eax != 0                                        ;Touch mode: the last column has a fixed width
+      invoke TouchColumns, xsi, dWhole, addr dWidths
+      invoke ColumnsApply, xsi, addr dWidths
+      .break .if dLast != 0 || sdChange != 0
+      .continue
+    .endif
     mov eax, [xsi].LIST_VIEW.dKind
     lea xcx, ListCols
     mov edi, [xcx + sizeof(DWORD)*xax]
@@ -304,6 +311,7 @@ ColumnsLayout endp
 
 ColumnDrag proc uses xbx xdi xsi pList:POINTER, dColumn:DWORD, sdWidth:SDWORD
   local Rct:RECT, dWidths[LIST_COLS]:DWORD, dMin:DWORD, dLast:DWORD, dSum:DWORD, sdNeed:SDWORD
+  local dFixed:DWORD
 
   mov xsi, pList
   mov eax, [xsi].LIST_VIEW.dKind
@@ -311,10 +319,18 @@ ColumnDrag proc uses xbx xdi xsi pList:POINTER, dColumn:DWORD, sdWidth:SDWORD
   mov eax, [xcx + sizeof(DWORD)*xax]
   dec eax
   mov dLast, eax
+  mov dFixed, $32($invoke(TouchLast, xsi))
+  .if eax != 0
+    dec dLast
+    mov dWidths[3*sizeof(DWORD)], eax
+  .endif
+  mov eax, dLast
   .if dColumn >= eax                                    ;The end of the last column is fixed
     ret
   .endif
   invoke GetClientRect, [xsi].LIST_VIEW.hList, addr Rct
+  mov eax, dFixed
+  sub Rct.right, eax
   mov ebx, $32($invoke(DpiGetForWindow, [xsi].LIST_VIEW.hList))
   mov dMin, $32($invoke(MulDiv, COL_MIN, ebx, 96))
 
@@ -408,6 +424,9 @@ ColumnsRead proc uses xbx xdi xsi pList:POINTER, pText:PSTRING
   mov eax, [xsi].LIST_VIEW.dKind
   lea xcx, ListCols
   mov edi, [xcx + sizeof(DWORD)*xax]
+  .if dTouchDpi != 0
+    mov edi, 3
+  .endif
   m2z dSum
   xor ebx, ebx
   .while ebx < edi
@@ -568,14 +587,15 @@ Method Application.ListsSave, uses xbx xdi xsi
   OCall xsi.WriteSetting, offset szKeyDown, [xdi].dDown
   xor ebx, ebx
   .while ebx < LIST_COUNT
-    .if ebx == LV_FOUND
+    .if ebx == LV_FOUND || dTouchDpi != 0
       invoke wsprintf, addr cText, $OfsCStr("%u,%u,%u"), [xdi].dWidths, [xdi].dWidths[4], [xdi].dWidths[8]
     .else
       invoke wsprintf, addr cText, $OfsCStr("%u,%u,%u,%u"), [xdi].dWidths, [xdi].dWidths[4], \
                        [xdi].dWidths[8], [xdi].dWidths[12]
     .endif
     lea xcx, ListKeys
-    m2m pKey, [xcx + sizeof(POINTER)*xbx], xax
+    mov xax, [xcx + sizeof(POINTER)*xbx]
+    mov pKey, $invoke(TouchKey, xax)
     invoke WritePrivateProfileString, offset szSettings, pKey, addr cText, addr [xsi].cIniFile
     add xdi, sizeof(LIST_VIEW)
     inc ebx
@@ -631,7 +651,11 @@ Method Application.OnHeader, uses xbx xdi xsi, pNotify:POINTER
     .endif
   .endw
 
-  .if [xbx].NMHDR.code == LVN_COLUMNCLICK
+  .if [xbx].NMHDR.code == LVN_COLUMNCLICK && [xsi].dTouch != FALSE && dKind == LV_STATIONS && \
+      [xbx].NMLISTVIEW.iSubItem == 3                    ;Column with the Play buttons
+  .elseif [xbx].NMHDR.code == HDN_ITEMDBLCLICK && [xsi].dTouch != FALSE && dKind == LV_STATIONS && \
+      [xbx].NMHEADER.iItem == 3
+  .elseif [xbx].NMHDR.code == LVN_COLUMNCLICK
     OCall xsi.SortClick, xdi, [xbx].NMLISTVIEW.iSubItem
   .elseif [xbx].NMHDR.code == HDN_ITEMDBLCLICK          ;Second of two fast clicks
     OCall xsi.SortClick, xdi, [xbx].NMHEADER.iItem

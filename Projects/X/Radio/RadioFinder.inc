@@ -32,6 +32,9 @@ FINDER_MAX_SERVER equ   4
 FINDER_TEST_TIME  equ   8000                            ;ms to deliver FINDER_TEST_DATA
 FINDER_TEST_DATA  equ   300000                          ;BYTEs of PCM data, about 2 seconds
 FINDER_SLOTS      equ   4                               ;Tests at the same time, only RadioSearch uses all
+FINDER_THREADS    equ   3                               ;Tests at the same time of FdSearch
+FINDER_TOTAL      equ   25000                           ;ms from the start of a station until the result
+FINDER_LEAST      equ   10000                           ;ms for the search itself
 FINDER_BUFFER     equ   16384                           ;BYTEs of PCM data per slot
 
 BASS_STREAM_DECODE equ  200000h
@@ -88,6 +91,9 @@ FINDER_JOB struct
   dMax            DWORD     ?                           ;Size of Stations - 1
   dRaw            DWORD     ?                           ;Stations of the last response
   dTestMsg        DWORD     ?                           ;Message posted for each test
+  dStart          DWORD     ?                           ;Tick of the begin
+  dBudget         DWORD     ?                           ;ms for the whole job, 0 = no limit
+  dStop           DWORD     ?                           ;TRUE = end all tests, see FdSearch
   cName           CHR       MAX_NAME_CHARS dup(?)
   cKey            CHR       MAX_NAME_CHARS dup(?)       ;Normalized name
   cOther          CHR       MAX_NAME_CHARS + 2 dup(?)   ;Simplified name
@@ -100,6 +106,26 @@ FINDER_JOB struct
   Stations        FOUND_STATION FINDER_MAX_FOUND + 1 dup({})
 FINDER_JOB ends
 PFINDER_JOB typedef ptr FINDER_JOB
+
+FINDER_SLOT struct
+  pTeam           POINTER   ?
+  dSlot           DWORD     ?
+FINDER_SLOT ends
+
+FINDER_TEAM struct                                      ;Threads of FdSearch
+  pJob            PFINDER_JOB ?
+  CritSec         CRITICAL_SECTION <>
+  dPass           DWORD     ?                           ;0 = same name, 1 = the others
+  dNext           DWORD     ?                           ;Index of the next station
+  dClear          DWORD     ?                           ;TRUE = the match is clear
+  dChoice         DWORD     ?                           ;Index of the result or -1
+  dHlsExact       DWORD     ?
+  dHlsAny         DWORD     ?
+  dPlayable       DWORD     ?
+  hThreads        HANDLE    FINDER_THREADS dup(?)
+  Slots           FINDER_SLOT FINDER_THREADS dup(<>)
+FINDER_TEAM ends
+PFINDER_TEAM typedef ptr FINDER_TEAM
 
 ;windns.h is not translated yet
 DNS_TYPE_SRV      equ   33
@@ -126,9 +152,10 @@ DNS_SRV_RECORD ends
 Object RadioFinder,, Primer
   VirtualMethod     Accept,         DWORD                       ;Request number
   VirtualMethod     Cancel
+  StaticMethod      CancelTests,    DWORD                       ;Request number
   RedefineMethod    Done
   RedefineMethod    Init,           POINTER, HWND               ;-> Owner, notification window
-  VirtualMethod     Start,          DWORD, PSTRING, PSTRING, PSTRING, DWORD, DWORD
+  VirtualMethod     Start,          DWORD, PSTRING, PSTRING, PSTRING, DWORD, DWORD, DWORD
 
   DefineVariable    hNotify,        HWND,       0
   DefineVariable    dRequest,       DWORD,      0
@@ -143,6 +170,7 @@ FdIsKnown         proto :PFINDER_JOB, :PSTRING
 FdAddServer       proto :PFINDER_JOB, :PSTRING
 FdEncode          proto :PSTRING, :PSTRING
 FdFetch           proto :PFINDER_JOB
+FdTimeLeft        proto :PFINDER_JOB
 
 CStr szFdSrv,       "_api._tcp.radio-browser.info"
 CStr szFdDomain,    ".api.radio-browser.info"
@@ -873,7 +901,10 @@ FdIsLive proc pJob:PFINDER_JOB
   mov ecx, [xcx].FINDER_JOB.dRequest
   xor eax, eax
   .if ecx == [xdx].$Obj(RadioFinder).dRequest
-    inc eax
+    mov xcx, pJob
+    .if [xcx].FINDER_JOB.dStop == FALSE
+      inc eax
+    .endif
   .endif
   ret
 FdIsLive endp
@@ -945,7 +976,7 @@ FdAddServer endp
 
 FdDownload proc uses xbx xdi xsi pJob:PFINDER_JOB, pHost:PSTRING
   local hSession:HINTERNET, hConnect:HINTERNET, hRequest:HINTERNET
-  local dStatus:DWORD, dSize:DWORD, dRead:DWORD, dStart:DWORD, pBytes:POINTER
+  local dStatus:DWORD, dSize:DWORD, dRead:DWORD, dStart:DWORD, pBytes:POINTER, dLeft:DWORD
 
   mov xsi, pJob
   xor eax, eax
@@ -961,7 +992,23 @@ FdDownload proc uses xbx xdi xsi pJob:PFINDER_JOB, pHost:PSTRING
   .if xax == NULL
     jmp @@Exit
   .endif
-  invoke WinHttpSetTimeouts, hSession, 5000, 5000, 5000, 8000
+  mov ecx, 8000
+  .if [xsi].FINDER_JOB.dBudget != 0                     ;Not longer than the rest of the time
+    invoke FdTimeLeft, xsi
+    mov ecx, 1000
+    .if eax > ecx
+      mov ecx, eax
+    .endif
+    .if ecx > 5000
+      mov ecx, 5000
+    .endif
+  .endif
+  mov dLeft, ecx
+  .if ecx > 5000
+    mov ecx, 5000
+  .endif
+  mov dSize, ecx
+  invoke WinHttpSetTimeouts, hSession, dSize, dSize, dSize, dLeft
   invoke WinHttpConnect, hSession, pHost, FINDER_PORT, 0
   mov hConnect, xax
   .if xax == NULL
@@ -1017,6 +1064,10 @@ FdDownload proc uses xbx xdi xsi pJob:PFINDER_JOB, pHost:PSTRING
     invoke GetTickCount
     sub eax, dStart
     .if eax > 15000
+      jmp @@Failed
+    .endif
+    invoke FdTimeLeft, xsi
+    .if eax == 0
       jmp @@Failed
     .endif
   .endw
@@ -1138,6 +1189,8 @@ FdFetch proc uses xbx xdi xsi pJob:PFINDER_JOB
     .break .if eax >= [xsi].FINDER_JOB.dServers
     invoke FdIsLive, xsi
     .break .if eax == FALSE
+    invoke FdTimeLeft, xsi
+    .break .if eax == 0
     mov eax, [xsi].FINDER_JOB.dServer
     shl eax, 6
     lea xbx, [xsi + sizeof(CHR)*xax].FINDER_JOB.cServer
@@ -1173,7 +1226,7 @@ FdFetch endp
 ; Return:     eax = TRUE if it works.
 
 FdTestURL proc uses xbx xdi xsi pJob:PFINDER_JOB, pURL:PSTRING, dSlot:DWORD
-  local dStream:DWORD, dStart:DWORD, dSound:DWORD, dGood:DWORD, pBuffer:POINTER
+  local dStream:DWORD, dStart:DWORD, dSound:DWORD, dGood:DWORD, pBuffer:POINTER, Open_:RADIO_OPEN
 
   mov xsi, pJob
   m2z dGood
@@ -1189,8 +1242,16 @@ FdTestURL proc uses xbx xdi xsi pJob:PFINDER_JOB, pURL:PSTRING, dSlot:DWORD
     mov edi, [xsi].FINDER_JOB.dRequest
     or edi, eax
     or edi, [xbx].$Obj(RadioFinder).dUser
-    invoke BASS_StreamCreateURL, pURL, 0, \
-                                 BASS_STREAM_DECODE or BASS_STREAM_BLOCK or BASS_UNICODE, NULL, xdi
+    mov Open_.dUser, edi
+    m2m Open_.pURL, pURL, xax
+    mov Open_.dFlags, BASS_STREAM_DECODE or BASS_STREAM_BLOCK or BASS_UNICODE
+    lea xax, [xbx].$Obj(RadioFinder).dRequest
+    mov Open_.pNumber, xax
+    m2m Open_.dNumber, [xsi].FINDER_JOB.dRequest, eax
+    lea xax, [xsi].FINDER_JOB.dStop
+    mov Open_.pStop, xax
+    m2z Open_.hNotify
+    invoke RadioOpenURL, addr Open_
     mov dStream, eax
     .if eax != 0
       mov dStart, $32($invoke(GetTickCount))
@@ -1340,13 +1401,119 @@ FdIsClear proc uses xbx xdi xsi pJob:PFINDER_JOB
 FdIsClear endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  FdTimeLeft
+; Purpose:    Return the rest of the time for the search.
+; Arguments:  Arg1: -> FINDER_JOB.
+; Return:     eax = Time in ms. 0 = the time is up.
+
+FdTimeLeft proc uses xsi pJob:PFINDER_JOB
+  mov xsi, pJob
+  .if [xsi].FINDER_JOB.dBudget == 0                     ;No limit
+    mov eax, 3600000
+    ret
+  .endif
+  invoke GetTickCount
+  sub eax, [xsi].FINDER_JOB.dStart
+  mov ecx, [xsi].FINDER_JOB.dBudget
+  sub ecx, eax
+  .if CARRY?
+    xor ecx, ecx
+  .endif
+  mov eax, ecx
+  ret
+FdTimeLeft endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  FdPick
+; Purpose:    Return the next station to be tested in this pass.
+; Arguments:  Arg1: -> FINDER_TEAM.
+; Return:     xax -> FOUND_STATION or NULL if there are no others.
+
+FdPick proc uses xbx xdi xsi pTeam:PFINDER_TEAM
+  mov xsi, pTeam
+  assume xsi:PFINDER_TEAM
+  invoke EnterCriticalSection, addr [xsi].CritSec
+  xor edi, edi                                          ;xdi -> Result
+  .while TRUE
+    mov xbx, [xsi].pJob
+    .break .if [xbx].FINDER_JOB.dTests >= FINDER_MAX_TESTS || [xbx].FINDER_JOB.dPassed >= FINDER_MAX_PASSED
+    mov eax, [xsi].dNext
+    .break .if eax >= [xbx].FINDER_JOB.dCount
+    inc [xsi].dNext
+    imul eax, eax, sizeof(FOUND_STATION)
+    lea xbx, [xbx + xax].FINDER_JOB.Stations
+    mov ecx, [xbx].FOUND_STATION.dFlags
+    .continue .if ecx & FSF_TESTED
+    xor eax, eax
+    .if !(ecx & FSF_EXACT)
+      inc eax
+    .endif
+    .continue .if eax != [xsi].dPass
+    mov xdx, [xsi].pJob
+    .if (ecx & FSF_HLS) && [xdx].FINDER_JOB.dHls == FALSE
+      inc [xsi].dHlsAny
+      .if [xsi].dPass == 0
+        inc [xsi].dHlsExact
+      .endif
+    .elseif ecx & FSF_ONLINE                            ;Do not test what the directory knows as dead
+      inc [xsi].dPlayable
+      or [xbx].FOUND_STATION.dFlags, FSF_TESTED
+      mov xdi, xbx
+      .break
+    .endif
+  .endw
+  invoke LeaveCriticalSection, addr [xsi].CritSec
+  assume xsi:NOTHING
+  mov xax, xdi
+  ret
+FdPick endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  FdTester
+; Purpose:    Thread that tests one station after the other. The first one that works is the result, if
+;             the match is clear.
+; Arguments:  Arg1: -> FINDER_SLOT.
+; Return:     eax = 0.
+
+FdTester proc uses xbx xdi xsi pSlot:POINTER
+  mov xdi, pSlot
+  mov xsi, [xdi].FINDER_SLOT.pTeam
+  .while TRUE
+    invoke FdIsLive, [xsi].FINDER_TEAM.pJob
+    .break .if eax == FALSE
+    invoke FdPick, xsi
+    .break .if xax == NULL
+    mov xbx, xax
+    invoke FdTestStation, [xsi].FINDER_TEAM.pJob, xbx, [xdi].FINDER_SLOT.dSlot
+    .if eax != FALSE && [xsi].FINDER_TEAM.dClear != FALSE && [xsi].FINDER_TEAM.dPass == 0
+      invoke EnterCriticalSection, addr [xsi].FINDER_TEAM.CritSec
+      .if [xsi].FINDER_TEAM.dChoice == -1
+        mov xcx, [xsi].FINDER_TEAM.pJob
+        lea xdx, [xcx].FINDER_JOB.Stations
+        mov xax, xbx
+        sub xax, xdx
+        xor edx, edx
+        mov ecx, sizeof(FOUND_STATION)
+        div ecx
+        mov [xsi].FINDER_TEAM.dChoice, eax
+        mov xcx, [xsi].FINDER_TEAM.pJob
+        mov [xcx].FINDER_JOB.dStop, TRUE                ;The others are not necessary any more
+      .endif
+      invoke LeaveCriticalSection, addr [xsi].FINDER_TEAM.CritSec
+    .endif
+  .endw
+  xor eax, eax
+  ret
+FdTester endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  FdSearch
 ; Purpose:    Do the whole job.
 ; Arguments:  Arg1: -> FINDER_JOB.
 ; Return:     Nothing, see FINDER_JOB.dResult.
 
 FdSearch proc uses xbx xdi xsi pJob:PFINDER_JOB
-  local dClear:DWORD, dPass:DWORD, dHlsExact:DWORD, dHlsAny:DWORD, dPlayable:DWORD
+  local Team:FINDER_TEAM, dClear:DWORD, dUser:DWORD, dSlot:DWORD, dThreads:DWORD
 
   mov xsi, pJob
   assume xsi:PFINDER_JOB
@@ -1381,50 +1548,69 @@ FdSearch proc uses xbx xdi xsi pJob:PFINDER_JOB
   .endif
 
   ;Pass 0: stations with the same name, pass 1: the others
-  m2z dHlsExact
-  m2z dHlsAny
-  m2z dPlayable
-  m2z dPass
-  .while dPass < 2
+  invoke MemZero, addr Team, sizeof(Team)
+  mov Team.pJob, xsi
+  m2m Team.dClear, dClear, eax
+  mov Team.dChoice, -1
+  invoke InitializeCriticalSection, addr Team.CritSec
+  mov xcx, [xsi].pFinder
+  mov eax, [xcx].$Obj(RadioFinder).dUser
+  or eax, [xsi].dRequest
+  mov dUser, eax
+  .while Team.dPass < 2
+    m2z Team.dNext
+    m2z dThreads
     xor ebx, ebx
-    lea xdi, [xsi].Stations
-    .while ebx < [xsi].dCount
-      .break .if [xsi].dTests >= FINDER_MAX_TESTS || [xsi].dPassed >= FINDER_MAX_PASSED
-      invoke FdIsLive, xsi
-      .if eax == FALSE
-        ret
+    .while ebx < FINDER_THREADS
+      imul eax, ebx, sizeof(FINDER_SLOT)
+      lea xdi, Team.Slots[xax]
+      lea xcx, Team
+      mov [xdi].FINDER_SLOT.pTeam, xcx
+      mov [xdi].FINDER_SLOT.dSlot, ebx
+      invoke CreateThread, NULL, 0, offset FdTester, xdi, 0, NULL
+      .if xax != 0
+        mov ecx, dThreads
+        mov Team.hThreads[sizeof(HANDLE)*xcx], xax
+        inc dThreads
       .endif
-      mov ecx, [xdi].FOUND_STATION.dFlags
-      mov edx, ecx
-      and edx, FSF_EXACT
-      .if !(ecx & FSF_TESTED) && ((dPass == 0 && edx != 0) || (dPass == 1 && edx == 0))
-        .if (ecx & FSF_HLS) && [xsi].dHls == FALSE
-          inc dHlsAny
-          .if dPass == 0
-            inc dHlsExact
-          .endif
-        .elseif ecx & FSF_ONLINE                        ;Do not test what the directory knows as dead
-          inc dPlayable
-          invoke FdTestStation, xsi, xdi, 0
-          .if eax != FALSE && dClear != FALSE && dPass == 0
-            mov [xsi].dChoice, ebx
-            mov [xsi].dResult, FDR_CLEAR
-            ret
-          .endif
-        .endif
-      .endif
-      add xdi, sizeof(FOUND_STATION)
       inc ebx
     .endw
-    .if dPass == 0 && dHlsExact != 0 && dPlayable == 0  ;The station exists, but only as HLS
-      mov [xsi].dResult, FDR_HLS
-      ret
-    .endif
-    inc dPass
+    .while dThreads != 0
+      invoke WaitForMultipleObjects, dThreads, addr Team.hThreads, TRUE, 50
+      .break .if eax != WAIT_TIMEOUT
+      invoke FdTimeLeft, xsi
+      .if eax == 0
+        mov [xsi].dStop, TRUE
+      .endif
+      invoke FdIsLive, xsi
+      .if eax == FALSE                                  ;Time is up, found or cancelled: end all tests
+        m2z dSlot
+        .while dSlot < FINDER_THREADS
+          mov eax, dSlot
+          shl eax, 24
+          or eax, dUser
+          mov ebx, eax
+          invoke BASS_StreamCancel, xbx
+          inc dSlot
+        .endw
+      .endif
+    .endw
+    .while dThreads != 0
+      dec dThreads
+      mov ecx, dThreads
+      invoke CloseHandle, Team.hThreads[sizeof(HANDLE)*xcx]
+    .endw
+    .break .if [xsi].dStop != FALSE || Team.dChoice != -1
+    .break .if Team.dPass == 0 && Team.dHlsExact != 0 && Team.dPlayable == 0  ;It exists, but only as HLS
+    inc Team.dPass
   .endw
-  .if [xsi].dPassed != 0
+  invoke DeleteCriticalSection, addr Team.CritSec
+  .if Team.dChoice != -1
+    m2m [xsi].dChoice, Team.dChoice, eax
+    mov [xsi].dResult, FDR_CLEAR
+  .elseif [xsi].dPassed != 0
     mov [xsi].dResult, FDR_ASK
-  .elseif dHlsAny != 0 && dPlayable == 0
+  .elseif Team.dHlsAny != 0 && Team.dPlayable == 0
     mov [xsi].dResult, FDR_HLS
   .endif
   assume xsi:NOTHING
@@ -1480,9 +1666,21 @@ MethodEnd
 Method RadioFinder.Cancel, uses xbx xdi xsi
   SetObject xsi
   mov ebx, [xsi].dRequest
-  or ebx, [xsi].dUser
   lock inc [xsi].dRequest
   mov [xsi].dActive, FALSE
+  OCall xsi.CancelTests, ebx
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     RadioFinder.CancelTests
+; Purpose:    Interrupt the connections of a request.
+; Arguments:  Arg1: Request number.
+; Return:     Nothing.
+
+Method RadioFinder.CancelTests, uses xbx xdi xsi, dNumber:DWORD
+  SetObject xsi
+  mov ebx, dNumber
+  or ebx, [xsi].dUser
   .if [xsi].dUsingBass != 0
     xor edi, edi
     .while edi < FINDER_SLOTS
@@ -1505,6 +1703,9 @@ Method RadioFinder.Done, uses xbx xsi
   OCall xsi.Cancel
   xor ebx, ebx
   .while [xsi].dUsingBass != 0 && ebx < RADIO_EXITWAIT/10
+    mov eax, [xsi].dRequest
+    dec eax
+    OCall xsi.CancelTests, eax                          ;A worker could be between two attempts
     invoke Sleep, 10
     inc ebx
   .endw
@@ -1538,10 +1739,11 @@ MethodEnd
 ;             Arg4: -> Country code, empty if not known. Only stations of this country are found.
 ;             Arg5: TRUE if HLS can be played.
 ;             Arg6: TRUE = let the user choose, also if the match is clear.
+;             Arg7: ms that the user is already waiting.
 ; Return:     eax = TRUE if the search was started.
 
 Method RadioFinder.Start, uses xbx xsi, dItem:DWORD, pName:PSTRING, pURL:PSTRING, pCountry:PSTRING, \
-                          dHls:DWORD, dAsk:DWORD
+                          dHls:DWORD, dAsk:DWORD, dWaited:DWORD
   SetObject xsi
   OCall xsi.Cancel
   MemAlloc sizeof(FINDER_JOB), MEM_INIT_ZERO
@@ -1556,6 +1758,13 @@ Method RadioFinder.Start, uses xbx xsi, dItem:DWORD, pName:PSTRING, pURL:PSTRING
     m2m [xbx].dAsk, dAsk, eax
     mov [xbx].dMax, FINDER_MAX_FOUND
     mov [xbx].dTestMsg, WM_FINDER_TEST
+    mov [xbx].dStart, $32($invoke(GetTickCount))
+    mov eax, FINDER_TOTAL
+    sub eax, dWaited
+    .if SDWORD ptr eax < FINDER_LEAST
+      mov eax, FINDER_LEAST
+    .endif
+    mov [xbx].dBudget, eax
     invoke StrCCopy, addr [xbx].cName, pName, MAX_NAME_CHARS - 1
     invoke StrCCopy, addr [xbx].cOldURL, pURL, MAX_URL_CHARS - 1
     invoke StrCCopy, addr [xbx].cCountry, pCountry, 3

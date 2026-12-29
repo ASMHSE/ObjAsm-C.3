@@ -22,10 +22,9 @@ NTT_OFF               equ   2
 NTS_DARK              equ   BIT00                       ;Dark palette in use
 NTS_HIGHCONTRAST      equ   BIT01                       ;System colors in use
 NTS_TOUCH             equ   BIT02                       ;Touch metrics in use
-NTS_EDGES             equ   BIT03                       ;Raised and sunken edges
-NTS_CAPTION           equ   BIT04                       ;The caption has an own color
+NTS_CAPTION           equ   BIT04                       ;The caption has the NTC_CAPTION colors. For programs,
+                                                        ;set after Refresh
 NTS_STRIPE            equ   BIT05                       ;Active window: stripe at the top and bold title
-NTS_STYLE             equ   8                           ;Position of NTY_xxx
 NTS_FOCUSMARK         equ   16                          ;Position of the used NFM_xxx
 
 ;Alert captions (NeoWindow.SetCaptionAlert, NeoTheme.SetBoxAlert)
@@ -40,23 +39,12 @@ NCA_RUNNING           equ   BIT31                       ;Internal: the timer is 
 NCA_TIMES             equ   3
 NCA_PERIOD            equ   800                         ;[ms] of a phase, far below 3 flashes a second
 
-;Styles (NeoTheme.SetStyle)
-NTY_NEO               equ   0
-NTY_OFFICE            equ   1                           ;Flat and square, colored caption
-NTY_CLASSIC           equ   2                           ;Gray with raised and sunken edges
-NTY_BLACK             equ   3                           ;Very dark, also in the light mode
-NTY_COUNT             equ   4
-
 ;Marks of the control with the keyboard (NeoTheme.SetFocusMark). High contrast always uses the ring
-NFM_AUTO              equ   0                           ;From the style: dotted line if it has edges, or glow
+NFM_AUTO              equ   0                           ;Glow
 NFM_RING              equ   1                           ;Ring of 2 pixels with a gap
 NFM_GLOW              equ   2                           ;Accent colored border that fades into the background
 NFM_DOTS              equ   3                           ;Dotted line
 NFM_COUNT             equ   4
-
-;Edges (NeoWindow.PaintEdge)
-NEO_EDGE_RAISED       equ   0
-NEO_EDGE_SUNKEN       equ   1
 
 ;Color indices (NeoTheme.GetColor)
 NTC_WINDOW            equ   0                           ;Window background
@@ -84,26 +72,21 @@ NTC_THUMB_PRESSED     equ   21
 NTC_SELECTION         equ   22                          ;Selected item without the keyboard focus
 NTC_COUNT             equ   23
 
-;More colors, not part of the palettes of SetPalettes. A style can set them, otherwise they are the same as
-;the color behind the arrow.
-NTC_BUTTON            equ   23                          ;-> NTC_FACE
-NTC_BUTTON_HOT        equ   24                          ;-> NTC_FACE_HOT
-NTC_BUTTON_PRESSED    equ   25                          ;-> NTC_FACE_PRESSED
-NTC_CAPTION           equ   26                          ;-> NTC_WINDOW
-NTC_CAPTION_TEXT      equ   27                          ;-> NTC_WINDOWTEXT
-NTC_CAPTION_DISABLED  equ   28                          ;-> NTC_TEXT_DISABLED
-NTC_CAPTION_HOT       equ   29                          ;-> NTC_FACE_HOT
-NTC_CAPTION_HOTTEXT   equ   30                          ;-> NTC_TEXT_HOT
-NTC_CAPTION_PRESSED   equ   31                          ;-> NTC_FACE_PRESSED
-NTC_CAPTION_PRESTEXT  equ   32                          ;-> NTC_TEXT_PRESSED
-NTC_CAPTION_SELECT    equ   33                          ;-> NTC_ACCENT
-NTC_CAPTION_SELTEXT   equ   34                          ;-> NTC_ACCENT_TEXT
-NTC_CAPTION_CHECK     equ   35                          ;-> NTC_SELECTION
-NTC_EDGE_LIGHT        equ   36                          ;-> NTC_BORDER
-NTC_EDGE_SHADOW       equ   37                          ;-> NTC_BORDER
-NTC_EDGE_DARK         equ   38                          ;-> NTC_BORDER
-NTC_CAPTION_INACTIVE  equ   39                          ;-> NTC_WINDOW
-NTC_ALL               equ   40
+;Colors of the caption, not part of the palettes of SetPalettes. They are the same as the color behind the
+;arrow. A caption for an error or a warning has its own (NeoWindow.GetColor), and a program can set others
+;(NTS_CAPTION).
+NTC_CAPTION           equ   23                          ;-> NTC_WINDOW
+NTC_CAPTION_TEXT      equ   24                          ;-> NTC_WINDOWTEXT
+NTC_CAPTION_DISABLED  equ   25                          ;-> NTC_TEXT_DISABLED
+NTC_CAPTION_HOT       equ   26                          ;-> NTC_FACE_HOT
+NTC_CAPTION_HOTTEXT   equ   27                          ;-> NTC_TEXT_HOT
+NTC_CAPTION_PRESSED   equ   28                          ;-> NTC_FACE_PRESSED
+NTC_CAPTION_PRESTEXT  equ   29                          ;-> NTC_TEXT_PRESSED
+NTC_CAPTION_SELECT    equ   30                          ;-> NTC_ACCENT
+NTC_CAPTION_SELTEXT   equ   31                          ;-> NTC_ACCENT_TEXT
+NTC_CAPTION_CHECK     equ   32                          ;-> NTC_SELECTION
+NTC_CAPTION_INACTIVE  equ   33                          ;-> NTC_WINDOW
+NTC_ALL               equ   34
 
 NEO_FONT struct                                         ;Item of NeoTheme.Fonts
   dDpi      DWORD     ?
@@ -111,15 +94,6 @@ NEO_FONT struct                                         ;Item of NeoTheme.Fonts
   dWeight   DWORD     ?                                 ;FW_xxx, zero = weight of the message font
 NEO_FONT ends
 PNEO_FONT typedef ptr NEO_FONT
-
-NEO_STYLE struct
-  pLight      POINTER   ?                               ;-> NTC_COUNT COLORREFs
-  pDark       POINTER   ?
-  pLightMore  POINTER   ?                               ;-> NTC_ALL - NTC_COUNT COLORREFs
-  pDarkMore   POINTER   ?
-  dFlags      DWORD     ?                               ;NTS_xxx
-  dRadius     DWORD     ?                               ;Largest corner radius at 96 DPI
-NEO_STYLE ends
 
 ;Kinds of messages (NeoTheme.GetMessageColor, NeoWindow.DrawMessageIcon)
 NMK_NONE              equ   0
@@ -146,8 +120,6 @@ NMK_QUESTION          equ   5
 ;               Refresh, which repaints only if something has really changed.
 ;             - SetPalettes replaces the color tables. They have NTC_COUNT COLORREFs, stay the
 ;               property of the caller and must exist as long as the theme uses them.
-;             - SetStyle changes the whole look: colors, corners, edges and the caption. A style replaces the
-;               palettes of SetPalettes, call SetPalettes after SetStyle for own colors.
 ;             - Fonts holds one message font for each DPI in use. The fonts belong to the theme.
 ;               Ask for the font each time you paint, don't store it.
 
@@ -169,9 +141,8 @@ Object NeoTheme, NeoThemeID, Collection
   VirtualMethod     MixColors,      COLORREF, COLORREF, DWORD
   VirtualMethod     SetBoxAlert,    DWORD, DWORD
   VirtualMethod     SetFocusMark,   DWORD
+  VirtualMethod     SetFrameColor,  HWND, COLORREF
   VirtualMethod     SetPalettes,    POINTER, POINTER
-  VirtualMethod     SetStyle,       DWORD
-  VirtualMethod     StyleFont,      POINTER
   VirtualMethod     SetTouchMode,   DWORD
   StaticMethod      Shutdown
   StaticMethod      Startup
@@ -187,11 +158,9 @@ Object NeoTheme, NeoThemeID, Collection
   DefineVariable    dState,         DWORD,      0       ;NTS_xxx
   DefineVariable    pLightPalette,  POINTER,    NULL    ;-> NTC_COUNT COLORREFs, NULL = built-in
   DefineVariable    pDarkPalette,   POINTER,    NULL
-  DefineVariable    dStyle,         DWORD,      NTY_NEO
   DefineVariable    dFocusMark,     DWORD,      NFM_AUTO
   DefineVariable    dErrorAlert,    DWORD,      NCA_NONE  ;Caption of message boxes, SetBoxAlert
   DefineVariable    dWarnAlert,     DWORD,      NCA_NONE
-  DefineVariable    dRadius,        DWORD,      255     ;Largest corner radius at 96 DPI
   DefineVariable    Colors,         COLORREF,   NTC_ALL dup(0)
   DefineVariable    dBorderColor,   COLORREF,   0       ;Border of an active window, CLR_INVALID = none
   DefineVariable    MsgFont,        LOGFONT,    {}      ;Message font at 96 DPI
@@ -206,11 +175,11 @@ if IMPLEMENT
 % include &ObjPath&DpiSupport.inc
 
 NEO_DWMWA_DARK_MODE   equ   20                          ;DWMWA_USE_IMMERSIVE_DARK_MODE
+NEO_DWMWA_BORDER      equ   34                          ;DWMWA_BORDER_COLOR, Windows 11
 
 NEO_BORDER_LIGHT      equ   $RGB(170,170,170)           ;Border of an inactive window
 NEO_BORDER_DARK       equ   $RGB(085,085,085)
 NEO_BUILD_WIN11       equ   22000
-NEO_ANY_RADIUS        equ   255
 
 NeoDwmSetAttributeProc  typedef proto :HWND, :DWORD, :POINTER, :DWORD
 PNeoDwmSetAttributeProc typedef ptr NeoDwmSetAttributeProc
@@ -247,149 +216,13 @@ NeoDarkPalette label COLORREF
   COLORREF $RGB(185,185,185), $RGB(120,120,120)
   COLORREF $RGB(075,075,075)
 
-NeoOfficeLight label COLORREF
-  COLORREF $RGB(243,242,241), $RGB(050,049,048)         ;WINDOW, WINDOWTEXT
-  COLORREF $RGB(255,255,255), $RGB(213,225,242)         ;FACE, FACE_HOT
-  COLORREF $RGB(163,189,227), $RGB(243,242,241)         ;FACE_PRESSED, FACE_DISABLED
-  COLORREF $RGB(050,049,048), $RGB(032,031,030)         ;TEXT, TEXT_HOT
-  COLORREF $RGB(032,031,030), $RGB(161,159,157)         ;TEXT_PRESSED, TEXT_DISABLED
-  COLORREF $RGB(171,171,171), $RGB(043,087,154)         ;BORDER, BORDER_HOT
-  COLORREF $RGB(225,223,221), $RGB(043,087,154)         ;BORDER_DISABLED, ACCENT
-  COLORREF $RGB(062,109,181), $RGB(030,063,115)         ;ACCENT_HOT, ACCENT_PRESSED
-  COLORREF $RGB(255,255,255), $RGB(043,087,154)         ;ACCENT_TEXT, FOCUS
-  COLORREF $RGB(233,232,231), $RGB(171,171,171)         ;TRACK, THUMB
-  COLORREF $RGB(119,119,119), $RGB(090,090,090)         ;THUMB_HOT, THUMB_PRESSED
-  COLORREF $RGB(210,208,206)                            ;SELECTION
-
-NeoOfficeDark label COLORREF
-  COLORREF $RGB(038,038,038), $RGB(240,240,240)         ;WINDOW, WINDOWTEXT
-  COLORREF $RGB(054,054,054), $RGB(068,068,068)         ;FACE, FACE_HOT
-  COLORREF $RGB(080,080,080), $RGB(046,046,046)         ;FACE_PRESSED, FACE_DISABLED
-  COLORREF $RGB(240,240,240), $RGB(255,255,255)         ;TEXT, TEXT_HOT
-  COLORREF $RGB(224,224,224), $RGB(134,134,134)         ;TEXT_PRESSED, TEXT_DISABLED
-  COLORREF $RGB(106,106,106), $RGB(154,154,154)         ;BORDER, BORDER_HOT
-  COLORREF $RGB(068,068,068), $RGB(063,111,191)         ;BORDER_DISABLED, ACCENT
-  COLORREF $RGB(082,128,207), $RGB(051,092,159)         ;ACCENT_HOT, ACCENT_PRESSED
-  COLORREF $RGB(255,255,255), $RGB(255,255,255)         ;ACCENT_TEXT, FOCUS
-  COLORREF $RGB(048,048,048), $RGB(138,138,138)         ;TRACK, THUMB
-  COLORREF $RGB(171,171,171), $RGB(110,110,110)         ;THUMB_HOT, THUMB_PRESSED
-  COLORREF $RGB(080,080,080)                            ;SELECTION
-
-NeoClassicLight label COLORREF
-  COLORREF $RGB(212,208,200), $RGB(000,000,000)         ;WINDOW, WINDOWTEXT
-  COLORREF $RGB(255,255,255), $RGB(241,239,234)         ;FACE, FACE_HOT
-  COLORREF $RGB(228,224,216), $RGB(212,208,200)         ;FACE_PRESSED, FACE_DISABLED
-  COLORREF $RGB(000,000,000), $RGB(000,000,000)         ;TEXT, TEXT_HOT
-  COLORREF $RGB(000,000,000), $RGB(128,128,128)         ;TEXT_PRESSED, TEXT_DISABLED
-  COLORREF $RGB(128,128,128), $RGB(064,064,064)         ;BORDER, BORDER_HOT
-  COLORREF $RGB(168,164,156), $RGB(010,036,106)         ;BORDER_DISABLED, ACCENT
-  COLORREF $RGB(027,060,140), $RGB(006,026,080)         ;ACCENT_HOT, ACCENT_PRESSED
-  COLORREF $RGB(255,255,255), $RGB(000,000,000)         ;ACCENT_TEXT, FOCUS
-  COLORREF $RGB(234,232,227), $RGB(000,000,000)         ;TRACK, THUMB
-  COLORREF $RGB(000,000,000), $RGB(000,000,000)         ;THUMB_HOT, THUMB_PRESSED
-  COLORREF $RGB(212,208,200)                            ;SELECTION
-
-NeoClassicDark label COLORREF
-  COLORREF $RGB(058,058,058), $RGB(240,240,240)         ;WINDOW, WINDOWTEXT
-  COLORREF $RGB(030,030,030), $RGB(042,042,042)         ;FACE, FACE_HOT
-  COLORREF $RGB(051,051,051), $RGB(058,058,058)         ;FACE_PRESSED, FACE_DISABLED
-  COLORREF $RGB(240,240,240), $RGB(255,255,255)         ;TEXT, TEXT_HOT
-  COLORREF $RGB(224,224,224), $RGB(144,144,144)         ;TEXT_PRESSED, TEXT_DISABLED
-  COLORREF $RGB(128,128,128), $RGB(160,160,160)         ;BORDER, BORDER_HOT
-  COLORREF $RGB(090,090,090), $RGB(047,085,164)         ;BORDER_DISABLED, ACCENT
-  COLORREF $RGB(061,102,188), $RGB(036,069,138)         ;ACCENT_HOT, ACCENT_PRESSED
-  COLORREF $RGB(255,255,255), $RGB(255,255,255)         ;ACCENT_TEXT, FOCUS
-  COLORREF $RGB(044,044,044), $RGB(224,224,224)         ;TRACK, THUMB
-  COLORREF $RGB(255,255,255), $RGB(255,255,255)         ;THUMB_HOT, THUMB_PRESSED
-  COLORREF $RGB(074,074,074)                            ;SELECTION
-
-NeoBlack label COLORREF
-  COLORREF $RGB(000,000,000), $RGB(230,230,230)         ;WINDOW, WINDOWTEXT
-  COLORREF $RGB(016,016,016), $RGB(031,031,031)         ;FACE, FACE_HOT
-  COLORREF $RGB(042,042,042), $RGB(008,008,008)         ;FACE_PRESSED, FACE_DISABLED
-  COLORREF $RGB(230,230,230), $RGB(255,255,255)         ;TEXT, TEXT_HOT
-  COLORREF $RGB(200,200,200), $RGB(110,110,110)         ;TEXT_PRESSED, TEXT_DISABLED
-  COLORREF $RGB(074,074,074), $RGB(122,122,122)         ;BORDER, BORDER_HOT
-  COLORREF $RGB(042,042,042), $RGB(076,194,255)         ;BORDER_DISABLED, ACCENT
-  COLORREF $RGB(063,168,222), $RGB(047,134,180)         ;ACCENT_HOT, ACCENT_PRESSED
-  COLORREF $RGB(000,000,000), $RGB(255,255,255)         ;ACCENT_TEXT, FOCUS
-  COLORREF $RGB(010,010,010), $RGB(090,090,090)         ;TRACK, THUMB
-  COLORREF $RGB(138,138,138), $RGB(069,069,069)         ;THUMB_HOT, THUMB_PRESSED
-  COLORREF $RGB(046,046,046)                            ;SELECTION
-
-NeoOfficeLightMore label COLORREF
-  COLORREF CLR_INVALID, CLR_INVALID                     ;BUTTON, BUTTON_HOT
-  COLORREF CLR_INVALID, $RGB(043,087,154)               ;BUTTON_PRESSED, CAPTION
-  COLORREF $RGB(255,255,255), $RGB(198,211,232)         ;CAPTION_TEXT, CAPTION_DISABLED
-  COLORREF $RGB(062,109,181), $RGB(255,255,255)         ;CAPTION_HOT, CAPTION_HOTTEXT
-  COLORREF $RGB(030,063,115), $RGB(255,255,255)         ;CAPTION_PRESSED, CAPTION_PRESTEXT
-  COLORREF $RGB(062,109,181), $RGB(255,255,255)         ;CAPTION_SELECT, CAPTION_SELTEXT
-  COLORREF $RGB(030,063,115), CLR_INVALID               ;CAPTION_CHECK, EDGE_LIGHT
-  COLORREF CLR_INVALID, CLR_INVALID                     ;EDGE_SHADOW, EDGE_DARK
-  COLORREF $RGB(090,106,133)                            ;CAPTION_INACTIVE
-
-NeoOfficeDarkMore label COLORREF
-  COLORREF CLR_INVALID, CLR_INVALID                     ;BUTTON, BUTTON_HOT
-  COLORREF CLR_INVALID, $RGB(031,056,100)               ;BUTTON_PRESSED, CAPTION
-  COLORREF $RGB(255,255,255), $RGB(143,163,200)         ;CAPTION_TEXT, CAPTION_DISABLED
-  COLORREF $RGB(047,084,150), $RGB(255,255,255)         ;CAPTION_HOT, CAPTION_HOTTEXT
-  COLORREF $RGB(022,040,074), $RGB(255,255,255)         ;CAPTION_PRESSED, CAPTION_PRESTEXT
-  COLORREF $RGB(047,084,150), $RGB(255,255,255)         ;CAPTION_SELECT, CAPTION_SELTEXT
-  COLORREF $RGB(047,084,150), CLR_INVALID               ;CAPTION_CHECK, EDGE_LIGHT
-  COLORREF CLR_INVALID, CLR_INVALID                     ;EDGE_SHADOW, EDGE_DARK
-  COLORREF $RGB(046,049,056)                            ;CAPTION_INACTIVE
-
-NeoClassicLightMore label COLORREF
-  COLORREF $RGB(212,208,200), $RGB(220,217,210)         ;BUTTON, BUTTON_HOT
-  COLORREF $RGB(207,203,194), $RGB(010,036,106)         ;BUTTON_PRESSED, CAPTION
-  COLORREF $RGB(255,255,255), $RGB(212,208,200)         ;CAPTION_TEXT, CAPTION_DISABLED
-  COLORREF $RGB(031,063,146), $RGB(255,255,255)         ;CAPTION_HOT, CAPTION_HOTTEXT
-  COLORREF $RGB(006,026,080), $RGB(255,255,255)         ;CAPTION_PRESSED, CAPTION_PRESTEXT
-  COLORREF $RGB(031,063,146), $RGB(255,255,255)         ;CAPTION_SELECT, CAPTION_SELTEXT
-  COLORREF $RGB(031,063,146), $RGB(255,255,255)         ;CAPTION_CHECK, EDGE_LIGHT
-  COLORREF $RGB(128,128,128), $RGB(064,064,064)         ;EDGE_SHADOW, EDGE_DARK
-  COLORREF $RGB(128,128,128)                            ;CAPTION_INACTIVE
-
-NeoClassicDarkMore label COLORREF
-  COLORREF $RGB(058,058,058), $RGB(070,070,070)         ;BUTTON, BUTTON_HOT
-  COLORREF $RGB(051,051,051), $RGB(020,040,092)         ;BUTTON_PRESSED, CAPTION
-  COLORREF $RGB(255,255,255), $RGB(180,180,180)         ;CAPTION_TEXT, CAPTION_DISABLED
-  COLORREF $RGB(036,066,140), $RGB(255,255,255)         ;CAPTION_HOT, CAPTION_HOTTEXT
-  COLORREF $RGB(012,026,064), $RGB(255,255,255)         ;CAPTION_PRESSED, CAPTION_PRESTEXT
-  COLORREF $RGB(036,066,140), $RGB(255,255,255)         ;CAPTION_SELECT, CAPTION_SELTEXT
-  COLORREF $RGB(036,066,140), $RGB(112,112,112)         ;CAPTION_CHECK, EDGE_LIGHT
-  COLORREF $RGB(034,034,034), $RGB(012,012,012)         ;EDGE_SHADOW, EDGE_DARK
-  COLORREF $RGB(074,074,074)                            ;CAPTION_INACTIVE
-
-NeoNoMore label COLORREF
-  COLORREF CLR_INVALID, CLR_INVALID                     ;BUTTON, BUTTON_HOT
-  COLORREF CLR_INVALID, CLR_INVALID                     ;BUTTON_PRESSED, CAPTION
-  COLORREF CLR_INVALID, CLR_INVALID                     ;CAPTION_TEXT, CAPTION_DISABLED
-  COLORREF CLR_INVALID, CLR_INVALID                     ;CAPTION_HOT, CAPTION_HOTTEXT
-  COLORREF CLR_INVALID, CLR_INVALID                     ;CAPTION_PRESSED, CAPTION_PRESTEXT
-  COLORREF CLR_INVALID, CLR_INVALID                     ;CAPTION_SELECT, CAPTION_SELTEXT
-  COLORREF CLR_INVALID, CLR_INVALID                     ;CAPTION_CHECK, EDGE_LIGHT
-  COLORREF CLR_INVALID, CLR_INVALID                     ;EDGE_SHADOW, EDGE_DARK
-  COLORREF CLR_INVALID                                  ;CAPTION_INACTIVE
-
-;Colors of the styles that a style leaves out come from these colors
+;Colors of NTC_CAPTION to NTC_CAPTION_INACTIVE
 NeoMoreColors label DWORD
-  DWORD NTC_FACE, NTC_FACE_HOT, NTC_FACE_PRESSED, NTC_WINDOW
+  DWORD NTC_WINDOW
   DWORD NTC_WINDOWTEXT, NTC_TEXT_DISABLED, NTC_FACE_HOT, NTC_TEXT_HOT
   DWORD NTC_FACE_PRESSED, NTC_TEXT_PRESSED, NTC_ACCENT, NTC_ACCENT_TEXT
-  DWORD NTC_SELECTION, NTC_BORDER, NTC_BORDER, NTC_BORDER
+  DWORD NTC_SELECTION
   DWORD NTC_WINDOW
-
-;NTY_xxx: tables for light and dark, NTS_xxx, largest corner radius at 96 DPI
-NeoStyles label NEO_STYLE
-  NEO_STYLE {offset NeoLightPalette, offset NeoDarkPalette, offset NeoNoMore, offset NeoNoMore, \
-             NTS_STRIPE, NEO_ANY_RADIUS}
-  NEO_STYLE {offset NeoOfficeLight, offset NeoOfficeDark, offset NeoOfficeLightMore, offset NeoOfficeDarkMore, \
-             NTS_CAPTION, 0}
-  NEO_STYLE {offset NeoClassicLight, offset NeoClassicDark, offset NeoClassicLightMore, offset NeoClassicDarkMore, \
-             NTS_CAPTION or NTS_EDGES, 0}
-  NEO_STYLE {offset NeoBlack, offset NeoBlack, offset NeoNoMore, offset NeoNoMore, \
-             NTS_DARK or NTS_STRIPE, NEO_ANY_RADIUS}
 
 ;High contrast. The text always comes from the same pair as the background behind it.
 NeoSysColors label DWORD
@@ -550,7 +383,6 @@ Method NeoTheme.FindFont, uses xbx xdi xsi, dDpi:DWORD, dWeight:DWORD
   .ColNext
 
   invoke DpiGetMessageFont, addr LogFnt, dDpi
-  OCall xsi.StyleFont, addr LogFnt
   .if dWeight != 0
     m2m LogFnt.lfWeight, dWeight, eax
   .endif
@@ -761,7 +593,7 @@ MethodEnd
 ; Return:     eax = TRUE if something has changed.
 
 Method NeoTheme.Refresh, uses xbx xdi xsi
-  local Hc:HIGHCONTRAST, LogFnt:LOGFONT, dNewState:DWORD, dChanged:DWORD, pStyle:POINTER, pMore:POINTER
+  local Hc:HIGHCONTRAST, LogFnt:LOGFONT, dNewState:DWORD, dChanged:DWORD
 
   SetObject xsi
   m2z dNewState
@@ -778,19 +610,8 @@ Method NeoTheme.Refresh, uses xbx xdi xsi
     .endif
   .endif
 
-  ;Style
-  mov eax, sizeof(NEO_STYLE)
-  mul [xsi].dStyle
-  lea xcx, NeoStyles
-  add xcx, xax
-  mov pStyle, xcx
-  m2m [xsi].dRadius, [xcx].NEO_STYLE.dRadius, eax
-  mov eax, [xsi].dStyle
-  shl eax, NTS_STYLE
-  or dNewState, eax
   .ifBitClr dNewState, NTS_HIGHCONTRAST
-    mov eax, [xcx].NEO_STYLE.dFlags
-    or dNewState, eax
+    or dNewState, NTS_STRIPE
   .endif
 
   ;Mark of the focus
@@ -799,9 +620,6 @@ Method NeoTheme.Refresh, uses xbx xdi xsi
     mov eax, NFM_RING
   .elseif eax == NFM_AUTO
     mov eax, NFM_GLOW
-    .if dNewState & NTS_EDGES
-      mov eax, NFM_DOTS
-    .endif
   .endif
   shl eax, NTS_FOCUSMARK
   or dNewState, eax
@@ -855,22 +673,12 @@ Method NeoTheme.Refresh, uses xbx xdi xsi
     inc ebx
   .endw
 
-  ;More colors: from the style, or the same as another color
-  mov xcx, pStyle
-  mov xax, [xcx].NEO_STYLE.pLightMore
-  .ifBitSet dNewState, NTS_DARK
-    mov xax, [xcx].NEO_STYLE.pDarkMore
-  .endif
-  mov pMore, xax
+  ;Colors of the caption: the same as another color
   xor ebx, ebx
   .while ebx < NTC_ALL - NTC_COUNT
-    mov xcx, pMore
-    mov eax, [xcx + sizeof(COLORREF)*xbx]
-    .if eax == CLR_INVALID || (dNewState & NTS_HIGHCONTRAST)
-      lea xcx, NeoMoreColors
-      mov eax, [xcx + sizeof(DWORD)*xbx]
-      mov eax, [xsi + sizeof(COLORREF)*xax].Colors
-    .endif
+    lea xcx, NeoMoreColors
+    mov eax, [xcx + sizeof(DWORD)*xbx]
+    mov eax, [xsi + sizeof(COLORREF)*xax].Colors
     .if eax != [xsi + sizeof(COLORREF)*xbx + sizeof(COLORREF)*NTC_COUNT].Colors
       mov [xsi + sizeof(COLORREF)*xbx + sizeof(COLORREF)*NTC_COUNT].Colors, eax
       mov dChanged, TRUE
@@ -888,7 +696,6 @@ Method NeoTheme.Refresh, uses xbx xdi xsi
   ;Message font
   invoke MemZero, addr LogFnt, sizeof(LOGFONT)
   invoke DpiGetMessageFont, addr LogFnt, DPI_DEFAULT
-  OCall xsi.StyleFont, addr LogFnt
   invoke MemComp, addr LogFnt, addr [xsi].MsgFont, sizeof(LOGFONT)
   .if eax != 0
     invoke MemClone, addr [xsi].MsgFont, addr LogFnt, sizeof(LOGFONT)
@@ -948,6 +755,30 @@ Method NeoTheme.SetFocusMark,, dMark:DWORD
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoTheme.SetFrameColor
+; Purpose:    Choose the color of the line that Windows 11 draws around a window. Windows 10 has no
+;             setting for it.
+; Arguments:  Arg1: Window HANDLE.
+;             Arg2: COLORREF, CLR_INVALID = color of Windows.
+; Return:     Nothing.
+
+Method NeoTheme.SetFrameColor, uses xsi, hWnd:HWND, dColor:COLORREF
+  local pDwmSetAttribute:PNeoDwmSetAttributeProc
+
+  SetObject xsi
+  .if [xsi].dBorderColor == CLR_INVALID                 ;Windows 11
+    invoke LoadLibraryA, offset szNeoDwmApi
+    .if xax != 0
+      invoke GetProcAddress, xax, offset szNeoDwmSetAttribute
+      .if xax != NULL
+        mov pDwmSetAttribute, xax
+        invoke pDwmSetAttribute, hWnd, NEO_DWMWA_BORDER, addr dColor, sizeof(dColor)
+      .endif
+    .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoTheme.SetMode
 ; Purpose:    Choose the light or the dark palette or follow Windows.
 ; Arguments:  Arg1: NTM_xxx.
@@ -982,30 +813,6 @@ Method NeoTheme.SetPalettes, uses xsi, pLight:POINTER, pDark:POINTER
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     NeoTheme.SetStyle
-; Purpose:    Change the look of all controls: colors, corners, edges and caption. High contrast
-;             keeps its colors.
-; Arguments:  Arg1: NTY_xxx.
-; Return:     eax = TRUE if something has changed.
-
-
-Method NeoTheme.SetStyle, uses xbx xsi, dStyle:DWORD
-  SetObject xsi
-  xor eax, eax
-  mov ebx, dStyle
-  .if ebx < NTY_COUNT
-    mov [xsi].dStyle, ebx
-    mov eax, sizeof(NEO_STYLE)
-    mul ebx
-    lea xcx, NeoStyles
-    add xcx, xax
-    m2m [xsi].pLightPalette, [xcx].NEO_STYLE.pLight, xax
-    m2m [xsi].pDarkPalette, [xcx].NEO_STYLE.pDark, xax
-    OCall xsi.Refresh
-  .endif
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
 ; Method:     NeoTheme.SetTouchMode
 ; Purpose:    Switch the touch metrics on or off or follow the hardware. The controls report their
 ;             new size with NeoControl.GetIdealSize, the parent has to arrange them.
@@ -1036,25 +843,6 @@ MethodEnd
 
 Method NeoTheme.Startup
   OCall $ObjTmpl(NeoTheme)::NeoTheme.Init, NULL, 32, 32, 0
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:     NeoTheme.StyleFont
-; Purpose:    Change the message font for the style.
-; Arguments:  Arg1: -> LOGFONT.
-; Return:     Nothing.
-
-
-Method NeoTheme.StyleFont, uses xbx xsi, pLogFont:POINTER
-  SetObject xsi
-  .if [xsi].dStyle == NTY_CLASSIC && !([xsi].dState & NTS_HIGHCONTRAST)
-    mov xbx, pLogFont
-    invoke MemZero, addr [xbx].LOGFONT.lfFaceName, sizeof(LOGFONT.lfFaceName)
-    c2m pLogFont, $OfsCStr("Tahoma"), xax
-    invoke StrCopy, addr [xbx].LOGFONT.lfFaceName, pLogFont
-    invoke MulDiv, [xbx].LOGFONT.lfHeight, 11, 12       ;8 instead of 9 points
-    mov [xbx].LOGFONT.lfHeight, eax
-  .endif
 MethodEnd
 
 endif

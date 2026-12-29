@@ -13,6 +13,7 @@ ERF_TAB_2_SPACES              equ   BIT02
 ERF_SHOW_ALIGN_LINES          equ   BIT03
 ERF_TAB_TO_SPACE              equ   BIT04
 ERF_DRAW_BLANKS               equ   BIT05     ;Dot for spaces, arrow for TABs
+ERF_NO_SYNTAX_COLORS          equ   BIT06     ;SyntaxColors=OFF: all text uses "Regular"
 
 ;Editor File Format
 EFF_UNKNOWN                   equ   0
@@ -834,6 +835,33 @@ ErReadAttrColors proc uses xbx pAttr:POINTER, pString:PSTRING, dDefFore:DWORD, d
 ErReadAttrColors endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  ErSyntaxColorsLoad
+; Purpose:    Read SyntaxColors = ON|OFF of an editor section. OFF: keywords, quotes, comments,
+;             numbers and operators are drawn like regular text, their settings are kept. The
+;             selection, the highlighted word and the line marks are still shown. Missing key: ON.
+; Arguments:  Arg1: -> EditorResources.
+;             Arg2: -> Section name.
+;             Arg3: -> Ini-File Name.
+; Return:     Nothing.
+
+ErSyntaxColorsLoad proc uses xsi pRes:POINTER, pSection:PSTRING, pIniFullFileName:PSTRING
+  local pItem:PSTRING
+
+  mov xsi, pRes
+  m2z pItem
+  BitClr [xsi].$Obj(EditorResources).dFlags, ERF_NO_SYNTAX_COLORS
+  invoke IniReadMStr, addr pItem, pSection, addr szSyntaxColors, NULL, pIniFullFileName
+  .if eax != 0
+    invoke StrIComp, pItem, $OfsCStr("OFF")
+    .if eax == 0
+      BitSet [xsi].$Obj(EditorResources).dFlags, ERF_NO_SYNTAX_COLORS
+    .endif
+  .endif
+  invoke IniFreeMStr, addr pItem
+  ret
+ErSyntaxColorsLoad endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     EditorResources.ColorsReload
 ; Purpose:    Read the colors of ADE.ini again and apply them at runtime (Setup > OK). Same keys
 ;             and defaults as ConfigLoad. Fonts, font emphasis, keyword lists, folding and
@@ -847,6 +875,7 @@ ErReadAttrColors endp
 
 Method EditorResources.ColorsReload, uses xbx xdi xsi, pIniFullFileName:PSTRING, pSectionPrefix:PSTRING, hDC:HDC
   local cSectionName[50]:CHR, cItemName[20]:CHR, pItem:PSTRING, dIndex:DWORD, dGroup:DWORD
+  local FgBg:FGBG_ATTR
 
   SetObject xsi
   m2z pItem                                             ;MStr returned by IniReadMStr
@@ -916,16 +945,17 @@ Method EditorResources.ColorsReload, uses xbx xdi xsi, pIniFullFileName:PSTRING,
                            DefaultEditorTextHilightFG, DefaultEditorTextHilightBG
   invoke IniReadMStr, addr pItem, addr cSectionName, addr szQuote, NULL, pIniFullFileName
   invoke ErReadAttrColors, addr [xsi].EditorTextQuote, pItem, \
-                           DefaultEditorTextQuoteFG, DefaultEditorTextQuoteBG
+                           DefaultEditorTextQuoteFG, [xsi].EditorBG.Color   ;Empty BG => editor background
   invoke IniReadMStr, addr pItem, addr cSectionName, addr szComment, NULL, pIniFullFileName
   invoke ErReadAttrColors, addr [xsi].EditorTextComment, pItem, \
-                           DefaultEditorTextCommentFG, DefaultEditorTextCommentBG
+                           DefaultEditorTextCommentFG, [xsi].EditorBG.Color ;Empty BG => editor background
   invoke IniReadMStr, addr pItem, addr cSectionName, addr szNumber, NULL, pIniFullFileName
   invoke ErReadAttrColors, addr [xsi].EditorTextNumber, pItem, \
                            DefaultEditorTextNumberFG, [xsi].EditorBG.Color
   invoke IniReadMStr, addr pItem, addr cSectionName, addr szOperator, NULL, pIniFullFileName
   invoke ErReadAttrColors, addr [xsi].EditorTextOperator, pItem, \
                            DefaultEditorTextOperatorFG, [xsi].EditorBG.Color
+  invoke ErSyntaxColorsLoad, xsi, addr cSectionName, pIniFullFileName
 
   invoke IniReadMStr, addr pItem, addr cSectionName, addr szAlignmentLinesColor, NULL, pIniFullFileName
   invoke GetColorFromString, pItem, DefaultAlignLinesColor
@@ -942,15 +972,18 @@ Method EditorResources.ColorsReload, uses xbx xdi xsi, pIniFullFileName:PSTRING,
     WriteF xdi, "KWG¦UD_ATTR", dIndex
     invoke IniReadMStr, addr pItem, addr cSectionName, addr cItemName, NULL, pIniFullFileName
     .break .if eax == 0
-    invoke ErReadAttrColors, NULL, pItem, DefaultEditorTextRegularFG, [xsi].EditorBG.Color
-    .if xcx != NULL
-      invoke GetStringFromString, addr [xcx + sizeof(CHR)] ;Font emphasis
+    ;The parser writes ZTCs into the string, so it is parsed only once
+    invoke GetFgBgAttrFromString, pItem, addr FgBg, DefaultEditorTextRegularFG, [xsi].EditorBG.Color
+    mov xbx, xcx
+    invoke DeleteObject, FgBg.Background.hBrush         ;Temporary brush of the parser
+    .if xbx != NULL
+      invoke GetStringFromString, addr [xbx + sizeof(CHR)] ;Font emphasis
       .if xcx != NULL                                   ;Description follows => group exists
         mov eax, dGroup
         .break .if eax >= [xsi].KeywordGroups.dCount
         OCall [xsi].KeywordGroups::DataCollection.ItemAt, dGroup
         .if xax != NULL
-          invoke ErReadAttrColors, xax, pItem, DefaultEditorTextRegularFG, [xsi].EditorBG.Color
+          invoke ErSetAttrColors, xax, FgBg.ForeColor, FgBg.Background.Color
         .endif
         inc dGroup
       .endif
@@ -1072,11 +1105,11 @@ Method EditorResources.ConfigLoad, uses xdi xsi, pIniFullFileName:PSTRING, pSect
 
   invoke IniReadMStr, addr pItem, addr cSectionName, addr szQuote, NULL, pIniFullFileName
   invoke GetDrawAttrFromString, addr [xsi].EditorTextQuote, pItem, \
-                      addr FontDef, hDC, DefaultEditorTextQuoteFG, DefaultEditorTextQuoteBG
+                      addr FontDef, hDC, DefaultEditorTextQuoteFG, [xsi].EditorBG.Color   ;Empty BG => editor background
 
   invoke IniReadMStr, addr pItem, addr cSectionName, addr szComment, NULL, pIniFullFileName
   invoke GetDrawAttrFromString, addr [xsi].EditorTextComment, pItem, \
-                      addr FontDef, hDC, DefaultEditorTextCommentFG, DefaultEditorTextCommentBG
+                      addr FontDef, hDC, DefaultEditorTextCommentFG, [xsi].EditorBG.Color ;Empty BG => editor background
 
   invoke IniReadMStr, addr pItem, addr cSectionName, addr szNumber, NULL, pIniFullFileName
   invoke GetDrawAttrFromString, addr [xsi].EditorTextNumber, pItem, \
@@ -1085,6 +1118,8 @@ Method EditorResources.ConfigLoad, uses xdi xsi, pIniFullFileName:PSTRING, pSect
   invoke IniReadMStr, addr pItem, addr cSectionName, addr szOperator, NULL, pIniFullFileName
   invoke GetDrawAttrFromString, addr [xsi].EditorTextOperator, pItem, \
                       addr FontDef, hDC, DefaultEditorTextOperatorFG, [xsi].EditorBG.Color ;Empty BG => editor background
+
+  invoke ErSyntaxColorsLoad, xsi, addr cSectionName, pIniFullFileName
 
   invoke IniReadMStr, addr pItem, addr cSectionName, addr szLineSpace, NULL, pIniFullFileName
   mov [xsi].dCodeLineSpace, $32($invoke(GetIntegerFromString, pItem, DefaultLineSpace))
@@ -1382,10 +1417,18 @@ ER_LINE_INDICATOR_WIDTH equ   3
 ER_LINE_FOLDING_WIDTH   equ   35
 
 ErScaleMetrics proc uses xsi pRes:POINTER
+  local dWidth:DWORD
+
   mov xsi, pRes
   invoke AdeScale, ER_SELBAR_WIDTH_MIN
   mov [xsi].$Obj(EditorResources).dSelBarWidthMin, eax
+  ;Change, breakpoint and line marks: the width follows the zoom of the text
   invoke AdeScale, ER_LINE_INDICATOR_WIDTH
+  mov dWidth, eax
+  invoke MulDiv, dWidth, [xsi].$Obj(EditorResources).dZoomFactor, ZOOM_FACTOR_INIT
+  .if SDWORD ptr eax < 2
+    mov eax, 2
+  .endif
   mov [xsi].$Obj(EditorResources).dLineIndicatorWidth, eax
   invoke AdeScale, ER_LINE_FOLDING_WIDTH
   mov [xsi].$Obj(EditorResources).dLineFoldingWidth, eax
@@ -1484,6 +1527,7 @@ Method EditorResources.Zoom, uses xbx xdi xsi, dZoomFactor:DWORD
     mov eax, [xsi].dCodeLineSpace
     add eax, [xsi].EditorTextRegular.FontMetric.y
     mov [xsi].dLineHeight, eax
+    invoke ErScaleMetrics, xsi                          ;Width of the markers
     mov eax, TRUE
   .endif
 MethodEnd

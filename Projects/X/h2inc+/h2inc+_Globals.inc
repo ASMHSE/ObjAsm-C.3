@@ -55,7 +55,7 @@ RenderMacroCall         proto :PSTRINGA, :DWORD, :DWORD
 RenderPrototype         proto :PSTRINGA, :PSTRINGA
 RenderTypedef           proto
 RenderTypedefFunction   proto :PSTRINGA
-RenderTypedefFuncPtr    proto :PSTRINGA
+RenderTypedefFuncPtr    proto :PSTRINGA, :DWORD
 RenderTypedefEnum       proto :BOOL
 ComGetMethodCount       proto :PSTRINGA
 ComSetMethodCount       proto :PSTRINGA, :DWORD
@@ -76,6 +76,8 @@ IsInNameList?           proto :PSTRINGA, :PSTRINGA
 LookupPredefined        proto :PSTRINGA
 SymDefine               proto :PSTRINGA, :DWORD
 ClassifyDefine          proto
+StoreFieldList          proto :PSTRINGA
+ExpandFieldList         proto :PTOKEN
 WriteOverride           proto :PSTRINGA
 LoadOverrides           proto
 TS_SkipNonCode          proto :PTOKEN
@@ -426,6 +428,7 @@ DefListSetup  PendingAliases,  100,  100, CF_CNV,           <Pending>   ;Alias=S
 DefListSetup  RunSymbols,      4000, 1000, CF_ATR,          <RunSymbols>;Name=SYM_xxx, this run
 DefListSetup  Overrides,       100,  100, CF_SNG,           <Overrides> ;Names in .\Overrides\*.inc
 DefListSetup  UsedTypes,       2000, 1000, CF_CNV,          <UsedTypes> ;Type=file(line), -r switch
+DefListSetup  RunFields,         20,   20, CF_CNV,           <RunFields> ;Name=Fields, see StoreFieldList
 DefListSetup  RunTypes,        2000, 1000, CF_SNG,          <RunTypes>  ;Further types, -r switch
 
 

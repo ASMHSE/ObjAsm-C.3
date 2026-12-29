@@ -8,6 +8,8 @@
 --            "debug" "all", then open the executable in the Visual Studio debugger (devenv.exe
 --                    /debugexe, found by OA_SET.cmd). Symbols (PDB)
 --                    are only created in DEBUG mode: SysSetup ..., DEBUG(...) in the .asm file.
+--            "ade"   "all", then debug the executable in ADE (Application.DebugStart). Symbols as
+--                    for "debug".
 --            "asm"   OA_ASM.cmd                 assemble only (.obj)
 --            "rc"    OA_PRE, OA_MIDL, OA_RES    resources only (deletes the previous build files)
 --            "link"  OA_LINK.cmd                link only (needs the .obj)
@@ -47,12 +49,13 @@
 --            Error and warning lines are kept as the tools write them (keyword "Error",
 --            "Warning", "error", "warning"), so line marks can be based on them.
 -- Author: G. Friedrich
--- Version 2.7, December 2026
+-- Version 2.8, December 2026
 
 local M = {}
 
 M.STEPS = {
   { id = "run",  name = "Build and run",     info = "Build all, then start the executable" },
+  { id = "ade",  name = "Build and debug in ADE", info = "Build all, then debug the executable in ADE" },
   { id = "debug", name = "Build and debug",  info = "Build all, then debug the executable in Visual Studio" },
   { id = "all",  name = "Build all",         info = "Make.cmd: resources, assemble, link" },
   { id = "asm",  name = "Assemble",          info = "OA_ASM.cmd: .asm => .obj" },
@@ -69,6 +72,9 @@ local STEP_SCRIPTS = {
 
 local STEP_LINES = { "^Building ", "^BuildInfo ", "^Inc2RC ", "^Compiling ", "^Assembling ",
                      "^Linking ", "^Converting " }
+
+-- Steps that run the whole build (Make.cmd)
+local FULL_BUILD = { all = true, run = true, debug = true, ade = true }
 
 local USE_ISSUE_LIST = false                           -- true: list of errors/warnings after a failure
 
@@ -441,7 +447,7 @@ end
 -- File a step needs in the project folder
 local function NeededFile(sStep, sName)
   local sNeed
-  if sStep == "all" or sStep == "run" or sStep == "debug" then
+  if FULL_BUILD[sStep] then
     sNeed = "Make.cmd"
   elseif sStep == "asm" then
     sNeed = sName .. ".asm"
@@ -461,7 +467,7 @@ local function Execute(tStep, sStep, sDir, sName, sBusyText)
   -- Steps that write the executable: free it if it is running (self-build)
   local tNotes = {}
   local sFreed, sOld                                    -- Renamed executable: old name, new path
-  if sStep == "all" or sStep == "run" or sStep == "debug" or sStep == "link" or sStep == "rc" then
+  if FULL_BUILD[sStep] or sStep == "link" or sStep == "rc" then
     -- "rc" (OA_PRE.cmd) only deletes the executable without suffix
     sFreed = (sStep ~= "rc") and M.FindExecutable(sDir, sName) or sName
     local sNote
@@ -472,7 +478,7 @@ local function Execute(tStep, sStep, sDir, sName, sBusyText)
   -- Command
   local sCmd, sBusy
   local sLogFile = sDir .. "\\Make.log"
-  if sStep == "all" or sStep == "run" or sStep == "debug" then
+  if FULL_BUILD[sStep] then
     os.remove(sLogFile)                                 -- Never show the log of an earlier build
     sCmd = "Make.cmd NOPAUSE"
     sBusy = "Building " .. sName .. " ..."
@@ -507,7 +513,7 @@ local function Execute(tStep, sStep, sDir, sName, sBusyText)
   -- Make.log holds the complete tool output of Make.cmd. Messages that only went to the console
   --   are added.
   local sText = sConsole
-  if sStep == "all" or sStep == "run" or sStep == "debug" then
+  if FULL_BUILD[sStep] then
     local sLog = M.ReadFile(sLogFile)
     if sLog and #sLog > 0 then
       sText = M.Clean(sLog)
@@ -593,6 +599,22 @@ function M.Run(sStep)
     end
   end
 
+  -- Debug the executable in ADE ("ade"). It is started after the report: its output follows it.
+  local sDebugExe
+  if sStep == "ade" and not tResult.failed and not bAborted then
+    if not Application.DebugStart then
+      tNotes[#tNotes + 1] = "This ADE has no debugger (Application.DebugStart)."
+    elseif not sExeName then
+      tNotes[#tNotes + 1] = "No " .. sName .. ".exe to debug (DLL or LIB project?)."
+    else
+      sDebugExe = sDir .. "\\" .. sExeName .. ".exe"
+      if not M.FileExists(sDir .. "\\" .. sExeName .. ".pdb") and
+         not M.FileExists(sDir .. "\\" .. sName .. ".pdb") then
+        tNotes[#tNotes + 1] = "No PDB found: breakpoints need DEBUG(...) in SysSetup."
+      end
+    end
+  end
+
   local tIssues, _, _, dFirstIssue = Report(tStep.name .. " " .. sName, sText, sDir, tResult, tNotes)
 
   if bAborted then
@@ -601,6 +623,8 @@ function M.Run(sStep)
   elseif tResult.failed then
     M.GotoOutputLine(dFirstIssue)                       -- First error: double click opens it
     if USE_ISSUE_LIST then M.ShowIssues(tIssues, sDir) end
+  elseif sDebugExe then
+    Application.DebugStart(sDebugExe)
   end
 end
 
@@ -713,7 +737,7 @@ end
 --   the running step and the remaining projects. After a failure the first error is selected.
 function M.RunSolution(sStep)
   local tStep = StepById(sStep)
-  if not tStep or sStep == "run" or sStep == "debug" then
+  if not tStep or sStep == "run" or sStep == "debug" or sStep == "ade" then
     error("ADE_BuildLib: step " .. tostring(sStep) .. " can not be run for a solution")
   end
   local sCaption = tStep.name .. " - solution"

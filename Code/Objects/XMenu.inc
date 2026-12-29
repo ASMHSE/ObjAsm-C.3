@@ -35,6 +35,10 @@
 ;                 for 400%), otherwise the normal bitmap is stretched.
 ;               - OnDrawItem (December 2026): WM_DRAWITEM of owner-drawn controls was forwarded to the
 ;                 window with xbx instead of lParam, which crashed 64-bit programs.
+;               - OnCommand (December 2026): the search for the MDI child never ended if no child had
+;                 the text of the menu item, e.g. because Windows had shortened it. The child is found
+;                 by its ID now, the text is only used if there is no such ID.
+;               - Convert (December 2026): an item without help text got the one of an item before it.
 ; ==================================================================================================
 
 
@@ -421,28 +425,25 @@ XMDrawMark endp
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method XMenuItem.Done, uses xsi
+Method XMenuItem.Done, uses xbx xsi
   local MenuInfo:MENUITEMINFO
 
 ;  DbgText "XMenuItem.Done"
   SetObject xsi
-  ;Brake menu link
-  mov MenuInfo.cbSize, sizeof(MenuInfo)
-  mov MenuInfo.fMask, MIIM_FTYPE
-  invoke GetMenuItemInfo, [xsi].hMenu, [xsi].dID, MF_BYCOMMAND, addr MenuInfo
-;  if DEBUGGING
-;    .if eax == FALSE
-;      DbgWarning "Error in XMenuItem.Done"
-;      DbgStr [xsi].pMenuStr
-;    .endif
-;  endif
-
-  .if eax != FALSE
+  ;Break the menu link. Items can have the same ID, e.g. separators, so go by position
+  mov ebx, $32($invoke(GetMenuItemCount, [xsi].hMenu))
+  .while SDWORD ptr ebx > 0
+    dec ebx
+    mov MenuInfo.cbSize, sizeof(MenuInfo)
     mov MenuInfo.fMask, MIIM_FTYPE or MIIM_DATA
-    m2z MenuInfo.dwItemData                             ;Delete link to MenuItem
-    BitClr MenuInfo.fType, (MFT_OWNERDRAW or MFT_MENUBARBREAK) ;Reset only these flags
-    invoke SetMenuItemInfo, [xsi].hMenu, [xsi].dID, MF_BYCOMMAND, addr MenuInfo
-  .endif
+    invoke GetMenuItemInfo, [xsi].hMenu, ebx, TRUE, addr MenuInfo
+    .if eax != FALSE && MenuInfo.dwItemData == xsi
+      m2z MenuInfo.dwItemData                           ;Delete link to MenuItem
+      BitClr MenuInfo.fType, (MFT_OWNERDRAW or MFT_MENUBARBREAK) ;Reset only these flags
+      invoke SetMenuItemInfo, [xsi].hMenu, ebx, TRUE, addr MenuInfo
+      .break
+    .endif
+  .endw
 
   ;Free item resources
   invoke StrDispose, [xsi].pMenuStr                     ;Dispose menu text
@@ -627,6 +628,7 @@ Method XMenu.Convert, uses xbx xdi xsi, hMenu:HMENU, dIsMenuBar:DWORD
         .endif
 
         ;Get menu text & help
+        m2z dResID
         .if pChar == NULL
           mov pChar, $addr(cBuffer)
         .else
@@ -1470,23 +1472,28 @@ Method XMenu.OnCommand, uses xdi xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   mov xdi, $LoWord(wParam)
   .if ([xsi].hMdiClientWnd != 0) && ([xsi].hMdiWindowMenu != 0) && (edi >= 50000) && (edi <= 50008)
-    mov MenuInfo.cbSize, sizeof(MenuInfo)               ;and exits in the While loop!
-    mov MenuInfo.fMask, MIIM_DATA
-    invoke GetMenuItemInfo, [xsi].hMdiWindowMenu, edi, MF_BYCOMMAND, addr MenuInfo
-    mov xax, MenuInfo.dwItemData
-    m2m pMenuText, [xax].$Obj(XMenuItem).pMenuStr, xcx
-    add pMenuText, 3*sizeof(CHR)                        ;Skip accelerator string, ie: "&1 "
-
-    invoke GetWindow, [xsi].hMdiClientWnd, GW_CHILD
-    mov hChildWnd, $invoke(GetWindow, xax, GW_HWNDFIRST)
-  @@0:
-    invoke GetWindowText, hChildWnd, addr cBuffer, lengthof cBuffer
-    invoke StrComp, addr cBuffer, pMenuText
-    je @@1
-    mov hChildWnd, $invoke(GetWindow, hChildWnd, GW_HWNDNEXT)
-    jmp @@0
-  @@1:
-    invoke SendMessage, [xsi].hMdiClientWnd, WM_MDIACTIVATE, hChildWnd, 0
+    mov hChildWnd, $invoke(GetDlgItem, [xsi].hMdiClientWnd, edi)
+    .if hChildWnd == 0                                  ;Search by text
+      mov MenuInfo.cbSize, sizeof(MenuInfo)
+      mov MenuInfo.fMask, MIIM_DATA
+      m2z MenuInfo.dwItemData
+      invoke GetMenuItemInfo, [xsi].hMdiWindowMenu, edi, MF_BYCOMMAND, addr MenuInfo
+      .if eax != FALSE && MenuInfo.dwItemData != NULL
+        mov xax, MenuInfo.dwItemData
+        m2m pMenuText, [xax].$Obj(XMenuItem).pMenuStr, xcx
+        add pMenuText, 3*sizeof(CHR)                    ;Skip accelerator string, ie: "&1 "
+        mov hChildWnd, $invoke(GetWindow, [xsi].hMdiClientWnd, GW_CHILD)
+        .while hChildWnd != 0
+          invoke GetWindowText, hChildWnd, addr cBuffer, lengthof cBuffer
+          invoke StrComp, addr cBuffer, pMenuText
+          .break .if eax == 0
+          mov hChildWnd, $invoke(GetWindow, hChildWnd, GW_HWNDNEXT)
+        .endw
+      .endif
+    .endif
+    .if hChildWnd != 0
+      invoke SendMessage, [xsi].hMdiClientWnd, WM_MDIACTIVATE, hChildWnd, 0
+    .endif
 
   .elseif ([xsi].hMdiClientWnd != 0) && ([xsi].hMdiWindowMenu != 0) && (edi == MENU_WINDOW_MORE)
     mov xdi, $New(XMSD::XMenuSelectDlg)

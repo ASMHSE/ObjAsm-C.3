@@ -932,7 +932,6 @@ Method Application.Init, uses xbx xdi xsi
   OCall xsi.AddPane, [xsi].hLargest, [xsi].hContents, $OfsCStr("Largest files"), NDKW_BOTTOM, LARGEST_SHARE
   invoke SendMessage, [xsi].hDock, NDKM_SAVE, PANES_MAX, addr [xsi].cFirstPanes
   mov [xsi].bReady, TRUE
-  OCall [xsi].Start_::AtlasStart.ReadDrives
   OCall xsi.LoadSettings
   OCall xsi.ShowScreen, SHOW_START
 
@@ -1245,11 +1244,12 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     .if eax >= [xsi].Start_.dDrives
       OCall xsi.AskFolder
     .else
-      imul eax, eax, sizeof DRIVEINFO
-      lea xdi, [xsi].Start_.Drives
-      add xdi, xax
-      invoke StrCopy, addr cPath, xdi
-      OCall xsi.OpenFolder, addr cPath
+      OCall [xsi].Start_::AtlasStart.GetDrive, eax
+      mov xdi, xax
+      .if [xdi].DRIVEINFO.dState == DST_KNOWN           ;Otherwise the window would wait for the drive
+        invoke StrCopy, addr cPath, addr [xdi].DRIVEINFO.cRoot
+        OCall xsi.OpenFolder, addr cPath
+      .endif
     .endif
   .elseif ebx == IDC_DETAILS
     mov ecx, IDP_OPEN

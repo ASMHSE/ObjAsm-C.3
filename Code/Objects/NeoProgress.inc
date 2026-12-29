@@ -678,7 +678,6 @@ Method NeoProgress.Paint, uses xbx xsi, pRect:PRECT
   .endif
   mov BackColor, eax
   OCall xsi.FillBox, addr Rct, dRadius, eax
-  OCall xsi.PaintFrameEdge, addr Rct, NEO_EDGE_SUNKEN
   OCall xsi.GetBar, addr Rct, addr Span
   mov BarColor, $32($OCall(xsi.GetBarColor))
   .ifBitSet [xsi].dStyle, PBS_VERTICAL                  ;From the bottom to the top, whole pixels
@@ -735,8 +734,6 @@ Method NeoProgress.PaintBar, uses xbx xdi xsi, pRect:PRECT, pSpan:PPOINT, dRadiu
   sub eax, [xbx].RECT.top
   shr eax, 1
   uMin eax, ecx, ecx
-  mov xdx, [xsi].pTheme
-  uMin ecx, [xdx].$Obj(NeoTheme).dRadius, ecx
   mov edi, ecx                                          ;edi = radius
   m2m sdTop, [xbx].RECT.top, eax
   m2m sdBottom, [xbx].RECT.bottom, eax

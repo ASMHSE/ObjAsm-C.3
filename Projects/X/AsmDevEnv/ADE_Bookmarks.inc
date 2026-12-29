@@ -324,6 +324,7 @@ BmSync proc uses xbx xdi xsi pSlnMgr:POINTER
   local pTable:POINTER, hEdWnd:HWND, pEditor:POINTER, dLineIndex:DWORD, dKeyIndex:DWORD
   local dChanged:DWORD, bSeen[BOOKMARK_COUNT]:BYTE
 
+  invoke BrkSync, pSlnMgr                               ;Breakpoints too (ADE_Breakpoints.inc)
   invoke BmTable, pSlnMgr, FALSE
   .if xax == NULL
     ret
@@ -422,6 +423,7 @@ BmApplyToEditor proc uses xbx xdi xsi pEditor:POINTER
   .if [xbx].$Obj(Editor).pFullFileName == NULL
     ret
   .endif
+  invoke BrkApplyToEditor, xbx                          ;Breakpoints too
   mov xax, [xbx].$Obj(Editor).pOwner                    ;xax -> ClientWnd
   mov xax, [xax].$Obj(ClientWnd).pOwner                 ;xax -> Application
   lea xsi, [xax].$Obj(Application).SlnMgr               ;xsi -> SolutionManager
@@ -532,6 +534,7 @@ BmSetLine endp
 BmClearAll proc uses xbx xdi pSlnMgr:POINTER
   local dKeyIndex:DWORD, hEdWnd:HWND
 
+  invoke BrkClearAll, pSlnMgr, FALSE                    ;Breakpoints too
   invoke BmTable, pSlnMgr, FALSE
   .if xax != NULL
     mov xdi, xax
@@ -567,6 +570,7 @@ BmClearAll endp
 BmProjectRemoved proc uses xbx xdi pSlnMgr:POINTER, hProject:HTREEITEM
   local pTable:POINTER, dKeyIndex:DWORD
 
+  invoke BrkProjectRemoved, pSlnMgr, hProject           ;Breakpoints too
   invoke BmTable, pSlnMgr, FALSE
   .if xax == NULL
     ret
@@ -609,6 +613,7 @@ BmSaveToJson proc uses xbx xdi xsi pSlnMgr:POINTER, pJson:POINTER, hProject:HTRE
   local pTable:POINTER, dKeyIndex:DWORD, pArray:POINTER, pChild:POINTER, pName:PSTRING
   local cProjDir[ADE_PATH_CHARS]:CHR, cRelName[MAX_PATH]:CHR, cKey[2]:CHR, cLine[16]:CHR
 
+  invoke BrkSaveToJson, pSlnMgr, pJson, hProject        ;"Breakpoints"
   mov xsi, pSlnMgr
   invoke BmTable, xsi, FALSE
   .if xax == NULL
@@ -672,6 +677,7 @@ BmLoadFromJson proc uses xbx xdi xsi pSlnMgr:POINTER, pJson:POINTER, hProject:HT
   local dLine:DWORD, pRelName:PSTRING, pLine:POINTER
   local cProjDir[ADE_PATH_CHARS]:CHR, cFullName[ADE_PATH_CHARS]:CHR, cExp[ADE_PATH_CHARS]:CHR
 
+  invoke BrkLoadFromJson, pSlnMgr, pJson, hProject      ;"Breakpoints"
   mov xsi, pSlnMgr
   mov xbx, pJson                                        ;JsonValue uses xbx
   OCall xbx::Json.GetProperty, addr [xbx].$Obj(Json).RootProperty, addr szBookmarks
@@ -960,7 +966,7 @@ BmCmpPos endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BmMenuCopy
-; Purpose:    Copy a file name into an XMenu item text. The characters that XMenu interprets
+; Purpose:    Copy a file name into an NeoMenu item text. The characters that NeoMenu interprets
 ;             ($ resource marker, ~ shortcut separator) are replaced by look-alikes.
 ; Arguments:  Arg1: -> Destination.
 ;             Arg2: -> Source.
@@ -1019,11 +1025,11 @@ BmMenuArrow endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BmMenuTrack
-; Purpose:    Show a bookmark popup menu drawn by the XMenu of the Application and destroy it.
-;             The menu is tracked on the Application window, where XMenu intercepts the owner
+; Purpose:    Show a bookmark popup menu drawn by the NeoMenu of the Application and destroy it.
+;             The menu is tracked on the Application window, where NeoMenu intercepts the owner
 ;             draw messages and shows the help text of the selected item on the statusbar.
 ; Arguments:  Arg1: -> SolutionManager.
-;             Arg2: Popup menu HANDLE (XMenu item text format).
+;             Arg2: Popup menu HANDLE (NeoMenu item text format).
 ;             Arg3: Screen X position.
 ;             Arg4: Screen Y position.
 ; Return:     eax = Chosen command ID or zero.
@@ -1033,13 +1039,13 @@ BmMenuTrack proc uses xdi xsi pSlnMgr:POINTER, hMenu:HMENU, sdPosX:SDWORD, sdPos
 
   mov xax, pSlnMgr
   mov xsi, [xax].$Obj(SolutionManager).pOwner          ;xsi -> Application
-  lea xdi, [xsi].$Obj(Application).Menu                 ;xdi -> XMenu
+  lea xdi, [xsi].$Obj(Application).Menu                 ;xdi -> NeoMenu
 
-  OCall xdi::XMenu.Convert, hMenu, FALSE                ;Owner drawn like all other menus
+  OCall xdi::NeoMenu.Convert, hMenu, FALSE                ;Owner drawn like all other menus
   invoke TrackPopupMenu, hMenu, TPM_LEFTALIGN or TPM_TOPALIGN or TPM_RIGHTBUTTON or \
                          TPM_RETURNCMD, sdPosX, sdPosY, 0, [xsi].$Obj(Application).hWnd, NULL
   mov dCommand, eax
-  OCall xdi::XMenu.SendHelp, NULL                       ;Clear the help text
+  OCall xdi::NeoMenu.SendHelp, NULL                       ;Clear the help text
 
   ;Free the XMenuItems before the menu is destroyed
   invoke GetMenuItemCount, hMenu
@@ -1054,7 +1060,7 @@ BmMenuTrack proc uses xdi xsi pSlnMgr:POINTER, hMenu:HMENU, sdPosX:SDWORD, sdPos
     mov MII.dwItemData, 0
     invoke GetMenuItemInfo, hMenu, dCount, TRUE, addr MII
     .if eax != FALSE && MII.dwItemData != 0
-      OCall [xdi].$Obj(XMenu).MenuItemColl::Collection.Dispose, MII.dwItemData
+      OCall [xdi].$Obj(NeoMenu).MenuItemColl::Collection.Dispose, MII.dwItemData
     .endif
   .endw
   invoke DestroyMenu, hMenu
@@ -1107,7 +1113,7 @@ BmSortUsed endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BmMenuAppendGroups
-; Purpose:    Append the set bookmarks grouped by file to a menu (XMenu text format):
+; Purpose:    Append the set bookmarks grouped by file to a menu (NeoMenu text format):
 ;               --- File name ---           titled separator
 ;               [K]  Line n                 one item per bookmark, help: full path (line)
 ; Arguments:  Arg1: -> SolutionManager.
@@ -1385,7 +1391,7 @@ BmInitMenuPopup proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
   .endif
 
   ;Remove the old items and their XMenuItems
-  lea xdi, [xsi].$Obj(Application).Menu                 ;xdi -> XMenu
+  lea xdi, [xsi].$Obj(Application).Menu                 ;xdi -> NeoMenu
   invoke GetMenuItemCount, hPopup
   .if SDWORD ptr eax < 0
     xor eax, eax
@@ -1397,13 +1403,13 @@ BmInitMenuPopup proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
     mov MII.dwItemData, 0
     invoke GetMenuItemInfo, hPopup, dCount, TRUE, addr MII
     .if eax != FALSE && MII.dwItemData != 0
-      OCall [xdi].$Obj(XMenu).MenuItemColl::Collection.Dispose, MII.dwItemData
+      OCall [xdi].$Obj(NeoMenu).MenuItemColl::Collection.Dispose, MII.dwItemData
     .endif
     invoke DeleteMenu, hPopup, dCount, MF_BYPOSITION
   .endw
 
   invoke BmMenuAppendList, addr [xsi].$Obj(Application).SlnMgr, hPopup, IDM_BM_FIRST
-  OCall xdi::XMenu.Convert, hPopup, FALSE               ;Owner drawn like all other items
+  OCall xdi::NeoMenu.Convert, hPopup, FALSE               ;Owner drawn like all other items
   ret
 BmInitMenuPopup endp
 
@@ -1432,6 +1438,7 @@ BmEditorSync endp
 BmDone proc uses xbx xdi pSlnMgr:POINTER
   local dKeyIndex:DWORD
 
+  invoke BrkDone                                        ;Breakpoints too
   mov xdi, pSlnMgr
   mov xax, [xdi].$Obj(SolutionManager).pBookmarks
   .if xax != NULL

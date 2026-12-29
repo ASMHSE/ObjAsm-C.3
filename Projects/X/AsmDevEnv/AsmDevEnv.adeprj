@@ -472,6 +472,12 @@
       "Group":8
     },
     {
+      "DispName":"ADE_GlobalScripts.inc",
+      "FileName":".\\ADE_GlobalScripts.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
       "DispName":"ADE_Globals.inc",
       "FileName":".\\ADE_Globals.inc",
       "Type":2,

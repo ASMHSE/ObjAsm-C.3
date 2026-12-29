@@ -61,6 +61,7 @@ Method RadioOutputDlg.CtlsSet, uses xbx xdi xsi
   local LvCol:LVCOLUMN, LvItem:LVITEM
 
   SetObject xsi
+  invoke DlgTouch, [xsi].hWnd, DT_OUT
   invoke AppTrDialog, [xsi].hWnd, offset OutRows
   mov [xsi].dWidth, 0
   mov xbx, $invoke(GetDlgItem, [xsi].hWnd, IDC_OUT_LIST)
@@ -498,6 +499,13 @@ Method RadioOutputDlg.ShowStatus, uses xbx xdi xsi
     ExitMethod
   .endif
   invoke GetClientRect, [xsi].hList, addr Rct
+  .if dTouchDpi != 0                                    ;Always room for the wide scroll bar
+    invoke GetWindowRect, [xsi].hList, addr Rct
+    invoke BarSpace, 0
+    add eax, 6
+    add eax, Rct.left
+    sub Rct.right, eax
+  .endif
   mov eax, Rct.right
   .if eax != [xsi].dWidth                               ;New, or the scaling has changed
     mov [xsi].dWidth, eax

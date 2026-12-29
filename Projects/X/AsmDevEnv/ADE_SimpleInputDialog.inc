@@ -90,7 +90,7 @@ MethodEnd
 .data
 align ALIGN_DATA
 SimpleInputDialogChildrenInfo label DL_HEADER
-DL_HEADER     {DLF_LOAD_MINMAX or DLF_LIMIT_MIN or DLF_LIMIT_MAX_Y or DLF_ADD_GRIPPER}
+DL_HEADER     {DLF_LOAD_MINMAX or DLF_LIMIT_MIN or DLF_LIMIT_MAX_Y} ;NeoGripper: see NdtFrameAttach
 DL_CHILD_INFO {{000, 000, 100, 000}}      ;Edit
 DL_CHILD_INFO {{000, 000, 100, 000}}      ;Label
 DL_CHILD_INFO {{100, 000, 000, 000}}      ;OK Button

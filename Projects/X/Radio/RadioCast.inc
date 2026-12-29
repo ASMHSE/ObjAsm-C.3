@@ -9,7 +9,9 @@
 ;               play, so there is no sound on the PC, no spectrum and no equalizer.
 ;             - All methods are called by the GUI thread and do not wait, except Done and Finish.
 ;               The work is done by threads, see RadioCastNet.inc. They post WM_CAST_xxx.
-;             - Only the session started by Radio is ended, and the volume is restored.
+;             - Only the session started by Radio is ended. The device gets the volume and the mute state
+;               back that it had before Radio used it. If another app takes over the device, this is
+;               done once and right then, but not if somebody else has changed the volume.
 ; ==================================================================================================
 
 
@@ -58,6 +60,10 @@ Object RadioCast,, Primer
   DefineVariable    dKnown,         DWORD,      FALSE           ;TRUE = connected
   DefineVariable    sdLevel,        SDWORD,     -1              ;Volume of the device, -1 = not known
   DefineVariable    sdWanted,       SDWORD,     -1              ;Volume set by the user, -1 = reached
+  DefineVariable    dLevelNo,       DWORD,      0               ;Number of the last SetLevel
+  DefineVariable    dFine,          DWORD,      FALSE           ;TRUE = SetLevel is called for a step of 1 %
+  DefineVariable    dKeepWant,      DWORD,      FALSE           ;TRUE = keep sdWanted if the device rounds it
+  DefineVariable    sdKeepAt,       SDWORD,     -1              ;  to this level
   DefineVariable    dMute,          DWORD,      FALSE           ;Of Radio, also if no device is selected
   DefineVariable    dMuteNo,        DWORD,      0               ;Number of the last SetMute
   DefineVariable    dFixed,         DWORD,      FALSE
@@ -168,7 +174,9 @@ Method RadioCast.Connect, uses xbx xdi xsi
   mov [xbx].sdMuteCmd, -1
   m2m [xbx].dMuteWant, [xsi].dMute, eax
   m2m [xbx].dMuteNo, [xsi].dMuteNo, eax
+  m2m [xbx].dLevelNo, [xsi].dLevelNo, eax
   mov [xbx].sdTarget, -1
+  mov [xbx].sdMine, -1
   inc [xsi].dSession
   m2m [xbx].dSession, [xsi].dSession, eax
   m2m [xbx].hNotify, [xsi].hNotify, xax
@@ -381,8 +389,24 @@ Method RadioCast.OnNews, uses xbx xsi, pNews:PCAST_NEWS
   .if [xsi].sdLevel != -1
     mov [xsi].dKnown, TRUE
   .endif
-  .if [xbx].CAST_NEWS.dLevelBusy == FALSE
-    mov [xsi].sdWanted, -1
+  mov eax, [xbx].CAST_NEWS.dLevelNo
+  .if eax == [xsi].dLevelNo && [xbx].CAST_NEWS.dLevelBusy == FALSE  ;Otherwise the last SetLevel is on its way
+    ;Some devices round to steps of 5 %. The next step of 1 % must start at the wanted volume, otherwise
+    ;  the volume would never change. Any other change of the level comes from somebody else
+    xor edx, edx                                        ;edx = TRUE: keep it
+    mov eax, [xsi].sdLevel
+    .if [xsi].dKeepWant != FALSE && [xsi].sdWanted != -1 && eax != -1 && \
+        ([xsi].sdKeepAt == -1 || eax == [xsi].sdKeepAt)
+      mov ecx, eax
+      sub ecx, [xsi].sdWanted
+      .if ecx != 0 && SDWORD ptr ecx > -5 && SDWORD ptr ecx < 5
+        mov [xsi].sdKeepAt, eax
+        inc edx
+      .endif
+    .endif
+    .if edx == FALSE
+      mov [xsi].sdWanted, -1
+    .endif
   .endif
   mov eax, [xbx].CAST_NEWS.dRequest
   .if eax == [xsi].PlayData.dRequest
@@ -459,8 +483,8 @@ MethodEnd
 Method RadioCast.Release, uses xbx xsi
   SetObject xsi
   inc [xsi].dRequest
-  .if [xsi].pJob == NULL && ([xsi].Keep.cOwn[0] != 0 || [xsi].Keep.dMuteSet != FALSE)
-                                                        ;The connection was lost, the device still plays
+  .if [xsi].pJob == NULL && ([xsi].Keep.cOwn[0] != 0 || [xsi].Keep.dUsed != FALSE || [xsi].Keep.dMuteSet != FALSE)
+                                                        ;The connection was lost: stop and restore the device
     OCall xsi.Connect
   .endif
   mov xbx, [xsi].pJob
@@ -475,6 +499,7 @@ Method RadioCast.Release, uses xbx xsi
     m2z [xsi].hThread
   .endif
   m2z [xsi].Keep.cOwn[0]
+  m2z [xsi].Keep.dUsed
   m2z [xsi].Keep.cLevel[0]
   m2z [xsi].Keep.dMuteSet
   mov [xsi].dPlay, CP_NONE
@@ -555,8 +580,12 @@ Method RadioCast.SetLevel, uses xbx xsi, dLevel:DWORD
   mov xbx, [xsi].pJob
   .if xbx != NULL && [xsi].dKnown != FALSE && [xsi].dFixed == FALSE && dLevel <= 100
     m2m [xsi].sdWanted, dLevel, eax
+    m2m [xsi].dKeepWant, [xsi].dFine, eax
+    mov [xsi].sdKeepAt, -1
+    inc [xsi].dLevelNo
     invoke EnterCriticalSection, addr [xbx].CAST_JOB.Lock_
     m2m [xbx].CAST_JOB.sdLevelCmd, dLevel, eax
+    m2m [xbx].CAST_JOB.dLevelCmdNo, [xsi].dLevelNo, eax
     invoke LeaveCriticalSection, addr [xbx].CAST_JOB.Lock_
     invoke SetEvent, [xbx].CAST_JOB.hWake
   .endif

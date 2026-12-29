@@ -314,6 +314,7 @@ Method RadioTimerDlg.CtlsSet, uses xbx xdi xsi
 
   SetObject xsi
   mov xdi, [xsi].pTimer
+  invoke DlgTouch, [xsi].hWnd, DT_TIMER
   invoke AppTrDialog, [xsi].hWnd, offset TimerRows
   invoke AppTrGrow, [xsi].hWnd, IDC_TMR_NOTE
   invoke SendDlgItemMessage, [xsi].hWnd, IDC_TMR_SPIN_H, UDM_SETRANGE32, 0, 23

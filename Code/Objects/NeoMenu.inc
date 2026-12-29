@@ -454,7 +454,7 @@ Method NeoMenu.ApplyTheme, uses xbx xsi
   mov xbx, [xsi].pTheme
   m2m [xsi].dThemeState, [xbx].$Obj(NeoTheme).dState, eax
 
-  OCall xsi.UpdateFonts                                 ;A style can have another font
+  OCall xsi.UpdateFonts                                 ;The font can be another one
 
   ;Touch: larger popup items
   mov [xsi].dItemExtra, 0
@@ -465,7 +465,7 @@ Method NeoMenu.ApplyTheme, uses xbx xsi
   .endif
 
   ;The popup menus get the brush in OnInitMenuPopup
-  OCall xbx::NeoTheme.GetColor, NTC_BUTTON
+  OCall xbx::NeoTheme.GetColor, NTC_FACE
   mov [xsi].dPopupColor, eax
   invoke CreateSolidBrush, eax
   mov xdx, [xsi].hPopupBrush
@@ -1664,7 +1664,7 @@ Method NeoMenu.DrawPopupSeparator, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT
   mov xdi, pDIS
   mov xbx, [xdi].DRAWITEMSTRUCT.itemData                ;xbx -> NeoMenuItem
   ItemDataToObj xbx
-  OCall xsi.FillColor, [xdi].DRAWITEMSTRUCT.hDC, addr [xdi].DRAWITEMSTRUCT.rcItem, NTC_BUTTON
+  OCall xsi.FillColor, [xdi].DRAWITEMSTRUCT.hDC, addr [xdi].DRAWITEMSTRUCT.rcItem, NTC_FACE
   CloneRect Rct, [xdi].DRAWITEMSTRUCT.rcItem, xax
   mov eax, Rct.top
   add eax, Rct.bottom
@@ -1694,7 +1694,7 @@ Method NeoMenu.DrawPopupSeparator, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT
     mov Rct.left, eax
     add eax, ecx
     mov Rct.right, eax
-    OCall xsi.FillColor, [xdi].DRAWITEMSTRUCT.hDC, addr Rct, NTC_BUTTON
+    OCall xsi.FillColor, [xdi].DRAWITEMSTRUCT.hDC, addr Rct, NTC_FACE
     OCall [xsi].pTheme::NeoTheme.GetColor, NTC_TEXT_DISABLED
     invoke SetTextColor, [xdi].DRAWITEMSTRUCT.hDC, eax
     invoke DrawText, [xdi].DRAWITEMSTRUCT.hDC, [xbx].$Obj(NeoMenuItem).pMenuStr, -1, \
@@ -1919,7 +1919,7 @@ MethodEnd
 
 Method NeoMenu.GetItemColors,, dItemState:DWORD
   mov ecx, dItemState
-  mov eax, NTC_BUTTON
+  mov eax, NTC_FACE
   mov edx, NTC_TEXT
   .if ecx & (ODS_GRAYED or ODS_DISABLED)
     mov edx, NTC_TEXT_DISABLED
@@ -2605,7 +2605,7 @@ Method NeoMenu.OnPaint, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   mov xbx, [xsi].pTheme
   mov eax, [xbx].$Obj(NeoTheme).dState
   mov ecx, [xbx + sizeof(COLORREF)*NTC_WINDOW].$Obj(NeoTheme).Colors
-  mov edx, [xbx + sizeof(COLORREF)*NTC_BUTTON].$Obj(NeoTheme).Colors
+  mov edx, [xbx + sizeof(COLORREF)*NTC_FACE].$Obj(NeoTheme).Colors
   .if eax != [xsi].dThemeState || ecx != [xsi].dBarColor || edx != [xsi].dPopupColor
     OCall xsi.ApplyTheme
   .endif
@@ -2748,9 +2748,6 @@ Method NeoMenu.UpdateFonts, uses xsi
     invoke DpiGetSystem
     invoke DpiRescale, NCM.lfMenuFont.lfHeight, eax, dDpi
     mov NCM.lfMenuFont.lfHeight, eax
-  .endif
-  .if [xsi].pTheme != NULL
-    OCall [xsi].pTheme::NeoTheme.StyleFont, addr NCM.lfMenuFont
   .endif
   mov NCM.lfMenuFont.lfQuality, CLEARTYPE_QUALITY
 

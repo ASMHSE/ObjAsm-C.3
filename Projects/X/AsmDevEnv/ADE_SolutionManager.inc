@@ -4382,10 +4382,11 @@ Method SolutionManager.Init, uses xbx xsi, pOwner:POINTER, hParent:HWND
   SetObject xsi
   ACall xsi.Init, pOwner, NULL                          ;hWnd is set in WndProc
   ;WS_CLIPCHILDREN: the background is not erased below the tree (flicker while resizing)
-  invoke CreateWindowEx, WS_EX_CLIENTEDGE, offset szSolutionManager, $OfsCStr("Solution Manager"), \
+  invoke CreateWindowEx, 0, offset szSolutionManager, $OfsCStr("Solution Manager"), \
                          WS_CHILD or WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, \
                          hParent, 0, hInstance, xsi
   BitSet [xsi].dFlags, SMF_EMPTY
+  invoke ExpCreateTab, [xsi].hWnd                       ;Solution | Explorer
   invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
 
   OCall [xsi].DefaultGroups::%StrCollection.Init, xsi, 10,10, COL_MAX_CAPACITY
@@ -4411,9 +4412,16 @@ MethodEnd
 Method SolutionManager.OnContextMenu, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   local SceenPoint:POINT, tvht:TVHITTESTINFO, Item:TVITEM, hContextMenu:HMENU
 
-  ANNOTATION use:wParam
-
   SetObject xsi
+  mov xax, wParam
+  .if xax != 0 && xax == hExpTree
+    invoke ExpContextMenu, lParam                       ;ADE_Explorer.inc
+    xor eax, eax
+    ExitMethod
+  .elseif xax != 0 && xax == hExpTab
+    xor eax, eax
+    ExitMethod
+  .endif
   PntS2Pnt SceenPoint, lParam
   mov xbx, [xsi].pOwner
   .ifBitSet [xsi].dFlags, SMF_EMPTY
@@ -4775,6 +4783,11 @@ Method SolutionManager.OnNotify, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 ;  DbgText "SolutionManager.OnNotify"
   SetObject xsi
   mov xbx, lParam
+  mov xax, [xbx].NMHDR.hwndFrom
+  .if xax != 0 && (xax == hExpTree || xax == hExpTab)
+    invoke ExpNotify, xbx                               ;ADE_Explorer.inc
+    ExitMethod
+  .endif
   .if [xbx].NMHDR.code == TVN_BEGINDRAG
     m2m Item.hItem, [xbx].NMTREEVIEW.itemNew.hItem, xax
     mov Item.mask_, TVIF_PARAM
@@ -4786,7 +4799,7 @@ Method SolutionManager.OnNotify, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
           [xcx].PROJECTITEM.dType == PIT_PROJECT
         ;Tell the tree-view control to create an image to use for dragging.
         mrm [xsi].hDragSrcItem, [xbx].NMTREEVIEW.itemNew.hItem, xax
-        invoke SendMessage, [xsi].TView.hWnd, TVM_CREATEDRAGIMAGE, 0, xax
+        invoke AdeTreeDragImage, [xsi].TView.hWnd, xax
         mov hImgList, xax
         mov [xsi].hDragImgList, xax                     ;Destroyed in DragEnd
         ;Start the drag operation.
@@ -5081,20 +5094,33 @@ Method SolutionManager.OnSize, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   mov ebx, CtRect.right
   sub ebx, CtRect.left                                  ;ebx = Width
 
-  ;Tree: everything above the toolbar
+  ;Tabs on top, tree: everything between them and the toolbar
   mov eax, CtRect.bottom
   sub eax, CtRect.top
   sub eax, [xsi].dToolbarHeight                         ;Let space for buttons
-  sub eax, 2
+  mov dHeight, eax
+  invoke AdeScale, EXP_TAB_HEIGHT                       ;Solution | Explorer
+  mov dTop, eax
+  mov eax, dHeight
+  sub eax, dTop
   .if SDWORD ptr eax < 0
     xor eax, eax
   .endif
   mov dHeight, eax
   .if [xsi].TView.hWnd != 0
-    invoke SetWindowPos, [xsi].TView.hWnd, 0, CtRect.left, CtRect.top, ebx, dHeight, \
+    invoke SetWindowPos, [xsi].TView.hWnd, 0, CtRect.left, dTop, ebx, dHeight, \
                          SWP_NOZORDER or SWP_NOACTIVATE
     ;The right-aligned information (SlnDrawInfo) moves with the width: redraw all rows
     invoke InvalidateRect, [xsi].TView.hWnd, NULL, FALSE
+  .endif
+  .if hExpTree != 0
+    invoke SetWindowPos, hExpTree, 0, CtRect.left, dTop, ebx, dHeight, SWP_NOZORDER or SWP_NOACTIVATE
+  .endif
+  .if hExpTab != 0
+    mov eax, dTop
+    shl eax, 16
+    invoke SendMessage, hExpTab, TCM_SETITEMSIZE, 0, xax  ;Height of the tabs
+    invoke SetWindowPos, hExpTab, 0, CtRect.left, CtRect.top, ebx, dTop, SWP_NOZORDER or SWP_NOACTIVATE
   .endif
 
   ;Toolbar at the bottom
@@ -6120,6 +6146,42 @@ Method SolutionManager.ProjectRemove, uses xbx xdi xsi, hProject:HTREEITEM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  SlnRowHeight
+; Purpose:    Set the height of the rows of a tree: only as high as the text and the icons need, so more
+;             items are visible. For touch the larger rows of NeoTreeView stay.
+; Arguments:  Arg1: Tree HANDLE.
+; Return:     Nothing.
+
+SlnRowHeight proc uses xbx xdi hTree:HWND
+  local hDC:HDC, hOldFont:HFONT, Metric:TEXTMETRIC, dImgX:DWORD, dImgY:DWORD
+
+  mov ebx, -1
+  .if dTouchActive == FALSE
+    mov hDC, $invoke(GetDC, hTree)
+    invoke SendMessage, hTree, WM_GETFONT, 0, 0
+    mov hOldFont, $invoke(SelectObject, hDC, xax)
+    invoke GetTextMetrics, hDC, addr Metric
+    invoke SelectObject, hDC, hOldFont
+    invoke ReleaseDC, hTree, hDC
+    mov ebx, Metric.tmHeight
+    mov dImgY, 0
+    invoke SendMessage, hTree, TVM_GETIMAGELIST, TVSIL_NORMAL, 0
+    .if xax != 0
+      invoke ImageList_GetIconSize, xax, addr dImgX, addr dImgY
+    .endif
+    .if ebx < dImgY
+      mov ebx, dImgY
+    .endif
+    invoke AdeScale, 2
+    add ebx, eax
+    inc ebx
+    and ebx, -2                                         ;Even: the dotted lines fit
+  .endif
+  invoke SendMessage, hTree, TVM_SETITEMHEIGHT, ebx, 0
+  ret
+SlnRowHeight endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     SolutionManager.Zoom
 ; Purpose:    Zoom the tree: its font is the font at 100% scaled with the factor. The item height
 ;             follows the font (at least the 16 px of the icons); the right-aligned information
@@ -6189,7 +6251,8 @@ Method SolutionManager.Zoom, uses xbx xsi, dFactor:DWORD, dByUser:DWORD
   .if eax != [xsi].dIconSize
     invoke SlnIconListBuild, xsi, eax
   .endif
-  invoke SendMessage, [xsi].TView.hWnd, TVM_SETITEMHEIGHT, -1, 0  ;Default height: font and icons
+  invoke SlnRowHeight, [xsi].TView.hWnd
+  invoke ExpImages                                      ;Explorer tree: same font and size
   .if xbx != 0
     invoke DeleteObject, xbx
   .endif
@@ -6213,7 +6276,7 @@ MethodEnd
 Method SolutionManager.HasFocus, uses xsi
   SetObject xsi
   invoke GetFocus
-  .if xax != 0 && xax == [xsi].TView.hWnd
+  .if xax != 0 && (xax == [xsi].TView.hWnd || xax == hExpTree)
     mov eax, TRUE
   .else
     xor eax, eax
@@ -6243,6 +6306,16 @@ Method SolutionManager.SetColors, uses xsi
     m2m dSlnBadgeText, dSlnActiveSelText, eax
     m2m dSlnBadgeBk, dSlnActiveSelBk, eax
     m2m dSlnBadgeBorder, [xsi].ForeColor, eax
+  .elseif dAdeDark != FALSE                             ;ADE.ini has the colors for light only
+    mov [xsi].ForeColor, $32($OCall($ObjTmpl(NeoTheme)::NeoTheme.GetColor, NTC_WINDOWTEXT))
+    mov [xsi].BackColor, $32($OCall($ObjTmpl(NeoTheme)::NeoTheme.GetColor, NTC_WINDOW))
+    mov [xsi].LineColor, $32($OCall($ObjTmpl(NeoTheme)::NeoTheme.GetColor, NTC_BORDER))
+    mov dSlnActive, $32($OCall($ObjTmpl(NeoTheme)::NeoTheme.GetColor, NTC_ACCENT))
+    m2m dSlnActiveSelText, dSlnActive, eax
+    mov dSlnActiveSelBk, $32($OCall($ObjTmpl(NeoTheme)::NeoTheme.GetColor, NTC_SELECTION))
+    m2m dSlnBadgeText, dSlnActive, eax
+    m2m dSlnBadgeBk, [xsi].BackColor, eax
+    m2m dSlnBadgeBorder, dSlnActive, eax
   .else
     m2m [xsi].ForeColor, [xsi].CfgForeColor, eax
     m2m [xsi].BackColor, [xsi].CfgBackColor, eax
@@ -6259,6 +6332,7 @@ Method SolutionManager.SetColors, uses xsi
     invoke SendMessage, [xsi].TView.hWnd, TVM_SETBKCOLOR,   0, [xsi].BackColor
     invoke SendMessage, [xsi].TView.hWnd, TVM_SETLINECOLOR, 0, [xsi].LineColor
     invoke InvalidateRect, [xsi].TView.hWnd, NULL, TRUE
+    invoke ExpColors
   .endif
 MethodEnd
 

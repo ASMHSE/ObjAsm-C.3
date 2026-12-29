@@ -236,7 +236,7 @@ MethodEnd
 .data
 align ALIGN_DATA
 FilePropDlgChildrenInfo label DL_HEADER
-DL_HEADER     {DLF_LOAD_MINMAX or DLF_LIMIT_MIN or DLF_LIMIT_MAX_Y or DLF_ADD_GRIPPER}
+DL_HEADER     {DLF_LOAD_MINMAX or DLF_LIMIT_MIN or DLF_LIMIT_MAX_Y} ;NeoGripper: see NdtFrameAttach
 DL_CHILD_INFO {{100, 000, 000, 000}}                    ;OK Buttom
 DL_CHILD_INFO {{000, 000, 000, 000}}                    ;Disp name Label
 DL_CHILD_INFO {{000, 000, 100, 000}}                    ;Disp name Edit

@@ -26,7 +26,7 @@ BEGIN
   CONTROL "",1103,"Edit",0x50012080,126,46,30,12,0x00000200
   CONTROL "Output pane file",-1,"Static",0x50000000,10,64,110,10,0x00000000
   CONTROL "",1108,"ComboBox",0x50210003,126,62,60,80,0x00000000
-  CONTROL "Project: <Project>.adeout, Solution: <Solution>.adeout, Temp: %TEMP%",-1,"Static",0x50000000,192,64,206,10,0x00000000
+  CONTROL "Project: <Project>.adeout, Solution: <Solution>.adeout, Temp: %TEMP%",-1,"Static",0x50000000,192,59,206,20,0x00000000
   CONTROL "Touch mode",-1,"Static",0x50000000,10,80,110,10,0x00000000
   CONTROL "",1109,"ComboBox",0x50210003,126,78,60,80,0x00000000
   CONTROL "Auto: on with a touch screen. Applies after a restart.",-1,"Static",0x50000000,192,80,206,10,0x00000000
@@ -89,6 +89,7 @@ BEGIN
   CONTROL "",1401,"Button",0x50010000,54,12,140,14,0x00000000
   CONTROL "Background",-1,"Static",0x50000000,8,30,44,10,0x00000000
   CONTROL "",1402,"Button",0x5001000B,54,28,30,12,0x00000000
+  CONTROL "Syntax colors",1403,"Button",0x50010003,100,28,94,12,0x00000000
   CONTROL "Fore",-1,"Static",0x50000000,54,46,30,10,0x00000000
   CONTROL "Back",-1,"Static",0x50000000,88,46,30,10,0x00000000
   CONTROL "B",-1,"Static",0x50000000,126,46,10,10,0x00000000

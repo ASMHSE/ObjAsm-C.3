@@ -36,6 +36,7 @@ Method RadioAddress.CtlsSet, uses xbx xdi xsi
   local Rct:RECT, PRect:RECT
 
   SetObject xsi
+  invoke DlgTouch, [xsi].hWnd, DT_ADDRESS
   invoke AppTrDialog, [xsi].hWnd, offset AdrRows
   invoke SendDlgItemMessage, [xsi].hWnd, IDC_ADR_TEXT, EM_LIMITTEXT, MAX_URL_CHARS - 1, 0
   invoke SetDlgItemText, [xsi].hWnd, IDC_ADR_TEXT, [xsi].pText

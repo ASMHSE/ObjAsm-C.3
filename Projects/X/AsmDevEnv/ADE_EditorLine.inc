@@ -1255,6 +1255,15 @@ Subroutine DrawString
     mov dLastCharIndex, 0                               ;Required for Subroutine DrawRestOfLine
     ExitSub
   .endif
+  ;SyntaxColors=OFF: only regular text and the highlighted word
+  mov xdx, pEditorResources
+  .ifBitSet [xdx].$Obj(EditorResources).dFlags, ERF_NO_SYNTAX_COLORS
+    lea xax, [xdx].$Obj(EditorResources).EditorTextHighlight
+    .if xax != pDrawAttr
+      lea xax, [xdx].$Obj(EditorResources).EditorTextRegular
+      mov pDrawAttr, xax
+    .endif
+  .endif
   mov pWord, xdi
   mov xcx, xdi
   sub xcx, [xsi].pBuffer

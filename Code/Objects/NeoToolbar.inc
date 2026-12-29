@@ -1,10 +1,13 @@
 ; ==================================================================================================
 ; Title:      NeoToolbar.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of NeoToolbar objects.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Customize: TB_CUSTOMIZE, double click on the background and moving buttons with the
+;                 mouse (CCS_ADJUSTABLE). See NeoToolDialog.
 ; ==================================================================================================
 
 
@@ -44,8 +47,12 @@ PNEO_TOOL_BUTTON typedef ptr NEO_TOOL_BUTTON
 ;             - Images come from image lists or bitmaps. Without a list for disabled buttons they are paler.
 ;             - Tooltips: TBSTYLE_TOOLTIPS asks the parent with TBN_GETINFOTIP, then with TTN_GETDISPINFO.
 ;             - With WS_TABSTOP the bar takes the keyboard focus. Arrows, Home, End, Enter, Space, Down.
-;             - Not supported: the dialog to customize the bar (TB_CUSTOMIZE), TB_SAVERESTORE, moving buttons with
-;               the mouse, several image lists for one state, TB_SETCOLORSCHEME, TB_SETMETRICS.
+;             - Customize: TB_CUSTOMIZE shows a dialog, if the program has the object NeoToolDialog. With
+;               CCS_ADJUSTABLE a double click beside the buttons or on a separator shows it too, and buttons are
+;               moved with the mouse while Shift is down (Alt with TBSTYLE_ALTDRAG), or removed by dropping them
+;               outside. The parent gets TBN_QUERYDELETE before and TBN_TOOLBARCHANGE after a change.
+;             - Not supported: TB_SAVERESTORE, several image lists for one state, TB_SETCOLORSCHEME,
+;               TB_SETMETRICS.
 ;             - Part n of the control is button n - 1.
 ;             - Dialog resource: CONTROL "", ID, "OAC_NeoToolbar", TBSTYLE_LIST, x, y, w, h
 
@@ -185,6 +192,12 @@ Object NeoToolbar, NeoToolbarID, NeoBar
   VirtualEvent      OnGetDisImages, TB_GETDISABLEDIMAGELIST
   VirtualEvent      OnSetPreImages, TB_SETPRESSEDIMAGELIST
   VirtualEvent      OnGetPreImages, TB_GETPRESSEDIMAGELIST
+  VirtualEvent      OnCustomize,    TB_CUSTOMIZE
+  RedefineMethod    OnCaptureChanged, WPARAM, LPARAM
+  RedefineMethod    OnLButtonDown,  WPARAM, LPARAM
+  RedefineMethod    OnLButtonUp,    WPARAM, LPARAM
+  VirtualMethod     AskChange,      DWORD, DWORD
+  VirtualMethod     EndMove,        SDWORD, SDWORD
 
   Embed             Buttons,        DataCollection      ;NEO_TOOL_BUTTON
   Embed             Strings,        DataCollection      ;Texts of TB_ADDSTRING
@@ -199,6 +212,7 @@ Object NeoToolbar, NeoToolbarID, NeoBar
   DefineVariable    ImageSize,      POINT,      {}
   DefineVariable    BtnSize,        POINT,      {}      ;TB_SETBUTTONSIZE
   DefineVariable    Padding,        POINT,      {7, 5}  ;Space around the content at 96 DPI
+  DefineVariable    dMinSize,       DWORD,      NEO_TOOL_MOUSE  ;Smallest button at 96 DPI, not for touch
   DefineVariable    dListGap,       DWORD,      6       ;Between image and text
   DefineVariable    dMinWidth,      DWORD,      0       ;TB_SETBUTTONWIDTH
   DefineVariable    dMaxWidth,      DWORD,      0
@@ -219,6 +233,7 @@ Object NeoToolbar, NeoToolbarID, NeoBar
   DefineVariable    Mark,           TBINSERTMARK,{-1, 0}
   DefineVariable    dMarkColor,     COLORREF,   CLR_NONE
   DefineVariable    cTip,           CHR,        NEO_TOOL_TEXT dup(0)
+  DefineVariable    dMoving,        DWORD,      -1      ;Button that is moved with the mouse
 
   RedefineVariable  pClassName,     offset szNeoToolbarClass
 ObjectEnd
@@ -288,6 +303,22 @@ MethodEnd
 Method NeoToolbar.Arrange
   SetObject xcx
   OCall xcx.Changed
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.AskChange
+; Purpose:    Ask the parent if a button can be inserted or deleted, or tell it that this is done.
+; Arguments:  Arg1: TBN_QUERYINSERT, TBN_QUERYDELETE or TBN_TOOLBARCHANGE.
+;             Arg2: Index of the button.
+; Return:     eax = Result of the parent.
+
+Method NeoToolbar.AskChange, uses xsi, dCode:DWORD, dIndex:DWORD
+  local Info:NMTOOLBAR
+
+  SetObject xsi
+  invoke MemZero, addr Info, sizeof(NMTOOLBAR)
+  m2m Info.iItem, dIndex, eax
+  OCall xsi.SendNotify, addr Info, dCode
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -581,6 +612,61 @@ Method NeoToolbar.Drop, uses xbx xdi xsi, dIndex:DWORD
     .if ebx == TBDDRET_NODEFAULT || ebx == TBDDRET_TREATPRESSED
       OCall xsi.Click, dIndex                           ;Last call, it can destroy the object
     .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.EndMove
+; Purpose:    The mouse button was released while a button was moved. Outside of the toolbar the button is
+;             removed.
+; Arguments:  Arg1: Horizontal position.
+;             Arg2: Vertical position.
+; Return:     Nothing.
+
+Method NeoToolbar.EndMove, uses xbx xdi xsi, sdX:SDWORD, sdY:SDWORD
+  local Client:RECT, NewMark:TBINSERTMARK, Pnt:POINT, dDone:DWORD
+
+  SetObject xsi
+  mov ebx, [xsi].dMoving
+  mov [xsi].dMoving, -1                                 ;First, so that it is not a lost capture
+  mov [xsi].Mark.iButton, -1
+  invoke ReleaseCapture
+  OCall xsi.Invalidate
+
+  m2z dDone
+  m2m Pnt.x, sdX, eax
+  m2m Pnt.y, sdY, eax
+  invoke GetClientRect, [xsi].hWnd, addr Client
+  invoke PtInRect, addr Client, Pnt
+  mov edi, eax
+  .if edi != FALSE
+    invoke SendMessage, [xsi].hWnd, TB_INSERTMARKHITTEST, addr Pnt, addr NewMark
+    mov edi, NewMark.iButton
+    .if edi == -1
+      mov edi, [xsi].Buttons.dCount                     ;Behind the last one
+    .elseif NewMark.dwFlags & TBIMHT_AFTER
+      inc edi
+    .endif
+    .if edi > ebx
+      dec edi                                           ;The button itself is taken out first
+    .endif
+    .if edi != ebx
+      OCall xsi.AskChange, TBN_QUERYDELETE, ebx
+      .if eax != FALSE
+        invoke SendMessage, [xsi].hWnd, TB_MOVEBUTTON, xbx, xdi
+        mov dDone, TRUE
+      .endif
+    .endif
+  .else
+    OCall xsi.AskChange, TBN_QUERYDELETE, ebx
+    .if eax != FALSE
+      invoke SendMessage, [xsi].hWnd, TB_DELETEBUTTON, xbx, 0
+      mov dDone, TRUE
+    .endif
+  .endif
+  .if dDone != FALSE
+    invoke SendMessage, [xsi].hWnd, TB_AUTOSIZE, 0, 0
+    OCall xsi.AskChange, TBN_TOOLBARCHANGE, 0           ;Last call, it can destroy the object
   .endif
 MethodEnd
 
@@ -983,7 +1069,7 @@ Method NeoToolbar.Measure, uses xbx xdi xsi
   mov dPadX, $32($OCall(xsi.Scale, [xsi].Padding.x))
   mov dPadY, $32($OCall(xsi.Scale, [xsi].Padding.y))
   mov dGap, $32($OCall(xsi.Scale, [xsi].dListGap))
-  mov ebx, NEO_TOOL_MOUSE
+  mov ebx, [xsi].dMinSize
   mov xcx, [xsi].pTheme
   .ifBitSet [xcx].$Obj(NeoTheme).dState, NTS_TOUCH
     mov ebx, NEO_TARGET_TOUCH
@@ -1461,6 +1547,23 @@ Method NeoToolbar.OnButtonCount,, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.OnCaptureChanged
+; Purpose:    Event procedure for WM_CAPTURECHANGED message. Moving a button is cancelled.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method NeoToolbar.OnCaptureChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  .if [xsi].dMoving != -1
+    mov [xsi].dMoving, -1
+    mov [xsi].Mark.iButton, -1
+    OCall xsi.Invalidate
+  .endif
+  ACall xsi.OnCaptureChanged, wParam, lParam
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoToolbar.OnChangeBitmap
 ; Purpose:    Event procedure for TB_CHANGEBITMAP message.
 ; Arguments:  Arg1: First message parameter.
@@ -1504,6 +1607,28 @@ Method NeoToolbar.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   OCall [xsi].Buttons::DataCollection.Init, xsi, 16, 16, COL_MAX_CAPACITY
   OCall [xsi].Strings::DataCollection.Init, xsi, 16, 16, COL_MAX_CAPACITY
   ACall xsi.OnCreate, wParam, lParam
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.OnCustomize
+; Purpose:    Event procedure for TB_CUSTOMIZE message. Shows the dialog NeoToolDialog until it is closed.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method NeoToolbar.OnCustomize, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+  ANNOTATION use:wParam lParam
+  SetObject xsi
+  ;The window class exists only if the program uses MakeObjects NeoToolDialog
+  invoke CreateWindowEx, 0, $OfsCStr("OAC_NeoToolDialog"), NULL, WS_POPUP, 0, 0, 0, 0, 0, 0, hInstance, NULL
+  .if xax != 0
+    mov xbx, xax
+    invoke SendMessage, xbx, WM_USER + 1, [xsi].hWnd, 0 ;WM_NEO_CUSTOMIZE
+    invoke DestroyWindow, xbx
+  .else
+    invoke MessageBeep, 0
+  .endif
+  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -2090,6 +2215,78 @@ Method NeoToolbar.OnKillFocus, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.OnLButtonDown
+; Purpose:    Event procedure for WM_LBUTTONDOWN message. With CCS_ADJUSTABLE, a button can be moved while
+;             the Shift key is down (Alt key with TBSTYLE_ALTDRAG), and a double click beside the buttons
+;             shows the dialog.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method NeoToolbar.OnLButtonDown, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+  local Pnt:POINT
+
+  SetObject xsi
+  .ifBitSet [xsi].dStyle, CCS_ADJUSTABLE
+    PntS2Pnt Pnt, lParam
+    mov eax, VK_SHIFT
+    .ifBitSet [xsi].dStyle, TBSTYLE_ALTDRAG
+      mov eax, VK_MENU
+    .endif
+    invoke GetKeyState, eax
+    .if ax & 8000h
+      OCall xsi.ButtonAt, Pnt.x, Pnt.y
+      .if eax != -1
+        mov [xsi].dMoving, eax
+        invoke SetCapture, [xsi].hWnd
+        invoke LoadCursor, 0, IDC_SIZEALL
+        invoke SetCursor, xax
+        xor eax, eax
+        ExitMethod
+      .endif
+    .else
+      OCall xsi.ButtonAt, Pnt.x, Pnt.y
+      mov ebx, eax
+      .if ebx != -1
+        OCall xsi.GetButton, ebx
+        .ifBitClr [xax].NEO_TOOL_BUTTON.dStyle, BTNS_SEP
+          xor ebx, ebx
+        .else
+          mov ebx, -1
+        .endif
+      .endif
+      .if ebx == -1
+        OCall xsi.IsDoubleClick, 0FFFEh                 ;Not a button
+        .if eax != FALSE
+          invoke PostMessage, [xsi].hWnd, TB_CUSTOMIZE, 0, 0
+        .endif
+      .endif
+    .endif
+  .endif
+  ACall xsi.OnLButtonDown, wParam, lParam
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.OnLButtonUp
+; Purpose:    Event procedure for WM_LBUTTONUP message.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero.
+
+Method NeoToolbar.OnLButtonUp, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local Pnt:POINT
+
+  SetObject xsi
+  .if [xsi].dMoving != -1
+    PntS2Pnt Pnt, lParam
+    OCall xsi.EndMove, Pnt.x, Pnt.y
+    xor eax, eax
+  .else
+    ACall xsi.OnLButtonUp, wParam, lParam               ;Last call, it can destroy the object
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoToolbar.OnLoadImages
 ; Purpose:    Event procedure for TB_LOADIMAGES message.
 ; Arguments:  Arg1: First message parameter.
@@ -2193,7 +2390,23 @@ MethodEnd
 ; Return:     eax = Zero.
 
 Method NeoToolbar.OnMouseMove, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local Pnt:POINT, NewMark:TBINSERTMARK
+
   SetObject xsi
+  .if [xsi].dMoving != -1
+    ;Show where the button goes
+    PntS2Pnt Pnt, lParam
+    invoke SendMessage, [xsi].hWnd, TB_INSERTMARKHITTEST, addr Pnt, addr NewMark
+    mov eax, NewMark.iButton
+    mov ecx, NewMark.dwFlags
+    .if eax != [xsi].Mark.iButton || ecx != [xsi].Mark.dwFlags
+      invoke SendMessage, [xsi].hWnd, TB_SETINSERTMARK, 0, addr NewMark
+    .endif
+    invoke LoadCursor, 0, IDC_SIZEALL
+    invoke SetCursor, xax
+    xor eax, eax
+    ExitMethod
+  .endif
   ACall xsi.OnMouseMove, wParam, lParam
   OCall xsi.SyncHot
   xor eax, eax

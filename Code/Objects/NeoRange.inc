@@ -413,38 +413,14 @@ Method NeoRange.Paint, uses xbx xdi xsi, pRect:PRECT
     GrowRect Rct, ebx
     mov ebx, Track.sdThumb
     shr ebx, 1
-    mov xdx, [xsi].pTheme
-    .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-      ;Narrow raised thumb like in NeoSlider
-      mov eax, ebx
-      shr eax, 1
-      .ifBitSet [xsi].dStyle, TBS_VERT
-        add Rct.top, eax
-        sub Rct.bottom, eax
-      .else
-        add Rct.left, eax
-        sub Rct.right, eax
-      .endif
-      OCall xsi.GetColor, NTC_BUTTON
-      OCall xsi.FillBox, addr Rct, 0, eax
-      OCall xsi.PaintEdge, addr Rct, NEO_EDGE_RAISED
-    .else
-      OCall xsi.GetColor, dClrFill
-      OCall xsi.FillBox, addr Rct, ebx, eax
-    .endif
+    OCall xsi.GetColor, dClrFill
+    OCall xsi.FillBox, addr Rct, ebx, eax
 
     ;Point in the thumb of the keyboard
     mov eax, [xsi].dCtlState
     and eax, NEOS_FOCUSED or NEOS_HIDEFOCUS
     mov ecx, dThumb
     .if eax == NEOS_FOCUSED && ecx == [xsi].dActive
-      mov xdx, [xsi].pTheme
-      .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-        mov ebx, $32($OCall(xsi.Scale, -3))
-        GrowRect Rct, ebx
-        OCall xsi.PaintDots, addr Rct
-        .break
-      .endif
       mov ebx, Track.sdThumb
       shr ebx, 2
       neg ebx

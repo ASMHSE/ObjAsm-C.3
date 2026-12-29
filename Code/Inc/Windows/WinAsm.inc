@@ -256,8 +256,49 @@ ifndef _INC_WINASM
     endm
   endif
 
-  ifndef @Align
-    @align equ <>
+  ifndef @Align                                         ;Structure alignment: "Name struct @Align"
+    @Align equ <>                                       ;Empty = default (-Zp switch)
+  endif
+
+  ;Structure packing. h2inc+ writes @PackPush, @PackPop and @PackSet for "#pragma pack",
+  ;pshpackN.h and poppack.h. They control the value of @Align.
+  ifndef @PackLevel
+    @PackLevel = 0                                      ;Number of saved values
+    @PackValue = 0                                      ;Current value, 0 = default
+
+    @PackApply macro
+      if @PackValue eq 0
+        @Align equ <>
+      else
+        @Align textequ %@PackValue
+      endif
+    endm
+
+    @PackSet macro Value                                ;#pragma pack([n])
+      ifb <Value>
+        @PackValue = 0
+      else
+        @PackValue = Value
+      endif
+      @PackApply
+    endm
+
+    @PackPush macro Value                               ;#pragma pack(push[, n])
+      @CatStr(<@PackSave>, %@PackLevel) = @PackValue
+      @PackLevel = @PackLevel + 1
+      ifnb <Value>
+        @PackValue = Value
+      endif
+      @PackApply
+    endm
+
+    @PackPop macro                                      ;#pragma pack(pop)
+      if @PackLevel gt 0
+        @PackLevel = @PackLevel - 1
+        @PackValue = @CatStr(<@PackSave>, %@PackLevel)
+      endif
+      @PackApply
+    endm
   endif
 
   ifndef _WIN64                                         ;"type(near)" returns in 16-bit 0FF02h,

@@ -26,6 +26,11 @@ RD_BTN_GAP        equ   3                               ;Between the buttons
 RD_BTN_SPACE      equ   22                              ;Taken from the texts
 RD_MUTED_CY       equ   22                              ;Height of "Muted", taken from the bars
 
+RD_TOUCH_BUTTON   equ   52                              ;The same in the touch mode
+RD_TOUCH_GAP      equ   8                               ;Between buttons and edges
+RD_TOUCH_BARS     equ   112                             ;Highest bar
+RD_CLR_SIGN       equ   $RGB(220,230,239)
+
 RD_BTN_NONE       equ   0                               ;Buttons of the display
 RD_BTN_FOLD       equ   1                               ;Arrow
 RD_BTN_MUTE       equ   2                               ;Loudspeaker, only in the compact view
@@ -61,6 +66,7 @@ Object RadioDisplay,, Primer
   DefineVariable    hFontStation,   HFONT,      0
   DefineVariable    hFontArtist,    HFONT,      0
   DefineVariable    hFontText,      HFONT,      0
+  DefineVariable    hFontStatus,    HFONT,      0               ;Only in the touch mode
   DefineVariable    hTip,           HWND,       0               ;Shows texts that do not fit
   DefineVariable    dCut,           DWORD,      FALSE           ;TRUE = a text does not fit
   DefineVariable    TipRct,         RECT,       {}
@@ -155,7 +161,8 @@ Method RadioDisplay.Draw, uses xbx xdi xsi, hDC:HDC, pRect:PRECT
   local cLine[MAX_QUERY_CHARS]:CHR, dLine:DWORD
   local Rct:RECT, BarRct:RECT, dWidth:DWORD, dHeight:DWORD, dDpi:DWORD
   local dMargin:DWORD, dBarStep:DWORD, dBarWidth:DWORD, dBarMax:DWORD, dBarLeft:DWORD, dBarBottom:DWORD
-  local TimRct:RECT
+  local TimRct:RECT, dCyStation:DWORD, dCyArtist:DWORD, dCyText:DWORD, dTextLeft:DWORD, dTextTop:DWORD
+  local dTextStation:DWORD, dTextLine:DWORD, dTextStatus:DWORD, dTextBottom:DWORD
 
   SetObject xsi
   mov xbx, pRect
@@ -167,24 +174,56 @@ Method RadioDisplay.Draw, uses xbx xdi xsi, hDC:HDC, pRect:PRECT
   mov dHeight, eax
 
   mov dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
+  mov dCyStation, 24                                    ;Font heights
+  mov dCyArtist, 15
+  mov dCyText, 14
+  mov dTextLeft, 14                                     ;Positions, see Radio.rc
+  mov dTextTop, 12
+  mov dTextStation, 34                                  ;Heights of the lines
+  mov dTextLine, 21
+  mov dTextStatus, 20
+  mov dTextBottom, 14
+  .if dTouchDpi != 0
+    m2m dDpi, dTouchDpi, eax
+    mov dCyStation, 28
+    mov dCyArtist, 18
+    mov dCyText, 17
+    mov dTextLeft, 18
+    mov dTextTop, 14
+    mov dTextStation, 43
+    mov dTextLine, 25
+    mov dTextStatus, 23
+  .endif
+  mov eax, dDpi
   .if eax != [xsi].dFontDpi
     OCall xsi.DropFonts
     m2m [xsi].dFontDpi, dDpi, eax
-    invoke MulDiv, -24, dDpi, 96
+    invoke MulDiv, dCyStation, dDpi, 96
+    neg eax
     invoke CreateFont, eax, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, \
                        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, \
                        DEFAULT_PITCH or FF_SWISS, $OfsCStr("Segoe UI")
     mov [xsi].hFontStation, xax
-    invoke MulDiv, -15, dDpi, 96
+    invoke MulDiv, dCyArtist, dDpi, 96
+    neg eax
     invoke CreateFont, eax, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, \
                        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, \
                        DEFAULT_PITCH or FF_SWISS, $OfsCStr("Segoe UI")
     mov [xsi].hFontArtist, xax
-    invoke MulDiv, -14, dDpi, 96
+    invoke MulDiv, dCyText, dDpi, 96
+    neg eax
     invoke CreateFont, eax, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, \
                        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, \
                        DEFAULT_PITCH or FF_SWISS, $OfsCStr("Segoe UI")
     mov [xsi].hFontText, xax
+    .if dTouchDpi != 0
+      invoke MulDiv, 16, dDpi, 96
+      neg eax
+      invoke CreateFont, eax, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, \
+                         OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, \
+                         DEFAULT_PITCH or FF_SWISS, $OfsCStr("Segoe UI")
+      mov [xsi].hFontStatus, xax
+    .endif
   .endif
 
   mov hMemDC, $invoke(CreateCompatibleDC, hDC)
@@ -221,6 +260,34 @@ Method RadioDisplay.Draw, uses xbx xdi xsi, hDC:HDC, pRect:PRECT
     invoke MulDiv, RD_MUTED_CY, dDpi, 96
     sub dBarMax, eax
   .endif
+  .if dTouchDpi != 0                                    ;24 bars, right side at 76, bottom at 18
+    mov dBarStep, $32($invoke(MulDiv, 7, dDpi, 96))
+    mov ecx, eax
+    imul ecx, ecx, RD_BARS - 1
+    add ecx, dBarWidth
+    mov dBarLeft, ecx
+    invoke MulDiv, 76, dDpi, 96
+    add eax, dBarLeft
+    mov ecx, dWidth
+    sub ecx, eax
+    mov dBarLeft, ecx
+    invoke MulDiv, 18, dDpi, 96
+    mov ecx, dHeight
+    sub ecx, eax
+    mov dBarBottom, ecx
+    mov eax, 10
+    .if [xsi].dMuted != FALSE
+      mov eax, 36
+    .endif
+    invoke MulDiv, eax, dDpi, 96
+    mov ecx, dBarBottom
+    sub ecx, eax
+    mov dBarMax, ecx
+    invoke MulDiv, RD_TOUCH_BARS, dDpi, 96
+    .if SDWORD ptr eax < dBarMax
+      mov dBarMax, eax
+    .endif
+  .endif
   xor ebx, ebx
   .while ebx < RD_BARS
     mov eax, ebx
@@ -252,7 +319,14 @@ Method RadioDisplay.Draw, uses xbx xdi xsi, hDC:HDC, pRect:PRECT
     inc ebx
   .endw
 
-  OCall xsi.DrawButton, hMemDC, dWidth, dBarBottom, dDpi
+  mov eax, dBarBottom
+  .if dTouchDpi != 0
+    invoke MulDiv, RD_TOUCH_GAP, dDpi, 96
+    mov ecx, dHeight
+    sub ecx, eax
+    mov eax, ecx
+  .endif
+  OCall xsi.DrawButton, hMemDC, dWidth, eax, dDpi
   OCall xsi.DrawMute, hMemDC, dDpi
 
   ;Texts on the left side
@@ -272,24 +346,26 @@ Method RadioDisplay.Draw, uses xbx xdi xsi, hDC:HDC, pRect:PRECT
     invoke SelectObject, hMemDC, hPrevFont
   .endif
   mov hPrevFont, $invoke(SelectObject, hMemDC, [xsi].hFontStation)
-  mov eax, dMargin
-  mov Rct.left, eax
-  mov Rct.top, $32($invoke(MulDiv, 12, dDpi, 96))
+  mov Rct.left, $32($invoke(MulDiv, dTextLeft, dDpi, 96))
+  mov Rct.top, $32($invoke(MulDiv, dTextTop, dDpi, 96))
   mov eax, dBarLeft
   sub eax, dMargin
   mov Rct.right, eax
-  mov ebx, $32($invoke(MulDiv, 34, dDpi, 96))
+  mov ebx, $32($invoke(MulDiv, dTextStation, dDpi, 96))
   add ebx, Rct.top
   mov Rct.bottom, ebx
   invoke SetTextColor, hMemDC, RD_CLR_STATION
   invoke DisplayText, hMemDC, addr [xsi].cStation, addr Rct, DT_SINGLELINE
   mov [xsi].dCut, eax
   mov Rct.top, ebx
-  mov ecx, dBarBottom
+  invoke MulDiv, dTextBottom, dDpi, 96
+  mov ecx, dHeight
+  sub ecx, eax
   mov Rct.bottom, ecx
-  invoke MulDiv, 20, dDpi, 96
+  mov dTextBottom, ecx                                  ;Now the position
+  invoke MulDiv, dTextStatus, dDpi, 96
   sub Rct.bottom, eax                                   ;The last line is for the status
-  mov dLine, $32($invoke(MulDiv, 21, dDpi, 96))
+  mov dLine, $32($invoke(MulDiv, dTextLine, dDpi, 96))
   .if [xsi].cArtist[0] == 0                             ;Not separated: as many lines as there are
     invoke SelectObject, hMemDC, [xsi].hFontText
     invoke SetTextColor, hMemDC, RD_CLR_TITLE
@@ -321,14 +397,19 @@ Method RadioDisplay.Draw, uses xbx xdi xsi, hDC:HDC, pRect:PRECT
   .endif
 
   invoke SetTextColor, hMemDC, RD_CLR_STATUS
+  .if [xsi].hFontStatus != 0
+    invoke SelectObject, hMemDC, [xsi].hFontStatus
+  .endif
   m2m Rct.top, Rct.bottom, eax
-  m2m Rct.bottom, dBarBottom, eax
+  m2m Rct.bottom, dTextBottom, eax
   lea xbx, [xsi].cStatus
   .if [xsi].cNote[0] != 0
     lea xbx, [xsi].cNote
   .endif
   .if [xsi].cTimer[0] != 0                              ;At the right side, the status gets the rest
-    invoke SelectObject, hMemDC, [xsi].hFontText
+    .if [xsi].hFontStatus == 0
+      invoke SelectObject, hMemDC, [xsi].hFontText
+    .endif
     invoke SetRectEmpty, addr TimRct
     invoke DrawText, hMemDC, addr [xsi].cTimer, -1, addr TimRct, DT_SINGLELINE or DT_NOPREFIX or DT_CALCRECT
     mov eax, Rct.right
@@ -372,8 +453,14 @@ Method RadioDisplay.DrawButton, uses xbx xdi xsi, hDC:HDC, dWidth:DWORD, dBottom
   local Points[3]:POINT, Log:LOGBRUSH, dColor:DWORD, dBack:DWORD, dTip:DWORD, dPen:DWORD
 
   SetObject xsi
-  mov dSize, $32($invoke(MulDiv, RD_BUTTON, dDpi, 96))
-  invoke MulDiv, RD_BTN_MARGIN, dDpi, 96
+  mov ebx, RD_BUTTON
+  mov edi, RD_BTN_MARGIN
+  .if dTouchDpi != 0
+    mov ebx, RD_TOUCH_BUTTON
+    mov edi, RD_TOUCH_GAP
+  .endif
+  mov dSize, $32($invoke(MulDiv, ebx, dDpi, 96))
+  invoke MulDiv, edi, dDpi, 96
   mov ecx, dWidth
   sub ecx, eax
   mov [xsi].BtnRct.right, ecx
@@ -386,6 +473,10 @@ Method RadioDisplay.DrawButton, uses xbx xdi xsi, hDC:HDC, dWidth:DWORD, dBottom
 
   mov dColor, RD_CLR_ARROW
   mov dBack, RD_CLR_BACK
+  .if dTouchDpi != 0                                    ;Always visible as a button
+    mov dColor, RD_CLR_SIGN
+    mov dBack, RD_CLR_BAR_OFF
+  .endif
   .if [xsi].dHot == RD_BTN_FOLD
     mov dColor, RD_CLR_STATION
     mov dBack, RD_CLR_BAR_OFF
@@ -454,7 +545,11 @@ Method RadioDisplay.DrawMute, uses xbx xdi xsi, hDC:HDC, dDpi:DWORD
     invoke SetRectEmpty, addr [xsi].MuteRct
     ExitMethod
   .endif
-  mov dGap, $32($invoke(MulDiv, RD_BTN_GAP, dDpi, 96))
+  mov ebx, RD_BTN_GAP
+  .if dTouchDpi != 0
+    mov ebx, RD_TOUCH_GAP
+  .endif
+  mov dGap, $32($invoke(MulDiv, ebx, dDpi, 96))
   s2s [xsi].MuteRct, [xsi].BtnRct, xax, xcx, xdx, xmm0, xmm1
   mov eax, [xsi].BtnRct.top
   sub eax, dGap
@@ -472,6 +567,9 @@ Method RadioDisplay.DrawMute, uses xbx xdi xsi, hDC:HDC, dDpi:DWORD
     mov dIcon, IDI_MENU_LIGHT + RXI_MUTE
   .endif
   mov ebx, RD_CLR_BACK
+  .if dTouchDpi != 0
+    mov ebx, RD_CLR_BAR_OFF
+  .endif
   .if [xsi].dHot == RD_BTN_MUTE
     mov ebx, RD_CLR_BAR_OFF
     .if [xsi].dDown == RD_BTN_MUTE
@@ -483,7 +581,11 @@ Method RadioDisplay.DrawMute, uses xbx xdi xsi, hDC:HDC, dDpi:DWORD
   mov xdi, $invoke(GetStockObject, DC_BRUSH)
   invoke FillRect, hDC, addr [xsi].MuteRct, xdi
 
-  mov ebx, $32($invoke(MulDiv, RXM_ICON_SIZE, dDpi, 96))
+  mov ebx, RXM_ICON_SIZE
+  .if dTouchDpi != 0
+    mov ebx, 24
+  .endif
+  mov ebx, $32($invoke(MulDiv, ebx, dDpi, 96))
   mov eax, dIcon
   .if eax != [xsi].dIconID
     .if [xsi].hIcon != 0
@@ -533,6 +635,10 @@ Method RadioDisplay.DropFonts, uses xsi
     invoke DeleteObject, [xsi].hFontText
     mov [xsi].hFontText, 0
   .endif
+  .if [xsi].hFontStatus != 0
+    invoke DeleteObject, [xsi].hFontStatus
+    mov [xsi].hFontStatus, 0
+  .endif
   .if [xsi].hIcon != 0
     invoke DestroyIcon, [xsi].hIcon
     mov [xsi].hIcon, 0
@@ -557,9 +663,18 @@ Method RadioDisplay.GetTip, uses xbx xsi, pInfo:POINTER
       invoke AppTrCopy, addr [xsi].cTip, $OfsCStr("Full view (F11)")
     .endif
   .elseif [xbx].NMHDR.idFrom != 1                       ;Loudspeaker: here or beside the slider
-    invoke AppTrCopy, addr [xsi].cTip, $OfsCStr("Mute (Ctrl+M)")
-    .if [xsi].dMuted != FALSE
+    xor eax, eax
+    .if [xbx].NMHDR.idFrom != 3                         ;Buttons are known by their HANDLE
+      invoke GetDlgCtrlID, HWND ptr [xbx].NMHDR.idFrom
+    .endif
+    .if eax == IDC_BTN_VOL_DOWN
+      invoke AppTrCopy, addr [xsi].cTip, $OfsCStr("Volume down")
+    .elseif eax == IDC_BTN_VOL_UP
+      invoke AppTrCopy, addr [xsi].cTip, $OfsCStr("Volume up")
+    .elseif [xsi].dMuted != FALSE
       invoke AppTrCopy, addr [xsi].cTip, $OfsCStr("Unmute (Ctrl+M)")
+    .else
+      invoke AppTrCopy, addr [xsi].cTip, $OfsCStr("Mute (Ctrl+M)")
     .endif
   .elseif [xsi].dCut != FALSE
     invoke StrCopy, addr [xsi].cTip, addr [xsi].cStation
@@ -610,6 +725,10 @@ Method RadioDisplay.Init, uses xbx xsi, pOwner:POINTER, hStatic:HWND
     invoke SendMessage, [xsi].hTip, TTM_ADDTOOL, 0, addr Tool
     mov Tool.uFlags, TTF_SUBCLASS or TTF_IDISHWND       ;  and the button beside the slider
     mov Tool.uId, $invoke(GetDlgItem, xbx, IDC_BTN_MUTE)
+    invoke SendMessage, [xsi].hTip, TTM_ADDTOOL, 0, addr Tool
+    mov Tool.uId, $invoke(GetDlgItem, xbx, IDC_BTN_VOL_DOWN)
+    invoke SendMessage, [xsi].hTip, TTM_ADDTOOL, 0, addr Tool
+    mov Tool.uId, $invoke(GetDlgItem, xbx, IDC_BTN_VOL_UP)
     invoke SendMessage, [xsi].hTip, TTM_ADDTOOL, 0, addr Tool
     invoke SendMessage, [xsi].hTip, TTM_SETDELAYTIME, TTDT_AUTOPOP, 15000
   .endif

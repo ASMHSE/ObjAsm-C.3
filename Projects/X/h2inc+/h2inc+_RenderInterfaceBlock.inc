@@ -21,7 +21,7 @@ RenderInterfaceBlock proc pName:PSTRINGA
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("RenderInterfaceBlock")
   mov [xbx].$Obj(IncFile).bInsideInterface, TRUE
   .repeat
-    invoke RenderTypedefFuncPtr, NULL
+    invoke RenderTypedefFuncPtr, NULL, FALSE
     test xax, xax
     jz @ErrorEoF
     invoke RenderContainerMember, xax, pName

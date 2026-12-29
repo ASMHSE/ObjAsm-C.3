@@ -332,9 +332,7 @@ Method Editor.Done, uses xbx xdi xsi
   ;Main menu update
   .if [xdi].$Obj(ClientWnd).dChildCount == 0              ;No more child windows ?
     OCall xbx::Application.ManageGuiCmds, 0
-    invoke SendMessage, [xdi].$Obj(ClientWnd).hWnd, WM_MDISETMENU, \
-                        [xbx].$Obj(Application).hMenuInit, NULL
-    invoke DrawMenuBar, [xbx].$Obj(Application).hWnd      ;Redraw the new menu bar
+    invoke AppMenuSet, [xbx].$Obj(Application).hMenuInit
   .endif
 MethodEnd
 
@@ -873,11 +871,8 @@ Method Editor.Init, uses xbx xdi xsi, pOwner:POINTER, pResources:$ObjPtr(EditorR
     .if [xdi].$Obj(ClientWnd).dChildCount == 1          ;First child window ?
       mov xbx, [xdi].$Obj(ClientWnd).pOwner             ;xbx -> Application
       invoke SendMessage, [xbx].$Obj(Application).hWnd, WM_CANCELMODE, 0, 0 ;Close any opened submenu
-      invoke SendMessage, [xdi].$Obj(ClientWnd).hWnd, WM_MDISETMENU, \
-                          [xbx].$Obj(Application).hMenuChild, \
-                          [xbx].$Obj(Application).hMenuChildWnd
+      invoke AppMenuSet, [xbx].$Obj(Application).hMenuChild
       OCall xbx::Application.ManageGuiCmds, [xsi].hWnd
-      invoke DrawMenuBar, [xbx].$Obj(Application).hWnd  ;Redraw the new menu bar
     .endif
     OCall xsi.ManageEditCmds
 
@@ -992,7 +987,7 @@ Method Editor.ManageEditCmds, uses xbx xdi xsi
   .endif
   mov xcx, [xsi].pOwner
   mov xdi, [xcx].$Obj(ClientWnd).pOwner
-  mov hCurrentMenu, $invoke(GetMenu, [xdi].$Obj(Application).hWnd)   ;Get the current menu
+  mov hCurrentMenu, $invoke(AppMenuGet)   ;Get the current menu
   .if [xsi].SelectionRange.pBegSelInfo == NULL || [xsi].SelectionRange.pEndSelInfo == NULL
     ;No selection
     lea xbx, [xdi].$Obj(Application).TbEdit
@@ -1414,6 +1409,28 @@ IsUtf8Text proc uses xbx xdi xsi pData:POINTER, dSize:DWORD
 IsUtf8Text endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  HasNonAsciiChars
+; Purpose:    Check if 8 bit data has bytes above 7Fh.
+; Arguments:  Arg1: -> Data.
+;             Arg2: Data size in bytes.
+; Return:     eax = TRUE if at least one byte is >= 80h, FALSE if the data is pure ASCII.
+
+HasNonAsciiChars proc pData:POINTER, dSize:DWORD
+  mov xcx, pData
+  mov eax, dSize
+  xor edx, edx                                          ;Index
+  .while edx < eax
+    .if BYTE ptr [xcx + xdx] >= 80h
+      mov eax, TRUE
+      ret
+    .endif
+    inc edx
+  .endw
+  xor eax, eax
+  ret
+HasNonAsciiChars endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Editor.Open
 ; Purpose:    Open a code file.
 ; Arguments:  Arg1: -> FullFileName.
@@ -1536,6 +1553,22 @@ Method Editor.Open, uses xbx xdi xsi, pFullFileName:PSTRINGW
                   invoke AppMsgBoxF, [xsi].hWnd, MB_OK or MB_ICONERROR, MSG_NOT_UTF16, pFullFileName, NULL, NULL
                 .endif
                 jmp @@Exit
+              .endif
+            .endif
+          .endif
+
+          ;8 bit data with non-ASCII chars: the content decides. Data that is not valid UTF-8 is
+          ;  always loaded as ANSI, otherwise these chars would be lost (U+FFFD) on load and save.
+          ;  Valid UTF-8 is loaded as UTF-8 if allowed for the file type. Pure ASCII data keeps
+          ;  the default encoding.
+          invoke HasNonAsciiChars, xdi, dBytesRead
+          .if eax != FALSE
+            invoke IsUtf8Text, xdi, dBytesRead
+            .if eax == FALSE
+              mov dFileFormat, EFF_ANSI
+            .else
+              .ifBitSet dAllowedFormats, 1 shl (EFF_ALLOWED_SHIFT + EFF_UTF8)
+                mov dFileFormat, EFF_UTF8
               .endif
             .endif
           .endif
@@ -2075,14 +2108,60 @@ MethodEnd
 Method Editor.SaveAs, uses xbx xsi
   local dRetValue:DWORD
   local pIFSDlg:POINTER, pIShellItem:POINTER, pDisplayName:PSTRINGW
+  local dTypeIndex:DWORD, pDefExt:POINTER
 
   SetObject xsi
   mov dRetValue, FALSE
+
+  ;File type (1-based index in MultiFileSpec) and default extension. New file: its template.
+  mov dTypeIndex, 2                                     ;Assembly
+  mov xax, $OfsCStrW("asm")
+  mov pDefExt, xax
+  mov xcx, [xsi].pResources
+  lea xax, $ObjTmpl(Application).ResEditorResources
+  lea xdx, $ObjTmpl(Application).TxtEditorResources
+  .if xcx == xax
+    mov dTypeIndex, 4                                   ;Resource
+    mov xax, $OfsCStrW("rc")
+    mov pDefExt, xax
+  .elseif xcx == xdx
+    mov dTypeIndex, 5                                   ;Text
+    mov xax, $OfsCStrW("txt")
+    mov pDefExt, xax
+  .endif
+  ;Existing file: its own extension
+  .ifBitClr [xsi].dFlags, EDF_NEW_FILE
+    invoke PathFindExtension, [xsi].pFullFileName
+    mov xbx, xax                                        ;xbx -> ".ext" or ZTC
+    .if CHR ptr [xbx] != 0
+      lea xax, [xbx + sizeof(CHR)]
+      mov pDefExt, xax
+      mov dTypeIndex, 1                                 ;All
+      invoke StrIComp, xbx, $OfsCStr(".asm")
+      .if eax == 0
+        mov dTypeIndex, 2
+      .endif
+      invoke StrIComp, xbx, $OfsCStr(".inc")
+      .if eax == 0
+        mov dTypeIndex, 3
+      .endif
+      invoke StrIComp, xbx, $OfsCStr(".rc")
+      .if eax == 0
+        mov dTypeIndex, 4
+      .endif
+      invoke StrIComp, xbx, $OfsCStr(".txt")
+      .if eax == 0
+        mov dTypeIndex, 5
+      .endif
+    .endif
+  .endif
+
   invoke CoCreateInstance, offset CLSID_FileSaveDialog, NULL, CLSCTX_ALL, \
                            offset IID_IFileSaveDialog, addr pIFSDlg
   .if SUCCEEDED(eax)
     ICall pIFSDlg::IFileSaveDialog.SetFileTypes, MultiFileSpecCount, addr MultiFileSpec
-    ICall pIFSDlg::IFileSaveDialog.SetFileTypeIndex, 2
+    ICall pIFSDlg::IFileSaveDialog.SetFileTypeIndex, dTypeIndex
+    ICall pIFSDlg::IFileSaveDialog.SetDefaultExtension, pDefExt
     invoke AppFileDlgTexts, pIFSDlg, MSG_FD_SAVE_FILE_AS, MSG_FD_SAVE, 0
 
     ICall pIFSDlg::IFileSaveDialog.Show, [xsi].hWnd
@@ -2326,8 +2405,10 @@ Method Editor.SaveTo, uses xbx xdi xsi, pFullFileName:PSTRINGW
   .else
     mov dRetValue, TRUE
   .endif
-  mov xcx, [xsi].pOwner
-  OCall [xcx].$Obj(ClientWnd).pOwner::Application.ManageGuiCmds, [xsi].hWnd
+  .if dIsBackup == FALSE                                ;A backup changes nothing and must not send
+    mov xcx, [xsi].pOwner                               ;  messages (AdeCrashBackup)
+    OCall [xcx].$Obj(ClientWnd).pOwner::Application.ManageGuiCmds, [xsi].hWnd
+  .endif
   mov eax, dRetValue
 MethodEnd
 

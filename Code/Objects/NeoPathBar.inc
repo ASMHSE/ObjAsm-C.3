@@ -660,7 +660,6 @@ Method NeoPathBar.Paint, uses xbx xdi xsi, pRect:PRECT
   mov ebx, dRadius
   sub ebx, dPixel
   OCall xsi.FillBox, addr Rct, ebx, eax
-  OCall xsi.PaintFrameEdge, addr Rct, NEO_EDGE_SUNKEN
 
   OCall xsi.OnGetFont, 0, 0
   mov hPrevFont, $invoke(SelectObject, [xsi].Canvas.hDC, xax)

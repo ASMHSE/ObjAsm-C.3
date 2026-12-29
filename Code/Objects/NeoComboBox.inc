@@ -1274,7 +1274,6 @@ Method NeoComboBox.Paint, uses xbx xdi xsi, pRect:PRECT
     mov ebx, dRadius
     sub ebx, dPixel
     OCall xsi.FillBox, addr Rct, ebx, eax
-    OCall xsi.PaintFrameEdge, addr Rct, NEO_EDGE_SUNKEN
 
     ;Text of the selected item, or the hint
     mov xax, [xsi].pText

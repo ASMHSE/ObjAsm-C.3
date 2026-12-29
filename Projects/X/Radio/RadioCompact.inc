@@ -207,6 +207,12 @@ Method Application.PreMessage, uses xbx xdi xsi, pMsg:POINTER
       .endif
       mov eax, TRUE
       ExitMethod
+    .elseif eax == VK_F9
+      .if !(DWORD ptr [xbx].MSG.lParam & KEY_REPEATED)
+        invoke SendMessage, [xsi].hWnd, WM_COMMAND, IDM_TOUCH, 0
+      .endif
+      mov eax, TRUE
+      ExitMethod
     .elseif eax == VK_ESCAPE && (DWORD ptr [xbx].MSG.lParam & KEY_REPEATED)
       mov eax, TRUE                                     ;The first one opened the full view, a held
       ExitMethod                                        ;  key must not close the program
@@ -314,6 +320,7 @@ Method Application.Run, uses xbx xsi
         invoke DispatchMessage, xbx
       .endif
     .endif
+    OCall xsi.TouchMark
   .endw
   mov xax, Msg.wParam
 MethodEnd

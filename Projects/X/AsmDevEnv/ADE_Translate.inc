@@ -15,7 +15,7 @@
 ; ==================================================================================================
 
 TR_BASE             equ   300                           ;First message ID of the texts
-TR_COUNT            equ   281                           ;Number of texts
+TR_COUNT            equ   319                           ;Number of texts
 TR_CHARS            equ   512                           ;Longest text + ZTC
 
 .const
@@ -220,6 +220,21 @@ AppTrChildProc proc hWnd:HWND, lParam:LPARAM
   .if eax != 0
     invoke StrIComp, addr cClass, $OfsCStr("Static")
   .endif
+  .if eax != 0                                          ;ADE_NeoDialog.inc
+    invoke StrIComp, addr cClass, $OfsCStr("OAC_NeoButton")
+  .endif
+  .if eax != 0
+    invoke StrIComp, addr cClass, $OfsCStr("OAC_NeoCheckBox")
+  .endif
+  .if eax != 0
+    invoke StrIComp, addr cClass, $OfsCStr("OAC_NeoRadioButton")
+  .endif
+  .if eax != 0
+    invoke StrIComp, addr cClass, $OfsCStr("OAC_NeoGroupBox")
+  .endif
+  .if eax != 0
+    invoke StrIComp, addr cClass, $OfsCStr("OAC_NeoLabel")
+  .endif
   .if eax == 0
     invoke AppTrWindow, hWnd
   .endif
@@ -237,6 +252,7 @@ AppTrChildProc endp
 AppTrDialog proc hDlg:HWND
   invoke AppTrWindow, hDlg
   invoke EnumChildWindows, hDlg, offset AppTrChildProc, 0
+  invoke EnumChildWindows, hDlg, offset NdtFitProc, 0   ;Check boxes with a longer text
   ret
 AppTrDialog endp
 

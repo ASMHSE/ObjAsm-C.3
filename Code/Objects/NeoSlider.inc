@@ -1338,24 +1338,8 @@ Method NeoSlider.Paint, uses xbx xdi xsi, pRect:PRECT
         mov dClrFill, NTC_ACCENT_PRESSED
       .endif
     .endif
-    mov xdx, [xsi].pTheme
-    .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_EDGES
-      mov eax, ebx
-      shr eax, 1
-      .ifBitSet [xsi].dStyle, TBS_VERT
-        add Rct.top, eax
-        sub Rct.bottom, eax
-      .else
-        add Rct.left, eax
-        sub Rct.right, eax
-      .endif
-      OCall xsi.GetColor, NTC_BUTTON
-      OCall xsi.FillBox, addr Rct, 0, eax
-      OCall xsi.PaintEdge, addr Rct, NEO_EDGE_RAISED
-    .else
-      OCall xsi.GetColor, dClrFill
-      OCall xsi.FillBox, addr Rct, ebx, eax
-    .endif
+    OCall xsi.GetColor, dClrFill
+    OCall xsi.FillBox, addr Rct, ebx, eax
   .endif
 MethodEnd
 

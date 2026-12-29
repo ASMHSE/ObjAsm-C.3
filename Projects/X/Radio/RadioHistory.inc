@@ -245,6 +245,7 @@ Method RadioHistory.CtlsSet, uses xbx xdi xsi
   local LvCol:LVCOLUMN
 
   SetObject xsi
+  invoke DlgTouch, [xsi].hWnd, DT_SONGS
   invoke AppTrDialog, [xsi].hWnd, offset HistRows
   mov xbx, $invoke(GetDlgItem, [xsi].hWnd, IDC_SONG_LIST)
   mov [xsi].hList, xbx
@@ -732,7 +733,7 @@ Method RadioHistory.SetColumns, uses xbx xdi xsi
     sub edi, Rct.left
     sub edi, 6                                          ;Border and reserve
     mov ebx, $32($invoke(DpiGetForWindow, [xsi].hWnd))
-    invoke DpiGetSystemMetric, SM_CXVSCROLL, ebx
+    invoke BarSpace, ebx
     sub edi, eax                                        ;Always room for the scroll bar
     xor ebx, ebx
     .while ebx < lengthof(HistWidths)

@@ -1,18 +1,27 @@
 # ==================================================================================================
 # Title:      MakeIcons.ps1
-# Purpose:    Draws the menu icons of Radio and writes them as .ico files beside this script.
+# Purpose:    Draws the menu icons of Radio and writes them beside this script: Menu_16.png to Menu_48.png
+#             with all icons of one size, and the .ico files of the mute button.
 # Usage:      powershell -ExecutionPolicy Bypass -File MakeIcons.ps1 [-Sheet overview.png]
 # Notes:      - All icons are drawn on a grid of 16 x 16 units. Straight edges are moved to whole pixels
 #               of each size, so they stay sharp at every scaling.
 #             - Colors of Radio: D = main shape, T = accent, S = secondary. The second set (*_Light.ico)
 #               has light main shapes for dark menus, for example in a high contrast theme.
+#             - The pictures Menu_*.png are one icon wide and have the icons one below the other, in the order
+#               of Names: first the set for bright menus, then the one for dark menus. The order must match
+#               the numbers in Radio.rc and RadioXMenu.inc.
+#             - To add an icon, add its name and drawing here and increase RXM_ICONS in RadioXMenu.inc.
+#             - The PNG images are packed here and not by GDI+, which makes them larger. No pixel changes.
+#             - If 7-Zip is installed, it packs the images: about 15 KB smaller in all. Without it the script
+#               works, too.
 # ==================================================================================================
 param([string]$Out = $PSScriptRoot, [string]$Sheet = "")
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
-using System; using System.IO; using System.Drawing; using System.Drawing.Drawing2D; using System.Drawing.Imaging; using System.Collections.Generic;
+using System; using System.IO; using System.IO.Compression; using System.Drawing; using System.Drawing.Drawing2D; using System.Drawing.Imaging; using System.Collections.Generic; using System.Diagnostics;
 public static class Ico {
- public static string[] Names={"Play","Stop","Address","FindStations","FindAddress","Restore","Remove","Exit","Equalizer","Output","Songs","Copy","WebSearch","About","AddStation","VolumeUp","VolumeDown","Compact","Full","Sort","Timer","TimerMore","Mute","Language"};
+ public static string[] Names={"Play","Stop","Address","FindStations","FindAddress","Restore","Remove","Exit","Equalizer","Output","Songs","Copy","WebSearch","About","AddStation","VolumeUp","VolumeDown","Compact","Full","Sort","Timer","TimerMore","Mute","Language","Touch"};
  static int[] Sizes={16,20,24,28,32,48};
+ static string[] Icons={"Output","Mute"};                                              //Also as .ico files
  static Graphics g; static float s; static Color D,T,S; static Color None=Color.Transparent;
  static float P(float v){return (float)Math.Floor(v*s+0.5f)/s;}                       //To a whole pixel
  static float W(float v){return Math.Max(1f,(float)Math.Floor(v*s+0.45f))/s;}         //Whole line width
@@ -58,6 +67,7 @@ public static class Ico {
      g.CompositingMode=CompositingMode.SourceCopy;C(None,11.8f,11.8f,4.8f);g.CompositingMode=CompositingMode.SourceOver;Plus(T,11.8f,11.8f,3.4f);break;
   case 22: G(D,1,5.4f,4,5.4f,8.2f,1.6f,8.2f,14.4f,4,10.6f,1,10.6f);L(T,1.6f,9.6f,5.6f,14.4f,10.4f);L(T,1.6f,14.4f,5.6f,9.6f,10.4f);break;
   case 23: Ring(D,8,8,6.4f,1.5f);g.DrawEllipse(new Pen(D,1.3f),5,1.6f,6,12.8f);H(T,8,1.8f,14.2f);H(D,4.6f,2.8f,13.2f);H(D,11.4f,2.8f,13.2f);break;
+  case 24: F(D,5.4f,4.4f,8,12,1.3f);F(D,5.4f,8.4f,13.4f,15,1.8f);L(D,2.2f,3.4f,10,6.4f,13.4f);A(T,1.6f,6.7f,5.2f,4,-200,220);break;
  }}
  public static Bitmap Draw(int i,int n,bool light){int k=8,m=n*k;D=ColorTranslator.FromHtml(light?"#E6EDF3":"#1B2430");T=ColorTranslator.FromHtml("#46CDBE");S=ColorTranslator.FromHtml(light?"#9FB3C7":"#7E93A8");
   if(light&&(i<2||i==13||i==6||i==11))T=ColorTranslator.FromHtml("#12877A");                    //On the light shape
@@ -66,8 +76,34 @@ public static class Ico {
   for(int y=0;y<n;y++)for(int x=0;x<n;x++){double a=0,r=0,gg=0,bb=0;for(int v=0;v<k;v++)for(int u=0;u<k;u++){Color c=b.GetPixel(x*k+u,y*k+v);a+=c.A;r+=c.A*c.R;gg+=c.A*c.G;bb+=c.A*c.B;}
    if(a>0)o.SetPixel(x,y,Color.FromArgb((int)Math.Round(a/k/k),(int)Math.Round(r/a),(int)Math.Round(gg/a),(int)Math.Round(bb/a)));}
   return o;}
- public static void Make(string dir){for(int i=0;i<Names.Length;i++)for(int l=0;l<2;l++){var P=new List<byte[]>();
-   foreach(int n in Sizes){var z=new MemoryStream();Draw(i,n,l==1).Save(z,ImageFormat.Png);P.Add(z.ToArray());}
+ //PNG as small as possible: only the needed chunks and the best of six filter choices
+ static void Be(List<byte> o,uint v){for(int i=24;i>=0;i-=8)o.Add((byte)(v>>i));}
+ static void Chunk(List<byte> o,string t,List<byte> d){var x=new List<byte>();foreach(char c in t)x.Add((byte)c);x.AddRange(d);uint r=0xFFFFFFFF;
+  foreach(byte v in x){r^=v;for(int k=0;k<8;k++)r=(r&1)!=0?(r>>1)^0xEDB88320:r>>1;}Be(o,(uint)d.Count);o.AddRange(x);Be(o,~r);}
+ public static string Zip="";                                                            //7z.exe, may be empty
+ static byte[] Deflate(byte[] s){
+  if(Zip!=""){var i=new ProcessStartInfo(Zip,"a -tgzip -mx=9 -mfb=258 -mpass=15 -si -so x"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true};
+   using(var p=Process.Start(i)){p.StandardInput.BaseStream.Write(s,0,s.Length);p.StandardInput.Close();var m=new MemoryStream();p.StandardOutput.BaseStream.CopyTo(m);p.WaitForExit();
+    var g=m.ToArray();if(p.ExitCode==0&&g.Length>18&&g[0]==0x1F&&g[1]==0x8B&&(g[3]&0xF7)==0){int o=10;if((g[3]&8)!=0){while(g[o]!=0)o++;o++;}  //gzip header, perhaps with a name
+     var d=new byte[g.Length-o-8];Array.Copy(g,o,d,0,d.Length);return d;}}}
+  var w=new MemoryStream();using(var d=new DeflateStream(w,CompressionLevel.Optimal,true))d.Write(s,0,s.Length);return w.ToArray();}
+ static byte[] Png(Bitmap b){int n=b.Width,m=b.Height,st=n*4;var q=new List<byte>[6];for(int t=0;t<6;t++)q[t]=new List<byte>();var p=new byte[st];
+  for(int y=0;y<m;y++){var r=new byte[st];for(int x=0;x<n;x++){Color c=b.GetPixel(x,y);r[4*x]=c.R;r[4*x+1]=c.G;r[4*x+2]=c.B;r[4*x+3]=c.A;}
+   byte[] best=null;int low=int.MaxValue;
+   for(int t=0;t<5;t++){var f=new byte[st+1];f[0]=(byte)t;int sum=0;
+    for(int i=0;i<st;i++){int a=i<4?0:r[i-4],u=p[i],k=i<4?0:p[i-4],e=a+u-k,da=Math.Abs(e-a),du=Math.Abs(e-u),dk=Math.Abs(e-k);
+     int v=t==0?0:t==1?a:t==2?u:t==3?(a+u)/2:da<=du&&da<=dk?a:du<=dk?u:k;f[i+1]=(byte)(r[i]-v);sum+=Math.Min((int)f[i+1],256-f[i+1]);}
+    q[t].AddRange(f);if(sum<low){low=sum;best=f;}}
+   q[5].AddRange(best);p=r;}
+  List<byte> z=null;foreach(var s in q){var x=new List<byte>{0x78,0xDA};x.AddRange(Deflate(s.ToArray()));uint a=1,c=0;foreach(byte v in s){a=(a+v)%65521;c=(c+a)%65521;}Be(x,c<<16|a);if(z==null||x.Count<z.Count)z=x;}
+  var o=new List<byte>{0x89,0x50,0x4E,0x47,13,10,26,10};var h=new List<byte>();Be(h,(uint)n);Be(h,(uint)m);h.AddRange(new byte[]{8,6,0,0,0});
+  Chunk(o,"IHDR",h);Chunk(o,"IDAT",z);Chunk(o,"IEND",new List<byte>());return o.ToArray();}
+ public static void Make(string dir){
+  foreach(int n in Sizes){var b=new Bitmap(n,n*2*Names.Length,PixelFormat.Format32bppArgb);
+   for(int l=0;l<2;l++)for(int i=0;i<Names.Length;i++){var c=Draw(i,n,l==1);int t=n*(i+l*Names.Length);for(int y=0;y<n;y++)for(int x=0;x<n;x++)b.SetPixel(x,t+y,c.GetPixel(x,y));}
+   File.WriteAllBytes(Path.Combine(dir,"Menu_"+n+".png"),Png(b));}
+  for(int i=0;i<Names.Length;i++)if(Array.IndexOf(Icons,Names[i])>=0)for(int l=0;l<2;l++){var P=new List<byte[]>();
+   foreach(int n in Sizes)P.Add(Png(Draw(i,n,l==1)));
    using(var w=new BinaryWriter(File.Create(Path.Combine(dir,Names[i]+(l==1?"_Light":"")+".ico")))){w.Write((short)0);w.Write((short)1);w.Write((short)P.Count);int o=6+16*P.Count;
     for(int j=0;j<P.Count;j++){w.Write((byte)Sizes[j]);w.Write((byte)Sizes[j]);w.Write((short)0);w.Write((short)1);w.Write((short)32);w.Write(P[j].Length);w.Write(o);o+=P[j].Length;}foreach(var x in P)w.Write(x);}}}
  public static void Sheet(string f){int n=Names.Length,cw=270,rh=128;var b=new Bitmap(cw*5+20,rh*2*5+20);var h=Graphics.FromImage(b);h.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;h.InterpolationMode=InterpolationMode.NearestNeighbor;h.PixelOffsetMode=PixelOffsetMode.Half;
@@ -77,5 +113,7 @@ public static class Ico {
   b.Save(f,ImageFormat.Png);}
 }
 '@
+$z = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+if (Test-Path $z) { [Ico]::Zip = $z }
 [Ico]::Make($Out)
 if ($Sheet) { [Ico]::Sheet($Sheet) }
