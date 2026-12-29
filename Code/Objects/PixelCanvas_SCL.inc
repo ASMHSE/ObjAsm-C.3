@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas_SCL.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    PixelCanvas object, scalar code (no SIMD instructions).
-; Notes:      Version C.1.0, December 2026
+; Notes:      Version C.1.1, December 2026
+;               - FillColor added, used by the filled smooth polygons.
+;             Version C.1.0, December 2026
 ;               - Initial release.
 ;             The smooth lines use the FPU with a precision of 53 bits. This gives the same results as the
 ;               REAL8 calculations of the other versions.
@@ -342,6 +344,32 @@ Pxc_SCL_FillMix proc uses xbx xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow
   .until ZERO?
   ret
 Pxc_SCL_FillMix endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_SCL_FillColor
+; Purpose:    Set the color channels of a pixel row, the alpha channels are not changed.
+; Arguments:  Arg1: -> Destination pixels.
+;             Arg2: Not used.
+;             Arg3: Pixel count (> 0).
+;             Arg4: -> PXC_ROW. Value = color channels.
+; Return:     Nothing.
+
+align ALIGN_CODE
+Pxc_SCL_FillColor proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:POINTER
+  mov xdi, pDst
+  mov xdx, pRow
+  mov ecx, dCount
+  mov edx, DWORD ptr [xdx].PXC_ROW.Value
+  .repeat
+    mov eax, [xdi]
+    and eax, PXC_MASK_ALPHA
+    or eax, edx
+    mov [xdi], eax
+    add xdi, 4
+    dec ecx
+  .until ZERO?
+  ret
+Pxc_SCL_FillColor endp
 
 PXC_SCL_SatFillProc macro ProcName:req, OpRB:req
   align ALIGN_CODE
@@ -846,7 +874,8 @@ PXC_SCL_Kernel PXC_KERNEL {\
   offset Pxc_SCL_RowCover, offset Pxc_SCL_FillCopy, offset Pxc_SCL_FillMix, \
   offset Pxc_SCL_FillAdd, offset Pxc_SCL_FillSub, offset Pxc_SCL_FillAnd, \
   offset Pxc_SCL_FillOr, offset Pxc_SCL_FillXor, offset Pxc_SCL_BezierCount, \
-  offset Pxc_SCL_BezierPoints, offset Pxc_SCL_LineInit, offset Pxc_SCL_LineRow }
+  offset Pxc_SCL_BezierPoints, offset Pxc_SCL_LineInit, offset Pxc_SCL_LineRow, \
+  offset Pxc_SCL_FillColor }
 
 .code
 

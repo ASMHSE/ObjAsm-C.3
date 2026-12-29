@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas_SSE2.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    PixelCanvas object, SSE2 code.
-; Notes:      Version C.1.0, December 2026
+; Notes:      Version C.1.1, December 2026
+;               - FillColor added, used by the filled smooth polygons. FillMix is faster.
+;             Version C.1.0, December 2026
 ;               - Initial release.
 ;             Bitness independent code. Only xmm0-xmm5 are used. A CPU with SSE2 is required.
 ;             See PixelCanvas.inc for the selection of the code.
@@ -17,6 +19,7 @@ align 16
 PXC_wRGB      WORD      0FFFFh, 0FFFFh, 0FFFFh, 0, 0FFFFh, 0FFFFh, 0FFFFh, 0
 PXC_w255      WORD      8 dup(255)
 PXC_w128      WORD      8 dup(128)
+PXC_w257      WORD      8 dup(257)
 PXC_dRGB      DWORD     4 dup(000FFFFFFh)
 
 .code
@@ -317,20 +320,18 @@ Pxc_SSE2_FillCopy proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:P
   ret
 Pxc_SSE2_FillCopy endp
 
-PXC_BodyMix macro                                       ;xmm4 = Weight, xmm5 = Bias
-  pxor xmm0, xmm0
+PXC_BodyMix macro                                       ;xmm4 = Weight, xmm5 = Bias, xmm3 = 257
+  movdqa xmm0, xmm1
   pxor xmm2, xmm2
-  punpcklbw xmm0, xmm1
-  punpckhbw xmm2, xmm1
-  psrlw xmm0, 8
-  psrlw xmm2, 8
+  punpcklbw xmm0, xmm2
+  punpckhbw xmm1, xmm2
   pmullw xmm0, xmm4
-  pmullw xmm2, xmm4
+  pmullw xmm1, xmm4
   paddw xmm0, xmm5
-  paddw xmm2, xmm5
-  PXC_Div255 xmm0, xmm3
-  PXC_Div255 xmm2, xmm3
-  packuswb xmm0, xmm2
+  paddw xmm1, xmm5
+  pmulhuw xmm0, xmm3                                    ;x*257/65536 = (x + x/256)/256
+  pmulhuw xmm1, xmm3
+  packuswb xmm0, xmm1
 endm
 
 align ALIGN_CODE
@@ -340,6 +341,7 @@ Pxc_SSE2_FillMix proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:PO
   mov ecx, dCount
   movdqa xmm4, XMMWORD ptr [xdx].PXC_ROW.Weight
   movdqa xmm5, XMMWORD ptr [xdx].PXC_ROW.Bias
+  movdqa xmm3, XMMWORD ptr PXC_w257
   .while ecx >= 4
     movdqu xmm1, [xdi]
     PXC_BodyMix
@@ -356,6 +358,59 @@ Pxc_SSE2_FillMix proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:PO
   .endw
   ret
 Pxc_SSE2_FillMix endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_SSE2_FillColor
+; Purpose:    Set the color channels of a pixel row, the alpha channels are not changed.
+; Arguments:  Arg1: -> Destination pixels.
+;             Arg2: Not used.
+;             Arg3: Pixel count (> 0).
+;             Arg4: -> PXC_ROW. Value = color channels.
+; Return:     Nothing.
+
+align ALIGN_CODE
+Pxc_SSE2_FillColor proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:POINTER
+  mov xdi, pDst
+  mov xdx, pRow
+  mov ecx, dCount
+  .if ecx >= 4
+    movdqa xmm3, XMMWORD ptr [xdx].PXC_ROW.Value
+    pcmpeqd xmm2, xmm2
+    pslld xmm2, 24                                      ;Alpha channels
+    ;First and last pixels: unaligned, they can overlap the other ones. Written at the end, because
+    ;reading pixels that were just written with another alignment is slow
+    movdqu xmm0, XMMWORD ptr [xdi]
+    lea xax, [xdi + 4*xcx - 16]
+    mov xdx, xdi
+    movdqu xmm1, XMMWORD ptr [xax]
+    pand xmm0, xmm2
+    por xmm0, xmm3
+    pand xmm1, xmm2
+    por xmm1, xmm3
+    add xdi, 16
+    and xdi, -16
+    .while xdi < xax
+      movdqa xmm4, XMMWORD ptr [xdi]
+      pand xmm4, xmm2
+      por xmm4, xmm3
+      movdqa XMMWORD ptr [xdi], xmm4
+      add xdi, 16
+    .endw
+    movdqu XMMWORD ptr [xdx], xmm0
+    movdqu XMMWORD ptr [xax], xmm1
+  .else
+    mov edx, DWORD ptr [xdx].PXC_ROW.Value
+    .repeat
+      mov eax, [xdi]
+      and eax, PXC_MASK_ALPHA
+      or eax, edx
+      mov [xdi], eax
+      add xdi, 4
+      dec ecx
+    .until ZERO?
+  .endif
+  ret
+Pxc_SSE2_FillColor endp
 
 PXC_FillRowProc macro ProcName:req, Operation:req
   align ALIGN_CODE
@@ -811,7 +866,8 @@ PXC_SSE2_Kernel PXC_KERNEL {\
   offset Pxc_SSE2_RowCover, offset Pxc_SSE2_FillCopy, offset Pxc_SSE2_FillMix, \
   offset Pxc_SSE2_FillAdd, offset Pxc_SSE2_FillSub, offset Pxc_SSE2_FillAnd, \
   offset Pxc_SSE2_FillOr, offset Pxc_SSE2_FillXor, offset Pxc_SSE2_BezierCount, \
-  offset Pxc_SSE2_BezierPoints, offset Pxc_SSE2_LineInit, offset Pxc_SSE2_LineRow }
+  offset Pxc_SSE2_BezierPoints, offset Pxc_SSE2_LineInit, offset Pxc_SSE2_LineRow, \
+  offset Pxc_SSE2_FillColor }
 
 .code
 

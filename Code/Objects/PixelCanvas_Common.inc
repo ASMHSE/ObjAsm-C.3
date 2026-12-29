@@ -1,10 +1,17 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas_Common.inc
 ; Author:     G. Friedrich
-; Version:    C.2.0
+; Version:    C.2.3
 ; Purpose:    PixelCanvas object: declaration and all methods. The procedures that depend on the
 ;             instruction set are called through a table (PXC_KERNEL).
-; Notes:      Version C.2.0, December 2026
+; Notes:      Version C.2.3, December 2026
+;               - FillSmoothPolygon and FillSmoothPolyPolygon are faster, same pixels.
+;             Version C.2.2, December 2026
+;               - New methods FillSmoothPolygon and FillSmoothPolyPolygon.
+;             Version C.2.1, December 2026
+;               - The memory of the clip stack is allocated by the first PushClip and released by
+;                 Reset. Each object is 24*PXC_CLIP_LEVELS bytes smaller.
+;             Version C.2.0, December 2026
 ;               - Clone: returns a PixelCanvas. The inherited method created a smaller Pixelmap, so
 ;                 the drawing methods accessed memory behind the object.
 ;               - BlitTile: wrong pattern when the tile and the destination overlap in the same
@@ -63,6 +70,8 @@
   StaticMethod    DrawSmoothLine,       REAL4, REAL4, REAL4, REAL4, REAL4, DWORD
   StaticMethod    DrawSmoothPolyline,   PPXC_POINT, DWORD, REAL4, DWORD
   StaticMethod    FillArea,             PRECT, DWORD, DWORD
+  StaticMethod    FillSmoothPolygon,    PPXC_POINT, DWORD, DWORD, DWORD
+  StaticMethod    FillSmoothPolyPolygon, PPXC_POINT, POINTER, DWORD, DWORD, DWORD
   StaticMethod    GetClip,              PRECT
   StaticMethod    PopClip
   StaticMethod    PushClip,             PRECT
@@ -74,7 +83,7 @@
 
   DefineVariable  Clip,                 PXC_CLIP,     {}      ;Current clip state
   DefineVariable  dClipLevel,           DWORD,        0       ;Number of saved clip states
-  DefineVariable  ClipStack,            PXC_CLIP,     PXC_CLIP_LEVELS dup({})
+  DefineVariable  pClipStack,           POINTER,      NULL    ;-> Saved clip states, see PushClip
 ObjectEnd
 
 
@@ -147,13 +156,18 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     PixelCanvas.Reset
-; Purpose:    Release the bitmap. After that, all drawing methods of this object have no effect.
+; Purpose:    Release the bitmap and the clip stack. After that, all drawing methods of this object
+;             have no effect.
 ; Arguments:  None.
 ; Return:     Nothing.
 
 %Method &PXC_THIS&.Reset, uses xsi
   SetObject xsi
   ACall xsi.Reset
+  .if [xsi].pClipStack != NULL
+    MemFree [xsi].pClipStack
+    m2z [xsi].pClipStack
+  .endif
   OCall xsi.ResetClip
 MethodEnd
 
@@ -193,8 +207,8 @@ MethodEnd
 ;             origin; the visible area is the intersection of the area and the current visible area.
 ; Arguments:  Arg1: -> RECT of the area.
 ; Return:     eax = TRUE if succeeded (also if nothing of the area is visible), FALSE if there are
-;             already PXC_CLIP_LEVELS saved states or the RECT is missing. In this case nothing is
-;             changed and PopClip must not be called.
+;             already PXC_CLIP_LEVELS saved states, the RECT is missing or there is no memory. In
+;             this case nothing is changed and PopClip must not be called.
 
 %Method &PXC_THIS&.PushClip, uses xdi xsi, pRect:PRECT
   SetObject xsi
@@ -205,10 +219,19 @@ MethodEnd
     DbgWarning "PixelCanvas.PushClip: too many nested areas"
     xor eax, eax
   .else
+    .if [xsi].pClipStack == NULL
+      MemAlloc PXC_CLIP_LEVELS*sizeof(PXC_CLIP)
+      .if xax == NULL
+        OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+        xor eax, eax
+        ExitMethod
+      .endif
+      mov [xsi].pClipStack, xax
+    .endif
     ;Save the current state
     mov eax, sizeof(PXC_CLIP)
     mul [xsi].dClipLevel
-    lea xdi, [xsi].ClipStack
+    mov xdi, [xsi].pClipStack
     add xdi, xax
     m2m [xdi].PXC_CLIP.Rct.left, [xsi].Clip.Rct.left, eax
     m2m [xdi].PXC_CLIP.Rct.top, [xsi].Clip.Rct.top, eax
@@ -238,7 +261,7 @@ MethodEnd
     dec [xsi].dClipLevel
     mov eax, sizeof(PXC_CLIP)
     mul [xsi].dClipLevel
-    lea xdi, [xsi].ClipStack
+    mov xdi, [xsi].pClipStack
     add xdi, xax
     m2m [xsi].Clip.Rct.left, [xdi].PXC_CLIP.Rct.left, eax
     m2m [xsi].Clip.Rct.top, [xdi].PXC_CLIP.Rct.top, eax
@@ -944,6 +967,216 @@ MethodEnd
     .endw
   .endif
   MemFree Line.pSegments
+MethodEnd
+
+
+; ==================================================================================================
+;    Smooth shapes
+; ==================================================================================================
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PixelCanvas.FillSmoothPolygon
+; Purpose:    Fill an antialiased polygon.
+; Arguments:  Arg1: -> PXC_POINT array. The last point is connected with the first one.
+;             Arg2: Number of points.
+;             Arg3: Color, blended with its alpha value.
+;             Arg4: PXC_FILL_WINDING or PXC_FILL_ALTERNATE.
+; Return:     Nothing.
+; Note:       See FillSmoothPolyPolygon.
+
+%Method &PXC_THIS&.FillSmoothPolygon, uses xbx xsi, pPoints:PPXC_POINT, dCount:DWORD, dColor:DWORD, \
+                                                dFillMode:DWORD
+  local dPoints:DWORD
+
+  SetObject xsi
+  m2m dPoints, dCount, eax
+  lea xbx, dPoints
+  OCall xsi.FillSmoothPolyPolygon, pPoints, xbx, 1, dColor, dFillMode
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PixelCanvas.FillSmoothPolyPolygon
+; Purpose:    Fill an antialiased shape that consists of several polygons, for example with holes.
+; Arguments:  Arg1: -> PXC_POINT array, the points of all polygons one after the other. The last point of
+;                   each polygon is connected with its first one.
+;             Arg2: -> DWORD array, number of points of each polygon.
+;             Arg3: Number of polygons.
+;             Arg4: Color, blended with its alpha value.
+;             Arg5: Fill mode, like the ones of GDI:
+;                     PXC_FILL_WINDING: a hole needs the opposite direction of its surroundings.
+;                     PXC_FILL_ALTERNATE: areas that are covered an even number of times are holes.
+; Return:     Nothing.
+; Notes:      - Whole-numbered coordinates are pixel centers, as for the smooth lines. The corners of
+;               a shape that fills the pixels 3 to 7 completely are at 2.5 and 7.5. NaN or infinite
+;               values: nothing is drawn. Coordinates are limited to +/- 4194303 and rounded to
+;               1/256 pixel.
+;             - The coverage of a pixel is the exact area of the shape in this pixel. Each pixel is
+;               blended once.
+;             - Where edges cross each other inside of a pixel, or several edges share one, the
+;               coverage of this pixel is an approximation.
+;             - Clipping doesn't change the visible pixels.
+;             - Up to 100000h points.
+
+%Method &PXC_THIS&.FillSmoothPolyPolygon, uses xbx xdi xsi, pPoints:PPXC_POINT, pCounts:POINTER, \
+                                          dPolygons:DWORD, dColor:DWORD, dFillMode:DWORD
+  local bRow[sizeof(PXC_ROW) + 32]:BYTE, Poly:PXC_POLY, dTotal:DWORD, dLeft:DWORD, dZero:DWORD
+  local pMemory:POINTER, bMemory[PXC_POLY_STACK]:BYTE
+
+  SetObject xsi
+  .if dPolygons == 0
+    ExitMethod
+  .endif
+  .if pPoints == NULL || pCounts == NULL
+    OCall xsi.ErrorReport, NULL, PXM_INVALID_POINTER
+    ExitMethod
+  .endif
+  .if dFillMode > PXC_FILL_ALTERNATE
+    DbgWarning "PixelCanvas.FillSmoothPolyPolygon: unknown fill mode"
+    ExitMethod
+  .endif
+
+  ;Visible area relative to the origin
+  mov eax, [xsi].Clip.Rct.left
+  sub eax, [xsi].Clip.Origin.x
+  .if SDWORD ptr eax > PXC_POLY_RANGE
+    ExitMethod                                          ;The origin is too far away
+  .elseif SDWORD ptr eax < -PXC_POLY_RANGE
+    mov eax, -PXC_POLY_RANGE
+  .endif
+  mov Poly.Vis.left, eax
+  mov ecx, [xsi].Clip.Rct.right
+  sub ecx, [xsi].Clip.Origin.x
+  mov Poly.Vis.right, ecx
+  mov eax, [xsi].Clip.Rct.top
+  sub eax, [xsi].Clip.Origin.y
+  mov Poly.Vis.top, eax
+  mov ecx, [xsi].Clip.Rct.bottom
+  sub ecx, [xsi].Clip.Origin.y
+  mov Poly.Vis.bottom, ecx
+
+  ;Number of points
+  xor eax, eax
+  mov xdx, pCounts
+  mov ecx, dPolygons
+  .repeat
+    .if DWORD ptr [xdx] > 100000h
+      mov eax, 100001h
+      .break
+    .endif
+    add eax, [xdx]
+    .break .if eax > 100000h
+    add xdx, sizeof(DWORD)
+    dec ecx
+  .until ZERO?
+  .if eax > 100000h
+    OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+    ExitMethod
+  .endif
+  mov dTotal, eax
+  .if eax == 0
+    ExitMethod
+  .endif
+  invoke Pxc_PolyBounds, addr Poly, pPoints, eax
+  .if eax == FALSE
+    ExitMethod
+  .endif
+
+  PXC_AlignRow xax, bRow
+  mov Poly.pRow, xax
+  invoke Pxc_SetTint, Poly.pRow, dColor
+  .if eax == 0
+    ExitMethod
+  .endif
+  mov ebx, eax                                          ;Alpha
+  PXC_GetKernel xdi
+  m2m Poly.pCoverProc, [xdi].PXC_KERNEL.pRowCover, xax
+  .if ebx == 255
+    mov eax, dColor
+    RGB2BGR eax
+    and eax, PXC_MASK_RGB
+    mov xcx, Poly.pRow
+    PXC_Splat8 [xcx].PXC_ROW.Value, eax
+    m2m Poly.pSolidProc, [xdi].PXC_KERNEL.pFillColor, xax
+  .else
+    invoke Pxc_SetFill, xdi, Poly.pRow, dColor, PXC_OP_BLEND
+    mov Poly.pSolidProc, xax
+  .endif
+
+  ;Memory: edge lists, changes and marks of a row (these begin with 0), edges and coverage of a row
+  mov ecx, Poly.Vis.bottom
+  sub ecx, Poly.Vis.top
+  shl ecx, $Log2(sizeof(POINTER)) - 2                   ;DWORDs
+  mov edi, ecx
+  mov edx, Poly.dCols
+  lea ecx, [ecx + edx + 2]
+  shr edx, 5
+  lea ecx, [ecx + edx + 3]
+  inc ecx
+  and ecx, -2                                           ;Multiple of 8 BYTEs
+  mov dZero, ecx
+  mov eax, dTotal
+  mov ecx, sizeof(PXC_EDGE)
+  mul ecx
+  mov ebx, eax
+  mov ecx, dZero
+  lea eax, [ebx + 4*ecx + PXC_COVER_SLACK]
+  add eax, Poly.dCols
+  .if eax <= PXC_POLY_STACK - 8
+    m2z pMemory
+    lea xax, bMemory
+    add xax, 7
+    and xax, -8
+  .else
+    mov pMemory, $MemAlloc(xax)
+    .if xax == NULL
+      OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+      ExitMethod
+    .endif
+  .endif
+  mov Poly.pHeads, xax
+  lea xcx, [xax + 4*xdi]
+  mov Poly.pSums, xcx
+  mov edx, Poly.dCols
+  lea xcx, [xcx + 4*xdx + 8]
+  mov Poly.pBits, xcx
+  mov xdi, xax
+  mov ecx, dZero
+  xor eax, eax
+  mov Poly.pActive, xax
+  rep stosd
+  mov Poly.pEdges, xdi
+  add xdi, xbx
+  mov Poly.pCover, xdi
+  m2m Poly.dFillMode, dFillMode, eax
+
+  mov xdi, pPoints
+  mov xbx, pCounts
+  m2m dLeft, dPolygons, eax
+  .repeat
+    .if DWORD ptr [xbx] != 0
+      invoke Pxc_PolyEdges, addr Poly, xdi, DWORD ptr [xbx]
+      mov ecx, [xbx]
+      shl ecx, $Log2(sizeof(PXC_POINT))
+      add xdi, xcx
+    .endif
+    add xbx, sizeof(DWORD)
+    dec dLeft
+  .until ZERO?
+
+  mov eax, Poly.Vis.top
+  add eax, [xsi].Clip.Origin.y
+  mul [xsi].dWidth
+  add eax, Poly.Vis.left
+  add eax, [xsi].Clip.Origin.x
+  shl xax, PXC_LOG2_PIXEL
+  add xax, [xsi].pPixels
+  mov xbx, xax
+  mov edi, [xsi].dWidth
+  shl xdi, PXC_LOG2_PIXEL
+  invoke Pxc_PolyDraw, addr Poly, xbx, xdi
+  .if pMemory != NULL
+    MemFree pMemory
+  .endif
 MethodEnd
 
 endif

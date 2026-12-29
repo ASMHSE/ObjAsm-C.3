@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas_AVX2.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    PixelCanvas object, AVX2 code.
-; Notes:      Version C.1.0, December 2026
+; Notes:      Version C.1.1, December 2026
+;               - FillColor added, used by the filled smooth polygons. FillMix is faster.
+;             Version C.1.0, December 2026
 ;               - Initial release.
 ;             Bitness independent code. Only ymm0-ymm5 are used.
 ;             A CPU and an operating system with AVX2 support are required. This is not checked.
@@ -204,16 +206,16 @@ PXC_AVX2_BodySub macro
   PXC_AVX2_BodySaturate vpsubusb
 endm
 
-PXC_AVX2_BodyMix macro                                  ;PxReg4 = Weight, PxReg5 = Bias
-  vpxor PxReg3, PxReg3, PxReg3
-  vpunpcklbw PxReg0, PxReg1, PxReg3
-  vpunpckhbw PxReg2, PxReg1, PxReg3
+PXC_AVX2_BodyMix macro                                  ;PxReg4 = Weight, PxReg5 = Bias, PxReg3 = 257
+  vpxor PxReg2, PxReg2, PxReg2
+  vpunpcklbw PxReg0, PxReg1, PxReg2
+  vpunpckhbw PxReg2, PxReg1, PxReg2
   vpmullw PxReg0, PxReg0, PxReg4
   vpmullw PxReg2, PxReg2, PxReg4
   vpaddw PxReg0, PxReg0, PxReg5
   vpaddw PxReg2, PxReg2, PxReg5
-  PXC_AVX2_Div255 PxReg0, PxReg3
-  PXC_AVX2_Div255 PxReg2, PxReg3
+  vpmulhuw PxReg0, PxReg0, PxReg3                       ;x*257/65536 = (x + x/256)/256
+  vpmulhuw PxReg2, PxReg2, PxReg3
   vpackuswb PxReg0, PxReg0, PxReg2
 endm
 
@@ -369,9 +371,66 @@ Pxc_AVX2_FillMix proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:PO
   mov ecx, dCount
   vmovdqu ymm4, YMMWORD ptr [xdx].PXC_ROW.Weight
   vmovdqu ymm5, YMMWORD ptr [xdx].PXC_ROW.Bias
+  mov eax, 257 or (257 shl 16)
+  vmovd xmm3, eax
+  vpbroadcastd ymm3, xmm3
   PXC_AVX2_Loop PXC_AVX2_BodyMix, FALSE
   ret
 Pxc_AVX2_FillMix endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_AVX2_FillColor
+; Purpose:    Set the color channels of a pixel row, the alpha channels are not changed.
+; Arguments:  Arg1: -> Destination pixels.
+;             Arg2: Not used.
+;             Arg3: Pixel count (> 0).
+;             Arg4: -> PXC_ROW. Value = color channels.
+; Return:     Nothing.
+
+align ALIGN_CODE
+Pxc_AVX2_FillColor proc uses xdi pDst:POINTER, pSrc:POINTER, dCount:DWORD, pRow:POINTER
+  mov xdi, pDst
+  mov xdx, pRow
+  mov ecx, dCount
+  .if ecx >= 8
+    vmovdqu ymm3, YMMWORD ptr [xdx].PXC_ROW.Value
+    vpcmpeqd ymm2, ymm2, ymm2
+    vpslld ymm2, ymm2, 24                               ;Alpha channels
+    ;First and last pixels: unaligned, they can overlap the other ones. Written at the end, because
+    ;reading pixels that were just written with another alignment is slow
+    vmovdqu ymm0, YMMWORD ptr [xdi]
+    lea xax, [xdi + 4*xcx - 32]
+    mov xdx, xdi
+    vmovdqu ymm1, YMMWORD ptr [xax]
+    vpand ymm0, ymm0, ymm2
+    vpor ymm0, ymm0, ymm3
+    vpand ymm1, ymm1, ymm2
+    vpor ymm1, ymm1, ymm3
+    add xdi, 32
+    and xdi, -32
+    .while xdi < xax
+      vmovdqa ymm4, YMMWORD ptr [xdi]
+      vpand ymm4, ymm4, ymm2
+      vpor ymm4, ymm4, ymm3
+      vmovdqa YMMWORD ptr [xdi], ymm4
+      add xdi, 32
+    .endw
+    vmovdqu YMMWORD ptr [xdx], ymm0
+    vmovdqu YMMWORD ptr [xax], ymm1
+    vzeroupper
+  .else
+    mov edx, DWORD ptr [xdx].PXC_ROW.Value
+    .repeat
+      mov eax, [xdi]
+      and eax, PXC_MASK_ALPHA
+      or eax, edx
+      mov [xdi], eax
+      add xdi, 4
+      dec ecx
+    .until ZERO?
+  .endif
+  ret
+Pxc_AVX2_FillColor endp
 
 PXC_AVX2_FillProc macro ProcName:req, Operation:req
   align ALIGN_CODE
@@ -575,7 +634,8 @@ PXC_AVX2_Kernel PXC_KERNEL {\
   offset Pxc_AVX2_RowCover, offset Pxc_AVX2_FillCopy, offset Pxc_AVX2_FillMix, \
   offset Pxc_AVX2_FillAdd, offset Pxc_AVX2_FillSub, offset Pxc_AVX2_FillAnd, \
   offset Pxc_AVX2_FillOr, offset Pxc_AVX2_FillXor, offset Pxc_SSE2_BezierCount, \
-  offset Pxc_SSE2_BezierPoints, offset Pxc_SSE2_LineInit, offset Pxc_AVX2_LineRow }
+  offset Pxc_SSE2_BezierPoints, offset Pxc_SSE2_LineInit, offset Pxc_AVX2_LineRow, \
+  offset Pxc_AVX2_FillColor }
 
 .code
 

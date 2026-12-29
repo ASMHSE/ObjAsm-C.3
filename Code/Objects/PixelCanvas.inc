@@ -1,10 +1,16 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas.inc
 ; Author:     G. Friedrich
-; Version:    C.2.0
+; Version:    C.2.3
 ; Purpose:    Select the code of the PixelCanvas object: drawing surface, derived from Pixelmap,
 ;             with a clip/origin stack, blits, fills, raster operations and smooth lines.
-; Notes:      Version C.2.0, December 2026
+; Notes:      Version C.2.3, December 2026
+;               - Filled smooth polygons are faster.
+;             Version C.2.2, December 2026
+;               - Filled smooth polygons, see FillSmoothPolygon and FillSmoothPolyPolygon.
+;             Version C.2.1, December 2026
+;               - Option PIXELMAP_AVX2.
+;             Version C.2.0, December 2026
 ;               - The object code moved to PixelCanvas_SCL.inc, PixelCanvas_SSE2.inc and
 ;                 PixelCanvas_AVX2.inc, the common part to PixelCanvas_Common.inc.
 ;               - Corrections and changes: see PixelCanvas_Common.inc.
@@ -20,13 +26,20 @@
 ;                                  - CPU(SSE2) up to CPU(AVX) selects PixelCanvas_SSE2.
 ;                                  - 64-bit targets always have SSE2 and select at least
 ;                                    PixelCanvas_SSE2.
-;             All objects are always available and can also be used with their own names. The
-;             methods and the resulting pixels are the same.
+;             All objects are available and can also be used with their own names. A program that does not need
+;               the AVX2 objects gets smaller with this line before MakeObjects Pixelmap:
+;                 PIXELMAP_AVX2 equ FALSE
+;               It applies to Pixelmap and PixelCanvas and has no effect with CPU(AVX2) or better.
+;             The methods and the resulting pixels of all objects are the same.
 ;             The selected object always gets PixelCanvasID. A stream can be loaded by all programs,
 ;               no matter which code they use.
 ;             This works with MakeObjects and LoadObjects, PixelCanvas.lib contains all objects.
 ; ==================================================================================================
 
+
+ifndef PIXELMAP_AVX2
+  PIXELMAP_AVX2     equ   TRUE                          ;See Notes
+endif
 
 if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
   PixelCanvas_SCL_ID  equ   PixelCanvasAltID
@@ -66,6 +79,10 @@ PXC_OP_AND            equ   5                           ;Bitwise, alpha of the c
 PXC_OP_OR             equ   6
 PXC_OP_XOR            equ   7
 PXC_OP_INVERT         equ   8                           ;Color not used
+
+;Fill modes of the smooth polygons (dFillMode)
+PXC_FILL_WINDING      equ   0                           ;Everything inside of the outline
+PXC_FILL_ALTERNATE    equ   1                           ;Areas covered twice, 4 times ... are holes
 
 PXC_POINT struct                                        ;Point of a smooth line, same layout as PointF
   x         REAL4     ?
@@ -140,6 +157,45 @@ PXC_LINE struct
   sdMax     SDWORD    ?
 PXC_LINE ends
 
+;Edge of a filled polygon. Coordinates: 1/256 pixels, pixel 0 = 0..255
+PXC_EDGE struct
+  pNext     POINTER   ?                                 ;-> Next edge of a list. Must be the first member
+  sdPosY    SDWORD    ?                                 ;Upper end
+  sdEndX    SDWORD    ?                                 ;Lower end
+  sdEndY    SDWORD    ?
+  sdDir     SDWORD    ?                                 ;1 = downwards, -1 = upwards
+  sdCurX    SDWORD    ?                                 ;Position at the upper side of the current row
+  sdNextX   SDWORD    ?                                 ;Position at its lower side
+  sdStepX   SDWORD    ?                                 ;Movement of sdNextX from row to row
+  sdSign    SDWORD    ?                                 ;Additional movement at an overflow of dRem
+  dRem      DWORD     ?                                 ;Remainder of sdNextX, 0..dDeltaY-1
+  dRemStep  DWORD     ?
+  dDeltaY   DWORD     ?                                 ;Always > 0
+PXC_EDGE ends
+
+;Data of a filled polygon. The visible area is limited to the bounds of the shape
+PXC_POLY struct
+  pHeads    POINTER   ?                                 ;-> Edge lists, one for each visible row
+  pEdges    POINTER   ?                                 ;-> Next free PXC_EDGE
+  pSums     POINTER   ?                                 ;-> Coverage changes of a row, dCols + 2 SDWORDs
+  pBits     POINTER   ?                                 ;-> Changed columns of a row, 1 bit for each one
+  pCover    POINTER   ?                                 ;-> Coverage BYTEs of a row
+  pActive   POINTER   ?                                 ;-> First edge of the current row
+  pRow      POINTER   ?                                 ;-> PXC_ROW
+  pCoverProc POINTER  ?                                 ;Row procedure for partly covered pixels
+  pSolidProc POINTER  ?                                 ;Row procedure for completely covered pixels
+  Vis       RECT      {}                                ;Visible area, relative to the origin
+  sdOrgX    SDWORD    ?                                 ;Left side of the visible area, 1/256 pixels
+  dCols     DWORD     ?                                 ;Width of the visible area
+  dFillMode DWORD     ?                                 ;PXC_FILL_xxx
+PXC_POLY ends
+
+PXC_POLY_LIMIT        equ   4A7FFFFCh                   ;REAL4 4194303.0, limit of polygon coordinates
+PXC_POLY_RANGE        equ   4194305                     ;No polygon reaches the columns +/- this value
+PXC_POLY_FULL         equ   20000h                      ;Sum of a completely covered pixel: 256*256*2
+PXC_POLY_RUN          equ   8                           ;Shorter runs of equal pixels are not filled. 4..8
+PXC_POLY_STACK        equ   2560                        ;BYTEs, small shapes need no heap memory
+
 PXC_COVER_SLACK       equ   16                          ;Unused BYTEs behind the coverage of a row
 
 ;Row procedure: -> Destination pixels, -> source, pixel count (> 0), -> PXC_ROW
@@ -176,6 +232,7 @@ PXC_KERNEL struct
   pBezierPoints POINTER   ?
   pLineInit     POINTER   ?
   pLineRow      POINTER   ?
+  pFillColor    POINTER   ?                             ;Smooth shapes: color channels only, no source
 PXC_KERNEL ends
 
 .const
@@ -509,6 +566,903 @@ Pxc_IsFinite proc pValues:POINTER, dCount:DWORD
 Pxc_IsFinite endp
 
 ; --------------------------------------------------------------------------------------------------
+; Macro:      PXC_FixCoord
+; Purpose:    Convert a coordinate of a polygon. Integer code: the result doesn't depend on the CPU
+;             option or on the rounding mode of the caller.
+; Arguments:  Arg1: REAL4 operand, no NaN. The value is limited to +/- 4194303.
+; Return:     eax = floor(value*256 + 0.5). ecx, edx and edi are destroyed.
+
+PXC_FixCoord macro Value:req
+  local @@Left, @@Tiny, @@Sign
+  mov eax, DWORD ptr Value
+  mov edx, eax
+  sar eax, 31                                           ;-1 if negative, otherwise 0
+  and edx, 7FFFFFFFh
+  cmp edx, PXC_POLY_LIMIT
+  mov ecx, PXC_POLY_LIMIT
+  cmova edx, ecx
+  mov edi, edx
+  and edx, 7FFFFFh
+  shr edi, 23
+  or edx, 800000h
+  mov ecx, 127 + 23 - 8
+  sub ecx, edi                                          ;Value*256 = edx/2^ecx
+  jle @@Left
+  cmp ecx, 25
+  ja @@Tiny                                             ;Smaller than 1/2 unit
+  dec ecx
+  shr edx, cl                                           ;The last bit is the first digit after the point
+  .if eax != 0                                          ;Half units are always rounded up
+    mov edx, DWORD ptr Value
+    and edx, 7FFFFFh
+    or edx, 800000h
+    mov edi, 1
+    shl edi, cl
+    lea edx, [edx + edi - 1]
+    shr edx, cl
+    shr edx, 1
+  .else
+    inc edx
+    shr edx, 1
+  .endif
+  jmp @@Sign
+@@Tiny:
+  xor edx, edx
+  jmp @@Sign
+@@Left:
+  neg ecx
+  shl edx, cl
+@@Sign:
+  xor edx, eax
+  sub edx, eax
+  mov eax, edx
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PXC_PolyLimits
+; Purpose:    Update the limits of a coordinate, the bits of a REAL4 in the order of its values.
+; Arguments:  Arg1: REAL4 operand. NaN and infinite values jump to @@Nothing.
+;             Arg2: Minimum.
+;             Arg3: Maximum.
+; Note:       eax, ecx and edx are destroyed.
+
+PXC_PolyLimits macro Value:req, Minimum:req, Maximum:req
+  mov eax, DWORD ptr Value
+  mov ecx, eax
+  and ecx, 7F800000h
+  cmp ecx, 7F800000h
+  je @@Nothing
+  cdq
+  shr edx, 1
+  xor eax, edx
+  mov ecx, Minimum
+  cmp eax, ecx
+  cmovl ecx, eax
+  mov Minimum, ecx
+  mov ecx, Maximum
+  cmp eax, ecx
+  cmovg ecx, eax
+  mov Maximum, ecx
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_PolyBounds
+; Purpose:    Check the points of a shape and limit the visible area to its bounds.
+; Arguments:  Arg1: -> PXC_POLY. Vis must be set.
+;             Arg2: -> PXC_POINTs.
+;             Arg3: Number of points (> 0).
+; Return:     eax = TRUE if there is something to draw, FALSE if there is a NaN, an infinite value or
+;             nothing visible.
+
+align ALIGN_CODE
+Pxc_PolyBounds proc uses xbx xdi xsi pPoly:POINTER, pPoints:POINTER, dCount:DWORD
+  local sdMinX:SDWORD, sdMinY:SDWORD, sdMaxX:SDWORD, sdMaxY:SDWORD
+
+  mov xsi, pPoints
+  mov sdMinX, 7FFFFFFFh
+  mov sdMinY, 7FFFFFFFh
+  mov sdMaxX, 80000000h
+  mov sdMaxY, 80000000h
+  mov ebx, dCount
+  .repeat
+    PXC_PolyLimits [xsi].PXC_POINT.x, sdMinX, sdMaxX
+    PXC_PolyLimits [xsi].PXC_POINT.y, sdMinY, sdMaxY
+    add xsi, sizeof(PXC_POINT)
+    dec ebx
+  .until ZERO?
+
+  mov xsi, pPoly
+  assume xsi:ptr PXC_POLY
+  for Coord, <MinX, MinY, MaxX, MaxY>
+    mov eax, sd&Coord
+    cdq
+    shr edx, 1
+    xor sd&Coord, edx
+    PXC_FixCoord sd&Coord
+    add eax, 128
+    mov sd&Coord, eax
+  endm
+  mov eax, sdMinX
+  sar eax, 8
+  PXC_MaxReg eax, [xsi].Vis.left
+  mov [xsi].Vis.left, eax
+  mov ecx, sdMaxX
+  add ecx, 255
+  sar ecx, 8
+  PXC_MinReg ecx, [xsi].Vis.right
+  mov [xsi].Vis.right, ecx
+  sub ecx, eax
+  jle @@Nothing
+  mov [xsi].dCols, ecx
+  shl eax, 8
+  mov [xsi].sdOrgX, eax
+  mov eax, sdMinY
+  sar eax, 8
+  PXC_MaxReg eax, [xsi].Vis.top
+  mov [xsi].Vis.top, eax
+  mov ecx, sdMaxY
+  add ecx, 255
+  sar ecx, 8
+  PXC_MinReg ecx, [xsi].Vis.bottom
+  mov [xsi].Vis.bottom, ecx
+  cmp eax, ecx
+  jge @@Nothing
+  assume xsi:nothing
+  mov eax, TRUE
+  ret
+@@Nothing:
+  xor eax, eax
+  ret
+Pxc_PolyBounds endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_PolyEdges
+; Purpose:    Add the visible edges of a closed polygon to the edge lists.
+; Arguments:  Arg1: -> PXC_POLY.
+;             Arg2: -> PXC_POINTs.
+;             Arg3: Number of points (> 0).
+; Return:     Nothing.
+; Note:       The position of an edge at the lower side of a row is X +/- floor(height*width/DeltaY).
+;             It is moved from row to row with the remainder of this division, so it is always exact.
+
+align ALIGN_CODE
+Pxc_PolyEdges proc uses xbx xdi xsi pPoly:POINTER, pPoints:POINTER, dCount:DWORD
+  local sdOldX:SDWORD, sdOldY:SDWORD, sdNewX:SDWORD, sdNewY:SDWORD, pPoint:POINTER
+  local sdUpperX:SDWORD, sdUpperY:SDWORD, dWidth:DWORD, sdRow:SDWORD, sdBottom:SDWORD
+
+  mov xsi, pPoly
+  assume xsi:ptr PXC_POLY
+  mov eax, dCount                                       ;The first edge begins at the last point
+  dec eax
+  shl eax, $Log2(sizeof(PXC_POINT))
+  mov xbx, pPoints
+  mov pPoint, xbx
+  add xbx, xax
+  PXC_FixCoord [xbx].PXC_POINT.x
+  add eax, 128                                          ;Whole numbers are pixel centers
+  mov sdOldX, eax
+  PXC_FixCoord [xbx].PXC_POINT.y
+  add eax, 128
+  mov sdOldY, eax
+
+  .repeat
+    mov xbx, pPoint
+    PXC_FixCoord [xbx].PXC_POINT.x
+    add eax, 128
+    mov sdNewX, eax
+    PXC_FixCoord [xbx].PXC_POINT.y
+    add eax, 128
+    mov sdNewY, eax
+    add xbx, sizeof(PXC_POINT)
+    mov pPoint, xbx
+
+    cmp eax, sdOldY
+    je @@Next                                           ;Horizontal edges are not needed
+    ;Edges always go downwards. So 2 polygons get the same pixels at a common edge
+    mov xdi, [xsi].pEdges
+    assume xdi:ptr PXC_EDGE
+    mov ecx, sdOldX
+    mov edx, sdOldY
+    mov ebx, sdNewX
+    mov [xdi].sdDir, 1
+    .if SDWORD ptr eax < edx
+      xchg eax, edx
+      xchg ebx, ecx
+      mov [xdi].sdDir, -1
+    .endif
+    mov sdUpperX, ecx
+    mov sdUpperY, edx
+    mov [xdi].sdPosY, edx
+    mov [xdi].sdEndY, eax
+    mov [xdi].sdEndX, ebx
+    mov [xdi].sdCurX, ecx
+
+    ;Visible?
+    cmp ebx, ecx
+    cmovg ebx, ecx
+    sar ebx, 8
+    cmp ebx, [xsi].Vis.right
+    jge @@Next
+    dec eax
+    sar eax, 8                                          ;Last row
+    sar edx, 8                                          ;First row
+    cmp eax, [xsi].Vis.top
+    jl @@Next
+    cmp edx, [xsi].Vis.bottom
+    jge @@Next
+    PXC_MaxReg edx, [xsi].Vis.top
+    mov sdRow, edx
+
+    ;Position at the lower side of the first row, step from row to row
+    lea eax, [edx + 1]
+    shl eax, 8
+    mov sdBottom, eax
+    mov ecx, [xdi].sdEndY
+    mov ebx, ecx
+    sub ebx, sdUpperY                                   ;ebx = DeltaY
+    mov [xdi].dDeltaY, ebx
+    mov eax, [xdi].sdEndX
+    sub eax, sdUpperX
+    cdq
+    mov [xdi].sdSign, edx                               ;-1 or 0
+    xor eax, edx
+    sub eax, edx
+    mov dWidth, eax
+    xor ecx, ecx
+    mov [xdi].sdStepX, ecx
+    mov [xdi].dRem, ecx
+    mov [xdi].dRemStep, ecx
+    mov eax, sdUpperX
+    mov [xdi].sdNextX, eax
+    .if dWidth != ecx
+      mov ecx, sdBottom
+      mov eax, ecx
+      sub eax, 256
+      .if SDWORD ptr eax > sdUpperY                     ;The upper part is not visible
+        sub eax, sdUpperY
+        mul dWidth
+        div ebx
+        mov [xdi].dRem, edx
+        xor eax, [xdi].sdSign
+        sub eax, [xdi].sdSign
+        add eax, sdUpperX
+        mov [xdi].sdCurX, eax
+        mov [xdi].sdNextX, eax
+        .if SDWORD ptr ecx < [xdi].sdEndY
+          mov eax, 256
+          mul dWidth
+          div ebx
+          mov [xdi].dRemStep, edx
+          mov ecx, [xdi].sdSign
+          xor eax, ecx
+          sub eax, ecx
+          mov [xdi].sdStepX, eax
+          add [xdi].sdNextX, eax
+          add edx, [xdi].dRem
+          .if edx >= ebx
+            sub edx, ebx
+            or ecx, 1                                   ;-1 or 1
+            add [xdi].sdNextX, ecx
+          .endif
+          mov [xdi].dRem, edx
+        .endif
+      .elseif SDWORD ptr ecx < [xdi].sdEndY
+        mov eax, ecx
+        sub eax, sdUpperY
+        mul dWidth
+        div ebx
+        mov [xdi].dRem, edx
+        xor eax, [xdi].sdSign
+        sub eax, [xdi].sdSign
+        add [xdi].sdNextX, eax
+        add ecx, 256
+        .if SDWORD ptr ecx < [xdi].sdEndY               ;So DeltaY is greater than 256
+          mov eax, 256
+          mul dWidth
+          div ebx
+          mov [xdi].dRemStep, edx
+          xor eax, [xdi].sdSign
+          sub eax, [xdi].sdSign
+          mov [xdi].sdStepX, eax
+        .endif
+      .endif
+    .endif
+    or [xdi].sdSign, 1                                  ;-1 or 1
+
+    mov edx, sdRow
+    sub edx, [xsi].Vis.top                              ;Insert it in the list of the first row
+    mov xcx, [xsi].pHeads
+    lea xcx, [xcx + sizeof(POINTER)*xdx]
+    mov xax, [xcx]
+    mov [xdi].pNext, xax
+    mov [xcx], xdi
+    add [xsi].pEdges, sizeof(PXC_EDGE)
+    assume xdi:nothing
+@@Next:
+    m2m sdOldX, sdNewX, eax
+    m2m sdOldY, sdNewY, eax
+    dec dCount
+  .until ZERO?
+  assume xsi:nothing
+  ret
+Pxc_PolyEdges endp
+
+.const
+align 4
+PXC_PolyInverse label DWORD                             ;Ceil(2^32/index), index = 2..512
+  DWORD 0, 0
+  $$PxcIndex = 2
+  repeat 511
+    DWORD 0FFFFFFFFh / $$PxcIndex + 1
+    $$PxcIndex = $$PxcIndex + 1
+  endm
+.code
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_PolyDraw
+; Purpose:    Draw the visible rows of a shape.
+; Arguments:  Arg1: -> PXC_POLY.
+;             Arg2: -> Pixel at the upper left corner of the visible area.
+;             Arg3: Bytes from a row to the next one.
+; Return:     Nothing.
+; Notes:      - The area at the right side of an edge gets the height of the edge, the pixels under the
+;               edge the exact part of their area. pSums contains the changes from a pixel to the next
+;               one, so the values of all edges can be added.
+;             - pBits contains a bit for each changed column. All pixels between 2 changed columns have
+;               the same coverage: completely covered ones are filled, the empty ones are skipped.
+;             - Neither the clipping nor a movement by whole pixels changes the result.
+
+if TARGET_BITNESS eq 64
+  PXC_Height       textequ <r8d>                        ;These values are used very often
+  PXC_SignedHeight textequ <r9d>
+  PXC_Column       textequ <r10d>
+  PXC_Part         textequ <r11d>
+  PXC_Cur          textequ <r12d>                       ;These ones are kept by the row procedures
+  PXC_Sum          textequ <r13d>
+  PXC_Cov          textequ <r14d>
+  PXC_Base         textequ <r15d>
+  PXC_PolyRegs     textequ <xbx xdi xsi r12 r13 r14 r15>
+else
+  PXC_Height       textequ <dHeight>
+  PXC_SignedHeight textequ <sdHeight>
+  PXC_Column       textequ <dColumn>
+  PXC_Part         textequ <dPart>
+  PXC_Cur          textequ <dCur>
+  PXC_Sum          textequ <sdSum>
+  PXC_Cov          textequ <dCov>
+  PXC_Base         textequ <dBase>
+  PXC_PolyRegs     textequ <xbx xdi xsi>
+endif
+
+align ALIGN_CODE
+%Pxc_PolyDraw proc uses PXC_PolyRegs pPoly:POINTER, pFirst:POINTER, xStride:XWORD
+  local pCoverProc:PPXC_RowProc, pSolidProc:PPXC_RowProc, pRow:POINTER, pPixels:POINTER
+  local pLink:POINTER, pWord:POINTER, pSaved:POINTER
+  local dRowIndex:DWORD, dRows:DWORD, sdTop:SDWORD, sdBottom:SDWORD
+  local dWidth:DWORD, sdPos2:SDWORD, dTaken:DWORD, dLast:DWORD, dStep:DWORD, dStepRem:DWORD, sdMask:SDWORD
+  local dCols:DWORD, dPiece:DWORD, dTouched:DWORD
+  local dFillMode:DWORD
+if TARGET_BITNESS eq 32
+  local dHeight:DWORD, sdHeight:SDWORD, dColumn:DWORD, dPart:DWORD
+  local dCur:DWORD, sdSum:SDWORD, dCov:DWORD, dBase:DWORD
+endif
+
+  mov xsi, pPoly
+  assume xsi:ptr PXC_POLY
+  m2m pCoverProc, [xsi].pCoverProc, xax
+  m2m pSolidProc, [xsi].pSolidProc, xax
+  m2m pRow, [xsi].pRow, xax
+  m2m pPixels, pFirst, xax
+  m2m dCols, [xsi].dCols, eax
+  m2m dFillMode, [xsi].dFillMode, eax
+  m2z dRowIndex
+  mov eax, [xsi].Vis.top
+  mov ecx, [xsi].Vis.bottom
+  sub ecx, eax
+  mov dRows, ecx
+  shl eax, 8
+  mov sdTop, eax
+
+@@NextRow:
+  mov eax, sdTop
+  add eax, 256
+  mov sdBottom, eax
+
+  ;Add the edges that begin in this row
+  mov ecx, dRowIndex
+  mov xdx, [xsi].pHeads
+  mov xbx, [xdx + sizeof(POINTER)*xcx]
+  mov xax, [xsi].pActive
+  .while xbx != NULL
+    mov xdx, [xbx].PXC_EDGE.pNext
+    mov [xbx].PXC_EDGE.pNext, xax
+    mov xax, xbx
+    mov xbx, xdx
+  .endw
+  mov [xsi].pActive, xax
+  test xax, xax
+  jz @@RowDone
+  lea xcx, [xsi].pActive
+  mov pLink, xcx
+  mov xbx, xax
+
+  ;Part of the edge in this row: ecx, eax = position at its upper and lower end, edi = height
+  assume xbx:ptr PXC_EDGE
+@@Edge:
+  mov eax, [xbx].sdEndY
+  cmp eax, sdBottom
+  jle @@LastPart
+  mov edx, [xbx].dRem                                   ;Next position
+  add edx, [xbx].dRemStep
+  mov edi, edx
+  mov eax, [xbx].sdNextX
+  mov ecx, eax
+  add ecx, [xbx].sdStepX
+  sub edi, [xbx].dDeltaY
+  cmovnc edx, edi
+  mov [xbx].dRem, edx
+  sbb edi, edi
+  not edi
+  and edi, [xbx].sdSign
+  add ecx, edi
+  mov [xbx].sdNextX, ecx
+  mov ecx, [xbx].sdCurX
+  mov [xbx].sdCurX, eax
+  mov edx, [xbx].sdPosY
+  PXC_MaxReg edx, sdTop
+  mov edi, sdBottom
+  sub edi, edx
+  mov pLink, xbx                                        ;pNext is the first member
+  jmp @@Part
+@@LastPart:
+  mov edx, [xbx].sdPosY
+  PXC_MaxReg edx, sdTop
+  mov edi, eax
+  sub edi, edx
+  mov xcx, pLink                                        ;The edge ends here, remove it
+  mov xax, [xbx].pNext
+  mov [xcx], xax
+  mov ecx, [xbx].sdCurX
+  mov eax, [xbx].sdEndX
+@@Part:
+  mov edx, eax                                          ;From left to right
+  cmp eax, ecx
+  cmovl eax, ecx
+  cmovl ecx, edx
+  mov PXC_Height, edi
+  imul edi, [xbx].sdDir
+  sub eax, [xsi].sdOrgX
+  sub ecx, [xsi].sdOrgX
+  js @@LeftSide
+  mov edx, ecx
+  shr edx, 8                                            ;edx = Column
+  cmp edx, dCols
+  jae @@EdgeDone
+  lea ebx, [eax - 1]
+  sar ebx, 8                                            ;ebx = Last column
+  sub ebx, edx
+  cmp ebx, 1
+  jg @@Many
+
+  ;One or 2 pixels, without a jump that can't be predicted. With U and V = width in the first and in the
+  ;second pixel, the height in the first one is floor(U*height/(U + V))
+@@Near:
+  mov PXC_Column, edx
+  mov PXC_SignedHeight, edi
+  lea ebx, [edx + 1]
+  shl ebx, 8
+  cmp ebx, eax
+  cmovg ebx, eax                                        ;Position at the end of the first pixel
+  mov edx, eax
+  sub edx, ebx
+  mov PXC_Part, edx                                        ;V
+  sub eax, ecx                                          ;U + V
+  sub ebx, ecx                                          ;U
+  lea ecx, [2*ecx + ebx]
+  lea xdx, PXC_PolyInverse
+  mov eax, [xdx + sizeof(DWORD)*xax]
+  imul ebx, PXC_Height
+  mul ebx
+  cmp PXC_Part, 0
+  cmove edx, PXC_Height                                    ;edx = Height in the first pixel
+  mov eax, edi
+  sar eax, 31
+  xor edx, eax
+  sub edx, eax
+  sub edi, edx                                          ;edi = Height in the second pixel
+  imul edi, PXC_Part
+  mov ebx, PXC_Column
+  mov eax, ebx
+  shl eax, 9
+  sub ecx, eax                                          ;2*average distance to the left side
+  imul ecx, edx
+  shl edx, 9
+  sub edx, ecx
+  mov ecx, PXC_SignedHeight                                     ;The sum of all changes is 512*height
+  shl ecx, 9
+  sub ecx, edx
+  sub ecx, edi
+  mov xax, [xsi].pSums
+  add [xax + sizeof(DWORD)*xbx], edx
+  add [xax + sizeof(DWORD)*xbx + sizeof(DWORD)], ecx
+  add [xax + sizeof(DWORD)*xbx + 2*sizeof(DWORD)], edi
+  mov ecx, ebx
+  shr ebx, 5
+  and ecx, 31
+  mov eax, 7
+  shl eax, cl
+  mov xdx, [xsi].pBits
+  or [xdx + sizeof(DWORD)*xbx], eax
+  cmp ecx, 30
+  jb @@EdgeDone
+  sub ecx, 32
+  neg ecx                                               ;1 or 2 bits are in this DWORD
+  mov eax, 7
+  shr eax, cl
+  or [xdx + sizeof(DWORD)*xbx + sizeof(DWORD)], eax
+
+@@EdgeDone:
+  mov xax, pLink
+  mov xbx, [xax]
+  test xbx, xbx
+  jnz @@Edge
+  jmp @@Cover
+
+  ;More pixels. The height at the right side of a pixel is floor(distance*PXC_Height/dWidth)
+@@Many:
+  mov PXC_Column, edx
+  add ebx, edx
+  mov dLast, ebx
+  mov sdPos2, eax
+  sub eax, ecx
+  mov dWidth, eax
+  m2z dTaken
+  lea eax, [edx + 1]
+  shl eax, 8
+  sub eax, ecx
+  mov PXC_Part, eax                                        ;Width in the first pixel
+@@ManyFrom:                                             ;eax = Distance to the first right side
+  mul PXC_Height
+  div dWidth
+  mov ebx, edx                                          ;ebx = Remainder
+  mov ecx, eax                                          ;ecx = Height up to this side
+  mov eax, PXC_Height
+  shl eax, 8
+  xor edx, edx
+  div dWidth
+  mov dStep, eax
+  mov dStepRem, edx
+  mov eax, edi
+  sar eax, 31
+  mov sdMask, eax
+  mov edx, ecx
+  sub edx, dTaken
+  mov dTaken, ecx
+  xor edx, eax
+  sub edx, eax                                          ;Height in the first pixel
+  mov eax, edx
+  imul eax, PXC_Part
+  shl edx, 9
+  sub edx, eax
+  mov xdi, [xsi].pSums
+  mov ecx, PXC_Column
+  lea xdi, [xdi + sizeof(DWORD)*xcx]
+  add [xdi], eax
+  add xdi, sizeof(DWORD)
+  mov eax, dLast                                        ;Completely crossed pixels
+  PXC_MinReg eax, dCols
+  sub eax, ecx
+  dec eax
+  mov ecx, eax
+  mov pSaved, xsi
+  mov esi, edx                                          ;esi = Change of the next column
+  .if ecx != 0
+    .repeat
+      mov eax, dStep
+      add ebx, dStepRem
+      mov edx, ebx
+      sub edx, dWidth
+      cmovnc ebx, edx
+      cmc
+      adc eax, 0
+      add dTaken, eax
+      xor eax, sdMask
+      sub eax, sdMask
+      shl eax, 8
+      add esi, eax
+      add [xdi], esi
+      mov esi, eax
+      add xdi, sizeof(DWORD)
+      dec ecx
+    .until ZERO?
+  .endif
+  mov ecx, dLast
+  .if ecx < dCols                                       ;Last pixel
+    mov eax, PXC_Height
+    sub eax, dTaken
+    xor eax, sdMask
+    sub eax, sdMask
+    mov edx, ecx
+    shl edx, 8
+    sub edx, sdPos2
+    neg edx
+    imul edx, eax
+    shl eax, 9
+    sub eax, edx
+    add esi, eax
+    add [xdi], esi
+    add [xdi + sizeof(DWORD)], edx
+    inc ecx
+  .else
+    mov ecx, dCols
+    add [xdi], esi
+  .endif
+  mov xsi, pSaved
+
+  ;Mark the columns PXC_Column..ecx
+  mov ebx, ecx
+  shr ebx, 5
+  not ecx
+  and ecx, 31
+  mov eax, -1
+  shr eax, cl                                           ;Bits of the last DWORD
+  mov ecx, PXC_Column
+  mov edx, -1
+  shl edx, cl                                           ;Bits of the first DWORD
+  shr ecx, 5
+  mov xdi, [xsi].pBits
+  .if ecx == ebx
+    and eax, edx
+    or [xdi + sizeof(DWORD)*xcx], eax
+  .else
+    or [xdi + sizeof(DWORD)*xcx], edx
+    inc ecx
+    .while ecx != ebx
+      mov DWORD ptr [xdi + sizeof(DWORD)*xcx], -1
+      inc ecx
+    .endw
+    or [xdi + sizeof(DWORD)*xcx], eax
+  .endif
+  jmp @@EdgeDone
+
+  ;The edge begins at the left side of the visible area
+@@LeftSide:
+  mov xbx, [xsi].pBits
+  or DWORD ptr [xbx], 1
+  mov xbx, [xsi].pSums
+  cmp eax, 0
+  jg @@LeftCross
+  shl edi, 9
+  add [xbx], edi
+  jmp @@EdgeDone
+@@LeftCross:
+  mov sdPos2, eax
+  sub eax, ecx
+  mov dWidth, eax
+  neg ecx
+  mov eax, ecx
+  mul PXC_Height
+  div dWidth
+  mov dTaken, eax                                       ;Height of the invisible part
+  mov edx, edi
+  sar edx, 31
+  xor eax, edx
+  sub eax, edx
+  sub edi, eax
+  shl eax, 9
+  add [xbx], eax
+  mov eax, sdPos2
+  .if eax <= 256
+    mov ecx, dTaken
+    sub PXC_Height, ecx
+    xor ecx, ecx
+    xor edx, edx
+    jmp @@Near
+  .endif
+  dec eax
+  shr eax, 8
+  mov dLast, eax
+  mov PXC_Column, 0
+  mov PXC_Part, 256
+  mov eax, edx                                          ;Keep the sign
+  or eax, 1
+  mov edi, eax
+  lea eax, [ecx + 256]
+  jmp @@ManyFrom
+  assume xbx:nothing
+
+  ;Add the changes, convert the sums to 0..255 and draw the row
+@@Cover:
+  mov xdi, [xsi].pCover
+  mov xdx, [xsi].pBits
+  mov ecx, dCols                                        ;Mark the end of the row
+  mov eax, 1
+  shl eax, cl
+  shr ecx, 5
+  or [xdx + sizeof(DWORD)*xcx], eax
+  mov pWord, xdx
+  xor eax, eax
+  mov ebx, [xdx]
+  mov [xdx], eax
+  mov PXC_Base, eax
+  mov PXC_Sum, eax
+  mov PXC_Cur, eax
+  mov PXC_Cov, eax
+  mov dPiece, eax
+  mov pSaved, xsi
+  mov xsi, [xsi].pSums
+  assume xsi:nothing
+
+@@Touched:
+  test ebx, ebx
+  jz @@NextWord
+@@InWord:
+  bsf ecx, ebx
+  lea eax, [ebx - 1]
+  and ebx, eax
+  add ecx, PXC_Base
+  mov eax, ecx
+  sub eax, PXC_Cur
+  jnz @@Run
+@@Change:
+  cmp ecx, dCols
+  jae @@RowEnd
+  mov eax, PXC_Sum
+  add eax, [xsi + sizeof(DWORD)*xcx]
+  mov DWORD ptr [xsi + sizeof(DWORD)*xcx], 0            ;Zero for the next row
+  mov PXC_Sum, eax
+  .if dFillMode == PXC_FILL_ALTERNATE
+    and eax, 2*PXC_POLY_FULL - 1
+    mov edx, 2*PXC_POLY_FULL
+    sub edx, eax
+    cmp eax, PXC_POLY_FULL
+    cmova eax, edx
+  .else
+    cdq
+    xor eax, edx
+    sub eax, edx
+    mov edx, PXC_POLY_FULL
+    cmp eax, edx
+    cmova eax, edx
+  .endif
+  mov edx, eax                                          ;Round(255*sum/PXC_POLY_FULL)
+  shl eax, 8
+  sub eax, edx
+  add eax, PXC_POLY_FULL/2
+  shr eax, 17
+  mov PXC_Cov, eax
+  mov [xdi + xcx], al
+  inc ecx
+  mov PXC_Cur, ecx
+  test ebx, ebx
+  jnz @@InWord
+@@NextWord:
+  mov xdx, pWord
+  .repeat
+    add xdx, sizeof(DWORD)
+    add PXC_Base, 32
+    mov ebx, [xdx]
+  .until ebx != 0
+  mov DWORD ptr [xdx], 0
+  mov pWord, xdx
+  jmp @@InWord
+
+  ;Pixels PXC_Cur..ecx-1 have the same coverage
+@@Run:
+  mov edx, PXC_Cur
+  cmp PXC_Cov, 0
+  jne @@Covered
+  cmp edx, dPiece
+  jne @@Gap
+  mov dPiece, ecx                                       ;Nothing to draw before this column
+  jmp @@Change
+@@Gap:
+  cmp ecx, dCols
+  jae @@LastPiece
+@@Covered:
+  cmp eax, PXC_POLY_RUN
+  jae @@LongRun
+  imul eax, PXC_Cov, 01010101h
+  mov [xdi + xdx], eax
+  mov [xdi + xdx + 4], eax
+  jmp @@Change
+
+@@LongRun:
+  mov dTouched, ecx
+  imul eax, PXC_Cov, 01010101h
+  .if PXC_Cov != 0 && PXC_Cov != 255
+    .repeat
+      mov [xdi + xdx], eax
+      add edx, 4
+    .until edx >= ecx
+    jmp @@Change
+  .endif
+  mov ecx, edx
+  sub ecx, dPiece
+  .if !ZERO?                                            ;Draw the previous pixels, a multiple of 4
+    mov [xdi + xdx], eax
+    neg ecx
+    and ecx, 3
+    add edx, ecx
+    mov PXC_Cur, edx
+    mov ecx, dPiece
+    sub edx, ecx
+    mov xax, pPixels
+    lea xax, [xax + 4*xcx]
+    add xcx, xdi
+    xchg xax, xcx
+    xchg xax, xdx
+    invoke pCoverProc, xcx, xdx, eax, pRow
+  .endif
+  mov ecx, dTouched
+  mov dPiece, ecx
+  .if PXC_Cov != 0
+    mov edx, PXC_Cur
+    mov eax, ecx
+    sub eax, edx
+    mov xcx, pPixels
+    lea xcx, [xcx + 4*xdx]
+    invoke pSolidProc, xcx, NULL, eax, pRow
+    mov ecx, dTouched
+  .endif
+  jmp @@Change
+
+@@LastPiece:
+  mov ecx, edx                                          ;Skip the empty pixels at the right side
+@@RowEnd:
+  mov edx, ecx
+  mov ecx, dPiece
+  sub edx, ecx
+  .if !ZERO?
+    test edx, 3
+    jz @@Multiple
+    lea eax, [ecx + edx + 3]                            ;Draw a multiple of 4 pixels. The additional
+    cmp eax, dCols                                      ;  ones have no coverage, they don't change
+    ja @@ToLeft
+    lea eax, [ecx + edx]
+    mov DWORD ptr [xdi + xax], 0
+    add edx, 3
+    and edx, -4
+    jmp @@Multiple
+@@ToLeft:
+    cmp ecx, 4
+    jb @@Multiple
+    mov DWORD ptr [xdi + xcx - 4], 0
+    mov eax, edx
+    neg eax
+    and eax, 3
+    sub ecx, eax
+    add edx, eax
+@@Multiple:
+    mov xax, pPixels
+    lea xax, [xax + 4*xcx]
+    add xcx, xdi
+    xchg xax, xcx
+    xchg xax, xdx
+    invoke pCoverProc, xcx, xdx, eax, pRow
+  .endif
+  mov ecx, dCols                                        ;Changes behind the last column
+  xor eax, eax
+  mov [xsi + sizeof(DWORD)*xcx], eax
+  mov [xsi + sizeof(DWORD)*xcx + sizeof(DWORD)], eax
+  mov xdx, pWord
+  mov [xdx + sizeof(DWORD)], eax
+  mov xsi, pSaved
+  assume xsi:ptr PXC_POLY
+
+@@RowDone:
+  mov xax, xStride
+  add pPixels, xax
+  add sdTop, 256
+  inc dRowIndex
+  mov eax, dRowIndex
+  cmp eax, dRows
+  jb @@NextRow
+  assume xsi:nothing
+  ret
+Pxc_PolyDraw endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  Pxc_NestClip
 ; Purpose:    Enter a nested area: its left top corner becomes the new origin, the visible area is the
 ;             intersection of the area and the current visible area.
@@ -571,7 +1525,9 @@ endif
 
 %include &ObjPath&PixelCanvas_SCL.inc
 %include &ObjPath&PixelCanvas_SSE2.inc
-%include &ObjPath&PixelCanvas_AVX2.inc
+if PIXELMAP_AVX2 or (TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2)
+  %include &ObjPath&PixelCanvas_AVX2.inc
+endif
 
 if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
   @CatStr(%??ObjPfx, <PixelCanvas>) textequ @CatStr(%??ObjPfx, <PixelCanvas_AVX2>)
