@@ -1,12 +1,28 @@
 ; ==================================================================================================
 ; Title:      XmlDocument.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.3
 ; Purpose:    ObjAsm DOM-XML objects.
 ; Notes:      Version C.1.0, November 2024
 ;               - Initial release.
 ;               - This is a port from sources of Veria Kalantary - Ideas of East Company
 ;                 http://www.IdeasofEast.com; http://www.ioe.co.ir
+;             Version C.1.1, December 2026
+;               - XmlNode.IsTextElement no longer needs szElement, defined by the program. The symbol was
+;                 public in the library too, so that programs that define it could not be linked.
+;             Version C.1.2, December 2026
+;               - XmlDocument.LoadFromFile: the text was not zero terminated and loading failed at
+;                 random. Read errors are reported and the file is closed if there is no memory.
+;               - XmlNode.GetAttribute: the name was freed twice, the value never.
+;               - References and BSTRs that were never released: AddChild, AddChildToParent,
+;                 GetChildNode, HasAttribute, IsTextElement, SaveToFile, LoadFromXML, Load.
+;               - Methods that return a node return NULL if there is none, GetAttribute returns NULL
+;                 if there is no such attribute. Most of these cases crashed.
+;               - AddChild and SetAttribute with an invalid name no longer crash.
+;             Version C.1.3, December 2026
+;               - XmlDocument.LoadFromFile: MSXML decodes the bytes of the file. UTF-8 with and without
+;                 BOM, UTF-16 with BOM and declared encodings are read correctly. All other files are
+;                 read as ANSI text, as before.
 ; Links:      https://learn.microsoft.com/en-us/dotnet/standard/data/xml/xml-document-object-model-dom
 ; ==================================================================================================
 
@@ -83,7 +99,7 @@ if IMPLEMENT
 ; Method:     XmlNode.AddChild
 ; Purpose:    Add a child node.
 ; Arguments:  Arg1: -> Node name.
-; Return:     xax -> New node.
+; Return:     xax -> New node or NULL if failed.
 
 Method XmlNode.AddChild, uses xsi, pNodeName:PSTRING
   local bstr:BSTR, pDocument:PIXMLDOMDocument
@@ -94,12 +110,16 @@ Method XmlNode.AddChild, uses xsi, pNodeName:PSTRING
                            CLSCTX_INPROC_SERVER or CLSCTX_LOCAL_SERVER, \
                            addr IID_IXMLDOMDocument, addr pDocument
   ICall pDocument::IXMLDOMDocument.put_async, VARIANT_FALSE
+  mov pChild, NULL
+  mov pNewNode, NULL
   mov bstr, $invoke(Str2NewBStr, pNodeName)
   ICall pDocument::IXMLDOMDocument.createElement, bstr, addr pChild
   invoke BStrDispose, bstr
-  ICall [xsi].pNode::IXMLDOMNode.appendChild, pChild, addr pNewNode
-  .if eax != S_OK && pNewNode != NULL
-    ICall pNewNode::IXMLDOMNode.Release
+  .if pChild != NULL                                    ;NULL if the name is invalid
+    ICall [xsi].pNode::IXMLDOMNode.appendChild, pChild, addr pNewNode
+    .if pNewNode != NULL                                ;Second reference to the new node
+      ICall pNewNode::IXMLDOMNode.Release
+    .endif
   .endif
   ICall pDocument::IXMLDOMDocument.Release
   mov xax, pChild
@@ -124,17 +144,22 @@ MethodEnd
 ; Method:     XmlNode.GetAttribute
 ; Purpose:    Return a specific attribute by name.
 ; Arguments:  Arg1: -> Attribute name.
-; Return:     xax -> Attribute string.
+; Return:     xax -> Attribute string or NULL if the attribute doesn't exist. When no longer needed,
+;             it must be freed using StrDispose.
 
 Method XmlNode.GetAttribute, uses xsi, Attribute:PSTRING
   local var:VARIANT, bstr:BSTR, pStr:PSTRING
 
   SetObject xsi
+  mov pStr, NULL
+  invoke VariantInit, addr var
   mov bstr, $invoke(Str2NewBStr, Attribute)
   ICall [xsi].pNode::IXMLDOMElement.getAttribute, bstr, addr var
   invoke BStrDispose, bstr
-  mov pStr, $invoke(BStr2NewStr, var.bstrVal)
-  invoke BStrDispose, bstr
+  .if var.vt == VT_BSTR && var.bstrVal != NULL          ;VT_NULL if there is no such attribute
+    mov pStr, $invoke(BStr2NewStr, var.bstrVal)
+  .endif
+  invoke VariantClear, addr var
   mov xax, pStr
 MethodEnd
 
@@ -148,17 +173,23 @@ Method XmlNode.GetChildNode, uses xsi, dIndex:DWORD
   local bstr:BSTR, pNodes:PIXMLDOMNodeList, pNode:PIXMLDOMNode, pElement:PIXMLDOMElement
 
   SetObject xsi
+  mov pNode, NULL
+  mov pElement, NULL
   ICall [xsi].pNode::IXMLDOMNode.get_childNodes, addr pNodes
   ICall pNodes::IXMLDOMNodeList.get_item, dIndex, addr pNode
-  ICall pNode::IXMLDOMNode.get_nodeTypeString, addr bstr
-  invoke BStrComp, bstr, $OfsCBStr("text")
-  .if eax == 0
-    mov xax, pNode
-  .else
-    ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
-    ICall pNode::IXMLDOMNode.Release
-    mov xax, pElement
+  ICall pNodes::IXMLDOMNodeList.Release
+  .if pNode != NULL                                     ;NULL if there is no such node
+    ICall pNode::IXMLDOMNode.get_nodeTypeString, addr bstr
+    invoke BStrComp, bstr, $OfsCBStr("text")
+    .if eax == 0
+      m2m pElement, pNode, xax
+    .else
+      ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
+      ICall pNode::IXMLDOMNode.Release
+    .endif
+    invoke BStrDispose, bstr
   .endif
+  mov xax, pElement
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -201,9 +232,13 @@ Method XmlNode.GetFirstChild, uses xsi
   local pNode:PIXMLDOMNode, pElement:PIXMLDOMElement
 
   SetObject xsi
+  mov pNode, NULL
+  mov pElement, NULL
   ICall [xsi].pNode::IXMLDOMNode.get_firstChild, addr pNode
-  ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
-  ICall pNode::IXMLDOMNode.Release
+  .if pNode != NULL
+    ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
+    ICall pNode::IXMLDOMNode.Release
+  .endif
   mov xax, pElement
 MethodEnd
 
@@ -217,9 +252,13 @@ Method XmlNode.GetLastChild, uses xsi
   local pNode:PIXMLDOMNode, pElement:PIXMLDOMElement
 
   SetObject xsi
+  mov pNode, NULL
+  mov pElement, NULL
   ICall [xsi].pNode::IXMLDOMNode.get_lastChild, addr pNode
-  ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
-  ICall pNode::IXMLDOMNode.Release
+  .if pNode != NULL
+    ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
+    ICall pNode::IXMLDOMNode.Release
+  .endif
   mov xax, pElement
 MethodEnd
 
@@ -243,15 +282,19 @@ MethodEnd
 ; Method:     XmlNode.GetParentNode
 ; Purpose:    Return the parent node
 ; Arguments:  None.
-; Return:     xax -> Parent node.
+; Return:     xax -> Parent node or NULL if the parent is not an element.
 
 Method XmlNode.GetParentNode
   local pNode:PIXMLDOMNode, pElement:PIXMLDOMElement
 
   SetObject xcx
+  mov pNode, NULL
+  mov pElement, NULL
   ICall [xcx].pNode::IXMLDOMNode.get_parentNode, addr pNode
-  ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
-  ICall pNode::IXMLDOMNode.Release
+  .if pNode != NULL
+    ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
+    ICall pNode::IXMLDOMNode.Release
+  .endif
   mov xax, pElement
 MethodEnd
 
@@ -325,12 +368,14 @@ Method XmlNode.HasAttribute, uses xsi, Attribute:PSTRING
   local bstr:BSTR
 
   SetObject xsi
+  mov pAttribute, NULL
   mov bstr, $invoke(Str2NewBStr, Attribute)
   ICall [xsi].pNode::IXMLDOMElement.getAttributeNode, bstr, addr pAttribute
   invoke BStrDispose, bstr
   .if pAttribute == NULL
     mov eax, FALSE
   .else
+    ICall pAttribute::IXMLDOMAttribute.Release
     mov eax, TRUE
   .endif
 MethodEnd
@@ -360,26 +405,32 @@ MethodEnd
 ; Return:     eax = TRUE or FALSE.
 
 Method XmlNode.IsTextElement, uses xsi
-  local bstr:BSTR, pType:POINTER, pNode:PIXMLDOMNode, pNodes:PIXMLDOMNodeList
+  local dResult:DWORD, bstr:BSTR, pType:POINTER, pNode:PIXMLDOMNode, pNodes:PIXMLDOMNodeList
 
   SetObject xsi
   mov pType, $OCall(xsi.GetType)
-  invoke StrComp, xax, offset szElement
+  invoke StrComp, xax, $OfsCStr("element")
   .if eax == 0
     invoke StrDispose, pType
     OCall xsi.HasChildNodes
     .if eax
       OCall xsi.GetChildNodesCount
       .if eax == 1
+        mov dResult, FALSE
+        mov pNode, NULL
         ICall [xsi].pNode::IXMLDOMNode.get_childNodes, addr pNodes
         ICall pNodes::IXMLDOMNodeList.get_item, 0, addr pNode
-        ICall pNode::IXMLDOMNode.get_nodeTypeString, addr bstr
-        invoke BStrComp, bstr, $OfsCBStr("text")
-        .if eax == 0
-          mov eax, TRUE
-        .else
-          mov eax, FALSE
+        ICall pNodes::IXMLDOMNodeList.Release
+        .if pNode != NULL
+          ICall pNode::IXMLDOMNode.get_nodeTypeString, addr bstr
+          ICall pNode::IXMLDOMNode.Release
+          invoke BStrComp, bstr, $OfsCBStr("text")
+          .if eax == 0
+            mov dResult, TRUE
+          .endif
+          invoke BStrDispose, bstr
         .endif
+        mov eax, dResult
         jmp @@EOM
       .endif
     .endif
@@ -393,15 +444,19 @@ MethodEnd
 ; Method:     XmlNode.PrevSibling
 ; Purpose:    Return the previous sibling node.
 ; Arguments:  None.
-; Return:     xax -> Previous sibling node.
+; Return:     xax -> Previous sibling node or NULL if there is none.
 
 Method XmlNode.PrevSibling
   local pNode:PIXMLDOMNode, pElement:PIXMLDOMElement
 
   SetObject xcx
+  mov pNode, NULL
+  mov pElement, NULL
   ICall [xcx].pNode::IXMLDOMNode.get_previousSibling, addr pNode
-  ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
-  ICall pNode::IXMLDOMNode.Release
+  .if pNode != NULL
+    ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
+    ICall pNode::IXMLDOMNode.Release
+  .endif
   mov xax, pElement
 MethodEnd
 
@@ -409,15 +464,19 @@ MethodEnd
 ; Method:     XmlNode.NextSibling
 ; Purpose:    Return the next sibling node.
 ; Arguments:  None.
-; Return:     xax -> Next sibling node.
+; Return:     xax -> Next sibling node or NULL if there is none.
 
 Method XmlNode.NextSibling
   local pNode:PIXMLDOMNode, pElement:PIXMLDOMElement
 
   SetObject xcx
+  mov pNode, NULL
+  mov pElement, NULL
   ICall [xcx].pNode::IXMLDOMNode.get_nextSibling, addr pNode
-  ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
-  ICall pNode::IXMLDOMNode.Release
+  .if pNode != NULL
+    ICall pNode::IXMLDOMNode.QueryInterface, addr IID_IXMLDOMElement, addr pElement
+    ICall pNode::IXMLDOMNode.Release
+  .endif
   mov xax, pElement
 MethodEnd
 
@@ -435,6 +494,7 @@ Method XmlNode.SetAttribute, uses xsi, Attribute:PSTRING, Value:PSTRING
 
   SetObject xsi
   mov pPrvAttribute, NULL
+  mov pAttribute, NULL
   invoke CoCreateInstance, addr CLSID_DOMDocument, NULL, \
                            CLSCTX_INPROC_SERVER or CLSCTX_LOCAL_SERVER, \
                            addr IID_IXMLDOMDocument, addr pDocument
@@ -443,13 +503,15 @@ Method XmlNode.SetAttribute, uses xsi, Attribute:PSTRING, Value:PSTRING
   mov var.vt, VT_BSTR
   mov var.bstrVal, $invoke(Str2NewBStr, Value)
   ICall pDocument::IXMLDOMDocument.createAttribute, bstr, addr pAttribute
-  ICall pAttribute::IXMLDOMAttribute.put_value, var
-  ICall [xsi].pNode::IXMLDOMElement.setAttributeNode, pAttribute, addr pPrvAttribute
   invoke BStrDispose, bstr
-  .if pPrvAttribute != NULL
-    ICall pPrvAttribute::IXMLDOMAttribute.Release
+  .if pAttribute != NULL                                ;NULL if the name is invalid
+    ICall pAttribute::IXMLDOMAttribute.put_value, var
+    ICall [xsi].pNode::IXMLDOMElement.setAttributeNode, pAttribute, addr pPrvAttribute
+    .if pPrvAttribute != NULL
+      ICall pPrvAttribute::IXMLDOMAttribute.Release
+    .endif
+    ICall pAttribute::IXMLDOMAttribute.Release
   .endif
-  ICall pAttribute::IXMLDOMAttribute.Release
   invoke VariantClear, addr var
   ICall pDocument::IXMLDOMDocument.Release
 MethodEnd
@@ -514,7 +576,9 @@ Method XmlDocument.AddChild, uses xsi, pNodeName:PSTRING
 
   SetObject xsi
   mov pElement, $OCall(xsi.CreateElement, pNodeName)
-  OCall xsi.AddChildToParent, xax, [xsi].pDocument
+  .if xax != NULL                                       ;NULL if the name is invalid
+    OCall xsi.AddChildToParent, xax, [xsi].pDocument
+  .endif
   mov xax, pElement
 MethodEnd
 
@@ -528,8 +592,9 @@ MethodEnd
 Method XmlDocument.AddChildToParent,, pChild:PIXMLDOMNode, pParent:PIXMLDOMNode
   local pNewNode:PIXMLDOMNode
 
+  mov pNewNode, NULL
   ICall pParent::IXMLDOMNode.appendChild, pChild, addr pNewNode
-  .if eax != S_OK && pNewNode != NULL
+  .if pNewNode != NULL                                  ;Second reference to the child node
     ICall pNewNode::IXMLDOMNode.Release
   .endif
 MethodEnd
@@ -560,6 +625,7 @@ Method XmlDocument.CreateElement, uses xsi, ElementName:PSTRING
   local bstr:BSTR, pChild:PIXMLDOMElement
 
   SetObject xsi
+  mov pChild, NULL
   mov bstr, $invoke(Str2NewBStr, ElementName)
   ICall [xsi].pDocument::IXMLDOMDocument.createElement, bstr, addr pChild
   invoke BStrDispose, bstr
@@ -591,6 +657,7 @@ Method XmlDocument.GetDocumentElement
   local pElement:PIXMLDOMElement
 
   SetObject xcx
+  mov pElement, NULL
   ICall [xcx].pDocument::IXMLDOMDocument.get_documentElement, addr pElement
   mov xax, pElement
 MethodEnd
@@ -606,9 +673,13 @@ Method XmlDocument.GetXML
   local bstr:BSTR, pStr:PSTRING
 
   SetObject xcx
+  mov bstr, NULL
+  mov pStr, NULL
   OCall xcx.SaveToXML, addr bstr
-  mov pStr, $invoke(BStr2NewStr, bstr)
-  invoke BStrDispose, bstr
+  .if bstr != NULL
+    mov pStr, $invoke(BStr2NewStr, bstr)
+    invoke BStrDispose, bstr
+  .endif
   mov xax, pStr
 MethodEnd
 
@@ -653,6 +724,7 @@ Method XmlDocument.Load, uses xbx xdi xsi, pStream:$ObjPtr(Stream), pDeserInfo:P
         mov bstrXml, xax
         ICall [xsi].pDocument::IXMLDOMDocument.loadXML, bstrXml, addr bIsSuccessful
         invoke SysFreeString, bstrXml
+        OCall [xsi].DocumentElement::XmlNode.Done       ;Release the previous element
         mov [xsi].DocumentElement.pNode, $OCall(xsi.GetDocumentElement)
         .if bIsSuccessful != VARIANT_TRUE
           mov edi, STM_READ_ERROR
@@ -672,43 +744,75 @@ MethodEnd
 ; Purpose:    Load XML data from a file.
 ; Arguments:  Arg1: -> File name.
 ; Return:     eax = TRUE or FALSE if failed.
+; Notes:      - The encoding is taken from the BOM or from the XML declaration. The default is UTF-8.
+;             - If this fails, the content is read as ANSI text (system code page).
 
 Method XmlDocument.LoadFromFile, uses xsi, pFileName:PSTRING
   local hFile:HANDLE, dReadBytes:DWORD, dSize:DWORD, dResult:DWORD
+  local SafeArr:SAFEARRAY, var:VARIANT, bIsSuccessful:VARIANT_BOOL
   local pBuffer:PSTRINGA, pStringW:PSTRINGW
 
   SetObject xsi
+  mov dResult, FALSE
   invoke CreateFile, pFileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,\
                      FILE_ATTRIBUTE_NORMAL, 0
   .if xax != INVALID_HANDLE_VALUE
     mov hFile, xax
     invoke GetFileSize, hFile, NULL
     mov dSize, eax
-    inc eax                                             ;Add space for the ZTC
-    MemAlloc eax
-    .if xax != NULL
-      mov pBuffer, xax
-      invoke ReadFile, hFile, pBuffer, dSize, addr dReadBytes, NULL
-      invoke CloseHandle, hFile
-      if TARGET_STR_TYPE eq STR_TYPE_ANSI
-        OCall xsi.LoadFromXML, pBuffer
-        mov dResult, eax
-      else
-        mov pStringW, $invoke(StrA2NewStrW, pBuffer)
-        OCall xsi.LoadFromXML, pStringW
-        mov dResult, eax
-        invoke StrDispose, pStringW
-      endif
-      MemFree pBuffer
-      mov eax, dResult
-    .else
-      DbgWarning "Cannot allocate enough memory"
-      xor eax, eax
+    .if eax != INVALID_FILE_SIZE
+      inc eax                                           ;Add space for the ZTC
+      MemAlloc eax
+      .if xax != NULL
+        mov pBuffer, xax
+        mov dReadBytes, 0
+        invoke ReadFile, hFile, pBuffer, dSize, addr dReadBytes, NULL
+        .if eax != FALSE
+          mov xcx, pBuffer
+          mov eax, dReadBytes
+          mov CHRA ptr [xcx + xax], 0                   ;Set the ZTC
+
+          ;Byte array on the stack that uses the buffer as data
+          mov SafeArr.pvData, xcx
+          mov SafeArr.rgsabound[0].cElements, eax
+          mov SafeArr.rgsabound[0].lLbound, 0
+          mov SafeArr.cDims, 1
+          mov SafeArr.fFeatures, FADF_AUTO or FADF_FIXEDSIZE
+          mov SafeArr.cbElements, sizeof(BYTE)
+          mov SafeArr.cLocks, 0
+          mov var.vt, VT_ARRAY or VT_UI1
+          lea xax, SafeArr
+          mov var.parray, xax
+          mov bIsSuccessful, VARIANT_FALSE
+          ICall [xsi].pDocument::IXMLDOMDocument.load, var, addr bIsSuccessful
+          .if bIsSuccessful == VARIANT_TRUE
+            OCall [xsi].DocumentElement::XmlNode.Done   ;Release the previous element
+            mov [xsi].DocumentElement.pNode, $OCall(xsi.GetDocumentElement)
+            mov dResult, TRUE
+          .else                                         ;Read it as ANSI text
+            if TARGET_STR_TYPE eq STR_TYPE_ANSI
+              mov dResult, $32($OCall(xsi.LoadFromXML, pBuffer))
+            else
+              mov pStringW, $invoke(StrA2NewStrW, pBuffer)
+              .if xax != NULL
+                mov dResult, $32($OCall(xsi.LoadFromXML, pStringW))
+                invoke StrDispose, pStringW
+              .endif
+            endif
+          .endif
+        .else
+          DbgWarning "Cannot read XML file"
+        .endif
+        MemFree pBuffer
+      .else
+        DbgWarning "Cannot allocate enough memory"
+      .endif
     .endif
+    invoke CloseHandle, hFile
   .else
     DbgWarning "Cannot open XML file"
-    xor eax, eax
   .endif
+  mov eax, dResult
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -724,6 +828,7 @@ Method XmlDocument.LoadFromXML, uses xsi, pXML:PSTRING
   mov bstr, $invoke(Str2NewBStr, pXML)
   ICall [xsi].pDocument::IXMLDOMDocument.loadXML, bstr, addr bIsSuccessful
   invoke BStrDispose, bstr
+  OCall [xsi].DocumentElement::XmlNode.Done             ;Release the previous element
   mov [xsi].DocumentElement.pNode, $OCall(xsi.GetDocumentElement)
   xor eax, eax
   cmp bIsSuccessful, VARIANT_TRUE
@@ -737,13 +842,16 @@ MethodEnd
 ; Return:     Nothing.
 
 Method XmlDocument.SaveToFile, uses xsi, pFileName:PSTRING
-  local bstr:BSTR, var:VARIANT
+  local var:VARIANT, hResult:HRESULT
 
   SetObject xsi
-  ICall [xsi].pDocument::IXMLDOMDocument.get_xml, addr bstr
+  invoke VariantInit, addr var
   mov var.vt, VT_BSTR
   mov var.bstrVal, $invoke(Str2NewBStr, pFileName)
   ICall [xsi].pDocument::IXMLDOMDocument.save, var
+  mov hResult, eax
+  invoke VariantClear, addr var
+  mov eax, hResult
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

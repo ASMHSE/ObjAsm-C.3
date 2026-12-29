@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      XmlDocument.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm compilation file for XmlDocument object.
 ; Notes:      Version C.1.0, November 2024
 ;             - Initial release.
+;             Version C.1.1, December 2026
+;             - szElement removed, see XmlDocument.inc.
 ; ==================================================================================================
 
 
@@ -23,8 +25,6 @@ externdef IID_IXMLDOMElement:GUID
 % include &IncPath&Windows\commctrl.inc
 % include &IncPath&Windows\sGUID.inc
 % include &IncPath&ObjAsm\XmlHelper.inc                 ;XML definitions
-
-CStr szElement, "element"                               ;Used by XmlNode.IsTextElement
 
 ;Add here all files that build the inheritance path and referenced objects
 LoadObjects Primer
