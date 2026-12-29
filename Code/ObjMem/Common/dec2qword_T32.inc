@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      dec2qword_T32.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - 32-bit version, the 64-bit code is in dec2xword_TX.inc.
+;             Version C.1.1, December 2026
+;               - Up to 9 digits are collected before the QWORD is calculated.
 ; ==================================================================================================
 
 
@@ -18,6 +20,10 @@
 ; Return:     edx::eax = Converted QWORD.
 ;             ecx = Conversion result. Zero if succeeded, otherwise failed.
 
+.const
+align 4
+Dec2QwordPowers DWORD 1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000
+
 OPTION PROC:NONE
 
 .code
@@ -28,63 +34,83 @@ ProcName proc pString:POINTER
   push edi
   push ebp
   mov esi, [esp + 20]                                   ;esi -> String
-  xor ebx, ebx                                          ;edi::ebx = number
-  xor edi, edi
-  xor ebp, ebp                                          ;Sign
+  xor ebp, ebp                                          ;Sign: 0 or -1
+  push ebp                                              ;[esp + 4]::[esp] = number
+  push ebp
 @@:
-  movzx ecx, CHR ptr [esi]
+  movzx eax, CHR ptr [esi]
   add esi, sizeof(CHR)
-  cmp ecx, " "                                          ;Skip leading blanks
+  cmp eax, " "                                          ;Skip leading blanks
   je @B
-  cmp ecx, 9
+  cmp eax, 9
   je @B
-  cmp ecx, "+"
-  je @@NextChar
-  cmp ecx, "-"
-  jne @@Digit
-  mov ebp, -1
-  jmp @@NextChar
+  cmp eax, "+"
+  je @F
+  cmp eax, "-"
+  jne @@Part
+  dec ebp
+@@:
+  movzx eax, CHR ptr [esi]
+  add esi, sizeof(CHR)
+  test eax, eax
+  jz @@Done                                             ;Only a sign => 0
 
-align ALIGN_CODE
+;Collect up to 9 digits in ebx
+@@Part:
+  xor ebx, ebx
+  xor ecx, ecx                                          ;Digit count
 @@Digit:
-  sub ecx, "0"
-  cmp ecx, 9
+  sub eax, "0"
+  cmp eax, 9
   ja @@Failed
-  mov edx, 10
-  mov eax, edi
-  mul edx
-  mov edi, eax                                          ;New high DWORD
-  jc @@Failed
-  mov edx, 10
-  mov eax, ebx
-  mul edx
-  add eax, ecx
-  adc edx, 0
-  mov ebx, eax
-  add edi, edx
-  jc @@Failed
-@@NextChar:
-  movzx ecx, CHR ptr [esi]
+  lea ebx, [ebx + 4*ebx]
+  inc ecx
+  lea ebx, [eax + 2*ebx]                                ;ebx = eax + 10*ebx
+  movzx eax, CHR ptr [esi]
   add esi, sizeof(CHR)
-  test ecx, ecx
-  jnz @@Digit
-  mov eax, ebx                                          ;ecx = 0 = succeeded
-  mov edx, edi
+  test eax, eax
+  jz @F
+  cmp ecx, 9
+  jne @@Digit
+@@:
+  ;Number = Number*10^ecx + ebx
+  mov edi, eax                                          ;Save the next character
+  mov ecx, Dec2QwordPowers[sizeof(DWORD)*ecx]
+  mov eax, [esp + 4]
+  mul ecx
+  jc @@Failed
+  xchg eax, ecx                                         ;ecx = high DWORD
+  mul DWORD ptr [esp]
+  add eax, ebx
+  adc edx, 0
+  add edx, ecx
+  jc @@Failed
+  mov [esp], eax
+  mov [esp + 4], edx
+  mov eax, edi
+  test edi, edi
+  jnz @@Part
+
+@@Done:
+  pop eax
+  pop edx
+  xor ecx, ecx                                          ;Succeeded
   xor eax, ebp                                          ;Sign correction
   xor edx, ebp
   sub eax, ebp
   sbb edx, ebp
-@@Exit:
+  jmp @F
+@@Failed:
+  add esp, 8
+  xor eax, eax
+  xor edx, edx
+  mov ecx, -1
+@@:
   pop ebp
   pop edi
   pop esi
   pop ebx
   ret 4
-@@Failed:
-  xor eax, eax
-  xor edx, edx
-  mov ecx, -1
-  jmp @@Exit
 ProcName endp
 
 OPTION PROC:DEFAULT

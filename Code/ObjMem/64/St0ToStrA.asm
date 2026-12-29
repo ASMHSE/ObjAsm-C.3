@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      St0ToStrA.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;               - Bitness and platform independent code.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\St0ToStr_TX.inc.
 ; ==================================================================================================
 
 
@@ -12,7 +14,7 @@
 TARGET_STR_TYPE = STR_TYPE_ANSI
 % include &ObjMemPath&ObjMemWin.cop
 
-option stackbase:rbp
+ProcName textequ <St0ToStrA>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  St0ToStrA
@@ -31,6 +33,6 @@ option stackbase:rbp
 ;             - f_ALIGN: Add a heading space to align the output with other negative numbers
 ;             - f_PLUS: like f_ALIGN, but using a + character.
 
-% include &ObjMemPath&Common\St0ToStr_AXP.inc
+% include &ObjMemPath&Common\St0ToStr_TX.inc
 
 end

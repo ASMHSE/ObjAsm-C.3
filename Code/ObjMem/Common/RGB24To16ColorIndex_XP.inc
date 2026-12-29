@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      RGB24To16ColorIndex_XP.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, June 2022.
 ;               - Initial release.
 ;               - Bitness and platform independent code.
+;             Version C.1.1, December 2026
+;               - Table instead of comparisons and jumps.
 ; ==================================================================================================
 
 
@@ -26,7 +28,7 @@ COLOR_YELLOW        equ 0x0E
 COLOR_WHITE         equ 0x0F
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  RGB24To16Colors
+; Procedure:  RGB24To16ColorIndex
 ; Purpose:    Map a 24 bit RGB color to a 16 color palette index.
 ; Arguments:  Arg1: RGB color.
 ; Return:     eax = Palette index.
@@ -40,7 +42,7 @@ COLOR_WHITE         equ 0x0F
 ;              0   + GrLo +  0    =  COLOR_GREEN
 ;              0   + GrLo + BlHi  =  COLOR_LIGHTBLUE
 ;              0   + GrLo + BlLo  =  COLOR_CYAN
-;             
+;
 ;             RdLo +  0   +  0    =  COLOR_RED
 ;             RdLo +  0   + BlHi  =  COLOR_LIGHTBLUE
 ;             RdLo +  0   + BlLo  =  COLOR_MAGENTA
@@ -50,7 +52,7 @@ COLOR_WHITE         equ 0x0F
 ;             RdLo + GrLo +  0    =  COLOR_BROWN
 ;             RdLo + GrLo + BlHi  =  COLOR_DARKGRAY
 ;             RdLo + GrLo + BlLo  =  COLOR_DARKGRAY
-;             
+;
 ;             RdHi +  0   +  0    =  COLOR_LIGHTRED
 ;             RdHi +  0   + BlHi  =  COLOR_LIGHTMAGENTA
 ;             RdHi +  0   + BlLo  =  COLOR_LIGHTMAGENTA
@@ -61,94 +63,61 @@ COLOR_WHITE         equ 0x0F
 ;             RdHi + GrLo + BlHi  =  COLOR_LIGHTGRAY
 ;             RdHi + GrLo + BlLo  =  COLOR_DARKGRAY
 
+.const
+;Index: 2 bits per color component, red = bits 0 and 1, green = bits 2 and 3, blue = bits 4 and 5
+;       0 = zero, 1 = 1..7Fh, 3 = 80h..0FFh (2 is not used)
+RGB24To16Table label BYTE
+  BYTE COLOR_BLACK, COLOR_RED, COLOR_BLACK, COLOR_LIGHTRED
+  BYTE COLOR_GREEN, COLOR_BROWN, COLOR_BLACK, COLOR_BROWN
+  BYTE COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK
+  BYTE COLOR_LIGHTGREEN, COLOR_LIGHTGREEN, COLOR_BLACK, COLOR_YELLOW
+  BYTE COLOR_BLUE, COLOR_MAGENTA, COLOR_BLACK, COLOR_LIGHTMAGENTA
+  BYTE COLOR_CYAN, COLOR_DARKGRAY, COLOR_BLACK, COLOR_DARKGRAY
+  BYTE COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK
+  BYTE COLOR_LIGHTGREEN, COLOR_DARKGRAY, COLOR_BLACK, COLOR_LIGHTGRAY
+  BYTE COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK
+  BYTE COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK
+  BYTE COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK
+  BYTE COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK
+  BYTE COLOR_LIGHTBLUE, COLOR_LIGHTBLUE, COLOR_BLACK, COLOR_LIGHTMAGENTA
+  BYTE COLOR_LIGHTBLUE, COLOR_DARKGRAY, COLOR_BLACK, COLOR_LIGHTGRAY
+  BYTE COLOR_BLACK, COLOR_BLACK, COLOR_BLACK, COLOR_BLACK
+  BYTE COLOR_LIGHTCYAN, COLOR_LIGHTGRAY, COLOR_BLACK, COLOR_WHITE
+
+if TARGET_BITNESS eq 32
+  @ArgSize equ 4                                        ;Stack space of the arguments
+else
+  @ArgSize equ 0
+endif
+
+OPTION PROC:NONE
+
 .code
 align ALIGN_CODE
 RGB24To16ColorIndex proc dColor:DWORD
-  mov ecx, dColor
-  xor eax, eax
-  mov edx, ecx
-  shr ecx, 16
-  .if dl == 0
-    .if dh == 0
-      .if cl == 0
-        mov eax, COLOR_BLACK
-      .elseIfBitSet cl, BIT07
-        mov eax, COLOR_LIGHTBLUE
-      .else
-        mov eax, COLOR_BLUE
-      .endif
-    .elseIfBitSet dh, BIT07
-      .if cl == 0
-        mov eax, COLOR_LIGHTGREEN
-      .elseIfBitSet cl, BIT07
-        mov eax, COLOR_LIGHTCYAN
-      .else
-        mov eax, COLOR_LIGHTGREEN
-      .endif
-    .else
-      .if cl == 0
-        mov eax, COLOR_GREEN
-      .elseIfBitSet cl, BIT07
-        mov eax, COLOR_LIGHTBLUE
-      .else
-        mov eax, COLOR_CYAN
-      .endif
-    .endif
-
-  .elseIfBitSet dl, BIT07
-    .if dh == 0
-      .if cl == 0
-        mov eax, COLOR_LIGHTRED
-      .elseIfBitSet cl, BIT07
-        mov eax, COLOR_LIGHTMAGENTA
-      .else
-        mov eax, COLOR_LIGHTMAGENTA
-      .endif
-    .elseIfBitSet dh, BIT07
-      .if cl == 0
-        mov eax, COLOR_YELLOW
-      .elseIfBitSet cl, BIT07
-        mov eax, COLOR_WHITE
-      .else
-        mov eax, COLOR_LIGHTGRAY
-      .endif
-    .else
-      .if cl == 0
-        mov eax, COLOR_BROWN
-      .elseIfBitSet cl, BIT07
-        mov eax, COLOR_LIGHTGRAY
-      .else
-        mov eax, COLOR_DARKGRAY
-      .endif
-    .endif
-
-  .else
-    .if dh == 0
-      .if cl == 0
-        mov eax, COLOR_RED
-      .elseIfBitSet cl, BIT07
-        mov eax, COLOR_LIGHTBLUE
-      .else
-        mov eax, COLOR_MAGENTA
-      .endif
-    .elseIfBitSet dh, BIT07
-      .if cl == 0
-        mov eax, COLOR_LIGHTGREEN
-      .elseIfBitSet cl, BIT07
-        mov eax, COLOR_LIGHTGRAY
-      .else
-        mov eax, COLOR_DARKGRAY
-      .endif
-    .else
-      .if cl == 0
-        mov eax, COLOR_BROWN
-      .elseIfBitSet cl, BIT07
-        mov eax, COLOR_DARKGRAY                         ;RdLo + GrLo + BlHi
-      .else
-        mov eax, COLOR_DARKGRAY
-      .endif
-    .endif
-  .endif
-
-  ret
+  ?mov ecx, [esp + 4]                                   ;ecx = RGB color
+  mov eax, ecx
+  and ecx, 7F7F7Fh
+  and eax, 808080h                                      ;Bit 7 of the components
+  add ecx, 7F7F7Fh                                      ;Bit 7 is set if one of the bits 0..6 is set
+  or ecx, eax
+  and ecx, 808080h                                      ;Components that are not zero
+  shr eax, 6                                            ;=> bit 1
+  shr ecx, 7                                            ;=> bit 0
+  or eax, ecx
+  mov ecx, eax
+  shr ecx, 6                                            ;Green => bits 2 and 3
+  or ecx, eax
+  shr eax, 12                                           ;Blue => bits 4 and 5
+  or eax, ecx
+  and eax, 3Fh
+if TARGET_BITNESS eq 64
+  lea rcx, RGB24To16Table
+  movzx eax, BYTE ptr [rcx + rax]
+else
+  movzx eax, RGB24To16Table[eax]
+endif
+  ret @ArgSize
 RGB24To16ColorIndex endp
+
+OPTION PROC:DEFAULT

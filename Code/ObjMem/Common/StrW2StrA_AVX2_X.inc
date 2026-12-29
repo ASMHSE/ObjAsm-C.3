@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      StrW2StrA_AVX2_X.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Bitness neutral code.
@@ -11,6 +11,8 @@
 ;                 belong to the string are written.
 ;               - Strings on odd addresses with more than 15 characters are converted character by
 ;                 character.
+;             Version C.1.1, December 2026
+;               - 16 to 63 characters: fewer jumps that depend on the alignment.
 ; ==================================================================================================
 
 
@@ -113,6 +115,37 @@ align ALIGN_CODE
   add xdx, xax
   shr xax, 1
   add xcx, xax
+  ;The next 32 characters without a jump that depends on the alignment
+  vmovdqa xmm1, xmmword ptr [xdx]
+  vmovdqa xmm2, xmmword ptr [xdx + 16]
+  vpackuswb xmm3, xmm1, xmm2                            ;xmm3 = 16 ANSI characters
+  vpsrlw xmm1, xmm1, 8
+  vpsrlw xmm2, xmm2, 8
+  vpackuswb xmm1, xmm1, xmm2
+  vpcmpeqb xmm1, xmm1, xmm0                             ;0FFh: high BYTE = 0
+  vpcmpeqb xmm2, xmm3, xmm0                             ;0FFh: ZTC or character > 7FFFh
+  vpandn xmm1, xmm2, xmm1
+  vpmovmskb eax, xmm1
+  xor eax, 0FFFFh                                       ;Bits of the ZTCs and invalid characters
+  jnz @@Last
+  vmovdqu xmmword ptr [xcx], xmm3
+  add xdx, 32
+  add xcx, 16
+  vmovdqa xmm1, xmmword ptr [xdx]
+  vmovdqa xmm2, xmmword ptr [xdx + 16]
+  vpackuswb xmm3, xmm1, xmm2                            ;xmm3 = 16 ANSI characters
+  vpsrlw xmm1, xmm1, 8
+  vpsrlw xmm2, xmm2, 8
+  vpackuswb xmm1, xmm1, xmm2
+  vpcmpeqb xmm1, xmm1, xmm0                             ;0FFh: high BYTE = 0
+  vpcmpeqb xmm2, xmm3, xmm0                             ;0FFh: ZTC or character > 7FFFh
+  vpandn xmm1, xmm2, xmm1
+  vpmovmskb eax, xmm1
+  xor eax, 0FFFFh                                       ;Bits of the ZTCs and invalid characters
+  jnz @@Last
+  vmovdqu xmmword ptr [xcx], xmm3
+  add xdx, 32
+  add xcx, 16
 @@Block:
   test dl, 32
   jz @@Block64

@@ -1,14 +1,16 @@
 ; ==================================================================================================
 ; Title:      GetObjectTemplate_XP.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017.
 ;               - Initial release.
 ;               - Bitness and platform independent code.
+;             Version C.1.1, December 2026
+;               - Found objects are saved in a small cache.
 ; ==================================================================================================
 
 
-externdef p1stOMD:POINTER
+% include &ObjMemPath&Common\ObjectCache_XP.inc
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  GetObjectTemplate
@@ -17,25 +19,29 @@ externdef p1stOMD:POINTER
 ; Return:     xax -> Object template or NULL if not found.
 ;             ecx = Object template size or zero if not found.
 
+OPTION PROC:NONE
+
 .code
 align ALIGN_CODE
 GetObjectTemplate proc dObjectID:DWORD
-  mov eax, dObjectID
-  .if eax != 0
-    mov xdx, p1stOMD                                        ;Load first -> Object Metadata
-    .while xdx != NULL                                      ;End of List? If YES => return 0
-      mov xcx, [xdx + sizeof(POINTER) + sizeof(XWORD)]      ;xcx -> DMT entry
-      mov xcx, [xcx - sizeof(POINTER)]                      ;xcx -> ETT count
-      .if eax == [xcx - 2*sizeof(DWORD)]                    ;check for matching object ID
-        mov ecx, [xdx + sizeof(POINTER)]                    ;ecx = sizeof(TPL)
-        lea xax, [xdx + sizeof(POINTER) + sizeof(XWORD)]    ;xax -> object template
-        ret
-      .else
-        mov xdx, [xdx]                                      ;Move to next object metadata block
-      .endif
-    .endw
-    xor eax, eax
-  .endif
+if TARGET_BITNESS eq 32
+  mov eax, [esp + 4]
+  @ArgSize equ 4
+else
+  mov eax, ecx
+  @ArgSize equ 0
+endif
+  test eax, eax
+  jz @@NotFound
+  FindObject @@NotFound
+  mov ecx, [xdx + sizeof(POINTER)]                      ;ecx = sizeof(TPL)
+  lea xax, [xdx + sizeof(POINTER) + sizeof(XWORD)]      ;xax -> object template
+  ret @ArgSize
+
+@@NotFound:
+  xor eax, eax
   xor ecx, ecx
-  ret
+  ret @ArgSize
 GetObjectTemplate endp
+
+OPTION PROC:DEFAULT

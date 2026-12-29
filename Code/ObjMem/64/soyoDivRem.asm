@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      soyoDivRem.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, March 2024.
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - New code in Common\xxxxDivRemEx_XP.inc.
 ; ==================================================================================================
 
 
@@ -11,11 +13,12 @@
 % include &ObjMemPath&ObjMemWin.cop
 
 ProcName textequ <soyoDivRem>
+$Signed equ 1
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  soyoDivRem
 ; Purpose:    Calculate a signed extended precision division, emulating the idiv x86 instrunction.
-;             (256-bit) Dividend divided by (128-bit) Divisor = (128-bit) Quotient. 
+;             (256-bit) Dividend divided by (128-bit) Divisor = (128-bit) Quotient.
 ; Arguments:  Arg1: Dividend signed low low word.
 ;             Arg2: Dividend signed high low word.
 ;             Arg3: Dividend signed low high word.
@@ -25,9 +28,9 @@ ProcName textequ <soyoDivRem>
 ; Return:     rdx:rax = Signed quotient.
 ;             rbx:rcx = Signed remainder.
 ;             OF set on division overlow and the content of the registers is undetermined.
-; Note:       Non-integral results are truncated (chopped) towards 0. 
+; Note:       Non-integral results are truncated (chopped) towards 0.
 ;             The remainder is always less than the divisor in magnitude.
 
-% include &ObjMemPath&Common\sxxxDivRem_XP.inc
+% include &ObjMemPath&Common\xxxxDivRemEx_XP.inc
 
 end

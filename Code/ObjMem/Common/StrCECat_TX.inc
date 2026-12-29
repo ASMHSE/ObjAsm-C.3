@@ -1,13 +1,15 @@
 ; ==================================================================================================
 ; Title:      StrCECat_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Character and bitness neutral code.
 ;               - The including file must define ProcName and SIMD_SUFFIX (_SCL, _SSE2 or _AVX2).
 ;               - All called procedures use the same instruction set or, if they have no AVX2
 ;                 variant, AVX.
+;             Version C.1.1, December 2026
+;               - AVX2: calls the new AVX2 variant of StrSize.
 ; ==================================================================================================
 
 
@@ -16,12 +18,7 @@ if TARGET_STR_TYPE eq STR_TYPE_WIDE
 else
   $ChrSuffix textequ <A>
 endif
-ifidn SIMD_SUFFIX, <_AVX2>
-  $LowSuffix textequ <_AVX>                             ;No AVX2 variant available
-else
-  $LowSuffix textequ SIMD_SUFFIX
-endif
-$StrSize textequ @CatStr(<StrSize>, %$ChrSuffix, %$LowSuffix)
+$StrSize textequ @CatStr(<StrSize>, %$ChrSuffix, %SIMD_SUFFIX)
 $StrCECopy textequ @CatStr(<StrCECopy>, %$ChrSuffix, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------

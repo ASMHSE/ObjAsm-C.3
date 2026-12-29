@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      StrRev_SIMD_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Character and bitness neutral code.
@@ -9,6 +9,8 @@
 ;               - Swaps a vector from both ends at once. The rest is done with blocks that overlap,
 ;                 so only the string itself is read and written.
 ;               - StrLength has no AVX2 variant, so the AVX2 version calls the AVX one.
+;             Version C.1.1, December 2026
+;               - AVX2: calls the new AVX2 variant of StrLength.
 ; ==================================================================================================
 
 if TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -16,12 +18,7 @@ if TARGET_STR_TYPE eq STR_TYPE_WIDE
 else
   $ChrSuffix textequ <A>
 endif
-ifidn SIMD_SUFFIX, <_AVX2>
-  $LowSuffix textequ <_AVX>                             ;No AVX2 variant available
-else
-  $LowSuffix textequ SIMD_SUFFIX
-endif
-$StrLength textequ @CatStr(<StrLength>, %$ChrSuffix, %$LowSuffix)
+$StrLength textequ @CatStr(<StrLength>, %$ChrSuffix, %SIMD_SUFFIX)
 % include &ObjMemPath&Common\StrMacros_X.inc
 
 ; --------------------------------------------------------------------------------------------------

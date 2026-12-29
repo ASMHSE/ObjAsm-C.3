@@ -1,11 +1,13 @@
 ; ==================================================================================================
 ; Title:      StrLengthW_AVX.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, May 2026
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Code moved to Common\StrLength_TX.inc.
+;             Version C.1.2, December 2026
+;               - New code in Common\StrEnd_SIMD_TX.inc.
 ; ==================================================================================================
 
 
@@ -16,6 +18,7 @@ TARGET_CPU_SIMD_FEATURES = CPU_FEATURE_SIMD_AVX
 
 ProcName textequ <StrLengthW_AVX>
 SIMD_SUFFIX textequ <_AVX>
+$Result textequ <RESULT_LENGTH>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrLengthW_AVX
@@ -23,6 +26,6 @@ SIMD_SUFFIX textequ <_AVX>
 ; Arguments:  Arg1: -> WIDE string.
 ; Return:     eax = Length of the string in characters.
 
-% include &ObjMemPath&Common\StrLength_TX.inc
+% include &ObjMemPath&Common\StrEnd_SIMD_TX.inc
 
 end

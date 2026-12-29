@@ -273,10 +273,15 @@ BStrLength proto :POINTER
 StrLengthA_SCL proto :POINTER
 StrLengthA_SSE2 proto :POINTER
 StrLengthA_AVX proto :POINTER
+StrLengthA_AVX2 proto :POINTER
 StrLengthW_SCL proto :POINTER
 StrLengthW_SSE2 proto :POINTER
 StrLengthW_AVX proto :POINTER
-if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+StrLengthW_AVX2 proto :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrLengthA textequ <StrLengthA_AVX2>
+  StrLengthW textequ <StrLengthW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
   StrLengthA textequ <StrLengthA_AVX>
   StrLengthW textequ <StrLengthW_AVX>
 elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2
@@ -298,10 +303,15 @@ BStrSize proto :POINTER
 StrSizeA_SCL proto :POINTER
 StrSizeA_SSE2 proto :POINTER
 StrSizeA_AVX proto :POINTER
+StrSizeA_AVX2 proto :POINTER
 StrSizeW_SCL proto :POINTER
 StrSizeW_SSE2 proto :POINTER
 StrSizeW_AVX proto :POINTER
-if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
+StrSizeW_AVX2 proto :POINTER
+if TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX2
+  StrSizeA textequ <StrSizeA_AVX2>
+  StrSizeW textequ <StrSizeW_AVX2>
+elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_AVX
   StrSizeA textequ <StrSizeA_AVX>
   StrSizeW textequ <StrSizeW_AVX>
 elseif TARGET_CPU_SIMD_FEATURES ge CPU_FEATURE_SIMD_SSE2

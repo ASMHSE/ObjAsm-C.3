@@ -1,14 +1,18 @@
 ; ==================================================================================================
 ; Title:      TimeToStr_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2023
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Digits taken from a table instead of using WriteF.
+;               - TF_HHMMSS_PD returned one character too much. Corrected.
 ; ==================================================================================================
 
 
 % include &MacPath&ConstDiv.inc
 % include &MacPath&StringF.inc
+% include &ObjMemPath&Common\DigitMacros_TX.inc
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  TimeToStrA / TimeToStrW
@@ -20,96 +24,82 @@
 
 .code
 align ALIGN_CODE
-ProcName proc uses xdi xsi pDest:PSTRING, dFormat:DWORD, pHMST:PDTL_TIME
-  local dTimeFormat:DWORD, dHours:DWORD, dPeriod:DWORD, TimeSepChar:CHR, cLocaleBuffer[4]:CHR
+ProcName proc uses xbx xdi xsi pDest:PSTRING, dFormat:DWORD, pHMST:PDTL_TIME
+  local dHours:DWORD, dPeriod:DWORD, cLocaleBuffer[4]:CHR
 
   mov xdi, pDest
   mov xsi, pHMST
-
   ;Sanity check for this calendar
-  movzx eax, [xsi].DTL_TIME.wMinute
-  cmp eax, 60
+  cmp [xsi].DTL_TIME.wMinute, 60
   jae @@Error
-  movzx eax, [xsi].DTL_TIME.wSecond
-  cmp eax, 60
+  cmp [xsi].DTL_TIME.wSecond, 60
   jae @@Error
-  movzx eax, [xsi].DTL_TIME.wMilli
-  cmp eax, 1000
+  cmp [xsi].DTL_TIME.wMilli, 1000
   jae @@Error
 
-  mov eax, dFormat
-  shr eax, 8*TF_TIMESEP_OFFSET
-  and eax, 0000000FFh
-  .if eax == 1                                        ;Locale
-    m2z cLocaleBuffer[0]
-    invoke GetLocaleInfoEx, LOCALE_NAME_USER_DEFAULT, LOCALE_STIME, addr cLocaleBuffer, lengthof(cLocaleBuffer)
-    mov $SubReg(eax, sizeof(CHR)), cLocaleBuffer[0]
-  .endif
-  mov TimeSepChar, $SubReg(eax, sizeof(CHR))
-
-  mov eax, dFormat
-  and eax, 0000000FFh
-  mov dTimeFormat, eax
+  GetSeparator dFormat, TF_TIMESEP_OFFSET, LOCALE_STIME
+  mov ebx, eax                                          ;ebx = separator
 
   movzx eax, [xsi].DTL_TIME.wHour
-  mov dHours, eax
-  .if dTimeFormat == TF_DDHHMMSS || dTimeFormat == TF_DDHHMMSSFFF
+  movzx ecx, BYTE ptr dFormat
+  .if ecx == TF_DDHHMMSS || ecx == TF_DDHHMMSSFFF
     cDivMod 24
     mov dHours, edx
-    PrependZeros eax, 2
-    WriteF xdi, "各D", eax
-    AddSeparator TimeSepChar
-  .endif
-
-  .if dTimeFormat == TF_HHMMSS_PD
+    .if eax > 99
+      invoke udword2dec, xdi, eax
+      lea xdi, [xdi + xax - sizeof(CHR)]
+    .else
+      Write2Digits xax
+    .endif
+    WriteSeparator ebx
     mov eax, dHours
+  .elseif ecx == TF_HHMMSS_PD
     cDivMod 12
-    mov dHours, edx
     mov dPeriod, eax
+    mov eax, edx
   .endif
 
   ;All other formats
-  cmp dHours, 24
+  cmp eax, 24
   jae @@Error
-  PrependZeros dHours, 2
-  WriteF xdi, "各D", dHours
-  AddSeparator TimeSepChar
-  PrependZeros [xsi].DTL_TIME.wMinute, 2
-  WriteF xdi, "各W", [xsi].DTL_TIME.wMinute
-  AddSeparator TimeSepChar
-  PrependZeros [xsi].DTL_TIME.wSecond, 2
-  WriteF xdi, "各W", [xsi].DTL_TIME.wSecond
+  Write2Digits xax
+  WriteSeparator ebx
+  movzx eax, [xsi].DTL_TIME.wMinute
+  Write2Digits xax
+  WriteSeparator ebx
+  movzx eax, [xsi].DTL_TIME.wSecond
+  Write2Digits xax
 
-  .if dTimeFormat == TF_HHMMSSFFF || dTimeFormat == TF_DDHHMMSSFFF
-    mov eax, dFormat
-    shr eax, 8*TF_MSECSEP_OFFSET
-    and eax, 0000000FFh
-    .if eax == 1                                        ;Locale
-      m2z cLocaleBuffer[0]
-      invoke GetLocaleInfoEx, LOCALE_NAME_USER_DEFAULT, LOCALE_SDECIMAL, addr cLocaleBuffer, lengthof(cLocaleBuffer)
-      mov $SubReg(eax, sizeof(CHR)), cLocaleBuffer[0]
-    .endif
-    AddSeparator $SubReg(eax, sizeof(CHR))
-    PrependZeros [xsi].DTL_TIME.wMilli, 3
-    WriteF xdi, "各W", [xsi].DTL_TIME.wMilli
-  .endif
-
-  .if dTimeFormat == TF_HHMMSS_PD
+  movzx ecx, BYTE ptr dFormat
+  .if ecx == TF_HHMMSSFFF || ecx == TF_DDHHMMSSFFF
+    GetSeparator dFormat, TF_MSECSEP_OFFSET, LOCALE_SDECIMAL
+    WriteSeparator eax
+    movzx eax, [xsi].DTL_TIME.wMilli
+    imul edx, eax, 656                                  ;2^16/100 + 1
+    shr edx, 16                                         ;edx = hundreds
+    imul ecx, edx, 100
+    add edx, "0"
+    sub eax, ecx
+    mov [xdi], $SubReg(edx, sizeof(CHR))
+    add xdi, sizeof(CHR)
+    Write2Digits xax
+  .elseif ecx == TF_HHMMSS_PD
     .if dPeriod == 0
       FillString [xdi], < AM>
     .else
       FillString [xdi], < PM>
     .endif
-    add xdi, ??StrSize
+    add xdi, 3*sizeof(CHR)
   .endif
 
+  m2z CHR ptr [xdi]                                     ;Set ZTC
   mov xax, xdi
   sub xax, pDest
   add eax, sizeof(CHR)
   ret
 
 @@Error:
-  mov xdx, pDest
+  mov xdi, pDest
   FillString [xdi], <?>
   mov eax, ??StrSize
   ret

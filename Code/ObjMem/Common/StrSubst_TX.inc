@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      StrSubst_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Character and bitness neutral code.
@@ -10,6 +10,8 @@
 ;                 AVX.
 ;               - The source string is read only once. Call it with pBuffer = NULL to get the needed
 ;                 buffer size.
+;             Version C.1.1, December 2026
+;               - AVX2: calls the new AVX2 variant of StrLength.
 ; ==================================================================================================
 
 if TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -22,7 +24,7 @@ ifidn SIMD_SUFFIX, <_AVX2>
 else
   $LowSuffix textequ SIMD_SUFFIX
 endif
-$StrLength textequ @CatStr(<StrLength>, %$ChrSuffix, %$LowSuffix)
+$StrLength textequ @CatStr(<StrLength>, %$ChrSuffix, %SIMD_SUFFIX)
 $StrPos textequ @CatStr(<StrPos>, %$ChrSuffix, %SIMD_SUFFIX)
 $MemClone textequ @CatStr(<MemClone>, %$LowSuffix)
 

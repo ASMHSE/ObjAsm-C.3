@@ -1,16 +1,20 @@
 ; ==================================================================================================
 ; Title:      St0ToStrW.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
 ;               - Bitness and platform independent code.
+;             Version C.1.1, December 2026
+;               - Code moved to Common\St0ToStr_TX.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
 TARGET_STR_TYPE = STR_TYPE_WIDE
 % include &ObjMemPath&ObjMemWin.cop
+
+ProcName textequ <St0ToStrW>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  St0ToStrW
@@ -29,6 +33,6 @@ TARGET_STR_TYPE = STR_TYPE_WIDE
 ;             - f_ALIGN: Add a heading space to align the output with other negative numbers
 ;             - f_PLUS: like f_ALIGN, but using a + character.
 
-% include &ObjMemPath&Common\St0ToStr_WXP.inc
+% include &ObjMemPath&Common\St0ToStr_TX.inc
 
 end

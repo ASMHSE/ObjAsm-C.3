@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      sqqqDiv.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, March 2024.
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Faster 32 bit division if both numbers are smaller than 2^32.
 ; ==================================================================================================
 
 
@@ -13,7 +15,7 @@
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  sqqqDiv
 ; Purpose:    Divide 2 signed QWORDs.
-;             (64-bit) Dividend divided by (64-bit) Divisor = (64-bit) Quotient. 
+;             (64-bit) Dividend divided by (64-bit) Divisor = (64-bit) Quotient.
 ; Arguments:  Arg1: Dividend signed low word.
 ;             Arg2: Dividend signed high word.
 ;             Arg3: Divisor signed low word.
@@ -33,10 +35,18 @@ sqqqDiv proc sdDividendLo:SDWORD, sdDividendHi:SDWORD, \
   mov ecx, r8d
   shl r9, 32
   or rcx, r9                                            ;rcx = divisor
+  mov rdx, rax
+  or rdx, rcx
+  shr rdx, 32
+  jz @F                                                 ;Both numbers are smaller than 2^32
   cqo                                                   ;Sign extend into rdx
   idiv rcx
   mov rdx, rax
   shr rdx, 32
+  ret
+@@:
+  div ecx                                               ;edx = 0 here
+  xor edx, edx
   ret
 sqqqDiv endp
 

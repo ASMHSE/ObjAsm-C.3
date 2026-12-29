@@ -1,12 +1,16 @@
 ; ==================================================================================================
 ; Title:      StrTitle_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, November 2023
 ;               - Initial release.
 ;               - Character and bitness neutral code.
 ;             Version C.1.1, December 2026
 ;               - SCL, SSE2 and AVX2 code, jumps depending on the text removed.
+;             Version C.1.2, December 2026
+;               - SSE2, AVX2: 8 to 15 characters and the end of longer strings are converted with
+;                 blocks that may overlap, no longer character by character.
+;               - AVX2: calls the AVX2 variant of StrLength.
 ; ==================================================================================================
 
 
@@ -51,11 +55,7 @@ TC_IS_UPPER equ 1
 TC_IS_LOWER equ 2
 TC_IS_SEPAR equ 4
 
-if SIMD_BYTES eq 32
-  $StrLength textequ @CatStr(<StrLength>, %TARGET_STR_AFFIX, <_AVX>)
-else
-  $StrLength textequ @CatStr(<StrLength>, %TARGET_STR_AFFIX, <_SSE2>)
-endif
+$StrLength textequ @CatStr(<StrLength>, %TARGET_STR_AFFIX, %SIMD_SUFFIX)
 
 if SIMD_BYTES ne 0
 .const
@@ -101,8 +101,33 @@ endm
 
 ;Change 16 (R = x) or 32 (R = y) characters at Addr.
 ;In/Out: register 5, lowest BYTE (y: highest BYTE) = FFh if a separator is in front of them.
-TitleBlock macro R:req, Addr:req
+;Half = 1: 8 characters (R = x).
+TitleBlock macro R:req, Addr:req, Half:=<0>
   ;;Load
+  if Half
+    if TARGET_STR_TYPE eq STR_TYPE_ANSI
+      if SIMD_BYTES eq 32
+        vmovq xmm0, QWORD ptr [Addr]
+      else
+        movq xmm0, QWORD ptr [Addr]
+      endif
+    elseif SIMD_BYTES eq 32
+      vmovdqu xmm0, XMMWORD ptr [Addr]
+      vptest xmm0, XMMWORD ptr STI_WFF00
+      jnz @@UnicodeHalf
+      vpackuswb xmm0, xmm0, xmm0
+    else
+      movdqu xmm0, XMMWORD ptr [Addr]
+      movdqa xmm2, xmm0
+      pxor xmm3, xmm3
+      pand xmm2, XMMWORD ptr STI_WFF00
+      pcmpeqb xmm2, xmm3
+      pmovmskb eax, xmm2
+      cmp eax, 0FFFFh
+      jne @@UnicodeHalf
+      packuswb xmm0, xmm0
+    endif
+  else
   if TARGET_STR_TYPE eq STR_TYPE_ANSI
     if SIMD_BYTES eq 32
       vmovdqu R&mm0, [Addr]
@@ -138,6 +163,7 @@ TitleBlock macro R:req, Addr:req
       jne @@Unicode                                     ;;Characters > 255 don't change the state
       packuswb xmm0, xmm1
     endif
+  endif
   endif
   ;;Letters
   VecCopy R, 1, 0
@@ -181,7 +207,26 @@ TitleBlock macro R:req, Addr:req
   VecMem pand, R, 4, STI_20
   VecReg pxor, R, 2, 4
   VecReg pand, R, 2, 1
-  if TARGET_STR_TYPE eq STR_TYPE_ANSI
+  if Half
+    if TARGET_STR_TYPE eq STR_TYPE_ANSI
+      VecReg pxor, x, 0, 2
+      if SIMD_BYTES eq 32
+        vmovq QWORD ptr [Addr], xmm0
+      else
+        movq QWORD ptr [Addr], xmm0
+      endif
+    elseif SIMD_BYTES eq 32
+      vpmovzxbw xmm2, xmm2
+      vpxor xmm2, xmm2, XMMWORD ptr [Addr]
+      vmovdqu XMMWORD ptr [Addr], xmm2
+    else
+      pxor xmm1, xmm1
+      punpcklbw xmm2, xmm1
+      movdqu xmm3, XMMWORD ptr [Addr]
+      pxor xmm2, xmm3
+      movdqu XMMWORD ptr [Addr], xmm2
+    endif
+  elseif TARGET_STR_TYPE eq STR_TYPE_ANSI
     VecReg pxor, R, 0, 2
     if SIMD_BYTES eq 32
       vmovdqu [Addr], R&mm0
@@ -220,6 +265,25 @@ TitleBlock macro R:req, Addr:req
         movdqu XMMWORD ptr [Addr + 16], xmm2
       endif
     endif
+  endif
+endm
+
+;Load register 5 with the state of the character in front of xsi. Uses eax and xcx.
+LoadState macro UnicodeLabel:req
+  movzx eax, CHR ptr [xsi - sizeof(CHR)]
+  if TARGET_STR_TYPE eq STR_TYPE_WIDE
+    cmp eax, 255
+    ja UnicodeLabel
+  endif
+  lea xcx, TITLE_CASE_TABLE
+  movzx eax, BYTE ptr [xcx + xax]
+  shr eax, 2                                            ;;1 = separator
+  neg eax
+  movzx eax, al
+  if SIMD_BYTES eq 32
+    vmovd xmm5, eax
+  else
+    movd xmm5, eax
   endif
 endm
 endif
@@ -299,9 +363,36 @@ ProcName proc uses xbx xdi xsi pString:POINTER
   invoke $StrLength, xsi
   mov ebx, TC_IS_SEPAR                                  ;Class of the previous character
   lea xdi, [xsi + sizeof(CHR)*xax]                      ;xdi -> ZTC
-  cmp eax, 16                                           ;Short strings don't need SIMD registers
+  cmp eax, 16
+  jae @@Above15
+  cmp eax, 8
   mov xax, xdi
-  jb @@Scalar
+  jb @@Scalar                                           ;Short strings don't need SIMD registers
+
+; ----- 8 to 15 characters: 2 blocks that may overlap (a second conversion changes nothing) -----
+  mov ecx, 0FFh
+  if SIMD_BYTES eq 32
+    vmovd xmm5, ecx
+  else
+    movd xmm5, ecx
+  endif
+  TitleBlock x, xsi, 1
+  lea xsi, [xdi - 8*sizeof(CHR)]
+  cmp xsi, pString
+  je @@Done
+  LoadState @@UnicodeHalf
+  TitleBlock x, xsi, 1
+  mov xax, pString
+  ret
+  if TARGET_STR_TYPE eq STR_TYPE_WIDE
+@@UnicodeHalf:
+    mov xsi, pString                                    ;Convert the whole string again
+    mov xax, xdi
+    jmp @@Scalar
+  endif
+
+align ALIGN_CODE
+@@Above15:
   mov eax, edi
   sub eax, esi
   if TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -340,20 +431,18 @@ ProcName proc uses xbx xdi xsi pString:POINTER
   cmp xax, xdi
   jbe @@Next16
 
-; ----- Less than 16 characters left -----
+; ----- Less than 16 characters left: convert the last 16 characters -----
 @@Rest:
-  xor ebx, ebx
   if SIMD_BYTES eq 32
-    vmovd eax, xmm5
     vzeroupper
-  else
-    movd eax, xmm5
   endif
-  test al, al
-  setnz bl
-  shl ebx, 2                                            ;TC_IS_SEPAR or 0
-  mov xax, xdi
-  jmp @@Scalar
+  cmp xsi, xdi
+  je @@Done
+  lea xsi, [xdi - 16*sizeof(CHR)]
+  LoadState @@Unicode
+  TitleBlock x, xsi
+  mov xax, pString
+  ret
 
 ; ----- Up to 16 characters, xax -> end, ebx = class of the previous character -----
 @@Unicode:

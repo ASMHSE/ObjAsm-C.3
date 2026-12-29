@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      StrEndsWith_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.3
+; Version:    C.1.4
 ; Notes:      Version C.1.2, December 2020.
 ;               - xbx preservation added by HSE.
 ;             Version C.1.1, April 2020.
@@ -12,16 +12,13 @@
 ;                 SIMD_SUFFIX (_SCL, _SSE2 or _AVX2). The called procedures use the same instruction
 ;                 set or, if they have no AVX2 variant, AVX.
 ;               - Unsigned address comparison (32 bit strings around 80000000h).
+;             Version C.1.4, December 2026
+;               - AVX2: calls the new AVX2 variant of StrSize.
 ; ==================================================================================================
 
 
-ifidn SIMD_SUFFIX, <_AVX2>
-  $LowSuffix textequ <_AVX>                             ;No AVX2 variant available
-else
-  $LowSuffix textequ SIMD_SUFFIX
-endif
 $StrEnd textequ @CatStr(<StrEnd>, %TARGET_STR_AFFIX, %SIMD_SUFFIX)
-$StrSize textequ @CatStr(<StrSize>, %TARGET_STR_AFFIX, %$LowSuffix)
+$StrSize textequ @CatStr(<StrSize>, %TARGET_STR_AFFIX, %SIMD_SUFFIX)
 $MemComp textequ @CatStr(<MemComp>, %SIMD_SUFFIX)
 
 ; --------------------------------------------------------------------------------------------------

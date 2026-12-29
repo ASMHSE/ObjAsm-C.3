@@ -1,13 +1,15 @@
 ; ==================================================================================================
 ; Title:      StrDelete_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Character and bitness neutral code.
 ;               - The including file must define ProcName and SIMD_SUFFIX (_SCL, _SSE2 or _AVX2).
 ;               - The other procedures are called in the same variant. If there is no AVX2 variant,
 ;                 AVX.
+;             Version C.1.1, December 2026
+;               - AVX2: calls the new AVX2 variant of StrLength.
 ; ==================================================================================================
 
 if TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -20,7 +22,7 @@ ifidn SIMD_SUFFIX, <_AVX2>
 else
   $LowSuffix textequ SIMD_SUFFIX
 endif
-$StrLength textequ @CatStr(<StrLength>, %$ChrSuffix, %$LowSuffix)
+$StrLength textequ @CatStr(<StrLength>, %$ChrSuffix, %SIMD_SUFFIX)
 $MemShift textequ @CatStr(<MemShift>, %$LowSuffix)
 
 ; --------------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      StrFind_SIMD_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;               - Character and bitness neutral code.
@@ -13,6 +13,8 @@
 ;               - Page safe: all block loads are aligned and contain at least 1 BYTE of the string
 ;                 within the limit.
 ;               - WIDE strings on odd addresses are passed to the scalar version.
+;             Version C.1.1, December 2026
+;               - AVX2: calls the new AVX2 variant of StrLength.
 ; ==================================================================================================
 
 if TARGET_STR_TYPE eq STR_TYPE_WIDE
@@ -20,12 +22,7 @@ if TARGET_STR_TYPE eq STR_TYPE_WIDE
 else
   $ChrSuffix textequ <A>
 endif
-ifidn SIMD_SUFFIX, <_AVX2>
-  $LowSuffix textequ <_AVX>                             ;No AVX2 variant available
-else
-  $LowSuffix textequ SIMD_SUFFIX
-endif
-$StrLength textequ @CatStr(<StrLength>, %$ChrSuffix, %$LowSuffix)
+$StrLength textequ @CatStr(<StrLength>, %$ChrSuffix, %SIMD_SUFFIX)
 if FIND_LAST
   $SclName textequ @CatStr(<StrRPos>, %$ChrSuffix, <_SCL>)
 elseif FIND_LIMITED

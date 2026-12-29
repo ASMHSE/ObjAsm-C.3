@@ -1,11 +1,13 @@
 ; ==================================================================================================
 ; Title:      StrSizeA_SSE2.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, May 2026
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Uses Common\StrSize_SSE2_TX.inc like the 64 bit version.
+;             Version C.1.2, December 2026
+;               - New code in Common\StrEnd_SIMD_TX.inc.
 ; ==================================================================================================
 
 
@@ -15,6 +17,8 @@ TARGET_STR_TYPE = STR_TYPE_ANSI
 TARGET_CPU_SIMD_FEATURES = CPU_FEATURE_SIMD_SSE2
 
 ProcName textequ <StrSizeA_SSE2>
+SIMD_SUFFIX textequ <_SSE2>
+$Result textequ <RESULT_SIZE>
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  StrSizeA_SSE2
@@ -22,6 +26,6 @@ ProcName textequ <StrSizeA_SSE2>
 ; Arguments:  Arg1: -> ANSI string.
 ; Return:     eax = String size in BYTEs including the zero terminating character.
 
-% include &ObjMemPath&Common\StrSize_SSE2_TX.inc
+% include &ObjMemPath&Common\StrEnd_SIMD_TX.inc
 
 end

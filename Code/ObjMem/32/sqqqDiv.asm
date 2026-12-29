@@ -1,136 +1,35 @@
 ; ==================================================================================================
 ; Title:      sqqqDiv.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, March 2024.
 ;               - Initial release.
 ;               - Inspired by Microsoft's lldiv.asm (nt5src-master).
 ;             Version C.1.1, December 2026
 ;               - Shift loop replaced by a single shift.
 ;               - Unnecessary division avoided.
+;             Version C.1.2, December 2026
+;               - New code in Common\xxxxDiv_XP.inc.
 ; ==================================================================================================
 
 
 % include @Environ(OBJASM_PATH)\\Code\\OA_Setup32.inc
 % include &ObjMemPath&ObjMemWin.cop
 
+ProcName textequ <sqqqDiv>
+$Signed equ 1
+$Result equ 1
+
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  sqqqDiv
 ; Purpose:    Divide 2 signed QWORDs.
-;             (64-bit) Dividend divided by (64-bit) Divisor = (64-bit) Quotient. 
+;             (64-bit) Dividend divided by (64-bit) Divisor = (64-bit) Quotient.
 ; Arguments:  Arg1: Dividend signed low word.
 ;             Arg2: Dividend signed high word.
 ;             Arg3: Divisor signed low word.
 ;             Arg4: Divisor signed high word.
 ; Return:     edx::eax = Signed quotient.
 
-.code
-align ALIGN_CODE
-sqqqDiv proc uses ebx edi esi sdDividendLo:SDWORD, sdDividendHi:SDWORD, \
-                              sdDivisorLo:SDWORD, sdDivisorHi:SDWORD
-; Determine sign of the result (edi = 0 if result is positive, non-zero otherwise)
-; and make operands positive.
-  xor edi, edi                                          ;Result sign assumed positive
-  mov eax, sdDividendHi                                 ;Hi-word of dividend
-  or eax, eax                                           ;Test to see if signed
-  jge short L1                                          ;Skip rest if dividend is already positive
-  inc edi                                               ;Complement result sign flag
-  mov edx, sdDividendLo                                 ;Lo-word of dividend
-  neg eax                                               ;Make dividend positive
-  neg edx
-  sbb eax, 0
-  mov sdDividendHi, eax                                 ;Save positive value
-  mov sdDividendLo, edx
-L1:
-  mov eax, sdDivisorHi                                  ;Hi-word of divisor
-  or eax, eax                                           ;Test to see if signed
-  jge short L2                                          ;Skip rest if divisor is already positive
-  inc edi                                               ;Complement the result sign flag
-  mov edx, sdDivisorLo                                  ;Lo-word of dividend
-  neg eax                                               ;Make divisor positive
-  neg edx
-  sbb eax, 0
-  mov sdDivisorHi, eax                                  ;Save positive value
-  mov sdDivisorLo, edx
-L2:
-
-; Now do the divide. First look to see if the divisor is less than 4194304K.
-; If so, then we can use a simple algorithm with word divides, otherwise
-; things get a little more complex.
-;
-; NOTE - eax currently contains the high order word of sqDivisor
-  or eax, eax                                           ;Check to see if divisor < 4194304K
-  jnz short L3                                          ;Nope, gotta do this the hard way
-  mov ecx, sdDivisorLo                                  ;Load divisor
-  mov eax, sdDividendHi                                 ;Load hi-word of dividend
-  xor edx, edx
-  cmp eax, ecx
-  jae @F
-  xchg eax, edx                                         ;High word of the quotient = 0
-  jmp @@LowWord
-@@:
-  div ecx                                               ;eax <= high order bits of quotient
-@@LowWord:
-  mov ebx, eax                                          ;Save high bits of quotient
-  mov eax, sdDividendLo                                 ;edx::eax <= remainder: lo-word of dividend
-  div ecx                                               ;eax <= low order bits of quotient
-  mov edx, ebx                                          ;edx::eax <= quotient
-  jmp short L4                                          ;Set sign, restore stack and return
-
-; Here we do it the hard way. Remember, eax contains the hi-word of sqDivisor
-L3:
-  mov ebx, eax                                          ;ebx::ecx <= divisor
-  mov ecx, sdDivisorLo
-  mov edx, sdDividendHi                                 ;edx::eax <= dividend
-  mov eax, sdDividendLo
-  mov esi, ecx
-  bsr ecx, ebx                                          ;Shift both numbers right by ecx + 1 bits
-  shr ebx, 1
-  rcr esi, 1
-  shr edx, 1
-  rcr eax, 1
-  shrd esi, ebx, cl                                     ;=> high word of the divisor = 0
-  shrd eax, edx, cl
-  shr edx, cl
-  div esi                                               ;Now divide, ignore remainder
-  mov esi, eax                                          ;Save quotient
-
-; We may be off by one, so to check, we will multiply the quotient
-; by the divisor and check the result against the orignal dividend
-; Note that we must also check for overflow, which can occur if the
-; dividend is close to 2**64 and the quotient is off by 1.
-  mul sdDivisorHi                                       ;QUOT * hi-word(divisor)
-  mov ecx, eax
-  mov eax, sdDivisorLo
-  mul esi                                               ;QUOT * lo-word(divisor)
-  add edx, ecx                                          ;edx::eax = QUOT * divisor
-  jc short L6                                           ;Carry means quotient is off by 1
-
-; Do long compare here between original dividend and the result of the
-; multiply in edx::eax. If original is larger or equal, we are ok, otherwise
-; subtract one (1) from the quotient.
-  cmp edx, sdDividendHi                                 ;Compare hi words of result and original
-  ja short L6                                           ;If result > original, do subtract
-  jb short L7                                           ;If result < original, we are ok
-  cmp eax, sdDividendLo                                 ;Hi-words are equal, compare lo words
-  jbe short L7                                          ;If less or equal we are ok, else subtract
-L6:
-  dec esi                                               ;Subtract 1 from quotient
-L7:
-  xor edx, edx                                          ;edx::eax <= quotient
-  mov eax, esi
-
-; Just the cleanup left to do. edx::eax contains the quotient.
-; Set the sign according to the saved value and return.
-L4:
-  dec edi                                               ;Check to see if result is negative
-  jnz short L8                                          ;If edi == 0, result should be negative
-  neg edx                                               ;otherwise, negate the result
-  neg eax
-  sbb edx, 0
-
-L8:
-  ret
-sqqqDiv endp
+% include &ObjMemPath&Common\xxxxDiv_XP.inc
 
 end

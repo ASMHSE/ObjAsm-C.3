@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      Real4ToHalf_XP.inc
 ; Author:     AW @ http://masm32.com/board/index.php?topic=7406.0, G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, April 2020.
 ;               - Initial release.
 ;               - Bitness neutral version.
+;             Version C.1.1, December 2026
+;               - Numbers in the regular range need no jumps, no registers are saved.
 ; ==================================================================================================
 
 
@@ -13,67 +15,73 @@
 ; Purpose:    Convert a REAL4 to an HALF.
 ; Arguments:  Arg1: REAL4 value.
 ; Return:     ax = HALF.
-; Note:       alternative code using VCVTPS2PH: 
+; Note:       alternative code using VCVTPS2PH:
 ;                movss xmm0, r4Value
 ;                VCVTPS2PH xmm1, xmm0, 0
 ;                movd eax, xmm1
 
+if TARGET_BITNESS eq 32
+  @ArgSize equ 4                                        ;Stack space of the arguments
+else
+  @ArgSize equ 0
+endif
+
+OPTION PROC:NONE
+
 .code
 align ALIGN_CODE
-Real4ToHalf proc uses xbx xsi r4Value:REAL4
+Real4ToHalf proc r4Value:REAL4
   if TARGET_BITNESS eq 32
-    mov ecx, r4Value
+    mov ecx, [esp + 4]                                  ;r4Value
   else
     movd ecx, xmm0                                      ;Win64 passes a REAL4 in xmm0
   endif
   mov edx, ecx
-  and edx, 80000000h
-  shr edx, 10h 
-  and ecx, 7FFFFFFFh
-  
-  .if ecx > 477FE000h
-    mov eax, ecx
-    and eax, 7F800000h
-    .if eax == 7F800000h
-      mov eax, ecx
-      and eax, 7FFFFFh
-      .if eax != 0
-        mov eax, 7FFFh
-      .else
-        mov eax, 7C00h
-      .endif
-    .else
-      mov eax, 7C00h
-    .endif
-  .else
-    .if ecx < 38800000h
-      mov ebx, ecx
-      shr ebx, 23
-      mov eax, 113
-      sub eax, ebx 
-      mov ebx, ecx
-      and ebx, 7FFFFFh
-      mov esi, 800000h
-      or esi, ebx 
-      mov ecx, eax
-      .if ecx > 31                                      ;Too small, flushes to zero
-        xor esi, esi
-      .else
-        shr esi, cl
-      .endif
-      mov ecx, esi
-    .else
-      add ecx, 0C8000000h
-    .endif
-    mov eax, ecx
-    add eax, 0FFFh
-    shr ecx, 13
-    and ecx, 1
-    add eax, ecx
-    shr eax, 13
-    and eax, 7FFFh
-  .endif
+  and ecx, 7FFFFFFFh                                    ;ecx = absolute value
+  shr edx, 16
+  lea eax, [ecx - 38800000h]
+  and edx, 8000h                                        ;edx = sign of the result
+  cmp eax, 477FE000h - 38800000h
+  ja @@Special
+  mov eax, ecx                                          ;Regular number
+  shr eax, 13
+  and eax, 1
+  lea eax, [eax + ecx - 38000000h + 0FFFh]              ;New exponent, round half to even
+  shr eax, 13
   or eax, edx
-  and eax, 0FFFFh
-  ret
+  ret @ArgSize
+
+align ALIGN_CODE
+@@Special:
+  cmp ecx, 38800000h
+  jb @@Small
+  cmp ecx, 7F800001h                                    ;Carry if not NAN
+  sbb eax, eax
+  and eax, 7C00h - 7FFFh
+  add eax, 7FFFh                                        ;7C00h = infinite, 7FFFh = NAN
+  or eax, edx
+  ret @ArgSize
+
+@@Small:                                                ;Denormal number or zero
+  mov eax, ecx
+  shr ecx, 23
+  and eax, 7FFFFFh
+  sub ecx, 113
+  or eax, 800000h
+  neg ecx                                               ;ecx = shift count
+  cmp ecx, 32
+  jae @@Zero                                            ;Too small, flushes to zero
+  shr eax, cl
+  mov ecx, eax
+  shr ecx, 13
+  and ecx, 1
+  lea eax, [eax + ecx + 0FFFh]
+  shr eax, 13
+  or eax, edx
+  ret @ArgSize
+@@Zero:
+  mov eax, edx
+  ret @ArgSize
 Real4ToHalf endp
+
+OPTION PROC:DEFAULT

@@ -1,11 +1,13 @@
 ; ==================================================================================================
 ; Title:      MulDiv64.asm
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Notes:      Version C.1.0, March 2024.
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - One multiplication and one or two divisions, without calls.
+;             Version C.1.2, December 2026
+;               - Faster 32 bit division if the product and the divisor are smaller than 2^32.
 ; ==================================================================================================
 
 
@@ -42,6 +44,11 @@ MulDiv64 proc sqMultiplicand:SQWORD, sqMultiplier:SQWORD, sqDivisor:SQWORD
   sub r8, r10                                           ;r8 = |divisor|
   xor r9, r10                                           ;r9 = -1 if the result is negative
   xor r10d, r10d                                        ;r10 = high word of the quotient
+  mov rcx, rax
+  or rcx, r8
+  shr rcx, 32
+  or rcx, rdx
+  jz @@Short                                            ;Both numbers are smaller than 2^32
   cmp rdx, r8
   jb @F                                                 ;Also a divisor of 0 goes to the 1st div
   mov rcx, rax
@@ -52,12 +59,17 @@ MulDiv64 proc sqMultiplicand:SQWORD, sqMultiplier:SQWORD, sqDivisor:SQWORD
   mov rax, rcx
 @@:
   div r8
+@@SetSign:
   mov rdx, r10
   xor rax, r9                                           ;Set the sign
   xor rdx, r9
   sub rax, r9
   sbb rdx, r9
   ret
+
+@@Short:
+  div r8d                                               ;edx = 0 here
+  jmp @@SetSign
 MulDiv64 endp
 
 OPTION PROC:DEFAULT

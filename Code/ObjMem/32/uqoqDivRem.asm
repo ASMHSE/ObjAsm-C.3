@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      uqoqDivRem.asm
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, March 2024.
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - New code in Common\xxxxDivRemEx_XP.inc.
 ; ==================================================================================================
 
 
@@ -11,11 +13,12 @@
 % include &ObjMemPath&ObjMemWin.cop
 
 ProcName textequ <uqoqDivRem>
+$Signed equ 0
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  uqoqDivRem
 ; Purpose:    Calculate an unsigned extended precision division, emulating the div x86 instrunction.
-;             (128-bit) Dividend divided by (64-bit) Divisor = (64-bit) Quotient. 
+;             (128-bit) Dividend divided by (64-bit) Divisor = (64-bit) Quotient.
 ; Arguments:  Arg1: Dividend unsigned low low word.
 ;             Arg2: Dividend unsigned high low word.
 ;             Arg3: Dividend unsigned low high word.
@@ -25,9 +28,9 @@ ProcName textequ <uqoqDivRem>
 ; Return:     edx::eax = Unsigned quotient.
 ;             ebx::ecx = Unsigned remainder.
 ;             OF set on division overlow and the content of the registers is undetermined.
-; Note:       Non-integral results are truncated (chopped) towards 0. 
+; Note:       Non-integral results are truncated (chopped) towards 0.
 ;             The remainder is always less than the divisor in magnitude.
 
-% include &ObjMemPath&Common\uxxxDivRem_XP.inc
+% include &ObjMemPath&Common\xxxxDivRemEx_XP.inc
 
 end

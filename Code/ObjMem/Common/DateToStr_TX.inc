@@ -1,14 +1,16 @@
 ; ==================================================================================================
 ; Title:      DateToStr_TX.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Notes:      Version C.1.0, October 2023
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Digits taken from a table instead of using WriteF.
 ; ==================================================================================================
 
 
-% include &MacPath&ConstDiv.inc
 % include &MacPath&StringF.inc
+% include &ObjMemPath&Common\DigitMacros_TX.inc
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  DateToStrA / DateToStrW
@@ -18,10 +20,59 @@
 ;             Arg3: -> DTL_DATE
 ; Return:     eax = Number of bytes copied, including the ZTC.
 
+if TARGET_BITNESS eq 32
+  $YearReg  textequ <edx>
+  $YearRegX textequ <edx>
+else
+  $YearReg  textequ <r8d>
+  $YearRegX textequ <r8>
+endif
+
+;Write the parts of a date
+WriteDay macro
+  movzx eax, [xsi].DTL_DATE.wDay
+  Write2Digits xax
+endm
+
+WriteMonth macro
+  movzx eax, [xsi].DTL_DATE.wMonth
+  Write2Digits xax
+endm
+
+;Get the century in eax and the year of the century in the register
+SplitYear macro Reg:req
+  movzx Reg, [xsi].DTL_DATE.wYear
+  mov eax, Reg
+  shr eax, 2
+  imul eax, eax, 5243                                   ;2^17/25 + 1
+  shr eax, 17
+  imul ecx, eax, 100
+  sub Reg, ecx
+endm
+
+WriteYear2 macro
+  SplitYear $YearReg
+  Write2Digits $YearRegX
+endm
+
+WriteYear4 macro
+  local Done
+  SplitYear $YearReg
+  .if eax > 99
+    movzx eax, [xsi].DTL_DATE.wYear
+    invoke udword2dec, xdi, eax                         ;5 digits
+    lea xdi, [xdi + xax - sizeof(CHR)]
+    jmp Done
+  .endif
+  Write2Digits xax
+  Write2Digits $YearRegX
+Done:
+endm
+
 .code
 align ALIGN_CODE
-ProcName proc uses xdi xsi pDest:PSTRING, dFormat:DWORD, pDate:PDTL_DATE
-  local DateSepChar:CHR, cLocaleBuffer[4]:CHR
+ProcName proc uses xbx xdi xsi pDest:PSTRING, dFormat:DWORD, pDate:PDTL_DATE
+  local cLocaleBuffer[4]:CHR
 
 .const
 D2S_JumpTable label POINTER
@@ -36,180 +87,124 @@ D2S_JumpTable label POINTER
   POINTER offset @@MMDDYYYY
   POINTER offset @@MMDDYY
 D2S_JumpTableEntries = ($ - D2S_JumpTable)/sizeof(POINTER)
+D2S_DaysPerMonth BYTE 0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
 
 .code
   mov xdi, pDest
   mov xsi, pDate
-
-  .if [xsi].DTL_DATE.wCalID == CAL_DEFAULT || [xsi].DTL_DATE.wCalID == CAL_GREGORIAN
-
+  movzx eax, [xsi].DTL_DATE.wCalID
+  .if eax == CAL_DEFAULT || eax == CAL_GREGORIAN
     ;Sanity check for this calendar
     movzx eax, [xsi].DTL_DATE.wMonth
-    cmp eax, 0
-    je @@Error
-    cmp eax, 12
-    ja @@Error
+    lea ecx, [eax - 1]
+    cmp ecx, 12
+    jae @@Error
+    lea xdx, D2S_DaysPerMonth
+    movzx edx, BYTE ptr [xdx + xax]
     movzx ecx, [xsi].DTL_DATE.wDay
-    cmp ecx, 0
-    je @@Error
-
-    .if eax == 4 || eax == 6 || eax == 9 || eax == 11
-      cmp ecx, 30
-    .elseif eax == 2
-      ;https://en.wikipedia.org/wiki/Gregorian_calendar#:~:text=The%20rule%20for%20leap%20years%20is
-      movzx eax, [xsi].DTL_DATE.wYear
-      cmod 400
-      .if edx == 0
-        cmp ecx, 29
-      .else
-        movzx eax, [xsi].DTL_DATE.wYear
-        cmod 100
-        .if edx == 0
-          cmp ecx, 28
-        .else
-          movzx eax, [xsi].DTL_DATE.wYear
-          and eax, 011b
-          .if eax == 0
-            cmp ecx, 29
-          .else
-            cmp ecx, 28
-          .endif
-        .endif
+    dec ecx
+    .if ecx >= edx                                      ;Zero, too large or February 29
+      .if eax != 2 || ecx != 28
+        jmp @@Error
       .endif
-    .else
-      cmp ecx, 31
+      movzx ecx, [xsi].DTL_DATE.wYear
+      invoke IsLeapYear, ecx
+      test eax, eax
+      jz @@Error
     .endif
-    ja @@Error
 
-    mov eax, dFormat
-    shr eax, 8*TF_DATESEP_OFFSET
-    and eax, 0000000FFh
-    .if eax == 1                                        ;Locale
-      m2z cLocaleBuffer[0]
-      invoke GetLocaleInfoEx, LOCALE_NAME_USER_DEFAULT, LOCALE_SDATE, addr cLocaleBuffer, lengthof(cLocaleBuffer)
-      mov $SubReg(eax, sizeof(CHR)), cLocaleBuffer[0]
-    .endif
-    mov DateSepChar, $SubReg(eax, sizeof(CHR))
-
-    mov eax, dFormat
-    and eax, 0000000FFh
+    GetSeparator dFormat, TF_DATESEP_OFFSET, LOCALE_SDATE
+    mov ebx, eax                                        ;ebx = separator
+    movzx eax, BYTE ptr dFormat
     cmp eax, D2S_JumpTableEntries
     jae @@Error
+    lea xcx, D2S_JumpTable
+    jmp POINTER ptr [xcx + sizeof(POINTER)*xax]
 
-    mov xcx, offset D2S_JumpTable
-    jmp POINTER ptr [xcx + xax*sizeof(POINTER)]
-
+  align ALIGN_CODE
   @@DDMMYYYY:
-    PrependZeros [xsi].DTL_DATE.wDay, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wDay
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wMonth, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wMonth
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wYear, 4
-    WriteF xdi, "各W", [xsi].DTL_DATE.wYear
-    jmp @@Exit
+    WriteDay
+    WriteSeparator ebx
+    WriteMonth
+    WriteSeparator ebx
+    jmp @@YYYY
 
+  align ALIGN_CODE
   @@DDMMYY:
-    PrependZeros [xsi].DTL_DATE.wDay, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wDay
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wMonth, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wMonth
-    AddSeparator DateSepChar
-    movzx eax, [xsi].DTL_DATE.wYear
-    cmod 100                                            ;Last 2 digits of the year
-    PrependZeros edx, 2
-    WriteF xdi, "各W", dx
-    jmp @@Exit
+    WriteDay
+    WriteSeparator ebx
+    WriteMonth
+    WriteSeparator ebx
+    jmp @@YY
 
+  align ALIGN_CODE
   @@YYYY:
-    PrependZeros [xsi].DTL_DATE.wYear, 4
-    WriteF xdi, "各W", [xsi].DTL_DATE.wYear
+    WriteYear4
     jmp @@Exit
 
+  align ALIGN_CODE
   @@YYYYMM:
-    PrependZeros [xsi].DTL_DATE.wYear, 4
-    WriteF xdi, "各W", [xsi].DTL_DATE.wYear
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wMonth, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wMonth
+    WriteYear4
+    WriteSeparator ebx
+    WriteMonth
     jmp @@Exit
 
-  @@YY:
-    movzx eax, [xsi].DTL_DATE.wYear
-    cmod 100
-    PrependZeros edx, 2
-    WriteF xdi, "各W", dx
-    jmp @@Exit
-
-  @@YYMM:
-    movzx eax, [xsi].DTL_DATE.wYear
-    cmod 100
-    PrependZeros edx, 2
-    WriteF xdi, "各W", dx
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wMonth, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wMonth
-    jmp @@Exit
-
+  align ALIGN_CODE
   @@YYYYMMDD:
-    PrependZeros [xsi].DTL_DATE.wYear, 4
-    WriteF xdi, "各W", [xsi].DTL_DATE.wYear
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wMonth, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wMonth
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wDay, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wDay
+    WriteYear4
+    WriteSeparator ebx
+    WriteMonth
+    WriteSeparator ebx
+    WriteDay
     jmp @@Exit
 
+  align ALIGN_CODE
+  @@YY:
+    WriteYear2
+    jmp @@Exit
+
+  align ALIGN_CODE
+  @@YYMM:
+    WriteYear2
+    WriteSeparator ebx
+    WriteMonth
+    jmp @@Exit
+
+  align ALIGN_CODE
   @@YYMMDD:
-    movzx eax, [xsi].DTL_DATE.wYear
-    cmod 100                                            ;Last 2 digits of the year
-    PrependZeros edx, 2
-    WriteF xdi, "各W", dx
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wMonth, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wMonth
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wDay, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wDay
+    WriteYear2
+    WriteSeparator ebx
+    WriteMonth
+    WriteSeparator ebx
+    WriteDay
     jmp @@Exit
 
+  align ALIGN_CODE
   @@MMDDYYYY:
-    PrependZeros [xsi].DTL_DATE.wMonth, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wMonth
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wDay, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wDay
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wYear, 4
-    WriteF xdi, "各W", [xsi].DTL_DATE.wYear
-    jmp @@Exit
+    WriteMonth
+    WriteSeparator ebx
+    WriteDay
+    WriteSeparator ebx
+    jmp @@YYYY
 
+  align ALIGN_CODE
   @@MMDDYY:
-    PrependZeros [xsi].DTL_DATE.wMonth, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wMonth
-    AddSeparator DateSepChar
-    PrependZeros [xsi].DTL_DATE.wDay, 2
-    WriteF xdi, "各W", [xsi].DTL_DATE.wDay
-    AddSeparator DateSepChar
-    movzx eax, [xsi].DTL_DATE.wYear
-    cmod 100                                            ;Last 2 digits of the year
-    PrependZeros edx, 2
-    WriteF xdi, "各W", dx
+    WriteMonth
+    WriteSeparator ebx
+    WriteDay
+    WriteSeparator ebx
+    jmp @@YY
 
 @@Exit:
+    m2z CHR ptr [xdi]                                   ;Set ZTC
     mov xax, xdi
     sub xax, pDest
     add eax, sizeof(CHR)
   .else
 @@Error:
-    mov xdx, pDest
+    mov xdi, pDest
     FillString [xdi], <?>
     mov eax, ??StrSize
   .endif
-
   ret
 ProcName endp
