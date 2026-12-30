@@ -2251,7 +2251,8 @@ ApplicationGetEditors proc pLuaState:ptr lua_State
   m2m EnumInfo.pLuaState, pLuaState, xax
   mov EnumInfo.dCount, 0
   mov xax, $ObjTmpl(Application).pClientWnd
-  invoke EnumChildWindows, [xax].$Obj(ClientWnd).hWnd, offset ScriptEnumEditorProc, addr EnumInfo
+  mov xcx, xax
+  invoke EnumChildWindows, [xcx].$Obj(ClientWnd).hWnd, offset ScriptEnumEditorProc, addr EnumInfo
   mov eax, 1
   ret
 ApplicationGetEditors endp
@@ -2300,7 +2301,8 @@ ApplicationSaveAll proc pLuaState:ptr lua_State
 
   mov dOk, TRUE
   mov xax, $ObjTmpl(Application).pClientWnd
-  invoke EnumChildWindows, [xax].$Obj(ClientWnd).hWnd, offset ScriptSaveEditorProc, addr dOk
+  mov xcx, xax
+  invoke EnumChildWindows, [xcx].$Obj(ClientWnd).hWnd, offset ScriptSaveEditorProc, addr dOk
   lea xax, $ObjTmpl(Application).SlnMgr
   OCall xax::SolutionManager.IsDirty
   .if eax != FALSE
@@ -3249,10 +3251,9 @@ ApplicationRunCommand proc uses xbx xdi xsi pLuaState:ptr lua_State
         .endif
         mov pOut, xax
       .endif
-      mov xax, pOut
-      mov ecx, dOutUsed
-      add xax, xcx
-      invoke ReadFile, hRead, xax, dAvail, addr dRead, NULL
+      mov edi, dOutUsed
+      add xdi, pOut
+      invoke ReadFile, hRead, xdi, dAvail, addr dRead, NULL
       mov eax, dRead
       add dOutUsed, eax
       invoke FindAbortCheck                             ;Also while output streams in

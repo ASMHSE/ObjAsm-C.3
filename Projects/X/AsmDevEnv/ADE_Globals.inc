@@ -166,6 +166,25 @@ ExpDone               proto
 ExpSetView            proto :DWORD
 ExpCreateTab          proto :HWND
 ExpNotify             proto :POINTER
+GitActivated          proto                             ;ADE_GitHub.inc
+GitColors             proto
+GitSupFoldersLoad     proto hDlg:HWND, dCtlID:DWORD
+GitSupFoldersSave     proto hDlg:HWND, dCtlID:DWORD
+GitSupFolderState     proto hDlg:HWND
+GitSupFolderAdd       proto hDlg:HWND
+GitSupFolderRemove    proto hDlg:HWND
+GitTipNew             proto hWnd:HWND
+GitSupTipsNew         proto hDlg:HWND
+GitSupTipsDone        proto
+GitCommand            proto :DWORD
+GitPanelCreate        proto :HWND
+ViewFreeze            proto :HWND                       ;ADE_Explorer.inc
+GitPanelShow          proto
+GitPreTranslate       proto :POINTER
+GitStop               proto
+externdef hGitPanel:HWND
+externdef pGitDiffWnd:POINTER
+externdef pGitHistWnd:POINTER
 ExpContextMenu        proto :LPARAM
 DbgCapImages          proto
 AppMenuGet            proto
@@ -177,6 +196,17 @@ AppThemeApply         proto
 AppThemeToggle        proto
 AdeTreeDragImage      proto :HWND, :HTREEITEM
 IDM_VIEW_THEME        equ   304                         ;Caption button: light/dark
+IDM_GIT_PANEL         equ   310                         ;GitHub tool (also in ADE.rc)
+IDM_GIT_CHANGES       equ   311
+IDM_GIT_HISTORY       equ   312
+IDM_GIT_HISTFILE      equ   313
+IDM_GIT_FETCH         equ   314
+IDM_GIT_PULL          equ   315
+IDM_GIT_PUSH          equ   316
+IDM_GIT_NEWBRANCH     equ   317
+IDM_GIT_SWITCH        equ   318
+IDM_GIT_BLOCKED       equ   319
+IDM_VIEW_TB_GITHUB    equ   322
 IDM_VIEW_EXPLORER     equ   305                         ;View > Explorer (also in ADE.rc)
 IDM_DBG_BPPREV        equ   306                         ;Debug > Previous breakpoint (also in ADE.rc)
 IDM_DBG_BPNEXT        equ   307                         ;Debug > Next breakpoint (also in ADE.rc)
@@ -211,7 +241,7 @@ BmDone                proto :POINTER
 BmMenuTrack           proto :POINTER, :HMENU, :SDWORD, :SDWORD
 BmEditorSync          proto :POINTER
 BmGoto                proto :POINTER, :DWORD
-BmGotoMenu            proto :POINTER
+BmGotoMenu            proto :POINTER, :HWND
 BmInitMenuPopup       proto :POINTER, :HMENU
 BmIndexToKey          proto :DWORD
 BmKeyStr              proto :POINTER, :DWORD
@@ -251,6 +281,11 @@ ScriptOutputSetState  proto :POINTER
 ScriptOutputGetStateCode proto
 ScriptOutputSetStateCode proto :DWORD
 AppFrameThemeRequest  proto
+EcTipHide             proto                             ;ADE_EditorCaption.inc
+MdiButtonsPlace       proto :DWORD, :DWORD, :DWORD, :DWORD, :DWORD ;ADE_NeoControls.inc
+MdiButtonsWidth       proto :DWORD
+CwPlaceIcons          proto :POINTER
+EcImages              proto                             ;ADE_EditorCaption.inc
 AppOutputTbRequest    proto
 ScriptOutputTbUpdate  proto
 AppUpdateCaption      proto :POINTER
@@ -267,7 +302,8 @@ VWH_SLNMGR        equ   BIT04
 VWH_STATUSBAR     equ   BIT05
 VWH_TB_DEBUG      equ   BIT06                           ;Its buttons are not stored
 VWH_DOCTABS       equ   BIT07                           ;ADE_DocTabs.inc (prototype)
-VWH_MASK          equ   VWH_TB_FILE or VWH_TB_EDIT or VWH_TB_WINDOW or VWH_TB_OUTPUT or \
+VWH_TB_GITHUB     equ   BIT08                           ;ADE_GitHub.inc
+VWH_MASK          equ   VWH_TB_GITHUB or VWH_TB_FILE or VWH_TB_EDIT or VWH_TB_WINDOW or VWH_TB_OUTPUT or \
                         VWH_SLNMGR or VWH_STATUSBAR or VWH_TB_DEBUG or VWH_DOCTABS
 
 ;EditorView.SelBarHitTest results

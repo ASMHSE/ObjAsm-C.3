@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      NeoScrollView.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of NeoScrollView objects.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - ShapeBar added: the scrollbars no longer cover the rounded corners of the frame.
 ; ==================================================================================================
 
 
@@ -59,6 +61,7 @@ Object NeoScrollView, NeoScrollViewID, NeoControl
   VirtualMethod     GetRowRect,       DWORD, PRECT
   VirtualMethod     GetModifiers
   RedefineMethod    Layout
+  VirtualMethod     ShapeBar,         HWND, PRECT, DWORD, DWORD, DWORD
   VirtualMethod     Scrolled
   VirtualMethod     SetTopRow,        SDWORD
   VirtualMethod     SetLeft,          SDWORD
@@ -111,6 +114,8 @@ Object NeoScrollView, NeoScrollViewID, NeoControl
   DefineVariable    dEditing,       DWORD,      FALSE   ;EndEdit is running
   DefineVariable    dSearchTime,    DWORD,      0       ;Last typed character
   DefineVariable    cSearch,        CHR,        NEO_VIEW_SEARCH_LEN dup(0)
+  DefineVariable    ShapeV,         RECT,       {}      ;Shape of the vertical scrollbar, see ShapeBar
+  DefineVariable    ShapeH,         RECT,       {}      ;Shape of the horizontal scrollbar
 ObjectEnd
 
 
@@ -122,6 +127,11 @@ NEO_ROW_MOUSE         equ   26                          ;Smallest height of a ro
 NEO_ROW_TOUCH         equ   44
 NEO_VIEW_PAN          equ   8                           ;Way until a finger scrolls
 NEO_VIEW_SEARCH       equ   1000                        ;[ms] Pause that starts a new search
+
+;Corners of a scrollbar that lie in the rounded corners of the frame, see ShapeBar
+NVC_TOPRIGHT          equ   BIT00
+NVC_BOTTOMRIGHT       equ   BIT01
+NVC_BOTTOMLEFT        equ   BIT02
 
 CStr szNeoViewEdit,   "OAC_NeoEdit"
 
@@ -475,7 +485,7 @@ MethodEnd
 
 Method NeoScrollView.Layout, uses xbx xdi xsi
   local BarSize:POINT, sdBarW:SDWORD, sdBarH:SDWORD, dPass:DWORD, sdTop:SDWORD, sdLeft:SDWORD
-  local sdLength:SDWORD, ScrInfo:SCROLLINFO
+  local sdLength:SDWORD, ScrInfo:SCROLLINFO, dCorners:DWORD
 
   SetObject xsi
   .if [xsi].BarH.hWnd != 0
@@ -537,6 +547,12 @@ Method NeoScrollView.Layout, uses xbx xdi xsi
       mov sdLength, eax
       invoke SetWindowPos, [xsi].BarV.hWnd, NULL, [xsi].View.right, sdTop, [xsi].sdBarWidth, \
                            sdLength, SWP_NOZORDER or SWP_NOACTIVATE or SWP_SHOWWINDOW
+      mov dCorners, NVC_TOPRIGHT
+      OCall xsi.GetFootHeight
+      .if eax == 0 && [xsi].sdBarHeight == 0
+        or dCorners, NVC_BOTTOMRIGHT
+      .endif
+      OCall xsi.ShapeBar, [xsi].BarV.hWnd, addr [xsi].ShapeV, [xsi].sdBarWidth, sdLength, dCorners
       OCall xsi.GetRowCount
       dec eax
       mov ScrInfo.nMax, eax
@@ -551,6 +567,15 @@ Method NeoScrollView.Layout, uses xbx xdi xsi
       mov sdLength, eax
       invoke SetWindowPos, [xsi].BarH.hWnd, NULL, sdLeft, [xsi].View.bottom, sdLength, \
                            [xsi].sdBarHeight, SWP_NOZORDER or SWP_NOACTIVATE or SWP_SHOWWINDOW
+      m2z dCorners
+      OCall xsi.GetFootHeight
+      .if eax == 0
+        or dCorners, NVC_BOTTOMLEFT
+        .if [xsi].sdBarWidth == 0
+          or dCorners, NVC_BOTTOMRIGHT
+        .endif
+      .endif
+      OCall xsi.ShapeBar, [xsi].BarH.hWnd, addr [xsi].ShapeH, sdLength, [xsi].sdBarHeight, dCorners
       OCall xsi.GetExtent
       dec eax
       mov ScrInfo.nMax, eax
@@ -1147,6 +1172,93 @@ Method NeoScrollView.SetTopRow, uses xbx xsi, sdRow:SDWORD
   .endif
   .if [xsi].sdBarWidth != 0
     OCall [xsi].BarV::NeoScrollBar.SetPos, ebx
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoScrollView.ShapeBar
+; Purpose:    Cut the corners of a scrollbar that lie in the rounded corners of the frame. The frame
+;             is painted there, so all of its corners look alike.
+; Arguments:  Arg1: Scrollbar HWND.
+;             Arg2: -> RECT, last shape: width, height, corners and radius.
+;             Arg3: Width.
+;             Arg4: Height.
+;             Arg5: NVC_xxx.
+; Return:     Nothing.
+
+Method NeoScrollView.ShapeBar, uses xbx xdi xsi, hBar:HWND, pShape:PRECT, dWidth:DWORD, dHeight:DWORD, dCorners:DWORD
+  local dRadius:DWORD, dRow:DWORD, sdX:SDWORD, sdY:SDWORD, dCorner:DWORD, hRegion:HRGN
+  local sdRight:SDWORD, sdBottom:SDWORD
+
+  SetObject xsi
+  mov dRadius, $32($OCall(xsi.Scale, NEO_RADIUS))
+  OCall xsi.Scale, 1
+  sub dRadius, eax                                      ;Inner radius of the frame
+
+  mov xbx, pShape
+  mov eax, dWidth
+  mov ecx, dHeight
+  mov edx, dCorners
+  mov edi, dRadius
+  .if eax != [xbx].RECT.left || ecx != [xbx].RECT.top || edx != [xbx].RECT.right || edi != [xbx].RECT.bottom
+    mov [xbx].RECT.left, eax
+    mov [xbx].RECT.top, ecx
+    mov [xbx].RECT.right, edx
+    mov [xbx].RECT.bottom, edi
+    mov hRegion, $invoke(CreateRectRgn, 0, 0, dWidth, dHeight)
+    m2z dRow
+    .while TRUE
+      mov eax, dRow
+      .break .if SDWORD ptr eax >= dRadius
+
+      ;edi = pixels of this row that are not completely inside of the circle
+      mov ecx, dRadius
+      sub ecx, eax
+      imul ecx, ecx
+      mov eax, dRadius
+      imul eax, eax
+      sub eax, ecx                                      ;eax = Radius^2 - (Radius - Row)^2
+      xor edi, edi
+      .while TRUE
+        mov edx, dRadius
+        sub edx, edi
+        imul edx, edx
+        .break .if SDWORD ptr edx <= eax
+        inc edi
+      .endw
+
+      mov dCorner, NVC_TOPRIGHT
+      .while dCorner <= NVC_BOTTOMLEFT
+        mov eax, dCorner
+        .if eax & dCorners
+          m2z sdX
+          .if eax != NVC_BOTTOMLEFT
+            mov ecx, dWidth
+            sub ecx, edi
+            mov sdX, ecx
+          .endif
+          m2m sdY, dRow, ecx
+          .if eax != NVC_TOPRIGHT
+            mov ecx, dHeight
+            sub ecx, dRow
+            dec ecx
+            mov sdY, ecx
+          .endif
+          mov eax, sdX
+          add eax, edi
+          mov sdRight, eax
+          mov eax, sdY
+          inc eax
+          mov sdBottom, eax
+          mov xbx, $invoke(CreateRectRgn, sdX, sdY, sdRight, sdBottom)
+          invoke CombineRgn, hRegion, hRegion, xbx, RGN_DIFF
+          invoke DeleteObject, xbx
+        .endif
+        shl dCorner, 1
+      .endw
+      inc dRow
+    .endw
+    invoke SetWindowRgn, hBar, hRegion, TRUE            ;Windows owns the region now
   .endif
 MethodEnd
 

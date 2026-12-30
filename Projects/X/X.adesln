@@ -183,6 +183,10 @@
       "Expanded":false
     },
     {
+      "FileName":".\\Paping\\paping.adeprj",
+      "Expanded":false
+    },
+    {
       "FileName":".\\PCRE2_Demo\\PCRE2_Demo.adeprj",
       "Expanded":false
     },
@@ -504,6 +508,10 @@
     },
     {
       "FileName":".\\WebCam\\WebCam - Direct Show\\WebCamDS.adeprj",
+      "Expanded":false
+    },
+    {
+      "FileName":".\\WinToast\\WinToastDemo.adeprj",
       "Expanded":false
     }
   ]

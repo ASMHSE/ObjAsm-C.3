@@ -221,7 +221,7 @@ Method Application.DrawScores, uses xbx xdi xsi
     add xdi, sizeof PINSCORE
     inc ebx
   .endw
-  SelectHint pHint, "Enter: back", "Button A: back"
+  SelectHint pHint, "Enter or click: back", "Button A: back"
   OCall xsi.DrawCentered, pHint, [xsi].hMenuFont, 215, COLOR_SAND
 MethodEnd
 
@@ -247,7 +247,7 @@ Method Application.DrawName, uses xsi
   OCall xsi.DrawCentered, addr cText, [xsi].hHugeFont, 10, COLOR_LIME
   SelectHint pHint, "Type the name", "Up, Down: letter    Right: next    Left: delete"
   OCall xsi.DrawCentered, pHint, [xsi].hMenuFont, 100, COLOR_SOFT
-  SelectHint pHint, "Enter: ready", "Button A: ready"
+  SelectHint pHint, "Enter or click: ready", "Button A: ready"
   OCall xsi.DrawCentered, pHint, [xsi].hMenuFont, 135, COLOR_SAND
 MethodEnd
 

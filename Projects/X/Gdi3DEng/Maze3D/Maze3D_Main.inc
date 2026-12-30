@@ -52,6 +52,7 @@ MENU_LOAD           equ   3
 MENU_SAVE           equ   4
 MENU_SCORES         equ   5
 MENU_NAME           equ   6                             ;Name for the high scores
+CLICK_WAIT          equ   1000                          ;A click acts so long after the end of the game [ms]
 MENU_ROW            equ   40                            ;Height of a row
 MENU_HEAD           equ   64                            ;Height of the heading
 SCORE_ROW           equ   22                            ;Height of a line of the high scores
@@ -103,6 +104,7 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   StaticMethod      MenuKey,      DWORD
   StaticMethod      MenuRowAt,    LPARAM
   StaticMethod      MenuRows
+  StaticMethod      NameKey,      DWORD
   StaticMethod      NextGame
   StaticMethod      MovePlayer
   StaticMethod      NextPicture
@@ -141,6 +143,7 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   VirtualEvent      OnLButton,    WM_LBUTTONDOWN
   VirtualEvent      OnLButtonUp,  WM_LBUTTONUP
   VirtualEvent      OnMouseMove,  WM_MOUSEMOVE
+  VirtualEvent      OnRButton,    WM_RBUTTONDOWN
   VirtualEvent      OnSetCursor,  WM_SETCURSOR
   VirtualEvent      OnSysKeyDown, WM_SYSKEYDOWN
   VirtualEvent      OnSysKeyUp,   WM_SYSKEYUP
@@ -205,6 +208,7 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   DefineVariable    dMenuTop,     DWORD,    0           ;Position of the first row
   DefineVariable    dLastMouse,   DWORD,    -1
   DefineVariable    r4MenuTime,   REAL4,    0.0         ;[s]
+  DefineVariable    dNameTick,    DWORD,    0           ;Last time without the page for the name [ms]
   DefineVariable    pMenuNote,    POINTER,  NULL        ;Text below the menu
   DefineVariable    dNewScore,    DWORD,    0
   DefineVariable    dNewLevel,    DWORD,    0
@@ -617,7 +621,7 @@ Method Application.DrawInfo, uses xbx xdi xsi
     fistp dHintTime
     .if dHintTime < HINT_SECONDS && [xsi].bShowAll == FALSE   ;The large map needs the place
       AddScaled Rct.top, 26                                   ;Below the first line
-      SelectHint pHint, "Click: use the mouse to look and shoot    W A S D: walk    Shift: run    Space: open", \
+      SelectHint pHint, "Click: use the mouse to look and shoot    W A S D: walk    Shift: run    Space or right button: open", \
                  "Left stick: walk    Right stick: look    RT: shoot    LT: run    A: open"
       invoke WriteShadowText, xbx, pHint, \
                              addr Rct, DT_CENTER or DT_TOP, $RGB(235, 220, 180)
@@ -1852,6 +1856,9 @@ Method Application.NextPicture, uses xbx xsi
   mov eax, [xsi].bPad
   and eax, [xsi].bPadUsed
   mov [xsi].bPadText, eax
+  .if [xsi].dMenu != MENU_NAME
+    mov [xsi].dNameTick, $32($invoke(GetTickCount))
+  .endif
   .if [xsi].dMenu != MENU_NONE
     OCall [xsi].Pad::XInputPad.StopRumble
   .endif
@@ -2232,6 +2239,12 @@ Method Application.OnLButton, uses xsi, wParam:WPARAM, lParam:LPARAM
     .if eax != -1
       mov [xsi].dMenuItem, eax
       OCall xsi.MenuChoose
+    .elseif [xsi].dMenu == MENU_NAME
+      invoke GetTickCount                               ;The player may still be shooting
+      sub eax, [xsi].dNameTick
+      .if eax > CLICK_WAIT
+        OCall xsi.MenuChoose
+      .endif
     .endif
   .elseif [xsi].Game.dState != GAME_PLAY
     IfNotLess [xsi].Game.r4EndTime, $CReal4(1.0)        ;The player may still be shooting
@@ -2316,6 +2329,24 @@ Method Application.OnSysCommand, uses xsi, wParam:WPARAM, lParam:LPARAM
   .else
     ACall xsi.OnSysCommand, wParam, lParam
   .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnRButton
+; Purpose:    Event procedure for WM_RBUTTONDOWN message: open a door or a secret wall.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnRButton, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  .if $32($OCall(xsi.IsInPicture, lParam)) != FALSE
+    mov [xsi].bPadUsed, FALSE                           ;The texts name the keys again
+    .if [xsi].dMenu == MENU_NONE && [xsi].Game.dState == GAME_PLAY
+      OCall [xsi].Game::MazeGame.UseDoor
+    .endif
+  .endif
+  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -2542,6 +2573,8 @@ MethodEnd
 
 PAD_UP              equ   1
 PAD_DOWN            equ   2
+PAD_LEFT            equ   4
+PAD_RIGHT           equ   8
 
 Method Application.ReadPad, uses xbx xdi xsi
   SetObject xsi
@@ -2558,6 +2591,17 @@ Method Application.ReadPad, uses xbx xdi xsi
   .if CARRY?
     mov ebx, PAD_DOWN
   .endif
+  .if [xsi].dMenu == MENU_NAME && ebx == 0              ;Left and right only for the name
+    movss xmm0, [xsi].Pad.State.r4LX
+    comiss xmm0, $CReal4(0.45)
+    .if !CARRY?
+      mov ebx, PAD_RIGHT
+    .endif
+    comiss xmm0, $CReal4(-0.45)
+    .if CARRY?
+      mov ebx, PAD_LEFT
+    .endif
+  .endif
   mov eax, [xsi].dPadStick
   mov [xsi].dPadStick, ebx
   .if ebx == eax
@@ -2569,6 +2613,10 @@ Method Application.ReadPad, uses xbx xdi xsi
       mov ebx, VK_UP
     .elseif (edi & XINPUT_GAMEPAD_DPAD_DOWN) || ebx == PAD_DOWN
       mov ebx, VK_DOWN
+    .elseif (edi & XINPUT_GAMEPAD_DPAD_LEFT) || ebx == PAD_LEFT
+      mov ebx, VK_LEFT
+    .elseif (edi & XINPUT_GAMEPAD_DPAD_RIGHT) || ebx == PAD_RIGHT
+      mov ebx, VK_RIGHT
     .elseif edi & XINPUT_GAMEPAD_A
       mov ebx, VK_RETURN
     .elseif edi & XINPUT_GAMEPAD_B

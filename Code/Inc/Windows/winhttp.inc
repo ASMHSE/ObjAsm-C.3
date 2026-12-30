@@ -63,7 +63,7 @@ if  not Defined(_WINHTTPX_)
     INTERNET_SCHEME_HTTPS equ 2
     INTERNET_SCHEME_FTP equ 3
     INTERNET_SCHEME_SOCKS equ 4
-    URL_COMPONENTS struct
+    URL_COMPONENTS struct 8
       dwStructSize DWORD ?
       lpszScheme LPWSTR ?
       dwSchemeLength DWORD ?

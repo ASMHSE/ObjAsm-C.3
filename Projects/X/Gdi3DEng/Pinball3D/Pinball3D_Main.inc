@@ -34,6 +34,8 @@ MENU_PAUSE          equ   2
 MENU_SCORES         equ   3                             ;Pages
 MENU_NAME           equ   4
 MENU_ITEMS          equ   6                             ;Lines of the title menu and of the pause menu
+
+PUSH_PAUSE          equ   400                           ;Shortest time between two pushes with the wheel [ms]
 ITEM_PLAY           equ   0
 ITEM_GOON           equ   1
 ITEM_NEW            equ   2
@@ -61,7 +63,9 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   StaticMethod      DrawPicture
   StaticMethod      DrawScores
   StaticMethod      FindItem,     LPARAM
+  StaticMethod      FreeButton
   StaticMethod      HasTextChanged
+  StaticMethod      HoldButton,   POINTER, LPARAM
   RedefineMethod    Init
   StaticMethod      IsFrozen
   RedefineMethod    Layout
@@ -100,8 +104,14 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   VirtualEvent      OnKeyDown,    WM_KEYDOWN
   VirtualEvent      OnKeyUp,      WM_KEYUP
   VirtualEvent      OnLButton,    WM_LBUTTONDOWN
+  VirtualEvent      OnLButtonUp,  WM_LBUTTONUP
+  VirtualEvent      OnMButton,    WM_MBUTTONDOWN
+  VirtualEvent      OnMButtonUp,  WM_MBUTTONUP
   VirtualEvent      OnMouseMove,  WM_MOUSEMOVE
+  VirtualEvent      OnRButton,    WM_RBUTTONDOWN
+  VirtualEvent      OnRButtonUp,  WM_RBUTTONUP
   VirtualEvent      OnSysKeyUp,   WM_SYSKEYUP
+  VirtualEvent      OnWheel,      WM_MOUSEWHEEL
 
   Embed     Menu,   NeoMenu
   Embed     View,   PinView
@@ -130,6 +140,10 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   DefineVariable    bPadText,     DWORD,    FALSE       ;The texts name the buttons of the controller
   DefineVariable    dPadStick,    DWORD,    0           ;PAD_xxx, directions of the left stick
   DefineVariable    bKeyA,        DWORD,    FALSE       ;The key A launches the ball: the text named the button A
+  DefineVariable    bMouseL,      DWORD,    FALSE       ;Left mouse button: left flipper
+  DefineVariable    bMouseR,      DWORD,    FALSE       ;Right mouse button: right flipper
+  DefineVariable    bMouseM,      DWORD,    FALSE       ;Pressed wheel: launch the ball
+  DefineVariable    dPushTick,    DWORD,    0           ;Last push with the wheel [ms]
   DefineVariable    dUnit,        DWORD,    16          ;Size of the texts: 16 at a picture height of 720
   DefineVariable    dMargin,      DWORD,    HUD_MARGIN  ;HUD_MARGIN in the DPI of the window
   DefineVariable    sdSide,       SDWORD,   300         ;Width of the free space beside the table
@@ -166,16 +180,16 @@ r4NoWait          REAL4     13.0                        ;[ms]
 r4Thousand        REAL4     1000.0
 
 CStr szKey00,      "Left flipper"
-CStr szKey01,      "Left arrow or A"
+CStr szKey01,      "Left arrow, A, left button"
 CStr szKey02,      "LB"
 CStr szKey10,      "Right flipper"
-CStr szKey11,      "Right arrow or L"
+CStr szKey11,      "Right arrow, L, right button"
 CStr szKey12,      "RB"
 CStr szKey20,      "Launch the ball"
-CStr szKey21,      "hold Space, let go"
+CStr szKey21,      "hold Space or wheel, let go"
 CStr szKey22,      "hold button A, let go"
 CStr szKey30,      "Push the table"
-CStr szKey31,      "Q, Up arrow, P"
+CStr szKey31,      "Q, Up arrow, P, turn wheel"
 CStr szKey32,      "left stick"
 CStr szKey40,      "Pause"
 CStr szKey41,      "Esc"
@@ -649,9 +663,9 @@ Method Application.DrawInfo, uses xbx xdi xsi
     .if [xsi].Game.dState == STATE_DEMO
       SelectHint pHint, "Up, Down, Enter", "Stick, button A"
     .elseif [xsi].Game.dState == STATE_OVER
-      SelectHint pHint, <"Enter: play", 13, 10, "Esc: menu">, <"Button A: play", 13, 10, "Button B: menu">
+      SelectHint pHint, <"Enter or click: play", 13, 10, "Esc: menu">, <"Button A: play", 13, 10, "Button B: menu">
     .elseif [xsi].Game.dState == STATE_LAUNCH
-      SelectHint pHint, "Hold Space, then let go", "Hold button A, then let go"
+      SelectHint pHint, "Hold Space or the wheel, then let go", "Hold button A, then let go"
     .endif
     .if pHint != NULL
       RightSide 462
@@ -1326,7 +1340,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.OnLButton
-; Purpose:    Event procedure for WM_LBUTTONDOWN message: use the menu, a click beside it ends the pause.
+; Purpose:    Event procedure for WM_LBUTTONDOWN message: use the menu, go on or left flipper.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
@@ -1340,6 +1354,147 @@ Method Application.OnLButton, uses xsi, wParam:WPARAM, lParam:LPARAM
     OCall xsi.UseItem, 0
   .elseif [xsi].dPage == MENU_SCORES || ([xsi].dPage == MENU_NONE && [xsi].bPause != FALSE)
     OCall xsi.PadKey, VK_ESCAPE
+  .elseif [xsi].dPage == MENU_NAME || ([xsi].Game.dState == STATE_OVER && [xsi].bScoreDone != FALSE)
+    OCall xsi.PadKey, VK_RETURN
+  .else
+    lea xax, [xsi].bMouseL
+    OCall xsi.HoldButton, xax, lParam
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.HoldButton
+; Purpose:    A mouse button is pressed: use it for the game if no menu is open.
+; Arguments:  Arg1: -> DWORD, gets TRUE.
+;             Arg2: lParam of the mouse message.
+; Return:     Nothing.
+
+Method Application.HoldButton, uses xsi, pButton:POINTER, lParam:LPARAM
+  SetObject xsi
+  mov [xsi].bPadUsed, FALSE                             ;The texts name the keys again
+  movsx ecx, SWORD ptr lParam[2]
+  sub ecx, [xsi].dCaptionHeight
+  sub ecx, [xsi].dBarHeight                             ;Place in the picture
+  .if SDWORD ptr ecx >= 0
+    .if $32($OCall(xsi.CurrentMenu)) == MENU_NONE
+      mov xax, pButton
+      mov DWORD ptr [xax], TRUE
+      invoke SetCapture, [xsi].hWnd                     ;The release comes to this window in any case
+    .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.FreeButton
+; Purpose:    A mouse button was released: give the mouse free after the last one.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method Application.FreeButton, uses xsi
+  SetObject xsi
+  mov eax, [xsi].bMouseL
+  or eax, [xsi].bMouseR
+  or eax, [xsi].bMouseM
+  .if eax == FALSE
+    .if $invoke(GetCapture) == [xsi].hWnd
+      invoke ReleaseCapture
+    .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnLButtonUp
+; Purpose:    Event procedure for WM_LBUTTONUP message: release the left flipper.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnLButtonUp, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  mov [xsi].bMouseL, FALSE
+  OCall xsi.FreeButton
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnMButton
+; Purpose:    Event procedure for WM_MBUTTONDOWN message: pull the plunger.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnMButton, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  lea xax, [xsi].bMouseM
+  OCall xsi.HoldButton, xax, lParam
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnMButtonUp
+; Purpose:    Event procedure for WM_MBUTTONUP message: launch the ball.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnMButtonUp, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  mov [xsi].bMouseM, FALSE
+  OCall xsi.FreeButton
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnRButton
+; Purpose:    Event procedure for WM_RBUTTONDOWN message: right flipper.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnRButton, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  lea xax, [xsi].bMouseR
+  OCall xsi.HoldButton, xax, lParam
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnRButtonUp
+; Purpose:    Event procedure for WM_RBUTTONUP message: release the right flipper.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnRButtonUp, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  mov [xsi].bMouseR, FALSE
+  OCall xsi.FreeButton
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnWheel
+; Purpose:    Event procedure for WM_MOUSEWHEEL message: push the table, up to the right.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnWheel, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  .if $32($OCall(xsi.CurrentMenu)) == MENU_NONE
+    mov [xsi].bPadUsed, FALSE                           ;The texts name the keys again
+    invoke GetTickCount
+    mov ecx, eax
+    sub ecx, [xsi].dPushTick
+    .if ecx > PUSH_PAUSE                                ;One turn sends many messages: no tilt
+      mov [xsi].dPushTick, eax
+      .if SWORD ptr wParam[2] < 0
+        OCall [xsi].Game::PinGame.Push, PUSH_LEFT
+      .else
+        OCall [xsi].Game::PinGame.Push, PUSH_RIGHT
+      .endif
+    .endif
   .endif
   xor eax, eax
 MethodEnd
@@ -1615,13 +1770,13 @@ Method Application.ReadInputs, uses xbx xsi
   mov bLeft, eax
   mov bRight, eax
   mov bLaunch, eax
-  .if [xsi].bKeys[VK_LEFT] != FALSE || ([xsi].bKeys["A"] != FALSE && [xsi].bKeyA == FALSE)
+  .if [xsi].bKeys[VK_LEFT] != FALSE || ([xsi].bKeys["A"] != FALSE && [xsi].bKeyA == FALSE) || [xsi].bMouseL != FALSE
     mov bLeft, TRUE
   .endif
-  .if [xsi].bKeys[VK_RIGHT] != FALSE || [xsi].bKeys["L"] != FALSE
+  .if [xsi].bKeys[VK_RIGHT] != FALSE || [xsi].bKeys["L"] != FALSE || [xsi].bMouseR != FALSE
     mov bRight, TRUE
   .endif
-  .if [xsi].bKeys[VK_SPACE] != FALSE || [xsi].bKeyA != FALSE
+  .if [xsi].bKeys[VK_SPACE] != FALSE || [xsi].bKeyA != FALSE || [xsi].bMouseM != FALSE
     mov bLaunch, TRUE
   .endif
   .if [xsi].bPad != FALSE
@@ -1651,6 +1806,9 @@ Method Application.ReleaseKeys, uses xsi
   SetObject xsi
   invoke MemZero, addr [xsi].bKeys, 256                 ;256 = size of bKeys
   mov [xsi].bKeyA, FALSE
+  m2z [xsi].bMouseL
+  m2z [xsi].bMouseR
+  m2z [xsi].bMouseM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

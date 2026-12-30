@@ -1784,6 +1784,16 @@ Method NeoPropertyGrid.PaintRow, uses xbx xdi xsi, pRow:PNEO_PROP_ROW
     invoke DrawText, [xsi].Canvas.hDC, [xbx].pName, -1, addr Rct, \
                      DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or DT_END_ELLIPSIS
     invoke SelectObject, [xsi].Canvas.hDC, xdi
+    .if !([xbx].dFlags & NPGF_COLLAPSED)
+      ;Upper line of the first value
+      invoke GdiFlush
+      mov edi, $32($OCall(xsi.GetColor, NTC_BORDER_DISABLED))
+      mov eax, Row.bottom
+      sub eax, sdPixel
+      mov Row.top, eax
+      m2m Row.left, sdSplit, eax
+      OCall xsi.FillBox, addr Row, 0, edi
+    .endif
     ExitMethod
   .endif
 

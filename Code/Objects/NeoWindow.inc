@@ -29,6 +29,8 @@ endif
 
 WM_NEO_CAPCOLOR       equ   0BFF6h                      ;wParam = NTC_CAPTION_xxx. Returns the COLORREF with
                                                         ;    0FF000000h if the caption has an alert color
+WM_NEO_GRIP           equ   0BFF7h                      ;To a NeoGripper: lParam -> NEO_GRIP_INFO
+NEO_GRIPPER_CTLID     equ   0BFEEh                      ;Control ID of the NeoGripper of a window
 
 ;Columns of the alert colors (NeoWindow.GetAlertColor)
 NAC_BACK              equ   0
@@ -58,6 +60,15 @@ NEO_CAPTION_ITEM struct
   xSymbol     XWORD     ?                               ;NWG_xxx or HICON
   cTip        CHR       ?                               ;Text of the tooltip, zero terminated
 NEO_CAPTION_ITEM ends
+
+NEO_GRIP_INFO struct                                    ;Place and look of a NeoGripper, WM_NEO_GRIP
+  dShow       DWORD     ?
+  dInset      DWORD     ?                               ;Distance to the edges of the window in pixels
+  dBackColor  DWORD     ?                               ;NTC_xxx
+  BackColor   COLORREF  ?                               ;In place of dBackColor, CLR_INVALID = not used
+  pTheme      POINTER   ?
+NEO_GRIP_INFO ends
+PNEO_GRIP_INFO typedef ptr NEO_GRIP_INFO
 
 ;Window state (NeoWindow.dWndState)
 NWS_FRAME             equ   BIT00                       ;The window paints its caption
@@ -164,6 +175,8 @@ Object NeoWindow, NeoWindowID, WinPrimer
   VirtualMethod     GetWorkRect,    PRECT
   VirtualMethod     Invalidate
   VirtualMethod     PaintGrip,      PRECT
+  VirtualMethod     PaintsGrip
+  VirtualMethod     PlaceGripper,   DWORD, COLORREF
   VirtualMethod     Render,         HDC
   VirtualMethod     Scale,          SDWORD
   VirtualMethod     SetCaptionAlert,DWORD, DWORD
@@ -250,6 +263,7 @@ Object NeoWindow, NeoWindowID, WinPrimer
   DefineVariable    dHotItem,       DWORD,      0       ;HTxxx of the hovered caption button
   DefineVariable    dPushedItem,    DWORD,      0       ;HTxxx of the pressed caption button
   DefineVariable    dFrameTheme,    DWORD,      -1      ;NTS_xxx of the last NeoTheme.ApplyFrame
+  DefineVariable    hNeoGrip,       HWND,       0       ;NeoGripper, -1 = the program does not have it
   DefineVariable    hFocusCtrl,     HWND,       0       ;Control that gets the focus back
   DefineVariable    UpdateRect,     RECT,       {}      ;Area to paint
   Embed             Canvas,         PixelCanvas         ;Back buffer
@@ -1039,18 +1053,16 @@ Method NeoWindow.HitTest, uses xbx xsi, sdX:SDWORD, sdY:SDWORD
   mov eax, sdY
   .if [xsi].dCaptionHeight == 0 || SDWORD ptr eax >= [xsi].dCaptionHeight
     mov ebx, HTCLIENT
-    .ifBitSet [xsi].dWndState, NWS_SIZEGRIP
-      OCall xsi.IsSizable
-      .if eax != FALSE
-        invoke GetClientRect, [xsi].hWnd, addr CRect
-        OCall xsi.Scale, NEO_SIZE_GRIP
-        sub CRect.right, eax
-        sub CRect.bottom, eax
-        mov eax, sdX
-        mov ecx, sdY
-        .if SDWORD ptr eax >= CRect.right && SDWORD ptr ecx >= CRect.bottom
-          mov ebx, HTBOTTOMRIGHT
-        .endif
+    OCall xsi.PaintsGrip
+    .if eax != FALSE
+      invoke GetClientRect, [xsi].hWnd, addr CRect
+      OCall xsi.Scale, NEO_SIZE_GRIP
+      sub CRect.right, eax
+      sub CRect.bottom, eax
+      mov eax, sdX
+      mov ecx, sdY
+      .if SDWORD ptr eax >= CRect.right && SDWORD ptr ecx >= CRect.bottom
+        mov ebx, HTBOTTOMRIGHT
       .endif
     .endif
     mov eax, ebx
@@ -2527,6 +2539,23 @@ Method NeoWindow.PaintGrip, uses xbx xdi xsi, pRect:PRECT
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoWindow.PaintsGrip
+; Purpose:    Find out if the window has to paint its size grip.
+; Arguments:  None.
+; Return:     eax = TRUE if there is a visible size grip and no NeoGripper.
+
+Method NeoWindow.PaintsGrip, uses xsi
+  SetObject xsi
+  .ifBitSet [xsi].dWndState, NWS_SIZEGRIP
+    .if [xsi].hNeoGrip == 0 || [xsi].hNeoGrip == -1
+      OCall xsi.IsSizable
+      ExitMethod
+    .endif
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoWindow.PlaceBar
 ; Purpose:    Move the toolbar of the caption.
 ; Arguments:  Arg1: -> RECT, client coordinates.
@@ -2554,6 +2583,44 @@ Method NeoWindow.PlaceBar, uses xbx xsi, pRect:PRECT, dColor:DWORD
       mov [xax].$Obj(NeoWindow).dBackColor, ecx
       invoke InvalidateRect, [xsi].hCaptionBar, NULL, FALSE
     .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoWindow.PlaceGripper
+; Purpose:    Move the NeoGripper of the window to the lower right corner. It is created when it is
+;             needed.
+; Arguments:  Arg1: TRUE = show it as long as the user can change the size, FALSE = hide it.
+;             Arg2: Background, CLR_INVALID = dBackColor.
+; Return:     eax = TRUE if the window has a NeoGripper.
+
+Method NeoWindow.PlaceGripper, uses xsi, dShow:DWORD, BackColor:COLORREF
+  local Info:NEO_GRIP_INFO
+
+  SetObject xsi
+  .if [xsi].hNeoGrip == 0 && dShow != FALSE
+    OCall xsi.IsSizable
+    .if eax != FALSE
+      invoke CreateWindowEx, 0, $OfsCStr("OAC_NeoGripper"), NULL, WS_CHILD or WS_GROUP or WS_CLIPSIBLINGS, \
+                             0, 0, 0, 0, [xsi].hWnd, NEO_GRIPPER_CTLID, hInstance, NULL
+      .if xax == 0
+        dec xax                                         ;The program doesn't have the object
+      .endif
+      mov [xsi].hNeoGrip, xax
+    .endif
+  .endif
+  xor eax, eax
+  .if [xsi].hNeoGrip != 0 && [xsi].hNeoGrip != -1
+    m2m Info.dShow, dShow, eax
+    m2m Info.BackColor, BackColor, eax
+    m2m Info.dBackColor, [xsi].dBackColor, eax
+    m2m Info.pTheme, [xsi].pTheme, xax
+    m2z Info.dInset
+    .if [xsi].dAlertKind != NMK_NONE && [xsi].dCaptionHeight != 0
+      mov Info.dInset, $32($OCall(xsi.Scale, NEO_ALERT_FRAME)) ;Beside the frame
+    .endif
+    invoke SendMessage, [xsi].hNeoGrip, WM_NEO_GRIP, 0, addr Info
+    mov eax, TRUE
   .endif
 MethodEnd
 
@@ -2671,12 +2738,10 @@ Method NeoWindow.Render, uses xbx xsi, hDC:HDC
         m2m Part.top, dTop, eax
         OCall [xsi].Canvas::PixelCanvas.FillArea, addr Part, dColor, PXC_OP_COPY
         OCall xsi.Paint, addr Part
-        .ifBitSet [xsi].dWndState, NWS_SIZEGRIP
-          OCall xsi.IsSizable
-          .if eax != FALSE
-            invoke GdiFlush
-            OCall xsi.PaintGrip, addr Part
-          .endif
+        OCall xsi.PaintsGrip
+        .if eax != FALSE
+          invoke GdiFlush
+          OCall xsi.PaintGrip, addr Part
         .endif
       .endif
       .if [xsi].dAlertKind != NMK_NONE && [xsi].dCaptionHeight != 0
@@ -2834,18 +2899,20 @@ MethodEnd
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoWindow.SetSizeGrip
 ; Purpose:    Show a size grip in the lower right corner as long as the user can change the size. A
-;             window with a status bar uses SBARS_SIZEGRIP instead.
+;             window with a status bar uses SBARS_SIZEGRIP instead. The grip is a NeoGripper if the program
+;             has this object (MakeObjects NeoGripper), otherwise the window paints dots.
 ; Arguments:  Arg1: TRUE or FALSE.
 ; Return:     Nothing.
 
-Method NeoWindow.SetSizeGrip,, dShow:DWORD
-  SetObject xcx
-  BitClr [xcx].dWndState, NWS_SIZEGRIP
+Method NeoWindow.SetSizeGrip, uses xsi, dShow:DWORD
+  SetObject xsi
+  BitClr [xsi].dWndState, NWS_SIZEGRIP
   .if dShow != FALSE
-    BitSet [xcx].dWndState, NWS_SIZEGRIP
+    BitSet [xsi].dWndState, NWS_SIZEGRIP
   .endif
-  .if [xcx].hWnd != 0
-    invoke InvalidateRect, [xcx].hWnd, NULL, FALSE
+  .if [xsi].hWnd != 0
+    OCall xsi.PlaceGripper, dShow, CLR_INVALID
+    invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
   .endif
 MethodEnd
 
@@ -3082,6 +3149,9 @@ Method NeoWindow.UpdateLayout, uses xbx xsi
       .endif
     .endif
     OCall xsi.Layout
+    .ifBitSet [xsi].dWndState, NWS_SIZEGRIP
+      OCall xsi.PlaceGripper, TRUE, CLR_INVALID
+    .endif
     OCall xsi.Invalidate
     BitClr [xsi].dWndState, NWS_LAYOUT
   .endif

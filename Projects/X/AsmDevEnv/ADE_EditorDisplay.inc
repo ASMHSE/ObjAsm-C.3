@@ -127,7 +127,8 @@ Method EditorDisplay.DrawStatusPanel, uses xbx xdi xsi
   ;Right edge of the text: the longest label "BLK+OVR" is centered, the shorter ones end at the
   ;  same place. Narrow panel => at least EDD_TEXT_LEFT from the right side.
   invoke StrLength, addr szBlockOvrModeLabel
-  invoke GetTextExtentPoint32, [xsi].hPanelDC, addr szBlockOvrModeLabel, eax, addr TextSize
+  mov TextSize.x, eax                                   ;Length
+  invoke GetTextExtentPoint32, [xsi].hPanelDC, addr szBlockOvrModeLabel, TextSize.x, addr TextSize
   mov eax, DrawRect.right
   sub eax, TextSize.x
   sar eax, 1
@@ -138,13 +139,15 @@ Method EditorDisplay.DrawStatusPanel, uses xbx xdi xsi
   ;"BLK+INS" / "BLK+OVR" may not fit into a narrow panel => shorter forms
   .if pShort2 != NULL
     invoke StrLength, pLabel
-    invoke GetTextExtentPoint32, [xsi].hPanelDC, pLabel, eax, addr TextSize
+    mov TextSize.x, eax                                 ;Length
+    invoke GetTextExtentPoint32, [xsi].hPanelDC, pLabel, TextSize.x, addr TextSize
     mov eax, DrawRect.right
     sub eax, TextSize.x
     .if SDWORD ptr eax < sdTextMin
       m2m pLabel, pShort2, xax
       invoke StrLength, pLabel
-      invoke GetTextExtentPoint32, [xsi].hPanelDC, pLabel, eax, addr TextSize
+      mov TextSize.x, eax                               ;Length
+      invoke GetTextExtentPoint32, [xsi].hPanelDC, pLabel, TextSize.x, addr TextSize
       mov eax, DrawRect.right
       sub eax, TextSize.x
       .if SDWORD ptr eax < sdTextMin
@@ -285,7 +288,7 @@ MethodEnd
 ; Return:     eax = Zero to continue the window creation process and -1 to stop it.
 
 Method EditorDisplay.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
-  local hDC:HDC, ClientRect:RECT, DefStruc:DEF_SCROLLBAR
+  local hDC:HDC, ClientRect:RECT
 
   ANNOTATION use:wParam lParam
 
@@ -300,21 +303,13 @@ Method EditorDisplay.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   sub ClientRect.bottom, eax
   OCall [xsi].View::EditorView.Init, xsi, addr ClientRect, [xsi].pResources
 
-  m2z DefStruc.dExStyle
-  m2z DefStruc.pTitle
-  m2z DefStruc.sdPosX
-  m2z DefStruc.sdPosY
-  m2z DefStruc.dWidth
-  m2z DefStruc.dHeight
-
   ;Create the 2 scrollbars
-  mov DefStruc.dStyle, SBS_VERT
-  mov DefStruc.xCtlID, IDC_SCROLLBARVERT
-  OCall [xsi].ScrollBarVert::ScrollBar.Init, xsi, [xsi].hWnd, addr DefStruc
-
-  mov DefStruc.dStyle, SBS_HORZ
-  mov DefStruc.xCtlID, IDC_SCROLLBARHORZ
-  OCall [xsi].ScrollBarHorz::ScrollBar.Init, xsi, [xsi].hWnd, addr DefStruc
+  invoke CreateWindowEx, 0, offset szNeoScrollBarClass, NULL, WS_CHILD or WS_VISIBLE or SBS_VERT, \
+                         0, 0, 0, 0, [xsi].hWnd, IDC_SCROLLBARVERT, hInstance, NULL
+  OCall [xsi].ScrollBarVert::WinPrimer.Init, xsi, xax
+  invoke CreateWindowEx, 0, offset szNeoScrollBarClass, NULL, WS_CHILD or WS_VISIBLE or SBS_HORZ, \
+                         0, 0, 0, 0, [xsi].hWnd, IDC_SCROLLBARHORZ, hInstance, NULL
+  OCall [xsi].ScrollBarHorz::WinPrimer.Init, xsi, xax
   invoke ScrollMapAttach, xsi
 
   mov hDC, $invoke(GetWindowDC, [xsi].hWnd)

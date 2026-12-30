@@ -38,6 +38,8 @@ LoadObjects NeoDocTab
 LoadObjects NeoDockMark
 LoadObjects NeoDockFrame
 LoadObjects NeoDockBar
+LoadObjects NeoSplitter
+LoadObjects NeoDockSplit
 
 ;Add here the file that defines the object(s) to be included in the library
 MakeObjects NeoDock

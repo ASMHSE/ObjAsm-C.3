@@ -52,6 +52,15 @@ EFI_ABORTED                 = EFIERR OR 21
 EFI_ICMP_ERROR              = EFIERR OR 22
 EFI_TFTP_ERROR              = EFIERR OR 23
 EFI_PROTOCOL_ERROR          = EFIERR OR 24
+EFI_INCOMPATIBLE_VERSION    = EFIERR OR 25
+EFI_SECURITY_VIOLATION      = EFIERR OR 26
+EFI_CRC_ERROR               = EFIERR OR 27
+EFI_END_OF_MEDIA            = EFIERR OR 28
+EFI_END_OF_FILE             = EFIERR OR 31
+EFI_INVALID_LANGUAGE        = EFIERR OR 32
+EFI_COMPROMISED_DATA        = EFIERR OR 33
+EFI_IP_ADDRESS_CONFLICT     = EFIERR OR 34
+EFI_HTTP_ERROR              = EFIERR OR 35
 
 
 
@@ -274,6 +283,16 @@ P_EFI_MEMORY_DESCRIPTOR TYPEDEF PTR EFI_MEMORY_DESCRIPTOR
 
 EFI_OPTIONAL_PTR equ 0x00000001
 
+; Memory map returned by ExitUefiBoot. Use xDescSize to go from one descriptor to the next one,
+; it can be larger than sizeof(EFI_MEMORY_DESCRIPTOR).
+EFI_MEMORY_MAP STRUCT
+  pDescriptors  P_EFI_MEMORY_DESCRIPTOR ?   ;-> First descriptor
+  xMapSize      UINTN  ?                    ;Size of all descriptors in BYTEs
+  xMapKey       UINTN  ?
+  xDescSize     UINTN  ?                    ;Size of one descriptor in BYTEs
+  dDescVersion  UINT32 ?
+EFI_MEMORY_MAP ENDS
+
 ;---------------------------------------------------------------------------
 ; International Language
 ;---------------------------------------------------------------------------
@@ -428,6 +447,8 @@ EFI_LOCATE_SEARCH_TYPE TYPEDEF INT32
 ;---------------------------------------------------------------------------
 EFI_RESET_EfiResetCold equ 0
 EFI_RESET_EfiResetWarm equ 1
+EFI_RESET_EfiResetShutdown equ 2
+EFI_RESET_EfiResetPlatformSpecific equ 3
 EFI_RESET_TYPE TYPEDEF INT32
 
 ;---------------------------------------------------------------------------
@@ -451,22 +472,33 @@ PLOADFILE TYPEDEF PTR _EFI_LOAD_FILE_PROTOCOL
 ; *******************************************************
 ; EFI_FILE_PROTOCOL
 ; *******************************************************
+EFI_FILE_PROTOCOL_REVISION  equ 0x0000000000010000
+EFI_FILE_PROTOCOL_REVISION2 equ 0x0000000000020000
+
+EFI_FILE_IO_TOKEN STRUCT
+  Event      EFI_EVENT  ?
+  Status     EFI_STATUS ?
+  BufferSize UINTN      ?
+  Buffer     DPTR       ?
+EFI_FILE_IO_TOKEN ENDS
+
 RAWINTERFACE EFI_FILE_HANDLE
   Revision UINT64 ?
   STDFUNC Open, <voidarg>, pThis:PTR, NewHandle:PTR PFILE, FileName:PTR, OpenMode:UINT64, Attributes:UINT64
   STDFUNC Close, <voidarg>, pThis:PTR
   STDFUNC Delete, <voidarg>, pThis:PTR
   STDFUNC Read, <voidarg>, pThis:PTR, BufferSize:PTR UINTN, Buffer:PTR
-    ;EFI_FILE_WRITE          Write;
-    ;EFI_FILE_GET_POSITION   GetPosition;
-    ;EFI_FILE_SET_POSITION   SetPosition;
-    ;EFI_FILE_GET_INFO       GetInfo;
-    ;EFI_FILE_SET_INFO       SetInfo;
-    ;EFI_FILE_FLUSH          Flush;
-  ;EFI_FILE_OPEN_EX OpenEx; // Added for revision 2
-  ;EFI_FILE_READ_EX ReadEx; // Added for revision 2
-  ;EFI_FILE_WRITE_EX WriteEx; // Added for revision 2
-  ;EFI_FILE_FLUSH_EX FlushEx; // Added for revision 2
+  STDFUNC Write, <voidarg>, pThis:PTR, BufferSize:PTR UINTN, Buffer:PTR
+  STDFUNC GetPosition, <voidarg>, pThis:PTR, Position:PTR UINT64
+  STDFUNC SetPosition, <voidarg>, pThis:PTR, Position:UINT64
+  STDFUNC GetInfo, <voidarg>, pThis:PTR, InformationType:PTR EFI_GUID, BufferSize:PTR UINTN, Buffer:PTR
+  STDFUNC SetInfo, <voidarg>, pThis:PTR, InformationType:PTR EFI_GUID, BufferSize:UINTN, Buffer:PTR
+  STDFUNC Flush, <voidarg>, pThis:PTR
+  ; Only available if Revision >= EFI_FILE_PROTOCOL_REVISION2
+  STDFUNC OpenEx, <voidarg>, pThis:PTR, NewHandle:PTR PFILE, FileName:PTR, OpenMode:UINT64, Attributes:UINT64, Token:PTR EFI_FILE_IO_TOKEN
+  STDFUNC ReadEx, <voidarg>, pThis:PTR, Token:PTR EFI_FILE_IO_TOKEN
+  STDFUNC WriteEx, <voidarg>, pThis:PTR, Token:PTR EFI_FILE_IO_TOKEN
+  STDFUNC FlushEx, <voidarg>, pThis:PTR, Token:PTR EFI_FILE_IO_TOKEN
 ENDRAWINTERFACE
 PFILE TYPEDEF PTR EFI_FILE_HANDLE
 
@@ -681,7 +713,26 @@ SCAN_F7                         equ 0x0011
 SCAN_F8                         equ 0x0012
 SCAN_F9                         equ 0x0013
 SCAN_F10                        equ 0x0014
+SCAN_F11                        equ 0x0015
+SCAN_F12                        equ 0x0016
 SCAN_ESC                        equ 0x0017
+;// Only reported by EFI_SIMPLE_TEXT_INPUT_EX_PROTOCOL
+SCAN_PAUSE                      equ 0x0048
+SCAN_F13                        equ 0x0068
+SCAN_F14                        equ 0x0069
+SCAN_F15                        equ 0x006A
+SCAN_F16                        equ 0x006B
+SCAN_F17                        equ 0x006C
+SCAN_F18                        equ 0x006D
+SCAN_F19                        equ 0x006E
+SCAN_F20                        equ 0x006F
+SCAN_F21                        equ 0x0070
+SCAN_F22                        equ 0x0071
+SCAN_F23                        equ 0x0072
+SCAN_F24                        equ 0x0073
+SCAN_MUTE                       equ 0x007F
+SCAN_VOLUME_UP                  equ 0x0080
+SCAN_VOLUME_DOWN                equ 0x0081
 
 ; Macro to accept color values in their raw form to create
 ; a value that represents both a foreground and background
@@ -720,7 +771,7 @@ RAWINTERFACE ConInEx
   STDFUNC ReadKeyStrokeEx, <voidarg>, pThis:PTR ConInEx, KeyData: P_EFI_KEY_DATA
   WaitForKeyEx EFI_EVENT ?
   STDFUNC SetState, <voidarg>, pThis:PTR ConInEx, KeyToggleState: P_EFI_KEY_TOGGLE_STATE
-  STDFUNC RegisterKeyNotify, <voidarg>, pThis:PTR ConInEx, KeyData : P_EFI_KEY_DATA, KeyNotificationFunction: P_EFI_KEY_NOTIFY_FUNCTION
+  STDFUNC RegisterKeyNotify, <voidarg>, pThis:PTR ConInEx, KeyData : P_EFI_KEY_DATA, KeyNotificationFunction: P_EFI_KEY_NOTIFY_FUNCTION, NotifyHandle:PTR PTR
   STDFUNC UnregisterKeyNotify  , <voidarg>, pThis:PTR ConInEx, NotificationHandle: P_EFI_KEY_NOTIFY_FUNCTION
 ENDRAWINTERFACE
 PCONINEX TYPEDEF PTR ConInEx
@@ -797,7 +848,7 @@ P_EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE TYPEDEF PTR EFI_GRAPHICS_OUTPUT_PROTOCOL_MOD
 RAWINTERFACE EFI_GRAPHICS_OUTPUT_PROTOCOL
   STDFUNC QueryMode, <voidarg>, pThis:PTR EFI_GRAPHICS_OUTPUT_PROTOCOL, ModeNumber:UINT32, SizeOfInfo:PTR UINTN, Info:PTR PTR EFI_GRAPHICS_OUTPUT_MODE_INFORMATION
   STDFUNC SetMode, <voidarg>, pThis:PTR EFI_GRAPHICS_OUTPUT_PROTOCOL, ModeNumber:UINT32
-  STDFUNC Blt, <voidarg>, pThis:PTR EFI_GRAPHICS_OUTPUT_PROTOCOL, BltBuffer:PTR EFI_GRAPHICS_OTPUT_BLT_PIXEL, BltOperation:EFI_GRAPHICS_OUTPUT_BLT_OPERATION, SourceX:UINTN, SourceY:UINTN, DestinationX:UINTN, DestinationY:UINTN, BltWidth:UINTN, BltHeight:UINTN, Delta:UINTN
+  STDFUNC Blt, <voidarg>, pThis:PTR EFI_GRAPHICS_OUTPUT_PROTOCOL, BltBuffer:PTR EFI_GRAPHICS_OUTPUT_BLT_PIXEL, BltOperation:EFI_GRAPHICS_OUTPUT_BLT_OPERATION, SourceX:UINTN, SourceY:UINTN, DestinationX:UINTN, DestinationY:UINTN, BltWidth:UINTN, BltHeight:UINTN, Delta:UINTN
   Mode P_EFI_GRAPHICS_OUTPUT_PROTOCOL_MODE ?
 ENDRAWINTERFACE
 PGOP TYPEDEF PTR EFI_GRAPHICS_OUTPUT_PROTOCOL
@@ -846,15 +897,15 @@ EFI_AP_PROCEDURE TYPEDEF PTR
 ; MP SERVICES PROTOCOL
 ;---------------------------------------------------------------------------
 RAWINTERFACE EFI_MP_SERVICES
-  STDFUNC GetNumberOfProcessors, <voidarg>, pThis:PTR MP_SERVICES, NumberOfProcessors:PTR UINTN, NumberOfEnabledProcessors:PTR UINTN  ;Can only be called by BSP.
-  STDFUNC GetProcessorInfo, <voidarg>, pThis:PTR MP_SERVICES, ProcessorNumber:UINTN, ProcessorInfoBuffer:PTR EFI_PROCESSOR_INFORMATION ;Can only be called by BSP.
-  STDFUNC StartupAllAPs, <voidarg>, pThis:PTR MP_SERVICES, Procedure:EFI_AP_PROCEDURE, SingleThread:BOOLEAN, WaitEvent:EFI_EVENT, TimeoutUs:UINTN, ProcedureArgument:PTR, FailedCpuList:PTR
-  STDFUNC StartupThisAP, <voidarg>, pThis:PTR MP_SERVICES, Procedure:EFI_AP_PROCEDURE, ProcessorNumber:UINTN, WaitEvent:EFI_EVENT, TimeoutUs:UINTN, ProcedureArgument:PTR, Finished:PTR BOOLEAN
-  STDFUNC SwitchBSP, <voidarg>, pThis:PTR MP_SERVICES, ProcessorNumber:UINTN, EnableOldBSP:BOOLEAN
-  STDFUNC EnableDisableAP, <voidarg>, pThis:PTR MP_SERVICES, ProcessorNumber:UINTN, EnableAP:BOOLEAN, HealthFlag:PTR UINT32
-  STDFUNC WhoAmI, <voidarg>, pThis:PTR MP_SERVICES, ProcessorNumber:PTR UINTN
+  STDFUNC GetNumberOfProcessors, <voidarg>, pThis:PTR EFI_MP_SERVICES, NumberOfProcessors:PTR UINTN, NumberOfEnabledProcessors:PTR UINTN  ;Can only be called by BSP.
+  STDFUNC GetProcessorInfo, <voidarg>, pThis:PTR EFI_MP_SERVICES, ProcessorNumber:UINTN, ProcessorInfoBuffer:PTR EFI_PROCESSOR_INFORMATION ;Can only be called by BSP.
+  STDFUNC StartupAllAPs, <voidarg>, pThis:PTR EFI_MP_SERVICES, Procedure:EFI_AP_PROCEDURE, SingleThread:BOOLEAN, WaitEvent:EFI_EVENT, TimeoutUs:UINTN, ProcedureArgument:PTR, FailedCpuList:PTR
+  STDFUNC StartupThisAP, <voidarg>, pThis:PTR EFI_MP_SERVICES, Procedure:EFI_AP_PROCEDURE, ProcessorNumber:UINTN, WaitEvent:EFI_EVENT, TimeoutUs:UINTN, ProcedureArgument:PTR, Finished:PTR BOOLEAN
+  STDFUNC SwitchBSP, <voidarg>, pThis:PTR EFI_MP_SERVICES, ProcessorNumber:UINTN, EnableOldBSP:BOOLEAN
+  STDFUNC EnableDisableAP, <voidarg>, pThis:PTR EFI_MP_SERVICES, ProcessorNumber:UINTN, EnableAP:BOOLEAN, HealthFlag:PTR UINT32
+  STDFUNC WhoAmI, <voidarg>, pThis:PTR EFI_MP_SERVICES, ProcessorNumber:PTR UINTN
 ENDRAWINTERFACE
-P_MP_SERVICES TYPEDEF PTR MP_SERVICES
+P_MP_SERVICES TYPEDEF PTR EFI_MP_SERVICES
 
 ;---------------------------------------------------------------------------
 ; BOOT SERVICES PROTOCOL
@@ -878,7 +929,6 @@ RAWINTERFACE EFI_BOOT_SERVICES
   STDFUNC SetTimer, <voidarg>, event:EFI_EVENT, eventType:EFI_TIMER_DELAY, triggerTime:UINT64
   STDFUNC WaitForEvent, <voidarg>, NumberOfEvents:UINTN, pEvent:PTR EFI_EVENT, Index:PTR UINTN
   STDFUNC SignalEvent, <voidarg>, Event:EFI_EVENT
-  ;STDFUNC CreateEventEx, <voidarg>, eventType:UINT32, notifyTpl:EFI_TPL, NotifyFunction:EFI_EVENT_NOTIFY, EventGroup:PTR EFI_GUID, pEvent:PTR
   STDFUNC CloseEvent, <voidarg>, Event:EFI_EVENT
   STDFUNC CheckEvent, <voidarg>, Event:EFI_EVENT
 
@@ -927,12 +977,34 @@ RAWINTERFACE EFI_BOOT_SERVICES
   ; Misc Services
   STDFUNC CopyMem, <voidarg>, Destination:PTR, Source:PTR, DataLength:UINTN
   STDFUNC SetMem, <voidarg>, Buffer:PTR, DataSize:UINTN, Value:UINT8
+
+  ; UEFI 2.0 Services
+  STDFUNC CreateEventEx, <voidarg>, eventType:UINT32, notifyTpl:EFI_TPL, NotifyFunction:P_EFI_EVENT_NOTIFY, NotifyContext:PTR, EventGroup:PTR EFI_GUID, pEvent:PTR
 ENDRAWINTERFACE
-P_BOOT_SERVICES TYPEDEF PTR BOOT_SERVICES
+P_BOOT_SERVICES TYPEDEF PTR EFI_BOOT_SERVICES
 
 ;---------------------------------------------------------------------------
 ; RUNTIME SERVICES PROTOCOL
 ;---------------------------------------------------------------------------
+EFI_2_00_REVISION equ 0x00020000
+
+; Variable attributes
+EFI_VARIABLE_NON_VOLATILE       equ 0x00000001
+EFI_VARIABLE_BOOTSERVICE_ACCESS equ 0x00000002
+EFI_VARIABLE_RUNTIME_ACCESS     equ 0x00000004
+
+; Capsule flags
+CAPSULE_FLAGS_PERSIST_ACROSS_RESET  equ 0x00010000
+CAPSULE_FLAGS_POPULATE_SYSTEM_TABLE equ 0x00020000
+CAPSULE_FLAGS_INITIATE_RESET        equ 0x00040000
+
+EFI_CAPSULE_HEADER STRUCT
+  CapsuleGuid      EFI_GUID <?>
+  HeaderSize       UINT32 ?
+  Flags            UINT32 ?
+  CapsuleImageSize UINT32 ?
+EFI_CAPSULE_HEADER ENDS
+
 EFI_RUNTIME_SERVICES STRUCT
   Hdr EFI_TABLE_HEADER <>
 
@@ -954,6 +1026,11 @@ EFI_RUNTIME_SERVICES STRUCT
   ; Misc
   STDFUNC GetNextHighMonotonicCount, <voidarg>, HighCount:PTR UINT32
   STDFUNC ResetSystem, <voidarg>, ResetType:EFI_RESET_TYPE, ResetStatus:EFI_STATUS, DataSize:UINTN, ResetData:PTR
+
+  ; UEFI 2.0 Services, only available if Hdr.Revision >= EFI_2_00_REVISION
+  STDFUNC UpdateCapsule, <voidarg>, CapsuleHeaderArray:PTR PTR, CapsuleCount:UINTN, ScatterGatherList:EFI_PHYSICAL_ADDRESS
+  STDFUNC QueryCapsuleCapabilities, <voidarg>, CapsuleHeaderArray:PTR PTR, CapsuleCount:UINTN, MaximumCapsuleSize:PTR UINT64, ResetType:PTR EFI_RESET_TYPE
+  STDFUNC QueryVariableInfo, <voidarg>, Attributes:UINT32, MaximumVariableStorageSize:PTR UINT64, RemainingVariableStorageSize:PTR UINT64, MaximumVariableSize:PTR UINT64
 EFI_RUNTIME_SERVICES ENDS
 P_RUNTIME_SERVICES TYPEDEF PTR EFI_RUNTIME_SERVICES
 
@@ -982,5 +1059,24 @@ EFI_CONFIGURATION_TABLE STRUCT
   VendorGuid EFI_GUID <?>
   VendorTable DPTR ?
 EFI_CONFIGURATION_TABLE ENDS
+
+; *******************************************************
+; EFI_LOADED_IMAGE_PROTOCOL
+; *******************************************************
+RAWINTERFACE EFI_LOADED_IMAGE_PROTOCOL
+  Revision        UINT32          ?
+  ParentHandle    EFI_HANDLE      ?
+  SystemTable     PTR_EFI_SYSTEM_TABLE ?
+  DeviceHandle    EFI_HANDLE      ?     ;Device the image was loaded from
+  FilePath        DPTR            ?     ;-> EFI_DEVICE_PATH_PROTOCOL
+  Reserved        DPTR            ?
+  LoadOptionsSize UINT32          ?     ;Size of the command line in BYTEs
+  LoadOptions     DPTR            ?     ;-> Command line
+  ImageBase       DPTR            ?
+  ImageSize       UINT64          ?
+  ImageCodeType   EFI_MEMORY_TYPE ?
+  ImageDataType   EFI_MEMORY_TYPE ?
+  STDFUNC Unload, <voidarg>, ImageHandle:EFI_HANDLE
+ENDRAWINTERFACE
 
 PRECT TYPEDEF PTR RECT

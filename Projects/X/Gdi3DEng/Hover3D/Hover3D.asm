@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      Hover3D.asm
 ; Author:     G. Friedrich
-; Version:    1.6.2
+; Version:    1.7.0
 ; Purpose:    ObjAsm Hover3D: race with a hovering glider, drawn by software.
-; Notes:      Version 1.6.2, December 2026
+; Notes:      Version 1.7.0, December 2026
+;               - The whole race can be driven with the mouse.
+;             Version 1.6.2, December 2026
 ;               - The mouse chooses the lines of the menu and a click goes on after a pause or a race.
 ;             Version 1.6.1, December 2026
 ;               - The caption follows the light or dark mode and the accent color of Windows.
@@ -35,7 +37,9 @@
 ;             - Keys: up/down or W/S accelerate and brake, left/right or A/D steer, Space slide,
 ;               Ctrl or E use the extra, Esc pause, F2 restart, F4 sound, F6 the computer drives,
 ;               M map, F3 speed information, F11 full screen.
-;             - Mouse: a click chooses a line of the menu or goes on after a pause or a race.
+;             - Mouse: move steer, left button accelerate, right button brake, turn the wheel use the
+;               extra, press the wheel slide. The mouse steers as soon as it is moved, a steering key or
+;               the controller takes over again. A click goes on after a pause or a race.
 ;             - Game controller: left stick or cross steer, RT accelerate, LT brake, LB or RB slide,
 ;               A or X use the extra, Start pause.
 ;             - The tracks are Track1.txt to Track3.txt. They are read from the folder of the EXE or,

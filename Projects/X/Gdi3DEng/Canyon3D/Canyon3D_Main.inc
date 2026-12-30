@@ -33,6 +33,7 @@ ROW_COUNT           equ   8
 
 HELP_LINES          equ   9                             ;Table of the page "How to fly"
 HELP_NOTES          equ   4
+CLICK_WAIT          equ   1000                          ;A click acts so long after the end of the game [ms]
 MOUSE_WAKE          equ   6                             ;The mouse steers after this movement [pixel]
 
 SCORE_MAGIC         equ   3148434Dh                     ;"MCH1"
@@ -157,8 +158,9 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   DefineVariable    sdMouseY,     SDWORD,   0
   DefineVariable    sdRestX,      SDWORD,   0           ;Pointer when the mouse did not steer
   DefineVariable    sdRestY,      SDWORD,   0
-  DefineVariable    bMouse,       DWORD,    FALSE       ;The mouse steers, until a key steers
+  DefineVariable    bMouse,       DWORD,    FALSE       ;The mouse steers, until a key or the controller steers
   DefineVariable    bMouseHeld,   DWORD,    FALSE       ;The pointer stays in the window and is hidden
+  DefineVariable    dPlayTick,    DWORD,    0           ;Last time without the page for the name [ms]
   DefineVariable    bTrigger,     DWORD,    FALSE       ;Left mouse button
   DefineVariable    r4Steered,    REAL4,    0.0         ;How long the player has steered [s]
   DefineVariable    bHelp,        DWORD,    FALSE       ;Page "How to fly"
@@ -448,6 +450,23 @@ WriteShadowText proc uses xbx, hDC:HDC, pText:POINTER, pRect:POINTER, dFormat:DW
   invoke DrawText, hDC, pText, -1, pRect, dFormat
   ret
 WriteShadowText endp
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PadInput
+; Purpose:    Find out if anything on the game controller is used.
+; Arguments:  None.
+; Return:     eax = 0 if not. Only for a connected controller.
+
+PadInput macro
+  mov eax, [xsi].Pad.State.dButtons
+  or eax, [xsi].Pad.State.r4LX
+  or eax, [xsi].Pad.State.r4LY
+  or eax, [xsi].Pad.State.r4RX
+  or eax, [xsi].Pad.State.r4RY
+  or eax, [xsi].Pad.State.r4LT
+  or eax, [xsi].Pad.State.r4RT
+  add eax, eax                                          ;;Without the sign: -0.0 is no movement
+endm
 
 ; --------------------------------------------------------------------------------------------------
 ; Macro:      SelectHint
@@ -914,7 +933,7 @@ Method Application.DrawScores, uses xbx xdi xsi
     invoke SelectObject, xbx, [xsi].hHugeFont
     invoke wsprintf, addr cText, $OfsCStr("%s_"), addr [xsi].cPlayerName
     invoke WriteShadowText, xbx, addr cText, addr Rct, DT_CENTER or DT_TOP, $RGB(150, 255, 170)
-    SelectHint pHint, "Write with the keyboard    Enter: store", "Up, down: letter    Right: next    Left: remove    A: store"
+    SelectHint pHint, "Write with the keyboard    Enter or click: store", "Up, down: letter    Right: next    Left: remove    A: store"
   .else
     invoke WriteShadowText, xbx, $OfsCStr("High scores"), addr Rct, DT_CENTER or DT_TOP, $RGB(255, 206, 70)
     invoke SelectObject, xbx, [xsi].hBigFont
@@ -1448,14 +1467,7 @@ Method Application.NextPicture, uses xbx xsi
   .if eax != FALSE
     OCall xsi.ReadPad
     ;Any button, stick or trigger. ReadPad sends keys, so this comes after it
-    mov eax, [xsi].Pad.State.dButtons
-    or eax, [xsi].Pad.State.r4LX
-    or eax, [xsi].Pad.State.r4LY
-    or eax, [xsi].Pad.State.r4RX
-    or eax, [xsi].Pad.State.r4RY
-    or eax, [xsi].Pad.State.r4LT
-    or eax, [xsi].Pad.State.r4RT
-    add eax, eax                                        ;Without the sign: -0.0 is no movement
+    PadInput
     .if eax != 0
       mov [xsi].bPadUsed, TRUE
     .endif
@@ -1463,6 +1475,9 @@ Method Application.NextPicture, uses xbx xsi
   mov eax, [xsi].bPad
   and eax, [xsi].bPadUsed
   mov [xsi].bPadText, eax
+  .if [xsi].dScreen != SCREEN_NAME
+    mov [xsi].dPlayTick, $32($invoke(GetTickCount))
+  .endif
   OCall xsi.UpdateMouse
   .if [xsi].bPause != FALSE
     m2z [xsi].r4Time
@@ -1994,6 +2009,12 @@ Method Application.OnLButton, uses xsi, wParam:WPARAM, lParam:LPARAM
     .endif
   .elseif [xsi].dScreen == SCREEN_SCORES
     OCall xsi.PadKey, VK_RETURN
+  .elseif [xsi].dScreen == SCREEN_NAME
+    invoke GetTickCount                                 ;The player may still be shooting
+    sub eax, [xsi].dPlayTick
+    .if eax > CLICK_WAIT
+      OCall xsi.PadKey, VK_RETURN
+    .endif
   .elseif [xsi].dScreen == SCREEN_GAME
     .if [xsi].bPause != FALSE
       OCall xsi.PadKey, VK_ESCAPE
@@ -2332,7 +2353,12 @@ Method Application.ReadKeys, uses xbx xsi
   .endif
   mov eax, r4X                                          ;Integers: 0.0 is 0
   or eax, r4Y
-  .if eax != 0                                          ;A steering key: the mouse has to move again
+  mov ecx, eax
+  .if [xsi].bPad != FALSE
+    PadInput
+    or ecx, eax
+  .endif
+  .if ecx != 0                                          ;A steering key or the controller: the mouse has to move again
     mov [xsi].bMouse, FALSE
     m2m [xsi].sdRestX, [xsi].sdMouseX, eax
     m2m [xsi].sdRestY, [xsi].sdMouseY, eax

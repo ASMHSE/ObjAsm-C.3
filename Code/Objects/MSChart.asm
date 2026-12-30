@@ -19,7 +19,6 @@
 % include &COMPath&COM.inc
 % include &COMPath&COM_Dispatch.inc
 % include &COMPath&COM_Dispatch.inc
-% include &COMPath&COM_Dispatch.asm
 
 % include &OA_PATH&Projects\32\MSChart\MSChart20Lib.inc
 

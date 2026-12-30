@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      UIRibbon.inc
 ; Original:   UIRibbon.h
-; Version:    C.1.0
+; Version:    C.1.1
 ; Author:     G. Friedrich
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - IUIFramework, IUICollection, IUIImage: missing and wrong arguments corrected.
 ; ==================================================================================================
 
 
@@ -154,11 +156,11 @@ COM_INTERFACE_BEG IUIFramework, IUnknown, <F4F0385D-6872-43A8-AD09-4C339CB3F5C5>
   COM_MTD_STD   Initialize,               :HWND, :POINTER
   COM_MTD_STD   Destroy
   COM_MTD_STD   LoadUI,                   :HINSTANCE, :PSTRINGW
-  COM_MTD_STD   GetView,                  :DWORD, :POINTER
-  COM_MTD_STD   GetUICommandProperty,     :POINTER, :POINTER
-  COM_MTD_STD   SetUICommandProperty,     :POINTER, :POINTER
-  COM_MTD_STD   InvalidateUICommand,      :DWORD, :DWORD
-  COM_MTD_STD   FlushPendingInvalidations,:DWORD, :DWORD
+  COM_MTD_STD   GetView,                  :DWORD, :POINTER, :POINTER
+  COM_MTD_STD   GetUICommandProperty,     :DWORD, :POINTER, :POINTER
+  COM_MTD_STD   SetUICommandProperty,     :DWORD, :POINTER, :POINTER
+  COM_MTD_STD   InvalidateUICommand,      :DWORD, :DWORD, :POINTER
+  COM_MTD_STD   FlushPendingInvalidations
   COM_MTD_STD   SetModes,                 :DWORD
 COM_INTERFACE_END
 
@@ -194,7 +196,7 @@ COM_INTERFACE_BEG IUIContextualUI, IUnknown, <EEA11F37-7C46-437C-8E55-B52122B292
 COM_INTERFACE_END
 
 COM_INTERFACE_BEG IUICollection, IUnknown, <DF4F45BF-6F9D-4dd7-9D68-D8F9CD18C4DB>
-  COM_MTD_STD   GetCount,                 :DWORD
+  COM_MTD_STD   GetCount,                 :POINTER
   COM_MTD_STD   GetItem,                  :DWORD, :POINTER
   COM_MTD_STD   Add_,                     :POINTER
   COM_MTD_STD   Insert,                   :DWORD, :POINTER
@@ -258,7 +260,7 @@ COM_INTERFACE_BEG IUIApplication, IUnknown, <D428903C-729A-491D-910D-682A08FF252
 COM_INTERFACE_END
 
 COM_INTERFACE_BEG IUIImage, IUnknown, <23C8C838-4DE6-436B-AB01-5554BB7C30DD>
-  COM_MTD_STD   GetBitmap,                :HBITMAP
+  COM_MTD_STD   GetBitmap,                :POINTER
 COM_INTERFACE_END
 
 ;UI_OWNERSHIP

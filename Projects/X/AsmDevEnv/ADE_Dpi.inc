@@ -237,6 +237,11 @@ CStr szAppIco47, "ICON_DBG_BPTOGGLE"
 CStr szAppIco48, "ICON_DBG_BPCLEAR"
 CStr szAppIco49, "ICON_DBG_COMMAND"
 CStr szAppIco50, "ICON_DBG_WINDOW"
+CStr szAppIco51, "ICON_EDIT_BOOKMARKS"
+CStr szAppIco52, "ICON_GIT_CHANGES"
+CStr szAppIco53, "ICON_GIT_HISTORY"
+CStr szAppIco54, "ICON_GIT_PULL"
+CStr szAppIco55, "ICON_GIT_PUSH"
 
 AppIconNames    POINTER   offset szAppIco00, offset szAppIco01, offset szAppIco02, offset szAppIco03
                 POINTER   offset szAppIco04, offset szAppIco05, offset szAppIco06, offset szAppIco07
@@ -250,8 +255,9 @@ AppIconNames    POINTER   offset szAppIco00, offset szAppIco01, offset szAppIco0
                 POINTER   offset szAppIco36, offset szAppIco37, offset szAppIco38, offset szAppIco39
                 POINTER   offset szAppIco40, offset szAppIco41, offset szAppIco42, offset szAppIco43
                 POINTER   offset szAppIco44, offset szAppIco45, offset szAppIco46, offset szAppIco47
-                POINTER   offset szAppIco48, offset szAppIco49, offset szAppIco50
-APP_ICON_COUNT  equ       51                ;Entries of AppIconNames
+                POINTER   offset szAppIco48, offset szAppIco49, offset szAppIco50, offset szAppIco51
+                POINTER   offset szAppIco52, offset szAppIco53, offset szAppIco54, offset szAppIco55
+APP_ICON_COUNT  equ       56                ;Entries of AppIconNames
 
 .data?
 ;Copy of AppStatusbar with the part widths scaled to dAdeDpi (Statusbar keeps the pointer)
@@ -307,11 +313,10 @@ AppRebarBkgnd endp
 ; Purpose:    Adapt the toolbars and their rebar bands to the new icon size (AppIconsLoad).
 ; Arguments:  Arg1: -> Application.
 ; Return:     Nothing.
-; Note:       The band values are set like Rebar.InsertBand does it.
 
 AppToolbarsDpi proc uses xbx xdi xsi pApp:POINTER
-  local RbInfo:REBARBANDINFO, TbSize:POINT, dCount:DWORD, dIndex:DWORD, dIcon:DWORD
-  local dPadding:DWORD, dGrip:DWORD, dChevron:DWORD, NCM:NONCLIENTMETRICS, hOldFont:HFONT
+  local RbInfo:REBARBANDINFO, dCount:DWORD, dIndex:DWORD, dIcon:DWORD
+  local dPadding:DWORD, NCM:NONCLIENTMETRICS, hOldFont:HFONT
 
   mov xsi, pApp
   ;Toolbar font: message font of dAdeDpi, always a real font. WM_SETFONT NULL would give the
@@ -325,8 +330,6 @@ AppToolbarsDpi proc uses xbx xdi xsi pApp:POINTER
     .endif
   .endif
   mov dIcon, $32($invoke(AdeScale, APP_ICON_SIZE))
-  mov dGrip, $32($invoke(AdeScale, RB_GRIPPERWIDTH + RB_BORDERWIDTH + 2))
-  mov dChevron, $32($invoke(AdeScale, RB_CHEVRONWIDTH + 1))
   mov dCount, $32($invoke(SendMessage, [xsi].$Obj(Application).RBar.hWnd, RB_GETBANDCOUNT, 0, 0))
   mov dIndex, 0
   .while TRUE
@@ -359,22 +362,7 @@ AppToolbarsDpi proc uses xbx xdi xsi pApp:POINTER
       shl ecx, 16
       or eax, ecx
       invoke SendMessage, xdi, TB_SETBUTTONSIZE, 0, xax
-      invoke SendMessage, xdi, TB_AUTOSIZE, 0, 0
-      invoke SendMessage, xdi, TB_GETMAXSIZE, 0, addr TbSize
-
-      ;Band
-      mov RbInfo.fMask, RBBIM_IDEALSIZE or RBBIM_SIZE or RBBIM_CHILDSIZE or RBBIM_LPARAM
-      mov eax, TbSize.x
-      mov RbInfo.lParam, xax                            ;Child width
-      add eax, dGrip
-      mov RbInfo.cx_, eax                               ;Complete band width
-      m2z RbInfo.cxMinChild
-      sub eax, dChevron
-      mov RbInfo.cxIdeal, eax
-      m2m RbInfo.cyChild, TbSize.y, edx
-      mov RbInfo.cyMaxChild, 0FFFFFFFFh                 ;No limit
-      m2m RbInfo.cyMinChild, TbSize.y, edx
-      invoke SendMessage, [xsi].$Obj(Application).RBar.hWnd, RB_SETBANDINFO, dIndex, addr RbInfo
+      OCall [xsi].$Obj(Application).RBar::AdeRebar.UpdateBand, xdi
     .endif
     inc dIndex
   .endw
@@ -382,6 +370,7 @@ AppToolbarsDpi proc uses xbx xdi xsi pApp:POINTER
   .if xax != 0 && xax != hAdeToolbarFont
     invoke DeleteObject, xax                            ;No longer used by any toolbar
   .endif
+  invoke EcImages                                       ;Captions of the editors
   invoke DbgCapImages                                   ;Toolbar of the debugger window
   ret
 AppToolbarsDpi endp
@@ -543,7 +532,8 @@ AdeDpiLogWrite proc uses xbx
   .if xax != INVALID_HANDLE_VALUE
     mov xbx, xax
     invoke lstrlenA, addr cAdeDpiLogLine
-    invoke WriteFile, xbx, addr cAdeDpiLogLine, eax, addr dWritten, NULL
+    mov dWritten, eax
+    invoke WriteFile, xbx, addr cAdeDpiLogLine, dWritten, addr dWritten, NULL
     invoke CloseHandle, xbx
   .endif
   ret

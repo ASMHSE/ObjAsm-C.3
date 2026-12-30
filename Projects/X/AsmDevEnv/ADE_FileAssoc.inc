@@ -1402,7 +1402,8 @@ Method FileAssocDialog.RowInsert, uses xbx xsi, dIndex:DWORD
   .endif
   mov dFaFilling, TRUE
   invoke GetDlgItem, [xsi].hWnd, IDC_FA_LIST
-  invoke SendMessage, xax, LVM_INSERTITEM, 0, addr LVI
+  mov xcx, xax
+  invoke SendMessage, xcx, LVM_INSERTITEM, 0, addr LVI
   mov dFaFilling, FALSE
   OCall xsi.RowUpdate, dIndex
 MethodEnd

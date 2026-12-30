@@ -324,8 +324,9 @@ Method Editor.Done, uses xbx xdi xsi
   mov xbx, [xdi].$Obj(ClientWnd).pOwner
   OCall [xsi].Actions::ActionCollection.Done
   OCall [xsi].Snapper::Magnetism.Done
-  OCall [xsi].SplitV::Splitter.Done
-  OCall [xsi].SplitH::Splitter.Done
+  OCall [xsi].Caption::EditorCaption.Done
+  OCall [xsi].SplitV::NeoSplitter.Done
+  OCall [xsi].SplitH::NeoSplitter.Done
   OCall [xsi].Displays::Collection.Done
   ACall xsi.Done
 
@@ -991,13 +992,13 @@ Method Editor.ManageEditCmds, uses xbx xdi xsi
   .if [xsi].SelectionRange.pBegSelInfo == NULL || [xsi].SelectionRange.pEndSelInfo == NULL
     ;No selection
     lea xbx, [xdi].$Obj(Application).TbEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_DELETE, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_INDENT, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_OUTDENT, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COMMENT, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNCOMMENT, FALSE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_DELETE, FALSE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_INDENT, FALSE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_OUTDENT, FALSE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COMMENT, FALSE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNCOMMENT, FALSE
     mov xbx, hCurrentMenu
     invoke EnableMenuItem, xbx, IDM_EDIT_CUT, MF_BYCOMMAND or MF_GRAYED
     invoke EnableMenuItem, xbx, IDM_EDIT_COPY, MF_BYCOMMAND or MF_GRAYED
@@ -1018,13 +1019,13 @@ Method Editor.ManageEditCmds, uses xbx xdi xsi
     invoke EnableMenuItem, xbx, IDM_EDIT_UNCOMMENT, MF_BYCOMMAND or MF_GRAYED
   .else
     lea xbx, [xdi].$Obj(Application).TbEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_DELETE, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_INDENT, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_OUTDENT, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COMMENT, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNCOMMENT, TRUE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, TRUE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, TRUE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_DELETE, TRUE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_INDENT, TRUE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_OUTDENT, TRUE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COMMENT, TRUE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNCOMMENT, TRUE
     mov xbx, hCurrentMenu
     invoke EnableMenuItem, xbx, IDM_EDIT_CUT, MF_BYCOMMAND or MF_ENABLED
     invoke EnableMenuItem, xbx, IDM_EDIT_COPY, MF_BYCOMMAND or MF_ENABLED
@@ -1056,7 +1057,7 @@ Method Editor.ManageEditCmds, uses xbx xdi xsi
   .endif
 
   lea xbx, [xdi].$Obj(Application).TbEdit
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, dActivate
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, dActivate
   .if dActivate
     mov ebx, MF_BYCOMMAND or MF_ENABLED
   .else
@@ -1067,12 +1068,12 @@ Method Editor.ManageEditCmds, uses xbx xdi xsi
 
   .if [xsi].Actions.dActionIndex == 0
     lea xbx, [xdi].$Obj(Application).TbEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNDO, FALSE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNDO, FALSE
     invoke EnableMenuItem, hCurrentMenu, IDM_EDIT_UNDO, MF_BYCOMMAND or MF_GRAYED
     invoke EnableMenuItem, [xdi].$Obj(Application).hMenuContextEditor, IDM_EDIT_UNDO, MF_BYCOMMAND or MF_GRAYED
   .else
     lea xbx, [xdi].$Obj(Application).TbEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNDO, TRUE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNDO, TRUE
     invoke EnableMenuItem, hCurrentMenu, IDM_EDIT_UNDO, MF_BYCOMMAND or MF_ENABLED
     invoke EnableMenuItem, [xdi].$Obj(Application).hMenuContextEditor, IDM_EDIT_UNDO, MF_BYCOMMAND or MF_ENABLED
   .endif
@@ -1080,23 +1081,23 @@ Method Editor.ManageEditCmds, uses xbx xdi xsi
   mov edx, [xsi].Actions.dActionIndex
   .if edx < [xsi].Actions.dCount
     lea xbx, [xdi].$Obj(Application).TbEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_REDO, TRUE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_REDO, TRUE
     invoke EnableMenuItem, hCurrentMenu, IDM_EDIT_REDO, MF_BYCOMMAND or MF_ENABLED
     invoke EnableMenuItem, [xdi].$Obj(Application).hMenuContextEditor, IDM_EDIT_REDO, MF_BYCOMMAND or MF_ENABLED
   .else
     lea xbx, [xdi].$Obj(Application).TbEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_REDO, FALSE
+    invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_REDO, FALSE
     invoke EnableMenuItem, hCurrentMenu, IDM_EDIT_REDO, MF_BYCOMMAND or MF_GRAYED
     invoke EnableMenuItem, [xdi].$Obj(Application).hMenuContextEditor, IDM_EDIT_REDO, MF_BYCOMMAND or MF_GRAYED
   .endif
 
   lea xbx, [xdi].$Obj(Application).TbEdit
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, TRUE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, TRUE
   invoke EnableMenuItem, hCurrentMenu, IDM_EDIT_FIND, MF_BYCOMMAND or MF_ENABLED
   invoke EnableMenuItem, [xdi].$Obj(Application).hMenuContextEditor, IDM_EDIT_FIND, MF_BYCOMMAND or MF_ENABLED
   ;Grayed by Application.ManageGuiCmds when the last editor was closed
   invoke EnableMenuItem, [xdi].$Obj(Application).hMenuContextEditor, IDM_EDIT_SELECTALL, MF_BYCOMMAND or MF_ENABLED
-
+  OCall [xsi].Caption::EditorCaption.BarState           ;Toolbar in the caption
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1145,6 +1146,7 @@ Method Editor.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     OCall [xsi].Displays::Collection.Insert, xbx
     OCall xbx::EditorDisplay.Init, xsi, addr ClientRect, [xsi].pResources
   .endif
+  OCall [xsi].Caption::EditorCaption.Create, xsi        ;ADE_EditorCaption.inc
   OCall xsi.SplitInit                                   ;Splitter bars, hidden (ADE_EditorSplit.inc)
 
   ;Install Magnetism
@@ -1230,6 +1232,7 @@ Method Editor.OnSize, uses xsi, wParam:WPARAM, lParam:LPARAM
     .endif
   .endif
   .if wParam == SIZE_MAXIMIZED || wParam == SIZE_RESTORED
+    invoke EcTipHide                                    ;Tooltip of the minimized Editor
     invoke AppFrameThemeRequest                         ;Maximized or restored: frame theme
   .endif
   invoke DefMDIChildProc, [xsi].hWnd, WM_SIZE, wParam, lParam
@@ -2408,6 +2411,7 @@ Method Editor.SaveTo, uses xbx xdi xsi, pFullFileName:PSTRINGW
   .if dIsBackup == FALSE                                ;A backup changes nothing and must not send
     mov xcx, [xsi].pOwner                               ;  messages (AdeCrashBackup)
     OCall [xcx].$Obj(ClientWnd).pOwner::Application.ManageGuiCmds, [xsi].hWnd
+    invoke GitActivated                                 ;ADE_GitHub.inc
   .endif
   mov eax, dRetValue
 MethodEnd
@@ -3205,7 +3209,7 @@ Method Editor.UpdateStatusbar, uses xbx xdi xsi
     c2m pContentType, $OfsCStr("Text"), ecx
   .endif
   WriteF xdi, "¦ST", pContentType
-  OCall [xbx].$Obj(Application).SBar::Statusbar.SetPartText, 4, addr cTextBuffer, SBT_SUNKEN
+  OCall [xbx].$Obj(Application).SBar::AdeStatusbar.SetPartText, 4, addr cTextBuffer, SBT_SUNKEN
 
   lea xdi, cTextBuffer
   mov eax, [xsi].FileTypeInfo.dFileFormat
@@ -3233,7 +3237,7 @@ Method Editor.UpdateStatusbar, uses xbx xdi xsi
     c2m pLineTermination, $OfsCStr("CR+LF"), ecx
   .endif
   WriteF xdi, "¦ST  ¦ST", pFileFormat, pLineTermination
-  OCall [xbx].$Obj(Application).SBar::Statusbar.SetPartText, 5, addr cTextBuffer, SBT_SUNKEN
+  OCall [xbx].$Obj(Application).SBar::AdeStatusbar.SetPartText, 5, addr cTextBuffer, SBT_SUNKEN
 
   ;Caret position and selection of the first View
   OCall [xsi].Displays::Collection.ItemAt, 0

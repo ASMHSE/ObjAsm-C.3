@@ -233,7 +233,8 @@ GsInitMenuPopup proc uses xbx xsi pApp:POINTER, hPopup:HMENU
       mov MII.cbSize, sizeof(MENUITEMINFO)
       mov MII.fMask, MIIM_SUBMENU
       mov MII.hSubMenu, 0
-      invoke GetMenuItemInfo, xax, IDM_GS_POPUP, FALSE, addr MII   ;Searches the submenus
+      mov xcx, xax
+      invoke GetMenuItemInfo, xcx, IDM_GS_POPUP, FALSE, addr MII   ;Searches the submenus
       .if eax != FALSE
         mov xax, MII.hSubMenu
         .if xax != 0 && xax == hPopup

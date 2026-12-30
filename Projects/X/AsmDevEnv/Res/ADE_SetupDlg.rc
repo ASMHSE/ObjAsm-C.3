@@ -216,3 +216,29 @@ BEGIN
   CONTROL "",1607,"Static",0x50000080,6,198,398,10,0x00000000
   CONTROL "Assign adds the key to the selected command, Remove deletes all its keys. Keys like Enter, Esc or Tab can be set in [Keys] of ADE.ini, e.g. Edit.Find=Ctrl+F, F3",-1,"Static",0x50000000,6,212,398,20,0x00000000
 END
+
+SETUP_GITHUB DIALOGEX 0,0,410,236
+FONT 9,"Segoe UI",400,0
+STYLE 0x40000440
+EXSTYLE 0x00010000
+BEGIN
+  CONTROL "Colors of the Changes window",-1,"Button",0x50000007,2,2,404,92,0x00000000
+  CONTROL "Background",-1,"Static",0x50000000,110,14,50,10,0x00000000
+  CONTROL "Sign or text",-1,"Static",0x50000000,166,14,60,10,0x00000000
+  CONTROL "Added lines (+)",-1,"Static",0x50000000,10,28,96,10,0x00000000
+  CONTROL "",1701,"Button",0x5001000B,110,26,30,12,0x00000000
+  CONTROL "",1702,"Button",0x5001000B,166,26,30,12,0x00000000
+  CONTROL "Removed lines (-)",-1,"Static",0x50000000,10,44,96,10,0x00000000
+  CONTROL "",1703,"Button",0x5001000B,110,42,30,12,0x00000000
+  CONTROL "",1704,"Button",0x5001000B,166,42,30,12,0x00000000
+  CONTROL "Bars ""Line n""",-1,"Static",0x50000000,10,60,96,10,0x00000000
+  CONTROL "",1705,"Button",0x5001000B,110,58,30,12,0x00000000
+  CONTROL "",1706,"Button",0x5001000B,166,58,30,12,0x00000000
+  CONTROL "All automatic",1707,"Button",0x50010000,316,26,82,14,0x00000000
+  CONTROL "Striped = automatic: ADE takes a light or a dark color that fits the background of the ASM editor. A right click on a color makes it automatic again. This page takes effect with OK, without a restart.",-1,"Static",0x50000000,10,74,390,18,0x00000000
+  CONTROL "Blocked folders",-1,"Button",0x50000007,2,100,404,132,0x00000000
+  CONTROL "Files in these folders never go to GitHub. Push stops if a new commit contains one of them.",-1,"Static",0x50000000,10,112,390,10,0x00000000
+  CONTROL "",1710,"ListBox",0x50210101,10,126,300,98,0x00000200
+  CONTROL "Add folder...",1711,"Button",0x50010000,316,126,82,14,0x00000000
+  CONTROL "Remove",1712,"Button",0x50010000,316,144,82,14,0x00000000
+END

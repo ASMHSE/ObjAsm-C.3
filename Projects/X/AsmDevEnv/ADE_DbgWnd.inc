@@ -1642,7 +1642,7 @@ PntMemory endp
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  DbgHexValue
 ; Purpose:    Value of "0x..." (backticks are skipped).
-; Return:     rax = Value, 0 = not hexadecimal.
+; Return:     xax = Value, 0 = not hexadecimal (32 bit code: or more than 32 bits).
 
 DbgHexValue proc pText:POINTER
   mov xcx, pText
@@ -1663,8 +1663,14 @@ DbgHexValue proc pText:POINTER
       .else
         .break
       .endif
-      shl rax, 4
-      or rax, rdx
+if TARGET_BITNESS eq 32
+      .if eax >= 10000000h                              ;More than 32 bits
+        xor eax, eax
+        .break
+      .endif
+endif
+      shl xax, 4
+      or xax, xdx
       inc xcx
     .endw
   .endif
@@ -2141,7 +2147,7 @@ DbgWinIniNum endp
 ; Purpose:    Set the colors: panes, edit controls, scroll bars, title bar of the window.
 
 DbgWinTheme proc uses xbx xdi
-  local pSetAttribute:PNCDwmSetAttributeProc, dValue:DWORD
+  local pSetAttribute:PAppDwmSetAttrProc, dValue:DWORD
 
   lea xax, DbgLightColors
   .if dAdeDark != FALSE
@@ -2173,7 +2179,7 @@ DbgWinTheme proc uses xbx xdi
   invoke LoadLibrary, $OfsCStr("dwmapi.dll")
   .if xax != 0
     mov xbx, xax
-    invoke GetProcAddress, xbx, addr szNCDwmSetWindowAttribute
+    invoke GetProcAddress, xbx, $OfsCStrA("DwmSetWindowAttribute")
     .if xax != NULL
       mov pSetAttribute, xax
       m2m dValue, dAdeDark, eax
@@ -2272,7 +2278,8 @@ DbgCapButtons proc uses xbx xdi xsi
   .while ebx < DBGY_COUNT
     lea eax, [ebx + 81]
     add eax, $ObjTmpl(Application).dLangID
-    invoke LoadString, hInstance, eax, addr cText, lengthof cText
+    mov edi, eax
+    invoke LoadString, hInstance, edi, addr cText, lengthof cText
     ;"Step &over~F10|Help text" => "Step over (F10)"
     lea xsi, cText
     lea xdi, cTip
@@ -2375,8 +2382,9 @@ DbgWinFollow proc uses xbx dList:DWORD, dIndex:DWORD
     .if xax != NULL
       mov xbx, xax
       invoke DbgHexValue, addr [xbx].DBG_ROW.cValue
-      mov qValue, rax
-      .if rax >= 10000h
+      QwZero qValue
+      mov XWORD ptr qValue, xax
+      .if xax >= 10000h
         invoke MultiByteToWideChar, CP_ACP, 0, addr [xbx].DBG_ROW.cName, -1, addr cDbgMemName, 100
         invoke wsprintfA, addr cDbgSetValue, $OfsCStrA("0x%X%08X"), DWORD ptr qValue[4], DWORD ptr qValue
         mov dDbgScroll[DBGP_MEMORY*4], 0
@@ -3320,8 +3328,8 @@ DbgWinCreate proc uses xbx xdi xsi
       mov Place.dShare, 30
     .endif
     lea xcx, hDbgPane
-    mov xax, [xcx + sizeof(HWND)*xdi]
-    invoke SendMessage, hDbgDock, NDKM_ADD, xax, addr Place
+    mov xsi, [xcx + sizeof(HWND)*xdi]
+    invoke SendMessage, hDbgDock, NDKM_ADD, xsi, addr Place
     inc edi
   .endw
 
@@ -3500,7 +3508,8 @@ DbgWinRows proc uses xbx xdi xsi pNew:POINTER
         mov ecx, [xax].DBG_ROW.dLevel
         .if ecx == [xbx].DBG_ROW.dLevel
           mov pRow, xax
-          invoke lstrcmpA, addr [xax].DBG_ROW.cName, addr [xbx].DBG_ROW.cName
+          mov xcx, xax
+          invoke lstrcmpA, addr [xcx].DBG_ROW.cName, addr [xbx].DBG_ROW.cName
           .if eax == 0
             mov xcx, pRow
             invoke lstrcmpA, addr [xcx].DBG_ROW.cValue, addr [xbx].DBG_ROW.cValue

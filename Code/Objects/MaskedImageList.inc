@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      MaskedImageList.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of windows Imagelist GDI objects.
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
@@ -17,6 +17,11 @@
 ;               - DrawDisabled: new method. Draws a gray scale and faded image like the disabled
 ;                 toolbar buttons (AlphaBlend => Msimg32.lib).
 ;               - Documentation corrections.
+;             Version C.1.2, December 2026
+;               - DrawGray: new static method. Like DrawDisabled, but dark images are brightened
+;                 on a dark background. DrawDisabled uses it and looks the same as before.
+;               - DrawBright: new static method. Like Draw, but dark images are brightened on a dark
+;                 background.
 ; ==================================================================================================
 
 
@@ -32,10 +37,15 @@
 ;               alpha channel are drawn using their alpha values.
 
 MIL_DISABLED_ALPHA  equ   128                           ;Opacity of DrawDisabled (0..255)
+MIL_DARK_MINIMUM    equ   144                           ;Smallest brightness on a dark background
 
 Object MaskedImageList, MaskedImageListID, SimpleImageList
   VirtualMethod       AppendMasked,     HBITMAP, HBITMAP
   VirtualMethod       DrawDisabled,     DWORD, HDC, DWORD, DWORD
+  StaticMethod        DrawBright,       DWORD, HDC, DWORD, DWORD, COLORREF, COLORREF
+  StaticMethod        DrawPixels,       DWORD, HDC, DWORD, DWORD, DWORD, DWORD
+  StaticMethod        GetMinimum,       COLORREF, COLORREF
+  StaticMethod        DrawGray,         DWORD, HDC, DWORD, DWORD, COLORREF, COLORREF
   VirtualMethod       DrawEmbossed,     DWORD, HDC, DWORD, DWORD
   RedefineMethod      Init,             POINTER, DWORD, DWORD, DWORD
   VirtualMethod       ReplaceMasked,    DWORD, HBITMAP, HBITMAP
@@ -71,117 +81,10 @@ MethodEnd
 ;             Arg3: X position on the device context.
 ;             Arg4: Y position on the device context.
 ; Return:     Nothing.
-; Note:       - The image is drawn on a black and on a white 32 bit DIB section. The difference
-;               gives the alpha value of each pixel, so masked and alpha channel images are handled
-;               the same way. The black result is the premultiplied color, which is converted to
-;               its luminance, faded and drawn with AlphaBlend (Msimg32.lib is needed).
-;             - ImageList_DrawIndirect with ILS_SATURATE doesn't desaturate masked images.
 
-Method MaskedImageList.DrawDisabled, uses xbx xdi xsi, dIndex:DWORD, hDC:HDC, dPx:DWORD, dPy:DWORD
-  local dCx:DWORD, dCy:DWORD, dCount:DWORD, hMemDC:HDC, hPrevBmp:HBITMAP
-  local hBmpBlack:HBITMAP, hBmpWhite:HBITMAP, pBitsBlack:POINTER, pBitsWhite:POINTER
-  local BmpInfo:BITMAPINFO, bfn:BLENDFUNCTION
-
-  SetObject xsi
-  invoke ImageList_GetIconSize, [xsi].hImageList, addr dCx, addr dCy
-  test eax, eax
-  jz @@EOM
-
-  invoke MemZero, addr BmpInfo, sizeof(BITMAPINFO)
-  mov BmpInfo.bmiHeader.biSize, sizeof(BITMAPINFOHEADER)
-  m2m BmpInfo.bmiHeader.biWidth, dCx, eax
-  mov eax, dCy
-  neg eax                                               ;Top-down
-  mov BmpInfo.bmiHeader.biHeight, eax
-  mov BmpInfo.bmiHeader.biPlanes, 1
-  mov BmpInfo.bmiHeader.biBitCount, 32
-  mov BmpInfo.bmiHeader.biCompression, BI_RGB
-
-  xor eax, eax
-  mov hBmpBlack, xax
-  mov hBmpWhite, xax
-  invoke CreateCompatibleDC, hDC
-  mov hMemDC, xax
-  .if xax != 0
-    invoke CreateDIBSection, hDC, addr BmpInfo, DIB_RGB_COLORS, addr pBitsBlack, NULL, 0
-    mov hBmpBlack, xax
-  .endif
-  .if xax != 0
-    invoke CreateDIBSection, hDC, addr BmpInfo, DIB_RGB_COLORS, addr pBitsWhite, NULL, 0
-    mov hBmpWhite, xax
-  .endif
-
-  .if xax != 0
-    mov eax, dCx
-    mul dCy
-    mov dCount, eax
-
-    ;Image on black and on white
-    invoke SelectObject, hMemDC, hBmpWhite
-    mov hPrevBmp, xax
-    invoke PatBlt, hMemDC, 0, 0, dCx, dCy, WHITENESS
-    invoke ImageList_Draw, [xsi].hImageList, dIndex, hMemDC, 0, 0, ILD_TRANSPARENT
-    invoke SelectObject, hMemDC, hBmpBlack
-    invoke PatBlt, hMemDC, 0, 0, dCx, dCy, BLACKNESS
-    invoke ImageList_Draw, [xsi].hImageList, dIndex, hMemDC, 0, 0, ILD_TRANSPARENT
-    invoke GdiFlush
-
-    ;Premultiplied gray pixels in the black bitmap
-    mov xdi, pBitsBlack
-    mov xsi, pBitsWhite                                 ;xsi -> Self is no longer needed
-    .while dCount != 0
-      ;Alpha = 255 - (White - Black), green channel
-      movzx eax, BYTE ptr [xsi + 1]
-      movzx edx, BYTE ptr [xdi + 1]
-      sub eax, edx
-      mov ebx, 255
-      sub ebx, eax                                      ;ebx = Alpha
-      ;Luminance of the premultiplied color (B G R order)
-      movzx eax, BYTE ptr [xdi + 2]
-      imul eax, 77
-      movzx edx, BYTE ptr [xdi + 1]
-      imul edx, 150
-      add eax, edx
-      movzx edx, BYTE ptr [xdi]
-      imul edx, 29
-      add eax, edx
-      shr eax, 8                                        ;eax = Gray <= Alpha
-      ;Fade
-      imul eax, MIL_DISABLED_ALPHA
-      shr eax, 8
-      imul ebx, MIL_DISABLED_ALPHA
-      shr ebx, 8
-      ;ARGB
-      mov edx, eax
-      shl edx, 8
-      or edx, eax
-      shl edx, 8
-      or edx, eax
-      shl ebx, 24
-      or edx, ebx
-      mov [xdi], edx
-      add xdi, 4
-      add xsi, 4
-      dec dCount
-    .endw
-
-    mov bfn.BlendOp, AC_SRC_OVER
-    mov bfn.BlendFlags, 0
-    mov bfn.SourceConstantAlpha, 255
-    mov bfn.AlphaFormat, AC_SRC_ALPHA
-    invoke AlphaBlend, hDC, dPx, dPy, dCx, dCy, hMemDC, 0, 0, dCx, dCy, bfn
-    invoke SelectObject, hMemDC, hPrevBmp
-  .endif
-
-  .if hBmpWhite != 0
-    invoke DeleteObject, hBmpWhite
-  .endif
-  .if hBmpBlack != 0
-    invoke DeleteObject, hBmpBlack
-  .endif
-  .if hMemDC != 0
-    invoke DeleteDC, hMemDC
-  .endif
+Method MaskedImageList.DrawDisabled,, dIndex:DWORD, hDC:HDC, dPx:DWORD, dPy:DWORD
+  SetObject xcx
+  DCall xcx::MaskedImageList.DrawGray, dIndex, hDC, dPx, dPy, 0, 0
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -284,6 +187,252 @@ Method MaskedImageList.DrawEmbossed, uses xsi, dIndex:DWORD, hDC:HDC, dPx:DWORD,
   .endif
   .if hColorDC != 0
     invoke DeleteDC, hColorDC
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     MaskedImageList.DrawBright
+; Purpose:    Draw an image like Draw. On a dark background its dark pixels are brightened, their colors
+;             stay.
+; Arguments:  Arg1: Index of the image to draw.
+;             Arg2: Device context handle.
+;             Arg3: X position on the device context.
+;             Arg4: Y position on the device context.
+;             Arg5: Color of the background.
+;             Arg6: Color of the text on it, see DrawGray.
+; Return:     Nothing.
+
+Method MaskedImageList.DrawBright, uses xsi, dIndex:DWORD, hDC:HDC, dPx:DWORD, dPy:DWORD, \
+                                   BackColor:COLORREF, TextColor:COLORREF
+  local dMinimum:DWORD
+
+  SetObject xsi
+  mov dMinimum, $32($DCall(xsi::MaskedImageList.GetMinimum, BackColor, TextColor))
+  .if eax == 0
+    OCall xsi.Draw, dIndex, hDC, dPx, dPy
+  .else
+    DCall xsi::MaskedImageList.DrawPixels, dIndex, hDC, dPx, dPy, dMinimum, FALSE
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     MaskedImageList.DrawGray
+; Purpose:    Draw an image in its disabled form on a DC at the specified coordinates: gray scale
+;             and faded with MIL_DISABLED_ALPHA, like the disabled toolbar buttons.
+; Arguments:  Arg1: Index of the image to draw.
+;             Arg2: Device context handle.
+;             Arg3: X position on the device context.
+;             Arg4: Y position on the device context.
+;             Arg5: Color of the background.
+;             Arg6: Color of the text on it. If it is brighter than a dark background, dark images are
+;                   brightened, otherwise they would disappear. The same color twice = never.
+; Return:     Nothing.
+
+Method MaskedImageList.DrawGray, uses xsi, dIndex:DWORD, hDC:HDC, dPx:DWORD, dPy:DWORD, \
+                                 BackColor:COLORREF, TextColor:COLORREF
+  local dMinimum:DWORD
+
+  SetObject xsi
+  mov dMinimum, $32($DCall(xsi::MaskedImageList.GetMinimum, BackColor, TextColor))
+  DCall xsi::MaskedImageList.DrawPixels, dIndex, hDC, dPx, dPy, dMinimum, TRUE
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     MaskedImageList.DrawPixels
+; Purpose:    Draw an image with changed colors.
+; Arguments:  Arg1: Index of the image to draw.
+;             Arg2: Device context handle.
+;             Arg3: X position on the device context.
+;             Arg4: Y position on the device context.
+;             Arg5: Smallest brightness, 0..255.
+;             Arg6: TRUE = gray and faded with MIL_DISABLED_ALPHA.
+; Return:     Nothing.
+; Note:       - The image is drawn on a black and on a white 32 bit DIB section. The difference
+;               gives the alpha value of each pixel, so masked and alpha channel images are handled
+;               the same way. The black result is the premultiplied color, which is changed
+;               and drawn with AlphaBlend (Msimg32.lib is needed).
+;             - ImageList_DrawIndirect with ILS_SATURATE doesn't desaturate masked images.
+
+Method MaskedImageList.DrawPixels, uses xbx xdi xsi, dIndex:DWORD, hDC:HDC, dPx:DWORD, dPy:DWORD, \
+                                dMinimum:DWORD, dGray:DWORD
+  local dCx:DWORD, dCy:DWORD, dCount:DWORD, hMemDC:HDC, hPrevBmp:HBITMAP
+  local hBmpBlack:HBITMAP, hBmpWhite:HBITMAP, pBitsBlack:POINTER, pBitsWhite:POINTER
+  local BmpInfo:BITMAPINFO, bfn:BLENDFUNCTION
+
+  SetObject xsi
+  invoke ImageList_GetIconSize, [xsi].hImageList, addr dCx, addr dCy
+  test eax, eax
+  jz @@EOM
+
+  invoke MemZero, addr BmpInfo, sizeof(BITMAPINFO)
+  mov BmpInfo.bmiHeader.biSize, sizeof(BITMAPINFOHEADER)
+  m2m BmpInfo.bmiHeader.biWidth, dCx, eax
+  mov eax, dCy
+  neg eax                                               ;Top-down
+  mov BmpInfo.bmiHeader.biHeight, eax
+  mov BmpInfo.bmiHeader.biPlanes, 1
+  mov BmpInfo.bmiHeader.biBitCount, 32
+  mov BmpInfo.bmiHeader.biCompression, BI_RGB
+
+  xor eax, eax
+  mov hBmpBlack, xax
+  mov hBmpWhite, xax
+  invoke CreateCompatibleDC, hDC
+  mov hMemDC, xax
+  .if xax != 0
+    invoke CreateDIBSection, hDC, addr BmpInfo, DIB_RGB_COLORS, addr pBitsBlack, NULL, 0
+    mov hBmpBlack, xax
+  .endif
+  .if xax != 0
+    invoke CreateDIBSection, hDC, addr BmpInfo, DIB_RGB_COLORS, addr pBitsWhite, NULL, 0
+    mov hBmpWhite, xax
+  .endif
+
+  .if xax != 0
+    mov eax, dCx
+    mul dCy
+    mov dCount, eax
+
+    ;Image on black and on white
+    invoke SelectObject, hMemDC, hBmpWhite
+    mov hPrevBmp, xax
+    invoke PatBlt, hMemDC, 0, 0, dCx, dCy, WHITENESS
+    invoke ImageList_Draw, [xsi].hImageList, dIndex, hMemDC, 0, 0, ILD_TRANSPARENT
+    invoke SelectObject, hMemDC, hBmpBlack
+    invoke PatBlt, hMemDC, 0, 0, dCx, dCy, BLACKNESS
+    invoke ImageList_Draw, [xsi].hImageList, dIndex, hMemDC, 0, 0, ILD_TRANSPARENT
+    invoke GdiFlush
+
+    ;Premultiplied pixels in the black bitmap
+    mov xdi, pBitsBlack
+    mov xsi, pBitsWhite                                 ;xsi -> Self is no longer needed
+    .while dCount != 0
+      ;Alpha = 255 - (White - Black), green channel
+      movzx eax, BYTE ptr [xsi + 1]
+      movzx edx, BYTE ptr [xdi + 1]
+      sub eax, edx
+      mov ebx, 255
+      sub ebx, eax                                      ;ebx = Alpha
+      .if ebx > 255                                     ;Rounding of the driver
+        mov ebx, 255
+      .endif
+      ;Smallest brightness * Alpha / 255
+      mov ecx, dMinimum
+      imul ecx, ebx
+      mov edx, ecx
+      shr edx, 8
+      lea ecx, [ecx + edx + 1]
+      shr ecx, 8
+      .if dGray == FALSE
+        ;The same amount for each channel, (B + 2*G + R)/4 is the brightness
+        movzx eax, BYTE ptr [xdi + 1]
+        lea eax, [2*eax]
+        movzx edx, BYTE ptr [xdi]
+        add eax, edx
+        movzx edx, BYTE ptr [xdi + 2]
+        add eax, edx
+        shr eax, 2
+        sub ecx, eax
+        .if SDWORD ptr ecx < 0
+          xor ecx, ecx
+        .endif
+        movzx eax, BYTE ptr [xdi]
+        add eax, ecx
+        .if eax > ebx                                   ;Not more than Alpha
+          mov eax, ebx
+        .endif
+        mov BYTE ptr [xdi], al
+        movzx eax, BYTE ptr [xdi + 1]
+        add eax, ecx
+        .if eax > ebx
+          mov eax, ebx
+        .endif
+        mov BYTE ptr [xdi + 1], al
+        movzx eax, BYTE ptr [xdi + 2]
+        add eax, ecx
+        .if eax > ebx
+          mov eax, ebx
+        .endif
+        mov BYTE ptr [xdi + 2], al
+        mov BYTE ptr [xdi + 3], bl
+      .else
+        ;Luminance of the premultiplied color (B G R order)
+        movzx eax, BYTE ptr [xdi + 2]
+        imul eax, 77
+        movzx edx, BYTE ptr [xdi + 1]
+        imul edx, 150
+        add eax, edx
+        movzx edx, BYTE ptr [xdi]
+        imul edx, 29
+        add eax, edx
+        shr eax, 8                                        ;eax = Gray <= Alpha
+        .if ecx > eax
+          mov eax, ecx
+        .endif
+        ;Fade
+        imul eax, MIL_DISABLED_ALPHA
+        shr eax, 8
+        imul ebx, MIL_DISABLED_ALPHA
+        shr ebx, 8
+        ;ARGB
+        mov edx, eax
+        shl edx, 8
+        or edx, eax
+        shl edx, 8
+        or edx, eax
+        shl ebx, 24
+        or edx, ebx
+        mov [xdi], edx
+      .endif
+      add xdi, 4
+      add xsi, 4
+      dec dCount
+    .endw
+
+    mov bfn.BlendOp, AC_SRC_OVER
+    mov bfn.BlendFlags, 0
+    mov bfn.SourceConstantAlpha, 255
+    mov bfn.AlphaFormat, AC_SRC_ALPHA
+    invoke AlphaBlend, hDC, dPx, dPy, dCx, dCy, hMemDC, 0, 0, dCx, dCy, bfn
+    invoke SelectObject, hMemDC, hPrevBmp
+  .endif
+
+  .if hBmpWhite != 0
+    invoke DeleteObject, hBmpWhite
+  .endif
+  .if hBmpBlack != 0
+    invoke DeleteObject, hBmpBlack
+  .endif
+  .if hMemDC != 0
+    invoke DeleteDC, hMemDC
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     MaskedImageList.GetMinimum
+; Purpose:    Return the smallest brightness that an image needs on a background.
+; Arguments:  Arg1: Color of the background.
+;             Arg2: Color of the text on it.
+; Return:     eax = 0..255, 0 = the image is not changed.
+
+Method MaskedImageList.GetMinimum, uses xbx, BackColor:COLORREF, TextColor:COLORREF
+  mov eax, BackColor
+  movzx ecx, al
+  movzx edx, ah
+  lea ecx, [ecx + 2*edx]
+  shr eax, 16
+  movzx eax, al
+  add ecx, eax                                          ;ecx = R + 2*G + B
+  mov eax, TextColor
+  movzx ebx, al
+  movzx edx, ah
+  lea ebx, [ebx + 2*edx]
+  shr eax, 16
+  movzx eax, al
+  add ebx, eax
+  xor eax, eax
+  .if ebx > ecx && ecx < 4*MIL_DARK_MINIMUM
+    mov eax, MIL_DARK_MINIMUM
   .endif
 MethodEnd
 

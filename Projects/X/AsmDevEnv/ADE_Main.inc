@@ -11,9 +11,9 @@ CLSSTYLE  equ   CS_BYTEALIGNWINDOW or CS_BYTEALIGNCLIENT or CS_VREDRAW or CS_HRE
 TBSTYLE   equ   WS_CHILD or WS_VISIBLE or WS_CLIPCHILDREN or TBSTYLE_TOOLTIPS or \
                 CCS_NORESIZE or CCS_NOPARENTALIGN or CCS_NODIVIDER or CCS_ADJUSTABLE or TBSTYLE_FLAT or TBSTYLE_LIST
 
-SBSTYLE   equ   WS_CHILD or WS_VISIBLE or SBARS_TOOLTIPS or SBARS_SIZEGRIP
+SBSTYLE   equ   WS_CHILD or WS_VISIBLE or SBARS_SIZEGRIP
 
-STSTYLE   equ   WS_CHILD or WS_VISIBLE or WS_TABSTOP or TCS_TABS or TCS_FOCUSNEVER;or TCS_HOTTRACK
+STSTYLE   equ   WS_CHILD or WS_VISIBLE or WS_CLIPCHILDREN or WS_TABSTOP or TCS_TABS or TCS_FOCUSNEVER;or TCS_HOTTRACK
 
 .const
 ToolbarFile DEF_TOOLBAR {IDC_TOOLBARFILE, TBSTYLE, TBSTYLE_EX_MIXEDBUTTONS or TBSTYLE_EX_DRAWDDARROWS, \
@@ -32,7 +32,7 @@ ToolbarFile DEF_TOOLBAR {IDC_TOOLBARFILE, TBSTYLE, TBSTYLE_EX_MIXEDBUTTONS or TB
                                                                          TBSTYLE_CHECK}
 
 ToolbarEdit DEF_TOOLBAR {IDC_TOOLBAREDIT, TBSTYLE, TBSTYLE_EX_MIXEDBUTTONS, \
-                         $OfsTStr("Edit operations"), {<0,0,0,0>}, 15}
+                         $OfsTStr("Edit operations"), {<0,0,0,0>}, 16}
   TBBUTTON {IDB_EDIT_CUT,         IDM_EDIT_CUT,         TBSTATE_ENABLED, TBSTYLE_BUTTON}
   TBBUTTON {IDB_EDIT_COPY,        IDM_EDIT_COPY,        TBSTATE_ENABLED, TBSTYLE_BUTTON}
   TBBUTTON {IDB_EDIT_PASTE,       IDM_EDIT_PASTE,       TBSTATE_ENABLED, TBSTYLE_BUTTON}
@@ -48,6 +48,7 @@ ToolbarEdit DEF_TOOLBAR {IDC_TOOLBAREDIT, TBSTYLE, TBSTYLE_EX_MIXEDBUTTONS, \
   TBBUTTON {IDB_EDIT_UNCOMMENT,   IDM_EDIT_UNCOMMENT,   TBSTATE_ENABLED, TBSTYLE_BUTTON}
   TBBUTTON {0,                    -3,                   TBSTATE_ENABLED, TBSTYLE_SEP}
   TBBUTTON {IDB_EDIT_FIND,        IDM_EDIT_FIND,        TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_EDIT_BOOKMARKS,   IDM_EDIT_BOOKMARKS,   TBSTATE_ENABLED, TBSTYLE_BUTTON}
 
 ToolbarWindow DEF_TOOLBAR {IDC_TOOLBARWINDOW, TBSTYLE, TBSTYLE_EX_MIXEDBUTTONS, \
                            $OfsTStr("Window operations"), {<0,0,0,0>}, 7}
@@ -81,6 +82,13 @@ ToolbarDebug DEF_TOOLBAR {IDC_TOOLBARDEBUG, TBSTYLE, TBSTYLE_EX_MIXEDBUTTONS, \
   TBBUTTON {IDB_DBG_COMMAND,      IDM_DBG_COMMAND,      TBSTATE_ENABLED, TBSTYLE_BUTTON}
   TBBUTTON {IDB_DBG_WINDOW,       IDM_DBG_WINDOW,       TBSTATE_ENABLED, TBSTYLE_BUTTON}
 
+ToolbarGitHub DEF_TOOLBAR {IDC_TOOLBARGITHUB, TBSTYLE, TBSTYLE_EX_MIXEDBUTTONS, \
+                           $OfsTStr("GitHub"), {<0,0,0,0>}, 4}
+  TBBUTTON {IDB_GIT_CHANGES,      IDM_GIT_CHANGES,      TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_GIT_HISTORY,      IDM_GIT_HISTORY,      TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_GIT_PULL,         IDM_GIT_PULL,         TBSTATE_ENABLED, TBSTYLE_BUTTON}
+  TBBUTTON {IDB_GIT_PUSH,         IDM_GIT_PUSH,         TBSTATE_ENABLED, TBSTYLE_BUTTON}
+
 APP_SB_PARTS  equ   6                                   ;Parts of AppStatusbar
 AppStatusbar DEF_STATUSBAR {IDC_STATUSBAR, SBSTYLE, 0, APP_SB_PARTS}  ;96 dpi, see AppStatusbarScale
   DEF_STATUSBAR_PART {280, 100, 1, SBT_NOBORDERS, NULL} ;Help text, shrinks after the spring
@@ -89,8 +97,6 @@ AppStatusbar DEF_STATUSBAR {IDC_STATUSBAR, SBSTYLE, 0, APP_SB_PARTS}  ;96 dpi, s
   DEF_STATUSBAR_PART {120,  -2, 0, SBT_SUNKEN,    NULL} ;Spring (selection)
   DEF_STATUSBAR_PART {060,  20, 3, SBT_SUNKEN,    NULL} ;Content type
   DEF_STATUSBAR_PART {120,  20, 4, SBT_SUNKEN,    NULL} ;File format + line termination
-
-SetupTabCtrl DEF_TABCONTROL {100, STSTYLE, 0, NULL, {<2,2,295,180>}}
 
 CStr szApplicationClassName,    "OAC_Application"
 CStrW szEditorClassName,        "OAC_Editor"
@@ -853,8 +859,8 @@ Object EditorDisplay, ADE_EditorDisplayID, Window
 
   ;UI elements
   Embed             View,                 EditorView
-  Embed             ScrollBarVert,        AdeScrollBar
-  Embed             ScrollBarHorz,        AdeScrollBar
+  Embed             ScrollBarVert,        WinPrimer                   ;NeoScrollBar
+  Embed             ScrollBarHorz,        WinPrimer                   ;NeoScrollBar
 
   DefineVariable    PosIndDirty,          POINT,          {04,3}
   DefineVariable    PosInd2,              POINT,          {24,3}
@@ -884,10 +890,14 @@ Object ChildWnd, ADE_ChildWndID, MdiChildWnd            ;MDI child window.
   RedefineMethod    Done
   RedefineMethod    Init,                 POINTER
   RedefineMethod    OnMdiActivate,        WPARAM, LPARAM
+  RedefineMethod    OnNcCalcSize,         WPARAM, LPARAM
+  RedefineMethod    OnWindowPosChanged,   WPARAM, LPARAM
   VirtualAbstract   Print
   VirtualAbstract   Save
+  RedefineMethod    UpdateNC
   VirtualAbstract   UpdateStatusbar
 
+  StaticEvent       OnSysCommand,         WM_SYSCOMMAND
   StaticEvent       OnEnterSizeMove,      WM_ENTERSIZEMOVE  ;ADE_Touch.inc (snap by touch)
   StaticEvent       OnExitSizeMove,       WM_EXITSIZEMOVE
 
@@ -965,11 +975,62 @@ Object ActionCollection, ADE_ActionCollectionID, DataCollection
 ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Object:     EditorCaption
+; Purpose:    Caption of an Editor with a toolbar (ADE_EditorCaption.inc).
+
+EditorCaptionID     equ     0                           ;Not streamed
+EC_BORDER           equ     3                           ;Border of an Editor [96 dpi pixels]
+
+Object EditorCaption, EditorCaptionID, NeoWindow
+  StaticMethod      BarCreate
+  StaticMethod      BarFit
+  StaticMethod      BarImages
+  StaticMethod      BarState
+  StaticMethod      BarTexts
+  StaticMethod      BarUpdate
+  StaticMethod      Create,               POINTER           ;-> Editor
+  StaticMethod      DropMenu,             DWORD
+  RedefineMethod    Layout
+  RedefineMethod    PaintCaption,         PRECT
+  StaticMethod      SetActive,            DWORD
+  StaticMethod      Startup
+  StaticMethod      SystemMenu,           SDWORD, SDWORD
+
+  StaticEvent       OnCommand,            WM_COMMAND
+  StaticEvent       OnGetText,            WM_GETTEXT
+  StaticEvent       OnMouseActivate,      WM_MOUSEACTIVATE
+  StaticEvent       OnNotify,             WM_NOTIFY
+  RedefineMethod    OnContextMenu,        WPARAM, LPARAM
+  RedefineMethod    OnNcCalcSize,         WPARAM, LPARAM
+  RedefineMethod    OnNcHitTest,          WPARAM, LPARAM
+  RedefineMethod    OnNcLButtonDbl,       WPARAM, LPARAM
+  RedefineMethod    OnNcLButtonDown,      WPARAM, LPARAM
+  RedefineMethod    OnNeoLayout,          WPARAM, LPARAM
+  RedefineMethod    OnSize,               WPARAM, LPARAM
+  RedefineMethod    OnSysCommand,         WPARAM, LPARAM
+
+  DefineVariable    hEditor,              HWND,         0
+  DefineVariable    hBar,                 HWND,         0       ;Toolbar, created on demand
+  DefineVariable    dBarLang,             DWORD,        -1      ;Language of its texts
+  DefineVariable    dShowBar,             DWORD,        FALSE   ;TRUE = active Editor
+  DefineVariable    dNoTitle,             DWORD,        FALSE   ;TRUE = NeoWindow finds no title
+ObjectEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Object:     Editor
 ; Purpose:    Implement an general purpose Editor.
 ; Note:       Caret blink timeout is set by SPI_SETCARETTIMEOUT.
 
 Object Editor, ADE_EditorID, ChildWnd
+  StaticMethod      CapFrameTheme                       ;ADE_EditorCaption.inc
+  StaticMethod      CapPlace,             DWORD
+  RedefineMethod    SetNCTheme,           PNC_THEME
+  RedefineMethod    OnMdiActivate,        WPARAM, LPARAM
+  RedefineMethod    OnNcActivate,         WPARAM, LPARAM
+  RedefineMethod    OnNcCalcSize,         WPARAM, LPARAM
+  RedefineMethod    OnNcLButtonDown,      WPARAM, LPARAM
+  RedefineMethod    OnNcMouseMove,        WPARAM, LPARAM
+  RedefineMethod    OnSetText,            WPARAM, LPARAM
   RedefineMethod    ClpBrdDelete
   RedefineMethod    ClpBrdCopy
   RedefineMethod    ClpBrdCut
@@ -1018,6 +1079,7 @@ Object Editor, ADE_EditorID, ChildWnd
   StaticMethod      SetDirty,             DWORD
   StaticMethod      SplitDragStart,       DWORD
   StaticMethod      SplitInit
+  StaticMethod      SplitDrop
   StaticMethod      SplitLayout
   StaticMethod      SplitOverlayBegin
   StaticMethod      SplitOverlayEnd
@@ -1071,12 +1133,17 @@ Object Editor, ADE_EditorID, ChildWnd
   RedefineMethod    OnMouseMove,          WPARAM, LPARAM
   RedefineMethod    OnLButtonUp,          WPARAM, LPARAM
   StaticEvent       OnCaptureChanged,     WM_CAPTURECHANGED
-  StaticEvent       OnCtlColorStatic,     WM_CTLCOLORSTATIC
+  StaticEvent       OnNotify,             WM_NOTIFY       ;Splitter bars
 
   Embed     Lines,              Collection
   Embed     Displays,           Collection
-  Embed     SplitV,             Splitter                ;Vertical splitter bar (ADE_EditorSplit.inc)
-  Embed     SplitH,             Splitter                ;Horizontal splitter bar
+  ;Caption (ADE_EditorCaption.inc)
+  DefineVariable    pBaseTheme,           POINTER,      NULL    ;Frame theme set by SetNCTheme
+  DefineVariable    CapTheme,             NC_THEME,     {}      ;The same theme without its caption
+  DefineVariable    dCapTop,              DWORD,        0       ;Height of the caption, 0 = hidden
+  Embed     Caption,            EditorCaption
+  Embed     SplitV,             EditorSplitter          ;Vertical splitter bar (ADE_EditorSplit.inc)
+  Embed     SplitH,             EditorSplitter          ;Horizontal splitter bar
   Embed     Actions,            ActionCollection
 ObjectEnd
 
@@ -1208,7 +1275,6 @@ Object SolutionManager, ADE_SolutionManagerID, Window
   DefineVariable    dMinSubVersion,       DWORD,        0
 
   DefineVariable    dFlags,               DWORD,        0
-  DefineVariable    dToolbarHeight,       DWORD,        0
   DefineVariable    dDragging,            DWORD,        FALSE
   DefineVariable    hDragSrcItem,         HTREEITEM,    0
   DefineVariable    hDragImgList,         HIMAGELIST,   0         ;Drag image (TVM_CREATEDRAGIMAGE)
@@ -1235,8 +1301,7 @@ Object SolutionManager, ADE_SolutionManagerID, Window
   DefineVariable    BaseLogFont,          LOGFONT,      {}        ;Tree font at 100%
   DefineVariable    dBaseFontValid,       DWORD,        FALSE
 
-  Embed     TBar,               Toolbar
-  Embed     TView,              AdeTreeView
+  Embed     TView,              WinPrimer                       ;NeoTreeView
   Embed     IconImageList,      MaskedImageList
   Embed     DragDrop,           Component
   Embed     DefaultGroups,      %StrCollection          ;New default Groups
@@ -1293,6 +1358,7 @@ WM_ADE_METRICS      equ   WM_APP + 107              ;Posted to the Application: 
 WM_ADE_HIGHCONTRAST equ   WM_APP + 108              ;Posted to the Application: high contrast state/colors
 WM_ADE_TOUCHCMD     equ   WM_APP + 109              ;Posted to the Application: gesture command
 WM_ADE_DEBUG        equ   WM_APP + 110              ;Posted to the Application: event of the debugger
+WM_ADE_GIT          equ   WM_APP + 111              ;Posted to the Application: a git job has ended
 ADE_COPYDATA_OPEN   equ   4F454441h                 ;WM_COPYDATA dwData "ADEO": open "file[:line[:col]]"
 
 FDO_MATCH_CASE      equ   BIT00
@@ -1547,6 +1613,7 @@ Object Application, AsmDevEnvID, AdeFrame                         ;MDI applicati
   StaticEvent       OnOutputTb,           WM_ADE_OUTPUTTB
   StaticEvent       OnTouchCmd,           WM_ADE_TOUCHCMD   ;ADE_Touch.inc
   StaticEvent       OnDebug,              WM_ADE_DEBUG      ;ADE_Debugger.inc
+  StaticEvent       OnGit,                WM_ADE_GIT        ;ADE_GitHub.inc
   RedefineMethod    OnCreate,             WPARAM, LPARAM
   RedefineMethod    OnDestroy,            WPARAM, LPARAM
   RedefineMethod    OnDpiChanged,         WPARAM, LPARAM
@@ -1555,7 +1622,6 @@ Object Application, AsmDevEnvID, AdeFrame                         ;MDI applicati
   StaticEvent       OnNotify,             WM_NOTIFY
   StaticEvent       OnInitMenuPopup,      WM_INITMENUPOPUP
   StaticEvent       OnTimer,              WM_TIMER
-  StaticEvent       OnCtlColorStatic,     WM_CTLCOLORSTATIC ;Splitter
 
 
   DefineVariable    dReqMainVersion,      DWORD,        1
@@ -1593,9 +1659,10 @@ Object Application, AsmDevEnvID, AdeFrame                         ;MDI applicati
   DefineVariable    dFrameFreeze,         DWORD,        0         ;AppFreeze nesting
   DefineVariable    FreezeRect,           RECT,         {0,0,0,0} ;Main window position at AppFreeze
   DefineVariable    dWspHash,             DWORD,        0         ;State hash when saved or loaded
+  DefineVariable    dMdiButtons,          DWORD,        FALSE     ;TRUE = a MDI child is maximized
   DefineVariable    dViewHide,            DWORD,        0         ;VWH_xxx: hidden parts (View menu)
   DefineVariable    dSlnWidth,            DWORD,        0         ;Solution Manager width (right aligned)
-  DefineVariable    dLayoutWidth,         DWORD,        0         ;Client width of the last OnSize
+  DefineVariable    dSplitterMove,        DWORD,        FALSE     ;Layout is called by the main splitter
 
   ;UI elements
   Embed     IconImageList,      MaskedImageList
@@ -1606,9 +1673,11 @@ Object Application, AsmDevEnvID, AdeFrame                         ;MDI applicati
   Embed     TbWindow,           AdeToolbar
   Embed     TbOutput,           AdeToolbar
   Embed     TbDebug,            AdeToolbar
+  Embed     TbGitHub,           AdeToolbar
   Embed     Menu,               AdeMenu
   Embed     SlnMgr,             SolutionManager
-  Embed     SplitterVert,       Splitter
+  Embed     SplitterVert,       AdeSplitter
+  Embed     MdiButtons,         AdeMdiButtons
   Embed     SharedResources,    EditorSharedResources
   Embed     AsmEditorResources, EditorResources
   Embed     ResEditorResources, EditorResources
@@ -1656,10 +1725,11 @@ Object SetupDialog,, AdeDialogModal
   RedefineMethod    Init,                 POINTER, HWND
   RedefineMethod    OnCommand,            WPARAM, LPARAM
   RedefineMethod    OnInitDialog,         WPARAM, LPARAM
+  StaticEvent       OnNotify,             WM_NOTIFY         ;Page of the selected tab
   StaticEvent       OnGesture,            WM_GESTURE        ;Swipe = page (ADE_Touch.inc)
   StaticEvent       OnGestureNotify,      WM_GESTURENOTIFY
 
-  Embed     TabControl,       AdeTabCtrl
+  Embed     TabControl,       WinPrimer                          ;NeoTab
   Embed     PageGeneral,      SetupPage
   Embed     PageSolution,     SetupPage
   Embed     PageFileTypes,    SetupPage
@@ -1667,6 +1737,7 @@ Object SetupDialog,, AdeDialogModal
   Embed     PageRes,          SetupPage
   Embed     PageTxt,          SetupPage
   Embed     PageOut,          SetupPage
+  Embed     PageGitHub,       SetupPage
   Embed     PageKeys,         KeysPage
 ObjectEnd
 
@@ -1832,6 +1903,7 @@ include ADE_KeywordCollection.inc
 include ADE_FileTypeCollection.inc
 include ADE_EditorDisplay.inc
 include ADE_EditorSplit.inc
+include ADE_EditorCaption.inc                           ;Caption with a toolbar
 include ADE_Workspace.inc
 include ADE_EditorView_1.inc
 include ADE_EditorView_2.inc
@@ -1860,3 +1932,6 @@ include ADE_DbgWnd.inc                                  ;Debugger window: regist
 include ADE_DocTabs.inc                                 ;Document tabs (prototype)
 include ADE_Explorer.inc                                ;Explorer view of the left panel
 include ADE_ScrollMap.inc                               ;Code map and marks of the scrollbar
+include ADE_Git.inc                                     ;GitHub tool: git.exe in the background
+include ADE_GitView.inc                                 ;GitHub tool: list of files, changes, commits
+include ADE_GitHub.inc                                  ;GitHub tool: panel, windows and commands

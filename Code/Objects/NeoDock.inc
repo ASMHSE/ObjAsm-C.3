@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      NeoDock.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of NeoDock objects.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - The bars between the panes are NeoSplitter controls (NeoDockSplit).
 ; ==================================================================================================
 
 
@@ -72,6 +74,7 @@ NEO_PANE struct
   dKind       DWORD     ?                               ;NPK_xxx
   dShare      DWORD     ?                               ;Size of the first pane, 0 to NDK_WHOLE
   dOld        DWORD     ?                               ;Used while a layout is loaded
+  hBar        HWND      ?                               ;NeoDockSplit of NPK_HORZ and NPK_VERT
   hFrame      HWND      ?                               ;NeoDockFrame of a pane outside of the arrangement
   dSide       DWORD     ?                               ;NDKW_xxx where it is hidden, 0 = floating window
   sdExtent    SDWORD    ?                               ;Width or height of a hidden pane at 96 DPI
@@ -132,7 +135,8 @@ NDK_WHOLE             equ   10000
 ;             parent.
 ;             - The idea and the rules for dropping come from MultiPaneCtrl by Aleh Baradzenka
 ;             (public domain).
-;             - The program needs NeoTab, NeoDocTab, NeoDockMark, NeoDockFrame and NeoDockBar.
+;             - The program needs NeoTab, NeoDocTab, NeoDockMark, NeoDockFrame, NeoDockBar,
+;             NeoSplitter and NeoDockSplit.
 ;             - Dialog resource: CONTROL "", ID, "OAC_NeoDock", WS_CLIPCHILDREN, x, y, w, h
 
 Object NeoDock, NeoDockID, NeoControl
@@ -143,10 +147,6 @@ Object NeoDock, NeoDockID, NeoControl
   RedefineMethod    Layout
   RedefineMethod    Paint,          PRECT
   RedefineMethod    PartAt,         SDWORD, SDWORD
-  RedefineMethod    PartCancel
-  RedefineMethod    PartDrag,       SDWORD, SDWORD
-  RedefineMethod    PartPress,      DWORD, SDWORD, SDWORD
-  RedefineMethod    PartRelease,    DWORD, DWORD
   StaticMethod      Startup
   RedefineMethod    WndProc,        DWORD, WPARAM, LPARAM
 
@@ -183,15 +183,17 @@ Object NeoDock, NeoDockID, NeoControl
   VirtualEvent      OnKeyDown,      WM_KEYDOWN
   VirtualEvent      OnNotify,       WM_NOTIFY
   VirtualEvent      OnParentNotify, WM_PARENTNOTIFY
-  VirtualEvent      OnSetCursor,    WM_SETCURSOR
   VirtualEvent      OnTimer,        WM_TIMER
   RedefineMethod    OnDestroy,      WPARAM, LPARAM
   RedefineMethod    OnKillFocus,    WPARAM, LPARAM
 
   Private
+  StaticMethod      BarMoved,       PNEO_PANE
   StaticMethod      DeletePane,     PNEO_PANE
+  StaticMethod      DeleteSplit,    PNEO_PANE
   StaticMethod      DockPane,       PNEO_PANE
   StaticMethod      DragTab,        PNEO_PANE, PNEO_DTAB_NOTIFY
+  StaticMethod      FindBar,        HWND
   StaticMethod      FindChild,      HWND, ptr DWORD
   StaticMethod      FindFrame,      HWND
   StaticMethod      FindID,         DWORD, ptr DWORD
@@ -200,8 +202,7 @@ Object NeoDock, NeoDockID, NeoControl
   StaticMethod      GetContainer,   PNEO_PANE
   StaticMethod      GetFirstTabs
   StaticMethod      GetFloatRect,   PNEO_PANE, PRECT
-  StaticMethod      GetGap
-  StaticMethod      GetGapRect,     PNEO_PANE, PRECT
+  StaticMethod      GetBar,         PNEO_PANE
   StaticMethod      GetRowHeight,   PNEO_PANE
   StaticMethod      GetSelected,    PNEO_PANE
   StaticMethod      GetSide,        PNEO_PANE
@@ -213,7 +214,7 @@ Object NeoDock, NeoDockID, NeoControl
   StaticMethod      MakeFrame,      PNEO_PANE, DWORD, PRECT
   StaticMethod      MakeRoom,       PNEO_PANE, DWORD, DWORD
   StaticMethod      MoveAll,        PNEO_PANE, PNEO_PANE
-  StaticMethod      MoveSplit,      PNEO_PANE, SDWORD
+  StaticMethod      MarkBars
   StaticMethod      MoveTab,        PNEO_PANE, DWORD, PNEO_PANE
   StaticMethod      NewMark,        DWORD, DWORD
   StaticMethod      NewPane,        DWORD
@@ -237,8 +238,6 @@ Object NeoDock, NeoDockID, NeoControl
   DefineVariable    pRoot,          PNEO_PANE,  NULL
   DefineVariable    dClosing,       DWORD,      FALSE
   DefineVariable    dLocked,        DWORD,      0       ;Layout does nothing
-  DefineVariable    sdGrab,         SDWORD,     0       ;Mouse - splitter
-  DefineVariable    dStartShare,    DWORD,      0       ;Share before the splitter was moved
   DefineVariable    pSizePane,      PNEO_PANE,  NULL    ;Pane that is sized with the keyboard
 
   DefineVariable    hBars,          HWND,       5 dup(0) ;NeoDockBar of a side, NDKW_LEFT to NDKW_BOTTOM
@@ -269,7 +268,7 @@ ObjectEnd
 
 if IMPLEMENT
 
-NDK_GAP               equ   7                           ;Splitter at 96 DPI
+NDK_GAP               equ   7                           ;Inner edge of an open hidden pane at 96 DPI
 NDK_GAP_TOUCH         equ   14
 NDK_SMALL             equ   48                          ;Smallest size of a pane
 NDK_STEP              equ   16                          ;Arrow keys
@@ -433,6 +432,27 @@ MethodEnd
 
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoDock.BarMoved
+; Purpose:    Give the panes beside a bar the sizes that belong to its position.
+; Arguments:  Arg1: -> NEO_PANE.
+; Return:     Nothing.
+
+Method NeoDock.BarMoved, uses xbx xdi xsi, pPane:PNEO_PANE
+  local Rct:RECT
+
+  SetObject xsi
+  mov xbx, pPane
+  mov xdi, $OCall(xsi.GetBar, xbx)
+  OCall xdi::NeoDockSplit.GetLength
+  .if eax != 0
+    invoke MulDiv, [xdi].$Obj(NeoDockSplit).sdPos, NDK_WHOLE, eax
+    mov [xbx].NEO_PANE.dShare, eax
+    CloneRect Rct, [xbx].NEO_PANE.Rct, xax
+    OCall xsi.PlacePane, xbx, addr Rct
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoDock.DeletePane
 ; Purpose:    Delete a pane with tabs. The other one of the same splitter takes its place.
 ; Arguments:  Arg1: -> NEO_PANE.
@@ -469,7 +489,7 @@ Method NeoDock.DeletePane, uses xbx xdi xsi, pPane:PNEO_PANE
     .else
       mov [xdx].NEO_PANE.pSecond, xcx
     .endif
-    OCall [xsi].Panes::DataCollection.Dispose, xdi
+    OCall xsi.DeleteSplit, xdi
   .endif
   .if [xbx].hTabs != 0
     invoke DestroyWindow, [xbx].hTabs
@@ -482,6 +502,21 @@ Method NeoDock.DeletePane, uses xbx xdi xsi, pPane:PNEO_PANE
   .endif
 MethodEnd
 
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoDock.DeleteSplit
+; Purpose:    Delete a pane that divides its area, together with its bar.
+; Arguments:  Arg1: -> NEO_PANE.
+; Return:     Nothing.
+
+Method NeoDock.DeleteSplit, uses xbx xsi, pPane:PNEO_PANE
+  SetObject xsi
+  mov xbx, pPane
+  .if [xbx].NEO_PANE.hBar != 0
+    invoke DestroyWindow, [xbx].NEO_PANE.hBar
+  .endif
+  OCall [xsi].Panes::DataCollection.Dispose, xbx
+MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoDock.DockPane
@@ -611,6 +646,28 @@ Method NeoDock.DragTab, uses xbx xdi xsi, pPane:PNEO_PANE, pNotify:PNEO_DTAB_NOT
   .endif
 MethodEnd
 
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoDock.FindBar
+; Purpose:    Find the pane of a bar.
+; Arguments:  Arg1: Window HANDLE of the bar.
+; Return:     xax -> NEO_PANE or NULL.
+
+Method NeoDock.FindBar, uses xbx xdi xsi, hWindow:HWND
+  SetObject xsi
+  mov xdi, hWindow
+  .if xdi != 0
+    xor ebx, ebx
+    .while ebx < [xsi].Panes.dCount
+      OCall [xsi].Panes::DataCollection.ItemAt, ebx
+      .if xdi == [xax].NEO_PANE.hBar
+        ExitMethod
+      .endif
+      inc ebx
+    .endw
+  .endif
+  xor eax, eax
+MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoDock.FindChild
@@ -891,6 +948,17 @@ MethodEnd
 
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoDock.GetBar
+; Purpose:    Return the bar of a pane that divides its area.
+; Arguments:  Arg1: -> NEO_PANE of NPK_HORZ or NPK_VERT.
+; Return:     xax -> NeoDockSplit.
+
+Method NeoDock.GetBar,, pPane:PNEO_PANE
+  mov xcx, pPane
+  invoke GetWindowLongPtr, [xcx].NEO_PANE.hBar, GWLP_USERDATA
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoDock.GetContainer
 ; Purpose:    Return the parent window of a pane.
 ; Arguments:  Arg1: -> NEO_PANE.
@@ -975,46 +1043,6 @@ Method NeoDock.GetFloatRect, uses xbx xdi xsi, pPane:PNEO_PANE, pRect:PRECT
   sar eax, 1
   mov [xbx].RECT.top, eax
   add [xbx].RECT.bottom, eax
-MethodEnd
-
-
-; --------------------------------------------------------------------------------------------------
-; Method:     NeoDock.GetGap
-; Purpose:    Return the width of a splitter.
-; Arguments:  None.
-; Return:     eax = Pixels.
-
-Method NeoDock.GetGap
-  SetObject xcx
-  mov eax, NDK_GAP
-  mov xdx, [xcx].pTheme
-  .ifBitSet [xdx].$Obj(NeoTheme).dState, NTS_TOUCH
-    mov eax, NDK_GAP_TOUCH
-  .endif
-  OCall xcx.Scale, eax
-MethodEnd
-
-
-; --------------------------------------------------------------------------------------------------
-; Method:     NeoDock.GetGapRect
-; Purpose:    Return the area of a splitter.
-; Arguments:  Arg1: -> NEO_PANE.
-;             Arg2: -> RECT.
-; Return:     Nothing.
-
-Method NeoDock.GetGapRect, uses xbx xdi, pPane:PNEO_PANE, pRect:PRECT
-  mov xbx, pPane
-  mov xdi, pRect
-  CloneRect RECT ptr [xdi], [xbx].NEO_PANE.Rct, xax
-  mov xcx, [xbx].NEO_PANE.pFirst
-  mov xdx, [xbx].NEO_PANE.pSecond
-  .if [xbx].NEO_PANE.dKind == NPK_HORZ
-    m2m [xdi].RECT.left, [xcx].NEO_PANE.Rct.right, eax
-    m2m [xdi].RECT.right, [xdx].NEO_PANE.Rct.left, eax
-  .else
-    m2m [xdi].RECT.top, [xcx].NEO_PANE.Rct.bottom, eax
-    m2m [xdi].RECT.bottom, [xdx].NEO_PANE.Rct.top, eax
-  .endif
 MethodEnd
 
 
@@ -1424,7 +1452,7 @@ Method NeoDock.LoadLayout, uses xbx xdi xsi, pLayout:PSTRING
           invoke DestroyWindow, [xdi].NEO_PANE.hTabs
         .endif
         m2m hFrame, [xdi].NEO_PANE.hFrame, xax
-        OCall [xsi].Panes::DataCollection.Dispose, xdi
+        OCall xsi.DeleteSplit, xdi
         .if hFrame != 0
           invoke DestroyWindow, hFrame
         .endif
@@ -1677,7 +1705,7 @@ Method NeoDock.MakeRoom, uses xbx xdi xsi, pPane:PNEO_PANE, dWhere:DWORD, dPerce
   mov pSplit, xax
   mov xdi, $OCall(xsi.NewPane, NPK_TABS)
   .if xax == NULL
-    OCall [xsi].Panes::DataCollection.Dispose, pSplit
+    OCall xsi.DeleteSplit, pSplit
     xor eax, eax
     ExitMethod
   .endif
@@ -1713,6 +1741,37 @@ MethodEnd
 
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoDock.MarkBars
+; Purpose:    Show the bars that the arrow keys move (pSizePane).
+; Arguments:  None.
+; Return:     Nothing.
+
+Method NeoDock.MarkBars, uses xbx xdi xsi
+  local pHorz:PNEO_PANE, pVert:PNEO_PANE
+
+  SetObject xsi
+  m2z pHorz
+  m2z pVert
+  .if [xsi].pSizePane != NULL
+    mov pHorz, $OCall(xsi.FindSplit, [xsi].pSizePane, NPK_HORZ)
+    mov pVert, $OCall(xsi.FindSplit, [xsi].pSizePane, NPK_VERT)
+  .endif
+  xor ebx, ebx
+  .while ebx < [xsi].Panes.dCount
+    mov xdi, $OCall([xsi].Panes::DataCollection.ItemAt, ebx)
+    .if [xdi].NEO_PANE.dKind != NPK_TABS
+      OCall xsi.GetBar, xdi
+      xor edx, edx
+      .if xdi == pHorz || xdi == pVert
+        inc edx
+      .endif
+      OCall xax::NeoDockSplit.Mark, edx
+    .endif
+    inc ebx
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoDock.MoveAll
 ; Purpose:    Move all tabs of a pane to another one. The pane is deleted.
 ; Arguments:  Arg1: -> NEO_PANE.
@@ -1737,53 +1796,6 @@ Method NeoDock.MoveAll, uses xbx xsi, pFrom:PNEO_PANE, pTo:PNEO_PANE
     dec ebx
   .endw
   OCall xsi.Select, pTo, dSelected
-MethodEnd
-
-
-; --------------------------------------------------------------------------------------------------
-; Method:     NeoDock.MoveSplit
-; Purpose:    Give the first pane of a splitter another size.
-; Arguments:  Arg1: -> NEO_PANE.
-;             Arg2: Size in pixels.
-; Return:     Nothing.
-
-Method NeoDock.MoveSplit, uses xbx xdi xsi, pPane:PNEO_PANE, sdSize:SDWORD
-  local sdSpace:SDWORD, sdSmall:SDWORD, Rct:RECT
-
-  SetObject xsi
-  mov xbx, pPane
-  mov eax, [xbx].NEO_PANE.Rct.right
-  sub eax, [xbx].NEO_PANE.Rct.left
-  .if [xbx].NEO_PANE.dKind == NPK_VERT
-    mov eax, [xbx].NEO_PANE.Rct.bottom
-    sub eax, [xbx].NEO_PANE.Rct.top
-  .endif
-  mov sdSpace, eax
-  OCall xsi.GetGap
-  sub sdSpace, eax
-  mov sdSmall, $32($OCall(xsi.Scale, NDK_SMALL))
-  mov edi, sdSize
-  mov eax, sdSpace
-  sub eax, sdSmall
-  .if SDWORD ptr edi > eax
-    mov edi, eax
-  .endif
-  .if SDWORD ptr edi < sdSmall
-    mov edi, sdSmall
-  .endif
-  .if sdSpace > 0
-    invoke MulDiv, edi, NDK_WHOLE, sdSpace
-    .if eax > NDK_WHOLE
-      mov eax, NDK_WHOLE
-    .endif
-    .if eax != [xbx].NEO_PANE.dShare
-      mov [xbx].NEO_PANE.dShare, eax
-      CloneRect Rct, [xbx].NEO_PANE.Rct, xax
-      OCall xsi.PlacePane, xbx, addr Rct
-      OCall xsi.Invalidate
-      invoke UpdateWindow, [xsi].hWnd
-    .endif
-  .endif
 MethodEnd
 
 
@@ -1943,6 +1955,21 @@ Method NeoDock.NewPane, uses xbx xdi xsi, dKind:DWORD
         xor eax, eax
         ExitMethod
       .endif
+    .else
+      mov edi, WS_CHILD or WS_VISIBLE or WS_CLIPSIBLINGS
+      .if dKind == NPK_VERT
+        or edi, NSPS_HORZ
+      .endif
+      invoke CreateWindowEx, WS_EX_NOPARENTNOTIFY, offset szNeoDockSplitClass, NULL, edi, 0, 0, 0, 0, \
+                             [xsi].hWnd, 0, hInstance, NULL
+      mov [xbx].NEO_PANE.hBar, xax
+      .if xax == 0
+        MemFree xbx
+        xor eax, eax
+        ExitMethod
+      .endif
+      OCall xsi.GetBar, xbx
+      OCall xax::NeoDockSplit.SetTheme, [xsi].pTheme
     .endif
     OCall [xsi].Panes::DataCollection.Insert, xbx
     mov xax, xbx
@@ -2507,7 +2534,8 @@ Method NeoDock.OnKeyDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
           sub eax, [xcx].NEO_PANE.Rct.top
         .endif
         add sdStep, eax
-        OCall xsi.MoveSplit, xbx, sdStep
+        OCall xsi.GetBar, xbx
+        OCall xax::NeoDockSplit.MoveTo, sdStep
         OCall xsi.SendDockNotify, NDKN_CHANGED, 0, 0, 0
       .endif
     .endif
@@ -2526,6 +2554,7 @@ MethodEnd
 Method NeoDock.OnKillFocus, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   m2z [xsi].pSizePane
+  OCall xsi.MarkBars
   ACall xsi.OnKillFocus, wParam, lParam
 MethodEnd
 
@@ -2542,6 +2571,16 @@ Method NeoDock.OnNotify, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 
   SetObject xsi
   mov xbx, lParam
+  mov xdi, $OCall(xsi.FindBar, [xbx].NMHDR.hwndFrom)
+  .if xdi != NULL
+    .if [xbx].NMHDR.code == NSPN_MOVED
+      OCall xsi.BarMoved, xdi
+    .elseif [xbx].NMHDR.code == NDSN_DONE
+      OCall xsi.SendDockNotify, NDKN_CHANGED, 0, 0, 0   ;Last call, it can destroy the object
+    .endif
+    xor eax, eax
+    ExitMethod
+  .endif
   mov xdi, $OCall(xsi.PaneOfTabs, [xbx].NMHDR.hwndFrom)
   .if xdi == NULL                                       ;From one of the windows
     invoke GetParent, [xsi].hWnd
@@ -2603,42 +2642,6 @@ Method NeoDock.OnParentNotify, uses xsi, wParam:WPARAM, lParam:LPARAM
     m2z [xsi].dGone
   .endif
   xor eax, eax
-MethodEnd
-
-
-; --------------------------------------------------------------------------------------------------
-; Method:     NeoDock.OnSetCursor
-; Purpose:    Event procedure for WM_SETCURSOR message.
-; Arguments:  Arg1: First message parameter.
-;             Arg2: Second message parameter.
-; Return:     eax = TRUE if the cursor was set.
-
-Method NeoDock.OnSetCursor, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
-  local Pnt:POINT
-
-  SetObject xsi
-  mov xax, wParam
-  .if xax == [xsi].hWnd
-    invoke GetCursorPos, addr Pnt
-    invoke ScreenToClient, [xsi].hWnd, addr Pnt
-    mov ebx, [xsi].dPressedPart
-    .if ebx == NEO_PART_NONE
-      mov ebx, $32($OCall(xsi.PartAt, Pnt.x, Pnt.y))
-    .endif
-    .if ebx != NEO_PART_NONE
-      dec ebx
-      OCall [xsi].Panes::DataCollection.ItemAt, ebx
-      .if [xax].NEO_PANE.dKind == NPK_HORZ
-        invoke LoadCursor, 0, IDC_SIZEWE
-      .else
-        invoke LoadCursor, 0, IDC_SIZENS
-      .endif
-      invoke SetCursor, xax
-      mov eax, TRUE
-      ExitMethod
-    .endif
-  .endif
-  invoke DefWindowProc, [xsi].hWnd, WM_SETCURSOR, wParam, lParam
 MethodEnd
 
 
@@ -2745,61 +2748,11 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoDock.Paint
-; Purpose:    Paint the splitters.
+; Purpose:    Nothing to paint, the bars are windows.
 ; Arguments:  Arg1: -> RECT.
 ; Return:     Nothing.
 
-Method NeoDock.Paint, uses xbx xdi xsi, pRect:PRECT
-  local Rct:RECT, sdThick:SDWORD, dClr:COLORREF, pHorz:PNEO_PANE, pVert:PNEO_PANE, dMarked:DWORD
-
-  SetObject xsi
-  m2z pHorz
-  m2z pVert
-  .if [xsi].pSizePane != NULL
-    mov pHorz, $OCall(xsi.FindSplit, [xsi].pSizePane, NPK_HORZ)
-    mov pVert, $OCall(xsi.FindSplit, [xsi].pSizePane, NPK_VERT)
-  .endif
-  xor ebx, ebx
-  .while ebx < [xsi].Panes.dCount
-    mov xdi, $OCall([xsi].Panes::DataCollection.ItemAt, ebx)
-    inc ebx
-    .if [xdi].NEO_PANE.dKind != NPK_TABS
-      ;Under the mouse the line is thicker and has the accent color
-      m2z dMarked
-      .if ebx == [xsi].dHotPart || ebx == [xsi].dPressedPart || xdi == pHorz || xdi == pVert
-        mov dMarked, TRUE
-      .endif
-      mov eax, 1
-      .if dMarked != FALSE
-        mov eax, 3
-      .endif
-      mov sdThick, $32($OCall(xsi.Scale, eax))
-      mov eax, NTC_BORDER_DISABLED
-      .if dMarked != FALSE
-        mov eax, NTC_ACCENT
-      .endif
-      mov dClr, $32($OCall(xsi.GetColor, eax))
-      OCall xsi.GetGapRect, xdi, addr Rct
-      .if [xdi].NEO_PANE.dKind == NPK_HORZ
-        mov eax, Rct.left
-        add eax, Rct.right
-        sub eax, sdThick
-        sar eax, 1
-        mov Rct.left, eax
-        add eax, sdThick
-        mov Rct.right, eax
-      .else
-        mov eax, Rct.top
-        add eax, Rct.bottom
-        sub eax, sdThick
-        sar eax, 1
-        mov Rct.top, eax
-        add eax, sdThick
-        mov Rct.bottom, eax
-      .endif
-      OCall xsi.FillBox, addr Rct, 0, dClr
-    .endif
-  .endw
+Method NeoDock.Paint,, pRect:PRECT
 MethodEnd
 
 
@@ -2828,115 +2781,13 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoDock.PartAt
-; Purpose:    Return the splitter at a position.
+; Purpose:    The dock has no parts, the bars between the panes are windows.
 ; Arguments:  Arg1: X position in client coordinates.
 ;             Arg2: Y position in client coordinates.
 ; Return:     eax = Part or NEO_PART_NONE.
 
-Method NeoDock.PartAt, uses xbx xdi xsi, sdX:SDWORD, sdY:SDWORD
-  local Rct:RECT
-
-  SetObject xsi
-  xor ebx, ebx
-  .while ebx < [xsi].Panes.dCount
-    mov xdi, $OCall([xsi].Panes::DataCollection.ItemAt, ebx)
-    inc ebx
-    .if [xdi].NEO_PANE.dKind != NPK_TABS
-      OCall xsi.GetGapRect, xdi, addr Rct
-      DCall NULL::NeoDockMark.IsInside, addr Rct, sdX, sdY
-      .if eax != FALSE
-        mov eax, ebx
-        ExitMethod
-      .endif
-    .endif
-  .endw
+Method NeoDock.PartAt,, sdX:SDWORD, sdY:SDWORD
   mov eax, NEO_PART_NONE
-MethodEnd
-
-
-; --------------------------------------------------------------------------------------------------
-; Method:     NeoDock.PartCancel
-; Purpose:    The capture was lost, or Esc was pressed.
-; Arguments:  None.
-; Return:     Nothing.
-
-Method NeoDock.PartCancel
-  SetObject xcx
-  OCall xcx.Invalidate                                  ;The splitter stays where it is
-MethodEnd
-
-
-; --------------------------------------------------------------------------------------------------
-; Method:     NeoDock.PartDrag
-; Purpose:    The mouse was moved while a splitter is pressed.
-; Arguments:  Arg1: X position in client coordinates.
-;             Arg2: Y position in client coordinates.
-; Return:     Nothing.
-
-Method NeoDock.PartDrag, uses xbx xsi, sdX:SDWORD, sdY:SDWORD
-  SetObject xsi
-  mov ebx, [xsi].dPressedPart
-  dec ebx
-  mov xbx, $OCall([xsi].Panes::DataCollection.ItemAt, ebx)
-  mov eax, sdX
-  sub eax, [xbx].NEO_PANE.Rct.left
-  .if [xbx].NEO_PANE.dKind == NPK_VERT
-    mov eax, sdY
-    sub eax, [xbx].NEO_PANE.Rct.top
-  .endif
-  sub eax, [xsi].sdGrab
-  OCall xsi.MoveSplit, xbx, eax
-MethodEnd
-
-
-; --------------------------------------------------------------------------------------------------
-; Method:     NeoDock.PartPress
-; Purpose:    A splitter was pressed.
-; Arguments:  Arg1: Part.
-;             Arg2: X position in client coordinates.
-;             Arg3: Y position in client coordinates.
-; Return:     Nothing.
-
-Method NeoDock.PartPress, uses xbx xsi, dPart:DWORD, sdX:SDWORD, sdY:SDWORD
-  SetObject xsi
-  mov ebx, dPart
-  dec ebx
-  mov xbx, $OCall([xsi].Panes::DataCollection.ItemAt, ebx)
-  mov xcx, [xbx].NEO_PANE.pFirst
-  mov eax, sdX
-  sub eax, [xcx].NEO_PANE.Rct.right
-  .if [xbx].NEO_PANE.dKind == NPK_VERT
-    mov eax, sdY
-    sub eax, [xcx].NEO_PANE.Rct.bottom
-  .endif
-  mov [xsi].sdGrab, eax
-  m2m [xsi].dStartShare, [xbx].NEO_PANE.dShare, eax
-MethodEnd
-
-
-; --------------------------------------------------------------------------------------------------
-; Method:     NeoDock.PartRelease
-; Purpose:    A splitter was released.
-; Arguments:  Arg1: Part.
-;             Arg2: TRUE if the mouse is still over it.
-; Return:     Nothing. The object can be destroyed.
-
-Method NeoDock.PartRelease, uses xbx xdi xsi, dPart:DWORD, dInside:DWORD
-  SetObject xsi
-  mov ebx, dPart
-  dec ebx
-  mov xbx, $OCall([xsi].Panes::DataCollection.ItemAt, ebx)
-  mov edi, [xsi].dStartShare
-  .if edi == [xbx].NEO_PANE.dShare
-    OCall xsi.IsDoubleClick, dPart
-    .if eax != FALSE
-      mov [xbx].NEO_PANE.dShare, NDK_WHOLE/2
-      OCall xsi.Update
-    .endif
-  .endif
-  .if edi != [xbx].NEO_PANE.dShare
-    OCall xsi.SendDockNotify, NDKN_CHANGED, 0, 0, 0     ;Last call, it can destroy the object
-  .endif
 MethodEnd
 
 
@@ -3037,7 +2888,7 @@ MethodEnd
 
 Method NeoDock.PlacePane, uses xbx xdi xsi, pPane:PNEO_PANE, pRect:PRECT
   local Part:RECT, sdSpace:SDWORD, sdFirst:SDWORD, sdGap:SDWORD, sdSmall:SDWORD, sdRow:SDWORD
-  local sdWidth:SDWORD, sdHeight:SDWORD, hWindow:HWND
+  local sdWidth:SDWORD, sdHeight:SDWORD, hWindow:HWND, pBar:$ObjPtr(NeoDockSplit)
 
   SetObject xsi
   mov xbx, pPane
@@ -3082,7 +2933,9 @@ Method NeoDock.PlacePane, uses xbx xdi xsi, pPane:PNEO_PANE, pRect:PRECT
                            SWP_NOZORDER or SWP_NOACTIVATE or SWP_SHOWWINDOW
     .endif
   .else
-    mov sdGap, $32($OCall(xsi.GetGap))
+    mov pBar, $OCall(xsi.GetBar, xbx)
+    OCall xax::NeoDockSplit.GetThickness
+    mov sdGap, eax
     mov sdSmall, $32($OCall(xsi.Scale, NDK_SMALL))
     m2m sdSpace, sdWidth, eax
     .if [xbx].dKind == NPK_VERT
@@ -3110,6 +2963,7 @@ Method NeoDock.PlacePane, uses xbx xdi xsi, pPane:PNEO_PANE, pRect:PRECT
       .endif
       mov sdFirst, eax
     .endif
+    OCall pBar::NeoDockSplit.SetPlace, addr [xbx].Rct, sdFirst, sdSmall
     .if [xbx].dKind == NPK_HORZ
       mov eax, Part.left
       add eax, sdFirst
@@ -3671,7 +3525,7 @@ Method NeoDock.ShowMenu, uses xbx xdi xsi, hWindow:HWND, sdX:SDWORD, sdY:SDWORD
   .elseif ebx == NDKC_SIZE
     invoke SetFocus, [xsi].hWnd
     mov [xsi].pSizePane, xdi
-    OCall xsi.Invalidate
+    OCall xsi.MarkBars
   .else
     invoke MemZero, addr Place, sizeof(NEO_DOCK_PLACE)
     .if ebx == NDKC_NEXT

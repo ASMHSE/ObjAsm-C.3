@@ -23,7 +23,7 @@
 ;                                spread = maximize, press-and-tap = Window menu.
 ;             MDI child caption: drag by touch to the left/right edge = half of the client area,
 ;                                to the bottom edge = minimize.
-;             Splitters:         wider in touch mode, two-finger tap = collapse/restore.
+;             Splitters:         wider in touch mode, double tap on the main one = hide/show.
 ;             Toolbars:          hold on a button = tip with the keys, hold on the bar = toolbars
 ;                                menu. Statusbar: tap on the caret position or line count = Go to
 ;                                line. Editor status panel: tap = INS/OVR.
@@ -49,6 +49,7 @@ TGC_LIST              equ   2                           ;Pan with gutter (lists,
 TOUCH_SIG_MASK        equ   0FFFFFF00h
 TOUCH_SIG             equ   0FF515700h                  ;MI_WP_SIGNATURE: mouse message from pen/touch
 
+MOUSE_SPLITTER_WIDTH  equ   8                           ;Splitter width [px @ 96 dpi], like NeoSplitter
 TOUCH_SPLITTER_WIDTH  equ   14                          ;Splitter width in touch mode [px @ 96 dpi]
 TOUCH_MENU_EXTRA      equ   10                          ;Extra menu item height [px @ 96 dpi]
 TOUCH_HANDLE_RADIUS   equ   7                           ;Selection handle radius [px @ 96 dpi]
@@ -384,7 +385,7 @@ TouchSplitterWidth proc
   .if dTouchActive != FALSE
     invoke AdeScale, TOUCH_SPLITTER_WIDTH
   .else
-    invoke AdeScale, SPT_DEFAULT_WIDTH
+    invoke AdeScale, MOUSE_SPLITTER_WIDTH
   .endif
   ret
 TouchSplitterWidth endp
@@ -1629,7 +1630,7 @@ TouchBarClick proc uses xbx xdi xsi pApp:POINTER, pNM:POINTER
   mov xax, hBar
   .if xax != [xsi].$Obj(Application).TbFile.hWnd && xax != [xsi].$Obj(Application).TbEdit.hWnd && \
       xax != [xsi].$Obj(Application).TbWindow.hWnd && xax != [xsi].$Obj(Application).TbOutput.hWnd && \
-      xax != [xsi].$Obj(Application).TbDebug.hWnd && \
+      xax != [xsi].$Obj(Application).TbDebug.hWnd && xax != [xsi].$Obj(Application).TbGitHub.hWnd && \
       xax != [xsi].$Obj(Application).RBar.hWnd
     xor eax, eax
     ret
@@ -1674,8 +1675,7 @@ TouchBarClick proc uses xbx xdi xsi pApp:POINTER, pNM:POINTER
   mov MII.cbSize, sizeof(MENUITEMINFO)
   mov MII.fMask, MIIM_SUBMENU
   m2z MII.hSubMenu
-  invoke GetMenu, [xsi].$Obj(Application).hWnd
-  mov xdi, xax
+  mov xdi, $invoke(AppMenuGet)                          ;Menu in the caption (ADE_FrameMenu.inc)
   invoke GetMenuItemInfo, xdi, IDM_VIEW_TOOLBARS, FALSE, addr MII
   .if eax != FALSE && MII.hSubMenu != 0
     invoke TrackPopupMenuEx, MII.hSubMenu, TPM_LEFTALIGN or TPM_TOPALIGN or TPM_RIGHTBUTTON, \

@@ -558,7 +558,8 @@ MruRewrite proc uses xbx xdi xsi pApp:POINTER, dKind:DWORD, pFirst:PSTRING, dSki
     mov xax, pByKey[sizeof(POINTER)*xax]
     mov ecx, dIndex
     .if xax != NULL && CHR ptr [xax] != 0 && ecx != dSkipIndex
-      invoke AdePathExpand, xax, addr cPath, lengthof cPath
+      mov xcx, xax
+      invoke AdePathExpand, xcx, addr cPath, lengthof cPath
       invoke AdePathToVars, addr cPath, addr cPath, lengthof cPath
       xor ebx, ebx                                      ;ebx = 0: keep it
       .if pFirst != NULL

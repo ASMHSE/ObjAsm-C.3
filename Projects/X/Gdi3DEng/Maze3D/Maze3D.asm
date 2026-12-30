@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      Maze3D.asm
 ; Author:     G. Friedrich
-; Version:    1.9.1
+; Version:    1.9.2
 ; Purpose:    ObjAsm Maze3D: first person shooter in a textured maze, drawn by software.
-; Notes:      Version 1.9.1, December 2026
+; Notes:      Version 1.9.2, December 2026
+;               - The right mouse button opens doors.
+;               - The controller can write the name for the high scores, a click stores it.
+;             Version 1.9.1, December 2026
 ;               - The caption follows the light or dark mode and the accent color of Windows.
 ;             Version 1.9.0, December 2026
 ;               - The menu is in the caption, made with the Neo objects.
@@ -56,7 +59,8 @@
 ;               processor cores, GDI copies the picture to the window.
 ;             - Keys: W A S D or up/down walk, left/right or Q/E turn, Shift run, PgUp/PgDn look up
 ;               and down, Ctrl shoot, Space open a door or a secret wall, 1-3 or mouse wheel select
-;               the weapon, left click use the mouse to look around and to shoot, Esc menu, M map,
+;               the weapon, left click use the mouse to look around and to shoot, right click open,
+;               Esc menu, M map,
 ;               F2 restart the level, F3 speed information, F4 sound, F5 save, F9 load, F11 full
 ;               screen. Menus: up, down, Enter, Esc or the mouse.
 ;             - Game controller: left stick walk, right stick look, RT shoot, LT run, A open, LB and RB

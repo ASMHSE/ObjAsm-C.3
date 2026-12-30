@@ -18,6 +18,7 @@
 
 EXPV_SOLUTION       equ   0
 EXPV_EXPLORER       equ   1
+EXPV_GITHUB         equ   2                             ;ADE_GitHub.inc
 IDC_EXP_TREE        equ   102
 IDC_EXP_TAB         equ   103
 IDT_EXP_REFRESH     equ   104
@@ -49,6 +50,7 @@ CStr szExpSelect,  "/select,", 22h
 CStr szExpQuote,   22h
 CStr szExpTabSln,   "Solution"
 CStr szExpTabExp,   "Explorer"
+CStr szExpTabGit,   "GitHub"
 CStr szExpOpen,     "&Open"
 CStr szExpAdd,      "&Add to the selected group"
 CStr szExpShell,    "Show in &Windows Explorer"
@@ -272,6 +274,27 @@ ExpSort proc uses xbx xdi xsi pArray:POINTER, dCount:DWORD
 ExpSort endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  ViewFreeze
+; Purpose:    Stop drawing a view of the Solution Manager window (tree, Explorer). A hidden view must
+;             not be frozen: WM_SETREDRAW TRUE would make it visible, below or above the active view.
+; Arguments:  Arg1: Window HANDLE or zero.
+; Return:     eax = TRUE if it was frozen. Only then WM_SETREDRAW TRUE is allowed.
+; Note:       The style is used, not IsWindowVisible: the parents can be frozen or hidden.
+
+ViewFreeze proc hView:HWND
+  xor eax, eax
+  .if hView != 0
+    invoke GetWindowLongPtr, hView, GWL_STYLE
+    and eax, WS_VISIBLE
+    .if eax != 0
+      invoke SendMessage, hView, WM_SETREDRAW, FALSE, 0
+      mov eax, TRUE
+    .endif
+  .endif
+  ret
+ViewFreeze endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  ExpRead
 ; Purpose:    Read the entries of a folder. Entries that are already in the tree stay with their open
 ;             branches, so it is also used to refresh.
@@ -279,6 +302,7 @@ ExpSort endp
 ; Return:     eax = TRUE or FALSE (no access, no disk).
 
 ExpRead proc uses xbx xdi xsi hFolder:HTREEITEM
+  local dFrozen:DWORD
   local Find:WIN32_FIND_DATA, hFind:HANDLE, dCount:DWORD, dSize:DWORD, pArray:POINTER, pFolder:POINTER
   local hChild:HTREEITEM, hPrev:HTREEITEM, hNext:HTREEITEM, sdOrder:SDWORD, dErrMode:DWORD, Item:TVITEM
   local cPath[ADE_PATH_CHARS + 8]:CHR
@@ -351,7 +375,7 @@ ExpRead proc uses xbx xdi xsi hFolder:HTREEITEM
 
   ;Compare with the entries of the tree, both are in the same order
   mov dExpBusy, TRUE
-  invoke SendMessage, hExpTree, WM_SETREDRAW, FALSE, 0
+  mov dFrozen, $32($invoke(ViewFreeze, hExpTree))
   mov hPrev, TVI_FIRST
   mov hChild, $invoke(ExpNext, hFolder, TVGN_CHILD)
   xor esi, esi
@@ -398,7 +422,9 @@ ExpRead proc uses xbx xdi xsi hFolder:HTREEITEM
   .endif
   mov Item.cChildren, eax
   invoke SendMessage, hExpTree, TVM_SETITEM, 0, addr Item
-  invoke SendMessage, hExpTree, WM_SETREDRAW, TRUE, 0
+  .if dFrozen != FALSE
+    invoke SendMessage, hExpTree, WM_SETREDRAW, TRUE, 0
+  .endif
   invoke InvalidateRect, hExpTree, NULL, TRUE
   mov dExpBusy, FALSE
   mov eax, TRUE
@@ -717,6 +743,8 @@ ExpTexts proc
     invoke SendMessage, hExpTab, TCM_SETITEM, 0, addr Item
     mov Item.pszText, $invoke(AppTrStr, addr szExpTabExp)
     invoke SendMessage, hExpTab, TCM_SETITEM, 1, addr Item
+    mov Item.pszText, $invoke(AppTrStr, addr szExpTabGit)
+    invoke SendMessage, hExpTab, TCM_SETITEM, 2, addr Item
   .endif
   ret
 ExpTexts endp
@@ -738,6 +766,8 @@ ExpCreateTab proc hParent:HWND
   invoke SendMessage, hExpTab, TCM_INSERTITEM, 0, addr Item
   c2m Item.pszText, offset szExpTabExp, xax
   invoke SendMessage, hExpTab, TCM_INSERTITEM, 1, addr Item
+  c2m Item.pszText, offset szExpTabGit, xax
+  invoke SendMessage, hExpTab, TCM_INSERTITEM, 2, addr Item
   ret
 ExpCreateTab endp
 
@@ -794,11 +824,17 @@ ExpShow proc uses xbx dView:DWORD
     invoke SetTimer, [xbx].$Obj(SolutionManager).hWnd, IDT_EXP_REFRESH, EXP_REFRESH, offset ExpTimer
     mov dNew, TRUE
   .endif
+  .if dView == EXPV_GITHUB
+    invoke GitPanelCreate, [xbx].$Obj(SolutionManager).hWnd
+  .endif
   invoke SendMessage, hExpTab, TCM_SETCURSEL, dView, 0
   invoke SendMessage, [xbx].$Obj(SolutionManager).hWnd, WM_SIZE, 0, 0
   .if dView == EXPV_EXPLORER
     invoke ShowWindow, hExpTree, SW_SHOWNA
     invoke ShowWindow, [xbx].$Obj(SolutionManager).TView.hWnd, SW_HIDE
+    .if hGitPanel != 0
+      invoke ShowWindow, hGitPanel, SW_HIDE
+    .endif
     .if dNew != FALSE
       ;First time: the active file, else the last place
       invoke ExpRevealActive
@@ -808,7 +844,17 @@ ExpShow proc uses xbx dView:DWORD
         invoke ExpReveal, addr cPath
       .endif
     .endif
+  .elseif dView == EXPV_GITHUB
+    invoke ShowWindow, hGitPanel, SW_SHOWNA
+    invoke ShowWindow, [xbx].$Obj(SolutionManager).TView.hWnd, SW_HIDE
+    .if hExpTree != 0
+      invoke ShowWindow, hExpTree, SW_HIDE
+    .endif
+    invoke GitPanelShow
   .else
+    .if hGitPanel != 0
+      invoke ShowWindow, hGitPanel, SW_HIDE
+    .endif
     invoke ShowWindow, [xbx].$Obj(SolutionManager).TView.hWnd, SW_SHOWNA
     .if hExpTree != 0
       invoke ShowWindow, hExpTree, SW_HIDE
@@ -828,6 +874,9 @@ ExpSetView proc dView:DWORD
   .if dView == EXPV_EXPLORER
     invoke SetFocus, hExpTree
     invoke WritePrivateProfileString, addr szAppSection, addr szExpKeyView, $OfsCStr("1"), $ObjTmpl(Application).pIniFile
+  .elseif dView == EXPV_GITHUB
+    invoke SetFocus, hGitPanel
+    invoke WritePrivateProfileString, addr szAppSection, addr szExpKeyView, $OfsCStr("2"), $ObjTmpl(Application).pIniFile
   .else
     invoke SetFocus, $ObjTmpl(Application).SlnMgr.TView.hWnd
     invoke WritePrivateProfileString, addr szAppSection, addr szExpKeyView, $OfsCStr("0"), $ObjTmpl(Application).pIniFile
@@ -846,6 +895,8 @@ ExpStart proc
   invoke GetPrivateProfileInt, addr szAppSection, addr szExpKeyView, 0, $ObjTmpl(Application).pIniFile
   .if eax == EXPV_EXPLORER
     invoke ExpShow, EXPV_EXPLORER
+  .elseif eax == EXPV_GITHUB
+    invoke ExpShow, EXPV_GITHUB
   .endif
   ret
 ExpStart endp
@@ -857,6 +908,7 @@ ExpStart endp
 ; Return:     Nothing.
 
 ExpDone proc
+  invoke GitStop                                        ;ADE_Git.inc
   ;The windows no longer exist
   mov hExpTree, 0
   mov hExpTab, 0
@@ -1123,7 +1175,8 @@ ExpContextMenu proc uses xbx xdi lParam:LPARAM
       mov hMem, $invoke(GlobalAlloc, GMEM_MOVEABLE, xdi)
       .if xax != 0
         invoke GlobalLock, hMem
-        invoke StrCopy, xax, addr cPath
+        mov xcx, xax
+        invoke StrCopy, xcx, addr cPath
         invoke GlobalUnlock, hMem
         invoke SetClipboardData, CF_UNICODETEXT, hMem
       .endif

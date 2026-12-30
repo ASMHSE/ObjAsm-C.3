@@ -798,7 +798,8 @@ CtIfcChainBuild proc uses xbx xdi xsi pEntry:POINTER
     inc CtIfcCount
     mov xax, [xbx].CTENTRY.pValue
     add xax, 10*sizeof(CHR)                             ;Behind "interface:"
-    invoke CtIfcNext, xax, addr pField, addr dLen       ;IID
+    mov xcx, xax
+    invoke CtIfcNext, xcx, addr pField, addr dLen       ;IID
     .break .if xax == NULL
     mov pPos, xax
     invoke CtIfcNext, pPos, addr pField, addr dLen      ;Ancestor
@@ -820,7 +821,8 @@ CtIfcChainBuild proc uses xbx xdi xsi pEntry:POINTER
     mov xbx, [xax + sizeof(POINTER)*xcx]
     mov xax, [xbx].CTENTRY.pValue
     add xax, 10*sizeof(CHR)
-    invoke CtIfcNext, xax, addr pField, addr dLen       ;IID
+    mov xcx, xax
+    invoke CtIfcNext, xcx, addr pField, addr dLen       ;IID
     mov pPos, xax
     invoke CtIfcNext, pPos, addr pField, addr dLen      ;Ancestor
     mov pPos, xax
@@ -1314,7 +1316,8 @@ CtRowArgs proc uses xbx pRow:POINTER
   .endif
   mov xax, [xbx].CTIFCROW.pDecl
   .if xax != NULL
-    invoke CtIfcNext, [xax].CTENTRY.pValue, addr pField, addr dLen  ;Skip the kind letter
+    mov xcx, xax
+    invoke CtIfcNext, [xcx].CTENTRY.pValue, addr pField, addr dLen  ;Skip the kind letter
   .endif
   ret
 CtRowArgs endp
@@ -1660,7 +1663,8 @@ CtIfcWalk proc uses xbx xdi xsi hDC:HDC, dWidth:DWORD
   .if CtListKind != CTL_OBJECT
     mov xax, [xbx].CTENTRY.pValue
     add xax, 10*sizeof(CHR)
-    invoke CtIfcNext, xax, addr pField, addr dFieldLen
+    mov xcx, xax
+    invoke CtIfcNext, xcx, addr pField, addr dFieldLen
   .endif
   .if xax != NULL && dFieldLen != 0 && dFieldLen < 60
     lea xdi, cIid
@@ -2431,7 +2435,8 @@ CtIfcShow proc uses xbx pView:POINTER, pEntry:POINTER, sdPosX:SDWORD, sdPosY:SDW
   ;Size: rows are hidden if the tip is higher than 2/3 of the work area
   mov MonInfo.cbSize, sizeof(MONITORINFO)
   invoke MonitorFromWindow, [xbx].$Obj(EditorView).hWnd, MONITOR_DEFAULTTONEAREST
-  invoke GetMonitorInfo, xax, addr MonInfo
+  mov xcx, xax
+  invoke GetMonitorInfo, xcx, addr MonInfo
   .if eax == FALSE
     ret
   .endif
@@ -2531,7 +2536,8 @@ CtArgShow proc uses xbx pView:POINTER, sdPosX:SDWORD, sdPosY:SDWORD, sdLineTop:S
 
   mov MonInfo.cbSize, sizeof(MONITORINFO)
   invoke MonitorFromWindow, [xbx].$Obj(EditorView).hWnd, MONITOR_DEFAULTTONEAREST
-  invoke GetMonitorInfo, xax, addr MonInfo
+  mov xcx, xax
+  invoke GetMonitorInfo, xcx, addr MonInfo
   .if eax == FALSE
     ret
   .endif
@@ -2560,7 +2566,8 @@ CtTextShow proc uses xbx pView:POINTER, sdPosX:SDWORD, sdPosY:SDWORD, sdLineTop:
   mov CtPopMode, CTP_TEXT
   mov MonInfo.cbSize, sizeof(MONITORINFO)
   invoke MonitorFromWindow, [xbx].$Obj(EditorView).hWnd, MONITOR_DEFAULTTONEAREST
-  invoke GetMonitorInfo, xax, addr MonInfo
+  mov xcx, xax
+  invoke GetMonitorInfo, xcx, addr MonInfo
   .if eax == FALSE
     ret
   .endif
@@ -3276,7 +3283,8 @@ CtIfcCommit proc uses xbx xdi xsi pView:POINTER
   mov dArgs, FALSE                                      ;A method with arguments gets ", "
   invoke CtRowArgs, xsi
   .if xax != NULL
-    invoke CtIfcNext, xax, addr pArg, addr dArgLen
+    mov xcx, xax
+    invoke CtIfcNext, xcx, addr pArg, addr dArgLen
     .if xax != NULL
       mov dArgs, TRUE
     .endif
@@ -5120,7 +5128,8 @@ CtScanProgress proc
         mov dPID, 0
         invoke GetForegroundWindow
         .if xax != 0
-          invoke GetWindowThreadProcessId, xax, addr dPID
+          mov xcx, xax
+          invoke GetWindowThreadProcessId, xcx, addr dPID
         .endif
         invoke GetCurrentProcessId
         .if eax == dPID
@@ -6617,7 +6626,8 @@ Method CodeTips.TipShow, uses xbx xdi xsi, pView:POINTER, dMode:DWORD, pEntry:PO
   invoke GetWindowRect, [xsi].hTip, addr TipRect
   mov MonInfo.cbSize, sizeof(MONITORINFO)
   invoke MonitorFromWindow, [xbx].$Obj(EditorView).hWnd, MONITOR_DEFAULTTONEAREST
-  invoke GetMonitorInfo, xax, addr MonInfo
+  mov xcx, xax
+  invoke GetMonitorInfo, xcx, addr MonInfo
   .if eax != FALSE
     mov dMoved, FALSE
     mov eax, TipRect.bottom

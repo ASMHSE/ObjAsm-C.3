@@ -28,6 +28,8 @@
 ;               - SetMenuBarBkColor (December 2026): the brush given to SetMenuInfo was deleted
 ;                 right after the call while the menu still used it. It is kept now (hMenuBarBrush)
 ;                 and deleted when it is replaced and in Done.
+;               - DrawPopupIcon (December 2026): dark images are brightened if the menu has a dark
+;                 background (MaskedImageList.DrawGray and DrawBright).
 ;               - DrawPopupCheck and DrawPopupRadio (December 2026): the marks follow the DPI of the
 ;                 window (XMDrawMark). Before, a system bitmap with a fixed size was copied.
 ;               - Sidebar (December 2026): width and bitmap follow the DPI of the window. If the scaling
@@ -1073,7 +1075,7 @@ MethodEnd
 ; Return:     Nothing.
 
 Method XMenu.DrawPopupIcon, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT
-  local Rect:RECT
+  local Rect:RECT, BackColor:COLORREF, TextColor:COLORREF
 
 ;  DbgText "XMenu.DrawPopupIcon"
   SetObject xsi
@@ -1095,19 +1097,26 @@ Method XMenu.DrawPopupIcon, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT
     mov Rect.right, eax
     .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_GRAYED
       ;Disabled
-      OCall [xsi].pImgList::MaskedImageList.DrawDisabled, [xbx].$Obj(XMenuItem).dIconIndex, \
-                                                          [xdi].DRAWITEMSTRUCT.hDC, \
-                                                          Rect.left, Rect.top
+      mov BackColor, $32($invoke(GetSysColor, COLOR_MENU))
+      mov TextColor, $32($invoke(GetSysColor, COLOR_MENUTEXT))
+      mov xcx, [xsi].pImgList
+      DCall xcx::MaskedImageList.DrawGray, [xbx].$Obj(XMenuItem).dIconIndex, [xdi].DRAWITEMSTRUCT.hDC, \
+                                           Rect.left, Rect.top, BackColor, TextColor
     .else
+      mov BackColor, $32($invoke(GetSysColor, COLOR_MENU))
+      mov TextColor, $32($invoke(GetSysColor, COLOR_MENUTEXT))
       .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_SELECTED
+        ;DrawEdge fills the icon area with the color of a button
+        mov BackColor, $32($invoke(GetSysColor, COLOR_BTNFACE))
+        mov TextColor, $32($invoke(GetSysColor, COLOR_BTNTEXT))
         ;Selected => draw a frame arround the icon
         GrowRect Rect, MENU_ICON_BORDER
         invoke DrawEdge, [xdi].DRAWITEMSTRUCT.hDC, addr Rect, BDR_RAISEDINNER, BF_RECT or BF_MIDDLE
         GrowRect Rect, -MENU_ICON_BORDER
       .endif
-      OCall [xsi].pImgList::MaskedImageList.Draw, [xbx].$Obj(XMenuItem).dIconIndex, \
-                                                  [xdi].DRAWITEMSTRUCT.hDC, \
-                                                  Rect.left, Rect.top
+      mov xcx, [xsi].pImgList
+      DCall xcx::MaskedImageList.DrawBright, [xbx].$Obj(XMenuItem).dIconIndex, [xdi].DRAWITEMSTRUCT.hDC, \
+                                             Rect.left, Rect.top, BackColor, TextColor
     .endif
   .endif
 MethodEnd

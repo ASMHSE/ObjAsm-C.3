@@ -2029,7 +2029,7 @@ ifndef _WINUSER_
     FCONTROL equ 08h
     FALT equ 10h
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      ACCEL struct
+      ACCEL struct 2
         ifndef _MAC
           fVirt BYTE ?
           key WORD ?

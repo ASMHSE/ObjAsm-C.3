@@ -1,9 +1,13 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas_SCL.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    PixelCanvas object, scalar code (no SIMD instructions).
-; Notes:      Version C.1.2, December 2026
+; Notes:      Version C.1.3, December 2026
+;               - Transformed blits, radial gradients and arcs. The ideas come from the Pixelmap2
+;                 object of Hector S. Enrique (HSE).
+;               - The FPU macros and PXC_SCL_Div255 moved to PixelCanvas.inc.
+;             Version C.1.2, December 2026
 ;                 - New entries of the kernel table, aligned loops.
 ;             Version C.1.1, December 2026
 ;               - FillColor added, used by the filled smooth polygons.
@@ -18,20 +22,6 @@
 if IMPLEMENT
 
 .code
-
-; --------------------------------------------------------------------------------------------------
-; Macro:      PXC_SCL_Div255
-; Purpose:    Calculate round(x/255) of 2 WORDs in a register. 128 must already be added to both.
-; Return:     Reg = 00XX00XXh.
-
-PXC_SCL_Div255 macro Reg:req, Tmp:req
-  mov Tmp, Reg
-  shr Tmp, 8
-  and Tmp, 00FF00FFh
-  add Reg, Tmp
-  shr Reg, 8
-  and Reg, 00FF00FFh
-endm
 
 ; --------------------------------------------------------------------------------------------------
 ; Macro:      PXC_SCL_Mix
@@ -457,62 +447,6 @@ PXC_SCL_BitFillProc Pxc_SCL_FillOr, or
 PXC_SCL_BitFillProc Pxc_SCL_FillXor, xor
 
 ; --------------------------------------------------------------------------------------------------
-; Macros:     PXC_FpuOpen, PXC_FpuClose
-; Purpose:    Set the FPU to a precision of 53 bits and rounding to nearest / restore the settings.
-
-PXC_FpuOpen macro
-  fnstcw wOldCW
-  movzx eax, wOldCW
-  and eax, 0F0FFh
-  or eax, 0200h
-  mov wNewCW, ax
-  fldcw wNewCW
-endm
-
-PXC_FpuClose macro
-  fldcw wOldCW
-endm
-
-; --------------------------------------------------------------------------------------------------
-; Macros:     PXC_FpuMax, PXC_FpuMin
-; Purpose:    st(0) = max/min(st(0), Operand).
-
-PXC_FpuMax macro Operand:req
-  fld Operand
-  fcomi st(0), st(1)
-  .if !CARRY? && !ZERO?                                 ;Operand > st(1)
-    fstp st(1)
-  .else
-    fstp st(0)
-  .endif
-endm
-
-PXC_FpuMin macro Operand:req
-  fld Operand
-  fcomi st(0), st(1)
-  .if CARRY?                                            ;Operand < st(1)
-    fstp st(1)
-  .else
-    fstp st(0)
-  .endif
-endm
-
-; --------------------------------------------------------------------------------------------------
-; Macro:      PXC_FpuTrunc
-; Purpose:    Integer part of st(0), which must be >= 0. st(0) is removed.
-
-PXC_FpuTrunc macro Reg32:req, sdTmp:req
-  fist sdTmp                                            ;Rounded to nearest
-  fild sdTmp
-  fcomip st(0), st(1)
-  fstp st(0)
-  mov Reg32, sdTmp
-  .if !CARRY? && !ZERO?
-    dec Reg32                                           ;It was rounded up
-  .endif
-endm
-
-; --------------------------------------------------------------------------------------------------
 ; Procedure:  Pxc_SCL_BezierCount
 ; Purpose:    Calculate the number of line segments of a spline, error below 0.1 pixel.
 ; Arguments:  Arg1: -> 4 PXC_POINTs.
@@ -648,14 +582,13 @@ endm
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  Pxc_SCL_LineInit
 ; Purpose:    Calculate the segments of a polyline and the rows to draw.
-; Arguments:  Arg1: -> PXC_LINE. r4Width (> 0), dSegs, pSegments and Vis are set. sdMin and sdMax
+; Arguments:  Arg1: -> PXC_LINE. r4Width (> 0), dSegs, dStep, pSegments and Vis are set. sdMin and sdMax
 ;                      contain the origin.
 ;             Arg2: -> PXC_POINTs.
-;             Arg3: Number of points.
 ; Return:     eax = TRUE if there are rows to draw, otherwise FALSE.
 
 align ALIGN_CODE
-Pxc_SCL_LineInit proc uses xbx xdi xsi pLine:POINTER, pPoints:POINTER, dCount:DWORD
+Pxc_SCL_LineInit proc uses xbx xdi xsi pLine:POINTER, pPoints:POINTER
   local wOldCW:WORD, wNewCW:WORD, dSeg:DWORD, dResult:DWORD
   local r8DX2:REAL8, r8DY2:REAL8, r8Len2:REAL8
 
@@ -690,7 +623,7 @@ Pxc_SCL_LineInit proc uses xbx xdi xsi pLine:POINTER, pPoints:POINTER, dCount:DW
   align 16
   .repeat
     mov xcx, xbx                                        ;Next point or the same one (dot)
-    .if dCount > 1
+    .if [xsi].dStep != 0
       add xcx, sizeof(PXC_POINT)
     .endif
 
@@ -739,7 +672,8 @@ Pxc_SCL_LineInit proc uses xbx xdi xsi pLine:POINTER, pPoints:POINTER, dCount:DW
       .endif
     .endif
 
-    add xbx, sizeof(PXC_POINT)
+    mov eax, [xsi].dStep
+    add xbx, xax
     add xdi, sizeof(PXC_SEGMENT)
     dec dSeg
   .until ZERO?
@@ -903,6 +837,319 @@ Pxc_SCL_LineRow proc uses xbx xdi xsi pLine:POINTER, sdRow:SDWORD
   ret
 Pxc_SCL_LineRow endp
 
+; --------------------------------------------------------------------------------------------------
+; Procedures: Pxc_SCL_SampleNear, Pxc_SCL_SampleLin, Pxc_SCL_SampleLinA
+; Purpose:    Read pixels of a transformed source: nearest pixel, mix of 4 pixels, mix of 4 pixels
+;             that are multiplied with their alpha values before.
+; Arguments:  Arg1: -> Pixels, receives the result.
+;             Arg2: -> PXC_SAMPLER.
+;             Arg3: Pixel count (> 0).
+; Return:     Nothing.
+; Note:       All positions are inside of the source. The parts are 0..255/256 pixels, the weights
+;             0..255 with a sum of 255.
+
+align ALIGN_CODE
+Pxc_SCL_SampleNear proc uses xbx xdi xsi pDst:POINTER, pSmp:POINTER, dCount:DWORD
+  local dLeft:DWORD
+
+  mov xbx, pSmp
+  assume xbx:ptr PXC_SAMPLER
+  m2m dLeft, dCount, eax
+  mov xcx, pDst
+  mov esi, [xbx].sdU
+  mov edi, [xbx].sdV
+  .if [xbx].sdStepV == 0                                ;All pixels are in one row
+    shr edi, 16
+    imul edi, [xbx].dPitch
+    shl xdi, PXC_LOG2_PIXEL
+    add xdi, [xbx].pPixels
+    mov ebx, [xbx].sdStepU
+    align 16
+    .repeat
+      mov eax, esi
+      shr eax, 16
+      mov eax, [xdi + 4*xax]
+      add esi, ebx
+      mov [xcx], eax
+      add xcx, 4
+      dec dLeft
+    .until ZERO?
+  .else
+    align 16
+    .repeat
+      mov eax, edi
+      shr eax, 16
+      imul eax, [xbx].dPitch
+      mov edx, esi
+      shr edx, 16
+      add eax, edx
+      mov xdx, [xbx].pPixels
+      add esi, [xbx].sdStepU
+      add edi, [xbx].sdStepV
+      mov eax, [xdx + 4*xax]
+      mov [xcx], eax
+      add xcx, 4
+      dec dLeft
+    .until ZERO?
+  .endif
+  assume xbx:nothing
+  ret
+Pxc_SCL_SampleNear endp
+
+;Add 2 texels side by side. xsi -> left texel, edi = red and blue, ebx = alpha and green
+PXC_SCL_AddTexels macro Premul:req, WeightL:req, WeightR:req, First:req
+  mov eax, [xsi]
+  PXC_SCL_Split Premul
+  imul eax, WeightL
+  imul edx, WeightL
+  if First
+    mov edi, eax
+    mov ebx, edx
+  else
+    add edi, eax
+    add ebx, edx
+  endif
+  mov eax, [xsi + 4]
+  PXC_SCL_Split Premul
+  imul eax, WeightR
+  imul edx, WeightR
+  add edi, eax
+  add ebx, edx
+endm
+
+PXC_SCL_LinProc macro ProcName:req, Premul:req
+  align ALIGN_CODE
+  ProcName proc uses xbx xdi xsi pDst:POINTER, pSmp:POINTER, dCount:DWORD
+    local sdU:SDWORD, sdV:SDWORD, sdStepU:SDWORD, sdStepV:SDWORD, dPitch:DWORD, pPixels:POINTER
+    local dW00:DWORD, dW10:DWORD, dW01:DWORD, dW11:DWORD, xPitch:XWORD
+
+    mov xbx, pSmp
+    assume xbx:ptr PXC_SAMPLER
+    m2m sdU, [xbx].sdU, eax
+    m2m sdV, [xbx].sdV, eax
+    m2m sdStepU, [xbx].sdStepU, eax
+    m2m sdStepV, [xbx].sdStepV, eax
+    m2m pPixels, [xbx].pPixels, xax
+    mov eax, [xbx].dPitch
+    mov dPitch, eax
+    shl xax, PXC_LOG2_PIXEL
+    mov xPitch, xax
+    assume xbx:nothing
+    align 16
+    .repeat
+      mov eax, sdV
+      movzx edx, ah
+      shr eax, 16
+      imul eax, dPitch
+      mov esi, sdU
+      mov ecx, esi
+      shr ecx, 8
+      and ecx, 0FFh
+      shr esi, 16
+      add esi, eax
+      shl xsi, PXC_LOG2_PIXEL
+      add xsi, pPixels
+      PXC_SCL_Weights
+      PXC_SCL_AddTexels Premul, dW00, dW10, 1
+      add xsi, xPitch
+      PXC_SCL_AddTexels Premul, dW01, dW11, 0
+      mov eax, edi
+      mov edx, ebx
+      PXC_SCL_Join
+      mov xdi, pDst
+      mov [xdi], eax
+      add pDst, 4
+      mov eax, sdStepU
+      add sdU, eax
+      mov eax, sdStepV
+      add sdV, eax
+      dec dCount
+    .until ZERO?
+    ret
+  ProcName endp
+endm
+
+PXC_SCL_LinProc Pxc_SCL_SampleLin, 0
+PXC_SCL_LinProc Pxc_SCL_SampleLinA, 1
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_SCL_RadialRow
+; Purpose:    Calculate the pixels of a radial gradient.
+; Arguments:  Arg1: -> Pixels, receives the result.
+;             Arg2: -> PXC_RADIAL.
+;             Arg3: First column.
+;             Arg4: Pixel count (> 0).
+; Return:     Nothing.
+
+align ALIGN_CODE
+Pxc_SCL_RadialRow proc uses xbx xdi xsi pDst:POINTER, pRadial:POINTER, sdX:SDWORD, dCount:DWORD
+  local wOldCW:WORD, wNewCW:WORD, dCover:DWORD, dIndex:DWORD
+
+  PXC_FpuOpen24                                         ;Same results as REAL4 SIMD instructions
+  mov xbx, pRadial
+  assume xbx:ptr PXC_RADIAL
+  mov xdi, pDst
+  mov xsi, [xbx].pTable
+  align 16
+  .repeat
+    fild sdX
+    fsub [xbx].CenterX
+    fmul st(0), st(0)
+    fadd [xbx].PosY2
+    fsqrt                                               ;Distance
+    fld [xbx].Edge
+    fsub st(0), st(1)
+    fld1
+    fcomip st(0), st(1)
+    .if CARRY? || ZERO?                                 ;Completely covered
+      fstp st(0)
+      fmul [xbx].Scale
+      fistp dIndex
+      mov eax, dIndex
+      .if eax > 255
+        mov eax, 255
+      .endif
+      mov eax, [xsi + 4*xax]
+    .else
+      fldz
+      fcomip st(0), st(1)
+      .if !CARRY?                                       ;Outside
+        fstp st(0)
+        fstp st(0)
+        xor eax, eax
+      .else
+        fmul PXC_r8255
+        fistp dCover
+        fmul [xbx].Scale
+        fistp dIndex
+        mov eax, dIndex
+        .if eax > 255
+          mov eax, 255
+        .endif
+        mov eax, [xsi + 4*xax]
+        mov ecx, eax                                    ;Alpha*coverage
+        shr ecx, 24
+        imul ecx, dCover
+        PXC_Scale255 ecx, edx
+        shl ecx, 24
+        and eax, PXC_MASK_RGB
+        or eax, ecx
+      .endif
+    .endif
+    mov [xdi], eax
+    add xdi, 4
+    inc sdX
+    dec dCount
+  .until ZERO?
+  assume xbx:nothing
+  PXC_FpuClose
+  ret
+Pxc_SCL_RadialRow endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_SCL_ArcRow
+; Purpose:    Calculate the coverage of the pixels of an arc.
+; Arguments:  Arg1: -> Coverage BYTEs, receives the result.
+;             Arg2: -> PXC_ARC.
+;             Arg3: First column.
+;             Arg4: Pixel count (> 0).
+; Return:     Nothing.
+
+align ALIGN_CODE
+Pxc_SCL_ArcRow proc uses xbx xdi pDst:POINTER, pArc:POINTER, sdX:SDWORD, dCount:DWORD
+  local wOldCW:WORD, wNewCW:WORD, dCover:DWORD
+
+  PXC_FpuOpen24                                         ;Same results as REAL4 SIMD instructions
+  mov xbx, pArc
+  assume xbx:ptr PXC_ARC
+  mov xdi, pDst
+  align 16
+  .repeat
+    fild sdX
+    fsub [xbx].CenterX                                  ;x
+    .if [xbx].dMode == PXC_ARC_FULL
+      xor ecx, ecx
+    .else
+      xor ecx, ecx                                      ;Bit 0: behind the start, bit 1: before the end
+      fld [xbx].DirSY
+      fmul st(0), st(1)
+      fsubr [xbx].CrossS
+      fldz
+      fcomip st(0), st(1)
+      fstp st(0)
+      .if CARRY? || ZERO?
+        or ecx, 1
+      .endif
+      fld [xbx].DirEY
+      fmul st(0), st(1)
+      fsubr [xbx].CrossE
+      fldz
+      fcomip st(0), st(1)
+      fstp st(0)
+      .if !CARRY? && !ZERO?
+        or ecx, 2
+      .endif
+      .if [xbx].dMode == PXC_ARC_AND
+        xor ecx, 3                                      ;ecx = 0: the ring is visible
+      .else
+        .if ecx != 0
+          xor ecx, ecx
+        .else
+          inc ecx
+        .endif
+      .endif
+    .endif
+    .if ecx == 0
+      fmul st(0), st(0)
+      fadd [xbx].PosY2
+      fsqrt
+      fsub [xbx].Radius
+      fabs
+    .else                                               ;Distance from the end points
+      fld st(0)
+      fsub [xbx].StartX
+      fmul st(0), st(0)
+      fadd [xbx].StartY2
+      fxch st(1)
+      fsub [xbx].EndX
+      fmul st(0), st(0)
+      fadd [xbx].EndY2
+      fcomi st(0), st(1)
+      .if CARRY?
+        fstp st(1)
+      .else
+        fstp st(0)
+      .endif
+      fsqrt
+    .endif
+    fsubr [xbx].Limit
+    xor eax, eax
+    fldz
+    fcomip st(0), st(1)
+    .if CARRY?
+      fld1
+      fcomi st(0), st(1)
+      .if CARRY?
+        fstp st(1)
+      .else
+        fstp st(0)
+      .endif
+      fmul [xbx].Scale
+      fistp dCover
+      mov eax, dCover
+    .else
+      fstp st(0)
+    .endif
+    mov [xdi], al
+    inc xdi
+    inc sdX
+    dec dCount
+  .until ZERO?
+  assume xbx:nothing
+  PXC_FpuClose
+  ret
+Pxc_SCL_ArcRow endp
+
 .const
 align ALIGN_DATA
 PXC_SCL_Kernel PXC_KERNEL {\
@@ -914,7 +1161,8 @@ PXC_SCL_Kernel PXC_KERNEL {\
   offset Pxc_SCL_BezierPoints, offset Pxc_SCL_LineInit, offset Pxc_SCL_LineRow, \
   offset Pxc_SCL_FillColor, offset Pxc_SCL_RowBlend, offset Pxc_SCL_RowBlend, \
   offset Pxc_SCL_RowBlend, offset Pxc_SCL_RowPremul, offset Pxc_SCL_RowAdd, \
-  offset Pxc_SCL_RowSub }
+  offset Pxc_SCL_RowSub, offset Pxc_SCL_SampleNear, offset Pxc_SCL_SampleLin, \
+  offset Pxc_SCL_SampleLinA, offset Pxc_SCL_RadialRow, offset Pxc_SCL_ArcRow }
 
 .code
 

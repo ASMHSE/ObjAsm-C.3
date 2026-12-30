@@ -16,10 +16,10 @@ VER_PRODUCTVERSION            equ       1,0,0,0
 VER_PRODUCTVERSION_STR        textequ   <1.0>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       244
-BUILD_DATE_STR                textequ   <2026-12-29>
+BUILD_NUMBER                  equ       261
+BUILD_DATE_STR                textequ   <2026-12-30>
 BUILD_BITNESS                 equ       64
-BUILD_MODE                    equ       RLS
+BUILD_MODE                    equ       DBG
 
 ;Menu IDs
 IDM_WORKSPACE                 equ       020
@@ -250,6 +250,11 @@ IDB_DBG_BPTOGGLE              equ       047
 IDB_DBG_BPCLEAR               equ       048
 IDB_DBG_COMMAND               equ       049
 IDB_DBG_WINDOW                equ       050
+IDB_EDIT_BOOKMARKS            equ       051
+IDB_GIT_CHANGES               equ       052
+IDB_GIT_HISTORY               equ       053
+IDB_GIT_PULL                  equ       054
+IDB_GIT_PUSH                  equ       055
 
 
 ;Control IDs
@@ -259,6 +264,7 @@ IDC_TOOLBARWINDOW             equ       102
 IDC_STATUSBAR                 equ       103
 IDC_TOOLBAROUTPUT             equ       104
 IDC_TOOLBARDEBUG              equ       107
+IDC_TOOLBARGITHUB             equ       109
 
 IDC_CONTROL                   equ       800
 IDC_CHOICE1                   equ       810

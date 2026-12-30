@@ -21,6 +21,8 @@ TRACK_COUNT         equ   3
 SCREEN_MENU         equ   0                             ;The computer drives in the background
 SCREEN_RACE         equ   1
 SCREEN_CUP          equ   2                             ;Points after a race of the cup
+MOUSE_WAKE          equ   6                             ;The mouse steers after this movement [pixel]
+CLICK_WAIT          equ   1000                          ;A click acts so long after the end of the race [ms]
 
 KIND_FIGHT          equ   0                             ;The same order as IDM_KIND
 KIND_TIME           equ   1
@@ -60,7 +62,11 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   RedefineMethod    OnSysCommand, WPARAM, LPARAM
   RedefineMethod    Paint,        PRECT
   StaticMethod      DrawResults
+  StaticMethod      HoldButton,   POINTER
+  StaticMethod      FreeButton
+  StaticMethod      IsDriving
   StaticMethod      PadKey,       DWORD
+  StaticMethod      UpdateMouse
   StaticMethod      ReadKeys
   StaticMethod      AdaptSize
   StaticMethod      ReadPad
@@ -83,8 +89,15 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   VirtualEvent      OnKeyDown,    WM_KEYDOWN
   VirtualEvent      OnKeyUp,      WM_KEYUP
   VirtualEvent      OnLButton,    WM_LBUTTONDOWN
+  VirtualEvent      OnLButtonUp,  WM_LBUTTONUP
+  VirtualEvent      OnMButton,    WM_MBUTTONDOWN
+  VirtualEvent      OnMButtonUp,  WM_MBUTTONUP
   VirtualEvent      OnMouseMove,  WM_MOUSEMOVE
+  VirtualEvent      OnRButton,    WM_RBUTTONDOWN
+  VirtualEvent      OnRButtonUp,  WM_RBUTTONUP
+  VirtualEvent      OnSetCursor,  WM_SETCURSOR
   VirtualEvent      OnSysKeyUp,   WM_SYSKEYUP
+  VirtualEvent      OnWheel,      WM_MOUSEWHEEL
 
   Embed     Menu,   NeoMenu
   Embed     Scene,  D3Scene                             ;D3Engine objects of the game
@@ -119,6 +132,14 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   DefineVariable    dRow,         DWORD,    ROW_START
   DefineVariable    sdMouseX,     SDWORD,   0           ;Last place of the pointer in the window
   DefineVariable    sdMouseY,     SDWORD,   0
+  DefineVariable    sdRestX,      SDWORD,   0           ;Pointer when the mouse did not steer
+  DefineVariable    sdRestY,      SDWORD,   0
+  DefineVariable    bMouse,       DWORD,    FALSE       ;The mouse steers, until a key or the controller steers
+  DefineVariable    bMouseHeld,   DWORD,    FALSE       ;The pointer stays in the window and is hidden
+  DefineVariable    bGas,         DWORD,    FALSE       ;Left mouse button
+  DefineVariable    bBrake,       DWORD,    FALSE       ;Right mouse button
+  DefineVariable    bWheel,       DWORD,    FALSE       ;Pressed wheel
+  DefineVariable    dDoneTick,    DWORD,    0           ;Last time when the race was not finished [ms]
   DefineVariable    dRound,       DWORD,    0           ;Finished races of the cup
   DefineVariable    dPoints,      DWORD,    RACE_GLIDERS dup(0)
   DefineVariable    dGains,       DWORD,    RACE_GLIDERS dup(0)   ;Points of the last race
@@ -231,6 +252,23 @@ WriteShadowText proc uses xbx, hDC:HDC, pText:POINTER, pRect:POINTER, dFormat:DW
   invoke DrawText, hDC, pText, -1, pRect, dFormat
   ret
 WriteShadowText endp
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PadInput
+; Purpose:    Find out if anything on the game controller is used.
+; Arguments:  None.
+; Return:     eax = 0 if not. Only for a connected controller.
+
+PadInput macro
+  mov eax, [xsi].Pad.State.dButtons
+  or eax, [xsi].Pad.State.r4LX
+  or eax, [xsi].Pad.State.r4LY
+  or eax, [xsi].Pad.State.r4RX
+  or eax, [xsi].Pad.State.r4RY
+  or eax, [xsi].Pad.State.r4LT
+  or eax, [xsi].Pad.State.r4RT
+  add eax, eax                                          ;;Without the sign: -0.0 is no movement
+endm
 
 ; --------------------------------------------------------------------------------------------------
 ; Macro:      SelectHint
@@ -572,13 +610,19 @@ Method Application.DrawInfo, uses xbx xdi xsi
     .if [xsi].Race.dState == RACE_COUNTDOWN || [xsi].Race.r4Count < 40C00000h  ;6.0
       mov eax, [xsi].Camera.dSizeY
       shr eax, 1
-      Scaled 40
+      Scaled 64                                         ;Two lines above the mark of the steering
       sub Rct.bottom, eax
       invoke SelectObject, xbx, [xsi].hTextFont
       SelectHint pHint, "Arrows or W A S D: drive    Space: slide    Ctrl or E: use the extra    Esc: pause    F2: restart    F11: full screen", \
                  "Left stick: steer    RT: accelerate    LT: brake    LB or RB: slide    A: use the extra    Start: pause"
       invoke WriteShadowText, xbx, pHint, \
                              addr Rct, DT_CENTER or DT_BOTTOM, $RGB(255, 236, 190)
+      .if [xsi].bPadText == FALSE
+        Scaled 24
+        add Rct.bottom, eax
+        invoke WriteShadowText, xbx, $OfsCStr("Mouse: move to steer    Left button: accelerate    Right button: brake    Turn the wheel: use the extra    Press it: slide"), \
+                               addr Rct, DT_CENTER or DT_BOTTOM, $RGB(255, 236, 190)
+      .endif
     .endif
   .endif
   invoke GdiFlush                                       ;The next picture is drawn without GDI
@@ -1068,6 +1112,40 @@ Method Application.DrawPicture, uses xbx xdi xsi
     OCall [xsi].Camera::D3RasterCamera.FillBox, [xsi].dMargin, sdY, dWidth, dHigh, dColor
   .endif
 
+  ;Steering with the mouse: the pointer is hidden, a mark shows its place
+  .if [xsi].bMouseHeld != FALSE
+    Scaled 200                                          ;Length of the line
+    mov dWidth, eax
+    Scaled 4
+    mov dHigh, eax
+    mov eax, [xsi].Camera.dSizeY
+    mov sdY, eax
+    Scaled 28                                           ;Distance to the lower edge
+    sub sdY, eax
+    mov eax, [xsi].Camera.dSizeX
+    sub eax, dWidth
+    sar eax, 1
+    mov sdLeft, eax
+    OCall [xsi].Camera::D3RasterCamera.FillBox, sdLeft, sdY, dWidth, dHigh, 00606878h ;Gray
+    ;sdLeft = middle + r4Turn*dWidth/2 - half of the mark
+    fild dWidth
+    fmul [xdi].GLIDER.r4Turn
+    fmul $CReal4(0.5)
+    fistp sdLeft
+    mov eax, [xsi].Camera.dSizeX
+    sar eax, 1
+    add sdLeft, eax
+    Scaled 8
+    mov dWidth, eax
+    sar eax, 1
+    sub sdLeft, eax
+    Scaled 16
+    mov dHigh, eax
+    Scaled 6                                            ;(16 - 4)/2: middle of the line
+    sub sdY, eax
+    OCall [xsi].Camera::D3RasterCamera.FillBox, sdLeft, sdY, dWidth, dHigh, 00FFCE46h ;Yellow
+  .endif
+
   .if [xsi].bShowMap != FALSE
     OCall xsi.DrawMap
   .endif
@@ -1175,6 +1253,51 @@ Method Application.IsInPicture, uses xsi, lParam:LPARAM
   xor eax, eax
   .if SDWORD ptr ecx >= edx
     inc eax
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.IsDriving
+; Purpose:    Find out if the player drives. Then the mouse steers.
+; Arguments:  None.
+; Return:     eax = TRUE or FALSE.
+
+Method Application.IsDriving, uses xsi
+  SetObject xsi
+  xor eax, eax
+  .if [xsi].dScreen == SCREEN_RACE && [xsi].bPause == FALSE && [xsi].Race.bPilot == FALSE && [xsi].Race.dState != RACE_DONE
+    inc eax
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.HoldButton
+; Purpose:    A mouse button is pressed while the player drives.
+; Arguments:  Arg1: -> DWORD, gets TRUE.
+; Return:     Nothing.
+
+Method Application.HoldButton, uses xsi, pButton:POINTER
+  SetObject xsi
+  mov xax, pButton
+  mov DWORD ptr [xax], TRUE
+  invoke SetCapture, [xsi].hWnd                         ;The release comes to this window in any case
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.FreeButton
+; Purpose:    A mouse button was released: give the mouse free after the last one.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method Application.FreeButton, uses xsi
+  SetObject xsi
+  mov eax, [xsi].bGas
+  or eax, [xsi].bBrake
+  or eax, [xsi].bWheel
+  .if eax == FALSE
+    .if $invoke(GetCapture) == [xsi].hWnd
+      invoke ReleaseCapture
+    .endif
   .endif
 MethodEnd
 
@@ -1300,14 +1423,7 @@ Method Application.NextPicture, uses xbx xsi
   .if eax != FALSE
     OCall xsi.ReadPad
     ;Any button, stick or trigger. ReadPad sends keys, so this comes after it
-    mov eax, [xsi].Pad.State.dButtons
-    or eax, [xsi].Pad.State.r4LX
-    or eax, [xsi].Pad.State.r4LY
-    or eax, [xsi].Pad.State.r4RX
-    or eax, [xsi].Pad.State.r4RY
-    or eax, [xsi].Pad.State.r4LT
-    or eax, [xsi].Pad.State.r4RT
-    add eax, eax                                        ;Without the sign: -0.0 is no movement
+    PadInput
     .if eax != 0
       mov [xsi].bPadUsed, TRUE
     .endif
@@ -1315,6 +1431,10 @@ Method Application.NextPicture, uses xbx xsi
   mov eax, [xsi].bPad
   and eax, [xsi].bPadUsed
   mov [xsi].bPadText, eax
+  .if [xsi].Race.dState != RACE_DONE
+    mov [xsi].dDoneTick, $32($invoke(GetTickCount))
+  .endif
+  OCall xsi.UpdateMouse
   .if [xsi].bPause != FALSE
     m2z [xsi].r4Time
     OCall xsi.StopLoops
@@ -1348,6 +1468,7 @@ Method Application.OnActivate, uses xsi, wParam:WPARAM, lParam:LPARAM
   mov [xsi].bActive, eax
   .if eax == FALSE
     OCall xsi.ReleaseKeys                               ;The WM_KEYUP messages go elsewhere
+    OCall xsi.UpdateMouse                               ;Set the pointer free
   .endif
   ACall xsi.OnActivate, wParam, lParam
 MethodEnd
@@ -1472,6 +1593,8 @@ MethodEnd
 Method Application.OnEnterMenu, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   OCall xsi.ReleaseKeys
+  mov [xsi].bMouse, FALSE
+  OCall xsi.UpdateMouse                                 ;Set the pointer free
   xor eax, eax
 MethodEnd
 
@@ -1637,7 +1760,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.OnLButton
-; Purpose:    Event procedure for WM_LBUTTONDOWN message: choose a line of the menu or go on.
+; Purpose:    Event procedure for WM_LBUTTONDOWN message: choose a line of the menu, go on or accelerate.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
@@ -1660,14 +1783,68 @@ Method Application.OnLButton, uses xsi, wParam:WPARAM, lParam:LPARAM
   .elseif [xsi].bPause != FALSE
     OCall xsi.PadKey, VK_ESCAPE
   .elseif [xsi].Race.dState == RACE_DONE
-    OCall xsi.PadKey, VK_RETURN
+    invoke GetTickCount                                 ;The player may still be driving
+    sub eax, [xsi].dDoneTick
+    .if eax > CLICK_WAIT
+      OCall xsi.PadKey, VK_RETURN
+    .endif
+  .elseif $32($OCall(xsi.IsDriving)) != FALSE
+    lea xax, [xsi].bGas
+    OCall xsi.HoldButton, xax
   .endif
   xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnLButtonUp
+; Purpose:    Event procedure for WM_LBUTTONUP message: do not accelerate any more.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnLButtonUp, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  mov [xsi].bGas, FALSE
+  OCall xsi.FreeButton
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnMButton
+; Purpose:    Event procedure for WM_MBUTTONDOWN message: slide.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnMButton, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  .if $32($OCall(xsi.IsInPicture, lParam)) != FALSE
+    .if $32($OCall(xsi.IsDriving)) != FALSE
+      mov [xsi].bPadUsed, FALSE                         ;The texts name the keys again
+      lea xax, [xsi].bWheel
+      OCall xsi.HoldButton, xax
+    .endif
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnMButtonUp
+; Purpose:    Event procedure for WM_MBUTTONUP message: stop sliding.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnMButtonUp, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  mov [xsi].bWheel, FALSE
+  OCall xsi.FreeButton
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.OnMouseMove
-; Purpose:    Event procedure for WM_MOUSEMOVE message: select a line of the menu.
+; Purpose:    Event procedure for WM_MOUSEMOVE message: select a line of the menu or steer.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
@@ -1685,9 +1862,121 @@ Method Application.OnMouseMove, uses xsi, wParam:WPARAM, lParam:LPARAM
       .if eax != -1
         mov [xsi].dRow, eax
       .endif
+    .elseif [xsi].bMouse == FALSE && $32($OCall(xsi.IsDriving)) != FALSE
+      .if $32($OCall(xsi.IsInPicture, lParam)) == FALSE ;In the caption: no steering
+        m2m [xsi].sdRestX, [xsi].sdMouseX, eax
+        m2m [xsi].sdRestY, [xsi].sdMouseY, eax
+      .endif
+      mov eax, [xsi].sdMouseX
+      sub eax, [xsi].sdRestX
+      mov ecx, [xsi].sdMouseY
+      sub ecx, [xsi].sdRestY
+      imul eax, eax
+      imul ecx, ecx
+      add eax, ecx
+      .if eax > MOUSE_WAKE*MOUSE_WAKE
+        mov [xsi].bMouse, TRUE
+      .endif
     .endif
   .endif
   xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnRButton
+; Purpose:    Event procedure for WM_RBUTTONDOWN message: brake.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnRButton, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  .if $32($OCall(xsi.IsInPicture, lParam)) != FALSE
+    .if $32($OCall(xsi.IsDriving)) != FALSE
+      mov [xsi].bPadUsed, FALSE                         ;The texts name the keys again
+      lea xax, [xsi].bBrake
+      OCall xsi.HoldButton, xax
+    .endif
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnRButtonUp
+; Purpose:    Event procedure for WM_RBUTTONUP message: stop braking.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnRButtonUp, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  mov [xsi].bBrake, FALSE
+  OCall xsi.FreeButton
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnSetCursor
+; Purpose:    Event procedure for WM_SETCURSOR message: no arrow as long as the mouse steers.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = TRUE if the cursor is set.
+
+Method Application.OnSetCursor, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  mov eax, DWORD ptr lParam
+  .if [xsi].bMouseHeld != FALSE && ax == HTCLIENT
+    invoke SetCursor, 0
+    mov eax, TRUE
+  .else
+    invoke DefWindowProc, [xsi].hWnd, WM_SETCURSOR, wParam, lParam
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnWheel
+; Purpose:    Event procedure for WM_MOUSEWHEEL message: use the extra.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnWheel, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  .if [xsi].bPause == FALSE && [xsi].Race.dState == RACE_RUN
+    .if $32($OCall(xsi.IsDriving)) != FALSE
+      mov [xsi].bPadUsed, FALSE                         ;The texts name the keys again
+      mov [xsi].Race.Player.bUse, TRUE
+    .endif
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.UpdateMouse
+; Purpose:    As long as the mouse steers the pointer is hidden and can not leave the window.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method Application.UpdateMouse, uses xbx xsi
+  local Rct:RECT
+
+  SetObject xsi
+  xor ebx, ebx
+  .if [xsi].bMouse != FALSE && [xsi].bActive != FALSE
+    mov ebx, $32($OCall(xsi.IsDriving))
+  .endif
+  .if ebx != [xsi].bMouseHeld
+    mov [xsi].bMouseHeld, ebx
+    .if ebx != FALSE
+      OCall xsi.GetWorkRect, addr Rct                   ;Not over the caption
+      invoke MapWindowPoints, [xsi].hWnd, HWND_DESKTOP, addr Rct, 2
+      invoke ClipCursor, addr Rct
+      invoke SetCursor, 0
+    .else
+      invoke ClipCursor, NULL
+      invoke SetCursor, $invoke(LoadCursor, 0, IDC_ARROW)
+    .endif
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1756,6 +2045,10 @@ MethodEnd
 
 Method Application.OnDpiChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
+  .if [xsi].bMouseHeld != FALSE                         ;UpdateMouse uses the new size
+    mov [xsi].bMouseHeld, FALSE
+    invoke ClipCursor, NULL
+  .endif
   movzx eax, WORD ptr wParam
   mov [xsi].dDpi, eax                                   ;NeoWindow: height of the caption
   .if [xsi].bRestore == FALSE
@@ -1776,6 +2069,10 @@ Method Application.Layout, uses xbx xdi xsi
   local Rct:RECT
 
   SetObject xsi
+  .if [xsi].bMouseHeld != FALSE                         ;UpdateMouse uses the new size
+    mov [xsi].bMouseHeld, FALSE
+    invoke ClipCursor, NULL
+  .endif
   OCall xsi.GetWorkRect, addr Rct
   mov ebx, Rct.right
   mov edi, Rct.bottom
@@ -1823,18 +2120,69 @@ KeyDown macro Key1:req, Key2:req
 endm
 
 Method Application.ReadKeys, uses xbx xsi
+  local r4Wheel:REAL4
+
   SetObject xsi
+  ;Mouse: distance of the pointer from the middle of the picture, left -1 .. right 1
+  m2z r4Wheel
+  .if [xsi].bMouse != FALSE
+    mov eax, [xsi].sdMouseX
+    mov ecx, [xsi].Camera.dSizeX
+    shr ecx, 1
+    sub eax, ecx
+    mov ebx, eax                                        ;Sign
+    .if SDWORD ptr eax < 0
+      neg eax
+    .endif
+    cvtsi2ss xmm0, eax
+    cvtsi2ss xmm1, [xsi].Camera.dSizeY
+    mulss xmm1, $CReal4(0.45)                           ;Full effect at 45 % of the picture height
+    divss xmm0, xmm1
+    subss xmm0, $CReal4(0.03)                           ;Nothing happens in the middle
+    xorps xmm1, xmm1
+    maxss xmm0, xmm1
+    minss xmm0, r4TkOne
+    movss xmm1, xmm0                                    ;Fine near the middle: (v + v^2)/2
+    mulss xmm1, xmm0
+    addss xmm0, xmm1
+    mulss xmm0, $CReal4(0.5)
+    .if SDWORD ptr ebx < 0
+      mulss xmm0, $CReal4(-1.0)
+    .endif
+    movss r4Wheel, xmm0
+  .endif
   KeyDown VK_RIGHT, "D"
   mov ebx, eax
   KeyDown VK_LEFT, "A"
   sub ebx, eax
+  xor eax, eax
+  .if [xsi].bPad != FALSE
+    PadInput
+  .endif
+  or eax, ebx
+  .if eax != 0                                          ;A key or the controller: the mouse has to move again
+    mov [xsi].bMouse, FALSE
+    m2m [xsi].sdRestX, [xsi].sdMouseX, eax
+    m2m [xsi].sdRestY, [xsi].sdMouseY, eax
+    m2z r4Wheel
+  .endif
   cvtsi2ss xmm0, ebx
+  addss xmm0, r4Wheel
   KeyDown VK_UP, "W"
   cvtsi2ss xmm1, eax
   KeyDown VK_DOWN, "S"
   cvtsi2ss xmm2, eax
   KeyDown VK_SPACE, VK_SPACE
   mov [xsi].Race.Player.bSlide, eax
+  .if [xsi].bGas != FALSE
+    movss xmm1, r4TkOne
+  .endif
+  .if [xsi].bBrake != FALSE
+    movss xmm2, r4TkOne
+  .endif
+  .if [xsi].bWheel != FALSE
+    mov [xsi].Race.Player.bSlide, TRUE
+  .endif
   .if [xsi].bPad != FALSE                               ;Keyboard and controller work together
     addss xmm0, [xsi].Pad.State.r4LX
     mov ecx, [xsi].Pad.State.dButtons
@@ -2059,6 +2407,9 @@ MethodEnd
 Method Application.ReleaseKeys, uses xsi
   SetObject xsi
   invoke MemZero, addr [xsi].bKeys, 256                 ;256 = size of bKeys
+  m2z [xsi].bGas
+  m2z [xsi].bBrake
+  m2z [xsi].bWheel
   OCall [xsi].Pad::XInputPad.StopRumble
 MethodEnd
 
@@ -2305,6 +2656,9 @@ MethodEnd
 
 Method Application.StartRace, uses xsi
   SetObject xsi
+  mov [xsi].bMouse, FALSE                               ;Straight on until the mouse is moved
+  m2m [xsi].sdRestX, [xsi].sdMouseX, eax
+  m2m [xsi].sdRestY, [xsi].sdMouseY, eax
   mov [xsi].dScreen, SCREEN_RACE
   mov [xsi].bPause, FALSE
   mov [xsi].Race.bPilot, FALSE

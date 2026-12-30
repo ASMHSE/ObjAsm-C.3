@@ -1511,7 +1511,8 @@ Method CodeComplete.Fill, uses xbx xdi xsi
   ;Keep it on the monitor: above the line if there is no room below
   mov MonInfo.cbSize, sizeof(MONITORINFO)
   invoke MonitorFromWindow, [xdi].$Obj(EditorView).hWnd, MONITOR_DEFAULTTONEAREST
-  invoke GetMonitorInfo, xax, addr MonInfo
+  mov xcx, xax
+  invoke GetMonitorInfo, xcx, addr MonInfo
   .if eax != FALSE
     mov eax, Pt.y
     add eax, dHeight

@@ -75,7 +75,7 @@
 ;Note: comment $$RegCntMM = 0 in system.inc
 
 %include @Environ(OBJASM_PATH)\\Code\\Macros\\Model.inc ;Include & initialize standard modules
-SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU);, DEBUG(WND, INFO);, ResGuard)  ;Load OOP files and OS related objects
+SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU), DEBUG(WND, INFO);, ResGuard)  ;Load OOP files and OS related objects
 ;Note: don't use ANSI_STRING for this project
 
 % include &MacPath&StringF.inc
@@ -159,7 +159,7 @@ DefGUID IID_IShellItem, %sIID_IShellItem
 DefGUID IID_ADE_IImageList, <46EB5926-582E-4017-9FDF-E8998DAA0950>   ;SHGetImageList
 
 .code
-;Item characters of XMenu.inc for Rebar.inc. The menus use NeoMenu, which has the same format
+;Item characters of XMenu.inc. The menus use NeoMenu, which has the same format
 MENU_CHAR_SIDEBAR       equ   "*"
 MENU_CHAR_LITERAL       equ   "|"
 MENU_CHAR_RESOURCE      equ   "$"
@@ -169,33 +169,30 @@ MENU_CHAR_SHORTCUT      equ   "~"
 MENU_CHAR_SEPARATOR     equ   "-"
 
 ;Load or build the following objects
-MakeObjects Primer, Stream, DiskStream, Json
-MakeObjects Collection, SortedCollection, DataCollection, SortedDataCollection, StrCollection
-MakeObjects Vector, XWordVector
-MakeObjects WinPrimer, Window, Dialog, DialogModal, DialogModeless
-MakeObjects SimpleImageList, MaskedImageList
-MakeObjects Button, IconButton, Hyperlink
-MakeObjects MsgInterceptor, DialogModalIndirect, Magnetism, Image
-MakeObjects WinControl, Toolbar, Rebar, Statusbar, ComboBox, TreeView, ListView, TabCtrl, ScrollBar
-MakeObjects XWCollection, TextView
-MakeObjects FlipBox, Splitter
-MakeObjects WinApp, MdiApp
-MakeObjects COM_Primers, StopWatch
+LoadObjects Primer, Stream, DiskStream, Json
+LoadObjects Collection, SortedCollection, DataCollection, SortedDataCollection
+MakeObjects StrCollection                               ;Alias of StrCollectionA/W, has no library of its own
+LoadObjects WinPrimer, Window, Dialog, DialogModal, DialogModeless
+LoadObjects SimpleImageList, MaskedImageList
+LoadObjects MsgInterceptor, DialogModalIndirect, Magnetism, Image
+LoadObjects XWCollection, TextView
+LoadObjects WinApp, MdiApp
+LoadObjects COM_Primers, StopWatch
 MakeObjects Pixelmap, PixelCanvas                       ;NeoUX, used by the debugger window
 MakeObjects NeoAccess, NeoTheme, NeoPopupMenu, NeoWindow, NeoApp, NeoMenu, NeoControl, NeoButton, NeoTooltip, NeoEdit
 MakeObjects NeoLabel, NeoCheckBox, NeoRadioButton, NeoDialog, NeoMessageBox
 ;Controls of the dialogs, see ADE_NeoDialog.inc
 MakeObjects NeoGroupBox, NeoScrollBar, NeoMemo, NeoItems, NeoList, NeoPopup, NeoComboBox, NeoHotKey
 MakeObjects NeoScrollView, NeoHeader, NeoListView, NeoTab, NeoTreeView, NeoBar, NeoStatusBar
-MakeObjects NeoToolbar, NeoToolDialog, NeoRebar, NeoGripper
-MakeObjects NeoDocTab, NeoDockMark, NeoDockFrame, NeoDockBar, NeoDock
+MakeObjects NeoToolbar, NeoToolDialog, NeoRebar, NeoGripper, NeoSplitter
+MakeObjects NeoDocTab, NeoDockMark, NeoDockFrame, NeoDockBar, NeoDockSplit, NeoDock
 
 include ADE_NCStaticThemes.inc
 include ADE_DbgEng.inc                                  ;Debugger engine interfaces
 include ADE_Globals.inc                                 ;Application globals
 include ADE_Frame.inc                                   ;Main window: NeoWindow as MDI frame
 include ADE_NeoDialog.inc                               ;Dialogs with Neo controls
-include ADE_NeoControls.inc                             ;Neo controls behind the ObjAsm objects
+include ADE_NeoControls.inc                             ;Statusbar, toolbars and rebar
 include ADE_Main.inc                                    ;Application objects
 
 start proc SEH_FRAME                                    ;Program entry point
@@ -223,6 +220,7 @@ start proc SEH_FRAME                                    ;Program entry point
   OCall $ObjTmpl(Application)::Application.Run          ;Execute application
   OCall $ObjTmpl(Application)::Application.Done         ;Finalize application
 
+  invoke FoldArrowsDone                                 ;ADE_EditorView_1.inc
   invoke OleUninitialize
 ;  ResGuard_Show
 ;  ResGuard_Stop

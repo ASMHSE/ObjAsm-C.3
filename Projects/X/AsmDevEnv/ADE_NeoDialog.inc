@@ -42,7 +42,7 @@ NdtFrameID          equ   0
 Object NdtFrame, NdtFrameID, NeoWindow
   RedefineMethod    DefProc,        DWORD, WPARAM, LPARAM
 
-  DefineVariable    hGripper,       HWND,       0       ;NeoGripper, 0 = fixed size
+  DefineVariable    hDlgGripper,    HWND,       0       ;NeoGripper, 0 = fixed size
 ObjectEnd
 
 NDT_SUBCLASS_ID     equ   1
@@ -397,7 +397,8 @@ NdtFitProc proc uses xdi hWnd:HWND, lParam:LPARAM
         .endif
       .endif
       invoke GetParent, hWnd
-      invoke ScreenToClient, xax, addr WRect            ;left, top
+      mov xcx, xax
+      invoke ScreenToClient, xcx, addr WRect            ;left, top
       mov eax, sdTrim
       add WRect.top, eax
       invoke SetWindowPos, hWnd, NULL, WRect.left, WRect.top, sdWidth, WRect.bottom, \
@@ -554,7 +555,7 @@ NdtFrameAttach proc uses xbx xsi hDlg:HWND
       .ifBitSet eax, WS_THICKFRAME
         invoke CreateWindowEx, 0, offset szNeoGripperClass, NULL, WS_CHILD or WS_CLIPSIBLINGS, \
                                0, 0, 10, 10, hDlg, IDC__GRIPPER_, hInstance, NULL
-        mov [xsi].$Obj(NdtFrame).hGripper, xax
+        mov [xsi].$Obj(NdtFrame).hDlgGripper, xax
         invoke NdtGripPlace, xsi
       .endif
     .endif
@@ -571,7 +572,7 @@ NdtFrameAttach endp
 
 NdtGripPlace proc pFrame:POINTER
   mov xcx, pFrame
-  mov xax, [xcx].$Obj(NdtFrame).hGripper
+  mov xax, [xcx].$Obj(NdtFrame).hDlgGripper
   .if xax != 0
     invoke GetWindowLongPtr, xax, GWLP_USERDATA
     .if xax != NULL

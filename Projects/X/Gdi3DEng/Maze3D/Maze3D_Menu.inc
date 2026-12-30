@@ -265,7 +265,7 @@ Method Application.DrawMenu, uses xbx xdi xsi
     invoke WriteShadowText, xbx, addr cText, addr Rct, DT_CENTER or DT_TOP, $RGB(255, 255, 255)
     AddScaled Rct.top, MENU_ROW
     invoke SelectObject, xbx, [xsi].hTextFont
-    SelectHint pText, "Type your name and press Enter", "Type your name with the keyboard, then press Enter or button A"
+    SelectHint pText, "Type your name and press Enter or click", "Up, down: letter    Right: next    Left: remove    A: store"
     invoke WriteShadowText, xbx, pText, addr Rct, DT_CENTER or DT_TOP, $RGB(235, 220, 180)
     ExitMethod
   .endif
@@ -552,6 +552,54 @@ Method Application.MenuBack, uses xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     Application.NameKey
+; Purpose:    Write the name with the arrow keys or the game controller.
+; Arguments:  Arg1: Virtual key code.
+; Return:     Nothing.
+
+Method Application.NameKey, uses xdi xsi, dKey:DWORD
+  SetObject xsi
+  lea xdi, [xsi].cPlayerName
+  xor ecx, ecx
+  .while CHR ptr [xdi + sizeof(CHR)*xcx] != 0
+    inc ecx
+  .endw
+  .if dKey == VK_LEFT
+    .if ecx != 0
+      mov CHR ptr [xdi + sizeof(CHR)*xcx - sizeof(CHR)], 0
+    .endif
+  .elseif dKey == VK_RIGHT || ecx == 0                  ;New letter
+    .if ecx < NAME_CHARS
+      mov CHR ptr [xdi + sizeof(CHR)*xcx], "A"
+      mov CHR ptr [xdi + sizeof(CHR)*xcx + sizeof(CHR)], 0
+    .endif
+  .else
+    movzx eax, CHR ptr [xdi + sizeof(CHR)*xcx - sizeof(CHR)]
+    .if eax >= "a" && eax <= "z"
+      sub eax, 32                                       ;Capital letter
+    .endif
+    .if dKey == VK_UP
+      .if eax == "Z"
+        mov eax, " "
+      .elseif eax >= "A" && eax < "Z"
+        inc eax
+      .else
+        mov eax, "A"
+      .endif
+    .else
+      .if eax == "A"
+        mov eax, " "
+      .elseif eax > "A" && eax <= "Z"
+        dec eax
+      .else
+        mov eax, "Z"
+      .endif
+    .endif
+    mov CHR ptr [xdi + sizeof(CHR)*xcx - sizeof(CHR)], ax
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.MenuKey
 ; Purpose:    Use a key for the open menu.
 ; Arguments:  Arg1: Virtual key.
@@ -566,6 +614,10 @@ Method Application.MenuKey, uses xbx xsi, dKey:DWORD
     OCall xsi.MenuChoose
   .elseif eax == VK_ESCAPE
     OCall xsi.MenuBack
+  .elseif [xsi].dMenu == MENU_NAME
+    .if eax >= VK_LEFT && eax <= VK_DOWN
+      OCall xsi.NameKey, dKey
+    .endif
   .elseif ebx != 0
     mov ecx, [xsi].dMenuItem
     .if eax == VK_DOWN || eax == "S"

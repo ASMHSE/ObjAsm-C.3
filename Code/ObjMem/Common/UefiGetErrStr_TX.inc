@@ -24,7 +24,7 @@ ProcName proc xErrCode:XWORD
   mov xdx, offset UefiErrTable
   mov xax, not(1 shl (8*@WordSize - 1))
   and xcx, xax
-  .if xcx > UefiErrTableCount
+  .if xcx >= UefiErrTableCount
     mov xax, $OfsCStr("Unknown error")
   .else 
     mov xax, POINTER ptr [xdx + sizeof(POINTER)*xcx]

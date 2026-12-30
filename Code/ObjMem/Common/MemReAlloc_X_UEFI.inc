@@ -14,7 +14,9 @@
 ;             Arg2: Memory block size in BYTEs.
 ;             Arg3: New memory block size in BYTEs.
 ;             Arg4: Memory block attributes [0, MEM_INIT_ZERO].
-; Return:     xax -> New memory block.
+; Return:     xax -> New memory block or NULL if failed.
+; Note:       If a new memory block is returned, the old one was freed. If the procedure fails, the
+;             old memory block remains valid.
 
 .code
 align ALIGN_CODE
@@ -34,7 +36,7 @@ MemReAlloc_UEFI proc uses xbx pMemBlock:POINTER, dMemSize:DWORD, dNewMemSize:DWO
       .if eax < dNewMemSize
         invoke MemClone, pNewMemBlock, pMemBlock, eax
         .ifBitSet dAttr, MEM_INIT_ZERO
-          mov ecx, dNewMemSize
+          mov ecx, dMemSize                             ;Zero only the added BYTEs
           add xcx, pNewMemBlock
           mov edx, dNewMemSize
           sub edx, dMemSize
@@ -43,6 +45,7 @@ MemReAlloc_UEFI proc uses xbx pMemBlock:POINTER, dMemSize:DWORD, dNewMemSize:DWO
       .else
         invoke MemClone, pNewMemBlock, pMemBlock, dNewMemSize
       .endif
+      invoke [xbx].EFI_BOOT_SERVICES.FreePool, pMemBlock
       mov xax, pNewMemBlock
     .endif
   .else

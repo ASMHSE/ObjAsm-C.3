@@ -18,6 +18,10 @@
 ;             - The program needs a PDB: SysSetup ..., DEBUG(...).
 ;             - dbgeng.dll: Debugging Tools of the Windows SDK if installed, otherwise of Windows.
 ;               It is loaded once and never released.
+;             - A 32 bit ADE uses the 32 bit engine: it can debug 32 bit programs only.
+;             - The engine passes addresses as QWORDs in both bitnesses. "mov QWORD, 0" clears only the
+;               lower half in 32 bit code: use the macros QwZero, QwCopy, QwAdd and QwSub. ICall passes
+;               a constant as DWORD: use qDbgNull for a QWORD argument.
 ;             - Started by the script ADE_DebugStart.lua => Application.DebugStart(sExe).
 ; ==================================================================================================
 
@@ -125,6 +129,35 @@ DBGV_HEX            equ   4                             ;64 bit, hexadecimal
 
 DBG_XSTATE_AVX      equ   BIT02                         ;XSTATE_MASK_AVX
 
+if TARGET_BITNESS eq 32
+  DBG_PEB_IMAGEBASE equ   08h                           ;PEB.ImageBaseAddress
+else
+  DBG_PEB_IMAGEBASE equ   10h
+endif
+
+;QWORD operations for both bitnesses. Arguments: memory, for QwAdd and QwSub a constant
+QwZero macro Dst:req
+  mov DWORD ptr Dst, 0
+  mov DWORD ptr Dst[4], 0
+endm
+
+QwCopy macro Dst:req, Src:req                           ;;Uses eax
+  mov eax, DWORD ptr Src
+  mov DWORD ptr Dst, eax
+  mov eax, DWORD ptr Src[4]
+  mov DWORD ptr Dst[4], eax
+endm
+
+QwAdd macro Dst:req, Value:req
+  add DWORD ptr Dst, Value
+  adc DWORD ptr Dst[4], 0
+endm
+
+QwSub macro Dst:req, Value:req
+  sub DWORD ptr Dst, Value
+  sbb DWORD ptr Dst[4], 0
+endm
+
 DBG_STOP struct
   dLine             DWORD     ?                         ;0 = no source line
   cFile             CHRA      MAX_PATH dup(?)
@@ -156,6 +189,7 @@ pDbgRegSets64       POINTER   offset szDbgRegs64, offset szDbgRegsSeg, offset sz
                     POINTER   offset szDbgRegsSse64, offset szDbgRegsAvx64, offset szDbgRegsDbg
 pDbgRegSets32       POINTER   offset szDbgRegs32, offset szDbgRegsSeg, offset szDbgRegsFpu, offset szDbgRegsMmx
                     POINTER   offset szDbgRegsSse32, offset szDbgRegsNone, offset szDbgRegsDbg
+qDbgNull            QWORD     0                         ;QWORD argument of ICall
 r8DbgSmall          REAL8     0.0001
 r8DbgLarge          REAL8     10000000000.0
 ;Variables of the ObjAsm runtime (DEBUG mode), not shown: beginnings of names
@@ -287,15 +321,31 @@ DbgReportSend endp
 ; --------------------------------------------------------------------------------------------------
 ; IDebugOutputCallbacks
 
-DbgOutQueryInterface proc pThis:POINTER, pIID:POINTER, ppObj:POINTER
+DbgGuidEqual proc uses xbx pGuid1:POINTER, pGuid2:POINTER     ;eax = TRUE if equal
+  mov xcx, pGuid1
+  mov xdx, pGuid2
+  xor ebx, ebx
+  .while ebx < sizeof(GUID)
+    mov eax, [xcx + xbx]
+    .if eax != [xdx + xbx]
+      xor eax, eax
+      ret
+    .endif
+    add ebx, sizeof(DWORD)
+  .endw
+  mov eax, TRUE
+  ret
+DbgGuidEqual endp
+
+DbgOutQueryInterface proc uses xbx pThis:POINTER, pIID:POINTER, ppObj:POINTER
   ;Only these interfaces: the engine asks for newer ones (IDebugOutputCallbacks2, ...Wide) and
   ;  would call methods that DbgOutVtbl does not have
-  mov xcx, pIID
+  invoke DbgGuidEqual, pIID, addr IID_IUnknown
+  mov ebx, eax
+  invoke DbgGuidEqual, pIID, addr IID_IDebugOutputCb_ADE
+  or ebx, eax
   mov xdx, ppObj
-  mov rax, QWORD ptr [xcx]
-  mov r8, QWORD ptr [xcx + 8]
-  .if (rax == QWORD ptr IID_IUnknown && r8 == QWORD ptr IID_IUnknown[8]) || \
-      (rax == QWORD ptr IID_IDebugOutputCb_ADE && r8 == QWORD ptr IID_IDebugOutputCb_ADE[8])
+  .if ebx != FALSE
     m2m POINTER ptr [xdx], pThis, xax
     xor eax, eax                                        ;S_OK
   .else
@@ -432,8 +482,11 @@ DbgBpSync endp
 ; Arguments:  None.
 ; Return:     eax = TRUE if succeeded.
 
+DbgFnCreate         typedef proto :POINTER, :POINTER
+PDbgFnCreate        typedef ptr DbgFnCreate
+
 DbgEngineLoad proc uses xbx
-  local cPath[2*MAX_PATH]:CHRA, dSize:DWORD, hKey:HKEY, pControl:POINTER
+  local cPath[2*MAX_PATH]:CHRA, dSize:DWORD, hKey:HKEY, pControl:POINTER, pCreate:PDbgFnCreate
 
   .if hDbgLib == 0
     ;Windows SDK: KitsRoot10 = "C:\Program Files (x86)\Windows Kits\10\"
@@ -447,7 +500,11 @@ DbgEngineLoad proc uses xbx
       mov ebx, eax
       invoke RegCloseKey, hKey
       .if ebx == ERROR_SUCCESS
+if TARGET_BITNESS eq 32
+        invoke lstrcatA, addr cPath, $OfsCStrA("Debuggers\x86\dbgeng.dll")
+else
         invoke lstrcatA, addr cPath, $OfsCStrA("Debuggers\x64\dbgeng.dll")
+endif
         ;The engine must find its own dbghelp.dll
         invoke LoadLibraryExA, addr cPath, 0, LOAD_WITH_ALTERED_SEARCH_PATH
         mov hDbgLib, xax
@@ -460,10 +517,8 @@ DbgEngineLoad proc uses xbx
   .if hDbgLib != 0
     invoke GetProcAddress, hDbgLib, $OfsCStrA("DebugCreate")
     .if xax != NULL
-      mov xbx, xax
-      lea xcx, IID_IDebugClient_ADE
-      lea xdx, pDbgClient
-      call xbx
+      mov pCreate, xax
+      invoke pCreate, addr IID_IDebugClient_ADE, addr pDbgClient
       .if eax == S_OK
         m2z pControl
         ICall pDbgClient::IDebugClient.QueryInterface, addr IID_IDebugControl_ADE, addr pControl
@@ -573,8 +628,9 @@ DbgGlobalsFind proc uses xbx xdi xsi
   .if eax != S_OK
     ret
   .endif
-  add qPeb, 10h
-  ICall pDbgData::IDebugDataSpaces.ReadVirtual, qPeb, addr qBase, 8, addr dUsed
+  QwAdd qPeb, DBG_PEB_IMAGEBASE
+  QwZero qBase
+  ICall pDbgData::IDebugDataSpaces.ReadVirtual, qPeb, addr qBase, sizeof(POINTER), addr dUsed
   .if eax != S_OK
     ret
   .endif
@@ -583,7 +639,7 @@ DbgGlobalsFind proc uses xbx xdi xsi
     ret
   .endif
   mov cModule[0], 0
-  ICall pDbgSymbols::IDebugSymbols.GetModuleNames, dIndex, 0, NULL, 0, NULL, addr cModule, 128, \
+  ICall pDbgSymbols::IDebugSymbols.GetModuleNames, dIndex, qDbgNull, NULL, 0, NULL, addr cModule, 128, \
                                    addr dUsed, NULL, 0, NULL
   ;PE header: section table
   invoke MemZero, addr Header, sizeof Header
@@ -613,16 +669,15 @@ DbgGlobalsFind proc uses xbx xdi xsi
     .break .if eax != S_OK
 
     ;In a writable section?
-    mov rax, qOffset
-    sub rax, qBase                                      ;RVA
+    mov eax, DWORD ptr qOffset
+    sub eax, DWORD ptr qBase                            ;RVA
     xor edx, edx
     mov xcx, xsi
     mov ebx, dSections
     .while ebx != 0
-      mov r8d, [xcx].IMAGE_SECTION_HEADER.VirtualAddress
-      mov r9d, [xcx].IMAGE_SECTION_HEADER.Misc.VirtualSize
-      add r9, r8
-      .if rax >= r8 && rax < r9
+      mov edi, eax
+      sub edi, [xcx].IMAGE_SECTION_HEADER.VirtualAddress
+      .if !CARRY? && edi < [xcx].IMAGE_SECTION_HEADER.Misc.VirtualSize
         .if [xcx].IMAGE_SECTION_HEADER.Characteristics & IMAGE_SCN_MEM_WRITE
           inc edx
         .endif
@@ -696,7 +751,8 @@ DbgGlobalsFind proc uses xbx xdi xsi
     mov eax, ebx
     imul eax, eax, DBG_PATH_CHARS
     add xax, pDbgGlobals
-    invoke lstrcpyA, xax, addr cSymbol
+    mov xcx, xax
+    invoke lstrcpyA, xcx, addr cSymbol
     inc dDbgGlobalCount
   .endw
   ICall pDbgSymbols::IDebugSymbols.EndSymbolMatch, qHandle
@@ -858,7 +914,8 @@ DbgExpandToggle proc uses xbx xdi
     imul eax, eax, DBG_PATH_CHARS
     lea xcx, cDbgExpand
     add xax, xcx
-    invoke lstrcpyA, xax, addr cPath
+    mov xcx, xax
+    invoke lstrcpyA, xcx, addr cPath
     inc dDbgExpandCount
   .endif
   ret
@@ -1268,12 +1325,12 @@ DbgVectorParse proc uses xbx xdi pText:POINTER, pDest:POINTER, dBytes:DWORD
         xor eax, eax
         ret
       .endif
-      mov rax, Value.I64
       mov xcx, pDest
-      .if dSize == 4
-        mov DWORD ptr [xcx + xbx], eax
-      .else
-        mov QWORD ptr [xcx + xbx], rax
+      mov eax, DWORD ptr Value.I64
+      mov DWORD ptr [xcx + xbx], eax
+      .if dSize == 8
+        mov eax, DWORD ptr Value.I64[4]
+        mov DWORD ptr [xcx + xbx + 4], eax
       .endif
     .endif
   .endw
@@ -1320,7 +1377,7 @@ DbgYmmHigh proc uses xbx xdi dNumber:DWORD, pData:POINTER, dWrite:DWORD
     xor eax, eax
     ret
   .endif
-  mov qThread, 0
+  QwZero qThread
   ICall pDbgSysObj::IDebugSystemObjects.GetCurrentThreadHandle, addr qThread
   .if eax != S_OK
     xor eax, eax
@@ -1339,9 +1396,9 @@ DbgYmmHigh proc uses xbx xdi dNumber:DWORD, pData:POINTER, dWrite:DWORD
   invoke pInitContext, pBuffer, CONTEXT_XSTATE, addr pContext, addr dLength
   .if eax != FALSE
     invoke pSetMask, pContext, DBG_XSTATE_AVX
-    invoke GetThreadContext, qThread, pContext
+    invoke GetThreadContext, XWORD ptr qThread, pContext
     .if eax != FALSE
-      mov qMask, 0
+      QwZero qMask
       invoke pGetMask, pContext, addr qMask
       invoke pLocateFeature, pContext, 2, NULL          ;XSTATE_AVX
       .if xax != NULL
@@ -1358,7 +1415,7 @@ DbgYmmHigh proc uses xbx xdi dNumber:DWORD, pData:POINTER, dWrite:DWORD
         .else
           invoke MemClone, xdi, pData, 16
           invoke pSetMask, pContext, DBG_XSTATE_AVX
-          invoke SetThreadContext, qThread, pContext
+          invoke SetThreadContext, XWORD ptr qThread, pContext
           mov dResult, eax
         .endif
       .endif
@@ -1487,16 +1544,16 @@ DbgRowsStack proc uses xbx xdi xsi pRows:POINTER
   local qOffset:QWORD
 
   mov dDbgFrameCount, 0
-  ICall pDbgControl::IDebugControl.GetStackTrace, 0, 0, 0, addr DbgFrames, DBG_FRAME_MAX, addr dDbgFrameCount
+  ICall pDbgControl::IDebugControl.GetStackTrace, qDbgNull, qDbgNull, qDbgNull, addr DbgFrames, DBG_FRAME_MAX, addr dDbgFrameCount
   mov xdi, pRows
   lea xbx, [xdi].DBG_ROWS.Rows
   lea xsi, DbgFrames
   .while TRUE
     mov eax, [xdi].DBG_ROWS.dCount
     .break .if eax >= dDbgFrameCount || eax >= DBG_FRAME_MAX
-    m2m qOffset, [xsi].DEBUG_STACK_FRAME.InstructionOffset, rax
+    QwCopy qOffset, [xsi].DEBUG_STACK_FRAME.InstructionOffset
     .if [xdi].DBG_ROWS.dCount != 0
-      dec qOffset                                       ;Return address => the call itself
+      QwSub qOffset, 1                                  ;Return address => the call itself
     .endif
     mov cName[0], 0
     ICall pDbgSymbols::IDebugSymbols.GetNameByOffset, qOffset, addr cName, DBG_PATH_CHARS, addr dUsed, addr qDisp
@@ -1540,10 +1597,10 @@ DbgRowsStack endp
 DbgRowsMemory proc uses xbx xdi xsi pRows:POINTER
   local qAddr:QWORD, bData[16]:BYTE, dRead:DWORD, pText:POINTER
 
-  .if qDbgMemory == 0
+  .if DWORD ptr qDbgMemory == 0 && DWORD ptr qDbgMemory[4] == 0
     ret
   .endif
-  m2m qAddr, qDbgMemory, rax
+  QwCopy qAddr, qDbgMemory
   mov xdi, pRows
   lea xbx, [xdi].DBG_ROWS.Rows
   .while [xdi].DBG_ROWS.dCount < DBG_MEM_LINES
@@ -1576,7 +1633,7 @@ DbgRowsMemory proc uses xbx xdi xsi pRows:POINTER
       add pText, 3
       inc esi
     .endw
-    add qAddr, 8
+    QwAdd qAddr, 8
     add xbx, sizeof(DBG_ROW)
     inc [xdi].DBG_ROWS.dCount
   .endw
@@ -1622,25 +1679,22 @@ DbgRowsRegisters proc uses xbx xdi pRows:POINTER
       inc [xdi].DBG_ROWS.dCount
       .continue
     .endif
-    m2z Value.I64
+    QwZero Value.I64
     ICall pDbgRegs::IDebugRegisters.GetIndexByName, addr [xbx].DBG_ROW.cName, addr dIndex
     .if eax == S_OK
       ICall pDbgRegs::IDebugRegisters.GetValue, dIndex, addr Value
     .endif
     .if [xbx].DBG_ROW.cName[0] == "r" || [xbx].DBG_ROW.cName[0] == "d" && [xbx].DBG_ROW.cName[1] == "r"
-      mov r9, Value.I64
-      mov r8, r9
-      shr r8, 32
-      mov dHigh, r8d
-      mov dLow, r9d
+      m2m dHigh, DWORD ptr Value.I64[4], eax
+      m2m dLow, DWORD ptr Value.I64, eax
       invoke wsprintfA, addr [xbx].DBG_ROW.cValue, $OfsCStrA("0x%08X%08X"), dHigh, dLow
     .elseif [xbx].DBG_ROW.cName[2] == 0 || [xbx].DBG_ROW.cName[0] == "f"    ;cs, fpcw
       movzx eax, WORD ptr Value.I64
-      mov Value.I64, rax
-      invoke wsprintfA, addr [xbx].DBG_ROW.cValue, $OfsCStrA("0x%04X"), eax
+      mov DWORD ptr Value.I64, eax
+      mov DWORD ptr Value.I64[4], 0
+      invoke wsprintfA, addr [xbx].DBG_ROW.cValue, $OfsCStrA("0x%04X"), DWORD ptr Value.I64
     .else
-      mov eax, DWORD ptr Value.I64
-      invoke wsprintfA, addr [xbx].DBG_ROW.cValue, $OfsCStrA("0x%08X"), eax
+      invoke wsprintfA, addr [xbx].DBG_ROW.cValue, $OfsCStrA("0x%08X"), DWORD ptr Value.I64
     .endif
     .if [xbx].DBG_ROW.cName[0] == "e" && [xbx].DBG_ROW.cName[1] == "f"      ;efl
       DbgFlagText 001h, "CF "
@@ -1654,8 +1708,9 @@ DbgRowsRegisters proc uses xbx xdi pRows:POINTER
       invoke DbgInstrText, Value.I64, addr [xbx].DBG_ROW.cType
     .else
       .if [xbx].DBG_ROW.cName[0] == "e"
-        movsxd rax, DWORD ptr Value.I64
-        mov Value.I64, rax
+        mov eax, DWORD ptr Value.I64
+        cdq
+        mov DWORD ptr Value.I64[4], edx
       .endif
       invoke wsprintfA, addr [xbx].DBG_ROW.cType, $OfsCStrA("%I64d"), Value.I64
     .endif
@@ -1839,10 +1894,9 @@ DbgSetValue proc uses xbx
     ;Done
   .elseif dDbgSetList == DBGL_MEMORY                    ;Address of the memory pane
     .if ebx == S_OK
-      mov rax, Value.I64
-      mov qDbgMemory, rax
+      QwCopy qDbgMemory, Value.I64
     .else
-      mov qDbgMemory, 0
+      QwZero qDbgMemory
     .endif
   .elseif dDbgSetList == DBGL_REGISTERS
     .if ebx == S_OK
@@ -1865,11 +1919,8 @@ DbgSetValue proc uses xbx
       inc xcx
     .endw
     .if ebx == S_OK && BYTE ptr [xcx] == 0
-      mov r9, Value.I64
-      mov r8, r9
-      shr r8, 32
-      mov dHigh, r8d
-      mov dLow, r9d
+      m2m dHigh, DWORD ptr Value.I64[4], eax
+      m2m dLow, DWORD ptr Value.I64, eax
       invoke wsprintfA, addr cHex, $OfsCStrA("0x%X%08X"), dHigh, dLow
     .endif
     mov ebx, E_FAIL
@@ -1918,7 +1969,7 @@ DbgCreateProcess proc uses xbx xdi
   invoke GetCurrentDirectoryA, MAX_PATH, addr cPrevDir
   invoke SetCurrentDirectoryA, addr cDir
   invoke wsprintfA, addr cCmd, $OfsCStrA('"%s"'), addr cDbgExe
-  ICall pDbgClient::IDebugClient.CreateProcess, 0, addr cCmd, \
+  ICall pDbgClient::IDebugClient.CreateProcess, qDbgNull, addr cCmd, \
                                   DEBUG_ONLY_THIS_PROCESS or CREATE_NEW_CONSOLE
   mov edi, eax
   .if cPrevDir[0] != 0
@@ -1957,7 +2008,7 @@ DbgReportStop proc uses xbx xdi pEvent:POINTER
   local qIP:QWORD, qDisp:QWORD, qEnd:QWORD, dUsed:DWORD, cLine[DBG_LINE_MAX]:CHRA
   local cText[512]:CHRA, cName[256]:CHRA
 
-  m2z qIP
+  QwZero qIP
   ICall pDbgRegs::IDebugRegisters.GetInstructionOffset, addr qIP
   MemAlloc sizeof(DBG_STOP), MEM_INIT_ZERO
   .if xax == NULL

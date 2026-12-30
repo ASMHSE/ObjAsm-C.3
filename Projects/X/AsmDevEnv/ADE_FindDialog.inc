@@ -597,7 +597,8 @@ FindAbortCheck proc
         mov dPID, 0
         invoke GetForegroundWindow
         .if xax != 0
-          invoke GetWindowThreadProcessId, xax, addr dPID
+          mov xcx, xax
+          invoke GetWindowThreadProcessId, xcx, addr dPID
         .endif
         invoke GetCurrentProcessId
         .if eax == dPID
@@ -850,7 +851,8 @@ FindHelpProc proc uses xbx xdi hDlg:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LPAR
 
       mov MonInfo.cbSize, sizeof(MONITORINFO)
       invoke MonitorFromWindow, xbx, MONITOR_DEFAULTTONEAREST
-      invoke GetMonitorInfo, xax, addr MonInfo
+      mov xcx, xax
+      invoke GetMonitorInfo, xcx, addr MonInfo
       .if eax != FALSE
         mov eax, MonInfo.rcWork.right
         sub eax, DlgRect.right
@@ -944,10 +946,10 @@ DL_CHILD_INFO {{100, 100, 000, 000}}                    ;Help button
 DL_CHILD_INFO {{100, 100, 000, 000}}                    ;Cancel button
 
 .code
-Method FindDialog.Init, uses xsi, pOwner:POINTER
+Method FindDialog.Init, uses xbx xsi, pOwner:POINTER
   SetObject xsi
-  mov xax, pOwner
-  ACall xsi.Init, pOwner, [xax].$Obj(Application).hWnd, IDD_DLG_FIND, addr [xax].$Obj(Application).hActiveMlsDlg
+  mov xbx, pOwner
+  ACall xsi.Init, pOwner, [xbx].$Obj(Application).hWnd, IDD_DLG_FIND, addr [xbx].$Obj(Application).hActiveMlsDlg
 
   c2m [xsi].pDynamicLayout, offset FindDlgChildrenInfo, xcx
 

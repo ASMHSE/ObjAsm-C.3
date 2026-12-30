@@ -1,19 +1,25 @@
 ; ==================================================================================================
 ; Title:      NeoToolbar.inc
 ; Author:     G. Friedrich
-; Version:    C.1.1
+; Version:    C.1.2
 ; Purpose:    ObjAsm support of NeoToolbar objects.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;             Version C.1.1, December 2026
 ;               - Customize: TB_CUSTOMIZE, double click on the background and moving buttons with the
 ;                 mouse (CCS_ADJUSTABLE). See NeoToolDialog.
+;             Version C.1.2, December 2026
+;               - NTBS_EX_MORE: a button More shows the buttons that have no space.
+;               - Vertical bar (CCS_VERT): Down goes to the next button and Right opens the menu,
+;                 TBSTYLE_EX_HIDECLIPPEDBUTTONS works at the bottom, tooltips are beside the bar.
 ; ==================================================================================================
 
 
 if IMPLEMENT
   CStr szNeoToolbarClass, "OAC_NeoToolbar"
+  CStr szNeoToolbarMore, "More"
 else
+  externdef szNeoToolbarMore:CHR
   externdef szNeoToolbarClass:CHR                           ;Defined in the object library
 endif
 
@@ -21,6 +27,20 @@ DEF_NEOTOOLBAR        textequ <DEF_NEOCONTROL>
 
 NEO_TOOL_TEXT         equ   260                         ;Longest text of a button, with the zero
 NEO_TOOL_DROP         equ   10000h                      ;Bit of a part: arrow of the button
+NEO_TOOL_MOUSE        equ   28                          ;Smallest size of a button at 96 DPI
+
+NEO_TOOL_MORE         equ   0FFFEh                      ;Index of the button More, its part is 0FFFFh
+NEO_TOOL_MENU_ID      equ   0F000h                      ;First ID of the buttons in the menu of More
+
+NTBS_EX_MORE          equ   10000h                      ;TB_SETEXTENDEDSTYLE: see the notes of the object
+NTBN_GETMENU          equ   -2820                       ;WM_NOTIFY, NEO_TOOL_MENU: put the entries of a
+                                                        ;  button with a drop-down into hMenu
+NEO_TOOL_MENU struct
+  Hdr         NMHDR     {}
+  dCommand    DWORD     ?                               ;Command ID of the button
+  hMenu       HMENU     ?                               ;Empty popup menu
+  xData       XWORD     ?                               ;Value of the application
+NEO_TOOL_MENU ends
 
 NEO_TOOL_BUTTON struct
   xData       XWORD     ?                               ;Value of the application
@@ -44,9 +64,18 @@ PNEO_TOOL_BUTTON typedef ptr NEO_TOOL_BUTTON
 ;               TBSTYLE_xxx, BTNS_xxx, TBSTATE_xxx, NM_CUSTOMDRAW.
 ;             - Buttons: separator, check, group, drop-down with or without own arrow, text below the image or
 ;               beside it (TBSTYLE_LIST), rows (TBSTYLE_WRAPABLE, TBSTATE_WRAP).
-;             - Images come from image lists or bitmaps. Without a list for disabled buttons they are paler.
+;             - Images come from image lists or bitmaps. Without a list for disabled buttons they are gray like
+;               in a NeoMenu.
 ;             - Tooltips: TBSTYLE_TOOLTIPS asks the parent with TBN_GETINFOTIP, then with TTN_GETDISPINFO.
-;             - With WS_TABSTOP the bar takes the keyboard focus. Arrows, Home, End, Enter, Space, Down.
+;             - With WS_TABSTOP the bar takes the keyboard focus. Arrows, Home, End, Enter, Space, Down. Down
+;               opens the menu of a button, in a vertical bar (CCS_VERT) Right does it.
+;             - Extended style NTBS_EX_MORE: if the buttons don't fit into the width of the bar (height with
+;               CCS_VERT), the last ones are hidden and the button More at the end shows them as a menu with
+;               image, text, shortcut (a word in parentheses at the end of the tooltip), gray and checked
+;               state. The command comes as usual. For a button with a drop-down the parent gets
+;               NTBN_GETMENU and can fill a submenu, its commands come as WM_COMMAND with lParam = 0, their
+;               IDs must be smaller than NEO_TOOL_MENU_ID. If the submenu stays empty, the parent gets
+;               TBN_DROPDOWN with the place of More. pMoreText is the name of the button More.
 ;             - Customize: TB_CUSTOMIZE shows a dialog, if the program has the object NeoToolDialog. With
 ;               CCS_ADJUSTABLE a double click beside the buttons or on a separator shows it too, and buttons are
 ;               moved with the mouse while Shift is down (Alt with TBSTYLE_ALTDRAG), or removed by dropping them
@@ -74,6 +103,15 @@ Object NeoToolbar, NeoToolbarID, NeoBar
   RedefineMethod    GetIdealSize,     PPOINT
   VirtualMethod     ButtonAt,         SDWORD, SDWORD
   VirtualMethod     IsClipped,        DWORD
+  VirtualMethod     FitButtons,       SDWORD
+  VirtualMethod     PlaceMore,        PRECT
+  VirtualMethod     IsOverMore,       SDWORD, SDWORD
+  VirtualMethod     OpenMore
+  VirtualMethod     AskMenu,          DWORD
+  VirtualMethod     GetMenuText,      PNEO_TOOL_BUTTON, PSTRING
+  VirtualMethod     GetMenuImage,     PNEO_TOOL_BUTTON
+  VirtualMethod     GetTipText,       PNEO_TOOL_BUTTON, PSTRING
+  VirtualMethod     PlaceTip,         DWORD
   RedefineMethod    PartAt,           SDWORD, SDWORD
   VirtualMethod     NotifyButton,     DWORD, DWORD
   VirtualMethod     Drop,             DWORD
@@ -96,6 +134,7 @@ Object NeoToolbar, NeoToolbarID, NeoBar
   RedefineMethod    SendNotify,       POINTER, DWORD
   VirtualMethod     AskTip,           DWORD, POINTER
   RedefineMethod    OnNotify,         WPARAM, LPARAM
+  RedefineMethod    OnNeoAccess,      WPARAM, LPARAM
   VirtualMethod     ReadButton,       PNEO_TOOL_BUTTON, POINTER
   VirtualMethod     InsertButton,     DWORD, POINTER
   VirtualMethod     RemoveButton,     DWORD, DWORD
@@ -234,6 +273,9 @@ Object NeoToolbar, NeoToolbarID, NeoBar
   DefineVariable    dMarkColor,     COLORREF,   CLR_NONE
   DefineVariable    cTip,           CHR,        NEO_TOOL_TEXT dup(0)
   DefineVariable    dMoving,        DWORD,      -1      ;Button that is moved with the mouse
+  DefineVariable    dMoreFirst,     DWORD,      -1      ;First button in the menu of More, -1 = no More
+  DefineVariable    More,           NEO_TOOL_BUTTON, {} ;See PlaceMore
+  DefineVariable    pMoreText,      PSTRING,    offset szNeoToolbarMore
 
   RedefineVariable  pClassName,     offset szNeoToolbarClass
 ObjectEnd
@@ -243,7 +285,6 @@ ObjectEnd
 
 if IMPLEMENT
 
-NEO_TOOL_MOUSE        equ   28                          ;Smallest size of a button at 96 DPI
 NEO_TOOL_MARGIN       equ   3                           ;Space around the buttons
 NEO_TOOL_ARROW        equ   16                          ;Width of the arrow
 NEO_TOOL_SEPARATOR    equ   9
@@ -322,6 +363,46 @@ Method NeoToolbar.AskChange, uses xsi, dCode:DWORD, dIndex:DWORD
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.AskMenu
+; Purpose:    Ask the parent for the drop-down menu of a button, for the menu of More.
+; Arguments:  Arg1: Index of the button.
+; Return:     xax = Menu HANDLE or zero if the parent has no menu.
+
+Method NeoToolbar.AskMenu, uses xbx xdi xsi, dIndex:DWORD
+  local Ask:NEO_TOOL_MENU, cText[NEO_TOOL_TEXT]:CHR, dState:DWORD
+
+  SetObject xsi
+  mov xbx, $OCall(xsi.GetButton, dIndex)
+  invoke MemZero, addr Ask, sizeof(NEO_TOOL_MENU)
+  mov Ask.hMenu, $invoke(CreatePopupMenu)
+  m2m Ask.dCommand, [xbx].NEO_TOOL_BUTTON.dCommand, eax
+  m2m Ask.xData, [xbx].NEO_TOOL_BUTTON.xData, xax
+  OCall xsi.SendNotify, addr Ask, NTBN_GETMENU
+  invoke GetMenuItemCount, Ask.hMenu
+  .if SDWORD ptr eax <= 0
+    invoke DestroyMenu, Ask.hMenu
+    xor eax, eax
+  .else
+    ;The button does something without its arrow: this becomes the first item
+    mov eax, dIndex
+    inc eax
+    OCall xsi.IsDropPart, eax
+    .if eax == FALSE
+      OCall xsi.GetMenuText, xbx, addr cText
+      mov dState, MF_BYPOSITION or MF_STRING
+      .if [xbx].NEO_TOOL_BUTTON.dState & TBSTATE_CHECKED
+        or dState, MF_CHECKED
+      .endif
+      invoke InsertMenu, Ask.hMenu, 0, MF_BYPOSITION or MF_SEPARATOR, 0, NULL
+      mov edi, dIndex
+      add edi, NEO_TOOL_MENU_ID
+      invoke InsertMenu, Ask.hMenu, 0, dState, xdi, addr cText
+    .endif
+    mov xax, Ask.hMenu
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoToolbar.AskTip
 ; Purpose:    Ask the parent for the tooltip of a button.
 ; Arguments:  Arg1: Command ID.
@@ -333,6 +414,11 @@ Method NeoToolbar.AskTip, uses xbx xdi xsi, dCommand:DWORD, pInfo:POINTER
 
   SetObject xsi
   mov xdi, pInfo
+  mov eax, dCommand
+  .if eax == [xsi].More.dCommand && [xsi].dMoreFirst != -1
+    m2m [xdi].NMTTDISPINFO.lpszText, [xsi].pMoreText, xax
+    ExitMethod
+  .endif
   mov xbx, $OCall(xsi.GetCommand, dCommand)
   .if xbx != NULL
     mov [xsi].cTip, 0
@@ -547,7 +633,9 @@ Method NeoToolbar.DoAccess, uses xbx xdi xsi, dAction:DWORD, sdValue:SDWORD
   SetObject xsi
   mov ebx, sdValue
   dec ebx
-  mov eax, NAR_INVALID
+  .if ebx == [xsi].Buttons.dCount
+    mov ebx, NEO_TOOL_MORE
+  .endif
   OCall xsi.GetButton, ebx
   .if xax == NULL
     mov eax, NAR_INVALID
@@ -603,13 +691,32 @@ Method NeoToolbar.Drop, uses xbx xdi xsi, dIndex:DWORD
     m2z [xsi].dPressedPart                              ;The menu takes the mouse
     invoke ReleaseCapture
   .endif
-  mov ebx, $32($OCall(xsi.NotifyButton, TBN_DROPDOWN, dIndex))
+  .if dIndex == NEO_TOOL_MORE
+    mov ebx, $32($OCall(xsi.OpenMore))
+  .else
+    mov ebx, $32($OCall(xsi.NotifyButton, TBN_DROPDOWN, dIndex))
+  .endif
   invoke IsWindow, xdi
   .if eax != FALSE
     mov [xsi].dDropItem, -1
     OCall xsi.SyncHot
     OCall xsi.Invalidate
-    .if ebx == TBDDRET_NODEFAULT || ebx == TBDDRET_TREATPRESSED
+    .if dIndex == NEO_TOOL_MORE
+      .if ebx >= NEO_TOOL_MENU_ID
+        sub ebx, NEO_TOOL_MENU_ID
+        lea eax, [ebx + 1]
+        OCall xsi.IsDropPart, eax
+        .if eax != FALSE
+          OCall xsi.Drop, ebx                           ;Last call, it can destroy the object
+        .else
+          OCall xsi.Click, ebx                          ;Last call, it can destroy the object
+        .endif
+      .elseif ebx != 0
+        OCall xsi.GetNotifyWnd
+        mov xdi, xax
+        invoke SendMessage, xdi, WM_COMMAND, xbx, 0     ;Last call, it can destroy the object
+      .endif
+    .elseif ebx == TBDDRET_NODEFAULT || ebx == TBDDRET_TREATPRESSED
       OCall xsi.Click, dIndex                           ;Last call, it can destroy the object
     .endif
   .endif
@@ -692,44 +799,84 @@ Method NeoToolbar.FindCommand, uses xbx xsi, dCommand:DWORD
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.FitButtons
+; Purpose:    Find the buttons that have space.
+; Arguments:  Arg1: Right side of the space, lower side with CCS_VERT, client coordinates.
+; Return:     eax = Index of the first button without space, separators in front of it have no space too.
+;                   -1 = all buttons have space.
+
+Method NeoToolbar.FitButtons, uses xbx xdi xsi, sdLimit:SDWORD
+  SetObject xsi
+  xor ebx, ebx
+  xor edi, edi                                          ;Behind the last button that has space
+  .while ebx < [xsi].Buttons.dCount
+    OCall xsi.GetButton, ebx
+    .if !([xax].NEO_TOOL_BUTTON.dStyle & BTNS_SEP) && !([xax].NEO_TOOL_BUTTON.dState & TBSTATE_HIDDEN)
+      mov ecx, [xax].NEO_TOOL_BUTTON.Bounds.right
+      .ifBitSet [xsi].dStyle, CCS_VERT
+        mov ecx, [xax].NEO_TOOL_BUTTON.Bounds.bottom
+      .endif
+      .if SDWORD ptr ecx > sdLimit
+        mov eax, edi
+        ExitMethod
+      .endif
+      lea edi, [ebx + 1]
+    .endif
+    inc ebx
+  .endw
+  mov eax, -1
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoToolbar.GetAccess
 ; Purpose:    Describe the control or a button for screen readers.
 ; Arguments:  Arg1: -> NEO_ACCESS_INFO.
 ; Return:     Nothing.
 
 Method NeoToolbar.GetAccess, uses xbx xdi xsi, pInfo:PNEO_ACCESS_INFO
-  local cText[NEO_TOOL_TEXT]:CHR, Tip:NMTTDISPINFO, dStyle:DWORD, dState:DWORD
+  local cText[NEO_TOOL_TEXT]:CHR, dStyle:DWORD, dState:DWORD, dHidden:DWORD
 
   SetObject xsi
   mov xbx, pInfo
   assume xbx:ptr NEO_ACCESS_INFO
   OCall xsi.Update
   ACall xsi.GetAccess, xbx
-  m2m [xbx].dParts, [xsi].Buttons.dCount, eax
+  mov eax, [xsi].Buttons.dCount
+  .if [xsi].dMoreFirst != -1
+    inc eax                                             ;The last part is the button More
+  .endif
+  mov [xbx].dParts, eax
   .if [xbx].dPart == 0
     mov [xbx].dType, UIA_ToolBarControlTypeId
     mov [xbx].dPatterns, NAP_PARTS
     or [xbx].dFlags, NAF_NOSELECT or NAF_HORIZONTAL
     .if ([xsi].dCtlState & NEOS_FOCUSED) && [xsi].dHotButton != -1
       mov eax, [xsi].dHotButton
+      .if eax == NEO_TOOL_MORE
+        mov eax, [xsi].Buttons.dCount
+      .endif
       inc eax
       mov [xbx].sdValue, eax
       and [xbx].dFlags, not NAF_FOCUSED                 ;The button has it
     .endif
   .else
-    mov eax, [xbx].dPart
-    dec eax
-    .if eax != [xsi].dHotButton
+    mov edi, [xbx].dPart
+    dec edi
+    .if edi == [xsi].Buttons.dCount
+      mov edi, NEO_TOOL_MORE
+    .endif
+    .if edi != [xsi].dHotButton
       and [xbx].dFlags, not NAF_FOCUSED
     .endif
-    OCall xsi.GetButton, eax
+    mov dHidden, $32($OCall(xsi.IsClipped, edi))
+    OCall xsi.GetButton, edi
     .if xax != NULL
       mov xdi, xax
       assume xdi:ptr NEO_TOOL_BUTTON
       CloneRect [xbx].Bounds, [xdi].Bounds, xax
       m2m dStyle, [xdi].dStyle, eax
       m2m dState, [xdi].dState, eax
-      .if dState & TBSTATE_HIDDEN
+      .if (dState & TBSTATE_HIDDEN) || dHidden != FALSE
         or [xbx].dFlags, NAF_OFFSCREEN
       .endif
       .if dStyle & BTNS_SEP
@@ -757,21 +904,7 @@ Method NeoToolbar.GetAccess, uses xbx xdi xsi, pInfo:PNEO_ACCESS_INFO
           OCall xsi.GetButtonText, xdi, addr cText
           movzx eax, cText[0]
           .if eax == 0 && ([xsi].dStyle & TBSTYLE_TOOLTIPS)
-            invoke MemZero, addr Tip, sizeof(NMTTDISPINFO)
-            mov eax, [xdi].dCommand
-            mov Tip.hdr.idFrom, xax
-            mov Tip.hdr.code, TTN_GETDISPINFO
-            m2m Tip.hdr.hwndFrom, [xsi].Tip.hWnd, xax
-            lea xax, Tip.szText
-            mov Tip.lpszText, xax
-            OCall xsi.AskTip, [xdi].dCommand, addr Tip
-            mov xax, Tip.lpszText
-            .if xax != NULL && xax < 10000h
-              mov edx, eax
-              invoke LoadString, Tip.hinst, edx, addr cText, NEO_TOOL_TEXT
-            .elseif xax != NULL
-              invoke StrCCopy, addr cText, xax, NEO_TOOL_TEXT - 1
-            .endif
+            OCall xsi.GetTipText, xdi, addr cText
           .elseif !(dStyle & BTNS_NOPREFIX)
             DCall NULL::NeoToolbar.CutPrefix, addr cText
           .endif
@@ -828,7 +961,7 @@ MethodEnd
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoToolbar.GetButton
 ; Purpose:    Return a button.
-; Arguments:  Arg1: Index of the button.
+; Arguments:  Arg1: Index of the button or NEO_TOOL_MORE.
 ; Return:     xax -> NEO_TOOL_BUTTON or NULL.
 
 Method NeoToolbar.GetButton,, dIndex:DWORD
@@ -837,6 +970,8 @@ Method NeoToolbar.GetButton,, dIndex:DWORD
   xor eax, eax
   .if edx < [xcx].Buttons.dCount
     OCall [xcx].Buttons::DataCollection.ItemAt, edx
+  .elseif edx == NEO_TOOL_MORE && [xcx].dMoreFirst != -1
+    lea xax, [xcx].More
   .endif
 MethodEnd
 
@@ -947,6 +1082,154 @@ Method NeoToolbar.GetInfoButton,, dIndex:DWORD, pInfo:POINTER
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.GetMenuImage
+; Purpose:    Create a bitmap with the image of a button, for the menu of More.
+; Arguments:  Arg1: -> NEO_TOOL_BUTTON.
+; Return:     xax = Bitmap HANDLE or zero if there is no image.
+; Note:       The canvas is used to paint it, the bar must be painted again.
+
+Method NeoToolbar.GetMenuImage, uses xbx xdi xsi, pButton:PNEO_TOOL_BUTTON
+  local BmpInfo:BITMAPINFO, Rct:RECT, hList:HIMAGELIST, sdImage:SDWORD, dPale:DWORD, Dim:POINT
+  local pBlack:POINTER, pWhite:POINTER, pBits:POINTER, hBitmap:HBITMAP
+
+  SetObject xsi
+  m2z hBitmap
+  m2z pWhite
+  m2z dPale
+  mov xbx, pButton
+  mov sdImage, $32($OCall(xsi.GetImage, xbx))
+  mov xax, [xsi].hImages
+  .ifBitClr [xbx].NEO_TOOL_BUTTON.dState, TBSTATE_ENABLED
+    .if [xsi].hDisabledImages != 0
+      mov xax, [xsi].hDisabledImages
+    .else
+      mov dPale, TRUE
+    .endif
+  .endif
+  mov hList, xax
+  .if xax != 0 && sdImage >= 0
+    OCall xsi.GetImageSize, hList, addr Dim
+    m2z Rct.left
+    m2z Rct.top
+    m2m Rct.right, Dim.x, eax
+    m2m Rct.bottom, Dim.y, eax
+    ;Painted on black and on white, the difference is the opacity
+    OCall xsi.FillBox, addr Rct, 0, 0
+    OCall xsi.PaintImage, hList, sdImage, 0, 0, dPale
+    invoke GdiFlush
+    OCall xsi.SaveArea, 0, 0, Dim.x, Dim.y
+    mov pBlack, xax
+    .if xax != NULL
+      OCall xsi.FillBox, addr Rct, 0, 0FFFFFFh
+      OCall xsi.PaintImage, hList, sdImage, 0, 0, dPale
+      invoke GdiFlush
+      OCall xsi.SaveArea, 0, 0, Dim.x, Dim.y
+      mov pWhite, xax
+      .if xax != NULL
+        mov eax, Dim.x
+        mul Dim.y
+        mov ebx, eax
+        OCall xsi.MergeImages, pBlack, pWhite, ebx
+        invoke MemZero, addr BmpInfo, sizeof(BITMAPINFO)
+        mov BmpInfo.bmiHeader.biSize, sizeof(BITMAPINFOHEADER)
+        m2m BmpInfo.bmiHeader.biWidth, Dim.x, eax
+        mov eax, Dim.y
+        neg eax                                         ;Top-down
+        mov BmpInfo.bmiHeader.biHeight, eax
+        mov BmpInfo.bmiHeader.biPlanes, 1
+        mov BmpInfo.bmiHeader.biBitCount, 32
+        mov hBitmap, $invoke(CreateDIBSection, 0, addr BmpInfo, DIB_RGB_COLORS, addr pBits, 0, 0)
+        .if xax != 0
+          shl ebx, 2
+          invoke MemClone, pBits, pBlack, ebx
+        .endif
+      .endif
+    .endif
+    MemFree pWhite, MEM_SAFE_FREE
+    MemFree pBlack, MEM_SAFE_FREE
+  .endif
+  mov xax, hBitmap
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.GetMenuText
+; Purpose:    Return the text of a button for the menu of More.
+; Arguments:  Arg1: -> NEO_TOOL_BUTTON.
+;             Arg2: -> CHR[NEO_TOOL_TEXT]. If the last word of the tooltip is in parentheses, it follows
+;                   after a tab character, e.g. "Copy (Ctrl+C)".
+; Return:     Nothing.
+
+Method NeoToolbar.GetMenuText, uses xbx xdi xsi, pButton:PNEO_TOOL_BUTTON, pBuffer:PSTRING
+  local cName[NEO_TOOL_TEXT]:CHR, cTipText[NEO_TOOL_TEXT]:CHR, pKey:PSTRING, dPrefix:DWORD
+
+  SetObject xsi
+  mov xbx, pButton
+  m2z pKey
+  mov cTipText[0], 0
+  .if ([xsi].dStyle & TBSTYLE_TOOLTIPS) || [xsi].dTipReady != FALSE
+    OCall xsi.GetTipText, xbx, addr cTipText
+    lea xdi, cTipText
+    invoke StrLength, xdi
+    .if eax > 3
+      dec eax
+      .if CHR ptr [xdi + sizeof(CHR)*xax] == ")"
+        mov edx, eax
+        .while edx != 0
+          dec edx
+          movzx ecx, CHR ptr [xdi + sizeof(CHR)*xdx]
+          .break .if ecx == " "
+          .if ecx == "("
+            .if edx != 0 && CHR ptr [xdi + sizeof(CHR)*xdx - sizeof(CHR)] == " "
+              mov CHR ptr [xdi + sizeof(CHR)*xax], 0
+              mov CHR ptr [xdi + sizeof(CHR)*xdx - sizeof(CHR)], 0
+              lea xcx, [xdi + sizeof(CHR)*xdx + sizeof(CHR)]
+              mov pKey, xcx
+            .endif
+            .break
+          .endif
+        .endw
+      .endif
+    .endif
+  .endif
+
+  ;The tooltip replaces a missing text. Its & is no access key
+  OCall xsi.GetButtonText, xbx, addr cName
+  mov eax, [xbx].NEO_TOOL_BUTTON.dStyle
+  and eax, BTNS_NOPREFIX
+  xor eax, BTNS_NOPREFIX
+  mov dPrefix, eax
+  lea xcx, cName
+  .if CHR ptr [xcx] == 0
+    lea xcx, cTipText
+    m2z dPrefix
+  .endif
+  mov xdi, pBuffer
+  mov edx, NEO_PMENU_TEXT - 30                          ;Space for the shortcut
+  .while edx != 0
+    movzx eax, CHR ptr [xcx]
+    .break .if eax < " "                                ;One line only
+    if TARGET_STR_TYPE eq STR_TYPE_WIDE
+      mov [xdi], ax
+    else
+      mov [xdi], al
+    endif
+    add xdi, sizeof(CHR)
+    .if eax == "&" && dPrefix == FALSE
+      mov CHR ptr [xdi], "&"
+      add xdi, sizeof(CHR)
+    .endif
+    add xcx, sizeof(CHR)
+    dec edx
+  .endw
+  mov CHR ptr [xdi], 0
+  .if pKey != NULL
+    mov CHR ptr [xdi], 9
+    add xdi, sizeof(CHR)
+    invoke StrCCopy, xdi, pKey, 24
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoToolbar.GetNotifyWnd
 ; Purpose:    Return the window that gets the messages, see TB_SETPARENT.
 ; Arguments:  None.
@@ -957,6 +1240,37 @@ Method NeoToolbar.GetNotifyWnd
   mov xax, [xcx].hNotifyWnd
   .if xax == 0
     invoke GetParent, [xcx].hWnd
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.GetTipText
+; Purpose:    Return the text of the tooltip of a button.
+; Arguments:  Arg1: -> NEO_TOOL_BUTTON.
+;             Arg2: -> CHR[NEO_TOOL_TEXT].
+; Return:     Nothing.
+
+Method NeoToolbar.GetTipText, uses xbx xdi xsi, pButton:PNEO_TOOL_BUTTON, pBuffer:PSTRING
+  local Info:NMTTDISPINFO
+
+  SetObject xsi
+  mov xbx, pButton
+  mov xdi, pBuffer
+  mov CHR ptr [xdi], 0
+  invoke MemZero, addr Info, sizeof(NMTTDISPINFO)
+  mov eax, [xbx].NEO_TOOL_BUTTON.dCommand
+  mov Info.hdr.idFrom, xax
+  mov Info.hdr.code, TTN_GETDISPINFO
+  m2m Info.hdr.hwndFrom, [xsi].Tip.hWnd, xax
+  lea xax, Info.szText
+  mov Info.lpszText, xax
+  OCall xsi.AskTip, [xbx].NEO_TOOL_BUTTON.dCommand, addr Info
+  mov xax, Info.lpszText
+  .if xax != NULL && xax < 10000h
+    mov edx, eax
+    invoke LoadString, Info.hinst, edx, xdi, NEO_TOOL_TEXT
+  .elseif xax != NULL
+    invoke StrCCopy, xdi, xax, NEO_TOOL_TEXT - 1
   .endif
 MethodEnd
 
@@ -989,7 +1303,7 @@ Method NeoToolbar.InsertButton, uses xbx xdi xsi, dIndex:DWORD, pSource:POINTER
     assume xbx:NOTHING, xdi:NOTHING
     uMin dIndex, [xsi].Buttons.dCount, edi
     OCall [xsi].Buttons::DataCollection.InsertAt, edi, xbx
-    .if edi <= [xsi].dHotButton && [xsi].dHotButton != -1
+    .if edi <= [xsi].dHotButton && [xsi].dHotButton < NEO_TOOL_MORE
       inc [xsi].dHotButton
     .endif
     OCall xsi.Changed
@@ -999,7 +1313,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoToolbar.IsClipped
-; Purpose:    Find out if a button is not painted, see TBSTYLE_EX_HIDECLIPPEDBUTTONS.
+; Purpose:    Find out if a button is not painted, see NTBS_EX_MORE and TBSTYLE_EX_HIDECLIPPEDBUTTONS.
 ; Arguments:  Arg1: Index of the button.
 ; Return:     eax = TRUE if it is not painted.
 
@@ -1007,12 +1321,25 @@ Method NeoToolbar.IsClipped, uses xsi, dIndex:DWORD
   local Rct:RECT
 
   SetObject xsi
+  mov eax, dIndex
+  .if eax == NEO_TOOL_MORE
+    xor eax, eax
+    ExitMethod
+  .elseif eax >= [xsi].dMoreFirst                       ;-1 = there is no button More
+    mov eax, TRUE
+    ExitMethod
+  .endif
   .ifBitSet [xsi].dToolStyle, TBSTYLE_EX_HIDECLIPPEDBUTTONS
     invoke GetClientRect, [xsi].hWnd, addr Rct
     OCall xsi.GetButton, dIndex
     .if xax != NULL
       mov ecx, [xax].NEO_TOOL_BUTTON.Bounds.right
       .if SDWORD ptr ecx > Rct.right
+        mov eax, TRUE
+        ExitMethod
+      .endif
+      mov ecx, [xax].NEO_TOOL_BUTTON.Bounds.bottom
+      .if ([xsi].dStyle & CCS_VERT) && SDWORD ptr ecx > Rct.bottom
         mov eax, TRUE
         ExitMethod
       .endif
@@ -1042,6 +1369,27 @@ Method NeoToolbar.IsDropPart, uses xsi, dPart:DWORD
           !([xsi].dToolStyle & TBSTYLE_EX_DRAWDDARROWS))
         inc eax
       .endif
+    .endif
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.IsOverMore
+; Purpose:    Find out if a position is on the button More.
+; Arguments:  Arg1: X position in client coordinates.
+;             Arg2: Y position in client coordinates.
+; Return:     eax = TRUE if it is on the button.
+
+Method NeoToolbar.IsOverMore, uses xsi, sdX:SDWORD, sdY:SDWORD
+  SetObject xsi
+  OCall xsi.Update
+  xor eax, eax
+  .if [xsi].dMoreFirst != -1
+    mov ecx, sdX
+    mov edx, sdY
+    .if SDWORD ptr ecx >= [xsi].More.Bounds.left && SDWORD ptr ecx < [xsi].More.Bounds.right && \
+        SDWORD ptr edx >= [xsi].More.Bounds.top && SDWORD ptr edx < [xsi].More.Bounds.bottom
+      inc eax
     .endif
   .endif
 MethodEnd
@@ -1158,16 +1506,31 @@ MethodEnd
 ; Return:     Nothing.
 
 Method NeoToolbar.MoveHot, uses xbx xdi xsi, sdStep:SDWORD, dStart:DWORD
+  local dTotal:DWORD
+
   SetObject xsi
+  ;The button More is behind the last one
+  mov eax, [xsi].Buttons.dCount
+  .if [xsi].dMoreFirst != -1
+    inc eax
+  .endif
+  mov dTotal, eax
+  mov edi, eax
   mov ebx, dStart
-  mov edi, [xsi].Buttons.dCount
+  .if ebx == NEO_TOOL_MORE
+    mov ebx, [xsi].Buttons.dCount
+  .endif
   .while edi != 0
     add ebx, sdStep
     .if SDWORD ptr ebx < 0
-      mov ebx, [xsi].Buttons.dCount
+      mov ebx, dTotal
       dec ebx
-    .elseif ebx >= [xsi].Buttons.dCount
+    .elseif ebx >= dTotal
       xor ebx, ebx
+    .endif
+    .if ebx == [xsi].Buttons.dCount
+      OCall xsi.SetHot, NEO_TOOL_MORE, HICF_ARROWKEYS
+      .break
     .endif
     OCall xsi.IsClipped, ebx
     .if eax == FALSE
@@ -1199,7 +1562,12 @@ Method NeoToolbar.NotifyButton, uses xbx xsi, dCode:DWORD, dIndex:DWORD
   .if xax != NULL
     mov xbx, xax
     m2m Info.iItem, [xbx].NEO_TOOL_BUTTON.dCommand, eax
-    CloneRect Info.rcButton, [xbx].NEO_TOOL_BUTTON.Bounds, xax
+    mov eax, dIndex
+    .if eax >= [xsi].dMoreFirst                         ;It is in the menu of More
+      CloneRect Info.rcButton, [xsi].More.Bounds, xax
+    .else
+      CloneRect Info.rcButton, [xbx].NEO_TOOL_BUTTON.Bounds, xax
+    .endif
     OCall xsi.ReadButton, xbx, addr Info.tbButton
     mov xax, [xbx].NEO_TOOL_BUTTON.pText
     .if xax != NULL && xax != LPSTR_TEXTCALLBACK
@@ -1815,6 +2183,9 @@ MethodEnd
 Method NeoToolbar.OnGetHotItem,, wParam:WPARAM, lParam:LPARAM
   SetObject xcx
   mov eax, [xcx].dHotButton
+  .if eax == NEO_TOOL_MORE
+    mov eax, -1
+  .endif
   if TARGET_BITNESS eq 64
     cdqe
   endif
@@ -2169,6 +2540,24 @@ Method NeoToolbar.OnKeyDown, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   mov ebx, [xsi].dHotButton
   mov eax, DWORD ptr wParam
+  .ifBitSet [xsi].dStyle, CCS_VERT
+    ;Vertical bar: Down goes to the next button, Right opens the menu
+    .if eax == VK_DOWN
+      mov eax, VK_RIGHT
+    .elseif eax == VK_UP
+      mov eax, VK_LEFT
+    .elseif eax == VK_RIGHT
+      OCall xsi.GetButton, ebx
+      .if xax != NULL
+        .if [xax].NEO_TOOL_BUTTON.dStyle & (BTNS_DROPDOWN or BTNS_WHOLEDROPDOWN)
+          OCall xsi.Drop, ebx                           ;Last call, it can destroy the object
+          xor eax, eax
+          ExitMethod
+        .endif
+      .endif
+      mov eax, VK_RIGHT
+    .endif
+  .endif
   .if eax == VK_RIGHT
     OCall xsi.MoveHot, 1, ebx
   .elseif eax == VK_LEFT
@@ -2227,8 +2616,9 @@ Method NeoToolbar.OnLButtonDown, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   local Pnt:POINT
 
   SetObject xsi
-  .ifBitSet [xsi].dStyle, CCS_ADJUSTABLE
-    PntS2Pnt Pnt, lParam
+  PntS2Pnt Pnt, lParam
+  OCall xsi.IsOverMore, Pnt.x, Pnt.y
+  .if eax == FALSE && ([xsi].dStyle & CCS_ADJUSTABLE)
     mov eax, VK_SHIFT
     .ifBitSet [xsi].dStyle, TBSTYLE_ALTDRAG
       mov eax, VK_MENU
@@ -2434,6 +2824,32 @@ Method NeoToolbar.OnMoveButton, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.OnNeoAccess
+; Purpose:    Event procedure for WM_NEO_ACCESS message. For screen readers the button More is the part behind
+;             the last button.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = NAR_xxx.
+
+Method NeoToolbar.OnNeoAccess, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+  .if wParam == NAX_PARTAT
+    SetObject xsi
+    ACall xsi.OnNeoAccess, wParam, lParam
+    mov xbx, lParam
+    mov ecx, [xbx].POINT.x
+    and ecx, 0FFFFh                                     ;The arrow belongs to the button
+    .if ecx == NEO_TOOL_MORE + 1
+      mov ecx, [xsi].Buttons.dCount
+      inc ecx
+    .endif
+    mov [xbx].POINT.x, ecx
+  .else
+    SetObject xsi
+    ACall xsi.OnNeoAccess, wParam, lParam               ;Last call, it can destroy the object
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoToolbar.OnNotify
 ; Purpose:    Event procedure for WM_NOTIFY message.
 ; Arguments:  Arg1: First message parameter.
@@ -2451,6 +2867,10 @@ Method NeoToolbar.OnNotify, uses xsi, wParam:WPARAM, lParam:LPARAM
         OCall xsi.AskTip, eax, lParam
         xor eax, eax
       .else
+        .if [xcx].NMHDR.code == TTN_SHOW && ([xsi].dStyle & CCS_VERT)
+          mov xax, [xcx].NMHDR.idFrom
+          OCall xsi.PlaceTip, eax                       ;The parent can move it again
+        .endif
         OCall xsi.GetNotifyWnd
         mov xcx, xax
         invoke SendMessage, xcx, WM_NOTIFY, wParam, lParam
@@ -2956,6 +3376,109 @@ Method NeoToolbar.OnStyleChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.OpenMore
+; Purpose:    Show the buttons that have no space as a menu.
+; Arguments:  None.
+; Return:     eax = NEO_TOOL_MENU_ID + index of a button, ID of an item of a submenu or zero = canceled.
+
+Method NeoToolbar.OpenMore, uses xbx xdi xsi
+  local hMenu:HMENU, Info:MENUITEMINFO, cText[NEO_TOOL_TEXT]:CHR, dSeparator:DWORD, dResult:DWORD
+  local Rct:RECT, hTool:HWND, Msg:MSG, Pnt:POINT
+
+  SetObject xsi
+  OCall xsi.Update
+  m2m hTool, [xsi].hWnd, xax
+  mov hMenu, $invoke(CreatePopupMenu)
+  m2z dSeparator
+  mov ebx, [xsi].dMoreFirst
+  .while ebx < [xsi].Buttons.dCount
+    mov xdi, $OCall(xsi.GetButton, ebx)
+    assume xdi:ptr NEO_TOOL_BUTTON
+    .if [xdi].dState & TBSTATE_HIDDEN
+    .elseif [xdi].dStyle & BTNS_SEP
+      mov dSeparator, TRUE
+    .else
+      invoke GetMenuItemCount, hMenu
+      .if eax != 0 && dSeparator != FALSE               ;Only between two items
+        invoke AppendMenu, hMenu, MF_SEPARATOR, 0, NULL
+      .endif
+      m2z dSeparator
+      OCall xsi.GetMenuText, xdi, addr cText
+      invoke MemZero, addr Info, sizeof(MENUITEMINFO)
+      mov Info.cbSize, sizeof(MENUITEMINFO)
+      mov Info.fMask, MIIM_STRING or MIIM_STATE or MIIM_ID or MIIM_FTYPE or MIIM_BITMAP
+      lea eax, [ebx + NEO_TOOL_MENU_ID]
+      mov Info.wID, eax
+      lea xax, cText
+      mov Info.dwTypeData, xax
+      .if [xdi].dState & (TBSTATE_CHECKED or TBSTATE_INDETERMINATE)
+        mov Info.fState, MFS_CHECKED
+        .if [xdi].dStyle & BTNS_GROUP
+          mov Info.fType, MFT_RADIOCHECK
+        .endif
+      .endif
+      .if !([xdi].dState & TBSTATE_ENABLED)
+        or Info.fState, MFS_GRAYED
+      .elseif [xdi].dStyle & (BTNS_DROPDOWN or BTNS_WHOLEDROPDOWN)
+        OCall xsi.AskMenu, ebx
+        mov Info.hSubMenu, xax
+        .if xax != 0
+          or Info.fMask, MIIM_SUBMENU
+        .endif
+      .endif
+      mov Info.hbmpItem, $OCall(xsi.GetMenuImage, xdi)
+      invoke InsertMenuItem, hMenu, -1, TRUE, addr Info
+    .endif
+    assume xdi:NOTHING
+    inc ebx
+  .endw
+
+  ;Below the button, beside it in a vertical bar
+  OCall xsi.Invalidate                                  ;GetMenuImage has used the canvas
+  CloneRect Rct, [xsi].More.Bounds, xax
+  invoke MapWindowPoints, hTool, 0, addr Rct, 2
+  mov eax, Rct.left
+  mov ecx, Rct.bottom
+  .ifBitSet [xsi].dStyle, CCS_VERT
+    mov eax, Rct.right
+    mov ecx, Rct.top
+  .endif
+  mov Rct.left, eax
+  mov Rct.top, ecx
+  mov dResult, $32($DCall(hTool::NeoPopupMenu.Track, [xsi].pTheme, hMenu, Rct.left, Rct.top))
+
+  xor ebx, ebx
+  mov edi, $32($invoke(GetMenuItemCount, hMenu))
+  .while ebx < edi
+    invoke MemZero, addr Info, sizeof(MENUITEMINFO)
+    mov Info.cbSize, sizeof(MENUITEMINFO)
+    mov Info.fMask, MIIM_BITMAP
+    invoke GetMenuItemInfo, hMenu, ebx, TRUE, addr Info
+    .if eax != FALSE && Info.hbmpItem != 0
+      invoke DeleteObject, Info.hbmpItem
+    .endif
+    inc ebx
+  .endw
+  invoke DestroyMenu, hMenu                             ;The submenus too
+
+  ;A click on the button closes its menu and doesn't open it again
+  .if dResult == 0
+    invoke IsWindow, hTool
+    .if eax != FALSE
+      invoke PeekMessage, addr Msg, hTool, WM_LBUTTONDOWN, WM_LBUTTONDOWN, PM_NOREMOVE
+      .if eax != FALSE
+        PntS2Pnt Pnt, Msg.lParam
+        OCall xsi.IsOverMore, Pnt.x, Pnt.y
+        .if eax != FALSE
+          invoke PeekMessage, addr Msg, hTool, WM_LBUTTONDOWN, WM_LBUTTONDOWN, PM_REMOVE
+        .endif
+      .endif
+    .endif
+  .endif
+  mov eax, dResult
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoToolbar.Paint
 ; Purpose:    Paint the bar.
 ; Arguments:  Arg1: -> RECT.
@@ -3015,6 +3538,9 @@ Method NeoToolbar.Paint, uses xbx xdi xsi, pRect:PRECT
       .endif
       inc edi
     .endw
+    .if [xsi].dMoreFirst != -1
+      OCall xsi.PaintButtonBox, NEO_TOOL_MORE, CLR_NONE
+    .endif
     .ifBitSet dResult, CDRF_NOTIFYPOSTPAINT
       OCall xsi.CustomDraw, addr Draw, CDDS_POSTPAINT, 0
     .endif
@@ -3142,6 +3668,42 @@ Method NeoToolbar.PaintButtonBox, uses xbx xdi xsi, dIndex:DWORD, dTextColor:COL
   mov dClrText, eax
   invoke SetTextColor, [xsi].Canvas.hDC, dClrText
 
+  .if dIndex == NEO_TOOL_MORE
+    ;Three dots
+    mov dRadius, $32($OCall(xsi.Scale, 1))
+    mov edi, dRadius
+    shl edi, 1                                          ;Size of a dot
+    mov eax, Rct.top
+    add eax, Rct.bottom
+    sub eax, edi
+    sar eax, 1
+    mov Box.top, eax
+    add eax, edi
+    mov Box.bottom, eax
+    lea ecx, [4*edi + edi]
+    add ecx, edi                                        ;3 dots with 1.5 times their size between them
+    mov eax, Rct.left
+    add eax, Rct.right
+    sub eax, ecx
+    sar eax, 1
+    mov Box.left, eax
+    mov sdX, 3
+    .while sdX != 0
+      mov eax, Box.left
+      add eax, edi
+      mov Box.right, eax
+      OCall xsi.FillBox, addr Box, dRadius, dClrText
+      mov eax, dRadius
+      lea ecx, [2*edi]
+      add ecx, eax
+      add Box.left, ecx
+      dec sdX
+    .endw
+    assume xbx:NOTHING
+    ExitMethod
+    assume xbx:ptr NEO_TOOL_BUTTON
+  .endif
+
   ;Arrow
   mov edi, $32($OCall(xsi.GetArrow, xbx))
   .if edi != 0
@@ -3173,7 +3735,11 @@ Method NeoToolbar.PaintButtonBox, uses xbx xdi xsi, dIndex:DWORD, dTextColor:COL
       m2m Box.top, Rct.top, eax
       m2m Box.bottom, Rct.bottom, eax
     .endif
-    OCall xsi.DrawArrow, addr Box, NEO_ARROW_DOWN, dClrText
+    mov edi, NEO_ARROW_DOWN
+    .ifBitSet [xsi].dStyle, CCS_VERT
+      mov edi, NEO_ARROW_RIGHT                          ;The menu is beside a vertical bar
+    .endif
+    OCall xsi.DrawArrow, addr Box, edi, dClrText
   .endif
 
   mov dShow, $32($OCall(xsi.ShowsText, xbx))
@@ -3308,6 +3874,11 @@ MethodEnd
 
 Method NeoToolbar.PartAt, uses xbx xdi xsi, sdX:SDWORD, sdY:SDWORD
   SetObject xsi
+  OCall xsi.IsOverMore, sdX, sdY
+  .if eax != FALSE
+    mov eax, NEO_TOOL_MORE + 1
+    ExitMethod
+  .endif
   mov ebx, $32($OCall(xsi.ButtonAt, sdX, sdY))
   .if ebx == -1
     xor eax, eax
@@ -3351,8 +3922,10 @@ Method NeoToolbar.PartPress, uses xbx xsi, dPart:DWORD, sdX:SDWORD, sdY:SDWORD
   and ebx, 0FFFFh
   dec ebx
   OCall xsi.SetHot, ebx, HICF_MOUSE or HICF_LMOUSE
-  mov eax, [xsi].dPressPos
-  OCall xsi.SendButtonMouse, NM_LDOWN, ebx, eax
+  .if ebx != NEO_TOOL_MORE
+    mov eax, [xsi].dPressPos
+    OCall xsi.SendButtonMouse, NM_LDOWN, ebx, eax
+  .endif
   OCall xsi.IsDropPart, dPart
   .if eax != FALSE
     OCall xsi.Drop, ebx                                 ;Last call, it can destroy the object
@@ -3529,6 +4102,154 @@ Method NeoToolbar.PlaceButtons, uses xbx xdi xsi, dBarWidth:DWORD
   mov ecx, dMargin
   add [xsi].Extent.x, ecx
   m2m [xsi].dRows, dRow, ecx
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.PlaceMore
+; Purpose:    Hide the buttons that have no space and place the button More, see NTBS_EX_MORE.
+; Arguments:  Arg1: -> Client RECT.
+; Return:     Nothing.
+
+Method NeoToolbar.PlaceMore, uses xbx xdi xsi, pRect:PRECT
+  local sdMargin:SDWORD, sdSize:SDWORD, sdEnd:SDWORD
+
+  SetObject xsi
+  mov [xsi].dMoreFirst, -1
+  .ifBitSet [xsi].dToolStyle, NTBS_EX_MORE
+    mov xbx, pRect
+    mov eax, [xbx].RECT.right
+    .ifBitSet [xsi].dStyle, CCS_VERT
+      mov eax, [xbx].RECT.bottom
+    .endif
+    mov sdEnd, eax
+    OCall xsi.FitButtons, eax
+    .if eax != -1
+      ;Size of the button in the direction of the bar
+      mov edi, [xsi].dMinSize
+      .if [xsi].dTouch != 0
+        mov edi, NEO_TARGET_TOUCH
+      .endif
+      mov sdSize, $32($OCall(xsi.Scale, edi))
+      mov sdMargin, $32($OCall(xsi.Scale, NEO_TOOL_MARGIN))
+      sub sdEnd, eax
+      mov ecx, sdEnd
+      sub ecx, sdSize
+      mov edi, ecx                                      ;Begin of the button
+      .ifBitSet [xsi].dStyle, CCS_VERT
+        sub ecx, eax
+      .endif
+      mov eax, ecx
+      OCall xsi.FitButtons, eax
+      mov ebx, eax
+
+      invoke MemZero, addr [xsi].More, sizeof(NEO_TOOL_BUTTON)
+      mov [xsi].More.dCommand, -2                       ;Not a command, ID for the tooltip
+      mov [xsi].More.sdImage, I_IMAGENONE
+      mov [xsi].More.dState, TBSTATE_ENABLED
+      mov [xsi].More.dStyle, BTNS_WHOLEDROPDOWN or BTNS_AUTOSIZE or BTNS_NOPREFIX
+      m2m [xsi].More.pText, [xsi].pMoreText, xax
+      mov eax, sdMargin
+      .ifBitSet [xsi].dStyle, CCS_VERT
+        mov [xsi].More.Bounds.top, edi
+        m2m [xsi].More.Bounds.bottom, sdEnd, ecx
+        add eax, [xsi].dIndent
+        mov [xsi].More.Bounds.left, eax
+        mov eax, [xsi].Extent.x                         ;As wide as all columns
+        sub eax, sdMargin
+        mov [xsi].More.Bounds.right, eax
+      .else
+        mov [xsi].More.Bounds.left, edi
+        m2m [xsi].More.Bounds.right, sdEnd, ecx
+        ;The row can be in the middle, see Update
+        mov [xsi].More.Bounds.top, eax
+        xor edi, edi
+        .while edi < [xsi].Buttons.dCount
+          OCall xsi.GetButton, edi
+          .ifBitClr [xax].NEO_TOOL_BUTTON.dState, TBSTATE_HIDDEN
+            m2m [xsi].More.Bounds.top, [xax].NEO_TOOL_BUTTON.Bounds.top, ecx
+            .break
+          .endif
+          inc edi
+        .endw
+        mov eax, [xsi].More.Bounds.top
+        add eax, [xsi].dRowHeight
+        mov [xsi].More.Bounds.bottom, eax
+      .endif
+      mov [xsi].dMoreFirst, ebx
+    .endif
+  .endif
+
+  ;The hot button can be in the menu now
+  mov eax, [xsi].dHotButton
+  .if eax == NEO_TOOL_MORE
+    .if [xsi].dMoreFirst == -1
+      mov [xsi].dHotButton, -1
+    .endif
+  .elseif eax != -1 && eax >= [xsi].dMoreFirst
+    mov [xsi].dHotButton, NEO_TOOL_MORE
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoToolbar.PlaceTip
+; Purpose:    Move the tooltip beside a vertical bar, so that it doesn't cover the next buttons.
+; Arguments:  Arg1: Command ID of the button.
+; Return:     Nothing.
+
+Method NeoToolbar.PlaceTip, uses xbx xdi xsi, dCommand:DWORD
+  local Bar:RECT, Rct:RECT, Tip:RECT, MonInfo:MONITORINFO, sdGap:SDWORD
+
+  SetObject xsi
+  mov eax, dCommand
+  .if eax == [xsi].More.dCommand && [xsi].dMoreFirst != -1
+    mov eax, NEO_TOOL_MORE
+  .else
+    OCall xsi.FindCommand, dCommand
+  .endif
+  OCall xsi.GetButton, eax
+  .if xax != NULL
+    CloneRect Rct, [xax].NEO_TOOL_BUTTON.Bounds, xcx
+    invoke MapWindowPoints, [xsi].hWnd, 0, addr Rct, 2
+    invoke GetWindowRect, [xsi].hWnd, addr Bar
+    invoke GetWindowRect, [xsi].Tip.hWnd, addr Tip
+    mov ebx, Tip.right
+    sub ebx, Tip.left                                   ;Width
+    mov eax, Tip.top
+    sub Tip.bottom, eax                                 ;Height
+    mov sdGap, $32($OCall(xsi.Scale, 4))
+    mov MonInfo.cbSize, sizeof(MONITORINFO)
+    invoke MonitorFromRect, addr Rct, MONITOR_DEFAULTTONEAREST
+    mov xcx, xax
+    invoke GetMonitorInfo, xcx, addr MonInfo
+
+    mov edi, Bar.right
+    add edi, sdGap
+    mov eax, Bar.left
+    sub eax, sdGap
+    sub eax, ebx                                        ;Place on the left side
+    mov ecx, edi
+    add ecx, ebx
+    mov edx, [xsi].dStyle
+    and edx, CCS_RIGHT
+    .if (SDWORD ptr ecx > MonInfo.rcWork.right || edx == CCS_RIGHT) && \
+        SDWORD ptr eax >= MonInfo.rcWork.left
+      mov edi, eax
+    .endif
+    mov eax, Rct.top
+    add eax, Rct.bottom
+    sub eax, Tip.bottom
+    sar eax, 1
+    mov ecx, MonInfo.rcWork.bottom
+    sub ecx, Tip.bottom
+    .if SDWORD ptr eax > ecx
+      mov eax, ecx
+    .endif
+    .if SDWORD ptr eax < MonInfo.rcWork.top
+      mov eax, MonInfo.rcWork.top
+    .endif
+    mov ebx, eax
+    invoke SetWindowPos, [xsi].Tip.hWnd, 0, edi, ebx, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -3767,8 +4488,11 @@ Method NeoToolbar.SetHot, uses xbx xdi xsi, dIndex:DWORD, dReason:DWORD
       mov [xsi].dHotButton, ebx
       OCall xsi.Invalidate
       .if [xsi].dCtlState & NEOS_FOCUSED
-        lea eax, [ebx + 1]
-        DCall NULL::NeoAccess.NotifyParts, [xsi].hWnd, eax, TRUE
+        .if ebx == NEO_TOOL_MORE
+          mov ebx, [xsi].Buttons.dCount
+        .endif
+        inc ebx
+        DCall NULL::NeoAccess.NotifyParts, [xsi].hWnd, ebx, TRUE
       .endif
     .endif
   .endif
@@ -3783,6 +4507,11 @@ MethodEnd
 Method NeoToolbar.ShowsText,, pButton:PNEO_TOOL_BUTTON
   SetObject xcx
   mov xdx, pButton
+  lea xax, [xcx].More
+  .if xax == xdx                                        ;It shows three dots
+    xor eax, eax
+    ExitMethod
+  .endif
   xor eax, eax
   .if [xdx].NEO_TOOL_BUTTON.pText != NULL && [xcx].dTextRows != 0
     inc eax
@@ -3851,15 +4580,21 @@ Method NeoToolbar.Update, uses xbx xdi xsi
       .endw
       invoke GetWindowLongPtr, [xsi].hWnd, GWL_STYLE
     .endif
-    .if (eax & TBSTYLE_TOOLTIPS) || [xsi].dTipReady != FALSE
-      mov ebx, eax
+    mov ebx, eax
+    OCall xsi.PlaceMore, addr Rct
+    .if (ebx & TBSTYLE_TOOLTIPS) || [xsi].dTipReady != FALSE
       OCall xsi.GetTip
       .while [xsi].Tip.Tools.dCount != 0
         OCall [xsi].Tip::NeoTooltip.RemoveTool, 0
       .endw
       .ifBitSet ebx, TBSTYLE_TOOLTIPS
+        .if [xsi].dMoreFirst != -1
+          OCall [xsi].Tip::NeoTooltip.AddRectTip, [xsi].hWnd, addr [xsi].More.Bounds, \
+                                                  [xsi].More.dCommand, LPSTR_TEXTCALLBACK
+        .endif
         xor ebx, ebx
         .while ebx < [xsi].Buttons.dCount
+          .break .if ebx >= [xsi].dMoreFirst            ;The others are in the menu of More
           mov xdi, $OCall(xsi.GetButton, ebx)
           mov eax, [xdi].NEO_TOOL_BUTTON.Bounds.right
           .if !([xdi].NEO_TOOL_BUTTON.dStyle & BTNS_SEP) && eax != [xdi].NEO_TOOL_BUTTON.Bounds.left

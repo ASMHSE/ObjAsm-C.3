@@ -1,10 +1,15 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas_Common.inc
 ; Author:     G. Friedrich
-; Version:    C.2.4
+; Version:    C.2.5
 ; Purpose:    PixelCanvas object: declaration and all methods. The procedures that depend on the
 ;             instruction set are called through a table (PXC_KERNEL).
-; Notes:      Version C.2.4, December 2026
+; Notes:      Version C.2.5, December 2026
+;               - New methods BlitTransform, BlitRotated, FillRadial, MakeRadialTable, DrawSmoothArc,
+;                 FillSmoothPie and DrawSmoothDashes. The ideas come from the Pixelmap2 object of
+;                 Hector S. Enrique (HSE), the code is new.
+;               - DrawSmoothPolyline and DrawSmoothBezier are faster with many segments, same pixels.
+;             Version C.2.4, December 2026
 ;                 - Blit and BlitTint are faster, special procedures for the frequent combinations of flags.
 ;                 - BlitTile builds a complete row only once and uses it for all equal rows.
 ;                 - Same pixels as before.
@@ -83,6 +88,18 @@
 
   Private
   StaticMethod    BlitRows,             POINTER, PRECT, POINT, POINTER, POINTER
+  PrivateEnd
+
+  StaticMethod    BlitRotated,          POINTER, PRECT, REAL4, REAL4, REAL4, REAL4, DWORD, DWORD, DWORD
+  StaticMethod    BlitTransform,        POINTER, PRECT, POINTER, DWORD, DWORD, DWORD
+  StaticMethod    DrawSmoothArc,        REAL4, REAL4, REAL4, REAL4, REAL4, REAL4, DWORD
+  StaticMethod    DrawSmoothDashes,     PPXC_POINT, DWORD, REAL4, DWORD, POINTER, DWORD, REAL4
+  StaticMethod    FillRadial,           REAL4, REAL4, REAL4, POINTER, DWORD, DWORD
+  StaticMethod    FillSmoothPie,        REAL4, REAL4, REAL4, REAL4, REAL4, REAL4, DWORD
+  StaticMethod    MakeRadialTable,      POINTER, DWORD, DWORD, DWORD, REAL4, REAL4
+
+  Private
+  StaticMethod    DrawSegments,         PPXC_POINT, DWORD, DWORD, REAL4, DWORD
   PrivateEnd
 
   DefineVariable  Clip,                 PXC_CLIP,     {}      ;Current clip state
@@ -844,6 +861,255 @@ MethodEnd
   .endif
 MethodEnd
 
+; --------------------------------------------------------------------------------------------------
+; Method:     PixelCanvas.BlitTransform
+; Purpose:    Draw a part of a Pixelmap rotated, scaled, mirrored or sheared.
+; Arguments:  Arg1: -> Source Pixelmap (or derived object). It may be this canvas.
+;             Arg2: -> Source RECT. NULL = whole source. Parts outside of the source are not drawn.
+;             Arg3: -> XFORM, same meaning as in GDI:
+;                        x = x'*eM11 + y'*eM21 + eDx
+;                        y = x'*eM12 + y'*eM22 + eDy
+;                      (x', y') is relative to the left top corner of the source RECT, (x, y) to the
+;                      current origin.
+;             Arg4: Overall alpha, see Blit.
+;             Arg5: PXC_BLT_xxx flags, see Blit. PXC_BLT_SMOOTH mixes 4 source pixels and draws the
+;                   borders antialiased. It has no effect together with PXC_BLT_COLORKEY.
+;             Arg6: Color key, see Blit.
+; Return:     Nothing.
+; Notes:      - Idea: Hector S. Enrique (HSE), Pixelmap2.BitBltRotate, based on the rotation code of
+;               qWord (MASM32 forum, 31 March 2014).
+;             - Whole-numbered coordinates are the corners of the pixels, as in RECTs. The identity
+;               matrix gives the same result as Blit.
+;             - The source is limited to 32767 x 32767 pixels, nothing is drawn if it is bigger.
+;             - Nothing is drawn if the matrix can't be inverted or contains NaN or infinite values.
+;             - PXC_BLT_SMOOTH is made for scales of 1/2 and more. If the image is smaller, some
+;               source pixels have no influence on the result.
+;             - Clipping doesn't change the visible pixels.
+
+%Method &PXC_THIS&.BlitTransform, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PRECT, pXForm:POINTER, \
+                                                    dAlpha:DWORD, dFlags:DWORD, dColorKey:DWORD
+  local bTrans[sizeof(PXC_TRANS) + 32]:BYTE, bRow[sizeof(PXC_ROW) + 32]:BYTE
+  local bEdgeRow[sizeof(PXC_ROW) + 32]:BYTE, bBuffer[4*(PXC_CHUNK + 8) + 32]:BYTE
+  local Rct:RECT, Position:POINT, pCopy:POINTER, pKernel:POINTER, dRowFlags:DWORD
+  local pSrcRow:POINTER
+
+  SetObject xsi
+  mov xdi, pSrcPxm
+  .if xdi == NULL || pXForm == NULL
+    OCall xsi.ErrorReport, NULL, PXM_INVALID_POINTER
+    ExitMethod
+  .endif
+  .if [xdi].$Obj(Pixelmap).hDIBSection == 0 || [xdi].$Obj(Pixelmap).pPixels == NULL
+    ExitMethod
+  .endif
+  mov eax, [xsi].Clip.Rct.right
+  cmp eax, [xsi].Clip.Rct.left
+  jle @@EOM                                             ;Nothing visible
+  invoke Pxc_IsFinite, pXForm, 6
+  .if eax == FALSE
+    ExitMethod
+  .endif
+  invoke Pxc_IsMoveOnly, pXForm, addr Position
+  .if eax != FALSE
+    mov ebx, dFlags
+    and ebx, not PXC_BLT_SMOOTH
+    OCall xsi.Blit, xdi, pSrcRct, Position, dAlpha, ebx, dColorKey
+    ExitMethod
+  .endif
+
+  PXC_AlignRow xbx, bTrans
+  assume xbx:ptr PXC_TRANS
+
+  ;Visible part of the source
+  .if pSrcRct == NULL
+    m2z Rct.left
+    m2z Rct.top
+    m2m Rct.right, [xdi].$Obj(Pixelmap).dWidth, eax
+    m2m Rct.bottom, [xdi].$Obj(Pixelmap).dHeight, eax
+  .else
+    invoke Pxc_NormRect, addr Rct, pSrcRct
+  .endif
+  xor edx, edx
+  mov eax, Rct.left
+  PXC_MaxReg eax, edx
+  mov ecx, eax
+  sub ecx, Rct.left
+  mov [xbx].SrcPos.x, ecx
+  mov Rct.left, eax
+  mov ecx, Rct.right
+  PXC_MinReg ecx, [xdi].$Obj(Pixelmap).dWidth
+  sub ecx, eax
+  jle @@EOM
+  mov [xbx].dSrcCols, ecx
+  mov eax, Rct.top
+  PXC_MaxReg eax, edx
+  mov ecx, eax
+  sub ecx, Rct.top
+  mov [xbx].SrcPos.y, ecx
+  mov Rct.top, eax
+  mov ecx, Rct.bottom
+  PXC_MinReg ecx, [xdi].$Obj(Pixelmap).dHeight
+  sub ecx, eax
+  jle @@EOM
+  mov [xbx].dSrcRows, ecx
+  .if [xbx].dSrcCols > PXC_TRANS_LIMIT || [xbx].dSrcRows > PXC_TRANS_LIMIT
+    DbgWarning "PixelCanvas.BlitTransform: the source is too big"
+    ExitMethod
+  .endif
+
+  ;Rows and row procedures
+  mov eax, dFlags
+  .if eax & PXC_BLT_COLORKEY
+    and eax, not PXC_BLT_SMOOTH
+  .endif
+  mov dRowFlags, eax
+  and eax, PXC_BLT_SMOOTH
+  mov [xbx].dSmooth, eax
+  invoke CopyRect, addr [xbx].Vis, addr [xsi].Clip.Rct
+  m2m [xbx].Origin.x, [xsi].Clip.Origin.x, eax
+  m2m [xbx].Origin.y, [xsi].Clip.Origin.y, eax
+  invoke Pxc_TransSetup, xbx, pXForm
+  .if eax == FALSE
+    ExitMethod
+  .endif
+  PXC_GetKernel xax
+  mov pKernel, xax
+  PXC_AlignRow xax, bRow
+  mov [xbx].pRow, xax
+  PXC_AlignRow xax, bEdgeRow
+  mov [xbx].pEdgeRow, xax
+  PXC_AlignRow xax, bBuffer
+  mov [xbx].pBuffer, xax
+  mov xdx, pKernel
+  m2m [xbx].pSample, [xdx].PXC_KERNEL.pSampleNear, xax
+  .if [xbx].dSmooth
+    m2m [xbx].pSample, [xdx].PXC_KERNEL.pSampleLin, xax
+    m2z [xbx].dOpaque
+    m2z [xbx].dPremul
+    mov eax, dRowFlags
+    .if !(eax & (PXC_BLT_SRCALPHA or PXC_BLT_PREMUL))
+      mov [xbx].dOpaque, PXC_MASK_ALPHA
+    .elseif !(eax & PXC_BLT_PREMUL)
+      mov [xbx].dPremul, TRUE
+      m2m [xbx].pSample, [xdx].PXC_KERNEL.pSampleLinA, xax
+    .endif
+    ;The pixels are premultiplied now
+    mov eax, dRowFlags
+    mov ecx, PXC_BLT_PREMUL                             ;Border
+    .if eax & PXC_BLT_ADD
+      mov ecx, PXC_BLT_ADD
+      mov eax, ecx
+    .elseif eax & PXC_BLT_SUB
+      mov ecx, PXC_BLT_SUB
+      mov eax, ecx
+    .elseif eax & (PXC_BLT_SRCALPHA or PXC_BLT_PREMUL)
+      mov eax, ecx
+    .else
+      mov eax, PXC_BLT_COPY
+    .endif
+    mov dRowFlags, eax
+    mov eax, ecx
+    invoke Pxc_SetBlit, pKernel, [xbx].pEdgeRow, dAlpha, eax, 0
+    mov [xbx].pEdgeProc, xax
+  .endif
+  invoke Pxc_SetBlit, pKernel, [xbx].pRow, dAlpha, dRowFlags, dColorKey
+  .if xax == NULL
+    ExitMethod
+  .endif
+  mov [xbx].pProc, xax
+  m2z [xbx].dDirect
+  mov xcx, pKernel
+  .if xax == [xcx].PXC_KERNEL.pRowCopy
+    inc [xbx].dDirect
+  .endif
+
+  ;Source pixels. A copy is needed if the source is this canvas or if the rows are too long
+  mov eax, Rct.top
+  mul [xdi].$Obj(Pixelmap).dWidth
+  add eax, Rct.left
+  shl xax, PXC_LOG2_PIXEL
+  add xax, [xdi].$Obj(Pixelmap).pPixels
+  mov [xbx].Smp.pPixels, xax
+  m2m [xbx].Smp.dPitch, [xdi].$Obj(Pixelmap).dWidth, eax
+  mov pCopy, NULL
+  mov xax, [xdi].$Obj(Pixelmap).pPixels
+  .if xax == [xsi].pPixels || [xbx].Smp.dPitch > PXC_TRANS_LIMIT
+    m2m pSrcRow, [xbx].Smp.pPixels, xax
+    mov eax, [xbx].dSrcCols
+    mov [xbx].Smp.dPitch, eax
+    mul [xbx].dSrcRows
+    shl xax, PXC_LOG2_PIXEL
+    mov pCopy, $MemAlloc(xax)
+    .if xax == NULL
+      OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+      ExitMethod
+    .endif
+    mov [xbx].Smp.pPixels, xax
+    mov eax, [xdi].$Obj(Pixelmap).dWidth
+    shl xax, PXC_LOG2_PIXEL
+    mov xdi, xax
+    invoke Pxc_CopyRows, pCopy, pSrcRow, xdi, [xbx].dSrcCols, [xbx].dSrcRows
+  .endif
+
+  m2m [xbx].dDstCols, [xsi].dWidth, eax
+  invoke Pxc_TransDraw, xbx, [xsi].pPixels
+  assume xbx:nothing
+  .if pCopy != NULL
+    MemFree pCopy
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PixelCanvas.BlitRotated
+; Purpose:    Draw a part of a Pixelmap rotated around its center and scaled.
+; Arguments:  Arg1: -> Source Pixelmap (or derived object). It may be this canvas.
+;             Arg2: -> Source RECT. NULL = whole source.
+;             Arg3: Center X of the drawn image.
+;             Arg4: Center Y of the drawn image.
+;             Arg5: Angle in radians. Positive values turn the image clockwise.
+;             Arg6: Scale, 1 = original size.
+;             Arg7: Overall alpha, see Blit.
+;             Arg8: PXC_BLT_xxx flags, see BlitTransform.
+;             Arg9: Color key, see Blit.
+; Return:     Nothing.
+; Notes:      - Idea: Hector S. Enrique (HSE), Pixelmap2.BitBltRotate, based on the rotation code of
+;               qWord (MASM32 forum, 31 March 2014).
+;             - See BlitTransform.
+
+%Method &PXC_THIS&.BlitRotated, uses xbx xdi xsi, pSrcPxm:POINTER, pSrcRct:PRECT, r4X:REAL4, r4Y:REAL4, \
+                                                  r4Angle:REAL4, r4Scale:REAL4, dAlpha:DWORD, \
+                                                  dFlags:DWORD, dColorKey:DWORD
+  local XForm:XFORM, Values[4]:REAL4, Rct:RECT
+
+  SetObject xsi
+  mov xdi, pSrcPxm
+  .if xdi == NULL
+    OCall xsi.ErrorReport, NULL, PXM_INVALID_POINTER
+    ExitMethod
+  .endif
+  m2m Values[0], r4X, eax
+  m2m Values[4], r4Y, eax
+  m2m Values[8], r4Angle, eax
+  m2m Values[12], r4Scale, eax
+  invoke Pxc_IsFinite, addr Values, 4
+  .if eax == FALSE
+    ExitMethod
+  .endif
+  mov eax, [xdi].$Obj(Pixelmap).dWidth
+  mov ecx, [xdi].$Obj(Pixelmap).dHeight
+  .if pSrcRct != NULL
+    invoke Pxc_NormRect, addr Rct, pSrcRct
+    mov eax, Rct.right
+    sub eax, Rct.left
+    mov ecx, Rct.bottom
+    sub ecx, Rct.top
+  .endif
+  mov edi, eax
+  mov ebx, ecx
+  invoke Pxc_MakeRotation, addr XForm, edi, ebx, addr Values
+  OCall xsi.BlitTransform, pSrcPxm, pSrcRct, addr XForm, dAlpha, dFlags, dColorKey
+MethodEnd
+
 
 ; ==================================================================================================
 ;    Fills
@@ -1024,8 +1290,6 @@ MethodEnd
 
 %Method &PXC_THIS&.DrawSmoothPolyline, uses xbx xdi xsi, pPoints:PPXC_POINT, dCount:DWORD, \
                                                          r4Width:REAL4, dColor:DWORD
-  local bRow[sizeof(PXC_ROW) + 32]:BYTE, pRow:POINTER, Line:PXC_LINE, sdY:SDWORD, dCols:DWORD
-  local pInitProc:PPXC_LineInitProc, pLineProc:PPXC_LineRowProc, pCoverProc:PPXC_RowProc
 
   SetObject xsi
   .if pPoints == NULL
@@ -1038,7 +1302,6 @@ MethodEnd
   mov eax, [xsi].Clip.Rct.right
   sub eax, [xsi].Clip.Rct.left
   jle @@EOM                                             ;Nothing visible
-  mov dCols, eax
   .if dCount > 100000h
     OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
     ExitMethod
@@ -1053,6 +1316,128 @@ MethodEnd
   .if eax == FALSE
     ExitMethod
   .endif
+
+  mov ebx, dCount
+  mov edi, sizeof(PXC_POINT)
+  dec ebx
+  .if ZERO?
+    inc ebx
+    xor edi, edi                                        ;Dot
+  .endif
+  OCall xsi.DrawSegments, pPoints, ebx, edi, r4Width, dColor
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PixelCanvas.DrawSmoothDashes
+; Purpose:    Draw antialiased connected lines with a pattern of dashes, dots and gaps.
+; Arguments:  Arg1: -> PXC_POINT array.
+;             Arg2: Number of points, at least 2.
+;             Arg3: Line width in pixels, see DrawSmoothPolyline.
+;             Arg4: Color, blended with its alpha value.
+;             Arg5: -> REAL4 array, lengths in pixels: dash, gap, dash, gap ...
+;             Arg6: Number of lengths. If it is odd, dashes and gaps change with each repetition.
+;             Arg7: Start position in the pattern. Any value is allowed, also negative ones. Change it
+;                   to move the pattern along the line.
+; Return:     Nothing.
+; Notes:      - Idea: Hector S. Enrique (HSE), smooth dashed lines of Pixelmap2.
+;             - The pattern continues at the joints.
+;             - The lengths are the ones of the center lines. The round ends make each dash longer and
+;               each gap shorter by the line width. A dash with the length 0 is a dot.
+;             - Negative lengths or a pattern with the length 0: nothing is drawn. Up to 80000h dashes
+;               can be visible.
+;             - See DrawSmoothPolyline. Each pixel is blended once.
+;             - Clipping can change the coverage of a pixel by 1/255 because of rounding errors.
+
+%Method &PXC_THIS&.DrawSmoothDashes, uses xbx xdi xsi, pPoints:PPXC_POINT, dCount:DWORD, r4Width:REAL4, \
+                                                       dColor:DWORD, pDashes:POINTER, dDashes:DWORD, \
+                                                       r4Offset:REAL4
+  local Dash:PXC_DASH, pBuffer:POINTER
+
+  SetObject xsi
+  .if pPoints == NULL || pDashes == NULL
+    OCall xsi.ErrorReport, NULL, PXM_INVALID_POINTER
+    ExitMethod
+  .endif
+  .if dCount < 2 || dDashes == 0
+    ExitMethod
+  .endif
+  .if dCount > 100000h || dDashes > 100000h
+    OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+    ExitMethod
+  .endif
+  mov eax, r4Width                                      ;Works also for the bits of a REAL4
+  cmp eax, 0
+  jle @@EOM
+  mov eax, [xsi].Clip.Rct.right
+  cmp eax, [xsi].Clip.Rct.left
+  jle @@EOM                                             ;Nothing visible
+  mov ebx, dCount
+  shl ebx, 1
+  invoke Pxc_IsFinite, pPoints, ebx
+  .if eax != FALSE
+    invoke Pxc_IsFinite, pDashes, dDashes
+    .if eax != FALSE
+      invoke Pxc_IsFinite, addr r4Width, 1
+      .if eax != FALSE
+        invoke Pxc_IsFinite, addr r4Offset, 1
+      .endif
+    .endif
+  .endif
+  .if eax == FALSE
+    ExitMethod
+  .endif
+  m2m Dash.pPoints, pPoints, xax
+  m2m Dash.dPoints, dCount, eax
+  m2m Dash.pDashes, pDashes, xax
+  m2m Dash.dDashes, dDashes, eax
+  invoke Pxc_DashSetup, addr Dash, r4Offset, r4Width, addr [xsi].Clip
+  .if eax == FALSE
+    ExitMethod
+  .endif
+
+  invoke Pxc_DashPoints, addr Dash, NULL                ;Count the visible dashes
+  .if eax == 0
+    ExitMethod
+  .endif
+  .if eax > PXC_DASH_LIMIT
+    OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+    ExitMethod
+  .endif
+  mov ebx, eax
+  shl eax, $Log2(sizeof(PXC_POINT)) + 1
+  mov pBuffer, $MemAlloc(xax)
+  .if xax == NULL
+    OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+    ExitMethod
+  .endif
+  invoke Pxc_DashPoints, addr Dash, pBuffer
+  OCall xsi.DrawSegments, pBuffer, ebx, 2*sizeof(PXC_POINT), r4Width, dColor
+  MemFree pBuffer
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PixelCanvas.DrawSegments (private)
+; Purpose:    Draw antialiased line segments with round ends.
+; Arguments:  Arg1: -> PXC_POINT array, finite values.
+;             Arg2: Number of segments, 1 to 100000h.
+;             Arg3: BYTEs from the start point of a segment to the start point of the next one:
+;                     sizeof(PXC_POINT): connected lines, 2*sizeof(PXC_POINT): separate lines,
+;                     0: a dot, there is only one point.
+;             Arg4: Line width in pixels.
+;             Arg5: Color.
+; Return:     Nothing.
+; Note:       See DrawSmoothPolyline.
+
+%Method &PXC_THIS&.DrawSegments, uses xbx xdi xsi, pPoints:PPXC_POINT, dSegs:DWORD, dStep:DWORD, \
+                                                   r4Width:REAL4, dColor:DWORD
+  local bRow[sizeof(PXC_ROW) + 32]:BYTE, pRow:POINTER, Line:PXC_LINE, sdY:SDWORD, dCols:DWORD
+  local pInitProc:PPXC_LineInitProc, pLineProc:PPXC_LineRowProc, pCoverProc:PPXC_RowProc
+  local pMemory:POINTER, pSorted:POINTER
+
+  SetObject xsi
+  mov eax, [xsi].Clip.Rct.right
+  sub eax, [xsi].Clip.Rct.left
+  mov dCols, eax
   mov eax, r4Width                                      ;Works also for the bits of a REAL4
   cmp eax, 0
   jle @@EOM
@@ -1065,21 +1450,22 @@ MethodEnd
     ExitMethod
   .endif
 
-  mov eax, dCount
-  .if eax > 1
-    dec eax
-  .endif
+  m2m Line.dStep, dStep, eax
+  mov Line.pEnds, NULL
+  mov pSorted, NULL
+  mov eax, dSegs
   mov Line.dSegs, eax
   mov ecx, sizeof(PXC_SEGMENT)
   mul ecx
   mov ebx, eax
   add eax, dCols                                        ;Coverage BYTEs behind the segments
   add eax, PXC_COVER_SLACK
-  mov Line.pSegments, $MemAlloc(xax)
+  mov pMemory, $MemAlloc(xax)
   .if xax == NULL
     OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
     ExitMethod
   .endif
+  mov Line.pSegments, xax
   add xax, xbx
   mov Line.pCover, xax
 
@@ -1090,40 +1476,61 @@ MethodEnd
   m2m pCoverProc, [xdi].PXC_KERNEL.pRowCover, xax
   m2m Line.sdMin, [xsi].Clip.Origin.x, eax              ;Used as arguments of the init procedure
   m2m Line.sdMax, [xsi].Clip.Origin.y, eax
-  invoke pInitProc, addr Line, pPoints, dCount
+  invoke pInitProc, addr Line, pPoints
   .if eax != FALSE
+    .if dSegs > PXC_SORT_LIMIT                          ;Don't check all segments in each row
+      mov eax, Line.sdLast
+      sub eax, Line.sdFirst
+      lea eax, [ebx + 4*eax + 4]
+      mov pSorted, $MemAlloc(xax)
+      .if xax != NULL                                   ;It works also without this memory, but slower
+        add xax, xbx
+        mov xdi, xax
+        invoke Pxc_LineSort, addr Line, pSorted, xdi
+      .endif
+    .endif
+    mov xdi, Line.pCover                                ;Clear the coverage
+    mov ecx, dCols
+    xor eax, eax
+    rep stosb
+
     m2m sdY, Line.sdFirst, eax
     .while SDWORD ptr eax <= Line.sdLast
-      mov xdi, Line.pCover                              ;Clear the coverage of this row
-      mov ecx, dCols
-      xor eax, eax
-      rep stosb
-      mov Line.sdMin, 7FFFFFFFh
-      mov Line.sdMax, -1
-      invoke pLineProc, addr Line, sdY
+      invoke Pxc_LineStep, addr Line, sdY
+      .if eax != 0
+        mov Line.sdMin, 7FFFFFFFh
+        mov Line.sdMax, -1
+        invoke pLineProc, addr Line, sdY
 
-      ;Draw the touched part of the row
-      mov ebx, Line.sdMax
-      sub ebx, Line.sdMin
-      .if SDWORD ptr ebx >= 0
-        inc ebx                                         ;Pixel count
-        mov eax, sdY
-        mul [xsi].dWidth
-        add eax, Line.sdMin
-        shl xax, PXC_LOG2_PIXEL
-        add xax, [xsi].pPixels
-        mov xdi, xax
-        mov eax, Line.sdMin
-        sub eax, Line.Vis.left
-        add xax, Line.pCover
-        mov xdx, xax
-        invoke pCoverProc, xdi, xdx, ebx, pRow
+        ;Draw the touched part of the row
+        mov ebx, Line.sdMax
+        sub ebx, Line.sdMin
+        .if SDWORD ptr ebx >= 0
+          inc ebx                                       ;Pixel count
+          mov eax, sdY
+          mul [xsi].dWidth
+          add eax, Line.sdMin
+          shl xax, PXC_LOG2_PIXEL
+          add xax, [xsi].pPixels
+          mov xdx, xax
+          mov eax, Line.sdMin
+          sub eax, Line.Vis.left
+          add xax, Line.pCover
+          mov xdi, xax
+          invoke pCoverProc, xdx, xdi, ebx, pRow
+          mov ecx, ebx                                  ;Clear the coverage for the next row
+          xor eax, eax
+          rep stosb
+        .endif
       .endif
       inc sdY
       mov eax, sdY
     .endw
   .endif
-  MemFree Line.pSegments
+  .if pSorted != NULL
+    MemFree pSorted
+  .endif
+  MemFree pMemory
 MethodEnd
 
 
@@ -1331,6 +1738,275 @@ MethodEnd
   mov edi, [xsi].dWidth
   shl xdi, PXC_LOG2_PIXEL
   invoke Pxc_PolyDraw, addr Poly, xbx, xdi
+  .if pMemory != NULL
+    MemFree pMemory
+  .endif
+MethodEnd
+
+
+
+; ==================================================================================================
+;    Smooth circles
+; ==================================================================================================
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PixelCanvas.MakeRadialTable
+; Purpose:    Calculate a color table for FillRadial.
+; Arguments:  Arg1: -> Table, receives 256 DWORDs (pixels). The first one is the center.
+;             Arg2: Color where the intensity is 1.
+;             Arg3: Color where the intensity is 0. Use a transparent color for a glow.
+;             Arg4: Course of the intensity from the center (r = 0) to the edge (r = 1):
+;                     PXC_RADIAL_FALL: (1 - r)^exponent
+;                     PXC_RADIAL_RISE: r^exponent
+;                     PXC_RADIAL_RING: (1 - |r - position|/(1 - position))^exponent
+;             Arg5: Exponent, > 0. 1 = linear.
+;             Arg6: Position of the ring, 0 <= position < 1. Only used by PXC_RADIAL_RING.
+; Return:     eax = TRUE if succeeded, otherwise FALSE.
+; Notes:      - Idea: Hector S. Enrique (HSE), light and lens effects of Pixelmap2. For example,
+;               FALL with exponent 2 is similar to Flare, FALL 0.75 to Lens1, RISE 6 to Lens2,
+;               RISE 1 to Lens3 and RING 3 at the position 0.9 to Lens4.
+;             - All 4 channels are mixed. For a glow, use the same color with alpha = 0 as Arg3.
+
+%Method &PXC_THIS&.MakeRadialTable, uses xsi, pTable:POINTER, dColor1:DWORD, dColor0:DWORD, \
+                                              dCurve:DWORD, r4Exponent:REAL4, r4Pos:REAL4
+  SetObject xsi
+  .if pTable == NULL
+    OCall xsi.ErrorReport, NULL, PXM_INVALID_POINTER
+    xor eax, eax
+    ExitMethod
+  .endif
+  .if dCurve != PXC_RADIAL_RING
+    m2z r4Pos
+  .endif
+  invoke Pxc_IsFinite, addr r4Exponent, 1
+  .if eax != FALSE
+    mov eax, r4Pos
+    .if eax == 80000000h                                ;-0
+      xor eax, eax
+      mov r4Pos, eax
+    .endif
+    ;These comparisons work also for the bits of a REAL4
+    .if dCurve > PXC_RADIAL_RING || SDWORD ptr r4Exponent <= 0 || eax >= 3F800000h
+      DbgWarning "PixelCanvas.MakeRadialTable: invalid argument"
+      xor eax, eax
+      ExitMethod
+    .endif
+    invoke Pxc_RadialTable, pTable, dColor1, dColor0, dCurve, r4Exponent, r4Pos
+    mov eax, TRUE
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PixelCanvas.FillRadial
+; Purpose:    Fill an antialiased circle with a radial gradient, for example a glow or a light.
+; Arguments:  Arg1: Center X.
+;             Arg2: Center Y.
+;             Arg3: Radius in pixels.
+;             Arg4: -> 256 pixels from the center to the edge, see MakeRadialTable. Their alpha
+;                   channels are used.
+;             Arg5: Overall alpha, 0..255. Bigger values are treated as 255.
+;             Arg6: 0 = blend, PXC_BLT_ADD = add, PXC_BLT_SUB = subtract. Other flags are ignored.
+; Return:     Nothing.
+; Notes:      - Idea: Hector S. Enrique (HSE), light and lens effects of Pixelmap2.
+;             - Whole-numbered coordinates are pixel centers. NaN, infinite values or values that are
+;               not in the range of +/- 4194303: nothing is drawn.
+;             - Clipping doesn't change the visible pixels.
+
+%Method &PXC_THIS&.FillRadial, uses xbx xdi xsi, r4X:REAL4, r4Y:REAL4, r4Radius:REAL4, pTable:POINTER, \
+                                                 dAlpha:DWORD, dFlags:DWORD
+  local bRow[sizeof(PXC_ROW) + 32]:BYTE, Values[3]:REAL4, pRowProc:POINTER
+
+  SetObject xsi
+  .if pTable == NULL
+    OCall xsi.ErrorReport, NULL, PXM_INVALID_POINTER
+    ExitMethod
+  .endif
+  mov eax, [xsi].Clip.Rct.right
+  cmp eax, [xsi].Clip.Rct.left
+  jle @@EOM                                             ;Nothing visible
+  m2m Values[0], r4X, eax
+  m2m Values[4], r4Y, eax
+  m2m Values[8], r4Radius, eax
+  cmp eax, 0                                            ;Works also for the bits of a REAL4
+  jle @@EOM
+  invoke Pxc_CirclePos, addr Values, 3, [xsi].Clip.Origin.x, [xsi].Clip.Origin.y
+  .if eax == FALSE
+    ExitMethod
+  .endif
+
+  PXC_AlignRow xbx, bRow
+  PXC_GetKernel xdi
+  mov ecx, dFlags
+  and ecx, PXC_BLT_ADD or PXC_BLT_SUB
+  or ecx, PXC_BLT_SRCALPHA
+  mov eax, ecx
+  invoke Pxc_SetBlit, xdi, xbx, dAlpha, eax, 0
+  .if xax != NULL
+    mov pRowProc, xax
+    invoke Pxc_RadialDraw, pRowProc, xbx, [xdi].PXC_KERNEL.pRadialRow, pTable, addr Values, \
+                           addr [xsi].Clip.Rct, [xsi].pPixels, [xsi].dWidth
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PixelCanvas.DrawSmoothArc
+; Purpose:    Draw an antialiased arc with round ends or a circle line.
+; Arguments:  Arg1: Center X.
+;             Arg2: Center Y.
+;             Arg3: Radius of the middle of the line.
+;             Arg4: Start angle in radians. 0 = right side, pi/2 = lower side.
+;             Arg5: Sweep angle in radians, positive values are drawn clockwise. +/- 2*pi and more give
+;                   a complete circle, 0 a dot.
+;             Arg6: Line width in pixels, see DrawSmoothPolyline.
+;             Arg7: Color, blended with its alpha value.
+; Return:     Nothing.
+; Notes:      - Idea: Hector S. Enrique (HSE), smooth arcs of Pixelmap2.
+;             - The coverage of a pixel follows from its exact distance to the arc. There are no line
+;               segments and each pixel is blended once.
+;             - Whole-numbered coordinates are pixel centers. NaN, infinite values or values that are
+;               not in the range of +/- 4194303: nothing is drawn.
+;             - Clipping doesn't change the visible pixels.
+
+%Method &PXC_THIS&.DrawSmoothArc, uses xbx xdi xsi, r4X:REAL4, r4Y:REAL4, r4Radius:REAL4, r4Start:REAL4, \
+                                                    r4Sweep:REAL4, r4Width:REAL4, dColor:DWORD
+  local bRow[sizeof(PXC_ROW) + 32]:BYTE, bArc[sizeof(PXC_ARC) + 32]:BYTE, Values[6]:REAL4
+  local pKernel:POINTER
+
+  SetObject xsi
+  mov eax, [xsi].Clip.Rct.right
+  cmp eax, [xsi].Clip.Rct.left
+  jle @@EOM                                             ;Nothing visible
+  m2m Values[0], r4X, eax
+  m2m Values[4], r4Y, eax
+  m2m Values[12], r4Start, eax
+  m2m Values[16], r4Sweep, eax
+  m2m Values[20], r4Width, eax
+  cmp eax, 0                                            ;Works also for the bits of a REAL4
+  jle @@EOM
+  mov eax, r4Radius
+  .if eax == 80000000h                                  ;-0
+    xor eax, eax
+  .endif
+  mov Values[8], eax
+  cmp eax, 0
+  jl @@EOM
+  invoke Pxc_CirclePos, addr Values, 6, [xsi].Clip.Origin.x, [xsi].Clip.Origin.y
+  .if eax == FALSE
+    ExitMethod
+  .endif
+  PXC_AlignRow xbx, bRow
+  invoke Pxc_SetTint, xbx, dColor
+  .if eax != 0
+    PXC_AlignRow xdi, bArc
+    invoke Pxc_ArcSetup, xdi, addr Values
+    PXC_GetKernel xcx
+    mov pKernel, xcx
+    invoke Pxc_ArcDraw, pKernel, xbx, xdi, addr [xsi].Clip.Rct, [xsi].pPixels, [xsi].dWidth
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     PixelCanvas.FillSmoothPie
+; Purpose:    Fill an antialiased circle, ring, pie slice or a part of a ring.
+; Arguments:  Arg1: Center X.
+;             Arg2: Center Y.
+;             Arg3: Outer radius.
+;             Arg4: Inner radius. 0 = no hole.
+;             Arg5: Start angle in radians. 0 = right side, pi/2 = lower side.
+;             Arg6: Sweep angle in radians, positive values are clockwise. +/- 2*pi and more fill the
+;                   complete circle or ring.
+;             Arg7: Color, blended with its alpha value.
+; Return:     Nothing.
+; Notes:      - Idea: Hector S. Enrique (HSE), rings and pie slices of Pixelmap2.
+;             - The outline is a polygon, its distance to the circle is less than 1/64 pixel (radius
+;               up to 50000). See FillSmoothPolyPolygon for the coordinates and limits.
+
+%Method &PXC_THIS&.FillSmoothPie, uses xbx xdi xsi, r4X:REAL4, r4Y:REAL4, r4Radius:REAL4, r4Inner:REAL4, \
+                                                    r4Start:REAL4, r4Sweep:REAL4, dColor:DWORD
+  local Values[5]:REAL4, dCounts[2]:DWORD, dPolygons:DWORD, pPoints:POINTER, dInner:DWORD, dFull:DWORD
+  local bPoints[PXC_PIE_STACK*sizeof(PXC_POINT)]:BYTE, pMemory:POINTER
+
+  SetObject xsi
+  m2m Values[0], r4X, eax
+  m2m Values[4], r4Y, eax
+  m2m Values[12], r4Start, eax
+  m2m Values[8], r4Inner, eax
+  .if eax == 80000000h                                  ;-0
+    xor eax, eax
+    mov r4Inner, eax
+  .endif
+  cmp eax, 0                                            ;Works also for the bits of a REAL4
+  jl @@EOM
+  cmp eax, r4Radius                                     ;Also if the radius is <= 0
+  jge @@EOM
+  mov eax, r4Sweep
+  mov Values[16], eax
+  and eax, 7FFFFFFFh
+  jz @@EOM
+  mov dFull, FALSE
+  .if eax >= 40C90FDBh && eax < 7F800000h               ;2*pi, REAL4
+    mov Values[16], 40C90FDBh
+    mov dFull, TRUE
+  .endif
+  invoke Pxc_IsFinite, addr Values, 5
+  .if eax != FALSE
+    invoke Pxc_IsFinite, addr r4Radius, 1
+  .endif
+  .if eax == FALSE
+    ExitMethod
+  .endif
+
+  ;Number of points
+  mov dPolygons, 1
+  m2z dInner
+  m2m Values[8], r4Radius, eax
+  invoke Pxc_PiePoints, NULL, addr Values, FALSE
+  inc eax
+  mov dCounts[0], eax
+  mov ebx, eax
+  .if r4Inner != 0
+    m2m Values[8], r4Inner, eax
+    invoke Pxc_PiePoints, NULL, addr Values, TRUE
+    inc eax
+    mov dInner, eax
+    add ebx, eax
+    .if dFull
+      mov dCounts[4], eax
+      inc dPolygons
+    .else
+      mov dCounts[0], ebx
+    .endif
+  .elseif !dFull                                        ;The center
+    inc ebx
+    inc dCounts[0]
+  .endif
+
+  mov pMemory, NULL
+  lea xax, bPoints
+  .if ebx > PXC_PIE_STACK
+    mov eax, ebx
+    shl eax, $Log2(sizeof(PXC_POINT))
+    mov pMemory, $MemAlloc(xax)
+    .if xax == NULL
+      OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+      ExitMethod
+    .endif
+  .endif
+  mov pPoints, xax
+  m2m Values[8], r4Radius, eax
+  invoke Pxc_PiePoints, pPoints, addr Values, FALSE
+  inc eax
+  lea xdi, [sizeof(PXC_POINT)*xax]
+  add xdi, pPoints
+  .if dInner != 0
+    m2m Values[8], r4Inner, eax
+    invoke Pxc_PiePoints, xdi, addr Values, TRUE
+  .elseif !dFull
+    m2m [xdi].PXC_POINT.x, r4X, eax
+    m2m [xdi].PXC_POINT.y, r4Y, eax
+  .endif
+  lea xbx, dCounts
+  OCall xsi.FillSmoothPolyPolygon, pPoints, xbx, dPolygons, dColor, PXC_FILL_WINDING
   .if pMemory != NULL
     MemFree pMemory
   .endif

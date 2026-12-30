@@ -9,7 +9,7 @@ qlock64 macro trg, position:=<0>
   push rcx
   lea rax, trg
   linear rcx, rax, position
-  dec byte ptr [rcx]
+  lock dec byte ptr [rcx]
   pop rcx
 endm
 
@@ -21,7 +21,7 @@ qunlock64 macro trg, position:=<0>
   linear rcx, rax, position
   cmp byte ptr [rcx], 0FFh
   jz @@unlk
-  inc byte ptr [rcx]
+  lock inc byte ptr [rcx]
   @@unlk:
   pop rcx
 endm
@@ -75,27 +75,22 @@ qwaitlock64:
 ret
 
 lockwait64 MACRO mut_var, position
-  qlock64 &mut_var, &position
   lea rax, &mut_var
-  mov r10, &position
-  call qwait64
+  add rax, &position
+  call qwaitlock64                                      ;Wait and lock in one atomic step
 endm
 
 UseConsole macro texto1:VARARG
-  lea rax, mut_eve
-  mov r10, 4
-  call qwait64
-  qlock64 mut_eve, 4
+  lea rax, mut_eve + 4
+  call qwaitlock64                                      ;Wait and lock in one atomic step
   mov rcx, pConsoleOut
   invoke [rcx].ConOut.OutputString, rcx, $OfsCStr(<texto1>, 13, 10)
   qunlock64 mut_eve, 4
 endm
 
 UseConsoleAddr macro texto1
-  lea rax, mut_eve
-  mov r10, 4
-  call qwait64
-  qlock64 mut_eve, 4
+  lea rax, mut_eve + 4
+  call qwaitlock64                                      ;Wait and lock in one atomic step
   mov rcx, pConsoleOut
   invoke [rcx].ConOut.OutputString, rcx, addr &texto1
   qunlock64 mut_eve, 4
@@ -106,10 +101,8 @@ UseConsoleC macro color1, texto1:VARARG
     mov rcx, pConsoleOut                                     ;Colors change
     invoke [rcx].ConOut.SetAttribute, rcx, <color1>
   endif
-  lea rax, mut_eve
-  mov r10, 4
-  call qwait64
-  qlock64 mut_eve, 4
+  lea rax, mut_eve + 4
+  call qwaitlock64                                      ;Wait and lock in one atomic step
   mov rcx, pConsoleOut
   invoke [rcx].ConOut.OutputString, rcx, $OfsCStr(<texto1>, 13, 10)
   qunlock64 mut_eve, 4

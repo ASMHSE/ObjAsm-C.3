@@ -198,6 +198,8 @@ TVZK_ALT            equ   BIT01           ;ALT + mouse wheel
 TVDEFAULT_FONT_SIZE equ   10
 TVZOOM_BASE         equ   72
 
+% include &IncPath&Windows\Richedit.inc                  ;EM_GETZOOM, EM_SETZOOM
+
 ; --------------------------------------------------------------------------------------------------
 ; Object:     TextView
 ; Purpose:    Provide a control that displays formatted text using styles like font, color,
@@ -450,6 +452,15 @@ TVNM_DRAW struc
 TVNM_DRAW ends
 PTVNM_DRAW typedef ptr TVNM_DRAW
 
+;TVNM_XX.NMHDR.code values. Declared outside of IMPLEMENT, so that they are also available with
+;  LoadObjects
+TVNMC_APP_MOUSEOVER equ   1
+TVNMC_APP_MOUSEDOWN equ   2
+TVNMC_APP_MOUSEUP   equ   3
+TVNMC_TIP           equ   4
+TVNMC_TXT           equ   5
+TVNMC_DRAW          equ   6
+
 
 if IMPLEMENT
 
@@ -507,14 +518,6 @@ TVALIGN_RIGHT       equ   2
 TVTAB_TYPE_LEFT     equ   0
 TVTAB_TYPE_CENTER   equ   1
 TVTAB_TYPE_RIGHT    equ   2
-
-;TVNM_XX.NMHDR.code values
-TVNMC_APP_MOUSEOVER equ   1
-TVNMC_APP_MOUSEDOWN equ   2
-TVNMC_APP_MOUSEUP   equ   3
-TVNMC_TIP           equ   4
-TVNMC_TXT           equ   5
-TVNMC_DRAW          equ   6
 
 TVTOOLTIP_WNDID     equ   62348912
 

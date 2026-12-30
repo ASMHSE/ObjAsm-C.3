@@ -23,10 +23,10 @@ ProcName proc dChars:DWORD
   lea edx, [sizeof(CHR)*ecx + sizeof(CHR)]              ;Make room for the ZTC
   if TARGET_BITNESS eq 64
     mov r9, pBootServices
-    invoke [r9].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_UC, edx, addr pBuffer  ;Not cacheable
+    invoke [r9].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_TYPE_EfiLoaderData, edx, addr pBuffer
   else
     mov ecx, pBootServices
-    invoke [ecx].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_UC, edx, addr pBuffer ;Not cacheable
+    invoke [ecx].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_TYPE_EfiLoaderData, edx, addr pBuffer
   endif
   .if xax == EFI_SUCCESS 
     mov xax, pBuffer

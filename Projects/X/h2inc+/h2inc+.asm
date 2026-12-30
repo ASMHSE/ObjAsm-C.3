@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      h2inc+.asm
 ; Author:     G. Friedrich
-; Version:    C.2.2
+; Version:    C.2.3
 ; Purpose:    Creates MASM include files (.inc) from C header files (.h).
 ; Links:      http://masm32.com/board/index.php?topic=7006.msg75149#msg75149
 ;             C++ reference: https://en.cppreference.com/w/cpp
@@ -61,6 +61,7 @@
 ;               - "#define X_FIELDS DWORD a; DWORD b;" is inserted in the structures that use it,
 ;                 e.g. PROPSHEETPAGE and PROPSHEETHEADER.
 ;               - Prototypes: wrong parameter type if type and name are reserved words, "INT length".
+;               - Typed integer constants translated, "const long X = 5;" => "X equ 5".
 ; ==================================================================================================
 
 ;void proto WIN_STD_CALL_CONV :ptr __RPC_USER

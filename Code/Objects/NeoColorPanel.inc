@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      NeoColorPanel.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of NeoColorPanel objects.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - The parts stay inside of the focus mark. They covered its line and looked clipped.
 ; ==================================================================================================
 
 
@@ -108,6 +110,8 @@ ObjectEnd
 if IMPLEMENT
 
 NCP_RING              equ   3                           ;Space for the focus ring at 96 DPI
+NCP_INSET             equ   6                           ;Between the focus ring and the parts. The marks of the
+                                                        ;  bars are 4 larger than the bars
 NCP_BAR               equ   20                          ;Width of a bar
 NCP_BAR_TOUCH         equ   36
 NCP_GAP               equ   8
@@ -174,7 +178,7 @@ Method NeoColorPanel.GetPartRect, uses xbx xdi xsi, dPart:DWORD, pRect:PRECT
   mov xbx, pRect
   assume xbx:PRECT
   invoke GetClientRect, [xsi].hWnd, xbx
-  OCall xsi.Scale, NCP_RING
+  OCall xsi.Scale, NCP_RING + NCP_INSET
   add [xbx].left, eax
   add [xbx].top, eax
   sub [xbx].right, eax

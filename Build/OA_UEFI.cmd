@@ -1,22 +1,19 @@
-if exist !ProjectName!.dll (
-  echo Converting DLL to EFI image...
-  echo Converting DLL to EFI image...>> !LogFile!
+REM OA_LINK.cmd creates the EFI image directly, using the options in OPT_LNK_EFI_*.txt. The EFI Toolkit
+REM with fwimage.exe is not needed any more. Here is only checked that a new image was created.
+REM OA_PRE.cmd deletes the object file: if it is missing, the assembler has failed and the .efi file
+REM on the disk is an old one.
 
+set UefiError=
+if not exist !ProjectName!.obj set UefiError=ERROR: Assembling failed, no new EFI image
+if not defined UefiError (
+  if not exist !ProjectName!!TARGET_SUFFIX_STR!.efi set UefiError=ERROR: EFI image not found
+)
+
+if defined UefiError (
   if [!LogFile!] == [] (
-    if exist !EfiImageConverter! (
-      !EfiImageConverter! app !ProjectName!.dll !ProjectName!.efi
-      if errorlevel 1 exit /b 1
-    ) else (
-      echo [93;101mERROR: EFI Image Converter not found[0m
-      exit /b 1
-    )
+    echo [93;101m!UefiError![0m
   ) else (
-    if exist !EfiImageConverter! (
-      !EfiImageConverter! app !ProjectName!.dll !ProjectName!.efi>> !LogFile!
-      if errorlevel 1 (echo.>> !LogFile! & exit /b 1)
-    ) else (
-      echo ERROR: EFI Image Converter not found>> !LogFile!
-      exit /b 1
-    )
+    echo !UefiError!>> !LogFile!
   )
+  exit /b 1
 )

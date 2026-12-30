@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      Pixelmap_AVX2.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    Pixelmap object, AVX2 code.
-; Notes:      Version C.1.2, December 2026
+; Notes:      Version C.1.3, December 2026
+;               - FloodFill: AVX2 code.
+;             Version C.1.2, December 2026
 ;               - BlurRect: AVX2 code.
 ;             Version C.1.1, December 2026
 ;                 - CopyPixelmap: AVX2 code.
@@ -45,6 +47,8 @@ Object Pixelmap_AVX2, Pixelmap_AVX2_ID, Pixelmap_SSE2
   RedefineMethod  BlurRowHor,           POINTER, POINTER
   RedefineMethod  BlurRowVer,           POINTER, POINTER
   RedefineMethod  ConvolveInner,        POINTER, POINTER, DWORD, DWORD, XWORD, XWORD, POINTER
+  RedefineMethod  FloodMask,            POINTER, POINTER, DWORD, POINTER
+  RedefineMethod  FloodRun,             POINTER, DWORD, DWORD
   PrivateEnd
 ObjectEnd
 
@@ -71,6 +75,7 @@ PXM_V_AlphaHi     BYTE    2 dup(11,80h,11,80h,11,80h,11,80h, 15,80h,15,80h,15,80
 PXM_V_High        BYTE    2 dup(1,80h,3,80h, 5,80h,7,80h, 9,80h,11,80h, 13,80h,15,80h)  ;WORD/256
 PXM_V_Green2      BYTE    2 dup(0,1,2,1, 4,5,6,5, 8,9,10,9, 12,13,14,13)        ;Alpha = green
 PXM_V_LumaToRGB   BYTE    2 dup(1,1,1,80h, 5,5,5,80h, 9,9,9,80h, 13,13,13,80h)
+PXM_V_FloodOrder  DWORD   0, 4, 1, 5, 2, 6, 3, 7
 PXM_DATA ends
 
 .code
@@ -1237,6 +1242,107 @@ Method Pixelmap_AVX2.BlurRowVer, uses xbx xdi xsi, pDst:POINTER, pBlur:POINTER
       sub ecx, 2
     .until CARRY? || ZERO?
   .endif
+  vzeroupper
+MethodEnd
+
+; ==================================================================================================
+; Flood fill
+; ==================================================================================================
+
+; --------------------------------------------------------------------------------------------------
+; Macros:     PXM_AVX2_FloodCompare, PXM_AVX2_FloodBits
+; Purpose:    Compare 8 or 32 pixels. xbx -> PXM_FLOOD, xsi -> pixels.
+; Return:     Reg = -1 for each similar pixel. eax = bits of 32 pixels.
+
+PXM_AVX2_FloodCompare macro Reg:req, Offset:req
+  vmovdqu Reg, YMMWORD ptr [xsi + Offset]
+  vmovdqa ymm4, YMMWORD ptr [xbx].PXM_FLOOD.dRef
+  vpsubusb ymm5, Reg, ymm4                              ;One of the differences is 0
+  vpsubusb Reg, ymm4, Reg
+  vpor Reg, Reg, ymm5
+  vpsubusb Reg, Reg, YMMWORD ptr [xbx].PXM_FLOOD.dLimit
+  vpand Reg, Reg, YMMWORD ptr [xbx].PXM_FLOOD.dMask
+  vpxor ymm5, ymm5, ymm5
+  vpcmpeqd Reg, Reg, ymm5
+endm
+
+PXM_AVX2_FloodBits macro
+  PXM_AVX2_FloodCompare ymm0, 0
+  PXM_AVX2_FloodCompare ymm1, 32
+  PXM_AVX2_FloodCompare ymm2, 64
+  PXM_AVX2_FloodCompare ymm3, 96
+  vpackssdw ymm0, ymm0, ymm1
+  vpackssdw ymm2, ymm2, ymm3
+  vpacksswb ymm0, ymm0, ymm2
+  vmovdqa ymm1, YMMWORD ptr PXM_V_FloodOrder
+  vpermd ymm0, ymm1, ymm0                               ;The lanes were packed separately
+  vpmovmskb eax, ymm0
+  xor eax, [xbx].PXM_FLOOD.dInvert
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_AVX2.FloodMask
+; Purpose:    Compare the pixels of a row for FloodFill.
+; Notes:      Arguments and return value: see Pixelmap_SCL.inc
+
+Method Pixelmap_AVX2.FloodMask, uses xbx xdi xsi, pBits:POINTER, pPixels:POINTER, dCount:DWORD, pFlood:POINTER
+  local bBuffer[32*RGBQUAD_SIZE]:BYTE
+
+  mov xbx, pFlood
+  mov xsi, pPixels
+  mov xdi, pBits
+  mov edx, dCount
+  sub edx, 32
+  .if !CARRY?
+    align 16
+    .repeat
+      PXM_AVX2_FloodBits
+      mov DWORD ptr [xdi], eax
+      add xsi, 32*RGBQUAD_SIZE
+      add xdi, sizeof(DWORD)
+      sub edx, 32
+    .until CARRY?
+  .endif
+  add edx, 32
+  .if !ZERO?                                            ;Last 1 to 31 pixels
+    mov dCount, edx
+    mov xax, xdi
+    lea xdi, bBuffer
+    mov ecx, edx
+    mov xdx, xax
+    rep movsd
+    mov xdi, xdx
+    lea xsi, bBuffer
+    PXM_AVX2_FloodBits
+    mov ecx, dCount
+    mov edx, 1
+    shl edx, cl
+    dec edx
+    and eax, edx
+    mov DWORD ptr [xdi], eax
+  .endif
+  vzeroupper
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_AVX2.FloodRun
+; Purpose:    Store a color in some consecutive pixels.
+; Notes:      Arguments and return value: see Pixelmap_SCL.inc
+
+Method Pixelmap_AVX2.FloodRun,, pPixels:POINTER, dCount:DWORD, dPixel:DWORD
+  vpbroadcastd ymm0, dPixel
+  mov xax, pPixels
+  mov ecx, dCount
+  lea xdx, [xax + 4*xcx - 32]                           ;Last 8 pixels
+  vmovdqu YMMWORD ptr [xax], ymm0
+  add xax, 32
+  and xax, -32
+  align 16
+  .while xax < xdx
+    vmovdqa YMMWORD ptr [xax], ymm0
+    add xax, 32
+  .endw
+  vmovdqu YMMWORD ptr [xdx], ymm0
   vzeroupper
 MethodEnd
 

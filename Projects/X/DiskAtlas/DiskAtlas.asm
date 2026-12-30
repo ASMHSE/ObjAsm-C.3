@@ -61,7 +61,7 @@ MakeObjects NeoLabel, NeoEdit, NeoMessageBox, NeoTooltip
 MakeObjects NeoScrollView, NeoHeader, NeoListView
 MakeObjects NeoBar, NeoStatusBar, NeoToolbar, NeoProgress
 MakeObjects NeoDocTab, NeoSegments, NeoPathBar
-MakeObjects NeoDockMark, NeoDockFrame, NeoDockBar, NeoDock
+MakeObjects NeoDockMark, NeoDockFrame, NeoDockBar, NeoSplitter, NeoDockSplit, NeoDock
 MakeObjects D3Engine, D3RasterCamera
 
 include DiskAtlas_Globals.inc                           ;Application globals

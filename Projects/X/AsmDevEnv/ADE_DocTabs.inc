@@ -135,6 +135,10 @@ DocTabsText proc uses xbx xdi hChild:HWND, pBuffer:PSTRINGW
   mov cText[0], 0
   invoke GetWindowTextW, hChild, addr cText, MAX_PATH
   mov xbx, $invoke(PathFindFileNameW, addr cText)
+  invoke SendMessage, hChild, WM_GETOBJECTINSTANCE, 0, 0
+  .if xax != NULL && (xax == pGitDiffWnd || xax == pGitHistWnd)
+    lea xbx, cText                                      ;ADE_GitHub.inc: not a file name
+  .endif
   invoke StrCCopyW, pBuffer, xbx, MAX_PATH - 1
   xor edi, edi
   invoke SendMessage, hChild, WM_GETOBJECTINSTANCE, 0, 0

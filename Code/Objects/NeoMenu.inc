@@ -1604,7 +1604,7 @@ MethodEnd
 ; Return:     Nothing.
 
 Method NeoMenu.DrawPopupIcon, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT
-  local Rect:RECT
+  local Rect:RECT, BackColor:COLORREF, TextColor:COLORREF
 
   SetObject xsi
   mov xdi, pDIS
@@ -1626,9 +1626,17 @@ Method NeoMenu.DrawPopupIcon, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT
     mov Rect.right, eax
     .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_GRAYED
       ;Disabled
-      OCall [xsi].pImgList::MaskedImageList.DrawDisabled, [xbx].$Obj(NeoMenuItem).dIconIndex, \
-                                                          [xdi].DRAWITEMSTRUCT.hDC, \
-                                                          Rect.left, Rect.top
+      mov BackColor, $32($OCall([xsi].pTheme::NeoTheme.GetColor, NTC_FACE))
+      mov TextColor, $32($OCall([xsi].pTheme::NeoTheme.GetColor, NTC_TEXT))
+      mov xcx, [xsi].pImgList
+      DCall xcx::MaskedImageList.DrawGray, [xbx].$Obj(NeoMenuItem).dIconIndex, [xdi].DRAWITEMSTRUCT.hDC, \
+                                           Rect.left, Rect.top, BackColor, TextColor
+    .elseif !([xdi].DRAWITEMSTRUCT.itemState & ODS_SELECTED)
+      mov BackColor, $32($OCall([xsi].pTheme::NeoTheme.GetColor, NTC_FACE))
+      mov TextColor, $32($OCall([xsi].pTheme::NeoTheme.GetColor, NTC_TEXT))
+      mov xcx, [xsi].pImgList
+      DCall xcx::MaskedImageList.DrawBright, [xbx].$Obj(NeoMenuItem).dIconIndex, [xdi].DRAWITEMSTRUCT.hDC, \
+                                             Rect.left, Rect.top, BackColor, TextColor
     .else
       OCall [xsi].pImgList::MaskedImageList.Draw, [xbx].$Obj(NeoMenuItem).dIconIndex, \
                                                   [xdi].DRAWITEMSTRUCT.hDC, \

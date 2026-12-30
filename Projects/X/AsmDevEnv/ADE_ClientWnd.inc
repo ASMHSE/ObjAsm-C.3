@@ -109,6 +109,42 @@ CwFrozenCall proc uses xbx xsi pClient:POINTER, uMsg:DWORD, wParam:WPARAM, lPara
 CwFrozenCall endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  CwPlaceIcons
+; Purpose:    Align the minimized windows with the lower edge of the MDI client. Windows places them
+;             first and shows or hides the horizontal scrollbar afterwards, so they lie behind it or
+;             not in one row.
+; Arguments:  Arg1: -> ClientWnd.
+; Return:     Nothing.
+
+CwPlaceIcons proc uses xbx xdi pClient:POINTER
+  local CRect:RECT, WRect:RECT, sdTop:SDWORD
+
+  mov xcx, pClient
+  mov xdi, [xcx].$Obj(ClientWnd).hWnd
+  invoke GetClientRect, xdi, addr CRect
+  invoke GetWindow, xdi, GW_CHILD
+  .while xax != 0
+    mov xbx, xax
+    invoke IsIconic, xbx
+    .if eax != FALSE
+      invoke GetWindowRect, xbx, addr WRect
+      invoke MapWindowPoints, 0, xdi, addr WRect, 2
+      mov eax, WRect.bottom
+      sub eax, CRect.bottom
+      .if eax != 0 && SDWORD ptr eax > -40 && SDWORD ptr eax < 40  ;Not if the user has moved it
+        mov ecx, WRect.top
+        sub ecx, eax
+        mov sdTop, ecx
+        invoke SetWindowPos, xbx, 0, WRect.left, sdTop, 0, 0, \
+                             SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE
+      .endif
+    .endif
+    invoke GetWindow, xbx, GW_HWNDNEXT
+  .endw
+  ret
+CwPlaceIcons endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     ClientWnd.OnMdiActivate / OnMdiCreate / OnMdiDestroy / OnMdiNext
 ; Purpose:    Event procedures for WM_MDIACTIVATE, WM_MDICREATE, WM_MDIDESTROY and WM_MDINEXT. All
 ;             ways to change the active child end here: Ctrl+Tab, the Window menu, the window list,

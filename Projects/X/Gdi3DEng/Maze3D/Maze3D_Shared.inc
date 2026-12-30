@@ -10,14 +10,14 @@
 APP_TITLE                     textequ   <Maze3D>
 ABOUT_TEXT                    textequ   <Maze3D, a 3D engine without DirectX>
 COPYRIGHT                     textequ   <G. Friedrich   December 2026>
-VER_FILEVERSION               equ       1,9,1,0
-VER_FILEVERSION_STR           textequ   <1.9.1>
-VER_PRODUCTVERSION            equ       1,9,1,0
-VER_PRODUCTVERSION_STR        textequ   <1.9.1>
+VER_FILEVERSION               equ       1,9,2,0
+VER_FILEVERSION_STR           textequ   <1.9.2>
+VER_PRODUCTVERSION            equ       1,9,2,0
+VER_PRODUCTVERSION_STR        textequ   <1.9.2>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       24
-BUILD_DATE_STR                textequ   <2026-12-28>
+BUILD_NUMBER                  equ       26
+BUILD_DATE_STR                textequ   <2026-12-30>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       RLS
 

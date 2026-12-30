@@ -567,6 +567,11 @@ PixelScaleID                      equ     0000012750
 ;xBRZ (GPLv3, see xBRZ.inc)
 xBRZID                            equ     0000012751
 
+;WinToast
+WinToastID                        equ     0000012755
+WinToastXmlID                     equ     0000012756
+WinToastHandlerID                 equ     0000012757
+
 ;NeoUX
 NeoThemeID                        equ     0000012760
 NeoControlID                      equ     0000012761
@@ -660,3 +665,5 @@ NeoChipsID                        equ     0000012848
 NeoToolDialogID                   equ     0000012849
 NeoToolLinkID                     equ     0000012850
 NeoGripperID                      equ     0000012851
+NeoTextViewID                     equ     0000012852
+NeoDockSplitID                    equ     0000012853

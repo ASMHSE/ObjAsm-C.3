@@ -25,7 +25,7 @@ REM   - OBJASM_PATH environment variable must be set (e.g. C:\ObjAsm)
 REM   - Visual Studio 2017 or later must be installed
 REM   - Windows SDK 10+ must be installed
 REM   - (Optional) OBJASM_VS_PATH to pin a specific VS installation
-REM   - (Optional) EFI_TOOLKIT_PATH for UEFI development
+REM   - (Optional) EFI_TOOLKIT_PATH. Not needed any more to build UEFI projects
 REM
 REM ============================================================================
 

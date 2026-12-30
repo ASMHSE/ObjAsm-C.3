@@ -52,6 +52,7 @@ Object NeoStatusBar, NeoStatusBarID, NeoBar
   VirtualMethod     GetGripRect,      PRECT
   RedefineMethod    Done
   RedefineMethod    GetIdealSize,     PPOINT
+  RedefineMethod    IsSizable
   RedefineMethod    Arrange
   RedefineMethod    PartAt,           SDWORD, SDWORD
   RedefineMethod    PartPress,        DWORD, SDWORD, SDWORD
@@ -110,7 +111,7 @@ NEO_STATUS_GRIPSIZE   equ   18
 .code
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoStatusBar.Arrange
-; Purpose:    Give the places of the parts to the tooltip.
+; Purpose:    Give the places of the parts to the tooltip and move the size grip to the corner.
 ; Arguments:  None.
 ; Return:     Nothing.
 
@@ -132,6 +133,14 @@ Method NeoStatusBar.Arrange, uses xbx xdi xsi
     .endif
     inc ebx
   .endw
+  .ifBitSet [xsi].dStyle, SBARS_SIZEGRIP
+    invoke GetWindowLongPtr, [xsi].hWnd, GWL_STYLE
+    .if !(eax & WS_CLIPCHILDREN)
+      or eax, WS_CLIPCHILDREN
+      invoke SetWindowLongPtr, [xsi].hWnd, GWL_STYLE, xax
+    .endif
+    OCall xsi.PlaceGripper, TRUE, [xsi].dClrBack        ;CLR_NONE = CLR_INVALID
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -333,25 +342,36 @@ Method NeoStatusBar.GetPartRect, uses xbx xdi xsi, dIndex:DWORD, pRect:PRECT
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoStatusBar.IsSizable
+; Purpose:    Find out if the main window of the bar can be resized now.
+; Arguments:  None.
+; Return:     eax = TRUE if it can.
+
+Method NeoStatusBar.IsSizable
+  SetObject xcx
+  invoke GetAncestor, [xcx].hWnd, GA_ROOT
+  mov xcx, xax
+  invoke GetWindowLongPtr, xcx, GWL_STYLE
+  .if (eax & WS_THICKFRAME) && !(eax & (WS_MAXIMIZE or WS_MINIMIZE))
+    mov eax, TRUE
+  .else
+    xor eax, eax
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoStatusBar.HasGrip
-; Purpose:    Find out if the size grip is visible.
+; Purpose:    Find out if the bar has to paint a visible size grip. It has none if there is a NeoGripper.
 ; Arguments:  None.
 ; Return:     eax = TRUE if it is visible.
 
-Method NeoStatusBar.HasGrip, uses xbx xsi
+Method NeoStatusBar.HasGrip, uses xsi
   SetObject xsi
-  .ifBitSet [xsi].dStyle, SBARS_SIZEGRIP
-    mov xbx, $invoke(GetAncestor, [xsi].hWnd, GA_ROOT)
-    invoke GetWindowLongPtr, xbx, GWL_STYLE
-    .if eax & WS_THICKFRAME
-      invoke IsZoomed, xbx
-      .if eax == FALSE
-        inc eax
-        ExitMethod
-      .endif
-    .endif
+  .if ([xsi].dStyle & SBARS_SIZEGRIP) && ([xsi].hNeoGrip == 0 || [xsi].hNeoGrip == -1)
+    OCall xsi.IsSizable
+  .else
+    xor eax, eax
   .endif
-  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -594,6 +614,7 @@ Method NeoStatusBar.OnSetBkColor, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     mov eax, CLR_NONE
   .endif
   mov [xsi].dClrBack, eax
+  OCall xsi.Arrange
   OCall xsi.Invalidate
   .if ebx == CLR_NONE
     mov ebx, 0FF000000h

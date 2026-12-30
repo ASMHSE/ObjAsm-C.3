@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      Pixelmap_SSE2.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    Pixelmap object, SSE2 code.
-; Notes:      Version C.1.2, December 2026
+; Notes:      Version C.1.3, December 2026
+;               - FloodFill: SSE2 code.
+;             Version C.1.2, December 2026
 ;               - BlurRect: SSE2 code.
 ;             Version C.1.1, December 2026
 ;                 - CopyPixelmap, GetVirtualComponent, SetVirtualComponent: SSE2 code.
@@ -49,6 +51,8 @@ Object Pixelmap_SSE2, Pixelmap_SSE2_ID, Pixelmap_SCL
   RedefineMethod  BlurRowHor,           POINTER, POINTER
   RedefineMethod  BlurRowVer,           POINTER, POINTER
   RedefineMethod  ConvolveInner,        POINTER, POINTER, DWORD, DWORD, XWORD, XWORD, POINTER
+  RedefineMethod  FloodMask,            POINTER, POINTER, DWORD, POINTER
+  RedefineMethod  FloodRun,             POINTER, DWORD, DWORD
   PrivateEnd
 ObjectEnd
 
@@ -1425,6 +1429,105 @@ Method Pixelmap_SSE2.BlurRowVer, uses xbx xdi xsi, pDst:POINTER, pBlur:POINTER
       dec ecx
     .until ZERO?
   .endif
+MethodEnd
+
+; ==================================================================================================
+; Flood fill
+; ==================================================================================================
+
+; --------------------------------------------------------------------------------------------------
+; Macros:     PXM_SSE2_FloodCompare, PXM_SSE2_FloodBits
+; Purpose:    Compare 4 or 16 pixels. xbx -> PXM_FLOOD, xsi -> pixels.
+; Return:     Reg = -1 for each similar pixel. eax = bits of 16 pixels.
+
+PXM_SSE2_FloodCompare macro Reg:req, Offset:req
+  movdqu Reg, XMMWORD ptr [xsi + Offset]
+  movdqa xmm4, XMMWORD ptr [xbx].PXM_FLOOD.dRef
+  movdqa xmm5, xmm4
+  psubusb xmm4, Reg                                     ;One of the differences is 0
+  psubusb Reg, xmm5
+  por Reg, xmm4
+  psubusb Reg, XMMWORD ptr [xbx].PXM_FLOOD.dLimit
+  pand Reg, XMMWORD ptr [xbx].PXM_FLOOD.dMask
+  pxor xmm5, xmm5
+  pcmpeqd Reg, xmm5
+endm
+
+PXM_SSE2_FloodBits macro
+  PXM_SSE2_FloodCompare xmm0, 0
+  PXM_SSE2_FloodCompare xmm1, 16
+  PXM_SSE2_FloodCompare xmm2, 32
+  PXM_SSE2_FloodCompare xmm3, 48
+  packssdw xmm0, xmm1
+  packssdw xmm2, xmm3
+  packsswb xmm0, xmm2
+  pmovmskb eax, xmm0
+  xor eax, [xbx].PXM_FLOOD.dInvert
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_SSE2.FloodMask
+; Purpose:    Compare the pixels of a row for FloodFill.
+; Notes:      Arguments and return value: see Pixelmap_SCL.inc
+
+Method Pixelmap_SSE2.FloodMask, uses xbx xdi xsi, pBits:POINTER, pPixels:POINTER, dCount:DWORD, pFlood:POINTER
+  local bBuffer[16*RGBQUAD_SIZE]:BYTE
+
+  mov xbx, pFlood
+  mov xsi, pPixels
+  mov xdi, pBits
+  mov edx, dCount
+  sub edx, 16
+  .if !CARRY?
+    align 16
+    .repeat
+      PXM_SSE2_FloodBits
+      mov WORD ptr [xdi], ax
+      add xsi, 16*RGBQUAD_SIZE
+      add xdi, sizeof(WORD)
+      sub edx, 16
+    .until CARRY?
+  .endif
+  add edx, 16
+  .if !ZERO?                                            ;Last 1 to 15 pixels
+    mov dCount, edx
+    mov xax, xdi
+    lea xdi, bBuffer
+    mov ecx, edx
+    mov xdx, xax
+    rep movsd
+    mov xdi, xdx
+    lea xsi, bBuffer
+    PXM_SSE2_FloodBits
+    mov ecx, dCount
+    mov edx, 1
+    shl edx, cl
+    dec edx
+    and eax, edx
+    mov WORD ptr [xdi], ax
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_SSE2.FloodRun
+; Purpose:    Store a color in some consecutive pixels.
+; Notes:      Arguments and return value: see Pixelmap_SCL.inc
+
+Method Pixelmap_SSE2.FloodRun,, pPixels:POINTER, dCount:DWORD, dPixel:DWORD
+  movd xmm0, dPixel
+  pshufd xmm0, xmm0, 0
+  mov xax, pPixels
+  mov ecx, dCount
+  lea xdx, [xax + 4*xcx - 16]                           ;Last 4 pixels
+  movdqu XMMWORD ptr [xax], xmm0
+  add xax, 16
+  and xax, -16
+  align 16
+  .while xax < xdx
+    movdqa XMMWORD ptr [xax], xmm0
+    add xax, 16
+  .endw
+  movdqu XMMWORD ptr [xdx], xmm0
 MethodEnd
 
 ; ==================================================================================================

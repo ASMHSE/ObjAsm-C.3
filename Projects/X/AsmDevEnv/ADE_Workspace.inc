@@ -556,7 +556,8 @@ Method SolutionManager.WorkspaceStore, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
       mov hItem, xax
       OCall xsi.GetItemData, hItem
       .if xax != NULL && [xax].PROJECTITEM.dType == PIT_PROJECT && [xax].PROJECTITEM.pFileName != NULL
-        invoke AdePathToRel, [xax].PROJECTITEM.pFileName, addr cVarName, lengthof cVarName
+        mov xcx, xax
+        invoke AdePathToRel, [xcx].PROJECTITEM.pFileName, addr cVarName, lengthof cVarName
         OCall pStream::Stream.StrWrite, addr cVarName
       .endif
       invoke SendMessage, [xsi].TView.hWnd, TVM_GETNEXTITEM, TVGN_NEXT, hItem
@@ -622,7 +623,7 @@ WSP_TB_SEPARATOR    equ   -1                            ;Stored ID of a separato
 
 WspToolbarSignature proc uses xbx xdi pToolbar:POINTER
   mov xcx, pToolbar
-  mov xdi, [xcx].$Obj(Toolbar).pDefStruc
+  mov xdi, [xcx].$Obj(AdeToolbar).pDefStruc
   xor eax, eax
   .if xdi != NULL
     mov eax, [xdi].DEF_TOOLBAR.dCount
@@ -649,8 +650,8 @@ WspToolbarStore proc uses xbx xsi pStream:POINTER, pToolbar:POINTER
 
   mov xsi, pToolbar
   mov dCount, 0
-  .if [xsi].$Obj(Toolbar).hWnd != 0
-    invoke SendMessage, [xsi].$Obj(Toolbar).hWnd, TB_BUTTONCOUNT, 0, 0
+  .if [xsi].$Obj(AdeToolbar).hWnd != 0
+    invoke SendMessage, [xsi].$Obj(AdeToolbar).hWnd, TB_BUTTONCOUNT, 0, 0
     .if eax > WSP_MAX_TBBUTTONS
       mov eax, WSP_MAX_TBBUTTONS
     .endif
@@ -659,7 +660,7 @@ WspToolbarStore proc uses xbx xsi pStream:POINTER, pToolbar:POINTER
   OCall pStream::Stream.BinWrite32, dCount
   xor ebx, ebx
   .while ebx < dCount
-    invoke SendMessage, [xsi].$Obj(Toolbar).hWnd, TB_GETBUTTON, ebx, addr Btn
+    invoke SendMessage, [xsi].$Obj(AdeToolbar).hWnd, TB_GETBUTTON, ebx, addr Btn
     mov eax, WSP_TB_SEPARATOR
     .ifBitClr Btn.fsStyle, BTNS_SEP
       mov eax, Btn.idCommand
@@ -699,8 +700,8 @@ WspToolbarLoad proc uses xbx xdi xsi pStream:POINTER, pToolbar:POINTER
     inc dIndex
   .endw
 
-  mov xdi, [xsi].$Obj(Toolbar).pDefStruc                ;xdi -> DEF_TOOLBAR
-  .if [xsi].$Obj(Toolbar).hWnd == 0 || xdi == NULL
+  mov xdi, [xsi].$Obj(AdeToolbar).pDefStruc                ;xdi -> DEF_TOOLBAR
+  .if [xsi].$Obj(AdeToolbar).hWnd == 0 || xdi == NULL
     ret
   .endif
 
@@ -714,7 +715,7 @@ WspToolbarLoad proc uses xbx xdi xsi pStream:POINTER, pToolbar:POINTER
     mov eax, [xdx + sizeof(DWORD)*xcx]
     mov dId, eax
     .if eax != WSP_TB_SEPARATOR
-      invoke SendMessage, [xsi].$Obj(Toolbar).hWnd, TB_GETSTATE, dId, 0   ;-1 if not present
+      invoke SendMessage, [xsi].$Obj(AdeToolbar).hWnd, TB_GETSTATE, dId, 0   ;-1 if not present
     .endif
     mov ecx, dIndex
     lea xdx, dStates
@@ -723,11 +724,11 @@ WspToolbarLoad proc uses xbx xdi xsi pStream:POINTER, pToolbar:POINTER
   .endw
 
   ;Remove all buttons
-  invoke SendMessage, [xsi].$Obj(Toolbar).hWnd, TB_BUTTONCOUNT, 0, 0
+  invoke SendMessage, [xsi].$Obj(AdeToolbar).hWnd, TB_BUTTONCOUNT, 0, 0
   mov ebx, eax
   .while ebx > 0
     dec ebx
-    invoke SendMessage, [xsi].$Obj(Toolbar).hWnd, TB_DELETEBUTTON, ebx, 0
+    invoke SendMessage, [xsi].$Obj(AdeToolbar).hWnd, TB_DELETEBUTTON, ebx, 0
   .endw
 
   ;Add the stored buttons, taken from the definition
@@ -772,10 +773,10 @@ WspToolbarLoad proc uses xbx xdi xsi pStream:POINTER, pToolbar:POINTER
       .if eax != -1 && dId != WSP_TB_SEPARATOR
         mov Btn.fsState, al                             ;Keep enabled/checked
       .endif
-      invoke SendMessage, [xsi].$Obj(Toolbar).hWnd, TB_ADDBUTTONS, 1, addr Btn
+      invoke SendMessage, [xsi].$Obj(AdeToolbar).hWnd, TB_ADDBUTTONS, 1, addr Btn
       ;Text of the button in the current language (kept by Toolbar.SetBtnText)
       .if dId != WSP_TB_SEPARATOR
-        mov xcx, [xsi].$Obj(Toolbar).pBtnTexts
+        mov xcx, [xsi].$Obj(AdeToolbar).pBtnTexts
         .if xcx != NULL
           mov eax, dDefIdx
           mov xax, [xcx + sizeof(POINTER)*xax]
@@ -783,14 +784,14 @@ WspToolbarLoad proc uses xbx xdi xsi pStream:POINTER, pToolbar:POINTER
             mov tbbi.cbSize, sizeof(TBBUTTONINFO)
             mov tbbi.dwMask, TBIF_TEXT
             mov tbbi.pszText, xax
-            invoke SendMessage, [xsi].$Obj(Toolbar).hWnd, TB_SETBUTTONINFO, dId, addr tbbi
+            invoke SendMessage, [xsi].$Obj(AdeToolbar).hWnd, TB_SETBUTTONINFO, dId, addr tbbi
           .endif
         .endif
       .endif
     .endif
     inc dIndex
   .endw
-  invoke SendMessage, [xsi].$Obj(Toolbar).hWnd, TB_AUTOSIZE, 0, 0
+  invoke SendMessage, [xsi].$Obj(AdeToolbar).hWnd, TB_AUTOSIZE, 0, 0
   ret
 WspToolbarLoad endp
 
@@ -826,7 +827,7 @@ WspIsStoredEditor endp
 ; Return:     Nothing.
 
 Method Application.WorkspaceStore, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
-  local WP:WINDOWPLACEMENT, Rect:RECT, dValue:DWORD, dCount:DWORD, hChild:HWND, hClient:HWND
+  local WP:WINDOWPLACEMENT, dValue:DWORD, dCount:DWORD, hChild:HWND, hClient:HWND
 
   SetObject xsi
   ;Main window
@@ -842,9 +843,7 @@ Method Application.WorkspaceStore, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
   .if [xsi].SlnMgr.dAlignRight != FALSE
     OCall pStream::Stream.BinWrite32, [xsi].dSlnWidth
   .else
-    invoke GetWindowRect, [xsi].SplitterVert.hWnd, addr Rect
-    invoke ScreenToClient, [xsi].hWnd, addr Rect.left
-    OCall pStream::Stream.BinWrite32, Rect.left
+    OCall pStream::Stream.BinWrite32, [xsi].SplitterVert.sdPos
   .endif
 
   ;Zoom
@@ -1013,34 +1012,26 @@ Method Application.WorkspaceLoad, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
   ;Pinned: same as the Pin command
   mov dValue, $32($OCall(pStream::Stream.BinRead32))
   lea xdi, [xsi].TbFile
-  invoke SendMessage, [xdi].$Obj(Toolbar).hWnd, TB_GETSTATE, IDM_FILE_PIN, 0
+  invoke SendMessage, [xdi].$Obj(AdeToolbar).hWnd, TB_GETSTATE, IDM_FILE_PIN, 0
   mov ebx, eax
   .if dValue != FALSE
     BitSet ebx, TBSTATE_CHECKED
-    invoke SendMessage, [xdi].$Obj(Toolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, ebx
+    invoke SendMessage, [xdi].$Obj(AdeToolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, ebx
     invoke SetWindowPos, [xsi].hWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOMOVE
   .else
     BitClr ebx, TBSTATE_CHECKED
-    invoke SendMessage, [xdi].$Obj(Toolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, ebx
+    invoke SendMessage, [xdi].$Obj(AdeToolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, ebx
     invoke SetWindowPos, [xsi].hWnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOMOVE
   .endif
 
   ;Solution manager width
   mov dSplitX, $32($OCall(pStream::Stream.BinRead32))
   .if [xsi].SlnMgr.dAlignRight != FALSE
-    m2m [xsi].dSlnWidth, dSplitX, eax                   ;Right aligned: OnSize places the splitter
-    mov [xsi].dLayoutWidth, 0                           ;  using this width
+    m2m [xsi].dSlnWidth, dSplitX, eax                   ;Layout places the splitter using this width
+  .else
+    m2m [xsi].SplitterVert.sdPos, dSplitX, eax
   .endif
-  invoke GetWindowRect, [xsi].SplitterVert.hWnd, addr Rect
-  invoke ScreenToClient, [xsi].hWnd, addr Rect.left
-  invoke ScreenToClient, [xsi].hWnd, addr Rect.right
-  mov eax, Rect.right
-  sub eax, Rect.left
-  mov ecx, Rect.bottom
-  sub ecx, Rect.top
-  mov Rect.right, eax                                   ;Width
-  mov Rect.bottom, ecx                                  ;Height
-  invoke MoveWindow, [xsi].SplitterVert.hWnd, dSplitX, Rect.top, Rect.right, Rect.bottom, FALSE
+  m2z [xsi].SplitterVert.dCollapsed
   invoke GetClientRect, [xsi].hWnd, addr Rect
   mov eax, Rect.bottom
   shl eax, 16
@@ -1100,9 +1091,9 @@ Method Application.WorkspaceLoad, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
   invoke WspToolbarLoad, pStream, addr [xsi].TbFile
   invoke WspToolbarLoad, pStream, addr [xsi].TbEdit
   invoke WspToolbarLoad, pStream, addr [xsi].TbWindow
-  OCall [xsi].RBar::Rebar.UpdateBand, [xsi].TbFile.hWnd
-  OCall [xsi].RBar::Rebar.UpdateBand, [xsi].TbEdit.hWnd
-  OCall [xsi].RBar::Rebar.UpdateBand, [xsi].TbWindow.hWnd
+  OCall [xsi].RBar::AdeRebar.UpdateBand, [xsi].TbFile.hWnd
+  OCall [xsi].RBar::AdeRebar.UpdateBand, [xsi].TbEdit.hWnd
+  OCall [xsi].RBar::AdeRebar.UpdateBand, [xsi].TbWindow.hWnd
 
   ;Zoom of the output pane, applied by UpdateEditors below
   mov dValue, $32($OCall(pStream::Stream.BinRead32))
@@ -1112,7 +1103,7 @@ Method Application.WorkspaceLoad, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
   mov dValue, $32($OCall(pStream::Stream.BinRead32))
   m2m [xsi].dViewHide, dValue, eax
   invoke WspToolbarLoad, pStream, addr [xsi].TbOutput
-  OCall [xsi].RBar::Rebar.UpdateBand, [xsi].TbOutput.hWnd
+  OCall [xsi].RBar::AdeRebar.UpdateBand, [xsi].TbOutput.hWnd
 
   ;Signatures of the toolbar definitions. A toolbar whose definition changed since the workspace
   ;  was saved gets its default buttons.
@@ -1120,8 +1111,8 @@ Method Application.WorkspaceLoad, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
     mov dValue, $32($OCall(pStream::Stream.BinRead32))
     invoke WspToolbarSignature, addr [xsi].&Tb
     .if eax != dValue
-      OCall [xsi].&Tb&::Toolbar.ResetButtons
-      OCall [xsi].RBar::Rebar.UpdateBand, [xsi].&Tb&.hWnd
+      OCall [xsi].&Tb&::AdeToolbar.ResetButtons
+      OCall [xsi].RBar::AdeRebar.UpdateBand, [xsi].&Tb&.hWnd
     .endif
   endm
   WspTbCheck TbFile
@@ -1310,6 +1301,8 @@ AppDwmFlushProc     typedef proto
 PAppDwmFlushProc    typedef ptr AppDwmFlushProc
 AppDwmGetAttrProc   typedef proto :HWND, :DWORD, :POINTER, :DWORD
 PAppDwmGetAttrProc  typedef ptr AppDwmGetAttrProc
+AppDwmSetAttrProc   typedef proto :HWND, :DWORD, :POINTER, :DWORD     ;Also used by ADE_DbgWnd.inc
+PAppDwmSetAttrProc  typedef ptr AppDwmSetAttrProc
 
 CURTAIN_TIMER       equ   1
 CURTAIN_PANEL_H     equ   72                            ;Panel height (96 DPI): spinner square left
@@ -1324,7 +1317,7 @@ CURTAIN_TEXT_GAP    equ   24                            ;Right margin of the tex
 ; Return:     eax = TRUE if succeeded.
 
 AppCloak proc uses xbx hWnd:HWND, dCloak:DWORD
-  local pDwmSetAttribute:PNCDwmSetAttributeProc, pDwmFlush:PAppDwmFlushProc, dValue:DWORD
+  local pDwmSetAttribute:PAppDwmSetAttrProc, pDwmFlush:PAppDwmFlushProc, dValue:DWORD
 
   invoke GetModuleHandle, $OfsCStr("dwmapi.dll")
   .if xax == NULL
@@ -1342,7 +1335,7 @@ AppCloak proc uses xbx hWnd:HWND, dCloak:DWORD
       invoke pDwmFlush
     .endif
   .endif
-  invoke GetProcAddress, xbx, addr szNCDwmSetWindowAttribute
+  invoke GetProcAddress, xbx, $OfsCStrA("DwmSetWindowAttribute")
   .if xax == NULL
     xor eax, eax
     ret
@@ -2388,6 +2381,7 @@ MethodEnd
 ; Note:       The current solution and Editors must have been closed before (WorkspaceClose).
 
 Method Application.WorkspaceOpen, uses xbx xsi, pFileName:PSTRING
+  local dTreeFrozen:DWORD
   local DskStream:$Obj(DiskStream), dResult:DWORD
 
   SetObject xsi
@@ -2412,16 +2406,15 @@ Method Application.WorkspaceOpen, uses xbx xsi, pFileName:PSTRING
         ;  so that nothing in between (CwFreeze, a TreeView update) draws them early.
         invoke AppFreeze, xsi                           ;Nests with WorkspaceSwitch
         invoke CwLock, [xsi].pClientWnd                 ;Nests with CwFreeze (ADE_ClientWnd.inc)
-        .if [xsi].SlnMgr.TView.hWnd != 0
-          invoke SendMessage, [xsi].SlnMgr.TView.hWnd, WM_SETREDRAW, FALSE, 0
-        .endif
+        ;The tree is hidden while the Explorer or the GitHub panel is shown (ADE_Explorer.inc)
+        mov dTreeFrozen, $32($invoke(ViewFreeze, [xsi].SlnMgr.TView.hWnd))
 
         invoke AdeSetRelBase, pFileName                 ;.\... is relative to its folder
         OCall xsi.WorkspaceLoad, addr DskStream
         invoke AdeSetRelBase, NULL
         OCall [xsi].SlnMgr::SolutionManager.MarkOpenFiles  ;Bold open files before drawing
 
-        .if [xsi].SlnMgr.TView.hWnd != 0
+        .if dTreeFrozen != FALSE
           invoke SendMessage, [xsi].SlnMgr.TView.hWnd, WM_SETREDRAW, TRUE, 0
         .endif
         .if [xsi].SlnMgr.hWnd != 0

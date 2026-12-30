@@ -67,9 +67,12 @@ Method SimpleInputDialog.CtlsSet, uses xbx xdi xsi
   .if [xsi].pOkText != NULL                             ;E.g. "Next >" or "Create"
     invoke SetDlgItemTextA, [xsi].hWnd, IDC_BTN_OK, [xsi].pOkText
   .endif
+  ;rc.exe adds WS_VISIBLE to every control, so the button has to be hidden here
+  invoke GetDlgItem, [xsi].hWnd, IDC_BTN_BACK
   .if [xsi].dBack != FALSE
-    invoke GetDlgItem, [xsi].hWnd, IDC_BTN_BACK
     invoke ShowWindow, xax, SW_SHOWNA
+  .else
+    invoke ShowWindow, xax, SW_HIDE
   .endif
   ;Dialog.OnInitDialog has focused the OK button: start in the edit control (text selected)
   invoke GetDlgItem, [xsi].hWnd, IDC_EDT_INPUT

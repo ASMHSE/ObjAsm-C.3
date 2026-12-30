@@ -33,6 +33,7 @@ ROW_COUNT           equ   10
 
 HELP_LINES          equ   12                            ;Table of the page "How to fly"
 HELP_NOTES          equ   6
+CLICK_WAIT          equ   1000                          ;A click acts so long after a crash [ms]
 MOUSE_WAKE          equ   6                             ;The mouse steers after this movement [pixel]
 
 CStr szFlightApp, "OAC_Flight3D"
@@ -147,8 +148,9 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   DefineVariable    sdLookX,      SDWORD,   0           ;Pointer when the right button was pressed
   DefineVariable    sdLookY,      SDWORD,   0
   DefineVariable    bLook,        DWORD,    FALSE       ;Right mouse button: the mouse moves the head
-  DefineVariable    bMouse,       DWORD,    FALSE       ;The mouse steers, until a key steers
+  DefineVariable    bMouse,       DWORD,    FALSE       ;The mouse steers, until a key or the controller steers
   DefineVariable    bMouseHeld,   DWORD,    FALSE       ;The pointer stays in the window and is hidden
+  DefineVariable    dFlyTick,     DWORD,    0           ;Last time without a crash [ms]
   DefineVariable    bTrigger,     DWORD,    FALSE       ;Left mouse button: brakes
   DefineVariable    r4KeyX,       REAL4,    0.0         ;Keys move the stick smoothly
   DefineVariable    r4KeyY,       REAL4,    0.0
@@ -387,6 +389,23 @@ Method Application.Done, uses xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Macro:      PadInput
+; Purpose:    Find out if anything on the game controller is used.
+; Arguments:  None.
+; Return:     eax = 0 if not. Only for a connected controller.
+
+PadInput macro
+  mov eax, [xsi].Pad.State.dButtons
+  or eax, [xsi].Pad.State.r4LX
+  or eax, [xsi].Pad.State.r4LY
+  or eax, [xsi].Pad.State.r4RX
+  or eax, [xsi].Pad.State.r4RY
+  or eax, [xsi].Pad.State.r4LT
+  or eax, [xsi].Pad.State.r4RT
+  add eax, eax                                          ;;Without the sign: -0.0 is no movement
+endm
+
+; --------------------------------------------------------------------------------------------------
 ; Macro:      SelectHint
 ; Purpose:    Choose the text for the keyboard or for the game controller.
 ; Arguments:  Arg1: Variable, gets -> text.
@@ -615,7 +634,7 @@ Method Application.DrawInfo, uses xbx xdi xsi
     Scaled 46
     add Rct.top, eax
     invoke SelectObject, xbx, [xsi].hTextFont
-    SelectHint pHint, "Enter: try again    Esc: pause and menu", "Button A or Enter: try again    Start: pause and menu"
+    SelectHint pHint, "Enter or click: try again    Esc: pause and menu", "Button A or Enter: try again    Start: pause and menu"
     invoke WriteShadowText, xbx, pHint, addr Rct, DT_CENTER or DT_TOP, $RGB(255, 236, 190)
     invoke GdiFlush
     ExitMethod
@@ -1291,14 +1310,7 @@ Method Application.NextPicture, uses xbx xsi
   .if eax != FALSE
     OCall xsi.ReadPad
     ;Any button, stick or trigger. ReadPad sends keys, so this comes after it
-    mov eax, [xsi].Pad.State.dButtons
-    or eax, [xsi].Pad.State.r4LX
-    or eax, [xsi].Pad.State.r4LY
-    or eax, [xsi].Pad.State.r4RX
-    or eax, [xsi].Pad.State.r4RY
-    or eax, [xsi].Pad.State.r4LT
-    or eax, [xsi].Pad.State.r4RT
-    add eax, eax                                        ;Without the sign: -0.0 is no movement
+    PadInput
     .if eax != 0
       mov [xsi].bPadUsed, TRUE
     .endif
@@ -1306,6 +1318,9 @@ Method Application.NextPicture, uses xbx xsi
   mov eax, [xsi].bPad
   and eax, [xsi].bPadUsed
   mov [xsi].bPadText, eax
+  .if [xsi].Game.dState != STATE_CRASH
+    mov [xsi].dFlyTick, $32($invoke(GetTickCount))
+  .endif
   OCall xsi.UpdateMouse
   .if [xsi].bPause != FALSE
     m2z [xsi].r4Time
@@ -1716,6 +1731,12 @@ Method Application.OnLButton, uses xsi, wParam:WPARAM, lParam:LPARAM
   .elseif [xsi].dScreen == SCREEN_GAME
     .if [xsi].bPause != FALSE
       OCall xsi.PadKey, VK_ESCAPE
+    .elseif [xsi].Game.dState == STATE_CRASH
+      invoke GetTickCount                               ;The player may still be braking
+      sub eax, [xsi].dFlyTick
+      .if eax > CLICK_WAIT
+        OCall xsi.PadKey, VK_RETURN
+      .endif
     .else
       invoke SetCapture, [xsi].hWnd                     ;The release comes to this window in any case
       mov [xsi].bTrigger, TRUE
@@ -2151,7 +2172,12 @@ Method Application.ReadKeys, uses xbx xsi
 
   mov eax, r4X                                          ;Integers: 0.0 is 0
   or eax, r4Y
-  .if eax != 0                                          ;A steering key: the mouse has to move again
+  mov ecx, eax
+  .if [xsi].bPad != FALSE
+    PadInput
+    or ecx, eax
+  .endif
+  .if ecx != 0                                          ;A steering key or the controller: the mouse has to move again
     mov [xsi].bMouse, FALSE
     m2m [xsi].sdRestX, [xsi].sdMouseX, eax
     m2m [xsi].sdRestY, [xsi].sdMouseY, eax

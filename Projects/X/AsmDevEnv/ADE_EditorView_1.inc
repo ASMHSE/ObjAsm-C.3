@@ -2352,6 +2352,152 @@ GetLineIndBrush macro State:req
 endm
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  FoldArrowDraw
+; Purpose:    Draw the symbol of a fold: the smooth arrow of the NeoTreeView (Solution Manager), scaled
+;             with the zoom. It is drawn 4 times larger, reduced and kept for the next lines.
+; Arguments:  Arg1: DC.
+;             Arg2: -> RECT, a square.
+;             Arg3: 0 = expanded (down), 1 = collapsed (right).
+;             Arg4: Color of the arrow.
+;             Arg5: Color behind it.
+; Return:     Nothing.
+
+FOLD_ARROW struc
+  hMemDC            HDC       0
+  hBmp              HBITMAP   0
+  hPrvBmp           HBITMAP   0
+  dExtent           DWORD     0
+  dFore             COLORREF  0
+  dBack             COLORREF  0
+FOLD_ARROW ends
+
+.data
+align ALIGN_DATA
+FoldArrows          FOLD_ARROW 2 dup(<>)                ;Expanded, collapsed
+.code
+
+FoldArrowDraw proc uses xbx xdi xsi hDC:HDC, pRect:PRECT, dKind:DWORD, dFore:COLORREF, dBack:COLORREF
+  local hBigDC:HDC, hBigBmp:HBITMAP, hPrvBig:HBITMAP, hPen:HPEN, hPrvPen:HPEN, hBrush:HBRUSH
+  local Rct:RECT, Points[3]:POINT, dBig:DWORD, dMid:DWORD, dHalf:DWORD, dQuart:DWORD, dPenWidth:DWORD
+
+  mov eax, dKind
+  imul eax, eax, sizeof(FOLD_ARROW)
+  lea xsi, FoldArrows
+  add xsi, xax
+  mov xbx, pRect
+  mov edi, [xbx].RECT.right
+  sub edi, [xbx].RECT.left
+  .if SDWORD ptr edi <= 0
+    ret
+  .endif
+
+  mov eax, dFore
+  mov ecx, dBack
+  .if [xsi].FOLD_ARROW.hMemDC == 0 || edi != [xsi].FOLD_ARROW.dExtent || \
+      eax != [xsi].FOLD_ARROW.dFore || ecx != [xsi].FOLD_ARROW.dBack
+    mov [xsi].FOLD_ARROW.dExtent, edi
+    mov [xsi].FOLD_ARROW.dFore, eax
+    mov [xsi].FOLD_ARROW.dBack, ecx
+    .if [xsi].FOLD_ARROW.hMemDC == 0
+      mov [xsi].FOLD_ARROW.hMemDC, $invoke(CreateCompatibleDC, hDC)
+    .else
+      invoke SelectObject, [xsi].FOLD_ARROW.hMemDC, [xsi].FOLD_ARROW.hPrvBmp
+      invoke DeleteObject, [xsi].FOLD_ARROW.hBmp
+    .endif
+    mov [xsi].FOLD_ARROW.hBmp, $invoke(CreateCompatibleBitmap, hDC, edi, edi)
+    mov [xsi].FOLD_ARROW.hPrvBmp, $invoke(SelectObject, [xsi].FOLD_ARROW.hMemDC, [xsi].FOLD_ARROW.hBmp)
+
+    mov eax, edi
+    shl eax, 2
+    mov dBig, eax
+    mov Rct.right, eax
+    mov Rct.bottom, eax
+    m2z Rct.left
+    m2z Rct.top
+    mov hBigDC, $invoke(CreateCompatibleDC, hDC)
+    mov hBigBmp, $invoke(CreateCompatibleBitmap, hDC, dBig, dBig)
+    mov hPrvBig, $invoke(SelectObject, hBigDC, hBigBmp)
+    mov hBrush, $invoke(CreateSolidBrush, dBack)
+    invoke FillRect, hBigDC, addr Rct, hBrush
+    invoke DeleteObject, hBrush
+
+    ;Same proportions as NeoWindow.DrawArrow: 8 x 4 pixels, line of 1.5 pixels. A box has 14 pixels
+    ;  without zoom at 96 DPI
+    mov eax, dBig
+    shr eax, 1
+    mov dMid, eax
+    invoke MulDiv, dBig, 4, 14
+    mov dHalf, eax
+    shr eax, 1
+    mov dQuart, eax
+    invoke MulDiv, dBig, 3, 28
+    mov dPenWidth, eax
+    invoke CreatePen, PS_SOLID, dPenWidth, dFore
+    mov hPen, xax
+    mov hPrvPen, $invoke(SelectObject, hBigDC, hPen)
+    mov eax, dMid
+    mov ecx, dMid
+    mov edx, dMid
+    .if dKind == 0
+      mov Points[1*sizeof(POINT)].x, eax
+      sub eax, dHalf
+      mov Points[0*sizeof(POINT)].x, eax
+      add ecx, dHalf
+      mov Points[2*sizeof(POINT)].x, ecx
+      sub edx, dQuart
+      mov Points[0*sizeof(POINT)].y, edx
+      mov Points[2*sizeof(POINT)].y, edx
+      add edx, dHalf
+      mov Points[1*sizeof(POINT)].y, edx
+    .else
+      mov Points[1*sizeof(POINT)].y, eax
+      sub eax, dHalf
+      mov Points[0*sizeof(POINT)].y, eax
+      add ecx, dHalf
+      mov Points[2*sizeof(POINT)].y, ecx
+      sub edx, dQuart
+      mov Points[0*sizeof(POINT)].x, edx
+      mov Points[2*sizeof(POINT)].x, edx
+      add edx, dHalf
+      mov Points[1*sizeof(POINT)].x, edx
+    .endif
+    invoke Polyline, hBigDC, addr Points, 3
+    invoke SetStretchBltMode, [xsi].FOLD_ARROW.hMemDC, HALFTONE
+    invoke SetBrushOrgEx, [xsi].FOLD_ARROW.hMemDC, 0, 0, NULL
+    invoke StretchBlt, [xsi].FOLD_ARROW.hMemDC, 0, 0, edi, edi, hBigDC, 0, 0, dBig, dBig, SRCCOPY
+    invoke SelectObject, hBigDC, hPrvPen
+    invoke DeleteObject, hPen
+    invoke SelectObject, hBigDC, hPrvBig
+    invoke DeleteObject, hBigBmp
+    invoke DeleteDC, hBigDC
+  .endif
+  invoke BitBlt, hDC, [xbx].RECT.left, [xbx].RECT.top, edi, edi, [xsi].FOLD_ARROW.hMemDC, 0, 0, SRCCOPY
+  ret
+FoldArrowDraw endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  FoldArrowsDone
+; Purpose:    Free the pictures of the fold symbols (end of the application).
+; Arguments:  None.
+; Return:     Nothing.
+
+FoldArrowsDone proc uses xbx xsi
+  lea xsi, FoldArrows
+  xor ebx, ebx
+  .while ebx < 2
+    .if [xsi].FOLD_ARROW.hMemDC != 0
+      invoke SelectObject, [xsi].FOLD_ARROW.hMemDC, [xsi].FOLD_ARROW.hPrvBmp
+      invoke DeleteObject, [xsi].FOLD_ARROW.hBmp
+      invoke DeleteDC, [xsi].FOLD_ARROW.hMemDC
+      m2z [xsi].FOLD_ARROW.hMemDC
+    .endif
+    add xsi, sizeof(FOLD_ARROW)
+    inc ebx
+  .endw
+  ret
+FoldArrowsDone endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     EditorView.DrawSelectionBar
 ; Purpose:    Draw the complete Selctionbar.
 ; Arguments:  None.
@@ -2364,7 +2510,7 @@ Method EditorView.DrawSelectionBar, uses xbx xdi xsi
   local LineFoldingRect:RECT, FoldHeadRect:RECT, dFoldHeadSize:DWORD
   local hPrvPen:HPEN, hPrvBrush:HBRUSH
   local dPrevState:DWORD, dCurrState:DWORD, dNextState:DWORD, dHidIndex:DWORD, dHidFlags:DWORD
-  local hFoldPen:HPEN, dFoldX:DWORD, dFoldMidY:DWORD, dBoxMidY:DWORD, dLineEndY:DWORD, dLineFlags:DWORD
+  local hFoldPen:HPEN, dFoldX:DWORD, dFoldMidY:DWORD, dFoldKind:DWORD, dLineEndY:DWORD, dLineFlags:DWORD
   local BookmarkRect:RECT, BmBoxRect:RECT, dRegForeColor:DWORD
   local hBmPen:HPEN, hBmBrush:HBRUSH, dBmForeColor:DWORD
   local cBmText[2]:CHR, MarkRect:RECT, hMarkBrush:HBRUSH, dRegBackColor:DWORD, hRegFont:HFONT
@@ -2604,7 +2750,7 @@ Method EditorView.DrawSelectionBar, uses xbx xdi xsi
     mov dFoldMidY, eax
     m2m dLineFlags, [xdi].$Obj(EditorLine).dFlags, edx
     .ifAnyBitSet dLineFlags, ELF_FOLD_HEAD_EXPAND or ELF_FOLD_HEAD_COLLAPSE
-      ;Head line: box with scope line above (inside an outer block) and below
+      ;Head line: arrow with scope line above (inside an outer block) and below
       .ifBitSet dLineFlags, ELF_FOLD_LINE
         invoke MoveToEx, [xsi].hViewDC, dFoldX, LineFoldingRect.top, NULL
         invoke LineTo, [xsi].hViewDC, dFoldX, FoldHeadRect.top
@@ -2613,28 +2759,11 @@ Method EditorView.DrawSelectionBar, uses xbx xdi xsi
         invoke MoveToEx, [xsi].hViewDC, dFoldX, FoldHeadRect.bottom, NULL
         invoke LineTo, [xsi].hViewDC, dFoldX, LineFoldingRect.bottom
       .endif
-      invoke Rectangle, [xsi].hViewDC, FoldHeadRect.left, FoldHeadRect.top, \
-                                       FoldHeadRect.right, FoldHeadRect.bottom
-      mov eax, FoldHeadRect.top
-      add eax, FoldHeadRect.bottom
-      shr eax, 1
-      mov dBoxMidY, eax
-      ;"-"
-      mov edx, FoldHeadRect.left
-      add edx, 2
-      invoke MoveToEx, [xsi].hViewDC, edx, dBoxMidY, NULL
-      mov edx, FoldHeadRect.right
-      sub edx, 3
-      invoke LineTo, [xsi].hViewDC, edx, dBoxMidY
-      ;"+" when collapsed
+      mov dFoldKind, 0
       .ifBitSet dLineFlags, ELF_FOLD_HEAD_COLLAPSE
-        mov eax, FoldHeadRect.top
-        add eax, 2
-        invoke MoveToEx, [xsi].hViewDC, dFoldX, eax, NULL
-        mov eax, FoldHeadRect.bottom
-        sub eax, 2
-        invoke LineTo, [xsi].hViewDC, dFoldX, eax
+        mov dFoldKind, 1
       .endif
+      invoke FoldArrowDraw, [xsi].hViewDC, addr FoldHeadRect, dFoldKind, dRegForeColor, dRegBackColor
 
     .elseIfBitSet dLineFlags, ELF_FOLD_LINE
       ;Line inside a block: scope line, down to the middle only on the last line
@@ -3021,7 +3150,8 @@ OutJumpToLine proc uses xbx xdi xsi pView:POINTER, dLineIndex:DWORD
     ret
   .endif
   OCall [xbx].$Obj(Editor).Lines::Collection.ItemAt, dLineIndex
-  invoke OutLineLocation, xax, addr cFile
+  mov xcx, xax
+  invoke OutLineLocation, xcx, addr cFile
   .if eax == 0
     ret
   .endif

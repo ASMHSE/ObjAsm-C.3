@@ -114,10 +114,21 @@ Print macro FormatText, Args:VARARG
     CStr UEFI_Error_22, "EFI_ICMP_ERROR"
     CStr UEFI_Error_23, "EFI_TFTP_ERROR"
     CStr UEFI_Error_24, "EFI_PROTOCOL_ERROR"
+    CStr UEFI_Error_25, "EFI_INCOMPATIBLE_VERSION"
+    CStr UEFI_Error_26, "EFI_SECURITY_VIOLATION"
+    CStr UEFI_Error_27, "EFI_CRC_ERROR"
+    CStr UEFI_Error_28, "EFI_END_OF_MEDIA"
+    CStr UEFI_Error_29, "Unknown error"
+    CStr UEFI_Error_30, "Unknown error"
+    CStr UEFI_Error_31, "EFI_END_OF_FILE"
+    CStr UEFI_Error_32, "EFI_INVALID_LANGUAGE"
+    CStr UEFI_Error_33, "EFI_COMPROMISED_DATA"
+    CStr UEFI_Error_34, "EFI_IP_ADDRESS_CONFLICT"
+    CStr UEFI_Error_35, "EFI_HTTP_ERROR"
 
     cuenta = 1
     EFI_ERROR$ dq offset UEFI_Error_0
-    repeat 24
+    repeat 35
       % dq offset @CatStr(<UEFI_Error_>, %cuenta)
       cuenta = cuenta + 1
     endm
@@ -141,7 +152,7 @@ Print macro FormatText, Args:VARARG
   forc Char, <&FormatText>
     ifidn <&Char>, <%>
       GetType = 1
-      %ifnb <PartialContent>
+      if @SizeStr(%PartialContent) gt 0
         invoke StrCat, offset UEFI_Print_OutBBuffer, $OfsCStr(@CatStr(<!">, %PartialContent, <!">))
         PartialContent textequ <>
       endif
@@ -168,25 +179,13 @@ Print macro FormatText, Args:VARARG
         and rax, 0FFh
         .if rax == 0
           mov rdx, offset @CatStr(<UEFI_Error_>, 0)
-        repeat 24
+        repeat 35
       % .elseif rax == cuento
           mov rdx, offset @CatStr(<UEFI_Error_>, %cuento)
           cuento = cuento + 1
         endm
-        .endif
-        invoke StrCat, offset UEFI_Print_OutBBuffer, rdx
-        ArgCounter = ArgCounter + 1
-      elseifidn <&Char>, <q>
-        cuento = 1
-        %mov rax, @CatStr(<argumento_>,%ArgCounter)
-        and rax, 0FFh
-        .if rax == 0
-          %lea rdx, @CatStr(<UEFI_File_Error_>, 0)
-        repeat 9
-      % .elseif rax == cuento
-          %lea rdx, @CatStr(<UEFI_File_Error_>, %cuento)
-          cuento = cuento + 1
-        endm
+        .else
+          mov rdx, offset UEFI_Error_29                 ;Unknown error
         .endif
         invoke StrCat, offset UEFI_Print_OutBBuffer, rdx
         ArgCounter = ArgCounter + 1
@@ -203,7 +202,7 @@ Print macro FormatText, Args:VARARG
         ContentOpen = 1
       else
         ContentOpen = 0
-        %ifnb <PartialContent>
+        if @SizeStr(%PartialContent) gt 0
           invoke StrCat, offset UEFI_Print_OutBBuffer, $OfsCStr(@CatStr(<!">, %PartialContent, <!">))
           PartialContent textequ <>
         endif
@@ -255,45 +254,28 @@ endm
 TimingUEFIEnding macro
   mov rax, pRuntimeServices
   invoke [rax].EFI_RUNTIME_SERVICES.GetTime, addr TimeUEFI2, NULL
-  xor ecx, ecx
-  xor rax, rax
-  mov al, TimeUEFI2.Hour
-  .if al > TimeUEFI1.Hour
-    sub al, TimeUEFI1.Hour
-    mov ecx, 60*60
-    mul ecx
-    mov ecx, eax
-  .elseif al < TimeUEFI1.Hour
-    add al, 24
-    sub al, TimeUEFI1.Hour
-    mov ecx, 60*60
-    mul ecx
-    mov ecx, eax
-  .endif
-
-  xor rax, rax
-  mov al, TimeUEFI2.Minute
-  .if al != TimeUEFI1.Minute
-    sub al, TimeUEFI1.Minute
-    mov edx, 60
-    mul edx
-    movsx edx, al
-    add ecx, edx
-  .endif
-
-  xor rax, rax
-  mov al, TimeUEFI2.Second
-  .if al != TimeUEFI1.Second
-    sub al, TimeUEFI1.Second
-    movsx edx, al
-    add ecx, edx
+  movzx ecx, TimeUEFI2.Hour                             ;ecx = ((dHour*60) + dMinute)*60 + dSecond
+  movzx edx, TimeUEFI1.Hour
+  sub ecx, edx
+  imul ecx, ecx, 60
+  movzx edx, TimeUEFI2.Minute
+  add ecx, edx
+  movzx edx, TimeUEFI1.Minute
+  sub ecx, edx
+  imul ecx, ecx, 60
+  movzx edx, TimeUEFI2.Second
+  add ecx, edx
+  movzx edx, TimeUEFI1.Second
+  sub ecx, edx
+  .if SIGN?                                                  ;Midnight has passed
+    add ecx, 24*60*60
   .endif
   mov seconds, ecx
 
-  lea rax, mut_eve
-  mov r10, 4
-  call qwait64
-  qlock64 mut_eve, 4
+  ifdef mut_eve                                         ;Only if mutex64.inc is included
+    lea rax, mut_eve + 4
+    call qwaitlock64
+  endif
 
   fild seconds
   invoke St0ToStr, addr timingbuffer, 8, 4, 0
@@ -320,7 +302,9 @@ TimingUEFIEnding macro
   mov rcx, pConsoleOut
   invoke [rcx].ConOut.OutputString, rcx, addr timingbuffer
 
-  qunlock64 mut_eve, 4
+  ifdef mut_eve
+    qunlock64 mut_eve, 4
+  endif
 
   @@lo4:
   ;pause
@@ -337,15 +321,84 @@ Wait4Key proc uses xbx xsi
   .while TRUE
     mov xKeyEvent, EVT_NOTIFY_SIGNAL
     invoke [xsi].EFI_BOOT_SERVICES.WaitForEvent, 1, addr [xbx].ConIn.WaitForKey, addr xKeyEvent
-    .if xax == EFI_SUCCESS
-      invoke [xbx].ConIn.ReadKeyStroke, xbx, addr xKeyEvent
-      mov xcx, EFI_NOT_READY
-      .continue .if xax == xcx
-      .break
+    .if xax != EFI_SUCCESS                              ;Can't wait (e.g. wrong TPL) => poll the keyboard
+      invoke [xsi].EFI_BOOT_SERVICES.Stall, 10000
     .endif
+    invoke [xbx].ConIn.ReadKeyStroke, xbx, addr xKeyEvent
+    mov xcx, EFI_NOT_READY
+    .break .if xax != xcx
   .endw
   ret
 Wait4Key endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ExitUefiBoot
+; Purpose:    Terminate the boot services. The application takes control of the computer.
+; Arguments:  Arg1: Image handle.
+;             Arg2: -> EFI_MEMORY_MAP that receives the final memory map (can be NULL).
+; Return:     xax = EFI status. If it fails, the application must release its resources and return
+;             to the firmware, nothing has changed.
+; Notes:      - After success there is no firmware console, no keyboard, no files, no memory
+;               allocation and no way back to the firmware. Only the runtime services remain.
+;               pBootServices, pConsoleIn and pConsoleOut are set to NULL.
+;             - Close all files before. Don't destroy any objects afterwards.
+
+EXITBOOT_RESERVE  equ 16                                ;Additional descriptors
+EXITBOOT_TRIES    equ 8
+
+ExitUefiBoot proc uses xbx xdi xsi hImg:EFI_HANDLE, pMemMap:POINTER
+  local Map:EFI_MEMORY_MAP, xBufSize:XWORD, xStatus:XWORD
+
+  mov xbx, pBootServices
+  mov Map.pDescriptors, NULL
+  mov Map.xMapSize, 0
+
+  ;Ask for the size. The allocation itself can add new descriptors.
+  invoke [xbx].EFI_BOOT_SERVICES.GetMemoryMap, addr Map.xMapSize, NULL, addr Map.xMapKey, addr Map.xDescSize, addr Map.dDescVersion
+  mov xcx, EFI_BUFFER_TOO_SMALL
+  .if xax == xcx
+    mov xax, Map.xDescSize
+    imul xax, xax, EXITBOOT_RESERVE
+    add xax, Map.xMapSize
+    mov xBufSize, xax
+    invoke [xbx].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_TYPE_EfiLoaderData, xBufSize, addr Map.pDescriptors
+    .if xax == EFI_SUCCESS
+      ;The key must belong to the current map. If the map has changed in the meantime, e.g. by a timer
+      ;event, ExitBootServices fails and the map must be read again. Memory can't be allocated then.
+      mov edi, EXITBOOT_TRIES
+      .repeat
+        m2m Map.xMapSize, xBufSize, xax
+        invoke [xbx].EFI_BOOT_SERVICES.GetMemoryMap, addr Map.xMapSize, Map.pDescriptors, addr Map.xMapKey, addr Map.xDescSize, addr Map.dDescVersion
+        .if xax == EFI_SUCCESS
+          invoke [xbx].EFI_BOOT_SERVICES.ExitBootServices, hImg, Map.xMapKey
+        .endif
+        mov xStatus, xax
+        .break .if xax == EFI_SUCCESS
+        dec edi
+      .until ZERO?
+
+      .if xStatus == EFI_SUCCESS
+        xor eax, eax
+        mov pBootServices, xax
+        mov pConsoleIn, xax
+        mov pConsoleOut, xax
+      .else
+        invoke [xbx].EFI_BOOT_SERVICES.FreePool, Map.pDescriptors
+        mov Map.pDescriptors, NULL
+      .endif
+      mov xax, xStatus
+    .endif
+  .endif
+
+  mov xdi, pMemMap
+  .if xdi != NULL
+    lea xsi, Map
+    mov ecx, sizeof(EFI_MEMORY_MAP)
+    cld
+    rep movsb
+  .endif
+  ret
+ExitUefiBoot endp
 
 
 RAWINTERFACE iEFIUtil
@@ -370,7 +423,7 @@ PrintLnDecDWORD   PROTO :DWORD
 
 .const
 hexLUT  dw '0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'
-hexPFX  dw "0x"
+hexPFX  dw '0','x'
 
 .data
 hexSTR dw 20 DUP (0)

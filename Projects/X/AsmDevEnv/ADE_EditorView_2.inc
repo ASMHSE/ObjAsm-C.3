@@ -1930,7 +1930,7 @@ Method EditorView.StatusInfoUpdate, uses xbx xdi xsi, dForce:DWORD
   lea xdi, cText
   WriteF xdi, "吁T 各D, 吁T 各D", addr cWord1, dLine, addr cWord2, dCol
   mov xdi, pApp
-  OCall [xdi].$Obj(Application).SBar::Statusbar.SetPartText, 1, addr cText, SBT_SUNKEN
+  OCall [xdi].$Obj(Application).SBar::AdeStatusbar.SetPartText, 1, addr cText, SBT_SUNKEN
 
   ;--- Part 2: line count, e.g. "1234 lines"
   .if dLineCount == 1
@@ -1943,12 +1943,12 @@ Method EditorView.StatusInfoUpdate, uses xbx xdi xsi, dForce:DWORD
   lea xdi, cText
   WriteF xdi, "各D 吁T", dLineCount, addr cWord3
   mov xdi, pApp
-  OCall [xdi].$Obj(Application).SBar::Statusbar.SetPartText, 2, addr cText, SBT_SUNKEN
+  OCall [xdi].$Obj(Application).SBar::AdeStatusbar.SetPartText, 2, addr cText, SBT_SUNKEN
 
   ;--- Part 3: selection, e.g. "Selection: 3 lines, 45 characters  (12:5 - 14:9)"
   .if dHasSel == FALSE
     mov xdi, pApp
-    OCall [xdi].$Obj(Application).SBar::Statusbar.SetPartText, 3, NULL, SBT_SUNKEN
+    OCall [xdi].$Obj(Application).SBar::AdeStatusbar.SetPartText, 3, NULL, SBT_SUNKEN
     ExitMethod
   .endif
 
@@ -2063,7 +2063,7 @@ Method EditorView.StatusInfoUpdate, uses xbx xdi xsi, dForce:DWORD
   WriteF xdi, "吁T: 各D 吁T, 各D 吁T  (", addr cWord1, dSelLines, addr cWord2, dSelChars, addr cWord3
   WriteF xdi, "各D:各D - 各D:各D)", dLine, dCol, dEndLine, dEndCol
   mov xdi, pApp
-  OCall [xdi].$Obj(Application).SBar::Statusbar.SetPartText, 3, addr cText, SBT_SUNKEN
+  OCall [xdi].$Obj(Application).SBar::AdeStatusbar.SetPartText, 3, addr cText, SBT_SUNKEN
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      Pixelmap_SCL.inc
 ; Author:     G. Friedrich / Homer / HSE
-; Version:    C.1.3
+; Version:    C.1.4
 ; Purpose:    Pixelmap object, scalar code (no SIMD instructions).
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
@@ -42,6 +42,10 @@
 ;               - CreateDIB: the bitmap is a DIB section now, no longer a device dependent bitmap.
 ;             Version C.1.3, December 2026
 ;               - New method BlurRect.
+;             Version C.1.4, December 2026
+;               - New methods FloodFill and Resize. The ideas come from the Pixelmap2 object of
+;                 Hector S. Enrique (HSE).
+;               - SaveFile: returned 0 (no error) if writing failed or if there was no bitmap.
 ; ==================================================================================================
 
 
@@ -171,6 +175,14 @@ Object Pixelmap_SCL, Pixelmap_SCL_ID, Streamable
   VirtualMethod   BlurRowVer,           POINTER, POINTER
   PrivateEnd
 
+  StaticMethod    FloodFill,            SDWORD, SDWORD, DWORD, DWORD, DWORD, DWORD
+  VirtualMethod   Resize,               DWORD, DWORD
+
+  Private
+  VirtualMethod   FloodMask,            POINTER, POINTER, DWORD, POINTER
+  VirtualMethod   FloodRun,             POINTER, DWORD, DWORD
+  PrivateEnd
+
 
   DefineVariable  dWidth,         DWORD,        0       ;Don't change the order of the
   DefineVariable  dHeight,        DWORD,        0       ;  following 2 dwords
@@ -241,6 +253,11 @@ PXM_CHANNEL_ALPHA   equ   8
 
 PXM_FORMAT_PXM      equ   0
 
+;Flags of FloodFill
+PXM_FLOOD_SURFACE   equ   0                             ;Fill the color of the start pixel
+PXM_FLOOD_BORDER    equ   1                             ;Fill up to the border color
+PXM_FLOOD_ALPHA     equ   2                             ;Compare the alpha channel, too
+
 PXM_ADDR_LIN        equ   0
 PXM_ADDR_WRAP       equ   1
 PXM_ADDR_MIRROR     equ   2
@@ -299,6 +316,15 @@ PXM_BLUR struct
   dCount          DWORD     ?                           ;Number of pixels per row
 PXM_BLUR ends
 PXM_BLUR_SIZE   equ   (sizeof(PXM_BLUR) + 31) and -32
+
+;Data of FloodFill and its row methods. The structure must be aligned to 32 bytes.
+PXM_FLOOD struct
+  dRef            DWORD     8 dup(?)                    ;Color to compare with
+  dLimit          DWORD     8 dup(?)                    ;Tolerance of each channel
+  dMask           DWORD     8 dup(?)                    ;Channels to compare
+  dInvert         DWORD     ?                           ;-1: fill the pixels that are different
+  dTolerance      DWORD     ?
+PXM_FLOOD ends
 
 .const
 PXM_CHANNEL_OFFSET_TABLE   BYTE  -1, PXM_CHANNEL_OFFSET_RED, PXM_CHANNEL_OFFSET_BLUE, -1, \
@@ -1900,11 +1926,11 @@ MethodEnd
 ; Purpose:    Save the Pixelmap to disk.
 ; Arguments:  Arg1: -> ANSI FileName
 ;             Arg2: File format (PXM_FORMAT_PXM, ...)
-; Return:     eax = Error code.
+; Return:     eax = OBJ_OK or error code.
 
 Method Pixelmap_SCL.SaveFileA, uses xsi, pFileName:PSTRINGA, dFileFormat:DWORD
   local BmpFileHdr:BITMAPFILEHEADER
-  local hFile:HANDLE, dBytesWritten:DWORD
+  local hFile:HANDLE, dBytesWritten:DWORD, dResult:DWORD
 
   SetObject xsi
   .if [xsi].hDIBSection != 0
@@ -1920,29 +1946,37 @@ Method Pixelmap_SCL.SaveFileA, uses xsi, pFileName:PSTRINGA, dFileFormat:DWORD
       invoke CreateFileA, pFileName, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_ARCHIVE, 0
       .if xax == INVALID_HANDLE_VALUE
         OCall xsi.ErrorReport, NULL, PXM_FILEOPEN_FAILED
+        mov eax, PXM_FILEOPEN_FAILED
       .else
         mov hFile, xax
+        mov dResult, OBJ_OK
         invoke WriteFile, hFile, addr BmpFileHdr, sizeof BmpFileHdr, addr dBytesWritten, NULL
         .if eax == FALSE
           OCall xsi.ErrorReport, NULL, PXM_FILEWRITE_FAILED
+          mov dResult, PXM_FILEWRITE_FAILED
         .else
           invoke WriteFile, hFile, addr [xsi].BmpInfo, sizeof BITMAPINFOHEADER, addr dBytesWritten, NULL
           .if eax == FALSE
             OCall xsi.ErrorReport, NULL, PXM_FILEWRITE_FAILED
+            mov dResult, PXM_FILEWRITE_FAILED
           .else
             invoke WriteFile, hFile, [xsi].pPixels, [xsi].BmpInfo.BITMAPINFO.bmiHeader.biSizeImage,\
                               addr dBytesWritten, NULL
             .if eax == FALSE
               OCall xsi.ErrorReport, NULL, PXM_FILEWRITE_FAILED
+              mov dResult, PXM_FILEWRITE_FAILED
             .endif
           .endif
         .endif
         invoke CloseHandle, hFile
-        xor eax, eax
+        mov eax, dResult
       .endif
     .else
       OCall xsi.ErrorReport, NULL, PXM_INVALID_FILE_FORMAT
+      mov eax, PXM_INVALID_FILE_FORMAT
     .endif
+  .else
+    mov eax, PXM_INVALID_BMP_HANDLE                     ;There is no bitmap
   .endif
 MethodEnd
 
@@ -1951,11 +1985,11 @@ MethodEnd
 ; Purpose:    Save the Pixelmap to disk.
 ; Arguments:  Arg1: -> WIDE FileName
 ;             Arg2: File format (PXM_FORMAT_PXM, ...)
-; Return:     eax = Error code.
+; Return:     eax = OBJ_OK or error code.
 
 Method Pixelmap_SCL.SaveFileW, uses xsi, pFileName:PSTRINGW, dFileFormat:DWORD
   local BmpFileHdr:BITMAPFILEHEADER
-  local hFile:HANDLE, dBytesWritten:DWORD
+  local hFile:HANDLE, dBytesWritten:DWORD, dResult:DWORD
 
   SetObject xsi
   .if [xsi].hDIBSection != 0
@@ -1971,29 +2005,37 @@ Method Pixelmap_SCL.SaveFileW, uses xsi, pFileName:PSTRINGW, dFileFormat:DWORD
       invoke CreateFileW, pFileName, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_ARCHIVE, 0
       .if xax == INVALID_HANDLE_VALUE
         OCall xsi.ErrorReport, NULL, PXM_FILEOPEN_FAILED
+        mov eax, PXM_FILEOPEN_FAILED
       .else
         mov hFile, xax
+        mov dResult, OBJ_OK
         invoke WriteFile, hFile, addr BmpFileHdr, sizeof BmpFileHdr, addr dBytesWritten, NULL
         .if eax == FALSE
           OCall xsi.ErrorReport, NULL, PXM_FILEWRITE_FAILED
+          mov dResult, PXM_FILEWRITE_FAILED
         .else
           invoke WriteFile, hFile, addr [xsi].BmpInfo, sizeof BITMAPINFOHEADER, addr dBytesWritten, NULL
           .if eax == FALSE
             OCall xsi.ErrorReport, NULL, PXM_FILEWRITE_FAILED
+            mov dResult, PXM_FILEWRITE_FAILED
           .else
             invoke WriteFile, hFile, [xsi].pPixels, [xsi].BmpInfo.BITMAPINFO.bmiHeader.biSizeImage,\
                               addr dBytesWritten, NULL
             .if eax == FALSE
               OCall xsi.ErrorReport, NULL, PXM_FILEWRITE_FAILED
+              mov dResult, PXM_FILEWRITE_FAILED
             .endif
           .endif
         .endif
         invoke CloseHandle, hFile
-        xor eax, eax
+        mov eax, dResult
       .endif
     .else
       OCall xsi.ErrorReport, NULL, PXM_INVALID_FILE_FORMAT
+      mov eax, PXM_INVALID_FILE_FORMAT
     .endif
+  .else
+    mov eax, PXM_INVALID_BMP_HANDLE                     ;There is no bitmap
   .endif
 MethodEnd
 
@@ -6132,6 +6174,363 @@ Method Pixelmap_SCL.UV2XY, uses xbx xsi, pOutCoords:POINTER, pInCoords:POINTER, 
 
 MethodEnd
 
+; ==================================================================================================
+;    Flood fill and size
+; ==================================================================================================
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_SCL.FloodFill
+; Purpose:    Fill a connected area, starting at a pixel. Pixels are connected horizontally and
+;             vertically, not diagonally.
+; Arguments:  Arg1: X coordinate of the start pixel.
+;             Arg2: Y coordinate of the start pixel.
+;             Arg3: Color. It is stored including its alpha value, no blending.
+;             Arg4: PXM_FLOOD_XXX flags:
+;                     PXM_FLOOD_SURFACE: fill all pixels that have the color of the start pixel.
+;                     PXM_FLOOD_BORDER:  fill all pixels up to the border color.
+;                     PXM_FLOOD_ALPHA:   compare the alpha channel, too.
+;             Arg5: Border color, used with PXM_FLOOD_BORDER only.
+;             Arg6: Tolerance: max. difference of each channel, 0..255. 0 = exactly the same color.
+; Return:     eax = Number of filled pixels. 0 if the start pixel is outside of the Pixelmap or has the
+;             border color.
+; Notes:      - Idea: Hector S. Enrique (HSE), methods FloodFill and FloodFillB of his Pixelmap2 object.
+;             - Each row is compared only once, when the area reaches it. The result are the bits of
+;               a row: 1 = can be filled. All other steps only use these bits, so filled pixels are
+;               never visited again and the color can be similar to the replaced one.
+;             - Needs about 1 bit per pixel of memory during the call, no recursion.
+
+PXM_FLOOD_SPAN struct                                   ;Pixels of a row that have to be checked
+  dRow            DWORD     ?
+  dLeft           DWORD     ?                           ;First and last pixel
+  dRight          DWORD     ?
+PXM_FLOOD_SPAN ends
+
+Method Pixelmap_SCL.FloodFill, uses xbx xdi xsi, sdPosX:SDWORD, sdPosY:SDWORD, dColor:DWORD, \
+                                                 dFlags:DWORD, dBorder:DWORD, dTolerance:DWORD
+  local bFlood[sizeof(PXM_FLOOD) + 32]:BYTE, pFlood:POINTER, pBits:POINTER, pDone:POINTER
+  local pStack:POINTER, dSpans:DWORD, dMaxSpans:DWORD, dRowBytes:DWORD, dFilled:DWORD
+  local dRow:DWORD, dLeft:DWORD, dRight:DWORD, dLastBits:DWORD, dStart:DWORD, dEnd:DWORD
+  local pPixelRow:POINTER
+
+  SetObject xsi
+  m2z dFilled
+  .if [xsi].hDIBSection == 0
+    xor eax, eax
+    ExitMethod
+  .endif
+  mov eax, sdPosX
+  mov ecx, sdPosY
+  .if eax >= [xsi].dWidth || ecx >= [xsi].dHeight       ;Unsigned: also for negative values
+    xor eax, eax
+    ExitMethod
+  .endif
+  mov eax, dColor
+  RGB2BGR eax
+  mov dColor, eax
+
+  ;Values to compare with
+  lea xdi, bFlood
+  add xdi, 31
+  and xdi, -32
+  mov pFlood, xdi
+  assume xdi:ptr PXM_FLOOD
+  xor edx, edx
+  .if dFlags & PXM_FLOOD_BORDER
+    mov eax, dBorder
+    RGB2BGR eax
+    dec edx
+  .else
+    mov eax, sdPosY
+    mul [xsi].dWidth
+    add eax, sdPosX
+    shl xax, LOG2_RGBQUAD_SIZE
+    add xax, [xsi].pPixels
+    mov eax, [xax]
+    xor edx, edx
+  .endif
+  mov [xdi].dInvert, edx
+  mov edx, PXM_MASK_REG_RGB
+  .if dFlags & PXM_FLOOD_ALPHA
+    mov edx, PXM_MASK_REG_ARGB
+  .endif
+  mov ecx, dTolerance
+  .if ecx > 255
+    mov ecx, 255
+  .endif
+  mov [xdi].dTolerance, ecx
+  imul ebx, ecx, 01010101h
+  xor ecx, ecx
+  .repeat
+    mov [xdi + 4*xcx].dRef, eax
+    mov [xdi + 4*xcx].dLimit, ebx
+    mov [xdi + 4*xcx].dMask, edx
+    inc ecx
+  .until ecx == 8
+  assume xdi:nothing
+
+  ;Memory: bits of all rows, 1 BYTE per row that marks the calculated ones. Each row ends with at
+  ;least one bit that is always 0
+  mov eax, [xsi].dWidth
+  shr eax, 5
+  inc eax
+  shl eax, 2
+  mov dRowBytes, eax
+  mul [xsi].dHeight
+  mov xbx, xax
+  mov ecx, [xsi].dHeight
+  add xax, xcx
+  mov xdi, xax
+  MemAlloc xdi, MEM_INIT_ZERO
+  .if xax == NULL
+    OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+    xor eax, eax
+    ExitMethod
+  .endif
+  mov pBits, xax
+  add xax, xbx
+  mov pDone, xax
+  mov dMaxSpans, 1024
+  MemAlloc 1024*sizeof(PXM_FLOOD_SPAN)
+  mov pStack, xax
+  .if xax == NULL
+    MemFree pBits
+    OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+    xor eax, eax
+    ExitMethod
+  .endif
+
+  mov ecx, sdPosY                                       ;First span: the start pixel
+  mov [xax].PXM_FLOOD_SPAN.dRow, ecx
+  mov ecx, sdPosX
+  mov [xax].PXM_FLOOD_SPAN.dLeft, ecx
+  mov [xax].PXM_FLOOD_SPAN.dRight, ecx
+  mov dSpans, 1
+
+@@NextSpan:
+  mov eax, dSpans
+  test eax, eax
+  jz @@Done
+  dec eax
+  mov dSpans, eax
+  mov ecx, sizeof(PXM_FLOOD_SPAN)
+  mul ecx
+  add xax, pStack
+  mov ebx, [xax].PXM_FLOOD_SPAN.dLeft
+  mov ecx, [xax].PXM_FLOOD_SPAN.dRight
+  mov eax, [xax].PXM_FLOOD_SPAN.dRow
+  mov dLeft, ebx
+  mov dRight, ecx
+  mov dRow, eax
+  shr ecx, 5
+  mov dLastBits, ecx
+  mul dRowBytes
+  add xax, pBits
+  mov xdi, xax                                          ;xdi -> bits of the row
+  mov eax, dRow
+  mul [xsi].dWidth
+  shl xax, LOG2_RGBQUAD_SIZE
+  add xax, [xsi].pPixels
+  mov pPixelRow, xax
+  mov ecx, dRow
+  add xcx, pDone
+  .if BYTE ptr [xcx] == 0
+    mov BYTE ptr [xcx], 1
+    OCall xsi.FloodMask, xdi, pPixelRow, [xsi].dWidth, pFlood
+  .endif
+
+@@NextRun:
+  ;Find the next pixel to fill, ebx = position
+  mov ecx, ebx
+  mov edx, ebx
+  shr edx, 5
+  mov eax, [xdi + 4*xdx]
+  shr eax, cl                                           ;No flags if cl = 0
+  test eax, eax
+  jnz @@Found
+  align 16
+@@:
+  inc edx
+  cmp edx, dLastBits
+  ja @@NextSpan
+  mov eax, [xdi + 4*xdx]
+  test eax, eax
+  jz @B
+  mov ebx, edx
+  shl ebx, 5
+@@Found:
+  bsf eax, eax
+  add ebx, eax
+  cmp ebx, dRight
+  ja @@NextSpan
+  mov dStart, ebx
+
+  ;Left end. Only a run that begins at the left side of the span can be longer
+  .if ebx == dLeft && ebx != 0
+    lea ecx, [ebx - 1]
+    mov edx, ecx
+    shr edx, 5
+    mov eax, [xdi + 4*xdx]
+    not eax
+    not ecx
+    shl eax, cl
+    test eax, eax
+    .if !ZERO?
+      bsr eax, eax
+      lea eax, [ebx + eax - 31]
+    .else
+      xor eax, eax
+      .while edx != 0
+        dec edx
+        mov ecx, [xdi + 4*xdx]
+        not ecx
+        .if ecx != 0
+          bsr eax, ecx
+          shl edx, 5
+          lea eax, [edx + eax + 1]
+          .break
+        .endif
+      .endw
+    .endif
+    mov dStart, eax
+  .endif
+
+  ;Right end
+  mov ecx, ebx
+  mov edx, ebx
+  shr edx, 5
+  mov eax, [xdi + 4*xdx]
+  not eax
+  shr eax, cl
+  test eax, eax
+  .if ZERO?
+    .repeat
+      inc edx
+      mov eax, [xdi + 4*xdx]
+      not eax
+      test eax, eax
+    .until !ZERO?
+    mov ebx, edx
+    shl ebx, 5
+  .endif
+  bsf eax, eax
+  add ebx, eax
+  mov dEnd, ebx                                         ;First pixel behind the run
+
+  ;Clear the bits of the run
+  mov ecx, dStart
+  mov edx, ecx
+  shr edx, 5
+  mov eax, -1
+  shl eax, cl
+  mov ecx, ebx
+  shr ebx, 5
+  .while edx != ebx
+    not eax
+    and [xdi + 4*xdx], eax
+    mov eax, -1
+    inc edx
+  .endw
+  mov ebx, -1
+  shl ebx, cl
+  not ebx
+  and eax, ebx
+  not eax
+  and [xdi + 4*xdx], eax
+
+  ;Fill
+  mov ebx, dEnd
+  mov ecx, ebx
+  mov edx, dStart
+  sub ecx, edx
+  add dFilled, ecx
+  shl xdx, LOG2_RGBQUAD_SIZE
+  add xdx, pPixelRow
+  .if ecx < 8
+    mov eax, dColor
+    .repeat
+      mov [xdx], eax
+      add xdx, RGBQUAD_SIZE
+      dec ecx
+    .until ZERO?
+  .else
+    mov eax, ecx
+    OCall xsi.FloodRun, xdx, eax, dColor
+  .endif
+
+  ;Continue in the rows above and below
+  mov eax, dSpans
+  add eax, 2
+  .if eax > dMaxSpans
+    mov eax, dMaxSpans
+    shl eax, 1
+    mov dMaxSpans, eax
+    mov ecx, sizeof(PXM_FLOOD_SPAN)
+    mul ecx
+    MemReAlloc pStack, xax
+    .if xax == NULL
+      OCall xsi.ErrorReport, NULL, PXM_OUT_OF_MEMORY
+      jmp @@Done
+    .endif
+    mov pStack, xax
+  .endif
+  mov eax, dSpans
+  mov ecx, sizeof(PXM_FLOOD_SPAN)
+  mul ecx
+  add xax, pStack
+  mov ecx, dRow
+  mov edx, dStart
+  dec ebx                                               ;Last pixel of the run
+  .if ecx != 0
+    dec ecx
+    mov [xax].PXM_FLOOD_SPAN.dRow, ecx
+    mov [xax].PXM_FLOOD_SPAN.dLeft, edx
+    mov [xax].PXM_FLOOD_SPAN.dRight, ebx
+    add xax, sizeof(PXM_FLOOD_SPAN)
+    inc dSpans
+    inc ecx
+  .endif
+  inc ecx
+  .if ecx < [xsi].dHeight
+    mov [xax].PXM_FLOOD_SPAN.dRow, ecx
+    mov [xax].PXM_FLOOD_SPAN.dLeft, edx
+    mov [xax].PXM_FLOOD_SPAN.dRight, ebx
+    inc dSpans
+  .endif
+
+  add ebx, 2                                            ;The pixel behind the run can't be filled
+  cmp ebx, dRight
+  jbe @@NextRun
+  jmp @@NextSpan
+
+@@Done:
+  MemFree pStack
+  MemFree pBits
+  mov eax, dFilled
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_SCL.Resize
+; Purpose:    Change the size of the Pixelmap. If the size is already the right one, nothing is changed:
+;             the bitmap, its pixels, hDC and the clip state of a PixelCanvas are kept. Otherwise, Init
+;             creates a new, empty bitmap.
+; Arguments:  Arg1: Width in pixels.
+;             Arg2: Height in pixels.
+; Return:     eax = TRUE if succeeded, otherwise FALSE. In this case there is no bitmap.
+; Note:       Idea: Hector S. Enrique (HSE), method Reset2 of his Pixelmap2 object.
+
+Method Pixelmap_SCL.Resize, uses xsi, dNewWidth:DWORD, dNewHeight:DWORD
+  SetObject xsi
+  mov eax, dNewWidth
+  mov ecx, dNewHeight
+  .if [xsi].hDIBSection == 0 || eax != [xsi].dWidth || ecx != [xsi].dHeight
+    OCall xsi.Init, [xsi].pOwner, dNewWidth, dNewHeight
+  .endif
+  xor eax, eax
+  .if [xsi].hDIBSection != 0
+    inc eax
+  .endif
+MethodEnd
+
 
 ; ==================================================================================================
 ; Private methods
@@ -6373,6 +6772,110 @@ Method Pixelmap_SCL.BlurRowVer, uses xbx xdi xsi, pDst:POINTER, pBlur:POINTER
     mov xsi, [xax].PXM_BLUR.pDiff
     PXM_SCL_BlurDivide
   .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_SCL.FloodMask
+; Purpose:    Compare the pixels of a row for FloodFill.
+; Arguments:  Arg1: -> DWORDs that receive the bits, 1 = the pixel can be filled.
+;             Arg2: -> Pixels.
+;             Arg3: Number of pixels.
+;             Arg4: -> PXM_FLOOD.
+; Return:     Nothing.
+
+Method Pixelmap_SCL.FloodMask, uses xbx xdi xsi, pBits:POINTER, pPixels:POINTER, dCount:DWORD, pFlood:POINTER
+  local dBit:DWORD, dBits:DWORD, dMask:DWORD, dRef:DWORD, dLimit:DWORD, dInvert:DWORD
+
+  mov xax, pFlood
+  assume xax:ptr PXM_FLOOD
+  m2m dInvert, [xax].dInvert, ecx
+  m2m dLimit, [xax].dTolerance, ecx
+  mov ecx, [xax].dMask
+  mov edx, [xax].dRef
+  assume xax:nothing
+  mov dMask, ecx
+  mov dRef, edx
+  mov xsi, pPixels
+  mov xdi, pBits
+  .if dLimit == 0
+    mov ebx, dCount
+    shl xbx, LOG2_RGBQUAD_SIZE
+    add xbx, xsi                                        ;End of the row
+    .while xsi < xbx
+      mov dBits, 0
+      mov ecx, 1
+      .repeat
+        mov eax, [xsi]
+        xor eax, dRef
+        and eax, dMask
+        cmp eax, 1                                      ;Carry = same color
+        sbb eax, eax
+        xor eax, dInvert
+        and eax, ecx
+        or dBits, eax
+        add xsi, RGBQUAD_SIZE
+        .break .if xsi == xbx
+        shl ecx, 1
+      .until ZERO?
+      m2m DWORD ptr [xdi], dBits, eax
+      add xdi, sizeof(DWORD)
+    .endw
+  .else
+    .while dCount != 0
+      mov dBits, 0
+      mov dBit, 1
+      .repeat
+        mov eax, [xsi]
+        mov edx, dRef
+        and eax, dMask
+        and edx, dMask
+        for Channel, <0, 1, 2, 3>
+          movzx ebx, al
+          movzx ecx, dl
+          sub ebx, ecx
+          mov ecx, ebx
+          sar ecx, 31
+          xor ebx, ecx
+          sub ebx, ecx                                  ;Absolute difference
+          cmp ebx, dLimit
+          ja @F
+          if Channel lt 3
+            shr eax, 8
+            shr edx, 8
+          endif
+        endm
+        mov eax, -1
+        jmp @@Similar
+@@:
+        xor eax, eax
+@@Similar:
+        xor eax, dInvert
+        and eax, dBit
+        or dBits, eax
+        add xsi, RGBQUAD_SIZE
+        dec dCount
+        .break .if ZERO?
+        shl dBit, 1
+      .until ZERO?
+      m2m DWORD ptr [xdi], dBits, eax
+      add xdi, sizeof(DWORD)
+    .endw
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Pixelmap_SCL.FloodRun
+; Purpose:    Store a color in some consecutive pixels.
+; Arguments:  Arg1: -> Pixels.
+;             Arg2: Number of pixels, at least 8.
+;             Arg3: Color in the order of the pixels.
+; Return:     Nothing.
+
+Method Pixelmap_SCL.FloodRun, uses xdi, pPixels:POINTER, dCount:DWORD, dPixel:DWORD
+  mov xdi, pPixels
+  mov ecx, dCount
+  mov eax, dPixel
+  rep stosd
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

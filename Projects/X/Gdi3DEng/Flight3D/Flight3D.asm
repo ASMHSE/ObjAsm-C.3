@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      Flight3D.asm
 ; Author:     G. Friedrich
-; Version:    1.6.0
+; Version:    1.6.1
 ; Purpose:    ObjAsm Flight3D: flight simulator with a small propeller plane, drawn by software.
-; Notes:      Version 1.6.0, December 2026
+; Notes:      Version 1.6.1, December 2026
+;               - The controller takes over from the mouse: the resting pointer no longer steers.
+;               - A click starts again after a crash.
+;             Version 1.6.0, December 2026
 ;               - The caption and the menus follow Windows: light or dark mode and the accent color.
 ;             Version 1.5.0, December 2026
 ;               - The runway is easy to find: name and distance of the airfield in the picture, an arrow

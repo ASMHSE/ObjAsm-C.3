@@ -1,10 +1,13 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas.inc
 ; Author:     G. Friedrich
-; Version:    C.2.4
+; Version:    C.2.5
 ; Purpose:    Select the code of the PixelCanvas object: drawing surface, derived from Pixelmap,
 ;             with a clip/origin stack, blits, fills, raster operations and smooth lines.
-; Notes:      Version C.2.4, December 2026
+; Notes:      Version C.2.5, December 2026
+;               - New methods BlitTransform, BlitRotated, FillRadial, MakeRadialTable, DrawSmoothArc,
+;                 FillSmoothPie and DrawSmoothDashes, see PixelCanvas_Common.inc.
+;             Version C.2.4, December 2026
 ;                 - Blits and tiles are faster.
 ;             Version C.2.3, December 2026
 ;               - Filled smooth polygons are faster.
@@ -70,6 +73,7 @@ PXC_BLT_PREMUL        equ   2                           ;Like SRCALPHA, source c
 PXC_BLT_COLORKEY      equ   4                           ;Skip source pixels with the color dColorKey
 PXC_BLT_ADD           equ   8                           ;dst + src, saturated
 PXC_BLT_SUB           equ   10h                         ;dst - src, saturated
+PXC_BLT_SMOOTH        equ   20h                         ;BlitTransform, BlitRotated: mix 4 source pixels
 
 ;Raster operations of FillArea (dOp)
 PXC_OP_COPY           equ   0                           ;Store the color, including its alpha value
@@ -85,6 +89,11 @@ PXC_OP_INVERT         equ   8                           ;Color not used
 ;Fill modes of the smooth polygons (dFillMode)
 PXC_FILL_WINDING      equ   0                           ;Everything inside of the outline
 PXC_FILL_ALTERNATE    equ   1                           ;Areas covered twice, 4 times ... are holes
+
+;Radial gradients (dCurve), see MakeRadialTable
+PXC_RADIAL_FALL       equ   0                           ;Full intensity in the center
+PXC_RADIAL_RISE       equ   1                           ;Full intensity at the edge
+PXC_RADIAL_RING       equ   2                           ;Full intensity between them
 
 PXC_POINT struct                                        ;Point of a smooth line, same layout as PointF
   x         REAL4     ?
@@ -159,7 +168,141 @@ PXC_LINE struct
   sdLast    SDWORD    ?
   sdMin     SDWORD    ?                                 ;Touched pixels of the current row
   sdMax     SDWORD    ?
+  dStep     DWORD     ?                                 ;BYTEs from segment to segment in the point array
+  pEnds     POINTER   ?                                 ;NULL or -> end indexes of the rows, see Pxc_LineSort
 PXC_LINE ends
+
+;Position and steps of the sampling procedures and their working memory. Must be aligned to 32 bytes
+PXC_SAMPLER struct
+  LaneU     DWORD     8 dup(?)                          ;Positions of the next pixels
+  LaneV     DWORD     8 dup(?)
+  LaneStepU DWORD     8 dup(?)
+  LaneStepV DWORD     8 dup(?)
+  LanePitch WORD      16 dup(?)                         ;1, dPitch ..
+  Index     DWORD     8 dup(?)                          ;Texel numbers
+  WeightA   DWORD     8 dup(?)                          ;Weights of the upper texels
+  WeightB   DWORD     8 dup(?)                          ;Weights of the lower texels
+  sdU       SDWORD    ?                                 ;Position in the source, 16.16 bits
+  sdV       SDWORD    ?
+  sdStepU   SDWORD    ?                                 ;Movement from pixel to pixel
+  sdStepV   SDWORD    ?
+  dPitch    DWORD     ?                                 ;Pixels per source row, max. PXC_TRANS_LIMIT
+  pPixels   POINTER   ?                                 ;-> First source pixel
+PXC_SAMPLER ends
+
+;Data of a transformed blit. Must be aligned to 32 bytes
+PXC_TRANS struct
+  Smp       PXC_SAMPLER {}                              ;Must be the first member
+  UX        REAL8     ?                                 ;Position in the source: U = UX*x + UY*y + U0
+  UY        REAL8     ?
+  U0        REAL8     ?
+  VX        REAL8     ?                                 ;                        V = VX*x + VY*y + V0
+  VY        REAL8     ?
+  V0        REAL8     ?
+  InvU      REAL8     ?                                 ;1/UX, 1/VX
+  InvV      REAL8     ?
+  RowU      REAL8     ?                                 ;U and V of the current row at x = 0
+  RowV      REAL8     ?
+  VisL      REAL8     ?                                 ;First and last visible pixel
+  VisR      REAL8     ?
+  OuterU    REAL8     2 dup(?)                          ;Limits of U and V: first, last
+  OuterV    REAL8     2 dup(?)
+  InnerU    REAL8     2 dup(?)
+  InnerV    REAL8     2 dup(?)
+  dConstU   DWORD     ?                                 ;TRUE: U is the same in the whole row
+  dConstV   DWORD     ?
+  sdStepU   SDWORD    ?
+  sdStepV   SDWORD    ?
+  InvLenU   REAL8     ?                                 ;Smooth borders: destination pixels per texel,
+  InvLenV   REAL8     ?
+  EndU      REAL8     ?                                 ;end of the source,
+  EndV      REAL8     ?
+  LimU      REAL8     ?                                 ;last texel, 16.16 bits
+  LimV      REAL8     ?
+  sdMaxU    SDWORD    ?                                 ;Limits of the positions, 16.16 bits
+  sdMaxV    SDWORD    ?
+  dSrcCols  DWORD     ?
+  dSrcRows  DWORD     ?
+  dSmooth   DWORD     ?
+  dInner    DWORD     ?                                 ;TRUE: there are pixels without a border
+  dOpaque   DWORD     ?                                 ;0FF000000h: ignore the source alpha
+  dDirect   DWORD     ?                                 ;TRUE: write the sampled pixels to the destination
+  dPremul   DWORD     ?                                 ;TRUE: the source pixels must be premultiplied
+  sdBegin   SDWORD    ?                                 ;Result of Pxc_TransSpan
+  sdEnd     SDWORD    ?
+  sdFirst   SDWORD    ?                                 ;Rows to draw
+  sdLast    SDWORD    ?
+  Vis       RECT      {}                                ;Visible area in bitmap coordinates
+  Origin    POINT     {}
+  SrcPos    POINT     {}                                ;Visible part of the source RECT
+  dDstCols  DWORD     ?                                 ;Width of the destination bitmap
+  pDstRow   POINTER   ?                                 ;-> First pixel of the current row
+  pBuffer   POINTER   ?                                 ;-> Sampled pixels
+  pSample   POINTER   ?                                 ;Procedures and constants: pixels inside of the
+  pProc     POINTER   ?                                 ;source
+  pRow      POINTER   ?
+  pEdgeProc POINTER   ?                                 ;Pixels on its border, always premultiplied
+  pEdgeRow  POINTER   ?
+PXC_TRANS ends
+
+;Data of a radial gradient. Must be aligned to 32 bytes
+PXC_RADIAL struct
+  CenterX   REAL4     8 dup(?)
+  PosY2     REAL4     8 dup(?)                          ;Squared vertical distance of the row
+  Scale     REAL4     8 dup(?)                          ;255/radius
+  Edge      REAL4     8 dup(?)                          ;Radius + 0.5
+  pTable    POINTER   ?                                 ;-> 256 pixels
+PXC_RADIAL ends
+
+;Data of an arc. Must be aligned to 32 bytes. Points and directions are relative to the center
+PXC_ARC struct
+  CenterX   REAL4     8 dup(?)
+  Radius    REAL4     8 dup(?)
+  Limit     REAL4     8 dup(?)                          ;Coverage = 0 at this distance
+  Scale     REAL4     8 dup(?)                          ;255*min(line width, 1)
+  DirSY     REAL4     8 dup(?)                          ;Direction of the start point
+  DirEY     REAL4     8 dup(?)                          ;Direction of the end point
+  StartX    REAL4     8 dup(?)                          ;Start and end point
+  EndX      REAL4     8 dup(?)
+  PosY2     REAL4     8 dup(?)                          ;Current row: y^2
+  CrossS    REAL4     8 dup(?)                          ;DirSX*y
+  CrossE    REAL4     8 dup(?)                          ;DirEX*y
+  StartY2   REAL4     8 dup(?)                          ;(y - StartY)^2
+  EndY2     REAL4     8 dup(?)
+  dMode     DWORD     ?                                 ;PXC_ARC_xxx
+  r4DirSX   REAL4     ?
+  r4DirEX   REAL4     ?
+  r4StartY  REAL4     ?
+  r4EndY    REAL4     ?
+  r4CenterY REAL4     ?
+  Left      REAL8     ?                                 ;Bounds, relative to the center
+  Right     REAL8     ?
+  Top       REAL8     ?
+  Bottom    REAL8     ?
+PXC_ARC ends
+
+PXC_ARC_FULL          equ   0                           ;Complete circle
+PXC_ARC_AND           equ   1                           ;Up to 180 degrees
+PXC_ARC_OR            equ   2
+
+;Data of a dashed line
+PXC_DASH struct
+  pPoints   POINTER   ?                                 ;-> PXC_POINTs
+  pDashes   POINTER   ?                                 ;-> REAL4 lengths: line, gap, line ...
+  dPoints   DWORD     ?
+  dDashes   DWORD     ?
+  Period    REAL8     ?                                 ;Length of the pattern
+  Phase     REAL8     ?                                 ;Position in the pattern, 0..Period
+  Left      REAL8     ?                                 ;Lines outside of this area are not visible
+  Top       REAL8     ?
+  Right     REAL8     ?
+  Bottom    REAL8     ?
+PXC_DASH ends
+
+PXC_CHUNK             equ   256                         ;Pixels processed together
+PXC_TRANS_LIMIT       equ   32767                       ;Max. source size
+PXC_PIE_POINTS        equ   4096                        ;Max. points of a circle
+PXC_DASH_LIMIT        equ   80000h                      ;Max. number of visible dashes
 
 ;Edge of a filled polygon. Coordinates: 1/256 pixels, pixel 0 = 0..255
 PXC_EDGE struct
@@ -202,6 +345,8 @@ PXC_POLY_STACK        equ   2560                        ;BYTEs, small shapes nee
 
 PXC_TILE_PIXELS       equ   64                          ;BlitTile: longer rows need an allocated buffer
 PXC_COVER_SLACK       equ   16                          ;Unused BYTEs behind the coverage of a row
+PXC_SORT_LIMIT        equ   8                           ;Lines with more segments are sorted
+PXC_PIE_STACK         equ   256                         ;Pies with more points need heap memory
 
 ;Row procedure: -> Destination pixels, -> source, pixel count (> 0), -> PXC_ROW
 PXC_RowProc   typedef proto :POINTER, :POINTER, :DWORD, :POINTER
@@ -212,10 +357,17 @@ PXC_BezierCountProc   typedef proto :POINTER                    ;-> 4 points. ea
 PPXC_BezierCountProc  typedef ptr PXC_BezierCountProc
 PXC_BezierPointsProc  typedef proto :POINTER, :POINTER, :DWORD  ;-> Result, -> 4 points, segments
 PPXC_BezierPointsProc typedef ptr PXC_BezierPointsProc
-PXC_LineInitProc      typedef proto :POINTER, :POINTER, :DWORD  ;-> PXC_LINE, -> points, point count
+PXC_LineInitProc      typedef proto :POINTER, :POINTER          ;-> PXC_LINE, -> points
 PPXC_LineInitProc     typedef ptr PXC_LineInitProc
 PXC_LineRowProc       typedef proto :POINTER, :SDWORD           ;-> PXC_LINE, row
 PPXC_LineRowProc      typedef ptr PXC_LineRowProc
+
+;Sampling: -> pixels (there is space for 8 more), -> PXC_SAMPLER, pixel count (> 0)
+PXC_SampleProc        typedef proto :POINTER, :POINTER, :DWORD
+PPXC_SampleProc       typedef ptr PXC_SampleProc
+;Shapes: -> pixels or coverage (there is space for 8 more), -> data, first column, pixel count (> 0)
+PXC_ShapeProc         typedef proto :POINTER, :POINTER, :SDWORD, :DWORD
+PPXC_ShapeProc        typedef ptr PXC_ShapeProc
 
 ;Table of the procedures that depend on the instruction set
 PXC_KERNEL struct
@@ -244,6 +396,11 @@ PXC_KERNEL struct
   pRowPremul1   POINTER   ?                             ;premultiplied, no overall alpha,
   pRowAdd1      POINTER   ?                             ;add or subtract without alpha
   pRowSub1      POINTER   ?
+  pSampleNear   POINTER   ?                             ;Transformed blits: nearest pixel,
+  pSampleLin    POINTER   ?                             ;mix of 4 pixels,
+  pSampleLinA   POINTER   ?                             ;mix of 4 pixels, result is premultiplied
+  pRadialRow    POINTER   ?                             ;Pixels of a radial gradient
+  pArcRow       POINTER   ?                             ;Coverage of an arc
 PXC_KERNEL ends
 
 .const
@@ -324,6 +481,76 @@ PXC_Scale255 macro Reg:req, Tmp:req
   shr Tmp, 8
   add Reg, Tmp
   shr Reg, 8
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PXC_SCL_Div255
+; Purpose:    Calculate round(x/255) of 2 WORDs in a register. 128 must already be added to both.
+; Return:     Reg = 00XX00XXh.
+
+PXC_SCL_Div255 macro Reg:req, Tmp:req
+  mov Tmp, Reg
+  shr Tmp, 8
+  and Tmp, 00FF00FFh
+  add Reg, Tmp
+  shr Reg, 8
+  and Reg, 00FF00FFh
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macros:     PXC_FpuOpen, PXC_FpuClose
+; Purpose:    Set the FPU to a precision of 53 bits and rounding to nearest / restore the settings.
+
+PXC_FpuOpen macro
+  fnstcw wOldCW
+  movzx eax, wOldCW
+  and eax, 0F0FFh
+  or eax, 0200h
+  mov wNewCW, ax
+  fldcw wNewCW
+endm
+
+PXC_FpuClose macro
+  fldcw wOldCW
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macros:     PXC_FpuMax, PXC_FpuMin
+; Purpose:    st(0) = max/min(st(0), Operand).
+
+PXC_FpuMax macro Operand:req
+  fld Operand
+  fcomi st(0), st(1)
+  .if !CARRY? && !ZERO?                                 ;Operand > st(1)
+    fstp st(1)
+  .else
+    fstp st(0)
+  .endif
+endm
+
+PXC_FpuMin macro Operand:req
+  fld Operand
+  fcomi st(0), st(1)
+  .if CARRY?                                            ;Operand < st(1)
+    fstp st(1)
+  .else
+    fstp st(0)
+  .endif
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PXC_FpuTrunc
+; Purpose:    Integer part of st(0), which must be >= 0. st(0) is removed.
+
+PXC_FpuTrunc macro Reg32:req, sdTmp:req
+  fist sdTmp                                            ;Rounded to nearest
+  fild sdTmp
+  fcomip st(0), st(1)
+  fstp st(0)
+  mov Reg32, sdTmp
+  .if !CARRY? && !ZERO?
+    dec Reg32                                           ;It was rounded up
+  .endif
 endm
 
 ; --------------------------------------------------------------------------------------------------
@@ -1556,6 +1783,9 @@ Pxc_NestClip proc uses xdi xsi pClip:POINTER, pRect:PRECT
 Pxc_NestClip endp
 
 endif
+
+
+%include &ObjPath&PixelCanvas_Shapes.inc
 
 
 ; ==================================================================================================

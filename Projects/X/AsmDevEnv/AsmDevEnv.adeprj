@@ -472,14 +472,14 @@
       "Group":8
     },
     {
-      "DispName":"ADE_GlobalScripts.inc",
-      "FileName":".\\ADE_GlobalScripts.inc",
+      "DispName":"ADE_Globals.inc",
+      "FileName":".\\ADE_Globals.inc",
       "Type":2,
       "Group":8
     },
     {
-      "DispName":"ADE_Globals.inc",
-      "FileName":".\\ADE_Globals.inc",
+      "DispName":"ADE_GlobalScripts.inc",
+      "FileName":".\\ADE_GlobalScripts.inc",
       "Type":2,
       "Group":8
     },
@@ -861,6 +861,12 @@
       "FileName":".\\ADE_Shared.rc",
       "Type":2,
       "Group":11
+    }
+  ],
+  "Breakpoints":[
+    {
+      "FileName":".\\ADE_Application.inc",
+      "Line":1014
     }
   ],
   "Bookmarks":[

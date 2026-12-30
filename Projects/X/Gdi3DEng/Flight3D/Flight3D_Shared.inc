@@ -10,14 +10,14 @@
 APP_TITLE                     textequ   <Flight3D>
 ABOUT_TEXT                    textequ   <Flight3D, a flight simulator without DirectX>
 COPYRIGHT                     textequ   <G. Friedrich   December 2026>
-VER_FILEVERSION               equ       1,6,0,0
-VER_FILEVERSION_STR           textequ   <1.6.0>
-VER_PRODUCTVERSION            equ       1,6,0,0
-VER_PRODUCTVERSION_STR        textequ   <1.6.0>
+VER_FILEVERSION               equ       1,6,1,0
+VER_FILEVERSION_STR           textequ   <1.6.1>
+VER_PRODUCTVERSION            equ       1,6,1,0
+VER_PRODUCTVERSION_STR        textequ   <1.6.1>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       62
-BUILD_DATE_STR                textequ   <2026-12-28>
+BUILD_NUMBER                  equ       64
+BUILD_DATE_STR                textequ   <2026-12-30>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       RLS
 

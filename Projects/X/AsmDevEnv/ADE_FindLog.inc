@@ -129,7 +129,8 @@ FindLogEnd proc uses xbx dValue:DWORD
     .if xax != INVALID_HANDLE_VALUE
       mov xbx, xax
       invoke lstrlenA, addr cFindLogLine
-      invoke WriteFile, xbx, addr cFindLogLine, eax, addr dWritten, NULL
+      mov dWritten, eax
+      invoke WriteFile, xbx, addr cFindLogLine, dWritten, addr dWritten, NULL
       invoke CloseHandle, xbx
     .endif
   .endif

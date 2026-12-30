@@ -70,9 +70,11 @@ if exist %ProjectName%.obj (
       )
     )
 
-    echo Linking object modules to !TARGET_BIN_FORMAT!-file ... ^(Linker !Linker_VER!^)
+    set OutFormat=!TARGET_BIN_FORMAT!
+    if !TARGET_PLATFORM! == UEFI set OutFormat=EFI
+    echo Linking object modules to !OutFormat!-file ... ^(Linker !Linker_VER!^)
     if not [!LogFile!] == [] (
-      echo Linking object modules to !TARGET_BIN_FORMAT!-file ... ^(Linker !Linker_VER!^)>> !LogFile!
+      echo Linking object modules to !OutFormat!-file ... ^(Linker !Linker_VER!^)>> !LogFile!
     )
 
     if !TARGET_BIN_FORMAT! == DLL set OptDLL=/DLL /DEF:!ProjectName!.def
@@ -84,6 +86,14 @@ if exist %ProjectName%.obj (
       set Subsystem=WIN
     ) else (
       set Subsystem=CON
+    )
+
+    REM UEFI: the linker creates the EFI image directly. fwimage.exe is not needed.
+    if !TARGET_PLATFORM! == UEFI (
+      set Subsystem=EFI
+      set Extension=efi
+      REM A .def file makes the linker create an import library, which it rejects for EFI images (LNK1294).
+      if !TARGET_BIN_FORMAT! == DLL set OptDLL=/DLL
     )
 
     if [!LogFile!] == [] (

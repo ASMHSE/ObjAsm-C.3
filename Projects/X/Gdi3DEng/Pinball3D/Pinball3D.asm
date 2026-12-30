@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      Pinball3D.asm
 ; Author:     G. Friedrich
-; Version:    1.3.1
+; Version:    1.4.0
 ; Purpose:    ObjAsm Pinball3D: Comet Harbour, a pinball table, drawn by software.
-; Notes:      Version 1.3.1, December 2026
+; Notes:      Version 1.4.0, December 2026
+;               - Flippers, launch and push with the mouse. A click goes on after a game.
+;             Version 1.3.1, December 2026
 ;               - Caption and menus follow Windows: light or dark mode and the accent color.
 ;             Version 1.3.0, December 2026
 ;               - Fewer losses at the sides: narrower outer lanes and an airlock on each side. A ball that
@@ -22,6 +24,8 @@
 ;             - Keys: Left arrow or A left flipper, Right arrow or L right flipper, hold Space and let
 ;               go to launch the ball, Q, Up arrow and P push the table, C changes the view, Esc pause,
 ;               F2 new game, F3 speed information, F4 sound, F11 full screen.
+;             - Mouse: left and right button flippers, hold the wheel down and let go to launch the
+;               ball, turn the wheel push the table.
 ;             - Game controller: LB and RB flippers, A launch, left stick push, Y view, Start pause.
 ;             - The movement of the ball is calculated in Pinball3D_Physics.inc. There are also the
 ;               numbers that decide how the ball feels. The rules are in Pinball3D_Game.inc,

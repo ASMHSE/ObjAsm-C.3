@@ -53,7 +53,8 @@ Method ItemPropsDialog.CtlsGet, uses xbx xsi
   mov eax, 1
   .if [xsi].dMode != IPD_PROJECT_NEW && [xbx].$Obj(SolutionManager).pProjFileName != NULL
     invoke PathFindFileName, [xbx].$Obj(SolutionManager).pProjFileName
-    invoke StrComp, xax, addr cBuffer
+    mov xcx, xax
+    invoke StrComp, xcx, addr cBuffer
   .endif
   .if eax != 0
     invoke AdePathExpand, addr cBuffer, addr cBuffer, ADE_PATH_CHARS   ;$(ObjAsmDir), %Name%

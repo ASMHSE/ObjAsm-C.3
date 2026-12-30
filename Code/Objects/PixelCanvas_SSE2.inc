@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas_SSE2.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    PixelCanvas object, SSE2 code.
-; Notes:      Version C.1.2, December 2026
+; Notes:      Version C.1.3, December 2026
+;               - Transformed blits, radial gradients and arcs. The ideas come from the Pixelmap2
+;                 object of Hector S. Enrique (HSE).
+;             Version C.1.2, December 2026
 ;                 - Row procedures for the frequent combinations of flags, the end of a row is faster.
 ;             Version C.1.1, December 2026
 ;               - FillColor added, used by the filled smooth polygons. FillMix is faster.
@@ -728,14 +731,13 @@ Pxc_SSE2_BezierPoints endp
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  Pxc_SSE2_LineInit
 ; Purpose:    Calculate the segments of a polyline and the rows to draw.
-; Arguments:  Arg1: -> PXC_LINE. r4Width (> 0), dSegs, pSegments and Vis are set. sdMin and sdMax
+; Arguments:  Arg1: -> PXC_LINE. r4Width (> 0), dSegs, dStep, pSegments and Vis are set. sdMin and sdMax
 ;                      contain the origin.
 ;             Arg2: -> PXC_POINTs.
-;             Arg3: Number of points.
 ; Return:     eax = TRUE if there are rows to draw, otherwise FALSE.
 
 align ALIGN_CODE
-Pxc_SSE2_LineInit proc uses xbx xdi xsi pLine:POINTER, pPoints:POINTER, dCount:DWORD
+Pxc_SSE2_LineInit proc uses xbx xdi xsi pLine:POINTER, pPoints:POINTER
   local dSeg:DWORD
 
   mov xsi, pLine
@@ -769,7 +771,7 @@ Pxc_SSE2_LineInit proc uses xbx xdi xsi pLine:POINTER, pPoints:POINTER, dCount:D
   m2m dSeg, [xsi].dSegs, eax
   .repeat
     mov xcx, xbx                                        ;Next point or the same one (dot)
-    .if dCount > 1
+    .if [xsi].dStep != 0
       add xcx, sizeof(PXC_POINT)
     .endif
 
@@ -836,7 +838,8 @@ Pxc_SSE2_LineInit proc uses xbx xdi xsi pLine:POINTER, pPoints:POINTER, dCount:D
       .endif
     .endif
 
-    add xbx, sizeof(PXC_POINT)
+    mov eax, [xsi].dStep
+    add xbx, xax
     add xdi, sizeof(PXC_SEGMENT)
     dec dSeg
   .until ZERO?
@@ -1033,6 +1036,419 @@ Pxc_SSE2_LineRow proc uses xbx xdi xsi pLine:POINTER, sdRow:SDWORD
 Pxc_SSE2_LineRow endp
 
 .const
+align 16
+PXC_dByte     DWORD     4 dup(255)
+PXC_dHigh     DWORD     4 dup(0FFFF0000h)
+PXC_wAlpha    WORD      2 dup(0, 0, 0, 255)
+PXC_bFull     BYTE      16 dup(255)
+PXC_ps255     REAL4     4 dup(255.0)
+PXC_psOne     REAL4     4 dup(1.0)
+PXC_psAbs     DWORD     4 dup(7FFFFFFFh)
+PXC_dSteps    DWORD     0, 1, 2, 3
+PXC_dFour     DWORD     4 dup(4)
+
+.code
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      PXC_SSE2_SampleLoop
+; Purpose:    Process groups of 4 pixels. The last group can overlap the previous one, so no position
+;             is outside of the source. 1 to 3 pixels are done by the scalar procedure.
+; Arguments:  Arg1: Name of the macro that calculates 4 pixels.
+;             Arg2: Scalar procedure.
+; Note:       xbx -> PXC_SAMPLER, xsi -> source pixels, xdi -> result, ecx = remaining pixels - 4.
+
+PXC_SSE2_SampleLoop macro Body:req, Scalar:req
+  local @@Next, @@Done
+  mov xbx, pSmp
+  assume xbx:ptr PXC_SAMPLER
+  mov xdi, pDst
+  mov ecx, dCount
+  sub ecx, 4
+  .if CARRY?
+    invoke Scalar, xdi, xbx, dCount
+    ret
+  .endif
+  mov xsi, [xbx].pPixels
+  for Axis, <U, V>
+    mov eax, [xbx].sd&Axis
+    mov edx, [xbx].sdStep&Axis
+    mov [xbx].Lane&Axis, eax
+    add eax, edx
+    mov [xbx].Lane&Axis[4], eax
+    add eax, edx
+    mov [xbx].Lane&Axis[8], eax
+    add eax, edx
+    mov [xbx].Lane&Axis[12], eax
+    movd xmm0, edx
+    pslld xmm0, 2
+    pshufd xmm0, xmm0, 0
+    movdqu XMMWORD ptr [xbx].LaneStep&Axis, xmm0
+  endm
+  mov eax, [xbx].dPitch
+  shl eax, 16
+  or eax, 1
+  movd xmm0, eax
+  pshufd xmm0, xmm0, 0
+  movdqu XMMWORD ptr [xbx].LanePitch, xmm0
+  align 16
+@@Next:
+  Body
+  test ecx, ecx
+  jz @@Done
+  .if ecx < 4                                           ;Last group: smaller step
+    movd xmm0, [xbx].sdStepU
+    movd xmm1, [xbx].sdStepV
+    movdqa xmm2, xmm0
+    movdqa xmm3, xmm1
+    .if ecx > 1
+      paddd xmm0, xmm2
+      paddd xmm1, xmm3
+      .if ecx > 2
+        paddd xmm0, xmm2
+        paddd xmm1, xmm3
+      .endif
+    .endif
+    pshufd xmm0, xmm0, 0
+    pshufd xmm1, xmm1, 0
+    lea xdi, [xdi + 4*xcx]
+    xor ecx, ecx
+  .else
+    movdqu xmm0, XMMWORD ptr [xbx].LaneStepU
+    movdqu xmm1, XMMWORD ptr [xbx].LaneStepV
+    add xdi, 16
+    sub ecx, 4
+  .endif
+  movdqu xmm2, XMMWORD ptr [xbx].LaneU
+  movdqu xmm3, XMMWORD ptr [xbx].LaneV
+  paddd xmm0, xmm2
+  paddd xmm1, xmm3
+  movdqu XMMWORD ptr [xbx].LaneU, xmm0
+  movdqu XMMWORD ptr [xbx].LaneV, xmm1
+  jmp @@Next
+@@Done:
+  assume xbx:nothing
+endm
+
+;Index = row*pitch + column. xmm0 = U, xmm1 = V
+PXC_SSE2_Index macro
+  movdqu xmm0, XMMWORD ptr [xbx].LaneU
+  movdqu xmm1, XMMWORD ptr [xbx].LaneV
+  movdqu xmm4, XMMWORD ptr [xbx].LanePitch
+  movdqa xmm2, xmm0
+  movdqa xmm3, xmm1
+  psrld xmm2, 16
+  pand xmm3, XMMWORD ptr PXC_dHigh
+  por xmm2, xmm3
+  pmaddwd xmm2, xmm4
+  movdqu XMMWORD ptr [xbx].Index, xmm2
+endm
+
+PXC_SSE2_Near4 macro
+  PXC_SSE2_Index
+  for Pixel, <0, 4, 8, 12>
+    mov eax, [xbx].Index[Pixel]
+    mov eax, [xsi + 4*xax]
+    mov [xdi + Pixel], eax
+  endm
+endm
+
+;Multiply 2 texels (WORDs) with their alpha values
+PXC_SSE2_PremulTexels macro XReg:req, XTmp:req
+  pshuflw XTmp, XReg, 0FFh
+  pshufhw XTmp, XTmp, 0FFh
+  por XTmp, XMMWORD ptr PXC_wAlpha                      ;The alpha channel is not changed
+  pmullw XReg, XTmp
+  paddw XReg, XMMWORD ptr PXC_w128
+  pmulhuw XReg, XMMWORD ptr PXC_w257
+endm
+
+;Weighted sum of the texels: XReg = left + right part. xdx -> next source row
+PXC_SSE2_LinPixel macro Pixel:req, XReg:req, Premul:req
+  mov eax, [xbx].Index[Pixel]
+  movq XReg, QWORD ptr [xsi + 4*xax]
+  movq xmm2, QWORD ptr [xdx + 4*xax]
+  if Premul
+    movdqa xmm3, XReg
+    pand xmm3, xmm2
+    pcmpeqb xmm3, XMMWORD ptr PXC_bFull
+    pmovmskb eax, xmm3
+    and eax, 88h
+  endif
+  punpcklbw XReg, XMMWORD ptr PXC_dZero
+  punpcklbw xmm2, XMMWORD ptr PXC_dZero
+  if Premul
+    .if eax != 88h                                      ;There are alpha values below 255
+      PXC_SSE2_PremulTexels XReg, xmm3
+      PXC_SSE2_PremulTexels xmm2, xmm3
+    .endif
+  endif
+  movd xmm3, [xbx].WeightA[Pixel]
+  movd xmm4, [xbx].WeightB[Pixel]
+  punpcklwd xmm3, xmm3
+  punpcklwd xmm4, xmm4
+  punpckldq xmm3, xmm3
+  punpckldq xmm4, xmm4
+  pmullw XReg, xmm3
+  pmullw xmm2, xmm4
+  paddw XReg, xmm2
+endm
+
+;XReg0 = 2 pixels, WORDs
+PXC_SSE2_LinPair macro XReg0:req, XReg1:req
+  movdqa xmm2, XReg0
+  punpcklqdq XReg0, XReg1
+  punpckhqdq xmm2, XReg1
+  paddw XReg0, xmm2
+endm
+
+PXC_SSE2_LinSum macro Premul:req
+  PXC_SSE2_LinPixel 0, xmm5, Premul
+  PXC_SSE2_LinPixel 4, xmm1, Premul
+  PXC_SSE2_LinPair xmm5, xmm1
+  PXC_SSE2_LinPixel 8, xmm0, Premul
+  PXC_SSE2_LinPixel 12, xmm1, Premul
+  PXC_SSE2_LinPair xmm0, xmm1
+endm
+
+PXC_SSE2_LinWeights macro
+  PXC_SSE2_Index
+  pslld xmm0, 16
+  pslld xmm1, 16
+  psrld xmm0, 24                                        ;Parts of a pixel
+  psrld xmm1, 24
+  movdqa xmm2, xmm0
+  pmullw xmm2, xmm1
+  paddw xmm2, XMMWORD ptr PXC_w128
+  pmulhuw xmm2, XMMWORD ptr PXC_w257                    ;Right and below
+  psubd xmm0, xmm2                                      ;Right
+  psubd xmm1, xmm2                                      ;Below
+  movdqa xmm3, xmm0
+  paddd xmm3, xmm1
+  paddd xmm3, xmm2
+  pxor xmm3, XMMWORD ptr PXC_dByte                      ;255 - sum
+  pslld xmm0, 16
+  por xmm0, xmm3
+  pslld xmm2, 16
+  por xmm1, xmm2
+  movdqu XMMWORD ptr [xbx].WeightA, xmm0
+  movdqu XMMWORD ptr [xbx].WeightB, xmm1
+endm
+
+PXC_SSE2_LinPack macro
+  PXC_Div255x2 xmm5, xmm0
+  packuswb xmm5, xmm0
+  movdqu XMMWORD ptr [xdi], xmm5
+endm
+
+PXC_SSE2_Lin4 macro
+  PXC_SSE2_LinWeights
+  mov edx, [xbx].dPitch
+  lea xdx, [xsi + 4*xdx]
+  PXC_SSE2_LinSum 0
+  PXC_SSE2_LinPack
+endm
+
+PXC_SSE2_LinA4 macro
+  PXC_SSE2_LinWeights
+  mov edx, [xbx].dPitch
+  lea xdx, [xsi + 4*xdx]
+  PXC_SSE2_LinSum 1
+  PXC_SSE2_LinPack
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Procedures: Pxc_SSE2_SampleNear, Pxc_SSE2_SampleLin, Pxc_SSE2_SampleLinA
+; Purpose:    See Pxc_SCL_SampleNear.
+; Arguments:  Arg1: -> Pixels, receives the result.
+;             Arg2: -> PXC_SAMPLER.
+;             Arg3: Pixel count (> 0).
+; Return:     Nothing.
+
+PXC_SSE2_SampleProc macro ProcName:req, Body:req, Scalar:req
+  align ALIGN_CODE
+  ProcName proc uses xbx xdi xsi pDst:POINTER, pSmp:POINTER, dCount:DWORD
+    PXC_SSE2_SampleLoop Body, Scalar
+    ret
+  ProcName endp
+endm
+
+PXC_SSE2_SampleProc Pxc_SSE2_SampleNear, PXC_SSE2_Near4, Pxc_SCL_SampleNear
+PXC_SSE2_SampleProc Pxc_SSE2_SampleLin, PXC_SSE2_Lin4, Pxc_SCL_SampleLin
+PXC_SSE2_SampleProc Pxc_SSE2_SampleLinA, PXC_SSE2_LinA4, Pxc_SCL_SampleLinA
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_SSE2_RadialRow
+; Purpose:    Calculate the pixels of a radial gradient. Up to 3 more pixels can be written.
+; Arguments:  Arg1: -> Pixels, receives the result.
+;             Arg2: -> PXC_RADIAL.
+;             Arg3: First column.
+;             Arg4: Pixel count (> 0).
+; Return:     Nothing.
+
+align ALIGN_CODE
+Pxc_SSE2_RadialRow proc uses xbx xdi xsi pDst:POINTER, pRadial:POINTER, sdX:SDWORD, dCount:DWORD
+  local dIndex[4]:DWORD
+
+  mov xbx, pRadial
+  assume xbx:ptr PXC_RADIAL
+  mov xdi, pDst
+  mov xsi, [xbx].pTable
+  mov ecx, dCount
+  movd xmm5, sdX                                        ;Columns
+  pshufd xmm5, xmm5, 0
+  paddd xmm5, XMMWORD ptr PXC_dSteps
+  align 16
+  .repeat
+    cvtdq2ps xmm0, xmm5
+    subps xmm0, XMMWORD ptr [xbx].CenterX
+    mulps xmm0, xmm0
+    addps xmm0, XMMWORD ptr [xbx].PosY2
+    sqrtps xmm0, xmm0                                   ;Distance
+    movaps xmm1, XMMWORD ptr [xbx].Edge
+    subps xmm1, xmm0
+    mulps xmm0, XMMWORD ptr [xbx].Scale
+    minps xmm0, XMMWORD ptr PXC_ps255
+    cvtps2dq xmm0, xmm0
+    movdqu XMMWORD ptr dIndex, xmm0
+    movaps xmm2, xmm1
+    cmpltps xmm2, XMMWORD ptr PXC_psOne
+    movmskps edx, xmm2
+    for Pixel, <0, 4, 8, 12>
+      mov eax, dIndex[Pixel]
+      mov eax, [xsi + 4*xax]
+      mov [xdi + Pixel], eax
+    endm
+    .if edx != 0                                        ;There are partly covered pixels
+      pxor xmm2, xmm2
+      maxps xmm1, xmm2
+      minps xmm1, XMMWORD ptr PXC_psOne
+      mulps xmm1, XMMWORD ptr PXC_ps255
+      cvtps2dq xmm1, xmm1
+      movdqu xmm0, XMMWORD ptr [xdi]
+      movdqa xmm2, xmm0
+      psrld xmm2, 24
+      pmullw xmm2, xmm1                                 ;Alpha*coverage
+      paddw xmm2, XMMWORD ptr PXC_w128
+      pmulhuw xmm2, XMMWORD ptr PXC_w257
+      pslld xmm2, 24
+      pand xmm0, XMMWORD ptr PXC_dRGB
+      por xmm0, xmm2
+      movdqu XMMWORD ptr [xdi], xmm0
+    .endif
+    paddd xmm5, XMMWORD ptr PXC_dFour
+    add xdi, 16
+    sub ecx, 4
+  .until CARRY? || ZERO?
+  assume xbx:nothing
+  ret
+Pxc_SSE2_RadialRow endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_SSE2_ArcRow
+; Purpose:    Calculate the coverage of the pixels of an arc. Up to 3 more BYTEs can be written.
+; Arguments:  Arg1: -> Coverage BYTEs, receives the result.
+;             Arg2: -> PXC_ARC.
+;             Arg3: First column.
+;             Arg4: Pixel count (> 0).
+; Return:     Nothing.
+
+;Coverage of the ring. xmm0 = x => xmm1 = distance
+PXC_SSE2_Ring macro
+  movaps xmm1, xmm0
+  mulps xmm1, xmm1
+  addps xmm1, XMMWORD ptr [xbx].PosY2
+  sqrtps xmm1, xmm1
+  subps xmm1, XMMWORD ptr [xbx].Radius
+  andps xmm1, XMMWORD ptr PXC_psAbs
+endm
+
+PXC_SSE2_ArcStore macro
+  movaps xmm0, XMMWORD ptr [xbx].Limit
+  subps xmm0, xmm1
+  pxor xmm2, xmm2
+  maxps xmm0, xmm2
+  minps xmm0, XMMWORD ptr PXC_psOne
+  mulps xmm0, XMMWORD ptr [xbx].Scale
+  cvtps2dq xmm0, xmm0
+  packssdw xmm0, xmm0
+  packuswb xmm0, xmm0
+  movd DWORD ptr [xdi], xmm0
+  paddd xmm5, XMMWORD ptr PXC_dFour
+  add xdi, 4
+endm
+
+align ALIGN_CODE
+Pxc_SSE2_ArcRow proc uses xbx xdi pDst:POINTER, pArc:POINTER, sdX:SDWORD, dCount:DWORD
+  mov xbx, pArc
+  assume xbx:ptr PXC_ARC
+  mov xdi, pDst
+  mov ecx, dCount
+  movd xmm5, sdX                                        ;Columns
+  pshufd xmm5, xmm5, 0
+  paddd xmm5, XMMWORD ptr PXC_dSteps
+  .if [xbx].dMode == PXC_ARC_FULL
+    align 16
+    .repeat
+      cvtdq2ps xmm0, xmm5
+      subps xmm0, XMMWORD ptr [xbx].CenterX
+      PXC_SSE2_Ring
+      PXC_SSE2_ArcStore
+      sub ecx, 4
+    .until CARRY? || ZERO?
+  .else
+    align 16
+    .repeat
+      cvtdq2ps xmm0, xmm5
+      subps xmm0, XMMWORD ptr [xbx].CenterX             ;x
+      movaps xmm1, XMMWORD ptr [xbx].DirSY
+      movaps xmm2, XMMWORD ptr [xbx].DirEY
+      mulps xmm1, xmm0
+      mulps xmm2, xmm0
+      movaps xmm3, XMMWORD ptr [xbx].CrossS
+      movaps xmm4, XMMWORD ptr [xbx].CrossE
+      subps xmm3, xmm1
+      subps xmm4, xmm2
+      pxor xmm1, xmm1
+      movaps xmm2, xmm1
+      cmpleps xmm2, xmm3                                ;Behind the start
+      cmpltps xmm4, xmm1                                ;Before the end
+      .if [xbx].dMode == PXC_ARC_AND
+        andps xmm4, xmm2
+      .else
+        orps xmm4, xmm2
+      .endif
+      movmskps eax, xmm4
+      .if eax == 15                                     ;Only the ring is visible
+        PXC_SSE2_Ring
+      .else
+        movaps xmm2, xmm0                               ;Distance from the end points
+        subps xmm2, XMMWORD ptr [xbx].StartX
+        mulps xmm2, xmm2
+        addps xmm2, XMMWORD ptr [xbx].StartY2
+        movaps xmm3, xmm0
+        subps xmm3, XMMWORD ptr [xbx].EndX
+        mulps xmm3, xmm3
+        addps xmm3, XMMWORD ptr [xbx].EndY2
+        minps xmm2, xmm3
+        sqrtps xmm2, xmm2
+        .if eax == 0
+          movaps xmm1, xmm2
+        .else
+          PXC_SSE2_Ring
+          andps xmm1, xmm4
+          andnps xmm4, xmm2
+          orps xmm1, xmm4
+        .endif
+      .endif
+      PXC_SSE2_ArcStore
+      sub ecx, 4
+    .until CARRY? || ZERO?
+  .endif
+  assume xbx:nothing
+  ret
+Pxc_SSE2_ArcRow endp
+
+.const
 align ALIGN_DATA
 PXC_SSE2_Kernel PXC_KERNEL {\
   offset Pxc_SSE2_RowCopy, offset Pxc_SSE2_RowBlend, offset Pxc_SSE2_RowPremul, \
@@ -1043,7 +1459,8 @@ PXC_SSE2_Kernel PXC_KERNEL {\
   offset Pxc_SSE2_BezierPoints, offset Pxc_SSE2_LineInit, offset Pxc_SSE2_LineRow, \
   offset Pxc_SSE2_FillColor, offset Pxc_SSE2_RowConst, offset Pxc_SSE2_RowAlpha, \
   offset Pxc_SSE2_RowKey, offset Pxc_SSE2_RowPremul1, offset Pxc_SSE2_RowAdd1, \
-  offset Pxc_SSE2_RowSub1 }
+  offset Pxc_SSE2_RowSub1, offset Pxc_SSE2_SampleNear, offset Pxc_SSE2_SampleLin, \
+  offset Pxc_SSE2_SampleLinA, offset Pxc_SSE2_RadialRow, offset Pxc_SSE2_ArcRow }
 
 .code
 

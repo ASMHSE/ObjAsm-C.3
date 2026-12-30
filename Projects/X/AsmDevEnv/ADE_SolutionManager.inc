@@ -59,14 +59,6 @@ JsonValue macro pObject:req, pName:req
   .endif
 endm
 
-.const
-SlnTreeView DEF_TREEVIEW {100, SLNTVSTYLE, 0, NULL, {<0,0,0,0>}}   ;TVS_EX_xxx: see OnCreate
-
-;SlnToolbar DEF_TOOLBAR {101, SLNTBSTYLE, 0, NULL, {<0,0,0,0>}, 3}
-;  TBBUTTON {IDB_PROJ_OPEN,  IDM_PROJ_OPEN,  TBSTATE_ENABLED, TBSTYLE_BUTTON}
-;  TBBUTTON {IDB_PROJ_SAVE,  IDM_PROJ_SAVE,  TBSTATE_ENABLED, TBSTYLE_BUTTON}
-;  TBBUTTON {IDB_PROJ_CLOSE, IDM_PROJ_CLOSE, TBSTATE_ENABLED, TBSTYLE_BUTTON}
-
 
 ; ==================================================================================================
 ; SolutionManager implementation
@@ -3610,8 +3602,7 @@ Method SolutionManager.Done, uses xsi
     invoke RevokeDragDrop, [xsi].TView.hWnd             ;Release the IDropTarget registration
   .endif
   OCall [xsi].IconImageList::MaskedImageList.Done
-  OCall [xsi].TBar::Toolbar.Done
-  OCall [xsi].TView::TreeView.Done
+  OCall [xsi].TView::WinPrimer.Done
   .if [xsi].hZoomFont != 0                              ;Zoomed tree font (Zoom)
     invoke DeleteObject, [xsi].hZoomFont
     mov [xsi].hZoomFont, 0
@@ -4268,6 +4259,7 @@ MethodEnd
 ; Return:     Nothing.
 
 Method SolutionManager.DragShowProject, uses xbx xdi xsi, hItem:HTREEITEM
+  local dFrozen:DWORD
   local Rct:RECT, dItemHeight:DWORD, sdRow:SDWORD
 
   SetObject xsi
@@ -4297,7 +4289,7 @@ Method SolutionManager.DragShowProject, uses xbx xdi xsi, hItem:HTREEITEM
   .endif
 
   BitSet [xsi].dFlags, SMF_LOCK_DIRTY                   ;Temporary change, not a project change
-  invoke SendMessage, [xsi].TView.hWnd, WM_SETREDRAW, FALSE, 0
+  mov dFrozen, $32($invoke(ViewFreeze, [xsi].TView.hWnd))
   ;Collapse all other projects, expand this one
   invoke SendMessage, [xsi].TView.hWnd, TVM_GETNEXTITEM, TVGN_ROOT, 0
   .if xax != 0
@@ -4324,7 +4316,9 @@ Method SolutionManager.DragShowProject, uses xbx xdi xsi, hItem:HTREEITEM
     .endw
     invoke SendMessage, [xsi].TView.hWnd, TVM_SELECTITEM, TVGN_FIRSTVISIBLE, xdi
   .endif
-  invoke SendMessage, [xsi].TView.hWnd, WM_SETREDRAW, TRUE, 0
+  .if dFrozen != FALSE
+    invoke SendMessage, [xsi].TView.hWnd, WM_SETREDRAW, TRUE, 0
+  .endif
   invoke InvalidateRect, [xsi].TView.hWnd, NULL, TRUE
   invoke UpdateWindow, [xsi].TView.hWnd
   BitClr [xsi].dFlags, SMF_LOCK_DIRTY
@@ -4490,8 +4484,12 @@ Method SolutionManager.OnCreate, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_PROJECT")       ;ICON_INDEX_PROJECT
   OCall xbx::MaskedImageList.IconLoadResource, $OfsCStr("ICON_FILE_MISSING")  ;ICON_INDEX_MISSING
 
-  lea xdi, [xsi].TView
-  OCall xdi::TreeView.Init, xsi, [xsi].hWnd, xbx, offset SlnTreeView
+  ;WS_TABSTOP: a click sets the focus
+  invoke CreateWindowEx, 0, offset szNeoTreeViewClass, NULL, \
+                         WS_CHILD or WS_VISIBLE or WS_TABSTOP or SLNTVSTYLE, \
+                         0, 0, 0, 0, [xsi].hWnd, 100, hInstance, NULL
+  OCall [xsi].TView::WinPrimer.Init, xsi, xax
+  invoke SendMessage, [xsi].TView.hWnd, TVM_SETIMAGELIST, 0, [xbx].$Obj(MaskedImageList).hImageList
   ;Double buffered drawing. This is a TreeView extended style (TVM_SETEXTENDEDSTYLE), not a window
   ;  extended style: given to CreateWindowEx as before, it was WS_EX_NOPARENTNOTIFY instead.
   invoke SendMessage, [xsi].TView.hWnd, TVM_SETEXTENDEDSTYLE, TVS_EX_DOUBLEBUFFER, TVS_EX_DOUBLEBUFFER
@@ -5094,10 +5092,9 @@ Method SolutionManager.OnSize, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   mov ebx, CtRect.right
   sub ebx, CtRect.left                                  ;ebx = Width
 
-  ;Tabs on top, tree: everything between them and the toolbar
+  ;Tabs on top, tree: everything below them
   mov eax, CtRect.bottom
   sub eax, CtRect.top
-  sub eax, [xsi].dToolbarHeight                         ;Let space for buttons
   mov dHeight, eax
   invoke AdeScale, EXP_TAB_HEIGHT                       ;Solution | Explorer
   mov dTop, eax
@@ -5116,6 +5113,9 @@ Method SolutionManager.OnSize, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   .if hExpTree != 0
     invoke SetWindowPos, hExpTree, 0, CtRect.left, dTop, ebx, dHeight, SWP_NOZORDER or SWP_NOACTIVATE
   .endif
+  .if hGitPanel != 0
+    invoke SetWindowPos, hGitPanel, 0, CtRect.left, dTop, ebx, dHeight, SWP_NOZORDER or SWP_NOACTIVATE
+  .endif
   .if hExpTab != 0
     mov eax, dTop
     shl eax, 16
@@ -5123,18 +5123,6 @@ Method SolutionManager.OnSize, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     invoke SetWindowPos, hExpTab, 0, CtRect.left, CtRect.top, ebx, dTop, SWP_NOZORDER or SWP_NOACTIVATE
   .endif
 
-  ;Toolbar at the bottom
-  .if [xsi].TBar.hWnd != 0
-    mov eax, CtRect.bottom
-    sub eax, [xsi].dToolbarHeight
-    dec eax
-    mov dTop, eax
-    mov eax, CtRect.left
-    inc eax
-    mov dLeft, eax                                      ;No registers as invoke arguments
-    invoke SetWindowPos, [xsi].TBar.hWnd, 0, dLeft, dTop, ebx, [xsi].dToolbarHeight, \
-                         SWP_NOZORDER or SWP_NOACTIVATE
-  .endif
   xor eax, eax
 MethodEnd
 
@@ -5776,7 +5764,8 @@ Method SolutionManager.ProjectSaveTo, uses xbx xdi xsi, hProject:HTREEITEM, pCon
   .if xax == NULL
     mov xax, xcx
   .endif
-  invoke AdePathToVars, xax, addr cPathVar, lengthof cPathVar   ;Variables for the start
+  mov xcx, xax
+  invoke AdePathToVars, xcx, addr cPathVar, lengthof cPathVar   ;Variables for the start
   lea xax, cPathVar
   mov pPath, xax
   mov xax, [xdi].PROJECTITEM.pDescription
@@ -6167,7 +6156,8 @@ SlnRowHeight proc uses xbx xdi hTree:HWND
     mov dImgY, 0
     invoke SendMessage, hTree, TVM_GETIMAGELIST, TVSIL_NORMAL, 0
     .if xax != 0
-      invoke ImageList_GetIconSize, xax, addr dImgX, addr dImgY
+      mov xcx, xax
+      invoke ImageList_GetIconSize, xcx, addr dImgX, addr dImgY
     .endif
     .if ebx < dImgY
       mov ebx, dImgY
@@ -6221,7 +6211,8 @@ Method SolutionManager.Zoom, uses xbx xsi, dFactor:DWORD, dByUser:DWORD
     .if xax == 0
       invoke GetStockObject, DEFAULT_GUI_FONT
     .endif
-    invoke GetObject, xax, sizeof(LOGFONT), addr [xsi].BaseLogFont
+    mov xcx, xax
+    invoke GetObject, xcx, sizeof(LOGFONT), addr [xsi].BaseLogFont
     .if eax == 0
       xor eax, eax
       ExitMethod
@@ -6481,7 +6472,8 @@ Method SolutionManager.SolutionLoadFrom, uses xbx xdi xsi, pFileName:PSTRING
   mov hRoot, xax
   OCall xsi.Zoom, dZoom, FALSE
   OCall xsi.GetItemData, hRoot
-  invoke StrReplaceWithCopy, addr [xax].PROJECTITEM.pFileName, addr cFullName
+  mov xcx, xax
+  invoke StrReplaceWithCopy, addr [xcx].PROJECTITEM.pFileName, addr cFullName
   .if pSlnDesc != NULL
     OCall xsi.GetItemData, hRoot
     invoke StrReplaceWithCopy, addr [xax].PROJECTITEM.pDescription, pSlnDesc
@@ -6586,7 +6578,8 @@ Method SolutionManager.SolutionLoadFrom, uses xbx xdi xsi, pFileName:PSTRING
       inc dIndex
       JsonValue pChild, addr szFileName
       .continue .if xax == NULL                         ;Invalid entry => skip it
-      invoke AdePathExpand, xax, addr cPrjExp, lengthof cPrjExp ;$(ObjAsmDir), %Name%
+      mov xcx, xax
+      invoke AdePathExpand, xcx, addr cPrjExp, lengthof cPrjExp ;$(ObjAsmDir), %Name%
       lea xdi, cPrjExp
       invoke PathIsRelative, xdi
       .if eax != FALSE
@@ -6698,7 +6691,8 @@ Method SolutionManager.SolutionSaveTo, uses xsi, pFileName:PSTRING
     invoke SendMessage, [xsi].TView.hWnd, TVM_GETNEXTITEM, TVGN_ROOT, 0
     OCall xsi.GetItemData, xax
     .if xax != NULL
-      invoke StrReplaceWithCopy, addr [xax].PROJECTITEM.pFileName, addr cFullName
+      mov xcx, xax
+      invoke StrReplaceWithCopy, addr [xcx].PROJECTITEM.pFileName, addr cFullName
     .endif
     BitClr [xsi].dFlags, SMF_DIRTY
     mov eax, TRUE

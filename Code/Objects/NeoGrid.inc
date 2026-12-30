@@ -31,6 +31,7 @@ NGCT_COUNT            equ   5
 ;Flags of a column (NEO_GRID_COL.dFlags)
 NGCF_READONLY         equ   BIT00
 NGCF_INTEGER          equ   BIT01                       ;NGCT_NUMBER: no fraction
+NGCF_CELLTYPE         equ   BIT02                       ;Each cell can have its own type, NGDN_CELLTYPE
 
 NEO_GRID_COL struct
   dType       DWORD     ?                               ;NGCT_xxx
@@ -69,6 +70,11 @@ NGDN_CHANGING         equ   NGDN_FIRST - 0              ;pText -> new text, the 
 NGDN_CHANGED          equ   NGDN_FIRST - 1              ;LVS_OWNERDATA: the parent stores the text now
 NGDN_SELCHANGED       equ   NGDN_FIRST - 2              ;Other current cell or range, pText = NULL
 NGDN_BUTTON           equ   NGDN_FIRST - 3              ;Button of a cell, pText = NULL
+NGDN_EDITING          equ   NGDN_FIRST - 4              ;The text field or the list of a cell opens now.
+                                                        ;  pText -> text of the field, the parent can
+                                                        ;  change it. Return: TRUE = refused
+NGDN_CELLTYPE         equ   NGDN_FIRST - 5              ;lParam -> NEO_GRID_CELLTYPE, only for columns
+                                                        ;  with NGCF_CELLTYPE
 
 NEO_GRID_NOTIFY struct
   hdr         NMHDR     {}
@@ -77,6 +83,14 @@ NEO_GRID_NOTIFY struct
   pText       PSTRING   ?                               ;-> CHR[NEO_TEXT_MAX]
 NEO_GRID_NOTIFY ends
 PNEO_GRID_NOTIFY typedef ptr NEO_GRID_NOTIFY
+
+NEO_GRID_CELLTYPE struct
+  hdr         NMHDR     {}
+  dRow        DWORD     ?
+  dColumn     DWORD     ?
+  Col         NEO_GRID_COL {}                           ;In: type of the column, the parent can change it
+NEO_GRID_CELLTYPE ends
+PNEO_GRID_CELLTYPE typedef ptr NEO_GRID_CELLTYPE
 
 
 ; --------------------------------------------------------------------------------------------------
@@ -101,6 +115,20 @@ PNEO_GRID_NOTIFY typedef ptr NEO_GRID_NOTIFY
 ;             - A number that isn't valid is not taken. Point and comma are possible before the
 ;             fraction.
 ;             - Set the types after the columns were inserted.
+;             - NGDN_CHANGING: if the parent refuses a typed text, the text field stays open after
+;             Enter, Tab,
+;               Up, Down, a click into the grid and while another program is active. If another
+;             control gets the
+;               focus or the grid scrolls, the field closes and the cell keeps its old text.
+;             - NGCF_CELLTYPE: the parent is asked with NGDN_CELLTYPE for the type of a cell when it
+;             is painted,
+;               changed or read by a screen reader, so the answer must be quick. NGCF_READONLY locks
+;             the cell
+;               for typing, pasting and deleting too. pItems isn't copied, the text must stay valid.
+;               Sorting uses the type of the column. After other data changed the answer, call
+;             InvalidateRect.
+;             - NGDN_EDITING is only sent for the text field and the list, not for check boxes and
+;             pasting.
 ;             - NGDS_APPEND doesn't work with LVS_OWNERDATA.
 ;             - Changing a text needs NeoEdit in the program, NGCT_LIST needs NeoComboBox.
 ;             - Part n of the control is a cell: row * columns + position + 1.
@@ -112,6 +140,7 @@ Object NeoGrid, NeoGridID, NeoListView
   RedefineMethod    DoAccess,       DWORD, SDWORD
   RedefineMethod    Done
   RedefineMethod    EditDone,       PSTRING
+  RedefineMethod    EndEdit,        DWORD
   RedefineMethod    GetAccess,      PNEO_ACCESS_INFO
   RedefineMethod    GetFormat,      DWORD
   RedefineMethod    OnChar,         WPARAM, LPARAM
@@ -123,6 +152,7 @@ Object NeoGrid, NeoGridID, NeoListView
   RedefineMethod    OnInsertColumn, WPARAM, LPARAM
   RedefineMethod    OnInsertItem,   WPARAM, LPARAM
   RedefineMethod    OnKeyDown,      WPARAM, LPARAM
+  RedefineMethod    OnLButtonDown,  WPARAM, LPARAM
   RedefineMethod    OnRButtonDown,  WPARAM, LPARAM
   RedefineMethod    OnSetCount,     WPARAM, LPARAM
   RedefineMethod    PaintItem,      DWORD, DWORD
@@ -142,7 +172,7 @@ Object NeoGrid, NeoGridID, NeoListView
   VirtualMethod     CanAddRow
   VirtualMethod     CellAt,         SDWORD, SDWORD, PPOINT, DWORD
   VirtualMethod     ChangeCell,     DWORD, DWORD, PSTRING
-  VirtualMethod     CheckText,      DWORD, PSTRING
+  VirtualMethod     CheckText,      DWORD, DWORD, PSTRING
   VirtualMethod     ClearRange
   VirtualMethod     ClearUndo
   VirtualMethod     CommitKey,      DWORD
@@ -152,13 +182,15 @@ Object NeoGrid, NeoGridID, NeoListView
   StaticMethod      DropProc,       DWORD, WPARAM, LPARAM, UINT_PTR, DWORD_PTR
   VirtualMethod     EndDrop,        DWORD
   VirtualMethod     FreeColumn,     DWORD
+  VirtualMethod     GetCellColumn,  DWORD, DWORD
   VirtualMethod     GetGridColumn,  DWORD
-  VirtualMethod     GetListItem,    DWORD, DWORD, PSTRING
+  VirtualMethod     GetListItem,    DWORD, DWORD, DWORD, PSTRING
   VirtualMethod     GetPosition,    DWORD
   VirtualMethod     GetRange,       PNEO_GRID_RANGE
   VirtualMethod     GetText,        DWORD, DWORD, PSTRING
   VirtualMethod     IsLastCell,     DWORD
-  VirtualMethod     IsReadOnly,     DWORD
+  VirtualMethod     IsReadOnly,     DWORD, DWORD
+  VirtualMethod     LeaveEdit
   VirtualMethod     LeaveGrid,      DWORD
   VirtualMethod     OpenDrop,       PRECT, PSTRING, PSTRING
   VirtualMethod     PasteText
@@ -166,6 +198,7 @@ Object NeoGrid, NeoGridID, NeoListView
   VirtualMethod     SetCell,        DWORD, DWORD, DWORD
   VirtualMethod     ShowCell,       DWORD, DWORD
   VirtualMethod     StepCell,       DWORD, DWORD
+  VirtualMethod     TakeEdit
   VirtualMethod     TellCell,       DWORD, DWORD, DWORD, PSTRING
   VirtualMethod     ToggleCells
   VirtualMethod     Undo
@@ -194,6 +227,10 @@ Object NeoGrid, NeoGridID, NeoListView
   DefineVariable    dCol,           DWORD,      0       ;Visible position of the current cell, dFocus = row
   DefineVariable    dMarkCol,       DWORD,      0       ;Other end of the range, dMark = row
   DefineVariable    dEditCol,       DWORD,      0       ;Column of the text control, dEditItem = row
+  DefineVariable    dTaking,        DWORD,      FALSE   ;TakeEdit is running
+  DefineVariable    dCloseEdit,     DWORD,      FALSE   ;Close the text control after TakeEdit
+  DefineVariable    dKeepEdit,      DWORD,      FALSE   ;A refused text doesn't close the text control
+  DefineVariable    CellCol,        NEO_GRID_COL, {}    ;Type of the last cell with NGCF_CELLTYPE
   DefineVariable    PressCell,      POINT,      {}      ;Column and row below the pressed mouse
   DefineVariable    dLastSign,      DWORD,      FALSE   ;TRUE = last click on arrow or button
   DefineVariable    hDrop,          HWND,       0       ;Control of NGCT_LIST
@@ -445,7 +482,7 @@ Method NeoGrid.CanAddRow, uses xbx xdi xsi
     .while ebx < [xsi].Header.Items.dCount
       OCall xsi.GetText, edi, ebx, addr cText
       .if cText[0] != 0
-        OCall xsi.GetGridColumn, ebx
+        OCall xsi.GetCellColumn, edi, ebx
         .if xax == NULL || [xax].NEO_GRID_COL.dType != NGCT_CHECK || cText[0] != '0'
           mov eax, TRUE
           ExitMethod
@@ -552,18 +589,18 @@ Method NeoGrid.ChangeCell, uses xbx xdi xsi, dRow:DWORD, dColumn:DWORD, pText:PS
 
   SetObject xsi
   invoke StrCCopy, addr cText, pText, NEO_TEXT_MAX - 1
-  OCall xsi.IsReadOnly, dColumn
+  OCall xsi.IsReadOnly, dRow, dColumn
   .if eax != FALSE
     xor eax, eax
     ExitMethod
   .endif
-  OCall xsi.CheckText, dColumn, addr cText
+  OCall xsi.CheckText, dRow, dColumn, addr cText
   .if eax == FALSE
     ExitMethod
   .endif
   OCall xsi.GetText, dRow, dColumn, addr cOld
   .if cOld[0] == 0                                      ;An empty check box is not checked
-    OCall xsi.CheckText, dColumn, addr cOld
+    OCall xsi.CheckText, dRow, dColumn, addr cOld
   .endif
   invoke StrComp, addr cText, addr cOld
   .if eax != 0
@@ -598,16 +635,17 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoGrid.CheckText
-; Purpose:    Test a text for the type of a column and bring it into its usual form.
-; Arguments:  Arg1: Column.
-;             Arg2: -> CHR[NEO_TEXT_MAX].
+; Purpose:    Test a text for the type of a cell and bring it into its usual form.
+; Arguments:  Arg1: Row.
+;             Arg2: Column.
+;             Arg3: -> CHR[NEO_TEXT_MAX].
 ; Return:     eax = TRUE if the text is possible.
 
-Method NeoGrid.CheckText, uses xbx xdi xsi, dColumn:DWORD, pText:PSTRING
+Method NeoGrid.CheckText, uses xbx xdi xsi, dRow:DWORD, dColumn:DWORD, pText:PSTRING
   local r8Value:REAL8, dIndex:DWORD, cItem[NEO_TEXT_MAX]:CHR
 
   SetObject xsi
-  OCall xsi.GetGridColumn, dColumn
+  OCall xsi.GetCellColumn, dRow, dColumn
   .if xax == NULL
     mov eax, TRUE                                       ;Text without limits
     ExitMethod
@@ -690,7 +728,7 @@ Method NeoGrid.CheckText, uses xbx xdi xsi, dColumn:DWORD, pText:PSTRING
     .if CHR ptr [xdi] != 0
       m2z dIndex
       .while TRUE
-        OCall xsi.GetListItem, dColumn, dIndex, addr cItem
+        OCall xsi.GetListItem, dRow, dColumn, dIndex, addr cItem
         .break .if eax == FALSE
         invoke lstrcmpi, xdi, addr cItem
         .if eax == 0
@@ -775,25 +813,13 @@ MethodEnd
 ; Return:     Nothing.
 
 Method NeoGrid.CommitKey, uses xbx xsi, dKey:DWORD
-  local cText[NEO_TEXT_MAX]:CHR, dShift:DWORD
-
   SetObject xsi
-  mov xbx, [xsi].hEdit
-  invoke GetWindowText, xbx, addr cText, NEO_TEXT_MAX
-  OCall xsi.CheckText, [xsi].dEditCol, addr cText
-  .if eax == FALSE
-    invoke MessageBeep, MB_OK                           ;The user can correct it
-    invoke SendMessage, xbx, EM_SETSEL, 0, -1
-  .else
-    OCall xsi.GetModifiers
-    and eax, NVK_SHIFT
-    mov dShift, eax
-    mov xbx, [xsi].hWnd
-    OCall xsi.EndEdit, TRUE
-    invoke IsWindow, xbx
-    .if eax != FALSE
-      OCall xsi.StepCell, dKey, dShift
-    .endif
+  OCall xsi.GetModifiers
+  and eax, NVK_SHIFT
+  mov ebx, eax
+  OCall xsi.LeaveEdit
+  .if eax != FALSE
+    OCall xsi.StepCell, dKey, ebx
   .endif
 MethodEnd
 
@@ -1028,10 +1054,13 @@ MethodEnd
 ; Return:     Nothing.
 
 Method NeoGrid.EditCell, uses xbx xdi xsi, pStart:PSTRING
-  local Rct:RECT, Client:RECT, dType:DWORD, dLimit:DWORD, cText[NEO_TEXT_MAX]:CHR
+  local Rct:RECT, Client:RECT, dType:DWORD, dLimit:DWORD, dRefused:DWORD, hGrid:HWND, cText[NEO_TEXT_MAX]:CHR
 
   SetObject xsi
   OCall xsi.EndEdit, TRUE
+  .if [xsi].hEdit != 0                                  ;The parent is just asked about the last text
+    ExitMethod
+  .endif
   .if [xsi].dCount == 0
     OCall xsi.CanAddRow
     .if eax != FALSE
@@ -1043,14 +1072,14 @@ Method NeoGrid.EditCell, uses xbx xdi xsi, pStart:PSTRING
   .if ebx < [xsi].dCount
     mov edi, $32($OCall([xsi].Header::NeoHeader.GetIndex, [xsi].dCol))
     .if edi != -1
-      OCall xsi.IsReadOnly, edi
+      OCall xsi.IsReadOnly, ebx, edi
       .if eax != FALSE
         invoke MessageBeep, MB_OK
         ExitMethod
       .endif
       m2z dType
       m2z dLimit
-      OCall xsi.GetGridColumn, edi
+      OCall xsi.GetCellColumn, ebx, edi
       .if xax != NULL
         m2m dType, [xax].NEO_GRID_COL.dType, ecx
         m2m dLimit, [xax].NEO_GRID_COL.sdMax, ecx
@@ -1059,6 +1088,24 @@ Method NeoGrid.EditCell, uses xbx xdi xsi, pStart:PSTRING
         ExitMethod
       .endif
       OCall xsi.SetCell, ebx, [xsi].dCol, FALSE         ;Only this cell, visible
+      OCall xsi.GetText, ebx, edi, addr cText
+      .if dType != NGCT_LIST && pStart != NULL
+        invoke StrCCopy, addr cText, pStart, NEO_TEXT_MAX - 1
+      .endif
+      m2m hGrid, [xsi].hWnd, xax
+      OCall xsi.TellCell, NGDN_EDITING, ebx, edi, addr cText
+      mov dRefused, eax
+      invoke IsWindow, hGrid
+      .if eax == FALSE
+        ExitMethod
+      .endif
+      .if dRefused != FALSE
+        invoke MessageBeep, MB_OK
+        ExitMethod
+      .endif
+      .if ebx >= [xsi].dCount || ebx != [xsi].dFocus || [xsi].hEdit != 0 || [xsi].hDrop != 0
+        ExitMethod                                      ;The parent changed the rows or the cell
+      .endif
       OCall xsi.GetColumnRect, ebx, edi, addr Rct
       OCall xsi.Scale, 1
       sub Rct.right, eax                                ;Not over the lines
@@ -1072,15 +1119,11 @@ Method NeoGrid.EditCell, uses xbx xdi xsi, pStart:PSTRING
       sub Rct.top, eax
       add Rct.right, eax
       add Rct.bottom, eax
-      OCall xsi.GetText, ebx, edi, addr cText
       .if dType == NGCT_LIST
         m2m [xsi].dDropRow, ebx, eax
         m2m [xsi].dDropCol, edi, eax
         OCall xsi.OpenDrop, addr Rct, addr cText, pStart
       .else
-        .if pStart != NULL
-          invoke StrCCopy, addr cText, pStart, NEO_TEXT_MAX - 1
-        .endif
         mov [xsi].dEditCol, edi
         OCall xsi.EditLabel, addr Rct, addr cText
         .if xax != 0
@@ -1133,7 +1176,7 @@ MethodEnd
 ;             Arg5: -> NeoGrid.
 ; Return:     xax = Result of the message.
 
-Method NeoGrid.EditKeyProc, uses xbx, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM, \
+Method NeoGrid.EditKeyProc, uses xbx xdi, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM, \
                             xID:UINT_PTR, xRefData:DWORD_PTR
   mov xbx, xRefData
   mov eax, uMsg
@@ -1145,6 +1188,16 @@ Method NeoGrid.EditKeyProc, uses xbx, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM, 
       xor eax, eax
       ExitMethod
     .endif
+  .elseif eax == WM_KILLFOCUS && wParam == 0            ;Another program: a refused text can wait
+    mov xdi, [xbx].$Obj(NeoGrid).hWnd
+    mov [xbx].$Obj(NeoGrid).dKeepEdit, TRUE
+    invoke DefSubclassProc, pSelf, uMsg, wParam, lParam
+    invoke IsWindow, xdi
+    .if eax != FALSE
+      m2z [xbx].$Obj(NeoGrid).dKeepEdit
+    .endif
+    xor eax, eax
+    ExitMethod
   .endif
   invoke DefSubclassProc, pSelf, uMsg, wParam, lParam
 MethodEnd
@@ -1167,7 +1220,7 @@ Method NeoGrid.EndDrop, uses xbx xdi xsi, dMode:DWORD
     mov ebx, eax
     mov cText[0], 0
     .if ebx != -1
-      OCall xsi.GetListItem, [xsi].dDropCol, ebx, addr cText
+      OCall xsi.GetListItem, [xsi].dDropRow, [xsi].dDropCol, ebx, addr cText
     .endif
     invoke GetFocus
     .if xax == xdi
@@ -1190,6 +1243,29 @@ Method NeoGrid.EndDrop, uses xbx xdi xsi, dMode:DWORD
       sub eax, NGE_NEXT                                 ;TRUE = back
       OCall xsi.StepCell, VK_TAB, eax
     .endif
+  .endif
+MethodEnd
+
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoGrid.EndEdit
+; Purpose:    Close the text control.
+; Arguments:  Arg1: TRUE = take the text, FALSE = discard it.
+; Return:     Nothing. The text control stays open if dKeepEdit is set and the text is refused.
+
+Method NeoGrid.EndEdit, uses xsi, dAccept:DWORD
+  SetObject xsi
+  .if [xsi].dTaking != FALSE                            ;The parent works with NGDN_CHANGING
+    .if dAccept == FALSE
+      mov [xsi].dCloseEdit, TRUE
+    .endif
+  .elseif dAccept != FALSE && [xsi].hEdit != 0 && [xsi].dEditing == FALSE
+    OCall xsi.TakeEdit
+    .if eax == FALSE && [xsi].dKeepEdit == FALSE
+      ACall xsi.EndEdit, FALSE                          ;The old text stays
+    .endif
+  .else
+    ACall xsi.EndEdit, dAccept
   .endif
 MethodEnd
 
@@ -1269,7 +1345,7 @@ Method NeoGrid.GetAccess, uses xbx xdi xsi, pInfo:PNEO_ACCESS_INFO
     .if eax >= Range.dTop && eax <= Range.dBottom && ecx >= Range.dLeft && ecx <= Range.dRight
       mov [xbx].sdValue, BST_CHECKED
     .endif
-    OCall xsi.IsReadOnly, dColumn
+    OCall xsi.IsReadOnly, dRow, dColumn
     .if eax != FALSE
       or [xbx].dFlags, NAF_READONLY
     .endif
@@ -1280,7 +1356,7 @@ Method NeoGrid.GetAccess, uses xbx xdi xsi, pInfo:PNEO_ACCESS_INFO
       or [xbx].dFlags, NAF_OFFSCREEN
     .endif
     OCall xsi.GetText, dRow, dColumn, addr cText
-    OCall xsi.GetGridColumn, dColumn
+    OCall xsi.GetCellColumn, dRow, dColumn
     .if xax != NULL && [xax].NEO_GRID_COL.dType == NGCT_CHECK
       or [xbx].dPatterns, NAP_TOGGLE
       .if cText[0] == '1'
@@ -1308,6 +1384,31 @@ Method NeoGrid.GetAccess, uses xbx xdi xsi, pInfo:PNEO_ACCESS_INFO
     .endif
   .endif
   assume xbx:NOTHING
+MethodEnd
+
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoGrid.GetCellColumn
+; Purpose:    Get the type of a cell. The parent is asked if the column has NGCF_CELLTYPE.
+; Arguments:  Arg1: Row.
+;             Arg2: Column.
+; Return:     xax -> NEO_GRID_COL or NULL. It is valid until the next call.
+
+Method NeoGrid.GetCellColumn, uses xbx xsi, dRow:DWORD, dColumn:DWORD
+  local Info:NEO_GRID_CELLTYPE
+
+  SetObject xsi
+  OCall xsi.GetGridColumn, dColumn
+  mov ecx, dRow
+  .if xax != NULL && ([xax].NEO_GRID_COL.dFlags & NGCF_CELLTYPE) && ecx < [xsi].dCount
+    mov xbx, xax
+    invoke MemClone, addr Info.Col, xbx, sizeof(NEO_GRID_COL)
+    m2m Info.dRow, dRow, eax
+    m2m Info.dColumn, dColumn, eax
+    OCall xsi.SendNotify, addr Info, NGDN_CELLTYPE
+    invoke MemClone, addr [xsi].CellCol, addr Info.Col, sizeof(NEO_GRID_COL)
+    lea xax, [xsi].CellCol
+  .endif
 MethodEnd
 
 
@@ -1346,17 +1447,19 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoGrid.GetListItem
-; Purpose:    Get a text of a column with NGCT_LIST.
-; Arguments:  Arg1: Column.
-;             Arg2: Index of the text.
-;             Arg3: -> CHR[NEO_TEXT_MAX].
+; Purpose:    Get a text of a cell with NGCT_LIST.
+; Arguments:  Arg1: Row.
+;             Arg2: Column.
+;             Arg3: Index of the text.
+;             Arg4: -> CHR[NEO_TEXT_MAX].
 ; Return:     eax = FALSE if there is no such text.
 
-Method NeoGrid.GetListItem, uses xbx xdi xsi, dColumn:DWORD, dIndex:DWORD, pBuffer:PSTRING
+Method NeoGrid.GetListItem, uses xbx xdi xsi, dRow:DWORD, dColumn:DWORD, dIndex:DWORD, \
+                                         pBuffer:PSTRING
   SetObject xsi
   mov xdi, pBuffer
   mov CHR ptr [xdi], 0
-  OCall xsi.GetGridColumn, dColumn
+  OCall xsi.GetCellColumn, dRow, dColumn
   .if xax != NULL
     mov xbx, [xax].NEO_GRID_COL.pItems
     .if xbx != NULL && CHR ptr [xbx] != 0
@@ -1499,21 +1602,44 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     NeoGrid.IsReadOnly
-; Purpose:    Test if the user can change the cells of a column.
-; Arguments:  Arg1: Column.
+; Purpose:    Test if the user can change a cell.
+; Arguments:  Arg1: Row.
+;             Arg2: Column.
 ; Return:     eax = TRUE or FALSE.
 
-Method NeoGrid.IsReadOnly, uses xsi, dColumn:DWORD
+Method NeoGrid.IsReadOnly, uses xsi, dRow:DWORD, dColumn:DWORD
   SetObject xsi
   xor eax, eax
   .if ([xsi].dStyle & NGDS_READONLY) || ([xsi].dCtlState & NEOS_DISABLED)
     inc eax
   .else
-    OCall xsi.GetGridColumn, dColumn
+    OCall xsi.GetCellColumn, dRow, dColumn
     .if xax != NULL
       mov eax, [xax].NEO_GRID_COL.dFlags
       and eax, NGCF_READONLY
     .endif
+  .endif
+MethodEnd
+
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoGrid.LeaveEdit
+; Purpose:    The user wants to go on: take the text of the text control and close it.
+; Arguments:  None.
+; Return:     eax = FALSE if the text is refused, the text control stays open then, or if the grid
+;             was destroyed.
+
+Method NeoGrid.LeaveEdit, uses xbx xdi xsi
+  SetObject xsi
+  mov xbx, [xsi].hWnd
+  mov edi, $32($OCall(xsi.TakeEdit))
+  invoke IsWindow, xbx
+  .if eax != FALSE
+    .if edi == FALSE && [xsi].hEdit != 0
+      invoke SetFocus, [xsi].hEdit                      ;The parent can have shown a message
+      invoke SendMessage, [xsi].hEdit, EM_SETSEL, 0, -1
+    .endif
+    mov eax, edi
   .endif
 MethodEnd
 
@@ -1552,7 +1678,7 @@ Method NeoGrid.OnChar, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     OCall [xsi].Header::NeoHeader.GetIndex, [xsi].dCol
     mov ebx, eax
     xor edi, edi
-    OCall xsi.GetGridColumn, ebx
+    OCall xsi.GetCellColumn, [xsi].dFocus, ebx
     .if xax != NULL
       mov edi, [xax].NEO_GRID_COL.dType
     .endif
@@ -2153,6 +2279,23 @@ MethodEnd
 
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoGrid.OnLButtonDown
+; Purpose:    Event procedure for WM_LBUTTONDOWN message.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     xax = Zero.
+
+Method NeoGrid.OnLButtonDown, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  OCall xsi.LeaveEdit
+  .if eax != FALSE
+    ACall xsi.OnLButtonDown, wParam, lParam
+  .endif
+  xor eax, eax
+MethodEnd
+
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoGrid.OnPaste
 ; Purpose:    Event procedure for WM_PASTE message.
 ; Arguments:  Arg1: First message parameter.
@@ -2177,6 +2320,10 @@ Method NeoGrid.OnRButtonDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   local Pnt:POINT, Cell:POINT, Range:NEO_GRID_RANGE
 
   SetObject xsi
+  OCall xsi.LeaveEdit
+  .if eax == FALSE
+    ExitMethod
+  .endif
   .ifBitClr [xsi].dCtlState, NEOS_DISABLED
     invoke SetFocus, [xsi].hWnd
     PntS2Pnt Pnt, lParam
@@ -2270,7 +2417,7 @@ Method NeoGrid.OpenDrop, uses xbx xdi xsi, pRect:PRECT, pText:PSTRING, pStart:PS
     invoke SendMessage, xdi, WM_SETFONT, xax, FALSE
     xor ebx, ebx
     .while TRUE
-      OCall xsi.GetListItem, [xsi].dDropCol, ebx, addr cItem
+      OCall xsi.GetListItem, [xsi].dDropRow, [xsi].dDropCol, ebx, addr cItem
       .break .if eax == FALSE
       invoke SendMessage, xdi, CB_ADDSTRING, 0, addr cItem
       invoke lstrcmpi, addr cItem, pText
@@ -2304,7 +2451,7 @@ MethodEnd
 
 Method NeoGrid.PaintItem, uses xbx xdi xsi, dIndex:DWORD, dCustom:DWORD
   local Range:NEO_GRID_RANGE, Rct:RECT, Box:RECT, Item:LVITEM, dSub:DWORD, dPos:DWORD
-  local dCurrent:DWORD, dMarked:DWORD, dType:DWORD, dActive:DWORD, dClrText:COLORREF
+  local dCurrent:DWORD, dMarked:DWORD, dType:DWORD, dOwnType:DWORD, dActive:DWORD, dClrText:COLORREF
   local sdPad:SDWORD, sdPixel:SDWORD, cText[NEO_TEXT_MAX]:CHR
 
   SetObject xsi
@@ -2327,6 +2474,7 @@ Method NeoGrid.PaintItem, uses xbx xdi xsi, dIndex:DWORD, dCustom:DWORD
       m2z dCurrent
       m2z dMarked
       m2z dType
+      m2z dOwnType
       mov eax, dIndex
       mov ecx, dPos
       .if dActive != FALSE && eax >= Range.dTop && eax <= Range.dBottom && \
@@ -2337,9 +2485,13 @@ Method NeoGrid.PaintItem, uses xbx xdi xsi, dIndex:DWORD, dCustom:DWORD
           inc dMarked
         .endif
       .endif
-      OCall xsi.GetGridColumn, dSub
+      OCall xsi.GetCellColumn, dIndex, dSub
       .if xax != NULL
         m2m dType, [xax].NEO_GRID_COL.dType, ecx
+        lea xcx, [xsi].CellCol
+        .if xax == xcx
+          inc dOwnType
+        .endif
       .endif
 
       ;Background and frame
@@ -2448,7 +2600,13 @@ Method NeoGrid.PaintItem, uses xbx xdi xsi, dIndex:DWORD, dCustom:DWORD
         mov eax, Rct.left
         .if SDWORD ptr eax < Rct.right && cText[0] != 0
           invoke SetTextColor, [xsi].Canvas.hDC, dClrText
-          OCall xsi.GetFormat, dSub
+          .if dOwnType == FALSE
+            OCall xsi.GetFormat, dSub
+          .elseif dType == NGCT_NUMBER
+            mov eax, DT_RIGHT
+          .else
+            DCall xsi::NeoListView.GetFormat, dSub      ;Alignment of the header
+          .endif
           or eax, DT_SINGLELINE or DT_VCENTER or DT_END_ELLIPSIS or DT_NOPREFIX
           mov edi, eax
           invoke DrawText, [xsi].Canvas.hDC, addr cText, -1, addr Rct, edi
@@ -2575,7 +2733,7 @@ Method NeoGrid.PartRelease, uses xbx xdi xsi, dPart:DWORD, dInside:DWORD
         OCall xsi.SetCell, dRow, eax, FALSE
       .endif
       m2z dType
-      OCall xsi.GetGridColumn, edi
+      OCall xsi.GetCellColumn, dRow, edi
       .if xax != NULL
         m2m dType, [xax].NEO_GRID_COL.dType, ecx
       .endif
@@ -3053,6 +3211,51 @@ MethodEnd
 
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoGrid.TakeEdit
+; Purpose:    Store the text of the text control and close it.
+; Arguments:  None.
+; Return:     eax = FALSE if the text is refused, the text control stays open then.
+
+Method NeoGrid.TakeEdit, uses xbx xdi xsi
+  local cText[NEO_TEXT_MAX]:CHR
+
+  SetObject xsi
+  .if [xsi].hEdit == 0 || [xsi].dEditing != FALSE
+    mov eax, TRUE
+    ExitMethod
+  .endif
+  .if [xsi].dTaking != FALSE
+    xor eax, eax
+    ExitMethod
+  .endif
+  mov edi, TRUE
+  mov eax, [xsi].dEditItem
+  .if eax < [xsi].dCount
+    mov xbx, [xsi].hWnd
+    mov [xsi].dTaking, TRUE                             ;A message of the parent takes the focus away
+    m2z [xsi].dCloseEdit
+    invoke GetWindowText, [xsi].hEdit, addr cText, NEO_TEXT_MAX
+    OCall xsi.ClearUndo
+    mov edi, $32($OCall(xsi.ChangeCell, [xsi].dEditItem, [xsi].dEditCol, addr cText))
+    invoke IsWindow, xbx
+    .if eax == FALSE
+      mov eax, TRUE
+      ExitMethod
+    .endif
+    m2z [xsi].dTaking
+    .if edi == FALSE
+      invoke MessageBeep, MB_OK
+      mov edi, [xsi].dCloseEdit                         ;The parent removed the row, for example
+    .endif
+  .endif
+  .if edi != FALSE
+    OCall xsi.EndEdit, FALSE
+  .endif
+  mov eax, edi
+MethodEnd
+
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoGrid.TellCell
 ; Purpose:    Inform the parent.
 ; Arguments:  Arg1: NGDN_xxx.
@@ -3106,7 +3309,7 @@ Method NeoGrid.ToggleCells, uses xbx xdi xsi
   SetObject xsi
   OCall [xsi].Header::NeoHeader.GetIndex, [xsi].dCol
   mov dColumn, eax
-  OCall xsi.GetGridColumn, eax
+  OCall xsi.GetCellColumn, [xsi].dFocus, dColumn
   .if xax != NULL && [xax].NEO_GRID_COL.dType == NGCT_CHECK
     OCall xsi.GetRange, addr Range
     .if eax != FALSE
@@ -3125,7 +3328,7 @@ Method NeoGrid.ToggleCells, uses xbx xdi xsi
         .while edi <= Range.dRight
           OCall [xsi].Header::NeoHeader.GetIndex, edi
           mov dColumn, eax
-          OCall xsi.GetGridColumn, eax
+          OCall xsi.GetCellColumn, ebx, dColumn
           .if xax != NULL && [xax].NEO_GRID_COL.dType == NGCT_CHECK
             OCall xsi.ChangeCell, ebx, dColumn, addr cText
             .if eax == FALSE
@@ -3195,7 +3398,7 @@ Method NeoGrid.UseCell, uses xbx xsi
   mov ebx, $32($OCall([xsi].Header::NeoHeader.GetIndex, [xsi].dCol))
   mov eax, [xsi].dFocus
   .if ebx != -1 && eax < [xsi].dCount
-    OCall xsi.GetGridColumn, ebx
+    OCall xsi.GetCellColumn, [xsi].dFocus, ebx
     .if xax != NULL && [xax].NEO_GRID_COL.dType == NGCT_BUTTON
       OCall xsi.TellCell, NGDN_BUTTON, [xsi].dFocus, ebx, NULL ;Last call, it can destroy the object
     .else

@@ -1,0 +1,41 @@
+// ==================================================================================================
+// Title:      WinToastDemo.rc
+// Author:     G. Friedrich
+// Purpose:    Resource script for this ObjAsm application.
+// Version:    See WinToastDemo.asm
+// ==================================================================================================
+
+
+#include "Resource.h"                                   // Windows resource definitions
+#include "WinToastDemo_Shared.rc"                       // Application shared definitions
+#include "VER\Version.rc"                               // Application version definition
+#include "MFT\Manifest_Invoker_PMv2.rc"                 // Application manifest definition
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+// Icons --------------------------------------------------------------------------------------------
+ICON_APP  ICON DISCARDABLE "ICO\OA.ico"
+
+// Main dialog --------------------------------------------------------------------------------------
+IDD_DLG_MAIN DIALOGEX 0, 0, 300, 222
+STYLE DS_CENTER | DS_SETFONT | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+EXSTYLE WS_EX_APPWINDOW
+CAPTION APP_TITLE
+FONT 9, "Segoe UI", 400, 0
+BEGIN
+  LTEXT           "&Title:", IDC_STATIC, 6, 8, 28, 8
+  EDITTEXT        IDC_EDT_TITLE, 36, 6, 258, 12, ES_AUTOHSCROLL
+  LTEXT           "Te&xt:", IDC_STATIC, 6, 24, 28, 8
+  EDITTEXT        IDC_EDT_TEXT, 36, 22, 258, 28, ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL | WS_VSCROLL
+  AUTOCHECKBOX    "&Buttons", IDC_CHK_BUTTONS, 36, 55, 56, 10
+  AUTOCHECKBOX    "&Large image", IDC_CHK_IMAGE, 96, 55, 60, 10
+  AUTOCHECKBOX    "&No sound", IDC_CHK_SILENT, 160, 55, 56, 10
+  AUTOCHECKBOX    "Stay lon&ger", IDC_CHK_LONG, 220, 55, 70, 10
+  DEFPUSHBUTTON   "&Show toast", IDC_BTN_SHOW, 36, 71, 70, 14
+  PUSHBUTTON      "&Hide and show toast", IDC_BTN_HIDDEN, 110, 71, 90, 14
+  PUSHBUTTON      "&Remove last", IDC_BTN_REMOVE, 36, 89, 70, 14
+  PUSHBUTTON      "Remove &all", IDC_BTN_REMOVEALL, 110, 89, 90, 14
+  PUSHBUTTON      "&Unregister", IDC_BTN_UNREGISTER, 204, 89, 90, 14
+  LTEXT           "&Events:", IDC_STATIC, 6, 111, 28, 8
+  LISTBOX         IDC_LST_LOG, 36, 110, 258, 106, LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_HSCROLL | WS_BORDER | WS_TABSTOP
+END

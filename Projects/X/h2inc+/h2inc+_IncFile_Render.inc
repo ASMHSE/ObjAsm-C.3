@@ -28,6 +28,112 @@ include h2inc+_RenderTypedefFunction.inc
 include h2inc+_RenderTypedefFuncPtr.inc
 include h2inc+_RenderTypedefEnum.inc
 
+.const
+;Name lists, ZTC separated
+ConstWords label CHRA
+  CHRA "const", 0
+  CHRA "constexpr", 0
+  CHRA 0
+
+FloatTypeWords label CHRA
+  CHRA "float", 0
+  CHRA "double", 0
+  CHRA "FLOAT", 0
+  CHRA "DOUBLE", 0
+  CHRA "REAL", 0
+  CHRA 0
+
+.code
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  RenderTypedConst
+; Purpose:    Translate a typed constant, e.g. "const long UIA_NamePropertyId = 30005;", to an equate.
+;             Only integer constants with a value on the global level are translated.
+; Arguments:  xbx -> IncFile. The token "const" or "constexpr" is already consumed.
+; Return:     eax = TRUE if the declaration was translated, otherwise FALSE (nothing is consumed).
+
+RenderTypedConst proc uses xdi xsi
+  local dWords:DWORD, pName:PTOKEN, pEnd:PTOKEN, PrevOutStat:STMOUT_STAT
+
+  .if [xbx].$Obj(IncFile).dBraces != 0                  ;E.g. a local constant of an inline function
+    xor eax, eax
+    ret
+  .endif
+
+  ;Only names up to '=': the type and the name of the constant
+  mov dWords, 0
+  mov pName, NULL
+  mov xsi, [xbx].$Obj(IncFile).pStmInpPos
+  .while TRUE
+    mov xsi, $invoke(TS_SkipNonCode, xsi)
+    movzx edi, CHRA ptr [xsi]
+    .break .if edi == '='
+    invoke IsNameChar?, edi
+    .if eax == FALSE
+      ret
+    .endif
+    invoke IsInNameList?, offset FloatTypeWords, xsi
+    .if eax != FALSE                                    ;Not an integer constant
+      xor eax, eax
+      ret
+    .endif
+    mov pName, xsi
+    inc dWords
+    TS_NextToken xsi
+  .endw
+  .if dWords < 2
+    xor eax, eax
+    ret
+  .endif
+
+  ;The value must be a simple expression
+  TS_NextToken xsi
+  .while TRUE
+    mov xsi, $invoke(TS_SkipNonCode, xsi)
+    mov cl, [xsi]
+    .break .if cl == ';'
+    .if cl == 0 || cl == '#' || cl == '{' || cl == '}' || cl == '[' || cl == '.'
+      xor eax, eax
+      ret
+    .endif
+    mov xdx, xsi
+    .while CHRA ptr [xdx] != 0
+      .if CHRA ptr [xdx] == '"' || (CHRA ptr [xdx] == '.' && cl >= '0' && cl <= '9')
+        xor eax, eax                                    ;Text or floating point number
+        ret
+      .endif
+      inc xdx
+    .endw
+    TS_NextToken xsi
+  .endw
+  mov pEnd, xsi
+
+  ;Go to the name, then translate the rest like the last enumerator of an enumeration
+  .repeat
+    OCall xbx::IncFile.GetNextTokenC
+    .if xax == NULL
+      ret
+    .endif
+  .until xax == pName
+  mov xcx, pEnd
+  mov CHRA ptr [xcx], '}'
+  mov dEnumCount, 0
+  StmOutSave PrevOutStat                                ;Save output stream status
+  invoke RenderEnumMember, pName
+  .ifBitClr $ObjTmpl(Application).Options.dSelectiveOutput, OUTPUT_CONSTANTS
+    StmOutLoad PrevOutStat                              ;Restore initial output stream status
+    mov CHRA ptr [xax], 0
+  .endif
+
+  ;The statement terminator is consumed => reset all
+  mov [xbx].$Obj(IncFile).pPrevToken, NULL
+  mov [xbx].$Obj(IncFile).pImportSpec, NULL
+  mov [xbx].$Obj(IncFile).pCallConv, NULL
+  mov [xbx].$Obj(IncFile).dQualifiers, 0
+  mov eax, TRUE
+  ret
+RenderTypedConst endp
+
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  RenderC
 ; Purpose:    Translate from C to MASM syntax.
@@ -37,6 +143,7 @@ include h2inc+_RenderTypedefEnum.inc
 ;               3. extern
 ;               4. prototypes
 ;               5. enum
+;               6. typed constants
 ; Arguments:  xbx -> IncFile.
 ; Return:     eax = TRUE if succeeded, otherwise FALSE.
 ; Links:      http://www.inf.fu-berlin.de/lehre/WS11/OS/slides/OS_Declarations_in_C_.pdf
@@ -81,6 +188,14 @@ RenderC proc uses xdi xsi
     test xax, xax
     jz @Exit
     mov pToken, xax
+
+    ;Typed constant, e.g. "const long X = 5;" --------------------------------
+    invoke IsInNameList?, offset ConstWords, xax
+    .if eax != FALSE
+      invoke RenderTypedConst
+      .continue .if eax != FALSE
+    .endif
+    mov xax, pToken
 
     ;MIDL "interface IFoo {CONST_VTBL struct IFooVtbl *lpVtbl;};" => drop it --------
     .if $DoesStringMatchA?([xax], <interface>)

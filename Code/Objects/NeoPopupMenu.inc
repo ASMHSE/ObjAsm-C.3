@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:      NeoPopupMenu.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of NeoPopupMenu objects.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Images of the items.
 ; ==================================================================================================
 
 
@@ -34,6 +36,7 @@ NEO_PMENU_ITEM struct                                   ;Data of an item
   Msaa        NEO_MSAA_MENUINFO <>                      ;First member, read by screen readers
   dIndex      DWORD     ?
   hSource     HMENU     ?                               ;Menu of the caller that has the item
+  hBitmap     HBITMAP   ?                               ;Image or 0
   cText       CHRW      NEO_PMENU_TEXT dup(?)
 NEO_PMENU_ITEM ends
 
@@ -46,16 +49,21 @@ NEO_PMENU_ITEM ends
 ;                 DCall hWnd::NeoPopupMenu.Track, pTheme, hMenu, sdX, sdY
 ;             - The items are copied, the menu stays as it is. Text, shortcut (after a tab character),
 ;               separators, submenus, check marks, round marks and the gray state are shown, the
-;               default item in bold. Images are not.
+;               default item in bold.
+;             - An item can have an image: MENUITEMINFO.hbmpItem, a bitmap in the size in which it is
+;               shown, best with 32 bits per pixel and colors multiplied by the opacity. A checked item
+;               with an image has a box around it instead of a mark. The bitmap belongs to the caller.
 
 Object NeoPopupMenu, NeoPopupMenuID, WinPrimer
   RedefineMethod    Done
+  VirtualMethod     GetLeft
   VirtualMethod     GetText,        HMENU, DWORD
   RedefineMethod    Init,           POINTER, HWND
   VirtualMethod     OnDraw,         LPARAM
   VirtualMethod     OnMeasure,      LPARAM
   VirtualMethod     OnMenuChar,     DWORD, HMENU
   StaticMethod      Build,          HMENU, HBRUSH
+  StaticMethod      DrawImage,      PDRAWITEMSTRUCT, HBITMAP, DWORD
   StaticMethod      DrawMark,       PDRAWITEMSTRUCT, DWORD, COLORREF, COLORREF
   StaticMethod      SelectItemFont, HDC, HMENU, DWORD
   StaticMethod      Startup
@@ -65,6 +73,8 @@ Object NeoPopupMenu, NeoPopupMenuID, WinPrimer
   DefineVariable    pTheme,         $ObjPtr(NeoTheme), NULL
   DefineVariable    dDpi,           DWORD,      96
   DefineVariable    hBoldFont,      HFONT,      0       ;Default item
+  DefineVariable    dImageWidth,    DWORD,      0       ;Largest image
+  DefineVariable    dImageHeight,   DWORD,      0
   DefineVariable    cText,          CHR,        128 dup(0) ;Result of GetText
   Embed             Items,          DataCollection      ;NEO_PMENU_ITEM
   Embed             Canvas,         PixelCanvas         ;For the marks
@@ -83,6 +93,7 @@ NEO_PMENU_GAP         equ   24                          ;Between text and shortc
 NEO_PMENU_HEIGHT      equ   24                          ;Height of an item at 96 DPI
 NEO_PMENU_SEPARATOR   equ   9
 NEO_PMENU_TOUCH       equ   12                          ;Extra height in touch mode
+NEO_PMENU_IMAGE       equ   6                           ;Space on each side of an image
 NEO_PMENU_WINDOWS     equ   13                          ;Windows adds this to the width
 NEO_PMENU_MARK        equ   16                          ;Size of a mark at 96 DPI
 NEO_PMARK_CHECK       equ   0
@@ -106,6 +117,7 @@ NeoPopupMarks         REAL4 -4.0, 0.0, -1.0, 3.0, 4.0, -3.0, 1.5
 
 Method NeoPopupMenu.Build, uses xbx xdi xsi, hSource:HMENU, hBrush:HBRUSH
   local hPopup:HMENU, ItemInfo:MENUITEMINFO, MenuInfo:MENUINFO, dCount:DWORD
+  local Bmp:BITMAP
 
   SetObject xsi
   mov hPopup, $invoke(CreatePopupMenu)
@@ -118,8 +130,19 @@ Method NeoPopupMenu.Build, uses xbx xdi xsi, hSource:HMENU, hBrush:HBRUSH
     OCall [xsi].Items::DataCollection.Insert, xdi
     invoke MemZero, addr ItemInfo, sizeof(MENUITEMINFO)
     mov ItemInfo.cbSize, sizeof(MENUITEMINFO)
-    mov ItemInfo.fMask, MIIM_FTYPE or MIIM_STATE or MIIM_ID or MIIM_SUBMENU
+    mov ItemInfo.fMask, MIIM_FTYPE or MIIM_STATE or MIIM_ID or MIIM_SUBMENU or MIIM_BITMAP
     invoke GetMenuItemInfo, hSource, ebx, TRUE, addr ItemInfo
+    mov xax, ItemInfo.hbmpItem
+    .if xax > HBMMENU_POPUP_MINIMIZE && xax != HBMMENU_CALLBACK
+      invoke GetObject, ItemInfo.hbmpItem, sizeof(BITMAP), addr Bmp
+      .if eax != 0
+        m2m [xdi].NEO_PMENU_ITEM.hBitmap, ItemInfo.hbmpItem, xax
+        uMax [xsi].dImageWidth, Bmp.bmWidth, eax
+        mov [xsi].dImageWidth, eax
+        uMax [xsi].dImageHeight, Bmp.bmHeight, eax
+        mov [xsi].dImageHeight, eax
+      .endif
+    .endif
     and ItemInfo.fType, MFT_SEPARATOR or MFT_RADIOCHECK
     or ItemInfo.fType, MFT_OWNERDRAW
     mov ItemInfo.fMask, MIIM_FTYPE or MIIM_STATE or MIIM_ID or MIIM_DATA
@@ -170,6 +193,73 @@ Method NeoPopupMenu.Done, uses xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     NeoPopupMenu.DrawImage
+; Purpose:    Paint the image of an item.
+; Arguments:  Arg1: -> DRAWITEMSTRUCT.
+;             Arg2: Bitmap HANDLE.
+;             Arg3: TRUE = the item is checked, a box is painted behind the image.
+; Return:     Nothing.
+
+Method NeoPopupMenu.DrawImage, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT, hBitmap:HBITMAP, dChecked:DWORD
+  local Bmp:BITMAP, Blend:BLENDFUNCTION, hMemDC:HDC, hPrevBmp:HBITMAP, sdPosX:SDWORD, sdPosY:SDWORD
+  local Rct:RECT, hBrush:HBRUSH, sdSpace:SDWORD
+
+  SetObject xsi
+  mov xdi, pDIS
+  invoke GetObject, hBitmap, sizeof(BITMAP), addr Bmp
+  OCall xsi.GetLeft
+  sub eax, Bmp.bmWidth
+  sar eax, 1
+  add eax, [xdi].DRAWITEMSTRUCT.rcItem.left
+  mov sdPosX, eax
+  mov eax, [xdi].DRAWITEMSTRUCT.rcItem.top
+  add eax, [xdi].DRAWITEMSTRUCT.rcItem.bottom
+  sub eax, Bmp.bmHeight
+  sar eax, 1
+  mov sdPosY, eax
+  .if dChecked != FALSE
+    invoke DpiScale, 3, [xsi].dDpi
+    mov sdSpace, eax
+    mov ecx, sdPosX
+    sub ecx, eax
+    mov Rct.left, ecx
+    add ecx, Bmp.bmWidth
+    lea ecx, [ecx + 2*eax]
+    mov Rct.right, ecx
+    mov ecx, sdPosY
+    sub ecx, eax
+    mov Rct.top, ecx
+    add ecx, Bmp.bmHeight
+    lea ecx, [ecx + 2*eax]
+    mov Rct.bottom, ecx
+    OCall [xsi].pTheme::NeoTheme.GetColor, NTC_ACCENT
+    mov hBrush, $invoke(CreateSolidBrush, eax)
+    invoke FillRect, [xdi].DRAWITEMSTRUCT.hDC, addr Rct, hBrush
+    invoke DeleteObject, hBrush
+    invoke InflateRect, addr Rct, -1, -1
+    OCall [xsi].pTheme::NeoTheme.GetColor, NTC_SELECTION
+    mov hBrush, $invoke(CreateSolidBrush, eax)
+    invoke FillRect, [xdi].DRAWITEMSTRUCT.hDC, addr Rct, hBrush
+    invoke DeleteObject, hBrush
+  .endif
+  mov hMemDC, $invoke(CreateCompatibleDC, [xdi].DRAWITEMSTRUCT.hDC)
+  mov hPrevBmp, $invoke(SelectObject, hMemDC, hBitmap)
+  .if Bmp.bmBitsPixel == 32
+    mov Blend.BlendOp, AC_SRC_OVER
+    mov Blend.BlendFlags, 0
+    mov Blend.SourceConstantAlpha, 255
+    mov Blend.AlphaFormat, AC_SRC_ALPHA
+    invoke GdiAlphaBlend, [xdi].DRAWITEMSTRUCT.hDC, sdPosX, sdPosY, Bmp.bmWidth, Bmp.bmHeight, \
+                          hMemDC, 0, 0, Bmp.bmWidth, Bmp.bmHeight, Blend ;In Gdi32.lib
+  .else
+    invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, sdPosX, sdPosY, Bmp.bmWidth, Bmp.bmHeight, \
+                   hMemDC, 0, 0, SRCCOPY
+  .endif
+  invoke SelectObject, hMemDC, hPrevBmp
+  invoke DeleteDC, hMemDC
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     NeoPopupMenu.DrawMark
 ; Purpose:    Paint a check mark or the arrow of a submenu.
 ; Arguments:  Arg1: -> DRAWITEMSTRUCT.
@@ -197,7 +287,7 @@ Method NeoPopupMenu.DrawMark, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT, dMark:DWOR
     sub eax, ebx
     mov sdPosX, eax
   .else
-    invoke DpiScale, NEO_PMENU_LEFT, [xsi].dDpi
+    OCall xsi.GetLeft
     sub eax, ebx
     sar eax, 1
     add eax, [xdi].DRAWITEMSTRUCT.rcItem.left
@@ -239,6 +329,23 @@ Method NeoPopupMenu.DrawMark, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT, dMark:DWOR
   invoke BitBlt, [xdi].DRAWITEMSTRUCT.hDC, sdPosX, sdPosY, dSize, dSize, \
                  [xsi].Canvas.hDC, 0, 0, SRCCOPY
   invoke GdiFlush                                       ;PixelCanvas accesses the bitmap directly
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoPopupMenu.GetLeft
+; Purpose:    Return the space on the left side of the texts, for marks and images.
+; Arguments:  None.
+; Return:     eax = Width in pixels.
+
+Method NeoPopupMenu.GetLeft, uses xbx xsi
+  SetObject xsi
+  mov ebx, $32($invoke(DpiScale, NEO_PMENU_LEFT, [xsi].dDpi))
+  .if [xsi].dImageWidth != 0
+    invoke DpiScale, 2*NEO_PMENU_IMAGE, [xsi].dDpi
+    add eax, [xsi].dImageWidth
+    uMax ebx, eax, ebx
+  .endif
+  mov eax, ebx
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -342,7 +449,14 @@ Method NeoPopupMenu.OnDraw, uses xbx xdi xsi, lParam:LPARAM
     invoke SetBkMode, hDC, TRANSPARENT
     OCall [xsi].pTheme::NeoTheme.GetColor, dClrText
     invoke SetTextColor, hDC, eax
-    .if dState & MF_CHECKED
+    mov xax, [xbx].DRAWITEMSTRUCT.itemData
+    mov ecx, dState
+    and ecx, MF_CHECKED
+    mov dMark, ecx
+    mov xax, [xax].NEO_PMENU_ITEM.hBitmap
+    .if xax != 0
+      OCall xsi.DrawImage, xbx, xax, dMark
+    .elseif dState & MF_CHECKED
       OCall [xsi].pTheme::NeoTheme.GetColor, dClrText
       mov ecx, NEO_PMARK_CHECK
       .if dState & MFT_RADIOCHECK
@@ -353,7 +467,7 @@ Method NeoPopupMenu.OnDraw, uses xbx xdi xsi, lParam:LPARAM
       OCall xsi.DrawMark, xbx, dMark, dClrText, dBack
     .endif
     mov pShortCut, $OCall(xsi.GetText, hSource, dIndex)
-    invoke DpiScale, NEO_PMENU_LEFT, [xsi].dDpi
+    OCall xsi.GetLeft
     add Rct.left, eax
     mov dFlags, DT_SINGLELINE or DT_VCENTER
     .if edi & ODS_NOACCEL
@@ -415,7 +529,9 @@ Method NeoPopupMenu.OnMeasure, uses xbx xdi xsi, lParam:LPARAM
     .endif
     invoke SelectObject, hDC, hPrevFont
     invoke ReleaseDC, [xsi].hWnd, hDC
-    invoke DpiScale, NEO_PMENU_LEFT + NEO_PMENU_RIGHT, [xsi].dDpi
+    OCall xsi.GetLeft
+    add edi, eax
+    invoke DpiScale, NEO_PMENU_RIGHT, [xsi].dDpi
     lea eax, [eax + edi - NEO_PMENU_WINDOWS]
     mov [xbx].MEASUREITEMSTRUCT.itemWidth, eax
     mov ecx, NEO_PMENU_HEIGHT
@@ -424,7 +540,13 @@ Method NeoPopupMenu.OnMeasure, uses xbx xdi xsi, lParam:LPARAM
       add ecx, NEO_PMENU_TOUCH
     .endif
     invoke DpiScale, ecx, [xsi].dDpi
-    mov [xbx].MEASUREITEMSTRUCT.itemHeight, eax
+    mov edi, eax
+    .if [xsi].dImageHeight != 0
+      invoke DpiScale, NEO_PMENU_IMAGE, [xsi].dDpi
+      add eax, [xsi].dImageHeight
+      uMax edi, eax, edi
+    .endif
+    mov [xbx].MEASUREITEMSTRUCT.itemHeight, edi
   .endif
 MethodEnd
 

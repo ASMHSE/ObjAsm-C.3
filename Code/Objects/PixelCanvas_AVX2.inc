@@ -1,9 +1,12 @@
 ; ==================================================================================================
 ; Title:      PixelCanvas_AVX2.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    PixelCanvas object, AVX2 code.
-; Notes:      Version C.1.2, December 2026
+; Notes:      Version C.1.3, December 2026
+;               - Transformed blits, radial gradients and arcs. The ideas come from the Pixelmap2
+;                 object of Hector S. Enrique (HSE).
+;             Version C.1.2, December 2026
 ;                 - Row procedures for the frequent combinations of flags, the end of a row is faster.
 ;             Version C.1.1, December 2026
 ;               - FillColor added, used by the filled smooth polygons. FillMix is faster.
@@ -37,6 +40,18 @@ PXC_y_One     REAL8     4 dup(1.0)
 PXC_y_Two     REAL8     2 dup(2.0)
 PXC_y_Four    REAL8     4 dup(4.0)
 PXC_y_Steps   REAL8     0.0, 1.0, 2.0, 3.0
+align 32
+PXC_y_dSteps  DWORD     0, 1, 2, 3, 4, 5, 6, 7
+PXC_y_dEight  DWORD     8 dup(8)
+PXC_y_dByte   DWORD     8 dup(255)
+PXC_y_wAlpha  WORD      4 dup(0, 0, 0, 255)
+PXC_y_ps255   REAL4     8 dup(255.0)
+PXC_y_psOne   REAL4     8 dup(1.0)
+PXC_y_psAbs   DWORD     8 dup(7FFFFFFFh)
+PXC_y_TexelLo BYTE      2 dup(3,80h,3,80h,3,80h,80h,80h, 7,80h,7,80h,7,80h,80h,80h)  ;Texels => alpha
+PXC_y_TexelHi BYTE      2 dup(11,80h,11,80h,11,80h,80h,80h, 15,80h,15,80h,15,80h,80h,80h)
+PXC_y_Pairs   BYTE      2 dup(0,4,1,5,2,6,3,7, 8,12,9,13,10,14,11,15)        ;Left and right texel
+PXC_y_Repeat  BYTE      2 dup(0,1,0,1,0,1,0,1, 8,9,8,9,8,9,8,9)              ;Their weights
 PXM_DATA ends
 
 .code
@@ -715,6 +730,366 @@ Pxc_AVX2_LineRow proc uses xbx xdi xsi pLine:POINTER, sdRow:SDWORD
   ret
 Pxc_AVX2_LineRow endp
 
+; --------------------------------------------------------------------------------------------------
+; Macro:      PXC_AVX2_SampleLoop
+; Purpose:    Process groups of 8 pixels. The last group can overlap the previous one, so no position
+;             is outside of the source. 1 to 7 pixels are done by the SSE2 procedure.
+; Arguments:  Arg1: Name of the macro that calculates 8 pixels.
+;             Arg2: SSE2 procedure.
+; Note:       xbx -> PXC_SAMPLER, xsi -> source pixels, xdi -> result, ecx = remaining pixels - 8.
+;             The gather instructions are not used, they are slow on many CPUs.
+
+PXC_AVX2_SampleLoop macro Body:req, Small:req
+  local @@Next, @@Done
+  mov xbx, pSmp
+  assume xbx:ptr PXC_SAMPLER
+  mov xdi, pDst
+  mov ecx, dCount
+  sub ecx, 8
+  .if CARRY?
+    invoke Small, xdi, xbx, dCount
+    ret
+  .endif
+  mov xsi, [xbx].pPixels
+  for Axis, <U, V>
+    vpbroadcastd ymm0, [xbx].sdStep&Axis
+    vpbroadcastd ymm1, [xbx].sd&Axis
+    vpmulld ymm2, ymm0, YMMWORD ptr PXC_y_dSteps
+    vpslld ymm0, ymm0, 3
+    vpaddd ymm1, ymm1, ymm2
+    vmovdqa YMMWORD ptr [xbx].LaneStep&Axis, ymm0
+    vmovdqa YMMWORD ptr [xbx].Lane&Axis, ymm1
+  endm
+  mov eax, [xbx].dPitch
+  shl eax, 16
+  or eax, 1
+  vmovd xmm0, eax
+  vpbroadcastd ymm0, xmm0
+  vmovdqa YMMWORD ptr [xbx].LanePitch, ymm0
+  align 16
+@@Next:
+  Body
+  test ecx, ecx
+  jz @@Done
+  .if ecx < 8                                           ;Last group: smaller step
+    vmovd xmm2, ecx
+    vpbroadcastd ymm2, xmm2
+    vpbroadcastd ymm0, [xbx].sdStepU
+    vpbroadcastd ymm1, [xbx].sdStepV
+    vpmulld ymm0, ymm0, ymm2
+    vpmulld ymm1, ymm1, ymm2
+    lea xdi, [xdi + 4*xcx]
+    xor ecx, ecx
+  .else
+    vmovdqa ymm0, YMMWORD ptr [xbx].LaneStepU
+    vmovdqa ymm1, YMMWORD ptr [xbx].LaneStepV
+    add xdi, 32
+    sub ecx, 8
+  .endif
+  vpaddd ymm0, ymm0, YMMWORD ptr [xbx].LaneU
+  vpaddd ymm1, ymm1, YMMWORD ptr [xbx].LaneV
+  vmovdqa YMMWORD ptr [xbx].LaneU, ymm0
+  vmovdqa YMMWORD ptr [xbx].LaneV, ymm1
+  jmp @@Next
+@@Done:
+  assume xbx:nothing
+  vzeroupper
+endm
+
+;Index = row*pitch + column. ymm0 = U, ymm1 = V
+PXC_AVX2_Index macro
+  vmovdqa ymm0, YMMWORD ptr [xbx].LaneU
+  vmovdqa ymm1, YMMWORD ptr [xbx].LaneV
+  vpsrld ymm2, ymm0, 16
+  vpblendw ymm2, ymm2, ymm1, 0AAh
+  vpmaddwd ymm2, ymm2, YMMWORD ptr [xbx].LanePitch
+  vmovdqa YMMWORD ptr [xbx].Index, ymm2
+endm
+
+PXC_AVX2_Near8 macro
+  PXC_AVX2_Index
+  for Pixel, <0, 4, 8, 12, 16, 20, 24, 28>
+    mov eax, [xbx].Index[Pixel]
+    mov eax, [xsi + 4*xax]
+    mov [xdi + Pixel], eax
+  endm
+endm
+
+;4*2 texels of the row Base
+PXC_AVX2_LoadTexels macro Number:req, Base:req, First:req
+  mov eax, [xbx].Index[First]
+  vmovq xmm&Number, QWORD ptr [Base + 4*xax]
+  mov eax, [xbx].Index[First + 4]
+  vmovhps xmm&Number, xmm&Number, QWORD ptr [Base + 4*xax]
+  mov eax, [xbx].Index[First + 8]
+  vmovq xmm2, QWORD ptr [Base + 4*xax]
+  mov eax, [xbx].Index[First + 12]
+  vmovhps xmm2, xmm2, QWORD ptr [Base + 4*xax]
+  vinserti128 ymm&Number, ymm&Number, xmm2, 1
+endm
+
+;Multiply 8 texels with their alpha values. The alpha channels are not changed
+PXC_AVX2_PremulTexels macro YReg:req
+  vpshufb ymm3, YReg, YMMWORD ptr PXC_y_TexelLo
+  vpunpcklbw ymm2, YReg, YMMWORD ptr PXC_y_dZero
+  vpor ymm3, ymm3, YMMWORD ptr PXC_y_wAlpha
+  vpmullw ymm2, ymm2, ymm3
+  vpshufb ymm3, YReg, YMMWORD ptr PXC_y_TexelHi
+  vpunpckhbw YReg, YReg, YMMWORD ptr PXC_y_dZero
+  vpor ymm3, ymm3, YMMWORD ptr PXC_y_wAlpha
+  vpmullw YReg, YReg, ymm3
+  PXC_AVX2_Div255x2 ymm2, YReg
+  vpackuswb YReg, ymm2, YReg
+endm
+
+;Return: ymm0 = weighted sums of 4 pixels, signed WORDs. xdx -> next source row
+PXC_AVX2_LinSum macro First:req, Premul:req
+  local @@Opaque
+  PXC_AVX2_LoadTexels 0, xsi, First
+  PXC_AVX2_LoadTexels 1, xdx, First
+  if Premul
+    vpand ymm2, ymm0, ymm1
+    vptest ymm2, YMMWORD ptr PXC_y_dAlpha
+    jc @@Opaque                                         ;All alpha values are 255
+    PXC_AVX2_PremulTexels ymm0
+    PXC_AVX2_PremulTexels ymm1
+@@Opaque:
+  endif
+  vpshufb ymm0, ymm0, YMMWORD ptr PXC_y_Pairs           ;Left, right ..
+  vpshufb ymm1, ymm1, YMMWORD ptr PXC_y_Pairs
+  vpmovzxdq ymm2, XMMWORD ptr [xbx].WeightA[First]
+  vpmovzxdq ymm3, XMMWORD ptr [xbx].WeightB[First]
+  vpxor ymm0, ymm0, YMMWORD ptr PXC_y_bSign             ;See PXC_AVX2_MixAlpha
+  vpxor ymm1, ymm1, YMMWORD ptr PXC_y_bSign
+  vpshufb ymm2, ymm2, YMMWORD ptr PXC_y_Repeat
+  vpshufb ymm3, ymm3, YMMWORD ptr PXC_y_Repeat
+  vpmaddubsw ymm0, ymm2, ymm0
+  vpmaddubsw ymm1, ymm3, ymm1
+  vpaddw ymm0, ymm0, ymm1
+endm
+
+PXC_AVX2_LinGroup macro Premul:req
+  PXC_AVX2_Index
+  vpslld ymm0, ymm0, 16
+  vpslld ymm1, ymm1, 16
+  vpsrld ymm0, ymm0, 24                                 ;Parts of a pixel
+  vpsrld ymm1, ymm1, 24
+  vpmullw ymm2, ymm0, ymm1
+  vpaddw ymm2, ymm2, YMMWORD ptr PXC_y_w128
+  vpmulhuw ymm2, ymm2, YMMWORD ptr PXC_y_w257           ;Right and below
+  vpsubd ymm0, ymm0, ymm2                               ;Right
+  vpsubd ymm1, ymm1, ymm2                               ;Below
+  vpaddd ymm3, ymm0, ymm1
+  vpaddd ymm3, ymm3, ymm2
+  vpxor ymm3, ymm3, YMMWORD ptr PXC_y_dByte             ;255 - sum
+  vpslld ymm0, ymm0, 8
+  vpslld ymm2, ymm2, 8
+  vpor ymm0, ymm0, ymm3
+  vpor ymm1, ymm1, ymm2
+  vmovdqa YMMWORD ptr [xbx].WeightA, ymm0
+  vmovdqa YMMWORD ptr [xbx].WeightB, ymm1
+  mov edx, [xbx].dPitch
+  lea xdx, [xsi + 4*xdx]
+  PXC_AVX2_LinSum 0, Premul
+  vmovdqa ymm4, ymm0
+  PXC_AVX2_LinSum 16, Premul
+  vmovdqa ymm3, ymm4
+  PXC_AVX2_PackSigned
+  vpermq ymm0, ymm0, 0D8h                               ;Pixels 0 1 4 5 2 3 6 7 => 0 .. 7
+  vmovdqu YMMWORD ptr [xdi], ymm0
+endm
+
+PXC_AVX2_Lin8 macro
+  PXC_AVX2_LinGroup 0
+endm
+
+PXC_AVX2_LinA8 macro
+  PXC_AVX2_LinGroup 1
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Procedures: Pxc_AVX2_SampleNear, Pxc_AVX2_SampleLin, Pxc_AVX2_SampleLinA
+; Purpose:    See Pxc_SCL_SampleNear.
+; Arguments:  Arg1: -> Pixels, receives the result.
+;             Arg2: -> PXC_SAMPLER.
+;             Arg3: Pixel count (> 0).
+; Return:     Nothing.
+
+PXC_AVX2_SampleProc macro ProcName:req, Body:req, Small:req
+  align ALIGN_CODE
+  ProcName proc uses xbx xdi xsi pDst:POINTER, pSmp:POINTER, dCount:DWORD
+    PXC_AVX2_SampleLoop Body, Small
+    ret
+  ProcName endp
+endm
+
+PXC_AVX2_SampleProc Pxc_AVX2_SampleNear, PXC_AVX2_Near8, Pxc_SSE2_SampleNear
+PXC_AVX2_SampleProc Pxc_AVX2_SampleLin, PXC_AVX2_Lin8, Pxc_SSE2_SampleLin
+PXC_AVX2_SampleProc Pxc_AVX2_SampleLinA, PXC_AVX2_LinA8, Pxc_SSE2_SampleLinA
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_AVX2_RadialRow
+; Purpose:    Calculate the pixels of a radial gradient. Up to 7 more pixels can be written.
+; Arguments:  Arg1: -> Pixels, receives the result.
+;             Arg2: -> PXC_RADIAL.
+;             Arg3: First column.
+;             Arg4: Pixel count (> 0).
+; Return:     Nothing.
+
+align ALIGN_CODE
+Pxc_AVX2_RadialRow proc uses xbx xdi xsi pDst:POINTER, pRadial:POINTER, sdX:SDWORD, dCount:DWORD
+  local dIndex[8]:DWORD
+
+  mov xbx, pRadial
+  assume xbx:ptr PXC_RADIAL
+  mov xdi, pDst
+  mov xsi, [xbx].pTable
+  mov ecx, dCount
+  vpbroadcastd ymm5, sdX                                ;Columns
+  vpaddd ymm5, ymm5, YMMWORD ptr PXC_y_dSteps
+  align 16
+  .repeat
+    vcvtdq2ps ymm0, ymm5
+    vsubps ymm0, ymm0, YMMWORD ptr [xbx].CenterX
+    vmulps ymm0, ymm0, ymm0
+    vaddps ymm0, ymm0, YMMWORD ptr [xbx].PosY2
+    vsqrtps ymm0, ymm0                                  ;Distance
+    vmovaps ymm1, YMMWORD ptr [xbx].Edge
+    vsubps ymm1, ymm1, ymm0
+    vmulps ymm0, ymm0, YMMWORD ptr [xbx].Scale
+    vminps ymm0, ymm0, YMMWORD ptr PXC_y_ps255
+    vcvtps2dq ymm0, ymm0
+    vmovdqu YMMWORD ptr dIndex, ymm0
+    vcmpps ymm2, ymm1, YMMWORD ptr PXC_y_psOne, 1       ;Less than 1
+    vmovmskps edx, ymm2
+    for Pixel, <0, 4, 8, 12, 16, 20, 24, 28>
+      mov eax, dIndex[Pixel]
+      mov eax, [xsi + 4*xax]
+      mov [xdi + Pixel], eax
+    endm
+    .if edx != 0                                        ;There are partly covered pixels
+      vxorps ymm2, ymm2, ymm2
+      vmaxps ymm1, ymm1, ymm2
+      vminps ymm1, ymm1, YMMWORD ptr PXC_y_psOne
+      vmulps ymm1, ymm1, YMMWORD ptr PXC_y_ps255
+      vcvtps2dq ymm1, ymm1
+      vmovdqu ymm0, YMMWORD ptr [xdi]
+      vpsrld ymm2, ymm0, 24
+      vpmullw ymm2, ymm2, ymm1                          ;Alpha*coverage
+      vpaddw ymm2, ymm2, YMMWORD ptr PXC_y_w128
+      vpmulhuw ymm2, ymm2, YMMWORD ptr PXC_y_w257
+      vpslld ymm2, ymm2, 24
+      vpand ymm0, ymm0, YMMWORD ptr PXC_y_dRGB
+      vpor ymm0, ymm0, ymm2
+      vmovdqu YMMWORD ptr [xdi], ymm0
+    .endif
+    vpaddd ymm5, ymm5, YMMWORD ptr PXC_y_dEight
+    add xdi, 32
+    sub ecx, 8
+  .until CARRY? || ZERO?
+  assume xbx:nothing
+  vzeroupper
+  ret
+Pxc_AVX2_RadialRow endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  Pxc_AVX2_ArcRow
+; Purpose:    Calculate the coverage of the pixels of an arc. Up to 7 more BYTEs can be written.
+; Arguments:  Arg1: -> Coverage BYTEs, receives the result.
+;             Arg2: -> PXC_ARC.
+;             Arg3: First column.
+;             Arg4: Pixel count (> 0).
+; Return:     Nothing.
+
+;Coverage of the ring. ymm0 = x => ymm1 = distance
+PXC_AVX2_Ring macro
+  vmulps ymm1, ymm0, ymm0
+  vaddps ymm1, ymm1, YMMWORD ptr [xbx].PosY2
+  vsqrtps ymm1, ymm1
+  vsubps ymm1, ymm1, YMMWORD ptr [xbx].Radius
+  vandps ymm1, ymm1, YMMWORD ptr PXC_y_psAbs
+endm
+
+PXC_AVX2_ArcStore macro
+  vmovaps ymm0, YMMWORD ptr [xbx].Limit
+  vsubps ymm0, ymm0, ymm1
+  vxorps ymm2, ymm2, ymm2
+  vmaxps ymm0, ymm0, ymm2
+  vminps ymm0, ymm0, YMMWORD ptr PXC_y_psOne
+  vmulps ymm0, ymm0, YMMWORD ptr [xbx].Scale
+  vcvtps2dq ymm0, ymm0
+  vextracti128 xmm1, ymm0, 1
+  vpackssdw xmm0, xmm0, xmm1
+  vpackuswb xmm0, xmm0, xmm0
+  vmovq QWORD ptr [xdi], xmm0
+  vpaddd ymm5, ymm5, YMMWORD ptr PXC_y_dEight
+  add xdi, 8
+endm
+
+align ALIGN_CODE
+Pxc_AVX2_ArcRow proc uses xbx xdi pDst:POINTER, pArc:POINTER, sdX:SDWORD, dCount:DWORD
+  mov xbx, pArc
+  assume xbx:ptr PXC_ARC
+  mov xdi, pDst
+  mov ecx, dCount
+  vpbroadcastd ymm5, sdX                                ;Columns
+  vpaddd ymm5, ymm5, YMMWORD ptr PXC_y_dSteps
+  .if [xbx].dMode == PXC_ARC_FULL
+    align 16
+    .repeat
+      vcvtdq2ps ymm0, ymm5
+      vsubps ymm0, ymm0, YMMWORD ptr [xbx].CenterX
+      PXC_AVX2_Ring
+      PXC_AVX2_ArcStore
+      sub ecx, 8
+    .until CARRY? || ZERO?
+  .else
+    align 16
+    .repeat
+      vcvtdq2ps ymm0, ymm5
+      vsubps ymm0, ymm0, YMMWORD ptr [xbx].CenterX      ;x
+      vmulps ymm1, ymm0, YMMWORD ptr [xbx].DirSY
+      vmulps ymm2, ymm0, YMMWORD ptr [xbx].DirEY
+      vmovaps ymm3, YMMWORD ptr [xbx].CrossS
+      vmovaps ymm4, YMMWORD ptr [xbx].CrossE
+      vsubps ymm3, ymm3, ymm1
+      vsubps ymm4, ymm4, ymm2
+      vxorps ymm1, ymm1, ymm1
+      vcmpps ymm3, ymm1, ymm3, 2                        ;0 <= value: behind the start
+      vcmpps ymm4, ymm4, ymm1, 1                        ;Value < 0: before the end
+      .if [xbx].dMode == PXC_ARC_AND
+        vandps ymm4, ymm4, ymm3
+      .else
+        vorps ymm4, ymm4, ymm3
+      .endif
+      vmovmskps eax, ymm4
+      .if eax == 255                                    ;Only the ring is visible
+        PXC_AVX2_Ring
+      .else
+        vsubps ymm2, ymm0, YMMWORD ptr [xbx].StartX     ;Distance from the end points
+        vmulps ymm2, ymm2, ymm2
+        vaddps ymm2, ymm2, YMMWORD ptr [xbx].StartY2
+        vsubps ymm3, ymm0, YMMWORD ptr [xbx].EndX
+        vmulps ymm3, ymm3, ymm3
+        vaddps ymm3, ymm3, YMMWORD ptr [xbx].EndY2
+        vminps ymm2, ymm2, ymm3
+        vsqrtps ymm2, ymm2
+        .if eax == 0
+          vmovaps ymm1, ymm2
+        .else
+          PXC_AVX2_Ring
+          vblendvps ymm1, ymm2, ymm1, ymm4
+        .endif
+      .endif
+      PXC_AVX2_ArcStore
+      sub ecx, 8
+    .until CARRY? || ZERO?
+  .endif
+  assume xbx:nothing
+  vzeroupper
+  ret
+Pxc_AVX2_ArcRow endp
+
 .const
 align ALIGN_DATA
 PXC_AVX2_Kernel PXC_KERNEL {\
@@ -726,7 +1101,8 @@ PXC_AVX2_Kernel PXC_KERNEL {\
   offset Pxc_SSE2_BezierPoints, offset Pxc_SSE2_LineInit, offset Pxc_AVX2_LineRow, \
   offset Pxc_AVX2_FillColor, offset Pxc_AVX2_RowConst, offset Pxc_AVX2_RowAlpha, \
   offset Pxc_AVX2_RowKey, offset Pxc_AVX2_RowPremul1, offset Pxc_AVX2_RowAdd1, \
-  offset Pxc_AVX2_RowSub1 }
+  offset Pxc_AVX2_RowSub1, offset Pxc_AVX2_SampleNear, offset Pxc_AVX2_SampleLin, \
+  offset Pxc_AVX2_SampleLinA, offset Pxc_AVX2_RadialRow, offset Pxc_AVX2_ArcRow }
 
 .code
 

@@ -31,6 +31,7 @@ Object NeoBar, NeoBarID, NeoControl
   VirtualMethod     PaintImage,       HIMAGELIST, SDWORD, SDWORD, SDWORD, DWORD
   VirtualMethod     GetImageSize,     HIMAGELIST, PPOINT
   StaticMethod      ComposeImage,     POINTER, POINTER, SDWORD, SDWORD, PPOINT, PPOINT, DWORD, DWORD
+  StaticMethod      GrayImage,        POINTER, DWORD
   StaticMethod      MergeImages,      POINTER, POINTER, DWORD
   StaticMethod      SaveArea,         SDWORD, SDWORD, SDWORD, SDWORD
   RedefineMethod    Done
@@ -341,7 +342,8 @@ MethodEnd
 ;             Arg2: Index of the image.
 ;             Arg3: X position.
 ;             Arg4: Y position.
-;             Arg5: TRUE = pale, for a disabled item.
+;             Arg5: TRUE = gray and half transparent, for a disabled item. It looks like the images of
+;                   disabled items in a NeoMenu (MaskedImageList.DrawGray).
 ; Return:     Nothing.
 ; Note:       Images are mostly made for a light background. On a dark one their dark pixels are brightened.
 ;             The image is painted on black and on white, the difference is the transparency of each pixel.
@@ -382,7 +384,7 @@ Method NeoBar.PaintImage, uses xbx xdi xsi, hImages:HIMAGELIST, sdImage:SDWORD, 
     invoke ImageList_GetIconSize, hImages, addr Own.x, addr Own.y
     OCall xsi.GetImageSize, hImages, addr Dest
     mov eax, Dest.x
-    .if dBright != FALSE || eax != Own.x
+    .if dBright != FALSE || dPale != FALSE || eax != Own.x
       OCall xsi.SaveArea, sdX, sdY, Dest.x, Dest.y
       mov pBack, xax
     .endif
@@ -410,6 +412,9 @@ Method NeoBar.PaintImage, uses xbx xdi xsi, hImages:HIMAGELIST, sdImage:SDWORD, 
         mul Own.y
         mov ebx, eax
         OCall xsi.MergeImages, pBlack, pWhite, ebx
+        .if dPale != FALSE
+          OCall xsi.GrayImage, pBlack, ebx
+        .endif
       .endif
       OCall xsi.ComposeImage, pBlack, pBack, sdX, sdY, addr Own, addr Dest, dBright, dPale
       MemFree pWhite, MEM_SAFE_FREE
@@ -499,6 +504,33 @@ Method NeoBar.MergeImages, uses xbx xdi, pBlack:POINTER, pWhite:POINTER, dCount:
     mov BYTE ptr [xdi + 3], cl
     add xdi, 4
     add xbx, 4
+    dec dCount
+  .endw
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoBar.GrayImage
+; Purpose:    Convert colors to their luminance, with the same weights as MaskedImageList.DrawGray.
+; Arguments:  Arg1: -> Pixels, colors multiplied by the opacity.
+;             Arg2: Number of pixels.
+; Return:     Nothing.
+
+Method NeoBar.GrayImage, uses xdi, pImage:POINTER, dCount:DWORD
+  mov xdi, pImage
+  .while dCount != 0
+    movzx eax, BYTE ptr [xdi + 2]
+    imul eax, 77
+    movzx edx, BYTE ptr [xdi + 1]
+    imul edx, 150
+    add eax, edx
+    movzx edx, BYTE ptr [xdi]
+    imul edx, 29
+    add eax, edx
+    shr eax, 8
+    mov BYTE ptr [xdi], al
+    mov BYTE ptr [xdi + 1], al
+    mov BYTE ptr [xdi + 2], al
+    add xdi, 4
     dec dCount
   .endw
 MethodEnd

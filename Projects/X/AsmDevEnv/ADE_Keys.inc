@@ -11,6 +11,8 @@
 ;               (it takes effect immediately). The shortcut texts of the menus are set when a popup
 ;               is opened (KeyUpdatePopup, WM_INITMENUPOPUP). Only the texts of changed commands are
 ;               replaced, the others keep the text of ADE.rc (e.g. Ctrl+C, handled by the editor).
+;             - Ctrl+0..Ctrl+9 also work with the digits of the numeric keypad (KeyApply), unless the
+;               keypad key (Ctrl+Num0..Ctrl+Num9) is assigned itself.
 ;             - Setup > Keys (KeysPage) edits a working copy (KeyEdit), applied with OK.
 ; ==================================================================================================
 
@@ -964,12 +966,13 @@ KeyApply proc uses xbx xdi
   .endw
 
   ;Accelerator table: commands first (they have priority), then the keys of the items of the
-  ;  Solution Manager, then the keys of the global scripts. At least one entry is allocated.
+  ;  Solution Manager, then the keys of the global scripts and at last the keypad digits. At least
+  ;  one entry is allocated.
   mov eax, dKeyCount
   add eax, dKeyItemCount
   mov dTotal, eax                                       ;The global scripts are added below
   add eax, GS_MAX + 1
-  imul eax, sizeof(ACCEL)
+  imul eax, 2*sizeof(ACCEL)                             ;2*: keypad digits
   MemAlloc eax
   .if xax == NULL
     ret
@@ -1029,6 +1032,30 @@ KeyApply proc uses xbx xdi
     add xbx, sizeof(DWORD)
     inc dIndex
   .endw
+
+  ;Ctrl+digit: the same command for the digit of the numeric keypad, which has its own virtual key.
+  ;  These entries are the last ones, so that a key assigned to Ctrl+Num0..Ctrl+Num9 has priority.
+  ;  Not with <SHIFT> (the keypad sends Ins, End, ...) or <ALT> (Alt+Num enters a char code).
+  mov xbx, pAccel
+  m2m dIndex, dTotal, eax
+  .while dIndex != 0
+    movzx eax, [xbx].ACCEL.key
+    movzx ecx, [xbx].ACCEL.fVirt
+    mov edx, ecx
+    and edx, FCONTROL or FSHIFT or FALT
+    .if edx == FCONTROL && eax >= "0" && eax <= "9"
+      add eax, VK_NUMPAD0 - "0"
+      mov [xdi].ACCEL.key, ax
+      mov [xdi].ACCEL.fVirt, cl
+      movzx eax, [xbx].ACCEL.cmd
+      mov [xdi].ACCEL.cmd, ax
+      add xdi, sizeof(ACCEL)
+      inc dTotal
+    .endif
+    add xbx, sizeof(ACCEL)
+    dec dIndex
+  .endw
+
   m2m hOld, hKeyAccel, xax
   xor eax, eax
   .if dTotal != 0
@@ -1143,7 +1170,8 @@ KeyUpdatePopup proc uses xbx xdi hPopup:HMENU
 
     mov xax, [xbx].$Obj(NeoMenuItem).pSCutStr
     .if xax != NULL
-      invoke StrComp, xax, addr cText
+      mov xcx, xax
+      invoke StrComp, xcx, addr cText
       .continue .if eax == 0                            ;Unchanged
     .else
       .continue .if cText == 0

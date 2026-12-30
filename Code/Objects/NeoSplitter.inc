@@ -1,10 +1,13 @@
 ; ==================================================================================================
 ; Title:      NeoSplitter.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of NeoSplitter objects.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
+;             Version C.1.1, December 2026
+;               - Line and grip are exactly in the middle at every thickness and length. The bar has an
+;                 odd thickness if the line has one.
 ; ==================================================================================================
 
 
@@ -70,6 +73,7 @@ Object NeoSplitter, NeoSplitterID, NeoControl
   RedefineMethod    GetAccess,        PNEO_ACCESS_INFO
   RedefineMethod    DoAccess,         DWORD, SDWORD
   RedefineMethod    Paint,            PRECT
+  StaticMethod      FitSize,        SDWORD, SDWORD
   StaticMethod      Startup
   RedefineMethod    WndProc,        DWORD, WPARAM, LPARAM
 
@@ -152,6 +156,21 @@ Method NeoSplitter.DoAccess, uses xsi, dAction:DWORD, sdValue:SDWORD
   .else
     mov eax, NAR_INVALID
   .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     NeoSplitter.FitSize
+; Purpose:    Return a size that can be centered exactly: size and space are both even or both odd.
+; Arguments:  Arg1: Wanted size in pixels.
+;             Arg2: Space in pixels.
+; Return:     eax = Wanted size or 1 pixel more.
+
+Method NeoSplitter.FitSize,, sdSize:SDWORD, sdSpace:SDWORD
+  mov eax, sdSize
+  mov ecx, sdSpace
+  xor ecx, eax
+  and ecx, 1
+  add eax, ecx
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -257,14 +276,16 @@ MethodEnd
 ; Arguments:  None.
 ; Return:     eax = Pixels.
 
-Method NeoSplitter.GetThickness, uses xsi
+Method NeoSplitter.GetThickness, uses xbx xsi
   SetObject xsi
   mov xcx, [xsi].pTheme
   mov eax, NEO_SPLIT_MOUSE
   .ifBitSet [xcx].$Obj(NeoTheme).dState, NTS_TOUCH
     mov eax, NEO_SPLIT_TOUCH
   .endif
-  OCall xsi.Scale, eax
+  mov ebx, $32($OCall(xsi.Scale, eax))
+  OCall xsi.Scale, 1
+  OCall xsi.FitSize, ebx, eax                           ;The thin line can be centered
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -490,13 +511,24 @@ MethodEnd
 ; Return:     Nothing.
 
 Method NeoSplitter.Paint, uses xbx xdi xsi, pRect:PRECT
-  local Rct:RECT, dClr:COLORREF, sdDot:SDWORD, sdPixel:SDWORD
+  local Rct:RECT, dClr:COLORREF, sdDot:SDWORD, sdPixel:SDWORD, sdWidth:SDWORD, sdHeight:SDWORD
 
   SetObject xsi
   mov xbx, pRect
   OCall xsi.PaintFocus, xbx
   mov sdPixel, $32($OCall(xsi.Scale, 1))
   mov sdDot, $32($OCall(xsi.Scale, 2))
+
+  ;Thickness and length of the bar
+  mov eax, [xbx].RECT.right
+  sub eax, [xbx].RECT.left
+  mov ecx, [xbx].RECT.bottom
+  sub ecx, [xbx].RECT.top
+  .ifBitSet [xsi].dStyle, NSPS_HORZ
+    xchg eax, ecx
+  .endif
+  mov sdWidth, eax
+  mov sdHeight, ecx
 
   ;Under the mouse the line is thicker and has the accent color
   mov eax, NTC_BORDER_DISABLED
@@ -505,6 +537,7 @@ Method NeoSplitter.Paint, uses xbx xdi xsi, pRect:PRECT
     mov eax, NTC_ACCENT
   .endif
   mov dClr, $32($OCall(xsi.GetColor, eax))
+  mov sdPixel, $32($OCall(xsi.FitSize, sdPixel, sdWidth))
   CloneRect Rct, RECT ptr [xbx], xax
   .ifBitSet [xsi].dStyle, NSPS_HORZ
     mov eax, Rct.top
@@ -531,7 +564,11 @@ Method NeoSplitter.Paint, uses xbx xdi xsi, pRect:PRECT
     mov eax, NTC_ACCENT
   .endif
   mov dClr, $32($OCall(xsi.GetColor, eax))
-  mov edi, $32($OCall(xsi.Scale, NEO_SPLIT_GRIP))
+  mov eax, sdDot
+  add eax, eax
+  mov sdPixel, $32($OCall(xsi.FitSize, eax, sdWidth))
+  OCall xsi.Scale, NEO_SPLIT_GRIP
+  mov edi, $32($OCall(xsi.FitSize, eax, sdHeight))
   mov eax, [xbx].RECT.left
   add eax, [xbx].RECT.right
   mov ecx, [xbx].RECT.top
@@ -542,20 +579,16 @@ Method NeoSplitter.Paint, uses xbx xdi xsi, pRect:PRECT
     mov Rct.left, eax
     add eax, edi
     mov Rct.right, eax
-    sub ecx, sdDot
-    sub ecx, sdDot
+    sub ecx, sdPixel
     sar ecx, 1
     mov Rct.top, ecx
-    add ecx, sdDot
-    add ecx, sdDot
+    add ecx, sdPixel
     mov Rct.bottom, ecx
   .else
-    sub eax, sdDot
-    sub eax, sdDot
+    sub eax, sdPixel
     sar eax, 1
     mov Rct.left, eax
-    add eax, sdDot
-    add eax, sdDot
+    add eax, sdPixel
     mov Rct.right, eax
     sub ecx, edi
     sar ecx, 1

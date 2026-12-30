@@ -6,6 +6,7 @@
 ;             settings of ADE.ini (Res\ADE_SetupDlg.rc).
 ; Notes:      - One tab per logical group: General, Solution Manager, File types and one tab per
 ;               editor type (ASM, RES, TXT, OUT = output pane), all made by the same SetupPage object.
+;               The tab GitHub has the colors of the Changes window and the blocked folders.
 ;             - Each page has a table of SETUPITEMs: INI section + key <=> control(s). The editor
 ;               pages use the same table, their section names get the prefix "ASM ", "RES " or
 ;               "TXT ".
@@ -36,6 +37,8 @@ SIK_FONT            equ   7                             ;Font button, "Name,Size
 SIK_ALIGN           equ   8                             ;Check box (+0) + edit (+1): "ON,57,101"
 SIK_KEYLIST         equ   9                             ;Multiline edit <=> keys pKey & N, N >= xExtra
 SIK_FTLIST          equ   10                            ;As SIK_KEYLIST, file types in sorted columns
+
+SIK_FOLDERS         equ   11                            ;List box, folders separated by | (ADE_GitHub.inc)
 
 SUP_FT_MAX          equ   256                           ;File types shown in the setup
 SUP_FT_EXT_COL      equ   10                            ;Column width of the extension
@@ -93,6 +96,14 @@ CStr szSupCR,           "CR"
 CStr szSupNULL,         "NULL"
 CStr szSupLeft,         "Left"
 CStr szSupRight,        "Right"
+CStr szGitSection,      "GitHub"
+CStr szGitKeyBlocked,   "Blocked"
+CStr szGitKeyAddBack,   "AddedBackground"
+CStr szGitKeyAddSign,   "AddedSign"
+CStr szGitKeyDelBack,   "RemovedBackground"
+CStr szGitKeyDelSign,   "RemovedSign"
+CStr szGitKeyLineBack,  "LineBarBackground"
+CStr szGitKeyLineText,  "LineBarText"
 
 ;Choices of the drop down lists: NULL terminated arrays of string pointers
 align ALIGN_DATA
@@ -117,7 +128,19 @@ SetupItemEnd macro
 endm
 
 .data
+dSupStartTab        DWORD     0                         ;Tab shown first (IDX), reset after use
+
 align ALIGN_DATA
+SupGitHubItems label SETUPITEM
+  SetupItem SIK_COLOR,     1701, szGitSection, szGitKeyAddBack, TRUE
+  SetupItem SIK_COLOR,     1702, szGitSection, szGitKeyAddSign, TRUE
+  SetupItem SIK_COLOR,     1703, szGitSection, szGitKeyDelBack, TRUE
+  SetupItem SIK_COLOR,     1704, szGitSection, szGitKeyDelSign, TRUE
+  SetupItem SIK_COLOR,     1705, szGitSection, szGitKeyLineBack, TRUE
+  SetupItem SIK_COLOR,     1706, szGitSection, szGitKeyLineText, TRUE
+  SetupItem SIK_FOLDERS,   1710, szGitSection, szGitKeyBlocked
+  SetupItemEnd
+
 SupGeneralItems label SETUPITEM
   SetupItem SIK_COMBO,     1101, szAppSection, szLanguage, <offset SupLanguages>
   SetupItem SIK_COMBO,     1102, szAppSection, szNewFileTypeDefault, <offset SupFileTypes>
@@ -1001,7 +1024,8 @@ SupFtListLoad proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pSection:PSTRING
     .if xax == 0
       invoke GetStockObject, DEFAULT_GUI_FONT
     .endif
-    invoke GetObject, xax, sizeof(LOGFONT), addr LogFont
+    mov xcx, xax
+    invoke GetObject, xcx, sizeof(LOGFONT), addr LogFont
     mov LogFont.lfWeight, FW_NORMAL
     mov LogFont.lfItalic, 0
     mov LogFont.lfPitchAndFamily, FIXED_PITCH or FF_MODERN
@@ -1301,6 +1325,9 @@ SupItemLoad proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pPrefix:PSTRING
   .elseif eax == SIK_FTLIST
     invoke SupFtListLoad, hDlg, xsi, addr cSection
     ret
+  .elseif eax == SIK_FOLDERS
+    invoke GitSupFoldersLoad, hDlg, dCtlID
+    ret
   .endif
   invoke SupReadValue, addr cSection, [xsi].SETUPITEM.pKey, addr cValue, lengthof cValue
 
@@ -1341,6 +1368,9 @@ SupItemLoad proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pPrefix:PSTRING
     invoke SupParseColor, addr cValue
     .if ecx != FALSE
       or eax, SCB_SET
+    .endif
+    .if [xsi].SETUPITEM.xExtra != 0
+      or eax, SCB_OPTIONAL                              ;Right click => automatic
     .endif
     mov dArgVal, eax
     invoke SupColorSet, hDlg, dCtlID, dArgVal
@@ -1434,6 +1464,9 @@ SupItemSave proc uses xbx xdi xsi hDlg:HWND, pItem:POINTER, pPrefix:PSTRING
     ret
   .elseif eax == SIK_FTLIST
     invoke SupFtListSave, hDlg, xsi, addr cSection
+    ret
+  .elseif eax == SIK_FOLDERS
+    invoke GitSupFoldersSave, hDlg, dCtlID
     ret
   .endif
   invoke SupReadValue, addr cSection, [xsi].SETUPITEM.pKey, addr cOld, lengthof cOld
@@ -1860,6 +1893,10 @@ Method SetupPage.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   mov eax, DWORD ptr wParam
   shr eax, 16
   .if eax != BN_CLICKED
+    movzx ecx, WORD ptr wParam
+    .if ecx == 1710 && eax == LBN_SELCHANGE             ;Blocked folders: Remove needs a selection
+      invoke GitSupFolderState, [xsi].hWnd
+    .endif
     mov eax, 1
     ExitMethod
   .endif
@@ -1868,6 +1905,16 @@ Method SetupPage.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 
   .if eax == 1106                                       ;Backup directory
     invoke SupPickFolder, [xsi].hWnd, 1105
+  .elseif eax == 1707                                   ;GitHub: all colors automatic
+    mov ebx, 1701
+    .while ebx <= 1706
+      invoke SupColorSet, [xsi].hWnd, ebx, SCB_OPTIONAL
+      inc ebx
+    .endw
+  .elseif eax == 1711                                   ;GitHub: blocked folders
+    invoke GitSupFolderAdd, [xsi].hWnd
+  .elseif eax == 1712
+    invoke GitSupFolderRemove, [xsi].hWnd
   .elseif eax >= 1550 && eax <= 1552                    ;Keywords, folding and autocomplete rules
     .if eax == 1550
       lea xcx, szSupKeywords
@@ -1998,6 +2045,7 @@ Method SetupDialog.CtlsGet, uses xsi
   OCall [xsi].PageRes::SetupPage.CtlsGet
   OCall [xsi].PageTxt::SetupPage.CtlsGet
   OCall [xsi].PageOut::SetupPage.CtlsGet
+  OCall [xsi].PageGitHub::SetupPage.CtlsGet
   OCall [xsi].PageKeys::KeysPage.CtlsGet                 ;Applied immediately
   invoke SupIniNormalize                                ;Repair what the INI APIs did to ADE.ini
   mov eax, TRUE
@@ -2028,8 +2076,10 @@ Method SetupDialog.Done, uses xsi
   OCall [xsi].PageRes::SetupPage.Done
   OCall [xsi].PageTxt::SetupPage.Done
   OCall [xsi].PageOut::SetupPage.Done
+  invoke GitSupTipsDone
+  OCall [xsi].PageGitHub::SetupPage.Done
   OCall [xsi].PageKeys::KeysPage.Done
-  OCall [xsi].TabControl::TabCtrl.Done
+  OCall [xsi].TabControl::WinPrimer.Done
   ACall xsi.Done
 MethodEnd
 
@@ -2074,6 +2124,69 @@ Method SetupDialog.OnCommand, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  SetupTabInsert
+; Purpose:    Insert a tab. Its lParam is the window of the page.
+; Arguments:  Arg1: Tab control HANDLE.
+;             Arg2: Index.
+;             Arg3: Page window HANDLE.
+;             Arg4: -> Text.
+; Return:     Nothing.
+
+SetupTabInsert proc hTab:HWND, dIndex:DWORD, hPage:HWND, pText:PSTRING
+  local TCI:TC_ITEM
+
+  mov TCI.mask_, TCIF_PARAM or TCIF_TEXT or TCIF_IMAGE
+  m2m TCI.pszText, pText, xax
+  mov TCI.iImage, -1
+  m2m TCI.lParam, hPage, xax
+  invoke SendMessage, hTab, TCM_INSERTITEM, dIndex, addr TCI
+  ret
+SetupTabInsert endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  SetupTabShow
+; Purpose:    Show or hide the page of the selected tab.
+; Arguments:  Arg1: Tab control HANDLE.
+;             Arg2: SW_xxx.
+; Return:     Nothing.
+
+SetupTabShow proc hTab:HWND, dShow:DWORD
+  local TCI:TC_ITEM, dIndex:DWORD
+
+  mov TCI.mask_, TCIF_PARAM
+  m2z TCI.lParam
+  mov dIndex, $32($invoke(SendMessage, hTab, TCM_GETCURSEL, 0, 0))
+  invoke SendMessage, hTab, TCM_GETITEM, dIndex, addr TCI
+  .if TCI.lParam != 0
+    invoke ShowWindow, TCI.lParam, dShow
+  .endif
+  ret
+SetupTabShow endp
+
+; --------------------------------------------------------------------------------------------------
+; Method:     SetupDialog.OnNotify
+; Purpose:    Event procedure for WM_NOTIFY message: show the page of the selected tab.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero, the selection may change.
+
+Method SetupDialog.OnNotify, uses xbx, wParam:WPARAM, lParam:LPARAM
+  ANNOTATION use:wParam
+
+  SetObject xcx
+  mov xbx, lParam
+  mov xax, [xbx].NMHDR.hwndFrom
+  .if xax != 0 && xax == [xcx].TabControl.hWnd
+    .if [xbx].NMHDR.code == TCN_SELCHANGING
+      invoke SetupTabShow, [xbx].NMHDR.hwndFrom, SW_HIDE
+    .elseif [xbx].NMHDR.code == TCN_SELCHANGE
+      invoke SetupTabShow, [xbx].NMHDR.hwndFrom, SW_SHOWDEFAULT
+    .endif
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     SetupDialog.OnInitDialog
 ; Purpose:    Event procedure for WM_INITDIALOG message: create the tab control and the pages.
 ; Arguments:  Arg1: First message parameter.
@@ -2084,7 +2197,7 @@ SupAddPage macro Page:req, Index:req, Template:req, Items:req, Prefix:req, Title
   lea xdi, [xsi].Page
   m2m [xdi].$Obj(SetupPage).pItems, Items, xax
   m2m [xdi].$Obj(SetupPage).pPrefix, Prefix, xax
-  OCall xdi::SetupPage.Init, xsi, [xbx].$Obj(TabCtrl).hWnd, $OfsCStr(Template), NULL
+  OCall xdi::SetupPage.Init, xsi, [xbx].$Obj(WinPrimer).hWnd, $OfsCStr(Template), NULL
   OCall xdi::SetupPage.Show
   if Index eq 0
     invoke ShowWindow, [xdi].$Obj(SetupPage).hWnd, SW_SHOWDEFAULT
@@ -2092,7 +2205,7 @@ SupAddPage macro Page:req, Index:req, Template:req, Items:req, Prefix:req, Title
     invoke ShowWindow, [xdi].$Obj(SetupPage).hWnd, SW_HIDE
   endif
   invoke AppTrStr, $OfsCStr(Title)
-  OCall xbx::TabCtrl.Insert, Index, [xdi].$Obj(SetupPage).hWnd, xax, -1
+  invoke SetupTabInsert, [xbx].$Obj(WinPrimer).hWnd, Index, [xdi].$Obj(SetupPage).hWnd, xax
 endm
 
 SupPlacePage macro Page:req
@@ -2111,35 +2224,35 @@ SupShowCtl macro CtlID:req
 endm
 
 Method SetupDialog.OnInitDialog, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
-  local ClientRect:RECT, BtnRect:RECT, PageRect:RECT, dPageW:DWORD, dPageH:DWORD, TabDef:DEF_TABCONTROL
+  local ClientRect:RECT, BtnRect:RECT, PageRect:RECT, dPageW:DWORD, dPageH:DWORD
+  local sdTabTop:SDWORD, dTabWidth:DWORD, dTabHeight:DWORD
   local ICCE:INITCOMMONCONTROLSEX
 
   SetObject xsi
   ;Tab control: the client area above the buttons
   invoke GetClientRect, [xsi].hWnd, addr ClientRect
   invoke GetDlgItem, [xsi].hWnd, IDOK
-  invoke GetWindowRect, xax, addr BtnRect
+  mov xcx, xax
+  invoke GetWindowRect, xcx, addr BtnRect
   invoke ScreenToClient, [xsi].hWnd, addr BtnRect
-  mov TabDef.xCtlID, IDC_SETUP_TAB
-  mov TabDef.dStyle, STSTYLE
-  mov TabDef.dExStyle, WS_EX_CONTROLPARENT              ;TAB key into the pages
-  mov TabDef.pTitle, NULL
-  mov TabDef.sdPosX, 6
   invoke NdtTop, [xsi].hWnd                             ;Below the Neo caption
   mov ebx, eax
   add eax, 6
-  mov TabDef.sdPosY, eax
+  mov sdTabTop, eax
   mov eax, ClientRect.right
   sub eax, 12
-  mov TabDef.dWidth, eax
+  mov dTabWidth, eax
   mov eax, BtnRect.top
   sub eax, 12
   sub eax, ebx
-  mov TabDef.dHeight, eax
+  mov dTabHeight, eax
+  ;WS_EX_CONTROLPARENT: TAB key into the pages
+  invoke CreateWindowEx, WS_EX_CONTROLPARENT, offset szNeoTabClass, NULL, STSTYLE, \
+                         6, sdTabTop, dTabWidth, dTabHeight, [xsi].hWnd, IDC_SETUP_TAB, hInstance, NULL
   lea xbx, [xsi].TabControl
-  OCall xbx::TabCtrl.Init, xsi, [xsi].hWnd, NULL, addr TabDef
+  OCall xbx::WinPrimer.Init, xsi, xax
   ;Behind the buttons of the dialog (it is created last => it would be on top)
-  invoke SetWindowPos, [xbx].$Obj(TabCtrl).hWnd, HWND_BOTTOM, 0, 0, 0, 0, \
+  invoke SetWindowPos, [xbx].$Obj(WinPrimer).hWnd, HWND_BOTTOM, 0, 0, 0, 0, \
                        SWP_NOMOVE or SWP_NOSIZE or SWP_NOACTIVATE
 
   SupAddPage PageGeneral,   0, "SETUP_GENERAL",   <offset SupGeneralItems>,  NULL, "General"
@@ -2150,20 +2263,22 @@ Method SetupDialog.OnInitDialog, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   mov ICCE.dwICC, ICC_LISTVIEW_CLASSES or ICC_HOTKEY_CLASS
   invoke InitCommonControlsEx, addr ICCE
   lea xdi, [xsi].PageKeys
-  OCall xdi::KeysPage.Init, xsi, [xbx].$Obj(TabCtrl).hWnd, $OfsCStr("SETUP_KEYS"), NULL
+  OCall xdi::KeysPage.Init, xsi, [xbx].$Obj(WinPrimer).hWnd, $OfsCStr("SETUP_KEYS"), NULL
   OCall xdi::KeysPage.Show
   invoke ShowWindow, [xdi].$Obj(KeysPage).hWnd, SW_HIDE
   invoke AppTrStr, $OfsCStr("Keys")
-  OCall xbx::TabCtrl.Insert, 3, [xdi].$Obj(KeysPage).hWnd, xax, -1
+  invoke SetupTabInsert, [xbx].$Obj(WinPrimer).hWnd, 3, [xdi].$Obj(KeysPage).hWnd, xax
   SupAddPage PageAsm,       4, "SETUP_EDITOR",    <offset SupEditorItems>, <$OfsCStr("ASM")>, "ASM editor"
   SupAddPage PageRes,       5, "SETUP_EDITOR",    <offset SupEditorItems>, <$OfsCStr("RES")>, "RES editor"
   SupAddPage PageTxt,       6, "SETUP_EDITOR",    <offset SupEditorItems>, <$OfsCStr("TXT")>, "TXT editor"
   SupAddPage PageOut,       7, "SETUP_EDITOR",    <offset SupEditorItems>, <$OfsCStr("OUT")>, "Output"
+  SupAddPage PageGitHub,    8, "SETUP_GITHUB",    <offset SupGitHubItems>, NULL, "GitHub"
+  invoke GitSupTipsNew, [xdi].$Obj(SetupPage).hWnd
 
   ;Page area inside the tab control, below the tab strip. It is only known now that the tabs
   ;  exist (client coordinates of the tab control).
-  invoke GetClientRect, [xbx].$Obj(TabCtrl).hWnd, addr PageRect
-  invoke SendMessage, [xbx].$Obj(TabCtrl).hWnd, TCM_ADJUSTRECT, FALSE, addr PageRect
+  invoke GetClientRect, [xbx].$Obj(WinPrimer).hWnd, addr PageRect
+  invoke SendMessage, [xbx].$Obj(WinPrimer).hWnd, TCM_ADJUSTRECT, FALSE, addr PageRect
   mov eax, PageRect.right
   sub eax, PageRect.left
   mov dPageW, eax
@@ -2177,8 +2292,15 @@ Method SetupDialog.OnInitDialog, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   SupPlacePage PageRes
   SupPlacePage PageTxt
   SupPlacePage PageOut
+  SupPlacePage PageGitHub
   SupPlacePage PageKeys
-  invoke SendMessage, [xbx].$Obj(TabCtrl).hWnd, TCM_SETCURSEL, 0, 0
+  invoke SendMessage, [xbx].$Obj(WinPrimer).hWnd, TCM_SETCURSEL, 0, 0
+  .if dSupStartTab != 0
+    invoke SetupTabShow, [xbx].$Obj(WinPrimer).hWnd, SW_HIDE
+    invoke SendMessage, [xbx].$Obj(WinPrimer).hWnd, TCM_SETCURSEL, dSupStartTab, 0
+    invoke SetupTabShow, [xbx].$Obj(WinPrimer).hWnd, SW_SHOWDEFAULT
+    mov dSupStartTab, 0
+  .endif
 
   ;The controls of the dialog stay visible above the tab control and the pages
   SupShowCtl IDOK

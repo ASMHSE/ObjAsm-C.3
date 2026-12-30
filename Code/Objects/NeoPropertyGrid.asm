@@ -41,6 +41,9 @@ LoadObjects NeoItems
 LoadObjects NeoPopup
 LoadObjects NeoList
 LoadObjects NeoComboBox
+LoadObjects NeoColorPanel
+LoadObjects NeoDialog
+LoadObjects NeoColorDialog
 LoadObjects NeoColorComboBox
 
 ;Add here the file that defines the object(s) to be included in the library

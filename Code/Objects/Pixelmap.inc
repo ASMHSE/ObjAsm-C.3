@@ -1,9 +1,11 @@
 ; ==================================================================================================
 ; Title:      Pixelmap.inc
 ; Author:     G. Friedrich
-; Version:    C.1.2
+; Version:    C.1.3
 ; Purpose:    Select the code of the Pixelmap object.
-; Notes:      Version C.1.2, December 2026
+; Notes:      Version C.1.3, December 2026
+;               - FloodFill and Resize, see Pixelmap_SCL.inc.
+;             Version C.1.2, December 2026
 ;               - Option PIXELMAP_AVX2.
 ;             Version C.1.1, December 2026
 ;               - The object code moved to Pixelmap_SCL.inc, Pixelmap_SSE2.inc and

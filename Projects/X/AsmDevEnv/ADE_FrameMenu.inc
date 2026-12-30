@@ -94,6 +94,7 @@ AppThemeApply proc uses xbx xsi
   .if [xsi].$Obj(Application).SlnMgr.hWnd != 0
     OCall [xsi].$Obj(Application).SlnMgr::SolutionManager.SetColors
   .endif
+  invoke GitColors                                      ;ADE_GitHub.inc
   .if hDbgWin != 0
     invoke DbgWinTheme
   .endif

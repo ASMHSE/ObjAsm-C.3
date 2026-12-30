@@ -62,6 +62,7 @@ IDual
 ConnectionPoint
 IConnectionPointContainer
 ISupportErrorInfo
+WinToast
 IDocHostUIHandler
 OcxContainer
 ExcelHost
@@ -171,11 +172,13 @@ NeoHeader
 NeoListView
 NeoGrid
 NeoTreeView
+NeoTextView
 NeoMonthCal
 NeoDatePicker
 NeoBar
 NeoStatusBar
 NeoToolbar
+NeoToolDialog
 NeoRebar
 NeoPager
 NeoSwitch
@@ -205,6 +208,7 @@ NeoMessageBox
 NeoDockMark
 NeoDockFrame
 NeoDockBar
+NeoDockSplit
 NeoDock
 
 XCustomTreeView

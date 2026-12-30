@@ -7,12 +7,11 @@
 ;             the same text at once.
 ; Notes:      - Dragging the square at the lower right corner of an EditorDisplay sets a vertical
 ;               and/or a horizontal splitter at the mouse position.
-;             - The bars between the panes are ObjAsm Splitter objects (SplitV, SplitH). They can be
-;               dragged to move them. When released, the Splitter sends WM_SIZE to the Editor and
-;               SplitLayout reads the new position.
+;             - The bars between the panes are NeoSplitter objects (SplitV, SplitH). The panes follow
+;               a dragged bar at once (NSPN_MOVED, see OnNotify).
 ;             - A splitter that is dragged outside of the Editor (corner square) or up to the edge
-;               of the Editor (Splitter bar, it can not leave the client area) is removed together
-;               with the panes on that side. The panes on the other side keep their content.
+;               of the Editor (bar, it can not leave the client area) is removed on release
+;               together with the panes on that side. The panes on the other side keep their content.
 ;             - Each pane has its own View (caret, scroll position, additional cursors). Text,
 ;               selection, undo history and bookmarks are shared (Editor).
 ;
@@ -41,15 +40,6 @@
 SplitGetMetrics proc pEditor:POINTER, pBar:POINTER, pMinW:POINTER, pMinH:POINTER
   mov xax, pEditor
   mov xax, [xax].$Obj(Editor).pResources
-  ;Bar: 1/4 of the scrollbar width, at least 4 pixels
-  mov ecx, [xax].$Obj(EditorResources).ScrollBarMetric.x
-  mov edx, ecx
-  shr edx, 2
-  .if edx < 4
-    mov edx, 4
-  .endif
-  mov xcx, pBar
-  mov [xcx], edx
   ;Minimal pane: 4 scrollbar sizes
   mov edx, [xax].$Obj(EditorResources).ScrollBarMetric.x
   shl edx, 2
@@ -59,6 +49,10 @@ SplitGetMetrics proc pEditor:POINTER, pBar:POINTER, pMinW:POINTER, pMinH:POINTER
   shl edx, 2
   mov xcx, pMinH
   mov [xcx], edx
+  mov xcx, pEditor
+  OCall [xcx].$Obj(Editor).SplitV::EditorSplitter.GetThickness
+  mov xcx, pBar
+  mov [xcx], eax
   ret
 SplitGetMetrics endp
 
@@ -147,16 +141,25 @@ SplitCopyPane endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Editor.SplitInit
-; Purpose:    Create the two Splitter objects (hidden until a split is made).
-;             Limits 0: a Splitter can be dragged up to the edges, which removes it.
+; Purpose:    Create the two bars (hidden until a split is made).
+;             Limits 1: a bar can be dragged up to the edges, which removes it. 0 = no splitter.
 ; Arguments:  None.
 ; Return:     Nothing.
 
 Method Editor.SplitInit, uses xsi
+  local DefSplitter:DEF_NEOSPLITTER
+
   SetObject xsi
-  OCall [xsi].SplitV::Splitter.Init, xsi, [xsi].hWnd, SPT_FLAG_VERTICAL or SPT_FLAG_NO_FLIPBOX, 0, 0, 0
+  invoke MemZero, addr DefSplitter, sizeof(DEF_NEOSPLITTER)
+  mov DefSplitter.dStyle, NSPS_NOCOLLAPSE or WS_CLIPSIBLINGS
+  OCall [xsi].SplitV::NeoSplitter.Init, xsi, [xsi].hWnd, addr DefSplitter
+  mov [xsi].SplitV.sdMin1, 1
+  mov [xsi].SplitV.sdMin2, 1
   invoke ShowWindow, [xsi].SplitV.hWnd, SW_HIDE
-  OCall [xsi].SplitH::Splitter.Init, xsi, [xsi].hWnd, SPT_FLAG_HORIZONTAL or SPT_FLAG_NO_FLIPBOX, 0, 0, 0
+  mov DefSplitter.dStyle, NSPS_HORZ or NSPS_NOCOLLAPSE or WS_CLIPSIBLINGS
+  OCall [xsi].SplitH::NeoSplitter.Init, xsi, [xsi].hWnd, addr DefSplitter
+  mov [xsi].SplitH.sdMin1, 1
+  mov [xsi].SplitH.sdMin2, 1
   invoke ShowWindow, [xsi].SplitH.hWnd, SW_HIDE
 MethodEnd
 
@@ -198,63 +201,23 @@ MethodEnd
 Method Editor.SplitLayout, uses xbx xdi xsi
   local ClientRect:RECT, PaneRect:RECT, dBar:DWORD, dMinW:DWORD, dMinH:DWORD
   local dIndex:DWORD, dPane:DWORD, pSource:POINTER, dFocusLost:DWORD, dMax:DWORD
-  local hFocus:HWND, BarRect:RECT
+  local hFocus:HWND
 
   SetObject xsi
   .if [xsi].Displays.dCount == 0
     ExitMethod                                          ;Not created yet
   .endif
   invoke GetClientRect, [xsi].hWnd, addr ClientRect
+  ;ClientRect and sdSplitY are relative to the area below the caption (ADE_EditorCaption.inc)
+  OCall xsi.CapPlace, ClientRect.right
+  sub ClientRect.bottom, eax
+  .if SIGN?
+    m2z ClientRect.bottom
+  .endif
   invoke SplitGetMetrics, xsi, addr dBar, addr dMinW, addr dMinH
 
-  ;--- A released Splitter bar ----------------------------------------------------------------
-  ;The Splitter window was moved by the user if its position differs from the stored one. Up to
-  ;the edge (the Splitter can not leave the client area) means: remove it with the panes there.
-  ;A hidden Splitter has not been placed yet (e.g. a split restored from a workspace): its
-  ;position means nothing, the stored value is used.
-  invoke IsWindowVisible, [xsi].SplitV.hWnd
-  .if eax != FALSE && [xsi].sdSplitX != 0 && [xsi].dSplitDrag == 0
-    invoke GetWindowRect, [xsi].SplitV.hWnd, addr BarRect
-    invoke MapWindowPoints, HWND_DESKTOP, [xsi].hWnd, addr BarRect, 2
-    mov eax, BarRect.left
-    .if eax != [xsi].sdSplitX
-      mov ecx, ClientRect.right
-      sub ecx, dBar
-      sub ecx, dMinW
-      .if SDWORD ptr eax < dMinW
-        invoke SplitCopyPane, xsi, 0, SPP_RIGHT
-        invoke SplitCopyPane, xsi, SPP_BOTTOM, SPP_RIGHT or SPP_BOTTOM
-        mov [xsi].sdSplitX, 0
-      .elseif SDWORD ptr eax > SDWORD ptr ecx
-        mov [xsi].sdSplitX, 0
-      .else
-        mov [xsi].sdSplitX, eax
-      .endif
-    .endif
-  .endif
-  invoke IsWindowVisible, [xsi].SplitH.hWnd
-  .if eax != FALSE && [xsi].sdSplitY != 0 && [xsi].dSplitDrag == 0
-    invoke GetWindowRect, [xsi].SplitH.hWnd, addr BarRect
-    invoke MapWindowPoints, HWND_DESKTOP, [xsi].hWnd, addr BarRect, 2
-    mov eax, BarRect.top
-    .if eax != [xsi].sdSplitY
-      mov ecx, ClientRect.bottom
-      sub ecx, dBar
-      sub ecx, dMinH
-      .if SDWORD ptr eax < dMinH
-        invoke SplitCopyPane, xsi, 0, SPP_BOTTOM
-        invoke SplitCopyPane, xsi, SPP_RIGHT, SPP_RIGHT or SPP_BOTTOM
-        mov [xsi].sdSplitY, 0
-      .elseif SDWORD ptr eax > SDWORD ptr ecx
-        mov [xsi].sdSplitY, 0
-      .else
-        mov [xsi].sdSplitY, eax
-      .endif
-    .endif
-  .endif
-
-  ;Keep the splitters inside the client area
-  .if [xsi].sdSplitX != 0
+  ;Keep the splitters inside the client area. A bar that is being dragged can go up to the edge
+  .if [xsi].sdSplitX != 0 && [xsi].SplitV.dPressedPart == NEO_PART_NONE
     mov eax, ClientRect.right
     sub eax, dBar
     sub eax, dMinW
@@ -274,7 +237,7 @@ Method Editor.SplitLayout, uses xbx xdi xsi
       .endif
     .endif
   .endif
-  .if [xsi].sdSplitY != 0
+  .if [xsi].sdSplitY != 0 && [xsi].SplitH.dPressedPart == NEO_PART_NONE
     mov eax, ClientRect.bottom
     sub eax, dBar
     sub eax, dMinH
@@ -433,21 +396,43 @@ Method Editor.SplitLayout, uses xbx xdi xsi
       sub ecx, PaneRect.top
       mov PaneRect.right, eax                           ;Width
       mov PaneRect.bottom, ecx                          ;Height
+      mov eax, [xsi].dCapTop
+      add PaneRect.top, eax
       invoke MoveWindow, [xbx].$Obj(EditorDisplay).hWnd, PaneRect.left, PaneRect.top, \
                          PaneRect.right, PaneRect.bottom, TRUE
+      ;A new pane does not know the width of its selection bar before the first layout of the View
+      mov eax, [xbx].$Obj(EditorDisplay).View.dSelBarWidth
+      .if eax != [xbx].$Obj(EditorDisplay).StatusPanelRect.right
+        OCall xbx::EditorDisplay.SetGuiLayout
+        invoke RedrawWindow, [xbx].$Obj(EditorDisplay).hWnd, NULL, 0, RDW_INVALIDATE or RDW_ALLCHILDREN
+      .endif
     .endif
     inc dIndex
   .endw
 
   ;--- Splitter bars -----------------------------------------------------------------------------
+  ;They move inside of the client area
+  CloneRect [xsi].SplitV.Area, ClientRect, xax
+  CloneRect [xsi].SplitH.Area, ClientRect, xax
+  mov eax, [xsi].dCapTop
+  add [xsi].SplitV.Area.top, eax
+  add [xsi].SplitV.Area.bottom, eax
+  add [xsi].SplitH.Area.top, eax
+  add [xsi].SplitH.Area.bottom, eax
+  mov [xsi].SplitV.dAreaSet, TRUE
+  mov [xsi].SplitH.dAreaSet, TRUE
+  m2m [xsi].SplitV.sdPos, [xsi].sdSplitX, eax
+  m2m [xsi].SplitH.sdPos, [xsi].sdSplitY, eax
   .if [xsi].sdSplitX != 0
-    invoke MoveWindow, [xsi].SplitV.hWnd, [xsi].sdSplitX, 0, dBar, ClientRect.bottom, TRUE
+    invoke MoveWindow, [xsi].SplitV.hWnd, [xsi].sdSplitX, [xsi].dCapTop, dBar, ClientRect.bottom, TRUE
     invoke ShowWindow, [xsi].SplitV.hWnd, SW_SHOWNA
   .else
     invoke ShowWindow, [xsi].SplitV.hWnd, SW_HIDE
   .endif
   .if [xsi].sdSplitY != 0
-    invoke MoveWindow, [xsi].SplitH.hWnd, 0, [xsi].sdSplitY, ClientRect.right, dBar, TRUE
+    mov eax, [xsi].sdSplitY
+    add eax, [xsi].dCapTop
+    invoke MoveWindow, [xsi].SplitH.hWnd, 0, eax, ClientRect.right, dBar, TRUE
     invoke ShowWindow, [xsi].SplitH.hWnd, SW_SHOWNA
   .else
     invoke ShowWindow, [xsi].SplitH.hWnd, SW_HIDE
@@ -468,6 +453,52 @@ Method Editor.SplitLayout, uses xbx xdi xsi
     .endif
   .endif
 
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Editor.SplitDrop
+; Purpose:    A splitter bar was released. If it was moved closer to an edge than the minimal pane
+;             size, it is removed with the panes there.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method Editor.SplitDrop, uses xsi
+  local ClientRect:RECT, dBar:DWORD, dMinW:DWORD, dMinH:DWORD
+
+  SetObject xsi
+  invoke GetClientRect, [xsi].hWnd, addr ClientRect
+  mov eax, [xsi].dCapTop
+  sub ClientRect.bottom, eax
+  invoke SplitGetMetrics, xsi, addr dBar, addr dMinW, addr dMinH
+  .if [xsi].SplitV.dMoved != FALSE && [xsi].sdSplitX != 0
+    mov eax, [xsi].sdSplitX
+    mov ecx, ClientRect.right
+    sub ecx, dBar
+    sub ecx, dMinW
+    .if SDWORD ptr eax < dMinW
+      invoke SplitCopyPane, xsi, 0, SPP_RIGHT
+      invoke SplitCopyPane, xsi, SPP_BOTTOM, SPP_RIGHT or SPP_BOTTOM
+      mov [xsi].sdSplitX, 0
+    .elseif SDWORD ptr eax > SDWORD ptr ecx
+      mov [xsi].sdSplitX, 0
+    .endif
+  .endif
+  .if [xsi].SplitH.dMoved != FALSE && [xsi].sdSplitY != 0
+    mov eax, [xsi].sdSplitY
+    mov ecx, ClientRect.bottom
+    sub ecx, dBar
+    sub ecx, dMinH
+    .if SDWORD ptr eax < dMinH
+      invoke SplitCopyPane, xsi, 0, SPP_BOTTOM
+      invoke SplitCopyPane, xsi, SPP_RIGHT, SPP_RIGHT or SPP_BOTTOM
+      mov [xsi].sdSplitY, 0
+    .elseif SDWORD ptr eax > SDWORD ptr ecx
+      mov [xsi].sdSplitY, 0
+    .endif
+  .endif
+  m2z [xsi].SplitV.dMoved
+  m2z [xsi].SplitH.dMoved
+  OCall xsi.SplitLayout
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -521,6 +552,9 @@ Method Editor.SplitTrack, uses xsi, sdPosX:SDWORD, sdPosY:SDWORD
 
   SetObject xsi
   invoke GetClientRect, [xsi].hWnd, addr ClientRect
+  mov eax, [xsi].dCapTop                                ;The panes begin below the caption
+  sub ClientRect.bottom, eax
+  sub sdPosY, eax
   m2m sdOldX, [xsi].sdSplitX, eax
   m2m sdOldY, [xsi].sdSplitY, eax
 
@@ -589,19 +623,18 @@ SplitReparent endp
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Editor.SplitOverlayBegin
 ; Purpose:    While the corner square is dragged, the panes are not redrawn. Only the Splitter bars
-;             follow the mouse, floating above the Editor and painted in their moving colors, like a
-;             Splitter does it while it is dragged (Splitter.inc).
+;             follow the mouse, floating above the Editor and painted as if the mouse is over them.
 ; Arguments:  None.
 ; Return:     Nothing.
 
 Method Editor.SplitOverlayBegin, uses xsi
   SetObject xsi
   .ifBitSet [xsi].dSplitDrag, SPD_X
-    BitSet [xsi].SplitV.dFlags, SPT_FLAG_MOVING
+    mov [xsi].SplitV.dHotPart, 1
     invoke SplitReparent, [xsi].SplitV.hWnd, HWND_DESKTOP
   .endif
   .ifBitSet [xsi].dSplitDrag, SPD_Y
-    BitSet [xsi].SplitH.dFlags, SPT_FLAG_MOVING
+    mov [xsi].SplitH.dHotPart, 1
     invoke SplitReparent, [xsi].SplitH.hWnd, HWND_DESKTOP
   .endif
   mov [xsi].dSplitOverlay, TRUE
@@ -624,6 +657,10 @@ Method Editor.SplitOverlayMove, uses xsi, sdPosX:SDWORD, sdPosY:SDWORD
   mov ClientOrg.x, 0
   mov ClientOrg.y, 0
   invoke ClientToScreen, [xsi].hWnd, addr ClientOrg           ;Client origin in screen coords
+  mov eax, [xsi].dCapTop                                ;The panes begin below the caption
+  sub ClientRect.bottom, eax
+  sub sdPosY, eax
+  add ClientOrg.y, eax
 
   .ifBitSet [xsi].dSplitDrag, SPD_X
     mov eax, sdPosX
@@ -681,15 +718,17 @@ Method Editor.SplitOverlayEnd, uses xsi
   SetObject xsi
   .if [xsi].dSplitOverlay != FALSE
     mov [xsi].dSplitOverlay, FALSE
-    BitClr [xsi].SplitV.dFlags, SPT_FLAG_MOVING
-    BitClr [xsi].SplitH.dFlags, SPT_FLAG_MOVING
+    mov [xsi].SplitV.dHotPart, NEO_PART_NONE
+    mov [xsi].SplitH.dHotPart, NEO_PART_NONE
     invoke GetParent, [xsi].SplitV.hWnd
     .if xax != [xsi].hWnd
       invoke SplitReparent, [xsi].SplitV.hWnd, [xsi].hWnd
+      OCall [xsi].SplitV::NeoSplitter.Invalidate
     .endif
     invoke GetParent, [xsi].SplitH.hWnd
     .if xax != [xsi].hWnd
       invoke SplitReparent, [xsi].SplitH.hWnd, [xsi].hWnd
+      OCall [xsi].SplitH::NeoSplitter.Invalidate
     .endif
   .endif
 MethodEnd
@@ -778,16 +817,39 @@ Method Editor.OnCaptureChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     Editor.OnCtlColorStatic
-; Purpose:    Event procedure for WM_CTLCOLORSTATIC message. The Splitter objects ask their parent
-;             for the brush of their background.
-; Arguments:  Arg1: First message parameter (DC HANDLE).
-;             Arg2: Second message parameter.
-; Return:     xax = Brush HANDLE.
+; Method:     Editor.OnNotify
+; Purpose:    Event procedure for WM_NOTIFY message: a splitter bar was moved or released.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter, -> NMHDR.
+; Return:     eax = Zero if handled.
 
-Method Editor.OnCtlColorStatic, uses xsi, wParam:WPARAM, lParam:LPARAM
-  ANNOTATION use:wParam lParam
+Method Editor.OnNotify, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
-  mov xax, [xsi].pResources
-  mov xax, [xax].$Obj(EditorResources).StatusPanelText.Background.hBrush
+  mov xbx, lParam
+  mov xdi, [xbx].NMHDR.hwndFrom
+  .if xdi != 0 && (xdi == [xsi].SplitV.hWnd || xdi == [xsi].SplitH.hWnd)
+    .if [xbx].NMHDR.code == NSPN_MOVED
+      mov eax, [xbx].NMNEOSPLITTER.sdPosition
+      .if eax == 0
+        inc eax                                         ;0 means "no splitter"
+      .endif
+      .if xdi == [xsi].SplitV.hWnd
+        mov [xsi].sdSplitX, eax
+      .else
+        mov [xsi].sdSplitY, eax
+      .endif
+      ;No drawing until all panes are in place. Otherwise their old picture is moved first, and the
+      ;  scrollbars are shown at a wrong position for a moment
+      invoke SendMessage, [xsi].hWnd, WM_SETREDRAW, FALSE, 0
+      OCall xsi.SplitLayout
+      invoke SendMessage, [xsi].hWnd, WM_SETREDRAW, TRUE, 0
+      ;Paint the panes together with the bar, not when the message queue is empty (flicker)
+      invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_INVALIDATE or RDW_UPDATENOW or RDW_ALLCHILDREN
+    .elseif [xbx].NMHDR.code == ADSN_DRAGEND
+      OCall xsi.SplitDrop
+    .endif
+    xor eax, eax
+  .else
+    invoke DefMDIChildProc, [xsi].hWnd, WM_NOTIFY, wParam, lParam
+  .endif
 MethodEnd

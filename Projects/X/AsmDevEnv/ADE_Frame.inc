@@ -194,6 +194,11 @@ Method AdeFrame.Run, uses xbx xdi xsi
             .endif
           .endif
         .endif
+        invoke GitPreTranslate, xbx                     ;ADE_GitHub.inc
+        .if eax != FALSE
+          xor edi, edi
+          .continue
+        .endif
         invoke TranslateAccelerator, [xsi].hWnd, [xsi].hAccelerators, xbx
         .if eax != 0 && Msg.message == WM_SYSKEYDOWN
           mov dAltUsed, TRUE

@@ -36,4 +36,15 @@ UefiErrTable label POINTER
   POINTER $OfsTStr("ICMP_ERROR")
   POINTER $OfsTStr("TFTP_ERROR")
   POINTER $OfsTStr("PROTOCOL_ERROR")
+  POINTER $OfsTStr("INCOMPATIBLE_VERSION")
+  POINTER $OfsTStr("SECURITY_VIOLATION")
+  POINTER $OfsTStr("CRC_ERROR")
+  POINTER $OfsTStr("END_OF_MEDIA")
+  POINTER $OfsTStr("Unknown error")                     ;29: not assigned
+  POINTER $OfsTStr("Unknown error")                     ;30: not assigned
+  POINTER $OfsTStr("END_OF_FILE")
+  POINTER $OfsTStr("INVALID_LANGUAGE")
+  POINTER $OfsTStr("COMPROMISED_DATA")
+  POINTER $OfsTStr("IP_ADDRESS_CONFLICT")
+  POINTER $OfsTStr("HTTP_ERROR")
 UefiErrTableCount equ ($ - UefiErrTable)/sizeof(POINTER)

@@ -178,6 +178,7 @@ CStrW wNeoClsMessageBar,   "OAC_NeoMessageBar"
 CStrW wNeoClsSuggestEdit,  "OAC_NeoSuggestEdit"
 CStrW wNeoClsDock,         "OAC_NeoDock"
 CStrW wNeoClsToolbar,      "OAC_NeoToolbar"
+CStrW wNeoClsTextView,     "OAC_NeoTextView"
 CStrW wNeoClsTreeView,     "OAC_NeoTreeView"
 CStrW wNeoClsUpDown,       "OAC_NeoUpDown"
 CStrW wNeoOrdinal,         "#%u"
@@ -255,6 +256,7 @@ NeoDlgClasses                      NEO_DLG_CLASS {offset wNeoClsBadge, NDK_PLAIN
                       NEO_DLG_CLASS {offset wNeoClsSuggestEdit, NDK_RING}
                       NEO_DLG_CLASS {offset wNeoClsDock, NDK_PLAIN}
                       NEO_DLG_CLASS {offset wNeoClsToolbar, NDK_BAR}
+                      NEO_DLG_CLASS {offset wNeoClsTextView, NDK_RING}
                       NEO_DLG_CLASS {offset wNeoClsTreeView, NDK_RING}
                       NEO_DLG_CLASS {offset wNeoClsUpDown, NDK_UPDOWN}
 NEO_DLG_CLASSES       equ   ($ - NeoDlgClasses)/sizeof(NEO_DLG_CLASS)

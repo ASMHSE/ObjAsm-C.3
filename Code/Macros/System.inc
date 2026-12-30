@@ -726,6 +726,8 @@ endm
 ; Return:     Nothing.
 ; Note:       Use only AVX istructions to avoid AVX/SSE transition penalties.
 ;             Try using vmovdqu later.
+;             UEFI: only SSE instructions are used, since the firmware doesn't have to enable the AVX
+;             state. In that case any AVX instruction causes an "Invalid Opcode" exception (#UD).
 
 s2sCpy macro Get, Put, RegSelector, RegType, UsedRegSize, DstStruc, SrcStruc, RegList, RegCnt
   ;; Do copy using the indicated registers and instructions
@@ -792,6 +794,13 @@ s2s macro Dst:req, Src:req, RegList:vararg
     $$LstRegGP SubStr $$LstRegGP, 2       ;;Strip away the first comma
   endif
 
+  $$UseAVX = TRUE
+  ifdef TARGET_PLATFORM
+    if TARGET_PLATFORM eq PLATFORM_UEFI
+      $$UseAVX = FALSE
+    endif
+  endif
+
   ;; Start copying
   $$SrcStrucSize = type(Src)
   $$DstStrucSize = type(Dst)
@@ -805,21 +814,33 @@ s2s macro Dst:req, Src:req, RegList:vararg
     $$DstOffset = 0
     ;; 32 and 16 bytes: try first with mm registers
     if $$RegCntMM ne 0
-      $$LstRegMM textequ s2sCpy(vmovups, vmovups, $SubRegMM, ymmword, 32, Dst, Src, %$$LstRegMM, %$$RegCntMM)
-      $$LstRegMM textequ s2sCpy(vmovups, vmovups, $SubRegMM, xmmword, 16, Dst, Src, %$$LstRegMM, %$$RegCntMM)
+      if $$UseAVX
+        $$LstRegMM textequ s2sCpy(vmovups, vmovups, $SubRegMM, ymmword, 32, Dst, Src, %$$LstRegMM, %$$RegCntMM)
+        $$LstRegMM textequ s2sCpy(vmovups, vmovups, $SubRegMM, xmmword, 16, Dst, Src, %$$LstRegMM, %$$RegCntMM)
+      else
+        $$LstRegMM textequ s2sCpy(movups, movups, $SubRegMM, xmmword, 16, Dst, Src, %$$LstRegMM, %$$RegCntMM)
+      endif
     endif
 
     ;; 8 bytes:
     if TARGET_BITNESS eq 32
       if $$RegCntMM ne 0
-        $$LstRegMM textequ s2sCpy(vmovlps, vmovlps, $SubRegMM, mmword, 16, Dst, Src, %$$LstRegMM, %$$RegCntMM)
+        if $$UseAVX
+          $$LstRegMM textequ s2sCpy(vmovlps, vmovlps, $SubRegMM, mmword, 16, Dst, Src, %$$LstRegMM, %$$RegCntMM)
+        else
+          $$LstRegMM textequ s2sCpy(movlps, movlps, $SubRegMM, mmword, 16, Dst, Src, %$$LstRegMM, %$$RegCntMM)
+        endif
       endif
     else
       ;;In 64-bit: try first with gp registers and then with mm registers
       if $$RegCntGP ne 0
         $$LstRegGP textequ s2sCpy(mov, mov, $SubReg, QWORD, 8, Dst, Src, %$$LstRegGP, %$$RegCntGP)
       elseif $$RegCntMM ne 0
-        $$LstRegMM textequ s2sCpy(vmovlps, vmovlps, $SubRegMM, mmword, 16, Dst, Src, %$$LstRegMM, %$$RegCntMM)
+        if $$UseAVX
+          $$LstRegMM textequ s2sCpy(vmovlps, vmovlps, $SubRegMM, mmword, 16, Dst, Src, %$$LstRegMM, %$$RegCntMM)
+        else
+          $$LstRegMM textequ s2sCpy(movlps, movlps, $SubRegMM, mmword, 16, Dst, Src, %$$LstRegMM, %$$RegCntMM)
+        endif
       endif
     endif
 

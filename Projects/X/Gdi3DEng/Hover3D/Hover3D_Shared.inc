@@ -10,13 +10,13 @@
 APP_TITLE                     textequ   <Hover3D>
 ABOUT_TEXT                    textequ   <Hover3D, a racing game without DirectX>
 COPYRIGHT                     textequ   <G. Friedrich   December 2026>
-VER_FILEVERSION               equ       1,6,2,0
-VER_FILEVERSION_STR           textequ   <1.6.2>
-VER_PRODUCTVERSION            equ       1,6,2,0
-VER_PRODUCTVERSION_STR        textequ   <1.6.2>
+VER_FILEVERSION               equ       1,7,0,0
+VER_FILEVERSION_STR           textequ   <1.7.0>
+VER_PRODUCTVERSION            equ       1,7,0,0
+VER_PRODUCTVERSION_STR        textequ   <1.7.0>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       14
+BUILD_NUMBER                  equ       16
 BUILD_DATE_STR                textequ   <2026-12-30>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       RLS

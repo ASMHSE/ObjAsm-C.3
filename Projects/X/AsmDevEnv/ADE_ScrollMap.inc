@@ -676,7 +676,8 @@ SmMarkColor proc uses xbx pRes:POINTER, dMark:DWORD
     add xax, [xbx].$Obj(EditorResources).pLineMarks
     mov xax, [xax].LINEMARK.hStripeBrush
     m2z LB.lbColor
-    invoke GetObject, xax, sizeof(LOGBRUSH), addr LB
+    mov xcx, xax
+    invoke GetObject, xcx, sizeof(LOGBRUSH), addr LB
     mov eax, LB.lbColor
   .else
     mov eax, dMark

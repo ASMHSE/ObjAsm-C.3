@@ -1341,18 +1341,26 @@ BmMenuAppendList endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  BmGotoMenu
-; Purpose:    Show the list of bookmarks at the mouse position and jump to the chosen one
-;             (Edit > Bookmarks...).
+; Purpose:    Show the list of bookmarks and jump to the chosen one (Edit > Bookmarks...).
 ; Arguments:  Arg1: -> SolutionManager.
+;             Arg2: Toolbar HANDLE: the list opens below its button. 0 = at the mouse position.
 ; Return:     Nothing.
 
-BmGotoMenu proc uses xsi pSlnMgr:POINTER
-  local hMenu:HMENU, dKeyIndex:DWORD, ScrPos:POINT
+BmGotoMenu proc uses xsi pSlnMgr:POINTER, hToolbar:HWND
+  local hMenu:HMENU, dKeyIndex:DWORD, ScrPos:POINT, BtnRect:RECT
 
   mov xsi, pSlnMgr
   mov hMenu, $invoke(CreatePopupMenu)
   invoke BmMenuAppendList, xsi, hMenu, 1                ;Command = key index + 1
   invoke GetCursorPos, addr ScrPos
+  .if hToolbar != 0
+    invoke SendMessage, hToolbar, TB_GETRECT, IDM_EDIT_BOOKMARKS, addr BtnRect
+    .if eax != FALSE
+      m2m ScrPos.x, BtnRect.left, eax
+      m2m ScrPos.y, BtnRect.bottom, eax
+      invoke ClientToScreen, hToolbar, addr ScrPos
+    .endif
+  .endif
   invoke BmMenuTrack, xsi, hMenu, ScrPos.x, ScrPos.y
   mov dKeyIndex, eax
   .if dKeyIndex != 0 && dKeyIndex <= BOOKMARK_COUNT

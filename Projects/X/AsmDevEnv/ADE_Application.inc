@@ -34,7 +34,7 @@ Method Application.ChangeLanguage, uses xbx xdi xsi, dLangID:DWORD
       invoke MemShift, xdi, pPos, eax
     .endif
     ;Also kept by the Toolbar for its customization dialog (a removed button gets it back)
-    OCall xbx::Toolbar.SetBtnText, ButtonCommand, xdi
+    OCall xbx::AdeToolbar.SetBtnText, ButtonCommand, xdi
   endm
 
   local MenuInfo:MENUITEMINFO, tbbi:TBBUTTONINFO, cButtonText[256]:CHR, pPos:POINTER
@@ -82,6 +82,8 @@ Method Application.ChangeLanguage, uses xbx xdi xsi, dLangID:DWORD
     OCall [xsi].Menu::NeoMenu.Convert, [xsi].hMenuInit, TRUE
   .endif
 
+  invoke EcImages                                       ;Texts in the captions of the editors
+
   ;Set Toolbar button texts
   mov tbbi.TBBUTTONINFO.cbSize, sizeof TBBUTTONINFO
   mov tbbi.TBBUTTONINFO.dwMask, TBIF_TEXT
@@ -108,6 +110,7 @@ Method Application.ChangeLanguage, uses xbx xdi xsi, dLangID:DWORD
   SetButtonText IDM_EDIT_PASTE,       26
   SetButtonText IDM_EDIT_DELETE,      27
   SetButtonText IDM_EDIT_FIND,        29
+  SetButtonText IDM_EDIT_BOOKMARKS,   159
   SetButtonText IDM_EDIT_INDENT,      30
   SetButtonText IDM_EDIT_OUTDENT,     31
   SetButtonText IDM_EDIT_COMMENT,     32
@@ -138,6 +141,12 @@ Method Application.ChangeLanguage, uses xbx xdi xsi, dLangID:DWORD
   SetButtonText IDM_DBG_BPCLEAR,      89
   SetButtonText IDM_DBG_COMMAND,      90
   SetButtonText IDM_DBG_WINDOW,       91
+
+  lea xbx, [xsi].TbGitHub
+  OCall xbx::AdeToolbar.SetBtnText, IDM_GIT_CHANGES, $OfsCStr("Changes: choose files and commit them")
+  OCall xbx::AdeToolbar.SetBtnText, IDM_GIT_HISTORY, $OfsCStr("History of the repository")
+  OCall xbx::AdeToolbar.SetBtnText, IDM_GIT_PULL, $OfsCStr("Pull: get the new commits from GitHub")
+  OCall xbx::AdeToolbar.SetBtnText, IDM_GIT_PUSH, $OfsCStr("Push: send your commits to GitHub")
 
   mov xdx, [xsi].pClientWnd
   mov xcx, [xdx].$Obj(ClientWnd).hWnd
@@ -538,17 +547,18 @@ Method Application.Done, uses xsi
   OCall [xsi].FileTypes::FileTypeCollection.Done
 
   OCall [xsi].IconImageList::MaskedImageList.Done
-  OCall [xsi].RBar::Rebar.Done
-  OCall [xsi].SBar::Statusbar.Done
-  OCall [xsi].TbFile::Toolbar.Done
-  OCall [xsi].TbEdit::Toolbar.Done
-  OCall [xsi].TbWindow::Toolbar.Done
-  OCall [xsi].TbOutput::Toolbar.Done
-  OCall [xsi].TbDebug::Toolbar.Done
+  OCall [xsi].RBar::AdeRebar.Done
+  OCall [xsi].SBar::AdeStatusbar.Done
+  OCall [xsi].TbFile::AdeToolbar.Done
+  OCall [xsi].TbEdit::AdeToolbar.Done
+  OCall [xsi].TbWindow::AdeToolbar.Done
+  OCall [xsi].TbOutput::AdeToolbar.Done
+  OCall [xsi].TbDebug::AdeToolbar.Done
+  OCall [xsi].TbGitHub::AdeToolbar.Done
 ;  OCall [xsi].PropWnd::PropertiesWnd.Done
   OCall [xsi].SlnMgr::SolutionManager.Done
-  OCall [xsi].SplitterVert::Splitter.Done
-;  OCall [xsi].SplitterHorz::Splitter.Done
+  OCall [xsi].SplitterVert::NeoSplitter.Done
+  OCall [xsi].MdiButtons::AdeMdiButtons.Done
   OCall [xsi].Menu::NeoMenu.Done
 
   OCall [xsi].FindDlg::DialogModeless.Done
@@ -1089,17 +1099,17 @@ Method Application.Init, uses xbx xdi xsi
   invoke ShowWindow, [xsi].FindDlg.hWnd, SW_HIDE
 
   lea xbx, [xsi].TbEdit
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_DELETE, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNDO, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_REDO, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_INDENT, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_OUTDENT, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COMMENT, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNCOMMENT, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_DELETE, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNDO, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_REDO, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_INDENT, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_OUTDENT, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COMMENT, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNCOMMENT, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, FALSE
 
   ;Everything was created for the system DPI. The window may be on a monitor with another one.
   DpiLogState "Startup"
@@ -1281,20 +1291,20 @@ Method Application.ManageGuiCmds, uses xbx xdi xsi, hActiveWnd:HWND
       .endif
 
       lea xbx, [xsi].TbFile
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE, dActiveEditorDirty
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS, dHasMDIChildren
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEALL, dApplicationDirty
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE, dHasMDIChildren
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSEALL, dHasMDIChildren
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT, dHasMDIChildren
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE, dActiveEditorDirty
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS, dHasMDIChildren
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEALL, dApplicationDirty
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE, dHasMDIChildren
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSEALL, dHasMDIChildren
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT, dHasMDIChildren
 
       lea xbx, [xsi].TbWindow
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_CASCADE, dHasMDIChildren
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_TILE_HOR, dHasMDIChildren
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_TILE_VER, dHasMDIChildren
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ARRANGE, dHasMDIChildren
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN, dHasMDIChildren
-      invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT, dHasMDIChildren
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_CASCADE, dHasMDIChildren
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_TILE_HOR, dHasMDIChildren
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_TILE_VER, dHasMDIChildren
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ARRANGE, dHasMDIChildren
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN, dHasMDIChildren
+      invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT, dHasMDIChildren
 
       mov xbx, $invoke(AppMenuGet)             ;Get the current menu
       .if dActiveEditorDirty == FALSE
@@ -1328,33 +1338,33 @@ Method Application.ManageGuiCmds, uses xbx xdi xsi, hActiveWnd:HWND
   .endif
 
   lea xbx, [xsi].TbFile
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE,       FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS,     FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEALL,    FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE,      FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSEALL,   FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT,      FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE,       FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS,     FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEALL,    FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE,      FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSEALL,   FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT,      FALSE
 
   lea xbx, [xsi].TbEdit
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT,        FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY,       FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE,      FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_DELETE,     FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNDO,       FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_REDO,       FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_INDENT,     FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_OUTDENT,    FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COMMENT,    FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNCOMMENT,  FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND,       FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT,        FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY,       FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE,      FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_DELETE,     FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNDO,       FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_REDO,       FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_INDENT,     FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_OUTDENT,    FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COMMENT,    FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_UNCOMMENT,  FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND,       FALSE
 
   lea xbx, [xsi].TbWindow
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_CASCADE,  FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_TILE_HOR, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_TILE_VER, FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ARRANGE,  FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN,   FALSE
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT,  FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_CASCADE,  FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_TILE_HOR, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_TILE_VER, FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ARRANGE,  FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN,   FALSE
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT,  FALSE
 
   mov xbx, $invoke(AppMenuGet)               ;Get the current menu
   invoke EnableMenuItem, xbx, IDM_FILE_SAVE,          MF_BYCOMMAND or MF_DISABLED or MF_GRAYED
@@ -1444,7 +1454,7 @@ Method Application.ManageGuiCmds, uses xbx xdi xsi, hActiveWnd:HWND
 
   ;Output pane: only with a solution or project (its file is stored next to it)
   lea xbx, [xsi].TbOutput
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_OUTPUT, dHasSln
+  invoke SendMessage, [xbx].$Obj(AdeToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_OUTPUT, dHasSln
   invoke AppOutputTbRequest                             ;Clear and Save (ScriptOutputTbUpdate)
   invoke ScriptOutputIsOpen
   or eax, dHasSln                                       ;An open pane can always be closed
@@ -1471,6 +1481,7 @@ Method Application.OnActivateApp, uses xsi, wParam:WPARAM, lParam:LPARAM
   .endif
   .if wParam != FALSE
     OCall xsi.RequestOpenMarks                          ;Solution Manager: files deleted or moved
+    invoke GitActivated                                 ;ADE_GitHub.inc
   .endif
   xor eax, eax
 MethodEnd
@@ -1924,16 +1935,16 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     ;The window state is the reference, not the button: a TBSTYLE_CHECK button has already
     ;toggled itself when its click arrives here, the menu command has not.
     lea xdi, [xsi].TbFile
-    invoke SendMessage, [xdi].$Obj(Toolbar).hWnd, TB_GETSTATE, IDM_FILE_PIN, 0
+    invoke SendMessage, [xdi].$Obj(AdeToolbar).hWnd, TB_GETSTATE, IDM_FILE_PIN, 0
     mov ebx, eax                                        ;ebx = button state
     invoke GetWindowLongPtr, [xsi].hWnd, GWL_EXSTYLE
     .ifBitSet eax, WS_EX_TOPMOST
       BitClr ebx, TBSTATE_CHECKED                       ;Pinned => unpin
-      invoke SendMessage, [xdi].$Obj(Toolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, ebx
+      invoke SendMessage, [xdi].$Obj(AdeToolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, ebx
       invoke SetWindowPos, [xsi].hWnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOMOVE
     .else
       BitSet ebx, TBSTATE_CHECKED                       ;Not pinned => pin
-      invoke SendMessage, [xdi].$Obj(Toolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, ebx
+      invoke SendMessage, [xdi].$Obj(AdeToolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, ebx
       invoke SetWindowPos, [xsi].hWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOMOVE
     .endif
     xor eax, eax
@@ -1947,6 +1958,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       invoke AppPrintFontLoad, xsi, [xsi].pIniFile        ;Takes effect immediately
       .if dIndex == IDOK || dIndex == IDC_SETUP_JUMP      ;Changes saved
         OCall xsi.ColorsReload                          ;Colors take effect immediately too
+        invoke GitColors                                ;ADE_GitHub.inc
       .endif
     .endif
     .if dIndex == IDC_SETUP_JUMP
@@ -2005,7 +2017,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     invoke SetActiveWindow, [xsi].FindDlg.hWnd          ;Already visible => activate (focus to Find)
     xor eax, eax
   .elseif ax == IDM_EDIT_BOOKMARKS
-    invoke BmGotoMenu, addr [xsi].SlnMgr                ;List of bookmarks => jump
+    invoke BmGotoMenu, addr [xsi].SlnMgr, lParam        ;List of bookmarks => jump
     xor eax, eax
   .elseif ax == IDM_EDIT_GOTOLINE
     invoke AppGotoLine, xsi                             ;Ctrl+G
@@ -2551,6 +2563,31 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     invoke ViewApply, xsi
     invoke DocTabsSync
     xor eax, eax
+  .elseif ax == IDM_GIT_PANEL                            ;GitHub in the left panel, again = solution
+    mov ebx, EXPV_GITHUB
+    .ifBitClr [xsi].dViewHide, VWH_SLNMGR
+      .if dExpView == EXPV_GITHUB
+        mov ebx, EXPV_SOLUTION
+      .endif
+    .endif
+    BitClr [xsi].dViewHide, VWH_SLNMGR
+    invoke ViewApply, xsi
+    invoke ExpSetView, ebx
+    xor eax, eax
+  .elseif ax >= IDM_GIT_CHANGES && ax <= IDM_GIT_BLOCKED ;ADE_GitHub.inc
+    movzx ebx, ax
+    .if ebx == IDM_GIT_CHANGES || ebx == IDM_GIT_SWITCH
+      .ifBitSet [xsi].dViewHide, VWH_SLNMGR
+        BitClr [xsi].dViewHide, VWH_SLNMGR
+        invoke ViewApply, xsi
+      .endif
+    .endif
+    invoke GitCommand, ebx
+    xor eax, eax
+  .elseif ax == IDM_VIEW_TB_GITHUB
+    xor [xsi].dViewHide, VWH_TB_GITHUB
+    invoke ViewApply, xsi
+    xor eax, eax
   .elseif ax == IDM_VIEW_TB_DEBUG
     xor [xsi].dViewHide, VWH_TB_DEBUG
     invoke ViewApply, xsi
@@ -2704,6 +2741,8 @@ MethodEnd
 ; Return:     eax = Zero if handled.
 
 Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+  local DefSplitter:DEF_NEOSPLITTER, DefButtons:DEF_NEOCONTROL
+
   ANNOTATION use:wParam lParam
 
   SetObject xsi
@@ -2732,52 +2771,42 @@ Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   ;Initialize properties window
 ;  OCall [xsi].PropWnd::PropertiesWnd.Init, xsi, [xsi].hWnd
 
-  ;Initialize splitters
-  OCall [xsi].SplitterVert::Splitter.Init, xsi, [xsi].hWnd, SPT_FLAG_VERTICAL, [xsi].SlnMgr.dInitialWidth, 0, 0
-  m2m [xsi].dSlnWidth, [xsi].SlnMgr.dInitialWidth, eax  ;Right aligned: OnSize places the splitter
-  ;The splitter is created SPT_DEFAULT_WIDTH pixels wide, OnSize keeps its width
-  invoke TouchSplitterWidth                             ;Wider in touch mode
-  invoke SetWindowPos, [xsi].SplitterVert.hWnd, NULL, 0, 0, eax, SPT_DEFAULT_LENGTH, \
-                       SWP_NOMOVE or SWP_NOZORDER or SWP_NOACTIVATE
-;  OCall [xsi].SplitterHorz::Splitter.Init, xsi, [xsi].hWnd, SPT_FLAG_HORIZONTAL, 450, 55, 75
+  ;Initialize splitter. It has no panes of its own: Layout places it and its neighbours
+  invoke MemZero, addr DefSplitter, sizeof(DEF_NEOSPLITTER)
+  OCall [xsi].SplitterVert::NeoSplitter.Init, xsi, [xsi].hWnd, addr DefSplitter
+  m2m [xsi].SplitterVert.sdPos, [xsi].SlnMgr.dInitialWidth, eax
+  mov [xsi].dSlnWidth, eax                              ;Right aligned: Layout places the splitter
 
   invoke DocTabsCreate, [xsi].hWnd                      ;Document tabs (prototype)
 
+  ;Initialize the buttons of a maximized MDI child
+  invoke MemZero, addr DefButtons, sizeof(DEF_NEOCONTROL)
+  mov DefButtons.dStyle, WS_CLIPSIBLINGS
+  OCall [xsi].MdiButtons::AdeMdiButtons.Init, xsi, [xsi].hWnd, addr DefButtons
+
   ;Initialize statusbar
-  OCall [xsi].SBar::Statusbar.Init, xsi, [xsi].hWnd, offset AppStatusbarScaled  ;dAdeDpi widths
+  OCall [xsi].SBar::AdeStatusbar.Init, xsi, [xsi].hWnd, offset AppStatusbarScaled  ;dAdeDpi widths
 
   ;Create rebar and toolbars
-  OCall [xsi].RBar::Rebar.Init, xsi, [xsi].hWnd
+  OCall [xsi].RBar::AdeRebar.Init, xsi, [xsi].hWnd
 
-  OCall [xsi].TbDebug::Toolbar.Init, xsi, [xsi].hWnd, offset ToolbarDebug, \
-             addr [xsi].IconImageList, NULL, NULL
-  mov ebx, $32($OCall([xsi].TbDebug::Toolbar.GetHeight))
-  OCall [xsi].TbDebug::Toolbar.GetWidth
-  OCall [xsi].RBar::Rebar.InsertBand, [xsi].TbDebug.hWnd, eax, ebx
+  OCall [xsi].TbGitHub::AdeToolbar.Init, xsi, [xsi].hWnd, offset ToolbarGitHub, addr [xsi].IconImageList
+  OCall [xsi].RBar::AdeRebar.InsertBand, [xsi].TbGitHub.hWnd
 
-  OCall [xsi].TbOutput::Toolbar.Init, xsi, [xsi].hWnd, offset ToolbarOutput, \
-             addr [xsi].IconImageList, NULL, NULL
-  mov ebx, $32($OCall([xsi].TbOutput::Toolbar.GetHeight))
-  OCall [xsi].TbOutput::Toolbar.GetWidth
-  OCall [xsi].RBar::Rebar.InsertBand, [xsi].TbOutput.hWnd, eax, ebx
+  OCall [xsi].TbDebug::AdeToolbar.Init, xsi, [xsi].hWnd, offset ToolbarDebug, addr [xsi].IconImageList
+  OCall [xsi].RBar::AdeRebar.InsertBand, [xsi].TbDebug.hWnd
 
-  OCall [xsi].TbWindow::Toolbar.Init, xsi, [xsi].hWnd, offset ToolbarWindow, \
-             addr [xsi].IconImageList, NULL, NULL
-  mov ebx, $32($OCall([xsi].TbWindow::Toolbar.GetHeight))
-  OCall [xsi].TbWindow::Toolbar.GetWidth
-  OCall [xsi].RBar::Rebar.InsertBand, [xsi].TbWindow.hWnd, eax, ebx
+  OCall [xsi].TbOutput::AdeToolbar.Init, xsi, [xsi].hWnd, offset ToolbarOutput, addr [xsi].IconImageList
+  OCall [xsi].RBar::AdeRebar.InsertBand, [xsi].TbOutput.hWnd
 
-  OCall [xsi].TbEdit::Toolbar.Init, xsi, [xsi].hWnd, offset ToolbarEdit, \
-             addr [xsi].IconImageList, NULL, NULL
-  mov ebx, $32($OCall([xsi].TbEdit::Toolbar.GetHeight))
-  OCall [xsi].TbEdit::Toolbar.GetWidth
-  OCall [xsi].RBar::Rebar.InsertBand, [xsi].TbEdit.hWnd, eax, ebx
+  OCall [xsi].TbWindow::AdeToolbar.Init, xsi, [xsi].hWnd, offset ToolbarWindow, addr [xsi].IconImageList
+  OCall [xsi].RBar::AdeRebar.InsertBand, [xsi].TbWindow.hWnd
 
-  OCall [xsi].TbFile::Toolbar.Init, xsi, [xsi].hWnd, offset ToolbarFile, \
-             addr [xsi].IconImageList, NULL, NULL
-  mov ebx, $32($OCall([xsi].TbFile::Toolbar.GetHeight))
-  OCall [xsi].TbFile::Toolbar.GetWidth
-  OCall [xsi].RBar::Rebar.InsertBand, [xsi].TbFile.hWnd, eax, ebx
+  OCall [xsi].TbEdit::AdeToolbar.Init, xsi, [xsi].hWnd, offset ToolbarEdit, addr [xsi].IconImageList
+  OCall [xsi].RBar::AdeRebar.InsertBand, [xsi].TbEdit.hWnd
+
+  OCall [xsi].TbFile::AdeToolbar.Init, xsi, [xsi].hWnd, offset ToolbarFile, addr [xsi].IconImageList
+  OCall [xsi].RBar::AdeRebar.InsertBand, [xsi].TbFile.hWnd
 
   ;Button and bitmap size of the toolbars for the icon size (dAdeDpi), band sizes accordingly.
   ;  Without TB_SETBITMAPSIZE the toolbars keep the 16 x 15 default and the larger icons overlap.
@@ -2833,8 +2862,6 @@ MethodEnd
 ;             sets the new window rectangle. With FALSE, both are done here.
 
 Method Application.DpiApply, uses xbx xdi xsi, dNewDpi:DWORD, dByMessage:DWORD
-  local SpRect:RECT, dSpWidth:DWORD, dSpHeight:DWORD
-
   SetObject xsi
   mov eax, dNewDpi
   .if eax == 0 || eax == dAdeDpi
@@ -2856,18 +2883,9 @@ Method Application.DpiApply, uses xbx xdi xsi, dNewDpi:DWORD, dByMessage:DWORD
   invoke AppToolbarsDpi, xsi
   DpiLogState "  icons, toolbars"
 
-  ;Splitter width and position, Solution Manager width
-  mov dSpWidth, $32($invoke(TouchSplitterWidth))         ;Wider in touch mode
-  invoke GetWindowRect, [xsi].SplitterVert.hWnd, addr SpRect
-  mov eax, SpRect.bottom
-  sub eax, SpRect.top
-  mov dSpHeight, eax
-  invoke ScreenToClient, [xsi].hWnd, addr SpRect.left
-  mov SpRect.left, $32($invoke(MulDiv, SpRect.left, dAdeDpi, dAdeDpiPrev))
-  invoke SetWindowPos, [xsi].SplitterVert.hWnd, NULL, SpRect.left, SpRect.top, dSpWidth, \
-                       dSpHeight, SWP_NOZORDER or SWP_NOACTIVATE
+  ;Splitter position, Solution Manager width. Layout places them
+  mov [xsi].SplitterVert.sdPos, $32($invoke(MulDiv, [xsi].SplitterVert.sdPos, dAdeDpi, dAdeDpiPrev))
   mov [xsi].dSlnWidth, $32($invoke(MulDiv, [xsi].dSlnWidth, dAdeDpi, dAdeDpiPrev))
-  mov [xsi].dLayoutWidth, 0                             ;OnSize: right aligned width from dSlnWidth
   DpiLogState "  splitter"
 
   ;Solution Manager tree: font and icons (same zoom, new DPI)
@@ -3031,18 +3049,6 @@ Method Application.OnMetricsRefresh, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     Application.OnCtlColorStatic
-; Purpose:    Event procedure for WM_CTLCOLORSTATIC message: background of the splitter.
-; Arguments:  Arg1: First message parameter.
-;             Arg2: Second message parameter.
-; Return:     xax = Brush HANDLE.
-
-Method Application.OnCtlColorStatic,, wParam:WPARAM, lParam:LPARAM
-  ANNOTATION use:wParam lParam
-  mov xax, hAdeThemeBrush
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
 ; Method:     Application.OnEraseBkgnd
 ; Purpose:    Event procedure for WM_ERASEBKGND message.
 ; Arguments:  Arg1: First message parameter.
@@ -3131,6 +3137,27 @@ Method Application.OnNotify, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     invoke DocTabsNotify, xbx                           ;ADE_DocTabs.inc
     ExitMethod
   .endif
+  .if xax == [xsi].RBar.hWnd && xax != 0
+    OCall [xsi].RBar::AdeRebar.HandleNotify, xbx
+    .if eax != FALSE
+      xor eax, eax
+      ExitMethod
+    .endif
+  .endif
+  .if xax == [xsi].SplitterVert.hWnd && xax != 0
+    .if [xbx].NMHDR.code == NSPN_MOVED                  ;Moved, hidden or shown again
+      .if [xsi].SlnMgr.dAlignRight != FALSE && [xsi].SplitterVert.dCollapsed == 0
+        OCall [xsi].SplitterVert::NeoSplitter.GetLength
+        sub eax, [xsi].SplitterVert.sdPos
+        mov [xsi].dSlnWidth, eax
+      .endif
+      mov [xsi].dSplitterMove, TRUE
+      OCall xsi.Layout
+      mov [xsi].dSplitterMove, FALSE
+    .endif
+    xor eax, eax
+    ExitMethod
+  .endif
   .if [xbx].NMHDR.code == TBN_DROPDOWN && [xbx].NMTOOLBAR.iItem == IDM_FILE_NEW
     ;Get the coordinates of the button.
     invoke SendMessage, [xbx].NMHDR.hwndFrom, TB_GETRECT, [xbx].NMTOOLBAR.iItem, addr BtnRect
@@ -3173,17 +3200,22 @@ Method Application.OnNotify, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     ;Toolbar notifications, among them those of the customization dialog that a double-click on
     ;  a toolbar (CCS_ADJUSTABLE) opens. Without TRUE for TBN_QUERYINSERT/TBN_QUERYDELETE and the
     ;  buttons from TBN_GETBUTTONINFO, the dialog is not shown at all.
+    .if [xbx].NMHDR.code == TBN_TOOLBARCHANGE           ;A toolbar was customized
+      OCall [xsi].RBar::AdeRebar.UpdateBand, [xbx].NMHDR.hwndFrom
+    .endif
     mov xax, [xbx].NMHDR.hwndFrom
     .if xax == [xsi].TbFile.hWnd
-      OCall [xsi].TbFile::Toolbar.HandleNotify, xbx
+      OCall [xsi].TbFile::AdeToolbar.HandleNotify, xbx
     .elseif xax == [xsi].TbEdit.hWnd
-      OCall [xsi].TbEdit::Toolbar.HandleNotify, xbx
+      OCall [xsi].TbEdit::AdeToolbar.HandleNotify, xbx
     .elseif xax == [xsi].TbWindow.hWnd
-      OCall [xsi].TbWindow::Toolbar.HandleNotify, xbx
+      OCall [xsi].TbWindow::AdeToolbar.HandleNotify, xbx
     .elseif xax == [xsi].TbOutput.hWnd
-      OCall [xsi].TbOutput::Toolbar.HandleNotify, xbx
+      OCall [xsi].TbOutput::AdeToolbar.HandleNotify, xbx
     .elseif xax == [xsi].TbDebug.hWnd
-      OCall [xsi].TbDebug::Toolbar.HandleNotify, xbx
+      OCall [xsi].TbDebug::AdeToolbar.HandleNotify, xbx
+    .elseif xax == [xsi].TbGitHub.hWnd
+      OCall [xsi].TbGitHub::AdeToolbar.HandleNotify, xbx
     .else
       invoke DefWindowProc, [xsi].hWnd, WM_NOTIFY, wParam, lParam
     .endif
@@ -3201,7 +3233,8 @@ MethodEnd
 
 Method Application.Layout, uses xsi
   local dHeight:DWORD, dWidth:DWORD, dTop:DWORD, dLeft:DWORD, dRight:DWORD, dThick:DWORD
-  local CtRect:RECT, SbRect:RECT, RbRect:RECT, SpVerRect:RECT
+  local CtRect:RECT, SbRect:RECT, RbRect:RECT, dLength:DWORD, dSpPos:DWORD, dSlnX:DWORD, dSlnW:DWORD
+  local hFrozen:HWND, dButtons:DWORD, dBarWidth:DWORD, dPlaced:DWORD
 
   SetObject xsi
   .if [xsi].RBar.hWnd != 0                              ;Can come before the controls exist
@@ -3209,16 +3242,26 @@ Method Application.Layout, uses xsi
     m2m dHeight, CtRect.bottom, eax
     m2m dWidth, CtRect.right, ecx
 
+    m2z dPlaced
     ;Place rebar (hidden if all toolbars are hidden, see ViewApply)
     m2m dTop, CtRect.top, eax
     mov eax, [xsi].dViewHide
-    and eax, VWH_TB_FILE or VWH_TB_EDIT or VWH_TB_WINDOW or VWH_TB_OUTPUT or VWH_TB_DEBUG
-    .if eax != VWH_TB_FILE or VWH_TB_EDIT or VWH_TB_WINDOW or VWH_TB_OUTPUT or VWH_TB_DEBUG
+    and eax, VWH_TB_FILE or VWH_TB_EDIT or VWH_TB_WINDOW or VWH_TB_OUTPUT or VWH_TB_DEBUG or VWH_TB_GITHUB
+    .if eax != VWH_TB_FILE or VWH_TB_EDIT or VWH_TB_WINDOW or VWH_TB_OUTPUT or VWH_TB_DEBUG or VWH_TB_GITHUB
       invoke GetWindowRect, [xsi].RBar.hWnd, addr RbRect
       mov eax, RbRect.bottom
       sub eax, RbRect.top
       mov RbRect.right, eax                             ;Height
-      invoke MoveWindow, [xsi].RBar.hWnd, 0, dTop, dWidth, RbRect.right, FALSE
+      m2m dBarWidth, dWidth, eax
+      .ifBitSet [xsi].dViewHide, VWH_DOCTABS            ;Buttons of a maximized MDI child
+        mov dButtons, $32($invoke(MdiButtonsWidth, dWidth))
+        sub dBarWidth, eax
+        .if eax != 0
+          invoke MdiButtonsPlace, dBarWidth, dTop, dButtons, RbRect.right, NTC_FACE
+          mov dPlaced, TRUE
+        .endif
+      .endif
+      invoke MoveWindow, [xsi].RBar.hWnd, 0, dTop, dBarWidth, RbRect.right, FALSE
       mov eax, RbRect.right
       add dTop, eax
     .endif
@@ -3234,49 +3277,84 @@ Method Application.Layout, uses xsi
     mov ecx, dTop
     sub dHeight, ecx
 
+    ;The splitter is dragged: no drawing in both neighbours until all is in place. Otherwise their
+    ;  old picture is moved first, and the scrollbars are shown at a wrong position for a moment
+    m2z hFrozen
+    .if [xsi].dSplitterMove != FALSE
+      invoke SendMessage, [xsi].SlnMgr.hWnd, WM_SETREDRAW, FALSE, 0
+      mov xcx, [xsi].pClientWnd
+      .if xcx != NULL && [xcx].$Obj(ClientWnd).dFreezeCount == 0
+        m2m hFrozen, [xcx].$Obj(ClientWnd).hWnd, xax
+        invoke SendMessage, hFrozen, WM_SETREDRAW, FALSE, 0
+      .endif
+    .endif
+
     ;Place vertical splitter and Solution Manager
     mov dLeft, 0
     m2m dRight, CtRect.right, eax                       ;Client window: dLeft..dRight
     .ifBitClr [xsi].dViewHide, VWH_SLNMGR
-      invoke GetWindowRect, [xsi].SplitterVert.hWnd, addr SpVerRect
-      invoke ScreenToClient, [xsi].hWnd, addr SpVerRect.left
-      invoke ScreenToClient, [xsi].hWnd, addr SpVerRect.right
-      mov eax, SpVerRect.right
-      sub eax, SpVerRect.left
-      mov dThick, eax
-      .if [xsi].SlnMgr.dAlignRight == FALSE
-        ;Left: the splitter position is the Solution Manager width
-        invoke MoveWindow, [xsi].SplitterVert.hWnd, SpVerRect.left, dTop, dThick, dHeight, FALSE
-        invoke MoveWindow, [xsi].SlnMgr.hWnd, 0, dTop, SpVerRect.left, dHeight, FALSE
-        m2m dLeft, SpVerRect.right, eax
-      .else
-        ;Right: the width is kept when the window is resized, a moved splitter changes it
-        mov eax, dWidth
-        .if eax != [xsi].dLayoutWidth                   ;Window resized (or first layout)
-          sub eax, [xsi].dSlnWidth
-          sub eax, dThick
-          .if SDWORD ptr eax < 0
-            xor eax, eax
-          .endif
-          mov SpVerRect.left, eax
-        .else                                           ;Splitter moved
-          sub eax, SpVerRect.left
-          sub eax, dThick
-          .if SDWORD ptr eax < 0
-            xor eax, eax
-          .endif
-          mov [xsi].dSlnWidth, eax
+      mov [xsi].SplitterVert.sdMargin, $32($invoke(AdeScale, NEO_FOCUS_SPACE))
+      mov dThick, $32($OCall([xsi].SplitterVert::AdeSplitter.GetThickness)) ;Wider in touch mode
+      mov eax, dWidth
+      sub eax, dThick
+      .if SDWORD ptr eax < 0
+        xor eax, eax
+      .endif
+      mov dLength, eax                                  ;Space for both neighbours
+
+      ;Right: the width of the Solution Manager is kept when the window is resized
+      .if [xsi].SlnMgr.dAlignRight != FALSE
+        sub eax, [xsi].dSlnWidth
+        .if SDWORD ptr eax < 0
+          xor eax, eax
         .endif
-        m2m [xsi].dLayoutWidth, dWidth, eax
-        invoke MoveWindow, [xsi].SplitterVert.hWnd, SpVerRect.left, dTop, dThick, dHeight, FALSE
-        mov eax, SpVerRect.left
-        add eax, dThick
-        mov SpVerRect.right, eax                        ;Solution Manager x
-        mov ecx, dWidth
-        sub ecx, eax
-        mov SpVerRect.bottom, ecx                       ;Solution Manager width
-        invoke MoveWindow, [xsi].SlnMgr.hWnd, SpVerRect.right, dTop, SpVerRect.bottom, dHeight, FALSE
-        m2m dRight, SpVerRect.left, eax
+        mov [xsi].SplitterVert.sdPos, eax
+      .endif
+
+      ;Position of the bar. A double click on it hides the smaller neighbour
+      mov eax, [xsi].SplitterVert.sdPos
+      .if [xsi].SplitterVert.dCollapsed == 1
+        xor eax, eax
+      .elseif [xsi].SplitterVert.dCollapsed == 2 || SDWORD ptr eax > dLength
+        mov eax, dLength
+      .endif
+      mov dSpPos, eax
+      add eax, dThick
+      mov dSlnX, eax
+
+      ;The tree keeps a margin for its focus mark, which looks like a part of the bar. Paint the bar
+      ;  in the middle of the visible gap
+      m2z [xsi].SplitterVert.sdMarginLeft
+      m2z [xsi].SplitterVert.sdMarginRight
+      mov eax, [xsi].SplitterVert.sdMargin
+      mov ecx, dSpPos
+      .if [xsi].SlnMgr.dAlignRight == FALSE
+        .if ecx != 0                                    ;Otherwise the Solution Manager is hidden
+          mov [xsi].SplitterVert.sdMarginLeft, eax
+        .endif
+      .elseif ecx != dLength
+        mov [xsi].SplitterVert.sdMarginRight, eax
+      .endif
+
+      ;The bar moves inside of this area
+      m2z [xsi].SplitterVert.Area.left
+      m2m [xsi].SplitterVert.Area.top, dTop, eax
+      m2m [xsi].SplitterVert.Area.right, dWidth, eax
+      mov eax, dTop
+      add eax, dHeight
+      mov [xsi].SplitterVert.Area.bottom, eax
+      mov [xsi].SplitterVert.dAreaSet, TRUE
+      invoke MoveWindow, [xsi].SplitterVert.hWnd, dSpPos, dTop, dThick, dHeight, [xsi].dSplitterMove
+
+      .if [xsi].SlnMgr.dAlignRight == FALSE
+        invoke MoveWindow, [xsi].SlnMgr.hWnd, 0, dTop, dSpPos, dHeight, [xsi].dSplitterMove
+        m2m dLeft, dSlnX, eax
+      .else
+        mov eax, dLength
+        sub eax, dSpPos
+        mov dSlnW, eax
+        invoke MoveWindow, [xsi].SlnMgr.hWnd, dSlnX, dTop, dSlnW, dHeight, [xsi].dSplitterMove
+        m2m dRight, dSpPos, eax
       .endif
     .endif
 
@@ -3286,15 +3364,50 @@ Method Application.Layout, uses xsi
       mov eax, dRight
       sub eax, dLeft
       mov dWidth, eax
-      invoke DocTabsPlace, dLeft, dTop, dWidth          ;Document tabs above it
+      ;Document tabs above it, the buttons of a maximized MDI child at their right end
+      m2z dButtons
+      .if dPlaced == FALSE
+        mov dButtons, $32($invoke(MdiButtonsWidth, dWidth))
+      .endif
+      mov eax, dWidth
+      sub eax, dButtons
+      mov dBarWidth, eax
+      invoke DocTabsPlace, dLeft, dTop, dBarWidth
+      .if dPlaced == FALSE
+        .if eax == 0 && dButtons != 0                   ;No tabs, no toolbars: a row of their own
+          m2m dButtons, dWidth, ecx
+          mov dBarWidth, 0
+          invoke AdeScale, DTB_HEIGHT
+        .endif
+        mov dPlaced, eax                                ;Height
+        mov ecx, dLeft
+        add ecx, dBarWidth
+        mov dBarWidth, ecx
+        invoke MdiButtonsPlace, dBarWidth, dTop, dButtons, dPlaced, NTC_WINDOW
+        mov eax, dPlaced
+      .endif
       add dTop, eax
       sub dHeight, eax
       mov xcx, [xsi].pClientWnd
-      invoke MoveWindow, [xcx].$Obj(ClientWnd).hWnd, dLeft, dTop, dWidth, dHeight, FALSE
+      invoke MoveWindow, [xcx].$Obj(ClientWnd).hWnd, dLeft, dTop, dWidth, dHeight, \
+                         [xsi].dSplitterMove
     .endif
 
-    ;Redraw all child windows. NeoWindow.OnSize updates them at once
-    invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_ERASE or RDW_INVALIDATE or RDW_ALLCHILDREN
+    .if [xsi].dSplitterMove == FALSE
+      ;Redraw all child windows. NeoWindow.OnSize updates them at once
+      invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_ERASE or RDW_INVALIDATE or RDW_ALLCHILDREN
+    .else
+      ;The splitter is dragged: paint only what has changed, and at once. Otherwise the neighbours
+      ;  follow when the message queue is empty (flicker). The children cover the whole area
+      invoke SendMessage, [xsi].SlnMgr.hWnd, WM_SETREDRAW, TRUE, 0
+      invoke RedrawWindow, [xsi].SlnMgr.hWnd, NULL, NULL, RDW_INVALIDATE or RDW_ALLCHILDREN
+      .if hFrozen != 0
+        invoke SendMessage, hFrozen, WM_SETREDRAW, TRUE, 0
+        invoke RedrawWindow, hFrozen, NULL, NULL, RDW_INVALIDATE or RDW_ALLCHILDREN
+      .endif
+      invoke ValidateRect, [xsi].hWnd, addr [xsi].SplitterVert.Area
+      invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_UPDATENOW or RDW_ALLCHILDREN
+    .endif
   .endif
 MethodEnd
 
@@ -3504,7 +3617,8 @@ Method Application.OnFrameTheme, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   mov dMaximized, FALSE
   mov xax, [xsi].pClientWnd
   .if xax != NULL
-    invoke SendMessage, [xax].$Obj(ClientWnd).hWnd, WM_MDIGETACTIVE, 0, addr dMaximized
+    mov xcx, xax
+    invoke SendMessage, [xcx].$Obj(ClientWnd).hWnd, WM_MDIGETACTIVE, 0, addr dMaximized
     .if xax != 0 && dMaximized != FALSE
       invoke SendMessage, xax, WM_GETOBJECTINSTANCE, 0, 0
       .if xax != NULL
@@ -3519,6 +3633,20 @@ Method Application.OnFrameTheme, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       .endif
     .endif
   .endif
+  mov xax, [xsi].pClientWnd
+  .if xax != NULL
+    invoke SendMessage, [xax].$Obj(ClientWnd).hWnd, WM_MDIGETACTIVE, 0, 0
+  .endif
+  .if xax == 0
+    mov dMaximized, FALSE
+  .elseif dMaximized != FALSE
+    mov dMaximized, TRUE
+  .endif
+  mov eax, dMaximized
+  .if eax != [xsi].dMdiButtons                          ;Show or hide the buttons of the MDI child
+    mov [xsi].dMdiButtons, eax
+    OCall xsi.Layout
+  .endif
   .if xbx != [xsi].pFrameTheme
     mov [xsi].pFrameTheme, xbx
     lea xcx, NcFrameErrorTheme
@@ -3530,6 +3658,11 @@ Method Application.OnFrameTheme, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       mov eax, NMK_WARNING
     .endif
     OCall xsi.SetCaptionAlert, eax, NCA_STRIPES
+  .endif
+  ;Windows changes the caption without WM_SETTEXT if an MDI child is maximized, restored or minimized
+  OCall xsi.InvalidateCaption
+  .if [xsi].pClientWnd != NULL
+    invoke CwPlaceIcons, [xsi].pClientWnd
   .endif
   xor eax, eax
 MethodEnd
@@ -3546,7 +3679,7 @@ ViewApply proc uses xbx xdi xsi pApp:POINTER
   local dAny:DWORD
 
   ViewBand macro Tb:req, Flag:req
-    OCall [xsi].RBar::Rebar.GetBandIndex, [xsi].&Tb&.hWnd
+    OCall [xsi].RBar::AdeRebar.GetBandIndex, [xsi].&Tb&.hWnd
     .if eax != -1
       mov ebx, eax
       xor edi, edi
@@ -3566,6 +3699,7 @@ ViewApply proc uses xbx xdi xsi pApp:POINTER
   ViewBand TbWindow, VWH_TB_WINDOW
   ViewBand TbOutput, VWH_TB_OUTPUT
   ViewBand TbDebug,  VWH_TB_DEBUG
+  ViewBand TbGitHub, VWH_TB_GITHUB
   .if dAny != FALSE
     mov edi, SW_SHOWNA
   .else
@@ -3633,6 +3767,7 @@ ViewUpdateMenu proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
   ViewCheck IDM_VIEW_TB_WINDOW, VWH_TB_WINDOW
   ViewCheck IDM_VIEW_TB_OUTPUT, VWH_TB_OUTPUT
   ViewCheck IDM_VIEW_TB_DEBUG,  VWH_TB_DEBUG
+  ViewCheck IDM_VIEW_TB_GITHUB, VWH_TB_GITHUB
   ViewCheck IDM_VIEW_SLNMGR,    VWH_SLNMGR
   ViewCheck IDM_VIEW_STATUSBAR, VWH_STATUSBAR
   ViewCheck IDM_VIEW_DOCTABS,   VWH_DOCTABS
@@ -3643,6 +3778,13 @@ ViewUpdateMenu proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
     .endif
   .endif
   invoke CheckMenuItem, xbx, IDM_VIEW_EXPLORER, edi
+  mov edi, MF_BYCOMMAND or MF_UNCHECKED
+  .ifBitClr [xsi].dViewHide, VWH_SLNMGR
+    .if dExpView == EXPV_GITHUB
+      mov edi, MF_BYCOMMAND or MF_CHECKED
+    .endif
+  .endif
+  invoke CheckMenuItem, xbx, IDM_GIT_PANEL, edi
   invoke ScriptOutputIsOpen
   .if eax != FALSE
     mov edi, MF_BYCOMMAND or MF_CHECKED
@@ -4000,5 +4142,5 @@ MethodEnd
 
 Method Application.StatusbarHelp,, pHelpStr:PSTRING
   SetObject xcx
-  OCall [xcx].SBar::Statusbar.SetPartText, 0, pHelpStr, SBT_NOBORDERS
+  OCall [xcx].SBar::AdeStatusbar.SetPartText, 0, pHelpStr, SBT_NOBORDERS
 MethodEnd
