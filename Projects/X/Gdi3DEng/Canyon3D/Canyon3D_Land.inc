@@ -8,8 +8,10 @@
 ;             - The ground consists of chunks of 320 x 320 m. 13 rows of 15 chunks are in memory, new
 ;               rows are calculated ahead of the camera, a few chunks per picture.
 ;             - Each chunk has 3 levels of detail: cells of 20, 40 and 80 m. Before a coarser level is
-;               used, the corners move slowly to its shape. Vertical skirts hide the gaps between
-;               different levels.
+;               used, the corners move slowly to its shape and color. Each corner does it by its own
+;               distance to the camera, so neighbouring chunks always have the same edge and nothing
+;               changes at the moment when the level is switched, see LANDLEVEL. Vertical skirts hide
+;               the last tiny gaps between different levels.
 ;             - Colors and light are stored in the corners, including the shadows of the hills. The
 ;               textures are gray.
 ;             - A theme (LandThemes) defines shape, colors, sun and haze.
@@ -141,15 +143,24 @@ LANDPROP struc
   dModel        DWORD     ?
 LANDPROP ends
 
+;Colors and material of a corner: Exact + Change*(0..1)
+LANDSHAPE struc
+  Exact         LANDCOLOR {}
+  r4Material    REAL4     ?
+  Change        LANDCOLOR {}                            ;Difference to the next level
+  r4MatChange   REAL4     ?
+LANDSHAPE ends
+
 LANDCHUNK struc
   sdRow         SDWORD    ?                             ;-1000000 = empty
   dCol          DWORD     ?
   pVerts        POINTER   ?                             ;-> LAND_CHUNK_VERTS x D3TEXVERTEX
   pIndices      POINTER   ?
+  pShapes       POINTER   ?                             ;-> LAND_CHUNK_VERTS x LANDSHAPE
   Middle        D3Vector  {}
   r4Radius      REAL4     ?
   dTris         DWORD     2*LAND_LEVELS dup(?)          ;Ground and cliff of each level
-  r4Morph       REAL4     LAND_LEVELS dup(?)
+  dMorphed      DWORD     LAND_LEVELS dup(?)            ;FALSE: all corners have their exact values
   r4Near        REAL4     ?                             ;Distance in this picture
   dPropCount    DWORD     ?
   Props         LANDPROP  LAND_PROPS dup({})
@@ -162,9 +173,10 @@ LANDLEVEL struc
   dVerts        DWORD     ?
   dFirstVert    DWORD     ?                             ;In the chunk. The cliff follows the ground
   dFirstTri     DWORD     ?
-  r4MorphFrom   REAL4     ?                             ;Distances
-  r4MorphTo     REAL4     ?                             ;The next level is used from here
-LANDLEVEL ends
+  r4Switch      REAL4     ?                             ;Distance of a chunk where the next level is used
+  r4MorphFrom   REAL4     ?                             ;Distances of a corner. r4LdHalf before r4Switch all
+  r4MorphTo     REAL4     ?                             ;corners must be ready, and the ones of the next level
+LANDLEVEL ends                                          ;must not begin earlier than r4LdHalf behind it
 
 LANDWORK struc
   Lines         LANDPLACE LAND_GRID dup({})
@@ -196,9 +208,9 @@ Object CanyonLand, CanyonLandID, Primer
 ObjectEnd
 
 .const
-LandLevels      LANDLEVEL {16, 1, LEVEL0_VERTS, 0, 0, 420.0, 640.0}
-                LANDLEVEL {8, 2, LEVEL1_VERTS, 2*LEVEL0_VERTS, LEVEL0_TRIS, 1050.0, 1450.0}
-                LANDLEVEL {4, 4, LEVEL2_VERTS, 2*(LEVEL0_VERTS + LEVEL1_VERTS), LEVEL0_TRIS + LEVEL1_TRIS, 1.0e9, 1.0e9}
+LandLevels      LANDLEVEL {16, 1, LEVEL0_VERTS, 0, 0, 900.0, 400.0, 670.0}
+                LANDLEVEL {8, 2, LEVEL1_VERTS, 2*LEVEL0_VERTS, LEVEL0_TRIS, 1600.0, 1130.0, 1370.0}
+                LANDLEVEL {4, 4, LEVEL2_VERTS, 2*(LEVEL0_VERTS + LEVEL1_VERTS), LEVEL0_TRIS + LEVEL1_TRIS, 1.0e9, 1.0e9, 2.0e9}
 
 LandThemes      LANDTHEME {00E89668h, 350.0, 3500.0, {-0.700, 0.360, 0.617}, \
                            {0.62, 0.90, 1.22}, {0.66, 0.56, 0.54}, \
@@ -226,6 +238,7 @@ LandThemes      LANDTHEME {00E89668h, 350.0, 3500.0, {-0.700, 0.360, 0.617}, \
                            {MODEL_CRYSTAL, MODEL_BOULDER, MODEL_BOULDER, MODEL_BOULDER}, 14}
 r4LdCell        REAL4     20.0                          ;Smallest distance of two points [m]
 r4LdSize        REAL4     320.0                         ;Length of a chunk = 16 cells [m]
+r4LdHalf        REAL4     227.0                         ;Half diagonal of a chunk [m]
 r4LdLeft        REAL4     -2400.0                       ;Left edge of the first column [m]
 r4LdTile        REAL4     0.025                         ;Size of the texture of the ground: 40 m
 r4LdCliff       REAL4     0.0125                        ;Size of the texture of the cliffs: 80 m
@@ -594,6 +607,178 @@ CameraSees endp
 ; ==================================================================================================
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  LandMorph
+; Purpose:    Move the corners of a level to the shape and the colors of the next level.
+; Arguments:  Arg1: -> D3TEXVERTEX, first corner. r4B2 = exact height, r4G2 = height in the next level.
+;             Arg2: -> LANDSHAPE of this corner.
+;             Arg3: Number of corners.
+;             Arg4: -> LANDLEVEL.
+;             Arg5: -> D3Vector, place of the camera.
+;             Arg6: TRUE = cliff. Its texture stays at its height, otherwise it would glide.
+; Return:     Nothing.
+
+LandMorph proc uses xbx xdi, pVerts:POINTER, pShapes:POINTER, dCount:DWORD, pLevel:POINTER, pEye:POINTER, dCliff:DWORD
+  local r4EyeX:REAL4, r4EyeZ:REAL4, r4From:REAL4, r4Rate:REAL4
+
+  mov xbx, pEye
+  m2m r4EyeX, [xbx].D3Vector.r4X, eax
+  m2m r4EyeZ, [xbx].D3Vector.r4Z, eax
+  mov xbx, pLevel
+  m2m r4From, [xbx].LANDLEVEL.r4MorphFrom, eax
+  movss xmm1, [xbx].LANDLEVEL.r4MorphTo
+  subss xmm1, r4From
+  movss xmm0, r4MtOne
+  divss xmm0, xmm1
+  movss r4Rate, xmm0
+  mov xbx, pVerts
+  mov xdi, pShapes
+  mov ecx, dCount
+  mov edx, dCliff
+  .while ecx != 0
+    ;Part = smooth step of the horizontal distance
+    movss xmm0, [xbx].D3TEXVERTEX.r4X
+    subss xmm0, r4EyeX
+    mulss xmm0, xmm0
+    movss xmm1, [xbx].D3TEXVERTEX.r4Z
+    subss xmm1, r4EyeZ
+    mulss xmm1, xmm1
+    addss xmm0, xmm1
+    sqrtss xmm0, xmm0
+    subss xmm0, r4From
+    mulss xmm0, r4Rate
+    xorps xmm1, xmm1
+    maxss xmm0, xmm1
+    minss xmm0, r4MtOne
+    movss xmm1, r4MtThree
+    subss xmm1, xmm0
+    subss xmm1, xmm0
+    mulss xmm1, xmm0
+    mulss xmm0, xmm1                                    ;p*p*(3 - 2*p)
+    movss xmm1, [xbx].D3TEXVERTEX.r4G2
+    subss xmm1, [xbx].D3TEXVERTEX.r4B2
+    mulss xmm1, xmm0
+    addss xmm1, [xbx].D3TEXVERTEX.r4B2
+    movss [xbx].D3TEXVERTEX.r4Y, xmm1
+    shufps xmm0, xmm0, 0
+    mulps xmm0, OWORD ptr [xdi].LANDSHAPE.Change
+    addps xmm0, OWORD ptr [xdi].LANDSHAPE.Exact         ;Blue, green, red, material
+    .if edx != FALSE
+      mulss xmm1, r4LdCliff
+      xorps xmm1, OWORD ptr Mt16Sign
+      movss [xbx].D3TEXVERTEX.r4V, xmm1
+    .else
+      movss xmm1, [xbx].D3TEXVERTEX.r4V
+    .endif
+    movaps xmm2, xmm0
+    movss [xbx].D3TEXVERTEX.r4B1, xmm2
+    shufps xmm2, xmm2, 00111001b                        ;The next value
+    movss [xbx].D3TEXVERTEX.r4G1, xmm2
+    shufps xmm2, xmm2, 00111001b
+    movss [xbx].D3TEXVERTEX.r4R1, xmm2
+    shufps xmm2, xmm2, 00111001b
+    subss xmm2, xmm1                                    ;The stored material depends on v, see SetMaterial
+    mulss xmm2, r4LtMaterial
+    movss [xbx].D3TEXVERTEX.r4Unused, xmm2
+    add xbx, sizeof D3TEXVERTEX
+    add xdi, sizeof LANDSHAPE
+    dec ecx
+  .endw
+  ret
+LandMorph endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  LandSort
+; Purpose:    Create the triangles of a level from the current heights: first the flat ones, then the
+;             steep ones. They have different textures.
+; Arguments:  Arg1: -> D3TEXVERTEX, first corner.
+;             Arg2: -> WORDs, 3 for each triangle.
+;             Arg3: -> LANDLEVEL.
+; Return:     eax = number of flat triangles.
+
+LandPut macro Reg:req, CornerA:req, CornerB:req, CornerC:req    ;;Add a triangle, corners relative to edx
+  for Item, <CornerA, CornerB, CornerC>
+    mov eax, Item
+    add eax, edx
+    mov WORD ptr [Reg], ax
+    add Reg, 2
+  endm
+endm
+
+LandGroup macro CornerA:req, CornerB:req, CornerC:req   ;;xmm0 = slope: store it in its group
+  comiss xmm0, r4Steep
+  .if CARRY?
+    LandPut xdi, CornerA, CornerB, CornerC
+    inc dFlat
+  .else
+    sub xsi, 6                                          ;;6 = 3 indices of 2 bytes, they fill the end
+    LandPut xsi, CornerA, CornerB, CornerC
+    sub xsi, 6
+  .endif
+endm
+
+LandSort proc uses xbx xdi xsi, pVerts:POINTER, pIndices:POINTER, pLevel:POINTER
+  local dLeft:DWORD, dCells:DWORD, dLine:DWORD, dNextLine:DWORD, dLineBytes:DWORD, dFlat:DWORD, r4Steep:REAL4
+
+  mov xcx, pLevel
+  mov eax, [xcx].LANDLEVEL.dCells
+  mov dCells, eax
+  mov dLeft, eax
+  inc eax
+  mov dLine, eax                                        ;Corners of a line
+  inc eax
+  mov dNextLine, eax                                    ;From corner A to corner C
+  imul eax, dLine, sizeof D3TEXVERTEX
+  mov dLineBytes, eax
+  cvtsi2ss xmm0, [xcx].LANDLEVEL.dStride
+  mulss xmm0, r4LdCell
+  mulss xmm0, xmm0
+  mulss xmm0, r4LdSteep
+  movss r4Steep, xmm0                                   ;For the squares of the differences in height
+  mov dFlat, 0
+  mov xbx, pVerts
+  mov xdi, pIndices
+  mov eax, dCells
+  imul eax, eax
+  imul eax, eax, 12                                     ;2 triangles of 3 indices of 2 bytes
+  lea xsi, [xdi + xax]
+  xor edx, edx                                          ;Number of corner A
+  .while dLeft != 0
+    mov ecx, dCells
+    .while ecx != 0
+      mov eax, dLineBytes
+      movss xmm2, [xbx].D3TEXVERTEX.r4Y                 ;A
+      movss xmm3, [xbx + xax].D3TEXVERTEX.r4Y           ;B
+      movss xmm4, [xbx + xax + sizeof(D3TEXVERTEX)].D3TEXVERTEX.r4Y    ;C
+      movss xmm5, [xbx + sizeof(D3TEXVERTEX)].D3TEXVERTEX.r4Y          ;D
+      movss xmm0, xmm3
+      subss xmm0, xmm2
+      movss xmm1, xmm4
+      subss xmm1, xmm3
+      mulss xmm0, xmm0
+      mulss xmm1, xmm1
+      addss xmm0, xmm1
+      LandGroup 0, dLine, dNextLine                     ;A B C
+      movss xmm0, xmm5
+      subss xmm0, xmm2
+      movss xmm1, xmm4
+      subss xmm1, xmm5
+      mulss xmm0, xmm0
+      mulss xmm1, xmm1
+      addss xmm0, xmm1
+      LandGroup 0, dNextLine, 1                         ;A C D
+      add xbx, sizeof D3TEXVERTEX
+      inc edx
+      dec ecx
+    .endw
+    add xbx, sizeof D3TEXVERTEX                         ;The last corner of a line begins no cell
+    inc edx
+    dec dLeft
+  .endw
+  mov eax, dFlat
+  ret
+LandSort endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     CanyonLand.Done
 ; Purpose:    Finalize the object.
 ; Arguments:  None.
@@ -623,8 +808,8 @@ MethodEnd
 ; Return:     Nothing.
 
 Method CanyonLand.Draw, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera)
-  local dLeft:DWORD, dLevel:DWORD, pVertices:POINTER, pCorners:POINTER, dGround:DWORD, dCliff:DWORD, r4Part:REAL4, r4Dist:REAL4
-  local pLevel:POINTER, Eye:D3Vector, dRow:DWORD, dCol:DWORD, r4Ahead:REAL4
+  local dLeft:DWORD, dLevel:DWORD, pVertices:POINTER, pCorners:POINTER, dGround:DWORD, dCliff:DWORD, r4Dist:REAL4
+  local pLevel:POINTER, Eye:D3Vector, dRow:DWORD, dCol:DWORD, r4Ahead:REAL4, pShapes:POINTER, pCliff:POINTER
 
   SetObject xsi
   mov xdi, pCam
@@ -678,7 +863,7 @@ Method CanyonLand.Draw, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera)
     lea xdx, LandLevels
     xor ecx, ecx
     .while TRUE
-      comiss xmm0, [xdx].LANDLEVEL.r4MorphTo
+      comiss xmm0, [xdx].LANDLEVEL.r4Switch
       .break .if CARRY?
       add xdx, sizeof LANDLEVEL
       inc ecx
@@ -691,53 +876,43 @@ Method CanyonLand.Draw, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera)
     imul eax, [xdx].LANDLEVEL.dFirstTri, 6              ;6 = 3 indices of 2 bytes
     add xax, [xbx].LANDCHUNK.pIndices
     mov pCorners, xax
-    m2m dGround, [xbx + 8*xcx].LANDCHUNK.dTris, eax
-    m2m dCliff, [xbx + 8*xcx + 4].LANDCHUNK.dTris, eax
-
     ;Move the corners slowly to the next level
     .if ecx < LAND_LEVELS - 1
-      invoke MtSmooth, r4Dist, [xdx].LANDLEVEL.r4MorphFrom, [xdx].LANDLEVEL.r4MorphTo
-      movss r4Part, xmm0
-      mov ecx, dLevel
-      subss xmm0, [xbx + 4*xcx].LANDCHUNK.r4Morph
-      andps xmm0, OWORD ptr Mt16Abs
-      comiss xmm0, $CReal4(0.012)
-      .if !CARRY?
-        m2m [xbx + 4*xcx].LANDCHUNK.r4Morph, r4Part, eax
+      movss xmm0, [xdx].LANDLEVEL.r4MorphFrom
+      subss xmm0, r4LdHalf
+      xor eax, eax                                      ;FALSE: all corners are nearer
+      comiss xmm0, r4Dist
+      .if CARRY?
+        inc eax
+      .endif
+      mov edx, [xbx + 4*xcx].LANDCHUNK.dMorphed
+      mov [xbx + 4*xcx].LANDCHUNK.dMorphed, eax
+      or edx, eax                                       ;Once more after the last change
+      .if edx != FALSE
         mov xdx, pLevel
-        mov ecx, [xdx].LANDLEVEL.dVerts
-        add ecx, ecx
-        mov xax, pVertices
-        movss xmm2, r4Part
-        .while ecx != 0
-          movss xmm0, [xax].D3TEXVERTEX.r4G2
-          subss xmm0, [xax].D3TEXVERTEX.r4B2
-          mulss xmm0, xmm2
-          addss xmm0, [xax].D3TEXVERTEX.r4B2
-          movss [xax].D3TEXVERTEX.r4Y, xmm0
-          add xax, sizeof D3TEXVERTEX
-          dec ecx
-        .endw
-        ;The texture of the cliffs stays at its height, otherwise it would glide with the corners
-        mov ecx, [xdx].LANDLEVEL.dVerts
-        imul eax, ecx, sizeof D3TEXVERTEX
-        add xax, pVertices                              ;The cliff follows the ground
-        .while ecx != 0
-          movss xmm0, [xax].D3TEXVERTEX.r4Y
-          mulss xmm0, r4LdCliff
-          xorps xmm0, OWORD ptr Mt16Sign
-          movss xmm1, [xax].D3TEXVERTEX.r4V             ;The stored material depends on v, see SetMaterial
-          subss xmm1, xmm0
-          mulss xmm1, r4LtMaterial
-          addss xmm1, [xax].D3TEXVERTEX.r4Unused
-          movss [xax].D3TEXVERTEX.r4Unused, xmm1
-          movss [xax].D3TEXVERTEX.r4V, xmm0
-          add xax, sizeof D3TEXVERTEX
-          dec ecx
-        .endw
+        imul eax, [xdx].LANDLEVEL.dFirstVert, sizeof LANDSHAPE
+        add xax, [xbx].LANDCHUNK.pShapes
+        mov pShapes, xax
+        m2m dRow, [xdx].LANDLEVEL.dVerts, eax
+        invoke LandMorph, pVertices, pShapes, dRow, pLevel, addr [xdi].$Obj(D3RasterCamera).Displacement, FALSE
+        imul eax, dRow, sizeof D3TEXVERTEX              ;The cliff follows the ground
+        add xax, pVertices
+        mov pCliff, xax
+        imul eax, dRow, sizeof LANDSHAPE
+        add pShapes, xax
+        invoke LandMorph, pCliff, pShapes, dRow, pLevel, addr [xdi].$Obj(D3RasterCamera).Displacement, TRUE
+        invoke LandSort, pVertices, pCorners, pLevel
+        mov ecx, dLevel
+        mov edx, [xbx + 8*xcx].LANDCHUNK.dTris
+        mov [xbx + 8*xcx].LANDCHUNK.dTris, eax
+        sub edx, eax
+        add [xbx + 8*xcx + 4].LANDCHUNK.dTris, edx      ;The sum remains
       .endif
     .endif
 
+    mov ecx, dLevel
+    m2m dGround, [xbx + 8*xcx].LANDCHUNK.dTris, eax
+    m2m dCliff, [xbx + 8*xcx + 4].LANDCHUNK.dTris, eax
     mov xdx, pLevel
     m2m dRow, [xdx].LANDLEVEL.dVerts, eax
     .if dGround != 0
@@ -799,7 +974,7 @@ MethodEnd
 ; Arguments:  Arg1: -> Owner object.
 ; Return:     Nothing.
 
-LAND_CHUNK_BYTES    equ   LAND_CHUNK_VERTS*sizeof(D3TEXVERTEX) + ((LAND_CHUNK_TRIS*6 + 15) and not 15)
+LAND_CHUNK_BYTES    equ   LAND_CHUNK_VERTS*(sizeof(D3TEXVERTEX) + sizeof(LANDSHAPE)) + ((LAND_CHUNK_TRIS*6 + 15) and not 15)
 
 Method CanyonLand.Init, uses xbx xdi xsi, pOwner:POINTER
   SetObject xsi
@@ -817,6 +992,8 @@ Method CanyonLand.Init, uses xbx xdi xsi, pOwner:POINTER
     mov [xbx].LANDCHUNK.sdRow, -1000000                 ;Nothing stored yet
     mov [xbx].LANDCHUNK.pVerts, xdi
     lea xax, [xdi + LAND_CHUNK_VERTS*sizeof(D3TEXVERTEX)]
+    mov [xbx].LANDCHUNK.pShapes, xax
+    add xax, LAND_CHUNK_VERTS*sizeof(LANDSHAPE)
     mov [xbx].LANDCHUNK.pIndices, xax
     add xdi, LAND_CHUNK_BYTES
     add xbx, sizeof LANDCHUNK
@@ -844,12 +1021,13 @@ LandMix macro Target:req, ColorA:req, ColorB:req, Part:req  ;;Target = A + (B - 
   endm
 endm
 
-LandCorner macro Reg:req, Corner:req                    ;;Height of a corner, xcx -> first corner
-  imul eax, Corner, sizeof D3TEXVERTEX
-  movss Reg, [xcx + xax].D3TEXVERTEX.r4B2
+LandMaterial macro Reg:req, Corner:req                  ;;Material of a corner, the reverse of SetMaterial
+  movss Reg, [Corner].D3TEXVERTEX.r4Unused
+  mulss Reg, r4MtTiny                                   ;;1/r4LtMaterial
+  addss Reg, [Corner].D3TEXVERTEX.r4V
 endm
 
-LandPut macro Corner:req                                ;;Add a corner of a triangle, xdi -> WORDs
+LandCorner macro Corner:req                             ;;Add a corner of a triangle, xdi -> WORDs
   mov eax, Corner
   mov WORD ptr [xdi], ax
   add xdi, 2
@@ -859,8 +1037,8 @@ Method CanyonLand.MakeChunk, uses xbx xdi xsi, sdRow:SDWORD, dCol:DWORD
   local pChunk:POINTER, r4X0:REAL4, r4Z0:REAL4, r4X:REAL4, r4Z:REAL4, dIdx:DWORD, dJ:DWORD, r4Y:REAL4, Normal:D3Vector
   local r4Shadow:REAL4, r4Sun:REAL4, r4Value:REAL4, r4Part:REAL4, r4Ao:REAL4, Color:LANDCOLOR, Rock:LANDCOLOR, Bright:LANDCOLOR
   local Ray:D3Vector, dStep:DWORD, dLevel:DWORD, pLevel:POINTER, dCells:DWORD, dStride:DWORD, dLineVerts:DWORD, pFirst:POINTER
-  local r4Lowest:REAL4, r4Highest:REAL4, dSide:DWORD, dPass:DWORD, dA:DWORD, dBb:DWORD, dCc:DWORD, dDd:DWORD, dSeed:DWORD, r4Cell:REAL4
-  local dGroundTris:DWORD, dCliffTris:DWORD, Place:LANDPLACE, r4Rocky:REAL4
+  local r4Lowest:REAL4, r4Highest:REAL4, dSide:DWORD, dPass:DWORD, dA:DWORD, dBb:DWORD, dCc:DWORD, dDd:DWORD, dSeed:DWORD
+  local dGroundTris:DWORD, dCliffTris:DWORD, Place:LANDPLACE, r4Rocky:REAL4, pShape:POINTER, pFirstShape:POINTER
 
   SetObject xsi
   mov eax, sdRow
@@ -1127,14 +1305,15 @@ Method CanyonLand.MakeChunk, uses xbx xdi xsi, sdRow:SDWORD, dCol:DWORD
     mov ecx, dCells
     inc ecx
     mov dLineVerts, ecx
-    cvtsi2ss xmm0, dStride
-    mulss xmm0, r4LdCell
-    movss r4Cell, xmm0
     mov xdx, pChunk
     mov ecx, [xax].LANDLEVEL.dFirstVert
     imul ecx, ecx, sizeof D3TEXVERTEX
     add xcx, [xdx].LANDCHUNK.pVerts
     mov pFirst, xcx
+    imul ecx, [xax].LANDLEVEL.dFirstVert, sizeof LANDSHAPE
+    add xcx, [xdx].LANDCHUNK.pShapes
+    mov pFirstShape, xcx
+    mov pShape, xcx                                     ;Moves with xdi
 
     mov dSide, 0                                        ;0 = ground, 1 = cliff
     .while dSide < 2
@@ -1167,7 +1346,16 @@ Method CanyonLand.MakeChunk, uses xbx xdi xsi, sdRow:SDWORD, dCol:DWORD
           for Item, <r4X, r4Y, r4Z, r4U, r4V, r4B1, r4G1, r4R1, r4B2, r4G2, r4R2, r4Unused>
             m2m [xdi].D3TEXVERTEX.Item, [xbx].D3TEXVERTEX.Item, eax
           endm
-          ;Height in the next level: middle of an edge. The diagonal goes from A to C
+          mov xdx, pShape
+          for Item, <r4Blue, r4Green, r4Red>
+            m2m [xdx].LANDSHAPE.Exact.Item, [xbx + D3TEXVERTEX.r4B1 + LANDCOLOR.Item], eax
+            m2z [xdx].LANDSHAPE.Change.Item
+          endm
+          LandMaterial xmm0, xbx
+          movss [xdx].LANDSHAPE.r4Material, xmm0
+          m2z [xdx].LANDSHAPE.r4MatChange
+          ;The next level has only each second corner: the others are in the middle of an edge there.
+          ;The diagonal goes from A to C
           .if dLevel < LAND_LEVELS - 1
             xor ecx, ecx
             test dIdx, 1
@@ -1180,14 +1368,29 @@ Method CanyonLand.MakeChunk, uses xbx xdi xsi, sdRow:SDWORD, dCol:DWORD
               add ecx, eax
             .endif
             .if ecx != 0
-              imul ecx, ecx, sizeof D3TEXVERTEX
+              imul ecx, ecx, sizeof D3TEXVERTEX         ;To both ends of the edge
+              mov eax, ecx
+              neg xax
               movss xmm0, [xbx + xcx].D3TEXVERTEX.r4B2
-              neg xcx
-              addss xmm0, [xbx + xcx].D3TEXVERTEX.r4B2
+              addss xmm0, [xbx + xax].D3TEXVERTEX.r4B2
               mulss xmm0, r4MtHalf
               movss [xdi].D3TEXVERTEX.r4G2, xmm0
+              for Item, <r4Blue, r4Green, r4Red>
+                movss xmm0, [xbx + xcx + D3TEXVERTEX.r4B1 + LANDCOLOR.Item]
+                addss xmm0, [xbx + xax + D3TEXVERTEX.r4B1 + LANDCOLOR.Item]
+                mulss xmm0, r4MtHalf
+                subss xmm0, [xdx].LANDSHAPE.Exact.Item
+                movss [xdx].LANDSHAPE.Change.Item, xmm0
+              endm
+              LandMaterial xmm0, xbx + xcx
+              LandMaterial xmm1, xbx + xax
+              addss xmm0, xmm1
+              mulss xmm0, r4MtHalf
+              subss xmm0, [xdx].LANDSHAPE.r4Material
+              movss [xdx].LANDSHAPE.r4MatChange, xmm0
             .endif
           .endif
+          add pShape, sizeof LANDSHAPE
           add xdi, sizeof D3TEXVERTEX
           inc dIdx
         .endw
@@ -1218,12 +1421,21 @@ Method CanyonLand.MakeChunk, uses xbx xdi xsi, sdRow:SDWORD, dCol:DWORD
           mov ecx, [xcx].LANDLEVEL.dVerts
           imul ecx, dSide
           add eax, ecx
+          mov dBb, eax                                  ;Upper corner
           imul eax, eax, sizeof D3TEXVERTEX
           mov xbx, pFirst
           add xbx, xax
           for Item, <r4X, r4Y, r4Z, r4U, r4V, r4B1, r4G1, r4R1, r4B2, r4G2, r4R2, r4Unused>
             m2m [xdi].D3TEXVERTEX.Item, [xbx].D3TEXVERTEX.Item, eax
           endm
+          imul ecx, dBb, sizeof LANDSHAPE               ;The same colors
+          add xcx, pFirstShape
+          mov xdx, pShape
+          movaps xmm0, OWORD ptr [xcx].LANDSHAPE.Exact
+          movaps OWORD ptr [xdx].LANDSHAPE.Exact, xmm0
+          movaps xmm0, OWORD ptr [xcx].LANDSHAPE.Change
+          movaps OWORD ptr [xdx].LANDSHAPE.Change, xmm0
+          add pShape, sizeof LANDSHAPE
           ;Lower end: below the edges of all levels here. They use heights up to LAND_REACH cells away
           mov edx, sizeof D3TEXVERTEX                   ;Next corner of the finest level along this side
           .if dPass & 1
@@ -1283,91 +1495,22 @@ Method CanyonLand.MakeChunk, uses xbx xdi xsi, sdRow:SDWORD, dCol:DWORD
       inc dSide
     .endw
 
-    ;Triangles: first the flat ones, then the steep ones
+    ;Triangles: first the flat ones, then the steep ones and the skirts
     mov xcx, pLevel
     imul eax, [xcx].LANDLEVEL.dFirstTri, 6              ;6 = 3 indices of 2 bytes
     mov xdx, pChunk
     add xax, [xdx].LANDCHUNK.pIndices
     mov xdi, xax
-    mov dGroundTris, 0
-    mov dCliffTris, 0
-    mov dSide, 0
-    .while dSide < 2
-      mov dJ, 0
-      .while TRUE
-        mov eax, dJ
-        .break .if eax >= dCells
-        mov dIdx, 0
-        .while TRUE
-          mov eax, dIdx
-          .break .if eax >= dCells
-          mov eax, dJ
-          imul eax, dLineVerts
-          add eax, dIdx
-          mov dA, eax
-          inc eax
-          mov dDd, eax
-          add eax, dCells
-          mov dBb, eax
-          inc eax
-          mov dCc, eax
-          mov xcx, pFirst
-          LandCorner xmm2, dA
-          LandCorner xmm3, dBb
-          LandCorner xmm4, dCc
-          LandCorner xmm5, dDd
-          ;Triangle A B C: xmm2 = A, xmm3 = B, xmm4 = C, xmm5 = D
-          movss xmm0, xmm3
-          subss xmm0, xmm2
-          movss xmm1, xmm4
-          subss xmm1, xmm3
-          mulss xmm0, xmm0
-          mulss xmm1, xmm1
-          addss xmm0, xmm1
-          divss xmm0, r4Cell
-          divss xmm0, r4Cell
-          xor ecx, ecx
-          comiss xmm0, r4LdSteep
-          .if !CARRY?
-            inc ecx
-          .endif
-          .if ecx == dSide
-            LandPut dA
-            LandPut dBb
-            LandPut dCc
-            inc dCliffTris
-          .endif
-          ;Triangle A C D
-          movss xmm0, xmm5
-          subss xmm0, xmm2
-          movss xmm1, xmm4
-          subss xmm1, xmm5
-          mulss xmm0, xmm0
-          mulss xmm1, xmm1
-          addss xmm0, xmm1
-          divss xmm0, r4Cell
-          divss xmm0, r4Cell
-          xor ecx, ecx
-          comiss xmm0, r4LdSteep
-          .if !CARRY?
-            inc ecx
-          .endif
-          .if ecx == dSide
-            LandPut dA
-            LandPut dCc
-            LandPut dDd
-            inc dCliffTris
-          .endif
-          inc dIdx
-        .endw
-        inc dJ
-      .endw
-      .if dSide == 0
-        m2m dGroundTris, dCliffTris, eax
-        mov dCliffTris, 0
-      .endif
-      inc dSide
-    .endw
+    invoke LandSort, pFirst, xdi, pLevel
+    mov dGroundTris, eax
+    mov ecx, dCells
+    imul ecx, ecx
+    add ecx, ecx                                        ;2 triangles per cell
+    mov edx, ecx
+    sub edx, eax
+    mov dCliffTris, edx
+    imul ecx, ecx, 6                                    ;6 = 3 indices of 2 bytes
+    add xdi, xcx
 
     ;Skirts, seen from outside
     mov dPass, 0
@@ -1404,19 +1547,19 @@ Method CanyonLand.MakeChunk, uses xbx xdi xsi, sdRow:SDWORD, dCol:DWORD
         inc eax
         mov dDd, eax
         .if dPass < 2
-          LandPut dA
-          LandPut dBb
-          LandPut dDd
-          LandPut dA
-          LandPut dDd
-          LandPut dCc
+          LandCorner dA
+          LandCorner dBb
+          LandCorner dDd
+          LandCorner dA
+          LandCorner dDd
+          LandCorner dCc
         .else
-          LandPut dBb
-          LandPut dA
-          LandPut dCc
-          LandPut dBb
-          LandPut dCc
-          LandPut dDd
+          LandCorner dBb
+          LandCorner dA
+          LandCorner dCc
+          LandCorner dBb
+          LandCorner dCc
+          LandCorner dDd
         .endif
         add dCliffTris, 2
         inc dIdx
@@ -1427,7 +1570,7 @@ Method CanyonLand.MakeChunk, uses xbx xdi xsi, sdRow:SDWORD, dCol:DWORD
     mov ecx, dLevel
     m2m [xdx + 8*xcx].LANDCHUNK.dTris, dGroundTris, eax
     m2m [xdx + 8*xcx + 4].LANDCHUNK.dTris, dCliffTris, eax
-    m2z [xdx + 4*xcx].LANDCHUNK.r4Morph
+    mov [xdx + 4*xcx].LANDCHUNK.dMorphed, FALSE
     inc dLevel
   .endw
 
