@@ -47,6 +47,7 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   StaticMethod      DrawMenu
   StaticMethod      DrawPicture
   RedefineMethod    Init
+  StaticMethod      IsInPicture,  LPARAM
   StaticMethod      LoadTrack
   StaticMethod      NextPicture
   StaticMethod      NextRace
@@ -63,6 +64,7 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   StaticMethod      ReadKeys
   StaticMethod      AdaptSize
   StaticMethod      ReadPad
+  StaticMethod      RowAt,        LPARAM
   StaticMethod      ShakePad
   StaticMethod      SetPart,      REAL4
   StaticMethod      SetRace,      DWORD, DWORD, DWORD
@@ -80,6 +82,8 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   VirtualEvent      OnGetMinMaxInfo, WM_GETMINMAXINFO
   VirtualEvent      OnKeyDown,    WM_KEYDOWN
   VirtualEvent      OnKeyUp,      WM_KEYUP
+  VirtualEvent      OnLButton,    WM_LBUTTONDOWN
+  VirtualEvent      OnMouseMove,  WM_MOUSEMOVE
   VirtualEvent      OnSysKeyUp,   WM_SYSKEYUP
 
   Embed     Menu,   NeoMenu
@@ -113,6 +117,8 @@ Object Application, ApplicationID, NeoApp               ;Window with the menu in
   DefineVariable    dScreen,      DWORD,    SCREEN_MENU
   DefineVariable    dKind,        DWORD,    KIND_FIGHT
   DefineVariable    dRow,         DWORD,    ROW_START
+  DefineVariable    sdMouseX,     SDWORD,   0           ;Last place of the pointer in the window
+  DefineVariable    sdMouseY,     SDWORD,   0
   DefineVariable    dRound,       DWORD,    0           ;Finished races of the cup
   DefineVariable    dPoints,      DWORD,    RACE_GLIDERS dup(0)
   DefineVariable    dGains,       DWORD,    RACE_GLIDERS dup(0)   ;Points of the last race
@@ -500,7 +506,7 @@ Method Application.DrawInfo, uses xbx xdi xsi
     Scaled 96
     add Rct.top, eax
     invoke SelectObject, xbx, [xsi].hTextFont
-    SelectHint pHint, "Esc: go on    F2: restart    Enter: menu", "A: go on    Y: restart    B: menu"
+    SelectHint pHint, "Esc or click: go on    F2: restart    Enter: menu", "A: go on    Y: restart    B: menu"
     invoke WriteShadowText, xbx, pHint, addr Rct, DT_CENTER or DT_TOP, $RGB(255, 236, 190)
   .elseif [xsi].Race.dState == RACE_COUNTDOWN
     invoke SelectObject, xbx, [xsi].hHugeFont
@@ -660,9 +666,9 @@ Method Application.DrawResults, uses xbx xdi xsi
   mov Rct.left, 0
   m2m Rct.right, [xsi].Camera.dSizeX, eax
   invoke SelectObject, xbx, [xsi].hTextFont
-  SelectHint pHint, "Enter: race again    Esc: menu", "A: race again    B: menu"
+  SelectHint pHint, "Enter or click: race again    Esc: menu", "A: race again    B: menu"
   .if [xsi].dKind == KIND_CUP
-    SelectHint pHint, "Enter: points of the cup", "A: points of the cup"
+    SelectHint pHint, "Enter or click: points of the cup", "A: points of the cup"
   .endif
   invoke WriteShadowText, xbx, pHint, addr Rct, DT_CENTER or DT_TOP, $RGB(255, 236, 190)
 MethodEnd
@@ -692,12 +698,12 @@ Method Application.DrawCup, uses xbx xdi xsi
   shr eax, 3
   mov Rct.top, eax
   invoke SelectObject, xbx, [xsi].hHugeFont
-  SelectHint pHint, "Enter: next race", "A: next race"
+  SelectHint pHint, "Enter or click: next race", "A: next race"
   .if [xsi].dRound < TRACK_COUNT
     invoke wsprintf, addr cText, $OfsCStr("Cup, race %u of %u"), [xsi].dRound, TRACK_COUNT
     invoke WriteShadowText, xbx, addr cText, addr Rct, DT_CENTER or DT_TOP, $RGB(255, 255, 255)
   .else
-    SelectHint pHint, "Enter: menu", "A: menu"
+    SelectHint pHint, "Enter or click: menu", "A: menu"
     .if $invoke(CupPlace, xsi, 0) == 1
       invoke WriteShadowText, xbx, $OfsCStr("The cup is yours"), addr Rct, DT_CENTER or DT_TOP, $RGB(255, 206, 70)
     .else
@@ -848,7 +854,8 @@ Method Application.DrawMenu, uses xbx xdi xsi
   Scaled 34
   sub Rct.bottom, eax
   invoke SelectObject, xbx, [xsi].hTextFont
-  SelectHint pLabel, "Up, down: choose    Left, right: change    Enter: go", "Left stick or cross: choose and change    A: go    Start: race"
+  SelectHint pLabel, "Up, down: choose    Left, right: change    Enter: go    Or click with the mouse", \
+                     "Left stick or cross: choose and change    A: go    Start: race"
   invoke WriteShadowText, xbx, pLabel, addr Rct, DT_CENTER or DT_BOTTOM, $RGB(255, 236, 190)
 MethodEnd
 
@@ -1152,6 +1159,23 @@ Method Application.Init, uses xbx xdi xsi
   invoke DpiFitWindow, [xsi].hWnd, CLIENT_WIDTH, CLIENT_HEIGHT + NEO_CAPTION ;Now the DPI is known
   invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
   invoke UpdateWindow, [xsi].hWnd
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.IsInPicture
+; Purpose:    Find out if the mouse is below the caption and the menu bar.
+; Arguments:  Arg1: lParam of a mouse message.
+; Return:     eax = TRUE or FALSE.
+
+Method Application.IsInPicture, uses xsi, lParam:LPARAM
+  SetObject xsi
+  movsx ecx, SWORD ptr lParam[2]
+  mov edx, [xsi].dCaptionHeight
+  add edx, [xsi].dBarHeight
+  xor eax, eax
+  .if SDWORD ptr ecx >= edx
+    inc eax
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1612,6 +1636,61 @@ Method Application.OnKeyUp, uses xsi, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnLButton
+; Purpose:    Event procedure for WM_LBUTTONDOWN message: choose a line of the menu or go on.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+
+Method Application.OnLButton, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  .if $32($OCall(xsi.IsInPicture, lParam)) == FALSE
+    xor eax, eax
+    ExitMethod
+  .endif
+  mov [xsi].bPadUsed, FALSE                             ;The texts name the keys again
+  .if [xsi].dScreen == SCREEN_MENU
+    OCall xsi.RowAt, lParam
+    .if eax != -1
+      mov [xsi].dRow, eax
+      OCall xsi.PadKey, VK_RETURN                       ;The same as the key
+    .endif
+  .elseif [xsi].dScreen == SCREEN_CUP
+    OCall xsi.PadKey, VK_RETURN
+  .elseif [xsi].bPause != FALSE
+    OCall xsi.PadKey, VK_ESCAPE
+  .elseif [xsi].Race.dState == RACE_DONE
+    OCall xsi.PadKey, VK_RETURN
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnMouseMove
+; Purpose:    Event procedure for WM_MOUSEMOVE message: select a line of the menu.
+; Arguments:  Arg1: First message parameter.
+;             Arg2: Second message parameter.
+; Return:     eax = Zero if handled.
+; Note:       The message also comes without a movement, for example after a change of the window.
+
+Method Application.OnMouseMove, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  movsx eax, SWORD ptr lParam[0]
+  movsx ecx, SWORD ptr lParam[2]
+  .if eax != [xsi].sdMouseX || ecx != [xsi].sdMouseY
+    mov [xsi].sdMouseX, eax
+    mov [xsi].sdMouseY, ecx
+    .if [xsi].dScreen == SCREEN_MENU
+      OCall xsi.RowAt, lParam                           ;-1 in the caption too
+      .if eax != -1
+        mov [xsi].dRow, eax
+      .endif
+    .endif
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.Paint
 ; Purpose:    Draw the area below the caption.
 ; Arguments:  Arg1: -> RECT of this area.
@@ -1870,6 +1949,44 @@ Method Application.ReadPad, uses xbx xdi xsi
   .if ebx != 0
     OCall xsi.PadKey, ebx
   .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.RowAt
+; Purpose:    Find the line of the menu at a place.
+; Arguments:  Arg1: Place in the window, lParam of the mouse messages.
+; Return:     eax = Number of the line or -1.
+
+Method Application.RowAt, uses xbx xdi xsi, lParam:LPARAM
+  SetObject xsi
+  movsx ebx, SWORD ptr lParam[0]
+  mov ecx, [xsi].Camera.dSizeX
+  shr ecx, 1
+  sub ebx, ecx                                          ;Distance from the middle
+  .if SDWORD ptr ebx < 0
+    neg ebx
+  .endif
+  Scaled 250                                            ;Half of the bar
+  .if ebx > eax
+    mov eax, -1
+    ExitMethod
+  .endif
+  movsx ebx, SWORD ptr lParam[2]
+  sub ebx, [xsi].dCaptionHeight
+  sub ebx, [xsi].dBarHeight                             ;Place in the picture
+  xor edi, edi
+  .while edi < ROW_COUNT
+    MenuLine edi
+    mov ecx, ebx
+    sub ecx, eax
+    Scaled 44                                           ;Height of the bar
+    .if ecx < eax                                       ;Not signed: false above the line too
+      mov eax, edi
+      ExitMethod
+    .endif
+    inc edi
+  .endw
+  mov eax, -1
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
