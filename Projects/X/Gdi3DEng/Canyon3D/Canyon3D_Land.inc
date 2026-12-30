@@ -56,6 +56,7 @@ LAND_SIZE           equ   320                           ;Size of a chunk [m]
 LAND_LINE           equ   LAND_CELLS + 1
 LAND_GRID           equ   LAND_CELLS + 3                ;With a border of one cell
 LAND_LEVELS         equ   3
+LAND_REACH          equ   4                             ;Cells of the finest level in a cell of the coarsest one
 LAND_PROPS          equ   48                            ;Plants and stones per chunk
 
 LEVEL0_VERTS        equ   17*17 + 4*17                  ;Grid and 4 skirts, they hide the gaps between the levels
@@ -161,7 +162,6 @@ LANDLEVEL struc
   dVerts        DWORD     ?
   dFirstVert    DWORD     ?                             ;In the chunk. The cliff follows the ground
   dFirstTri     DWORD     ?
-  r4Skirt       REAL4     ?
   r4MorphFrom   REAL4     ?                             ;Distances
   r4MorphTo     REAL4     ?                             ;The next level is used from here
 LANDLEVEL ends
@@ -196,9 +196,9 @@ Object CanyonLand, CanyonLandID, Primer
 ObjectEnd
 
 .const
-LandLevels      LANDLEVEL {16, 1, LEVEL0_VERTS, 0, 0, 26.0, 420.0, 640.0}
-                LANDLEVEL {8, 2, LEVEL1_VERTS, 2*LEVEL0_VERTS, LEVEL0_TRIS, 45.0, 1050.0, 1450.0}
-                LANDLEVEL {4, 4, LEVEL2_VERTS, 2*(LEVEL0_VERTS + LEVEL1_VERTS), LEVEL0_TRIS + LEVEL1_TRIS, 70.0, 1.0e9, 1.0e9}
+LandLevels      LANDLEVEL {16, 1, LEVEL0_VERTS, 0, 0, 420.0, 640.0}
+                LANDLEVEL {8, 2, LEVEL1_VERTS, 2*LEVEL0_VERTS, LEVEL0_TRIS, 1050.0, 1450.0}
+                LANDLEVEL {4, 4, LEVEL2_VERTS, 2*(LEVEL0_VERTS + LEVEL1_VERTS), LEVEL0_TRIS + LEVEL1_TRIS, 1.0e9, 1.0e9}
 
 LandThemes      LANDTHEME {00E89668h, 350.0, 3500.0, {-0.700, 0.360, 0.617}, \
                            {0.62, 0.90, 1.22}, {0.66, 0.56, 0.54}, \
@@ -718,6 +718,23 @@ Method CanyonLand.Draw, uses xbx xdi xsi, pCam:$ObjPtr(D3RasterCamera)
           add xax, sizeof D3TEXVERTEX
           dec ecx
         .endw
+        ;The texture of the cliffs stays at its height, otherwise it would glide with the corners
+        mov ecx, [xdx].LANDLEVEL.dVerts
+        imul eax, ecx, sizeof D3TEXVERTEX
+        add xax, pVertices                              ;The cliff follows the ground
+        .while ecx != 0
+          movss xmm0, [xax].D3TEXVERTEX.r4Y
+          mulss xmm0, r4LdCliff
+          xorps xmm0, OWORD ptr Mt16Sign
+          movss xmm1, [xax].D3TEXVERTEX.r4V             ;The stored material depends on v, see SetMaterial
+          subss xmm1, xmm0
+          mulss xmm1, r4LtMaterial
+          addss xmm1, [xax].D3TEXVERTEX.r4Unused
+          movss [xax].D3TEXVERTEX.r4Unused, xmm1
+          movss [xax].D3TEXVERTEX.r4V, xmm0
+          add xax, sizeof D3TEXVERTEX
+          dec ecx
+        .endw
       .endif
     .endif
 
@@ -1207,16 +1224,57 @@ Method CanyonLand.MakeChunk, uses xbx xdi xsi, sdRow:SDWORD, dCol:DWORD
           for Item, <r4X, r4Y, r4Z, r4U, r4V, r4B1, r4G1, r4R1, r4B2, r4G2, r4R2, r4Unused>
             m2m [xdi].D3TEXVERTEX.Item, [xbx].D3TEXVERTEX.Item, eax
           endm
-          mov xcx, pLevel
+          ;Lower end: below the edges of all levels here. They use heights up to LAND_REACH cells away
+          mov edx, sizeof D3TEXVERTEX                   ;Next corner of the finest level along this side
+          .if dPass & 1
+            mov edx, LAND_LINE*sizeof(D3TEXVERTEX)
+          .endif
+          xor eax, eax                                  ;First corner of this side
+          .if dPass == 1
+            mov eax, LAND_CELLS*sizeof(D3TEXVERTEX)
+          .elseif dPass == 2
+            mov eax, LAND_CELLS*LAND_LINE*sizeof(D3TEXVERTEX)
+          .endif
+          mov xcx, [xsi].pWork
+          lea xcx, [xcx + xax].LANDWORK.Ground
+          mov eax, dIdx
+          imul eax, dStride
+          .if eax > LAND_REACH
+            sub eax, LAND_REACH
+            mov dA, eax
+            imul eax, edx
+            add xcx, xax
+          .else
+            mov dA, 0
+          .endif
+          mov eax, dIdx
+          imul eax, dStride
+          add eax, LAND_REACH
+          .if eax > LAND_CELLS
+            mov eax, LAND_CELLS
+          .endif
+          sub eax, dA
+          inc eax                                       ;Number of corners
+          movss xmm1, [xcx].D3TEXVERTEX.r4B2
+          .while eax != 0
+            minss xmm1, [xcx].D3TEXVERTEX.r4B2
+            add xcx, xdx
+            dec eax
+          .endw
+          subss xmm1, $CReal4(4.0)                      ;Always a little below the ground [m]
+          movss xmm2, [xdi].D3TEXVERTEX.r4B2
+          subss xmm2, xmm1
+          mulss xmm2, r4LdCliff                         ;Change of v
           for Item, <r4Y, r4B2, r4G2>
-            movss xmm0, [xdi].D3TEXVERTEX.Item
-            subss xmm0, [xcx].LANDLEVEL.r4Skirt
-            movss [xdi].D3TEXVERTEX.Item, xmm0
+            movss [xdi].D3TEXVERTEX.Item, xmm1
           endm
-          movss xmm0, [xcx].LANDLEVEL.r4Skirt
-          mulss xmm0, r4LdCliff
-          addss xmm0, [xdi].D3TEXVERTEX.r4V
+          movss xmm0, [xdi].D3TEXVERTEX.r4V
+          addss xmm0, xmm2
           movss [xdi].D3TEXVERTEX.r4V, xmm0
+          mulss xmm2, r4LtMaterial                      ;The stored material depends on v, see SetMaterial
+          movss xmm0, [xdi].D3TEXVERTEX.r4Unused
+          subss xmm0, xmm2
+          movss [xdi].D3TEXVERTEX.r4Unused, xmm0
           add xdi, sizeof D3TEXVERTEX
           inc dIdx
         .endw

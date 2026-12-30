@@ -1,9 +1,14 @@
 ; ==================================================================================================
 ; Title:      Canyon3D.asm
 ; Author:     G. Friedrich
-; Version:    1.4.1
+; Version:    1.4.3
 ; Purpose:    ObjAsm Canyon3D: flight through canyons and mountains, drawn by software.
-; Notes:      Version 1.4.1, December 2026
+; Notes:      Version 1.4.3, December 2026
+;               - No more small bright gaps in the walls where two levels of detail meet.
+;             Version 1.4.2, December 2026
+;               - The structure of the rock no longer glides along the walls while they change their
+;                 detail with the distance.
+;             Version 1.4.1, December 2026
 ;               - The caption follows the light or dark mode and the accent color of Windows.
 ;             Version 1.4.0, December 2026
 ;               - The menu is in the caption, made with the Neo objects.
