@@ -9,6 +9,8 @@
 ;               - Drawing decimation (see Chart.inc). When there are more than 1 bar per 2 pixel
 ;                 columns, the bars of each pixel column are merged into the max positive and the
 ;                 min negative bar. They are drawn 1 or 2 pixels wide, without border.
+;             Version C.1.2, December 2026
+;               - Faster decimation and drawing, see ChartBarSeries.inc.
 ; ==================================================================================================
 
 
@@ -51,6 +53,7 @@ Object ChartBarSeries, ChartBarSeriesID, ChartSeries
   VirtualMethod     DecBuild                                          ;Build the decimation cache
   VirtualMethod     DpiSync                                           ;Scale the Setup sizes
   RedefineMethod    Draw,               HDC
+  VirtualMethod     DrawMerged,         HDC                           ;Draw the decimation cache
   ifdef INCLUDE_CHART_SETUP_DIALOG
   RedefineMethod    GetSetupDialogTab,  HWND, $ObjPtr(MaskedImageList)
   endif
@@ -70,6 +73,28 @@ ObjectEnd
 
 
 if IMPLEMENT
+
+CHT_BAR_BATCH         equ   64                          ;Bars drawn with a single call
+
+CHT_POLYPATBLT struct                                   ;Argument of PolyPatBlt
+  sdX                 SDWORD    ?
+  sdY                 SDWORD    ?
+  sdW                 SDWORD    ?
+  sdH                 SDWORD    ?
+  hBrush              HBRUSH    ?
+if TARGET_BITNESS eq 32
+  dReserved           DWORD     ?                       ;64 bit Windows reads 24 bytes per entry
+endif
+CHT_POLYPATBLT ends
+
+ChtPolyPatBltProc     typedef proto WIN_STD_CALL_CONV :HDC, :DWORD, :POINTER, :DWORD, :DWORD
+PChtPolyPatBltProc    typedef ptr ChtPolyPatBltProc
+
+.data
+align @WordSize
+pPolyPatBlt           PChtPolyPatBltProc  NULL
+dPolyPatBltSearched   DWORD     FALSE
+.code
 
 BAR_FILL_STYLE_SOLID  equ   HS_DIAGCROSS + 1            ;HS_DIAGCROSS is the last item in the enum.
 

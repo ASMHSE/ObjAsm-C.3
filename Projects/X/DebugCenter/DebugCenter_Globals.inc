@@ -63,13 +63,13 @@ ZOOM_STEP               equ     8
 DBG_PINNED              equ     BIT31
 DBG_BMP                 equ     BIT30
 
-DEBUG_CENTER_ID         equ     10000
-DBG_MDI_CLIENT_ID       equ     10001
-DBG_MDI_CHILD_ID        equ     10002
-DBG_MDI_CHILD_BMP_ID    equ     10003
-DBG_MDI_CHILD_CHT_ID    equ     10004
-DBG_MDI_CHILD_TXT_ID    equ     10005
-REDT_IPTOR_ID           equ     10006
+DEBUG_CENTER_ID         equ     10100
+DBG_MDI_CLIENT_ID       equ     10101
+DBG_MDI_CHILD_ID        equ     10102
+DBG_MDI_CHILD_BMP_ID    equ     10103
+DBG_MDI_CHILD_CHT_ID    equ     10104
+DBG_MDI_CHILD_TXT_ID    equ     10105
+REDT_IPTOR_ID           equ     10106
 
 ;Bitmap IDs
 IDB_APP                 equ     000
@@ -152,6 +152,12 @@ DBGCMD_BMP              equ     00000003h
 
 IDI_TRAY                equ     1020
 WM_SHELLNOTIFY          equ     WM_USER + 5
+WM_DC_MDIBUTTONS        equ     WM_APP + 500            ;A MDI child was maximized or restored
+IDM_VIEW_THEME          equ     900                     ;Caption button: light or dark
+
+;Characters of the menu texts
+MENU_CHAR_SIDEBAR       equ     "*"
+MENU_CHAR_LITERAL       equ     "|"
 
 ;Printing (DebugCenter_Print.inc)
 PRINTJOB struct
@@ -188,3 +194,18 @@ PrnJobInit        proto :POINTER, :POINTER, :HDC, :DWORD
 PrnPreview        proto :POINTER
 PrnPrint          proto :POINTER
 PrnPrinterSetup   proto :POINTER
+
+AppMsgBox         proto :HWND, :PSTRING, :PSTRING, :DWORD       ;DebugCenter_FrameMenu.inc
+AppMenuGet        proto
+AppMenuSet        proto :HMENU
+AppMenuTrack      proto :HMENU, :DWORD, :SDWORD, :SDWORD
+AppThemeApply     proto
+AppThemeToggle    proto
+DcMenuTrack       proto :HMENU, :SDWORD, :SDWORD
+DcViewStartup     proto
+DcScale           proto :DWORD
+
+.data
+hDcFindDlg        HWND      0                           ;Open Find dialog
+CStr cEmpty,      0
+CStr szDark,      "Dark"

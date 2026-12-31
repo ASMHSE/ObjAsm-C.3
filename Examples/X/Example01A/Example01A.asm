@@ -19,7 +19,7 @@
 
 
 % include @Environ(OBJASM_PATH)\Code\Macros\Model.inc   ;Include and initialize standard ObjAsm modules
-SysSetup OOP, NUI64, ANSI_STRING, CPU(SSE2, FPU), DEBUG(WND)            ;Load OOP support, OS layer, and debug window
+SysSetup OOP, NUI64, ANSI_STRING, CPU(SSE2, FPU), DEBUG(WND)  ;Load OOP support, OS layer, and debug window
 
 MakeObjects Primer, Demo01                              ;Include Shape base class and derived classes
 

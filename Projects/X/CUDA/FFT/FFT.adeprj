@@ -400,6 +400,42 @@
       "Group":11
     },
     {
+      "DispName":"Chart.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Objects\\Chart.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ChartKernel.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Objects\\ChartKernel.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ChartSeries.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Objects\\ChartSeries.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ChartWnd.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Objects\\ChartWnd.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ChartXY.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Objects\\ChartXY.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ChartXYSeries.inc",
+      "FileName":"$(ObjAsmDir)\\Code\\Objects\\ChartXYSeries.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
       "DispName":"CudaContext.inc",
       "FileName":"..\\Common\\CudaContext.inc",
       "Type":2,

@@ -66,6 +66,9 @@ SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU);, DEBUG(CON, INFO, RESGUARD)  ;
 % include &IncPath&Windows\vsstyle.inc
 % include &IncPath&Windows\WinSock2.inc
 % include &IncPath&Windows\http.inc
+% include &IncPath&Windows\sGUID.inc
+% include &IncPath&Windows\OleCtl.inc                  ;Pixelmap
+% include &IncPath&Windows\ShObjIDL.inc
 
 
 % includelib &LibPath&Windows\Kernel32.lib
@@ -79,6 +82,7 @@ SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU);, DEBUG(CON, INFO, RESGUARD)  ;
 % includelib &LibPath&Windows\httpapi.lib
 % includelib &LibPath&Windows\wininet.lib
 % includelib &LibPath&Windows\OleAut32.lib
+% includelib &LibPath&Windows\UUID.lib
 
 INCLUDE_CHART_SETUP_DIALOG = TRUE
 
@@ -88,19 +92,31 @@ endif
 
 MakeObjects Primer, Stream, DiskStream                  ;Load or build the following objects
 MakeObjects Collection, DataCollection, SortedCollection, SortedDataCollection, XWCollection
+MakeObjects StrCollection
 MakeObjects WinPrimer, Window, WinApp, MdiApp
 MakeObjects Button, Hyperlink, IconButton, ColorButton
 MakeObjects RegKey, IDL, IniFile
 MakeObjects Dialog, DialogModal, DialogModalIndirect
-MakeObjects DialogModeless, DialogModelessIndirect
+MakeObjects DialogModeless
 MakeObjects SimpleImageList, MaskedImageList
-MakeObjects MsgInterceptor, XMenu, Magnetism
-MakeObjects WinControl, Toolbar, Rebar, Statusbar, TabCtrl, Tooltip, TextView, Image
+MakeObjects MsgInterceptor, Magnetism
+MakeObjects WinControl, TabCtrl, Tooltip, Image         ;Used by the setup dialog of Chart
 MakeObjects Array, Chart, ChartXY
 
+MakeObjects COM_Primers                                 ;NeoUX
+MakeObjects Pixelmap, PixelCanvas
+MakeObjects NeoAccess, NeoTheme, NeoPopupMenu, NeoWindow, NeoApp, NeoMenu, NeoControl, NeoButton, NeoTooltip, NeoEdit
+MakeObjects NeoLabel, NeoCheckBox, NeoRadioButton, NeoDialog, NeoMessageBox
+MakeObjects NeoGroupBox, NeoScrollBar, NeoMemo, NeoItems, NeoList, NeoPopup, NeoComboBox
+MakeObjects NeoScrollView, NeoHeader, NeoListView, NeoTab, NeoTreeView, NeoBar, NeoStatusBar
+MakeObjects NeoToolbar, NeoToolDialog, NeoRebar, NeoGripper, NeoTextView
 
-include DebugCenter_DlgFindText.inc
+
 include DebugCenter_Globals.inc                         ;Include application globals
+include DebugCenter_Frame.inc                           ;Main window: NeoWindow as MDI frame
+include DebugCenter_NeoDialog.inc                       ;Dialogs with Neo controls
+include DebugCenter_NeoControls.inc                     ;Statusbar, toolbars and rebar
+include DebugCenter_DlgFindText.inc
 include DebugCenter_HttpServer.inc
 include DebugCenter_Main.inc                            ;Include DebugCenter main object
 

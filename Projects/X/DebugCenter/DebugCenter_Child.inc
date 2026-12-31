@@ -15,9 +15,13 @@ Object DbgMdiChild, DBG_MDI_CHILD_ID, MdiChildWnd               ;MDI Child desce
   RedefineMethod    Done
   VirtualMethod     DpiApply                                    ;Application.dDpi has changed
   VirtualAbstract   Erase
+  VirtualMethod     FrameInit                                   ;Add the caption
+  VirtualMethod     FrameRefresh                                ;Caption and content
+  VirtualMethod     GetContent,       PRECT                     ;Client area below the caption
   VirtualMethod     IconUpdate
   RedefineMethod    OnMdiActivate,    WPARAM, LPARAM
   VirtualMethod     Open,             PSTRING                   ;-> Filename
+  VirtualMethod     PaintView,        HDC                       ;Content of the view
   VirtualMethod     Print
   VirtualMethod     PrintPreview
   VirtualMethod     PrnDrawPage,      POINTER, HDC, DWORD       ;-> PRINTJOB, DC, Page index
@@ -27,6 +31,9 @@ Object DbgMdiChild, DBG_MDI_CHILD_ID, MdiChildWnd               ;MDI Child desce
   VirtualMethod     SaveAs,           PSTRING, PSTRING          ;-> Filter, -> Def. extension
   VirtualMethod     SaveTo,           PSTRING                   ;-> FileName
   VirtualAbstract   UpdateStatusbar
+  VirtualMethod     ViewCreate                                  ;View and scrollbars
+  VirtualMethod     ViewLayout,       DWORD, DWORD              ;Vertical, horizontal scrollbar
+  VirtualMethod     ViewUpdate                                  ;Content or size has changed
   VirtualAbstract   ZoomIn
   VirtualAbstract   ZoomOut
 
@@ -36,6 +43,10 @@ Object DbgMdiChild, DBG_MDI_CHILD_ID, MdiChildWnd               ;MDI Child desce
   DefineVariable    pIconName,        PSTRING,            NULL  ;-> Icon resource name
   DefineVariable    pFileName,        PSTRING,            NULL
   DefineVariable    pMagnetism,       $ObjPtr(Magnetism), NULL
+  DefineVariable    pChildFrame,      POINTER,            NULL  ;-> DcChildFrame
+  DefineVariable    hView,            HWND,               0     ;Child window with the content
+  DefineVariable    hBarVert,         HWND,               0     ;NeoScrollBars
+  DefineVariable    hBarHorz,         HWND,               0
 ObjectEnd
 
 
@@ -105,15 +116,13 @@ Method DbgMdiChild.Done, uses xbx xsi
   dec [xcx].$Obj(DbgMdiClient).dChildCount
   .if ZERO?                                             ;Last child ?
     mov xbx, [xcx].$Obj(DbgMdiClient).pOwner
-    invoke SendMessage, [xcx].$Obj(DbgMdiClient).hWnd, WM_MDISETMENU, \
-                        [xbx].$Obj(Application).hMenuInit, NULL
+    invoke AppMenuSet, [xbx].$Obj(Application).hMenuInit
     OCall xbx::Application.EnableActions, FALSE
     OCall xbx::Application.ManageOptions, 0
-    invoke DrawMenuBar, [xbx].$Obj(MdiApp).hWnd         ;Redraw the new menu bar
 
     ;Clear Statusbar
-    OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 1, NULL, SBT_SUNKEN
-    OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 2, NULL, SBT_SUNKEN
+    OCall [xbx].$Obj(Application).pStatusbar::DcStatusbar.SetPartText, 1, NULL, SBT_SUNKEN
+    OCall [xbx].$Obj(Application).pStatusbar::DcStatusbar.SetPartText, 2, NULL, SBT_SUNKEN
   .endif
 
   ACall xsi.Done

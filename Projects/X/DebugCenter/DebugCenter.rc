@@ -73,6 +73,7 @@ ICON_SERIESBAR          ICON DISCARDABLE "Res\\SeriesBar_16-64_32.ico"
 
 // Dialogs -----------------------------------------------------------------------------------------
 #include "Res\DebugCenter_AboutDlg.rc"
+#include "Res\DebugCenter_FindDlg.rc"
 #include "Res\ChartSetupDlg.rc"
 #include "Res\ChartTabGeneralDlg.rc"
 #include "Res\ChartTabScaleDlg.rc"
@@ -84,7 +85,6 @@ ICON_SERIESBAR          ICON DISCARDABLE "Res\\SeriesBar_16-64_32.ico"
 
 
 // Bitmaps -----------------------------------------------------------------------------------------
-BMP_BACKGROUND          BITMAP "BMP\WndBkgnd.bmp"
 BMP_MENUSIDEBAR         BITMAP "BMP\OA_Vert.bmp"
 BMP_MENUSIDEBAR_HD      BITMAP "BMP\\OA_Vert_HD.bmp"
 

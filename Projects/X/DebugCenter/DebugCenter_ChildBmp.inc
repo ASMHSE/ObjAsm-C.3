@@ -17,19 +17,21 @@ Object DbgMdiChildBmp, DBG_MDI_CHILD_BMP_ID, DbgMdiChild
   RedefineMethod    Done
   RedefineMethod    Erase
   RedefineMethod    Init,             POINTER, PSTRING, DWORD   ;-> Owner, -> Title, BackColor
+  RedefineMethod    OnSize,           WPARAM, LPARAM
   RedefineMethod    Open,             PSTRING
+  RedefineMethod    PaintView,        HDC
   RedefineMethod    PrnDrawPage,      POINTER, HDC, DWORD       ;-> PRINTJOB, DC, Page index
   RedefineMethod    PrnLayout,        POINTER, DWORD            ;-> PRINTJOB, Selection only
   RedefineMethod    SaveAs,           PSTRING, PSTRING          ;-> Filter, -> Def. extension
   RedefineMethod    SaveTo,           PSTRING
   VirtualMethod     SetBitmap,        POINTER                   ;-> BbgBmpInfo
   RedefineMethod    UpdateStatusbar
+  RedefineMethod    ViewUpdate
   RedefineMethod    ZoomIn
   RedefineMethod    ZoomOut
   StaticMethod      Startup
 
   VirtualEvent      OnEraseBkgnd,     WM_ERASEBKGND
-  VirtualEvent      OnPaint,          WM_PAINT
   VirtualEvent      OnDpiChanged,     WM_DPICHANGED_AFTERPARENT
   VirtualEvent      OnHScroll,        WM_HSCROLL
   VirtualEvent      OnVScroll,        WM_VSCROLL
@@ -61,7 +63,7 @@ Method DbgMdiChildBmp.ClpBrdClear, uses xsi
   .if [xsi].pBmp != NULL
     MemFree [xsi].pBmp                                  ;Free data memory
     m2z [xsi].pBmp                                      ;Mark as empty!
-    invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_UPDATENOW or RDW_INVALIDATE or RDW_ERASE
+    OCall xsi.ViewUpdate
   .endif
   ACall xsi.ClpBrdClear
 MethodEnd
@@ -112,7 +114,7 @@ Method DbgMdiChildBmp.ClpBrdCut, uses xsi
     invoke CloseClipboard
     MemFree [xsi].pBmp                                  ;Free data memory
     m2z [xsi].pBmp                                      ;Mark as empty!
-    invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_UPDATENOW or RDW_INVALIDATE or RDW_ERASE
+    OCall xsi.ViewUpdate
   .endif
   ACall xsi.ClpBrdCut
   OCall xsi.UpdateStatusbar
@@ -139,7 +141,7 @@ Method DbgMdiChildBmp.ClpBrdPaste, uses xsi
   invoke MemClone, [xsi].pBmp, pGlobalMem, dMemSize
   invoke GlobalUnlock, hGlobalMem
   invoke CloseClipboard
-  invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_UPDATENOW or RDW_INVALIDATE or RDW_ERASE
+  OCall xsi.ViewUpdate
   ACall xsi.ClpBrdPaste
   OCall xsi.UpdateStatusbar
 MethodEnd
@@ -156,11 +158,11 @@ Method DbgMdiChildBmp.ClpBrdSetBtns, uses xbx xdi xsi
   SetObject xsi
   mov xcx, [xsi].pOwner
   mov xdi, [xcx].$Obj(DbgMdiClient).pOwner
-  mov hMenu, $invoke(GetMenu, [xdi].$Obj(Application).hWnd) ;Get the current menu
+  mov hMenu, $invoke(AppMenuGet) ;Get the current menu
   .if [xsi].pBmp == NULL
     mov xbx, [xdi].$Obj(Application).pToolbarEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
     mov xbx, hMenu
     invoke EnableMenuItem, xbx, IDM_EDIT_CUT, MF_BYCOMMAND or MF_GRAYED
     invoke EnableMenuItem, xbx, IDM_EDIT_COPY, MF_BYCOMMAND or MF_GRAYED
@@ -175,8 +177,8 @@ Method DbgMdiChildBmp.ClpBrdSetBtns, uses xbx xdi xsi
     invoke EnableMenuItem, xbx, IDM_EDIT_CALC, MF_BYCOMMAND or MF_GRAYED
   .else
     mov xbx, [xdi].$Obj(Application).pToolbarEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, TRUE
     mov xbx, hMenu
     invoke EnableMenuItem, xbx, IDM_EDIT_CUT, MF_BYCOMMAND or MF_ENABLED
     invoke EnableMenuItem, xbx, IDM_EDIT_COPY, MF_BYCOMMAND or MF_ENABLED
@@ -197,7 +199,7 @@ Method DbgMdiChildBmp.ClpBrdSetBtns, uses xbx xdi xsi
   .endif
 
   mov xbx, [xdi].$Obj(Application).pToolbarEdit
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, dActivate
+  invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, dActivate
   .if dActivate
     mov edi, MF_BYCOMMAND or MF_ENABLED
   .else
@@ -249,7 +251,7 @@ Method DbgMdiChildBmp.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRING, dB
   m2m [xsi].dZoomFactor, $ObjTmpl(Application).dBmpZoomFactor, eax
   mov xdi, pOwner
   invoke CreateMDIWindow, offset szDbgMdiChildBmpClass, pTitle, \
-             WS_HSCROLL or WS_VSCROLL, CW_USEDEFAULT, CW_USEDEFAULT, \
+             0, CW_USEDEFAULT, CW_USEDEFAULT, \
              CW_USEDEFAULT, CW_USEDEFAULT, [xdi].$Obj(DbgMdiClient).hWnd, hInstance, pSelf
   .if xax != 0
     ;Manage the main Menu
@@ -257,10 +259,8 @@ Method DbgMdiChildBmp.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRING, dB
     mov xbx, [xdi].$Obj(DbgMdiClient).pOwner
     .if [xdi].$Obj(DbgMdiClient).dChildCount == 1       ;First child window ?
       invoke SendMessage, [xbx].$Obj(Application).hWnd, WM_CANCELMODE, 0, 0 ;Close any open submenu
-      invoke SendMessage, [xdi].$Obj(DbgMdiClient).hWnd, WM_MDISETMENU, \
-                          [xbx].$Obj(Application).hMenuChild, [xbx].$Obj(Application).hMenuChildWnd
+      invoke AppMenuSet, [xbx].$Obj(Application).hMenuChild
       OCall xbx::Application.EnableActions, TRUE
-      invoke DrawMenuBar, [xbx].$Obj(MdiApp).hWnd       ;Redraw the new menu bar
       OCall xbx::Application.ManageOptions, DBG_MDI_CHILD_BMP_ID
     .endif
 
@@ -269,13 +269,15 @@ Method DbgMdiChildBmp.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRING, dB
     OCall [xsi].pMagnetism::Magnetism.Init, xsi, [xsi].hWnd, APP_MAG_DISTANCE
     c2m [xsi].pIconName, offset szAppIco02, xax
     OCall xsi.IconUpdate
+    OCall xsi.ViewCreate
+    OCall xsi.FrameInit                                 ;Neo caption
 
     invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
   .else
     mov edx, $ObjTmpl(Application).dLanguage
     add edx, 125
     invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-    invoke MessageBox, [xbx].$Obj(Application).hWnd, addr cMsg, offset szError, \
+    invoke AppMsgBox, [xbx].$Obj(Application).hWnd, addr cMsg, offset szError, \
                        MB_OK or MB_ICONERROR
   .endif
 MethodEnd
@@ -293,10 +295,7 @@ MethodEnd
 Method DbgMdiChildBmp.OnDpiChanged, uses xsi, wParam:WPARAM, lParam:LPARAM
   ANNOTATION use:wParam lParam
   SetObject xsi
-  invoke RedrawWindow, [xsi].hWnd, NULL, 0, RDW_INVALIDATE or RDW_UPDATENOW  ;Scrollbars
-  invoke SetWindowPos, [xsi].hWnd, NULL, 0, 0, 0, 0, \
-                       SWP_FRAMECHANGED or SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE
-  invoke InvalidateRect, [xsi].hWnd, NULL, TRUE
+  OCall xsi.ViewUpdate
   xor eax, eax
 MethodEnd
 
@@ -313,20 +312,33 @@ Method DbgMdiChildBmp.OnEraseBkgnd,, wParam:WPARAM, lParam:LPARAM
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     DbgMdiChildBmp.OnPaint
-; Purpose:    Event procedure for WM_PAINT message.
+; Method:     DbgMdiChildBmp.OnSize
+; Purpose:    Event procedure for WM_SIZE message.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
-; Return:     eax = Zero if handled.
+; Return:     Zero.
 
-Method DbgMdiChildBmp.OnPaint, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
-  local PS:PAINTSTRUCT, dWidth:DWORD, dHeight:DWORD, Rct:RECT
-  local ScrollInfo:SCROLLINFO, DstRect:RECT, hBrush:HANDLE
+Method DbgMdiChildBmp.OnSize, uses xsi, wParam:WPARAM, lParam:LPARAM
+  SetObject xsi
+  ACall xsi.OnSize, wParam, lParam
+  .if wParam != SIZE_MINIMIZED
+    OCall xsi.ViewUpdate
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     DbgMdiChildBmp.PaintView
+; Purpose:    Paint the bitmap into the DC of the view.
+; Arguments:  Arg1: DC HANDLE.
+; Return:     Nothing.
+
+Method DbgMdiChildBmp.PaintView, uses xbx xdi xsi, hDC:HDC
+  local dWidth:DWORD, dHeight:DWORD, Rct:RECT, DstRect:RECT, hBrush:HANDLE
 
   SetObject xsi
-  invoke BeginPaint, [xsi].hWnd, addr PS
-  invoke GetClientRect, [xsi].hWnd, addr Rct
-
+  invoke GetClientRect, [xsi].hView, addr Rct
+  mov hBrush, $invoke(CreateSolidBrush, [xsi].dBackColor)
   .if [xsi].pBmp != NULL
     mov xdi, [xsi].pBmp
     mov eax, [xdi].BITMAPINFO.bmiHeader.biWidth
@@ -337,63 +349,7 @@ Method DbgMdiChildBmp.OnPaint, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     mul [xsi].dZoomFactor
     shr eax, 6
     mov dHeight, eax
-
-    xor eax, eax
-    mov ecx, dHeight
-    .if ecx > Rct.bottom
-      inc eax
-    .endif
-    invoke ShowScrollBar, [xsi].hWnd, SB_VERT, eax
-    invoke GetClientRect, [xsi].hWnd, addr Rct          ;Update client rect
-
-    mov ScrollInfo.cbSize, sizeof(SCROLLINFO)
-    mov ScrollInfo.fMask, SIF_ALL
-    m2z ScrollInfo.nMin
-
-    ;Adjust horizontal scrollbar
-    mov eax, dWidth
-    .if eax > Rct.right
-      mov ecx, dWidth
-      sub ecx, Rct.right
-      .if SDWORD ptr ecx < [xsi].dHorzOffset
-        mov [xsi].dHorzOffset, ecx
-      .endif
-
-      m2m ScrollInfo.nMax, dWidth, eax
-      dec ScrollInfo.nMax
-      m2m ScrollInfo.nPage, Rct.right, eax
-      m2m ScrollInfo.nPos, [xsi].dHorzOffset, ecx
-      invoke SetScrollInfo, [xsi].hWnd, SB_HORZ, addr ScrollInfo, TRUE
-      invoke ShowScrollBar, [xsi].hWnd, SB_HORZ, TRUE
-    .else
-      xor eax, eax
-      mov [xsi].dHorzOffset, eax
-      invoke ShowScrollBar, [xsi].hWnd, SB_HORZ, eax
-    .endif
-    invoke GetClientRect, [xsi].hWnd, addr Rct          ;Update client rect
-
-    ;Adjust vertical scrollbar
-    mov eax, dHeight
-    .if eax > Rct.bottom
-      mov ecx, dHeight
-      sub ecx, Rct.bottom
-      .if SDWORD ptr ecx < [xsi].dVertOffset
-        mov [xsi].dVertOffset, ecx
-      .endif
-
-      m2m ScrollInfo.nMax, dHeight, eax
-      dec ScrollInfo.nMax
-      m2m ScrollInfo.nPage, Rct.bottom, eax
-      m2m ScrollInfo.nPos, [xsi].dVertOffset, ecx
-      invoke SetScrollInfo, [xsi].hWnd, SB_VERT, addr ScrollInfo, TRUE
-      invoke ShowScrollBar, [xsi].hWnd, SB_VERT, TRUE
-    .else
-      xor eax, eax
-      mov [xsi].dVertOffset, eax
-      invoke ShowScrollBar, [xsi].hWnd, SB_VERT, eax
-    .endif
-    invoke SetStretchBltMode, PS.hdc, HALFTONE
-    invoke GetClientRect, [xsi].hWnd, addr Rct
+    invoke SetStretchBltMode, hDC, HALFTONE
 
     ;Show the DIB
     mov edx, [xsi].dHorzOffset
@@ -412,32 +368,122 @@ Method DbgMdiChildBmp.OnPaint, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 
     mov DstRect.left, edx
     mov DstRect.top, eax
-    m2m DstRect.right, dWidth, ecx
-    m2m DstRect.bottom, dHeight, ecx
+    add edx, dWidth
+    mov DstRect.right, edx
+    add eax, dHeight
+    mov DstRect.bottom, eax
 
-    invoke StretchDIBits, PS.hdc, edx, eax, dWidth, dHeight, \
+    invoke StretchDIBits, hDC, DstRect.left, DstRect.top, dWidth, dHeight, \
              0, 0, [xdi].BITMAPINFO.bmiHeader.biWidth, [xdi].BITMAPINFO.bmiHeader.biHeight, \
              xbx, xdi, DIB_RGB_COLORS, SRCCOPY
 
-    ;Fill the remainig background with COLOR_APPWORKSPACE color
-    mov hBrush, $invoke(CreateSolidBrush, [xsi].dBackColor)
+    ;Fill the remaining background
     m2m Rct.left, DstRect.right, ecx
-    invoke FillRect, PS.hdc, addr Rct, hBrush
+    invoke FillRect, hDC, addr Rct, hBrush
     m2z Rct.left
     m2m Rct.top, DstRect.bottom, ecx
-    invoke FillRect, PS.hdc, addr Rct, hBrush
-    invoke DeleteObject, hBrush
-
-  .else
-    ;Fill the background with COLOR_APPWORKSPACE color
-    mov hBrush, $invoke(CreateSolidBrush, [xsi].dBackColor)
-    invoke FillRect, PS.hdc, addr Rct, hBrush
-    invoke DeleteObject, hBrush
-
-    invoke ShowScrollBar, [xsi].hWnd, SB_BOTH, FALSE
   .endif
-  invoke EndPaint, [xsi].hWnd, addr PS
-  xor eax, eax
+  invoke FillRect, hDC, addr Rct, hBrush
+  invoke DeleteObject, hBrush
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     DbgMdiChildBmp.ViewUpdate
+; Purpose:    Show or hide the scrollbars, set their positions and repaint the view.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method DbgMdiChildBmp.ViewUpdate, uses xbx xdi xsi
+  local dWidth:DWORD, dHeight:DWORD, Rct:RECT, sdBar:SDWORD, ScrollInfo:SCROLLINFO
+
+  SetObject xsi
+  .if [xsi].hView != 0
+    m2z dWidth
+    m2z dHeight
+    .if [xsi].pBmp != NULL
+      mov xdi, [xsi].pBmp
+      mov eax, [xdi].BITMAPINFO.bmiHeader.biWidth
+      mul [xsi].dZoomFactor
+      shr eax, 6
+      mov dWidth, eax
+      mov eax, [xdi].BITMAPINFO.bmiHeader.biHeight
+      mul [xsi].dZoomFactor
+      shr eax, 6
+      mov dHeight, eax
+    .endif
+
+    OCall xsi.GetContent, addr Rct
+    mov eax, Rct.top
+    sub Rct.bottom, eax                                 ;Height
+    mov sdBar, $32($invoke(DcScale, DCF_BAR))
+    xor ebx, ebx                                        ;Vertical scrollbar
+    xor edi, edi                                        ;Horizontal scrollbar
+    mov eax, dHeight
+    .if SDWORD ptr eax > Rct.bottom
+      inc ebx
+      mov eax, sdBar
+      sub Rct.right, eax
+    .endif
+    mov eax, dWidth
+    .if SDWORD ptr eax > Rct.right
+      inc edi
+      mov eax, sdBar
+      sub Rct.bottom, eax
+      mov eax, dHeight
+      .if ebx == 0 && SDWORD ptr eax > Rct.bottom
+        inc ebx
+        mov eax, sdBar
+        sub Rct.right, eax
+      .endif
+    .endif
+
+    mov ScrollInfo.cbSize, sizeof(SCROLLINFO)
+    mov ScrollInfo.fMask, SIF_RANGE or SIF_PAGE or SIF_POS
+    m2z ScrollInfo.nMin
+
+    ;Adjust horizontal scrollbar
+    mov ecx, dWidth
+    sub ecx, Rct.right
+    .if SDWORD ptr ecx < 0
+      xor ecx, ecx
+    .endif
+    .if SDWORD ptr ecx < [xsi].dHorzOffset
+      mov [xsi].dHorzOffset, ecx
+    .endif
+    .if SDWORD ptr [xsi].dHorzOffset < 0
+      m2z [xsi].dHorzOffset
+    .endif
+    .if edi != 0
+      m2m ScrollInfo.nMax, dWidth, eax
+      dec ScrollInfo.nMax
+      m2m ScrollInfo.nPage, Rct.right, eax
+      m2m ScrollInfo.nPos, [xsi].dHorzOffset, ecx
+      invoke SetScrollInfo, [xsi].hBarHorz, SB_CTL, addr ScrollInfo, TRUE
+    .endif
+
+    ;Adjust vertical scrollbar
+    mov ecx, dHeight
+    sub ecx, Rct.bottom
+    .if SDWORD ptr ecx < 0
+      xor ecx, ecx
+    .endif
+    .if SDWORD ptr ecx < [xsi].dVertOffset
+      mov [xsi].dVertOffset, ecx
+    .endif
+    .if SDWORD ptr [xsi].dVertOffset < 0
+      m2z [xsi].dVertOffset
+    .endif
+    .if ebx != 0
+      m2m ScrollInfo.nMax, dHeight, eax
+      dec ScrollInfo.nMax
+      m2m ScrollInfo.nPage, Rct.bottom, eax
+      m2m ScrollInfo.nPos, [xsi].dVertOffset, ecx
+      invoke SetScrollInfo, [xsi].hBarVert, SB_CTL, addr ScrollInfo, TRUE
+    .endif
+
+    OCall xsi.ViewLayout, ebx, edi
+    invoke RedrawWindow, [xsi].hView, NULL, 0, RDW_UPDATENOW or RDW_INVALIDATE
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -453,8 +499,10 @@ Method DbgMdiChildBmp.OnHScroll, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   mov xax, wParam
   .if ax == SB_THUMBPOSITION || ax == SB_THUMBTRACK
-    shr eax, 16
-    mov [xsi].dHorzOffset, eax
+    mov ScrollInfo.cbSize, sizeof(ScrollInfo)
+    mov ScrollInfo.fMask, SIF_TRACKPOS
+    invoke GetScrollInfo, [xsi].hBarHorz, SB_CTL, addr ScrollInfo
+    m2m [xsi].dHorzOffset, ScrollInfo.nTrackPos, eax
 
   .elseif ax == SB_LINELEFT
     mov edx, [xsi].dZoomFactor
@@ -467,7 +515,7 @@ Method DbgMdiChildBmp.OnHScroll, uses xsi, wParam:WPARAM, lParam:LPARAM
   .else
     mov ScrollInfo.cbSize, sizeof(ScrollInfo)
     mov ScrollInfo.fMask, SIF_RANGE or SIF_PAGE
-    invoke GetScrollInfo, [xsi].hWnd, SB_HORZ, addr ScrollInfo
+    invoke GetScrollInfo, [xsi].hBarHorz, SB_CTL, addr ScrollInfo
 
     mov xax, wParam
     .if ax == SB_LINERIGHT
@@ -503,7 +551,7 @@ Method DbgMdiChildBmp.OnHScroll, uses xsi, wParam:WPARAM, lParam:LPARAM
     .endif
   .endif
 
-  invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_UPDATENOW or RDW_INVALIDATE or RDW_FRAME
+  OCall xsi.ViewUpdate
   xor eax, eax
 MethodEnd
 
@@ -520,8 +568,10 @@ Method DbgMdiChildBmp.OnVScroll, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   mov xax, wParam
   .if ax == SB_THUMBPOSITION || ax == SB_THUMBTRACK
-    shr eax, 16
-    mov [xsi].dVertOffset, eax
+    mov ScrollInfo.cbSize, sizeof(ScrollInfo)
+    mov ScrollInfo.fMask, SIF_TRACKPOS
+    invoke GetScrollInfo, [xsi].hBarVert, SB_CTL, addr ScrollInfo
+    m2m [xsi].dVertOffset, ScrollInfo.nTrackPos, eax
 
   .elseif ax == SB_LINEUP
     mov edx, [xsi].dZoomFactor
@@ -534,7 +584,7 @@ Method DbgMdiChildBmp.OnVScroll, uses xsi, wParam:WPARAM, lParam:LPARAM
   .else
     mov ScrollInfo.cbSize, sizeof(ScrollInfo)
     mov ScrollInfo.fMask, SIF_RANGE or SIF_PAGE
-    invoke GetScrollInfo, [xsi].hWnd, SB_VERT, addr ScrollInfo
+    invoke GetScrollInfo, [xsi].hBarVert, SB_CTL, addr ScrollInfo
 
     mov xax, wParam
     .if ax == SB_LINEDOWN
@@ -570,7 +620,7 @@ Method DbgMdiChildBmp.OnVScroll, uses xsi, wParam:WPARAM, lParam:LPARAM
     .endif
   .endif
 
-  invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_UPDATENOW or RDW_INVALIDATE or RDW_FRAME
+  OCall xsi.ViewUpdate
   xor eax, eax
 MethodEnd
 
@@ -601,8 +651,7 @@ Method DbgMdiChildBmp.OnRButtonUp,, wParam:WPARAM, lParam:LPARAM
 
   invoke GetCursorPos, addr Pnt
   invoke GetSubMenu, $ObjTmpl(Application).hMenuContext, 0
-  invoke TrackPopupMenu, xax, TPM_LEFTALIGN, Pnt.x, Pnt.y, 0, $ObjTmpl(Application).hWnd, NULL
-  invoke PostMessage, $ObjTmpl(Application).hWnd, WM_NULL, 0, 0
+  invoke AppMenuTrack, xax, TPM_LEFTALIGN, Pnt.x, Pnt.y
   xor eax, eax
 MethodEnd
 
@@ -722,20 +771,20 @@ Method DbgMdiChildBmp.Open, uses xbx xdi xsi, pFileName:PSTRING
         mov edx, $ObjTmpl(Application).dLanguage
         add edx, 126
         invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-        invoke MessageBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, MB_OK or MB_ICONERROR
+        invoke AppMsgBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, MB_OK or MB_ICONERROR
       .endif
     .else
       mov edx, $ObjTmpl(Application).dLanguage
       add edx, 123
       invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-      invoke MessageBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, MB_OK or MB_ICONERROR
+      invoke AppMsgBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, MB_OK or MB_ICONERROR
     .endif
   .else
 @@Error:
     mov edx, $ObjTmpl(Application).dLanguage
     add edx, 121
     invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-    invoke MessageBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, \
+    invoke AppMsgBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, \
                        MB_OK or MB_ICONERROR
     .if pBmp != NULL
       MemFree pBmp
@@ -816,19 +865,10 @@ MethodEnd
 ; Return:     Nothing.
 
 Method DbgMdiChildBmp.SetBitmap, uses xbx xdi xsi, pBmpInfo:POINTER
-  local InvalidRect:RECT
-
   SetObject xsi
   mov xbx, [xsi].pBmp
   .if xbx != NULL
-    m2z InvalidRect.left
-    m2z InvalidRect.top
-    m2m InvalidRect.right, [xbx].DBG_BMP_INFO.BmpHeader.biWidth, eax
-    m2m InvalidRect.bottom, [xbx].DBG_BMP_INFO.BmpHeader.biHeight, ecx
-    invoke InvalidateRect, [xsi].hWnd, addr InvalidRect, TRUE
     MemFree xbx
-  .else
-    invoke InvalidateRect, [xsi].hWnd, NULL, TRUE
   .endif
   mov xbx, pBmpInfo
   mov edi, [xbx].DBG_BMP_INFO.dBlockLen
@@ -836,6 +876,7 @@ Method DbgMdiChildBmp.SetBitmap, uses xbx xdi xsi, pBmpInfo:POINTER
   mov [xsi].pBmp, $MemAlloc(edi)
   lea xdx, [xbx].DBG_BMP_INFO.BmpHeader
   invoke MemClone, xax, xdx, edi                        ;Copy BITMAPINFO + BMP data
+  OCall xsi.ViewUpdate
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -890,11 +931,11 @@ Method DbgMdiChildBmp.UpdateStatusbar, uses xbx xdi xsi
     add edx, 151                                        ;"pixel"
     invoke LoadStringW, hInstance, edx, addr wResText, lengthof wResText
     WriteF xdi, "¦SU", addr wResText
-    OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 1, addr cTextBuffer, SBT_SUNKEN
+    OCall [xbx].$Obj(Application).pStatusbar::DcStatusbar.SetPartText, 1, addr cTextBuffer, SBT_SUNKEN
   .else
-    OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 1, NULL, SBT_SUNKEN
+    OCall [xbx].$Obj(Application).pStatusbar::DcStatusbar.SetPartText, 1, NULL, SBT_SUNKEN
   .endif
-  OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 2, NULL, SBT_SUNKEN
+  OCall [xbx].$Obj(Application).pStatusbar::DcStatusbar.SetPartText, 2, NULL, SBT_SUNKEN
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -914,10 +955,10 @@ Method DbgMdiChildBmp.ZoomIn, uses xsi
   .else
     mov HScrollInfo.cbSize, sizeof(HScrollInfo)
     mov HScrollInfo.fMask, SIF_RANGE or SIF_PAGE
-    invoke GetScrollInfo, [xsi].hWnd, SB_HORZ, addr HScrollInfo
+    invoke GetScrollInfo, [xsi].hBarHorz, SB_CTL, addr HScrollInfo
     mov VScrollInfo.cbSize, sizeof(VScrollInfo)
     mov VScrollInfo.fMask, SIF_RANGE or SIF_PAGE
-    invoke GetScrollInfo, [xsi].hWnd, SB_VERT, addr VScrollInfo
+    invoke GetScrollInfo, [xsi].hBarVert, SB_CTL, addr VScrollInfo
     shr [xsi].dHorzOffset, 1
     mov eax, HScrollInfo.nPage
     shr eax, 2
@@ -945,7 +986,7 @@ Method DbgMdiChildBmp.ZoomIn, uses xsi
     .elseif SDWORD ptr [xsi].dVertOffset < 0
       m2z [xsi].dVertOffset
     .endif
-    invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_UPDATENOW or RDW_INVALIDATE or RDW_ERASE
+    OCall xsi.ViewUpdate
   .endif
 MethodEnd
 
@@ -966,10 +1007,10 @@ Method DbgMdiChildBmp.ZoomOut, uses xsi
   .else
     mov HScrollInfo.cbSize, sizeof(HScrollInfo)
     mov HScrollInfo.fMask, SIF_RANGE or SIF_PAGE
-    invoke GetScrollInfo, [xsi].hWnd, SB_HORZ, addr HScrollInfo
+    invoke GetScrollInfo, [xsi].hBarHorz, SB_CTL, addr HScrollInfo
     mov VScrollInfo.cbSize, sizeof(VScrollInfo)
     mov VScrollInfo.fMask, SIF_RANGE or SIF_PAGE
-    invoke GetScrollInfo, [xsi].hWnd, SB_HORZ, addr VScrollInfo
+    invoke GetScrollInfo, [xsi].hBarVert, SB_CTL, addr VScrollInfo
     shl [xsi].dHorzOffset, 1
     mov eax, HScrollInfo.nPage
     shr eax, 2
@@ -978,6 +1019,6 @@ Method DbgMdiChildBmp.ZoomOut, uses xsi
     mov eax, VScrollInfo.nPage
     shr eax, 2
     add [xsi].dVertOffset, eax
-    invoke RedrawWindow, [xsi].hWnd, NULL, NULL, RDW_UPDATENOW or RDW_INVALIDATE or RDW_ERASE
+    OCall xsi.ViewUpdate
   .endif
 MethodEnd

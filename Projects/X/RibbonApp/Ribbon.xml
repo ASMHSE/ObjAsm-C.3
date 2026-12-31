@@ -5,18 +5,46 @@
     <!-- Tabs -->
     <Command Name="tabHome" LabelTitle="Start" Keytip="S" />
     <Command Name="tabView" LabelTitle="View" Keytip="V" />
+    <Command Name="tabDraw" LabelTitle="Drawing" Keytip="D" />
     <Command Name="tabHelp" LabelTitle="Help" Keytip="H" />
 
     <!-- Groups -->
-    <Command Name="grpClipboard" LabelTitle="Clipboard" />
-    <Command Name="grpEdit"      LabelTitle="Edit" />
-    <Command Name="grpZoom"      LabelTitle="Zoom" />
+    <Command Name="grpClipboard" LabelTitle="Clipboard">
+      <Command.SmallImages>
+        <Image Source="Res\EditPasteS.bmp" />
+      </Command.SmallImages>
+    </Command>
+    <Command Name="grpEdit"      LabelTitle="Edit">
+      <Command.SmallImages>
+        <Image Source="Res\UndoS.bmp" />
+      </Command.SmallImages>
+    </Command>
+    <Command Name="grpZoom"      LabelTitle="Zoom">
+      <Command.SmallImages>
+        <Image Source="Res/ZoomInS.bmp" />
+      </Command.SmallImages>
+    </Command>
+    <Command Name="grpPrint"     LabelTitle="Print">
+      <Command.SmallImages>
+        <Image Source="Res/PrintS.bmp" />
+      </Command.SmallImages>
+    </Command>
+    <Command Name="grpTheme"     LabelTitle="Colors" />
     <Command Name="grpHelp"      LabelTitle="Help" />
     <Command Name="grpFont"      LabelTitle="Font" />
+    <Command Name="grpParagraph" LabelTitle="Paragraph" />
+    <Command Name="grpView"      LabelTitle="Show" />
+    <Command Name="grpShape"     LabelTitle="Shape" />
+    <Command Name="grpBorder"    LabelTitle="Border" />
+    <Command Name="grpGrid"      LabelTitle="Grid" />
+    <Command Name="grpColors"    LabelTitle="Colors" />
+    <Command Name="grpPalette"   LabelTitle="Line palette" />
 
     <!-- Misc -->
     <Command Name="cmdFileMenu" />
     <Command Name="cmdQAT" />
+    <Command Name="cmdRecent"      Id="1010" Symbol="ID_CMD_RECENT"      LabelTitle="Recent documents" />
+    <Command Name="cmdContextMap"  Id="8000" Symbol="ID_CMD_CONTEXTMAP" />
 
 
     <!-- App menu commands -->
@@ -56,6 +84,36 @@
     <Command Name="cmdSaveAs" Id="1003" Symbol="ID_CMD_SAVEAS"  LabelTitle="Save As" Keytip="A">
       <Command.TooltipTitle>Save As</Command.TooltipTitle>
       <Command.TooltipDescription>Save the current document with a new name.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res\SaveAsL.bmp" />
+      </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res\SaveAsS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdSaveAsMore" Id="1005" Symbol="ID_CMD_SAVEASMORE" LabelTitle="Save As" Keytip="A">
+      <Command.TooltipDescription>Save the current document with a new name.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res\SaveAsL.bmp" />
+      </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res\SaveAsS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdSaveAsRtf" Id="1006" Symbol="ID_CMD_SAVEASRTF" LabelTitle="Rich text" Keytip="R">
+      <Command.TooltipDescription>Save the document with its formatting.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res\SaveAsL.bmp" />
+      </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res\SaveAsS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdSaveAsTxt" Id="1007" Symbol="ID_CMD_SAVEASTXT" LabelTitle="Plain text" Keytip="T">
+      <Command.TooltipDescription>Save the text without formatting.</Command.TooltipDescription>
       <Command.LargeImages>
         <Image Source="Res\SaveAsL.bmp" />
       </Command.LargeImages>
@@ -119,6 +177,14 @@
     </Command>
 
 
+    <Command Name="cmdSelectAll" Id="2003" Symbol="ID_CMD_SELECTALL" LabelTitle="Select all" Keytip="A">
+      <Command.TooltipDescription>Select the whole text.</Command.TooltipDescription>
+      <Command.SmallImages>
+        <Image Source="Res\SelectAllS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+
     <Command Name="cmdDelete" Id="3000" Symbol="ID_CMD_DELETE"  LabelTitle="Delete" Keytip="D">
       <Command.TooltipDescription>Delete selection.</Command.TooltipDescription>
       <Command.LargeImages>
@@ -152,6 +218,55 @@
 
     <Command Name="cmdFont"     Id="4000"   Symbol="ID_CMD_FONT"    LabelTitle="Font" Keytip="F"/>
 
+    <Command Name="cmdBullets" Id="4100" Symbol="ID_CMD_BULLETS" LabelTitle="Bullets" Keytip="B">
+      <Command.TooltipDescription>Start or end a bulleted list.</Command.TooltipDescription>
+      <Command.SmallImages>
+        <Image Source="Res\BulletsS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdNumbers" Id="4101" Symbol="ID_CMD_NUMBERS" LabelTitle="Numbering" Keytip="N">
+      <Command.TooltipDescription>Start or end a numbered list.</Command.TooltipDescription>
+      <Command.SmallImages>
+        <Image Source="Res\NumberedS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdLeft" Id="4102" Symbol="ID_CMD_LEFT" LabelTitle="Align left" Keytip="L">
+      <Command.TooltipDescription>Align the paragraphs at the left margin.</Command.TooltipDescription>
+      <Command.SmallImages>
+        <Image Source="Res\LeftJustifyS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdCenter" Id="4103" Symbol="ID_CMD_CENTER" LabelTitle="Center" Keytip="E">
+      <Command.TooltipDescription>Center the paragraphs.</Command.TooltipDescription>
+      <Command.SmallImages>
+        <Image Source="Res\CenterJustifyS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdRight" Id="4104" Symbol="ID_CMD_RIGHT" LabelTitle="Align right" Keytip="R">
+      <Command.TooltipDescription>Align the paragraphs at the right margin.</Command.TooltipDescription>
+      <Command.SmallImages>
+        <Image Source="Res\RightJustifyS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdOutdent" Id="4105" Symbol="ID_CMD_OUTDENT" LabelTitle="Decrease indent" Keytip="O">
+      <Command.TooltipDescription>Move the paragraphs to the left.</Command.TooltipDescription>
+      <Command.SmallImages>
+        <Image Source="Res\OutdentS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdIndent" Id="4106" Symbol="ID_CMD_INDENT" LabelTitle="Increase indent" Keytip="I">
+      <Command.TooltipDescription>Move the paragraphs to the right.</Command.TooltipDescription>
+      <Command.SmallImages>
+        <Image Source="Res\IndentS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
 
     <Command Name="cmdZoomIn"   Id="5000"   Symbol="ID_CMD_ZOOM_IN"    LabelTitle="Zoom In" Keytip="+">
       <Command.TooltipDescription>Zoom In.</Command.TooltipDescription>
@@ -173,11 +288,151 @@
       </Command.SmallImages>
     </Command>
 
+    <Command Name="cmdDrawing" Id="5002" Symbol="ID_CMD_DRAWING" LabelTitle="Drawing" Keytip="D">
+      <Command.TooltipDescription>Switch between the text and the drawing. The ribbon shows the commands that belong to it.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res/Gallery/ellipse_96.bmp" MinDPI="96" />
+        <Image Source="Res/Gallery/ellipse_120.bmp" MinDPI="120" />
+        <Image Source="Res/Gallery/ellipse_144.bmp" MinDPI="144" />
+        <Image Source="Res/Gallery/ellipse_192.bmp" MinDPI="192" />
+      </Command.LargeImages>
+    </Command>
+
+
+    <!-- Drawing -->
+    <Command Name="cmdShapes" Id="7000" Symbol="ID_CMD_SHAPES" LabelTitle="Shapes" Keytip="S">
+    </Command>
+
+    <Command Name="cmdSizeColor" Id="7001" Symbol="ID_CMD_SIZECOLOR" LabelTitle="Size and Color" Keytip="Z">
+      <Command.TooltipDescription>Set the size of the shapes or paint all of them.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res/Gallery/sizeAndColor_96.bmp" MinDPI="96" />
+        <Image Source="Res/Gallery/sizeAndColor_120.bmp" MinDPI="120" />
+        <Image Source="Res/Gallery/sizeAndColor_144.bmp" MinDPI="144" />
+        <Image Source="Res/Gallery/sizeAndColor_192.bmp" MinDPI="192" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdSmall" Id="7010" Symbol="ID_CMD_SMALL" LabelTitle="Small">
+      <Command.LargeImages>
+        <Image Source="Res/Gallery/small_96.bmp" MinDPI="96" />
+        <Image Source="Res/Gallery/small_120.bmp" MinDPI="120" />
+        <Image Source="Res/Gallery/small_144.bmp" MinDPI="144" />
+        <Image Source="Res/Gallery/small_192.bmp" MinDPI="192" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdMedium" Id="7011" Symbol="ID_CMD_MEDIUM" LabelTitle="Medium">
+      <Command.LargeImages>
+        <Image Source="Res/Gallery/medium_96.bmp" MinDPI="96" />
+        <Image Source="Res/Gallery/medium_120.bmp" MinDPI="120" />
+        <Image Source="Res/Gallery/medium_144.bmp" MinDPI="144" />
+        <Image Source="Res/Gallery/medium_192.bmp" MinDPI="192" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdLarge" Id="7012" Symbol="ID_CMD_LARGE" LabelTitle="Large">
+      <Command.LargeImages>
+        <Image Source="Res/Gallery/large_96.bmp" MinDPI="96" />
+        <Image Source="Res/Gallery/large_120.bmp" MinDPI="120" />
+        <Image Source="Res/Gallery/large_144.bmp" MinDPI="144" />
+        <Image Source="Res/Gallery/large_192.bmp" MinDPI="192" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdRed" Id="7013" Symbol="ID_CMD_RED" LabelTitle="Red">
+      <Command.LargeImages>
+        <Image Source="Res/Gallery/red_96.bmp" MinDPI="96" />
+        <Image Source="Res/Gallery/red_120.bmp" MinDPI="120" />
+        <Image Source="Res/Gallery/red_144.bmp" MinDPI="144" />
+        <Image Source="Res/Gallery/red_192.bmp" MinDPI="192" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdGreen" Id="7014" Symbol="ID_CMD_GREEN" LabelTitle="Green">
+      <Command.LargeImages>
+        <Image Source="Res/Gallery/green_96.bmp" MinDPI="96" />
+        <Image Source="Res/Gallery/green_120.bmp" MinDPI="120" />
+        <Image Source="Res/Gallery/green_144.bmp" MinDPI="144" />
+        <Image Source="Res/Gallery/green_192.bmp" MinDPI="192" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdBlue" Id="7015" Symbol="ID_CMD_BLUE" LabelTitle="Blue">
+      <Command.LargeImages>
+        <Image Source="Res/Gallery/blue_96.bmp" MinDPI="96" />
+        <Image Source="Res/Gallery/blue_120.bmp" MinDPI="120" />
+        <Image Source="Res/Gallery/blue_144.bmp" MinDPI="144" />
+        <Image Source="Res/Gallery/blue_192.bmp" MinDPI="192" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdBorderStyle" Id="7020" Symbol="ID_CMD_BORDERSTYLE" LabelTitle="Style" Keytip="B">
+      <Command.TooltipDescription>Click to switch the border on or off, open the list to choose the line.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res/Gallery/solidBorder_96.bmp" MinDPI="96" />
+        <Image Source="Res/Gallery/solidBorder_120.bmp" MinDPI="120" />
+        <Image Source="Res/Gallery/solidBorder_144.bmp" MinDPI="144" />
+        <Image Source="Res/Gallery/solidBorder_192.bmp" MinDPI="192" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdBorderSize" Id="7021" Symbol="ID_CMD_BORDERSIZE" LabelTitle="Size" Keytip="I">
+      <Command.TooltipDescription>Width of a solid border, 1 to 15 pixels.</Command.TooltipDescription>
+    </Command>
+
+    <Command Name="cmdGrid" Id="7022" Symbol="ID_CMD_GRID" LabelTitle="Shapes" Keytip="G">
+      <Command.TooltipDescription>Number of shapes in the drawing.</Command.TooltipDescription>
+    </Command>
+
+    <Command Name="cmdFillColor" Id="7030" Symbol="ID_CMD_FILLCOLOR" LabelTitle="Fill" Keytip="F">
+      <Command.TooltipDescription>Color of the selected shape. Click a shape to select it.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res\ColorPickerL.bmp" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdLineColor" Id="7031" Symbol="ID_CMD_LINECOLOR" LabelTitle="Line" Keytip="L">
+      <Command.TooltipDescription>Color of the borders. The palette can be replaced by the colors of the shapes.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res\ColorPickerL.bmp" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdBackColor" Id="7032" Symbol="ID_CMD_BACKCOLOR" LabelTitle="Background" Keytip="K">
+      <Command.TooltipDescription>Color of the background.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res\ColorPickerL.bmp" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdUpdateColors" Id="7033" Symbol="ID_CMD_UPDATECOLORS" LabelTitle="Update palette" Keytip="U">
+      <Command.TooltipDescription>Fill the palette of the line color with the colors of the shapes.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res\ColorUpdateL.bmp" />
+      </Command.LargeImages>
+    </Command>
+
+    <Command Name="cmdClearColors" Id="7034" Symbol="ID_CMD_CLEARCOLORS" LabelTitle="Clear colors" Keytip="C">
+      <Command.TooltipDescription>Remove the fill color of all shapes.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res\ColorClearL.bmp" />
+      </Command.LargeImages>
+    </Command>
+
+
     <Command Name="cmdHelpHelp"   Id="6000"   Symbol="ID_CMD_HELP_HELP"  LabelTitle="Help" Keytip="H">
       <Command.TooltipDescription>Shows help.</Command.TooltipDescription>
       <Command.LargeImages>
         <Image Source="Res\HelpL.bmp" />
       </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res\HelpS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdHelpButton" Id="6003"   Symbol="ID_CMD_HELP_BUTTON"  LabelTitle="Help">
+      <Command.TooltipDescription>Shows help.</Command.TooltipDescription>
       <Command.SmallImages>
         <Image Source="Res\HelpS.bmp" />
       </Command.SmallImages>
@@ -202,30 +457,144 @@
         <Image Source="Res\HomeS.bmp" />
       </Command.SmallImages>
     </Command>
+    <!-- Print commands -->
+    <Command Name="cmdPrintMenu" Id="1200" Symbol="ID_CMD_PRINTMENU" LabelTitle="Print" Keytip="P">
+      <Command.TooltipDescription>Print the document or set up the page.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res/PrintL.bmp" />
+      </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res/PrintS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdPrint" Id="1201" Symbol="ID_CMD_PRINT" LabelTitle="Print..." Keytip="P">
+      <Command.TooltipDescription>Choose a printer and the pages, then print the document.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res/PrintL.bmp" />
+      </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res/PrintS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdPrintNow" Id="1202" Symbol="ID_CMD_PRINTNOW" LabelTitle="Quick print" Keytip="Q">
+      <Command.TooltipDescription>Print the whole document at once with the current printer.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res/PrintL.bmp" />
+      </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res/PrintS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdPageSetup" Id="1203" Symbol="ID_CMD_PAGESETUP" LabelTitle="Page setup" Keytip="G">
+      <Command.TooltipDescription>Set the paper, the orientation and the margins of the printed page.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res/PageSetupL.bmp" />
+      </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res/PageSetupS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <!-- Theme commands -->
+    <Command Name="cmdTheme" Id="5010" Symbol="ID_CMD_THEME" LabelTitle="Theme" Keytip="T">
+      <Command.TooltipDescription>Choose light or dark colors.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res/ThemeL.bmp" />
+      </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res/ThemeS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdThemeLight" Id="5011" Symbol="ID_CMD_THEMELIGHT" LabelTitle="Light" Keytip="L">
+      <Command.TooltipDescription>Always use light colors.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res/ThemeLightL.bmp" />
+      </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res/ThemeLightS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdThemeDark" Id="5012" Symbol="ID_CMD_THEMEDARK" LabelTitle="Dark" Keytip="D">
+      <Command.TooltipDescription>Always use dark colors.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res/ThemeDarkL.bmp" />
+      </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res/ThemeDarkS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdThemeSystem" Id="5013" Symbol="ID_CMD_THEMESYSTEM" LabelTitle="Same as Windows" Keytip="W">
+      <Command.TooltipDescription>Follow the app color that is set in Windows.</Command.TooltipDescription>
+      <Command.LargeImages>
+        <Image Source="Res/ThemeL.bmp" />
+      </Command.LargeImages>
+      <Command.SmallImages>
+        <Image Source="Res/ThemeS.bmp" />
+      </Command.SmallImages>
+    </Command>
+
+    <Command Name="cmdZoom" Id="5003" Symbol="ID_CMD_ZOOM" LabelTitle="Zoom" Keytip="Z">
+      <Command.TooltipDescription>Size of the shown text, 25 % to 500 %. Choose or type a value.</Command.TooltipDescription>
+    </Command>
   </Application.Commands>
 
   <Application.Views>
     <Ribbon>
       <Ribbon.ApplicationMenu>
         <ApplicationMenu CommandName="cmdFileMenu">
-          <MenuGroup>
+          <ApplicationMenu.RecentItems>
+            <RecentItems CommandName="cmdRecent" MaxCount="10" EnablePinning="true" />
+          </ApplicationMenu.RecentItems>
+          <MenuGroup Class="MajorItems">
             <Button CommandName="cmdNew" />
             <Button CommandName="cmdOpen" />
             <Button CommandName="cmdSave" />
-            <Button CommandName="cmdSaveAs" />
+            <SplitButton CommandName="cmdSaveAsMore">
+              <SplitButton.ButtonItem>
+                <Button CommandName="cmdSaveAs" />
+              </SplitButton.ButtonItem>
+              <SplitButton.MenuGroups>
+                <MenuGroup Class="MajorItems">
+                  <Button CommandName="cmdSaveAsRtf" />
+                  <Button CommandName="cmdSaveAsTxt" />
+                </MenuGroup>
+              </SplitButton.MenuGroups>
+            </SplitButton>
             <Button CommandName="cmdSaveAll" />
           </MenuGroup>
-          <MenuGroup>
+          <MenuGroup Class="MajorItems">
+            <DropDownButton CommandName="cmdPrintMenu">
+              <MenuGroup Class="MajorItems">
+                <Button CommandName="cmdPrint" />
+                <Button CommandName="cmdPrintNow" />
+                <Button CommandName="cmdPageSetup" />
+              </MenuGroup>
+            </DropDownButton>
+          </MenuGroup>
+          <MenuGroup Class="MajorItems">
             <Button CommandName="cmdExit" />
           </MenuGroup>
         </ApplicationMenu>
       </Ribbon.ApplicationMenu>
+
+      <Ribbon.HelpButton>
+        <HelpButton CommandName="cmdHelpButton" />
+      </Ribbon.HelpButton>
 
       <Ribbon.QuickAccessToolbar>
         <QuickAccessToolbar CommandName="cmdQAT">
           <QuickAccessToolbar.ApplicationDefaults>
             <Button CommandName="cmdSave" />
             <Button CommandName="cmdUndo" />
+            <Button CommandName="cmdRedo" ApplicationDefaults.IsChecked="false" />
+            <Button CommandName="cmdPrintNow" ApplicationDefaults.IsChecked="false" />
+            <ToggleButton CommandName="cmdDrawing" ApplicationDefaults.IsChecked="false" />
           </QuickAccessToolbar.ApplicationDefaults>
         </QuickAccessToolbar>
       </Ribbon.QuickAccessToolbar>
@@ -237,33 +606,225 @@
               <ScalingPolicy.IdealSizes>
                 <!-- This describes the maximum size of each group in the tab. -->
                 <Scale Group="grpClipboard" Size="Large" />
+                <Scale Group="grpEdit" Size="Large" />
+                <Scale Group="grpFont" Size="Large" />
+                <Scale Group="grpParagraph" Size="Large" />
+                <Scale Group="grpPrint" Size="Large" />
               </ScalingPolicy.IdealSizes>
               <!-- This describes the order and how the groups shrink when the window is
               resized. -->
-              <Scale Group="grpClipboard" Size="Medium" />
+              <Scale Group="grpPrint" Size="Medium" />
               <Scale Group="grpEdit" Size="Medium" />
-              <Scale Group="grpFont" Size="Medium" />
+              <Scale Group="grpClipboard" Size="Medium" />
+              <Scale Group="grpParagraph" Size="Medium" />
+              <Scale Group="grpPrint" Size="Small" />
+              <Scale Group="grpPrint" Size="Popup" />
+              <Scale Group="grpEdit" Size="Popup" />
+              <Scale Group="grpClipboard" Size="Popup" />
             </ScalingPolicy>
           </Tab.ScalingPolicy>
 
-          <Group CommandName="grpClipboard" SizeDefinition="ThreeButtons">
+          <Group CommandName="grpClipboard" SizeDefinition="FourButtons">
             <Button CommandName="cmdPaste" />
             <Button CommandName="cmdCut" />
             <Button CommandName="cmdCopy" />
+            <Button CommandName="cmdSelectAll" />
           </Group>
           <Group CommandName="grpEdit" SizeDefinition="ThreeButtons">
             <Button CommandName="cmdDelete" />
             <Button CommandName="cmdUndo" />
             <Button CommandName="cmdRedo" />
           </Group>
-          <Group CommandName="grpFont" >
-            <FontControl CommandName="cmdFont" ShowVerticalFonts = "true" ShowTrueTypeOnly = "true" />
+          <!-- ApplicationModes: 1 = text view, 2 = drawing view -->
+          <Group CommandName="grpFont" ApplicationModes="1" SizeDefinition="OneFontControl">
+            <FontControl CommandName="cmdFont" FontType="RichFont" ShowVerticalFonts="true" ShowTrueTypeOnly="true" />
+          </Group>
+          <Group CommandName="grpParagraph" ApplicationModes="1" SizeDefinition="ButtonGroups">
+            <ControlGroup>
+              <ControlGroup>
+                <ToggleButton CommandName="cmdBullets" />
+                <ToggleButton CommandName="cmdNumbers" />
+              </ControlGroup>
+            </ControlGroup>
+            <ControlGroup>
+              <ControlGroup>
+                <ToggleButton CommandName="cmdLeft" />
+                <ToggleButton CommandName="cmdCenter" />
+                <ToggleButton CommandName="cmdRight" />
+              </ControlGroup>
+              <ControlGroup />
+              <ControlGroup>
+                <Button CommandName="cmdOutdent" />
+                <Button CommandName="cmdIndent" />
+              </ControlGroup>
+            </ControlGroup>
+          </Group>
+          <!-- Own layout: a big button, a separator and two small buttons that become smaller -->
+          <Group CommandName="grpPrint" ApplicationModes="1">
+            <SizeDefinition>
+              <ControlNameMap>
+                <ControlNameDefinition Name="now" />
+                <ControlNameDefinition Name="dialog" />
+                <ControlNameDefinition Name="setup" />
+              </ControlNameMap>
+              <GroupSizeDefinition Size="Large">
+                <ControlGroup>
+                  <ControlSizeDefinition ControlName="now" ImageSize="Large" IsLabelVisible="true" />
+                </ControlGroup>
+                <ColumnBreak ShowSeparator="true" />
+                <Row>
+                  <ControlSizeDefinition ControlName="dialog" ImageSize="Small" IsLabelVisible="true" />
+                </Row>
+                <Row>
+                  <ControlSizeDefinition ControlName="setup" ImageSize="Small" IsLabelVisible="true" />
+                </Row>
+              </GroupSizeDefinition>
+              <GroupSizeDefinition Size="Medium">
+                <Row>
+                  <ControlSizeDefinition ControlName="now" ImageSize="Small" IsLabelVisible="true" />
+                </Row>
+                <Row>
+                  <ControlSizeDefinition ControlName="dialog" ImageSize="Small" IsLabelVisible="true" />
+                </Row>
+                <Row>
+                  <ControlSizeDefinition ControlName="setup" ImageSize="Small" IsLabelVisible="true" />
+                </Row>
+              </GroupSizeDefinition>
+              <GroupSizeDefinition Size="Small">
+                <Row>
+                  <ControlSizeDefinition ControlName="now" ImageSize="Small" IsLabelVisible="false" />
+                </Row>
+                <Row>
+                  <ControlSizeDefinition ControlName="dialog" ImageSize="Small" IsLabelVisible="false" />
+                </Row>
+                <Row>
+                  <ControlSizeDefinition ControlName="setup" ImageSize="Small" IsLabelVisible="false" />
+                </Row>
+              </GroupSizeDefinition>
+            </SizeDefinition>
+            <Button CommandName="cmdPrintNow" />
+            <Button CommandName="cmdPrint" />
+            <Button CommandName="cmdPageSetup" />
           </Group>
         </Tab>
         <Tab CommandName="tabView">
-          <Group CommandName="grpZoom" SizeDefinition="TwoButtons">
+          <Tab.ScalingPolicy>
+            <ScalingPolicy>
+              <ScalingPolicy.IdealSizes>
+                <Scale Group="grpZoom" Size="Large" />
+              </ScalingPolicy.IdealSizes>
+              <Scale Group="grpZoom" Size="Medium" />
+              <Scale Group="grpZoom" Size="Small" />
+            </ScalingPolicy>
+          </Tab.ScalingPolicy>
+          <Group CommandName="grpView" SizeDefinition="OneButton">
+            <ToggleButton CommandName="cmdDrawing" />
+          </Group>
+          <Group CommandName="grpZoom">
+            <SizeDefinition>
+              <ControlNameMap>
+                <ControlNameDefinition Name="in" />
+                <ControlNameDefinition Name="out" />
+                <ControlNameDefinition Name="percent" />
+              </ControlNameMap>
+              <GroupSizeDefinition Size="Large">
+                <ControlGroup>
+                  <ControlSizeDefinition ControlName="in" ImageSize="Large" IsLabelVisible="true" />
+                  <ControlSizeDefinition ControlName="out" ImageSize="Large" IsLabelVisible="true" />
+                </ControlGroup>
+                <ColumnBreak ShowSeparator="true" />
+                <Row>
+                  <ControlSizeDefinition ControlName="percent" ImageSize="Small" IsLabelVisible="true" />
+                </Row>
+              </GroupSizeDefinition>
+              <GroupSizeDefinition Size="Medium">
+                <Row>
+                  <ControlSizeDefinition ControlName="in" ImageSize="Small" IsLabelVisible="true" />
+                </Row>
+                <Row>
+                  <ControlSizeDefinition ControlName="out" ImageSize="Small" IsLabelVisible="true" />
+                </Row>
+                <Row>
+                  <ControlSizeDefinition ControlName="percent" ImageSize="Small" IsLabelVisible="true" />
+                </Row>
+              </GroupSizeDefinition>
+              <GroupSizeDefinition Size="Small">
+                <Row>
+                  <ControlSizeDefinition ControlName="in" ImageSize="Small" IsLabelVisible="false" />
+                </Row>
+                <Row>
+                  <ControlSizeDefinition ControlName="out" ImageSize="Small" IsLabelVisible="false" />
+                </Row>
+                <Row>
+                  <ControlSizeDefinition ControlName="percent" ImageSize="Small" IsLabelVisible="false" />
+                </Row>
+              </GroupSizeDefinition>
+            </SizeDefinition>
             <Button CommandName="cmdZoomIn" />
             <Button CommandName="cmdZoomOut" />
+            <ComboBox CommandName="cmdZoom" IsEditable="true" />
+          </Group>
+          <Group CommandName="grpTheme" SizeDefinition="OneButton">
+            <DropDownButton CommandName="cmdTheme">
+              <MenuGroup Class="StandardItems">
+                <ToggleButton CommandName="cmdThemeLight" />
+                <ToggleButton CommandName="cmdThemeDark" />
+                <ToggleButton CommandName="cmdThemeSystem" />
+              </MenuGroup>
+            </DropDownButton>
+          </Group>
+        </Tab>
+        <Tab CommandName="tabDraw" ApplicationModes="2">
+          <Group CommandName="grpShape" SizeDefinition="InRibbonGalleryAndBigButton">
+            <InRibbonGallery CommandName="cmdShapes" Type="Items" ItemHeight="32" ItemWidth="32"
+                             TextPosition="Bottom" MaxColumns="4" MaxRows="1" MinColumnsMedium="1" />
+            <DropDownGallery CommandName="cmdSizeColor" Type="Commands" ItemHeight="32" ItemWidth="32"
+                             TextPosition="Hide">
+              <DropDownGallery.MenuLayout>
+                <FlowMenuLayout Rows="2" Columns="3" Gripper="None" />
+              </DropDownGallery.MenuLayout>
+            </DropDownGallery>
+          </Group>
+          <Group CommandName="grpBorder">
+            <SizeDefinition>
+              <ControlNameMap>
+                <ControlNameDefinition Name="gallery" />
+                <ControlNameDefinition Name="spinner" />
+              </ControlNameMap>
+              <GroupSizeDefinition Size="Large">
+                <ControlSizeDefinition ControlName="gallery" ImageSize="Large" IsImageVisible="true" IsLabelVisible="true" />
+                <ControlSizeDefinition ControlName="spinner" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true" />
+              </GroupSizeDefinition>
+              <GroupSizeDefinition Size="Medium">
+                <ControlSizeDefinition ControlName="gallery" ImageSize="Large" IsImageVisible="true" IsLabelVisible="true" />
+                <ControlSizeDefinition ControlName="spinner" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true" />
+              </GroupSizeDefinition>
+              <GroupSizeDefinition Size="Small">
+                <ControlSizeDefinition ControlName="gallery" ImageSize="Large" IsImageVisible="true" IsLabelVisible="true" />
+                <ControlSizeDefinition ControlName="spinner" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true" />
+              </GroupSizeDefinition>
+            </SizeDefinition>
+            <SplitButtonGallery CommandName="cmdBorderStyle" Type="Items" ItemHeight="32" ItemWidth="32"
+                                TextPosition="Right">
+              <SplitButtonGallery.MenuLayout>
+                <VerticalMenuLayout />
+              </SplitButtonGallery.MenuLayout>
+            </SplitButtonGallery>
+            <Spinner CommandName="cmdBorderSize" />
+          </Group>
+          <Group CommandName="grpGrid">
+            <ComboBox CommandName="cmdGrid" IsEditable="false" />
+          </Group>
+          <Group CommandName="grpColors" SizeDefinition="ThreeButtons">
+            <DropDownColorPicker CommandName="cmdFillColor" ColorTemplate="ThemeColors"
+                                 IsAutomaticColorButtonVisible="false" />
+            <DropDownColorPicker CommandName="cmdLineColor" ColorTemplate="StandardColors" ChipSize="Large"
+                                 Columns="4" StandardColorGridRows="4" IsNoColorButtonVisible="false" />
+            <DropDownColorPicker CommandName="cmdBackColor" ColorTemplate="HighlightColors" />
+          </Group>
+          <Group CommandName="grpPalette" SizeDefinition="TwoButtons">
+            <Button CommandName="cmdUpdateColors" />
+            <Button CommandName="cmdClearColors" />
           </Group>
         </Tab>
         <Tab CommandName="tabHelp">
@@ -276,6 +837,32 @@
       </Ribbon.Tabs>
 
     </Ribbon>
+
+    <!-- Context menu and mini toolbar of the text -->
+    <ContextPopup>
+      <ContextPopup.MiniToolbars>
+        <MiniToolbar Name="textToolbar">
+          <MenuGroup Class="StandardItems">
+            <FontControl CommandName="cmdFont" ShowVerticalFonts="true" ShowTrueTypeOnly="true" />
+          </MenuGroup>
+        </MiniToolbar>
+      </ContextPopup.MiniToolbars>
+      <ContextPopup.ContextMenus>
+        <ContextMenu Name="textMenu">
+          <MenuGroup Class="StandardItems">
+            <Button CommandName="cmdCut" />
+            <Button CommandName="cmdCopy" />
+            <Button CommandName="cmdPaste" />
+          </MenuGroup>
+          <MenuGroup Class="StandardItems">
+            <Button CommandName="cmdSelectAll" />
+          </MenuGroup>
+        </ContextMenu>
+      </ContextPopup.ContextMenus>
+      <ContextPopup.ContextMaps>
+        <ContextMap CommandName="cmdContextMap" ContextMenu="textMenu" MiniToolbar="textToolbar" />
+      </ContextPopup.ContextMaps>
+    </ContextPopup>
   </Application.Views>
 
 </Application>

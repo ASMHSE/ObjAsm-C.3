@@ -26,6 +26,8 @@
 ;             Version C.1.4, December 2026
 ;               - DPI awareness. Setup sizes (line width, marker size, marker border width) are
 ;                 pixels at 96 DPI. DpiSync scales them to the DPI of the ChartWnd before drawing.
+;             Version C.1.5, December 2026
+;               - Faster decimation and drawing, see ChartXYSeries.inc.
 ; ==================================================================================================
 
 
@@ -56,11 +58,34 @@ SeriesSetupXY struct
   dMarkerBorderWidth  DWORD       ?
 SeriesSetupXY ends
 
-CHT_DEC_STAMP struct                                    ;One pixel of the rendered marker shape
-  sdDX              SDWORD      ?                       ;Offset from the marker center
-  sdDY              SDWORD      ?
-  dCode             DWORD       ?                       ;1 = border, 2 = fill
-CHT_DEC_STAMP ends
+CHT_DECIMATE_EMPTY          equ   0                     ;ChtDecimate: no pending points
+CHT_DECIMATE_SINGLE         equ   1                     ;One pending pixel
+CHT_DECIMATE_COLUMN         equ   2                     ;Run in the same pixel column
+CHT_DECIMATE_ROW            equ   3                     ;Run in the same pixel row
+
+CHT_DECIMATOR struct                                    ;State of ChtDecimate
+  pOut              POINTER     ?                       ;-> Next POINT to write
+  dMode             DWORD       ?                       ;CHT_DECIMATE_xxx
+  dMerge            DWORD       ?                       ;FALSE = only drop repeated pixels
+  First             POINT       <>                      ;First point of the run
+  Last              POINT       <>                      ;Last point of the run
+  sdLow             SDWORD      ?                       ;Smallest and biggest coordinate of the run
+  sdHigh            SDWORD      ?
+CHT_DECIMATOR ends
+
+CHT_LINE_CHUNK              equ   64                    ;Points per GDI call, wide solid lines
+CHT_LINE_CHUNK_STYLED       equ   256                   ;Points per GDI call, wide dashed lines
+
+ifndef ChtDecimate
+  ChtDecimate         proto :POINTER, :POINTER, :DWORD
+endif
+ifndef ChtPolyline
+  ChtPolyline         proto :HDC, :POINTER, :DWORD, :DWORD, :DWORD
+endif
+
+CHT_DEC_HIDDEN              equ   80000000h             ;Coordinate of a marker that is not drawn
+CHT_MARKERS_BACKWARD        equ   0                     ;The first marker is on top
+CHT_MARKERS_FORWARD         equ   1                     ;The last marker is on top
 
 ; --------------------------------------------------------------------------------------------------
 ; Object:     ChartXYTabSeries
@@ -87,13 +112,19 @@ endif
 
 Object ChartXYSeries, ChartXYSeriesID, ChartSeries
   VirtualMethod     DecBuild                                          ;Build the decimation cache
-  VirtualMethod     DecStamp,           DWORD, DWORD                  ;First, End
+  VirtualMethod     DecLine,            DWORD, DWORD, DWORD           ;First, End, Merge
+  VirtualMethod     DecLineSorted,      DWORD, DWORD                  ;First, End
+  VirtualMethod     DecMap,             POINTER, DWORD, POINTER, DWORD  ;Data => device coordinates
+  VirtualMethod     DecMarkerKey                                      ;Key of the marker settings
+  VirtualMethod     DecMarkers,         DWORD, DWORD, DWORD           ;First, End, Unique
+  VirtualMethod     DecShape                                          ;Render the marker shape
   VirtualMethod     DecStampBlit,       HDC
   VirtualMethod     DecStampFree
   RedefineMethod    Done
   VirtualMethod     DpiSync                                           ;Scale the Setup sizes
   RedefineMethod    Draw,               HDC
   VirtualMethod     DrawMarkerAt,       HDC, SDWORD, SDWORD
+  VirtualMethod     DrawMarkers,        HDC
   ifdef INCLUDE_CHART_SETUP_DIALOG
     RedefineMethod    GetSetupDialogTab,  HWND, $ObjPtr(MaskedImageList)
   endif
@@ -112,13 +143,29 @@ Object ChartXYSeries, ChartXYSeriesID, ChartSeries
   DefineVariable    dStampW,            DWORD,      0               ;Map width
   DefineVariable    dStampH,            DWORD,      0               ;Map height
   DefineVariable    dStampValid,        DWORD,      FALSE           ;Map matches the cache
-  DefineVariable    dStampDirty,        DWORD,      FALSE           ;DIBs must be refilled
-  DefineVariable    hStampMask,         HBITMAP,    0               ;White = keep, black = marker
-  DefineVariable    pStampMaskBits,     POINTER,    NULL
-  DefineVariable    hStampOver,         HBITMAP,    0               ;Marker colors, black elsewhere
+  DefineVariable    dStampDirty,        DWORD,      FALSE           ;DIB must be refilled
+  DefineVariable    hStampOver,         HBITMAP,    0               ;Marker pixels, transparent elsewhere
   DefineVariable    pStampOverBits,     POINTER,    NULL
-  DefineVariable    dStampBorderPix,    DWORD,      0               ;Colors the DIBs were filled with
+  DefineVariable    dStampBorderPix,    DWORD,      0               ;Colors the DIB was filled with
   DefineVariable    dStampFillPix,      DWORD,      0
+  DefineVariable    dStampBytes,        DWORD,      0               ;Map size
+  DefineVariable    dStampStride,       DWORD,      0               ;BYTEs per map row
+  DefineVariable    dStampMargin,       DWORD,      0               ;Map margin on each side
+
+  ;Marker shape, rendered with GDI
+  DefineVariable    pShape,             POINTER,    NULL            ;-> BYTE per pixel, 0/1/2
+  DefineVariable    dShapeCapacity,     DWORD,      0               ;Buffer size in BYTEs
+  DefineVariable    dShapeKey,          DWORD,      -1              ;Settings of the shape
+  DefineVariable    dShapeSize,         DWORD,      0               ;Number of rows
+  DefineVariable    dShapeRow,          DWORD,      0               ;BYTEs per row, multiple of 16
+  DefineVariable    dShapeCtr,          DWORD,      0               ;Position of the marker center
+  DefineVariable    dMarkerOrder,       DWORD,      CHT_MARKERS_BACKWARD
+  DefineVariable    dMapExtra,          DWORD,      0               ;Additional map pixels right/bottom
+
+  ;Coordinate conversion
+  DefineVariable    pMapBuffer,         POINTER,    NULL            ;-> Chunk of POINTs
+  DefineVariable    dMapCapacity,       DWORD,      0               ;Buffer size in BYTEs
+  DefineVariable    dDecLimited,        DWORD,      0               ;<> 0: coordinates were limited
 
   ;Antialiased (GDI+) line drawing
   DefineVariable    pAaBuffer,          POINTER,    NULL            ;-> CHT_POINTFs of a line run

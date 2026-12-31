@@ -148,6 +148,9 @@ ChartSeriesID                     equ     0000000270
 ChartXYSeriesID                   equ     0000000271
 ChartBarSeriesID                  equ     0000000272
 ChartPolarSeriesID                equ     0000000273
+ChartHeatSeriesID                 equ     0000000274
+ChartHeatSeriesAltID              equ     0000000275        ;Not selected objects, see ChartHeat.inc
+ChartHeatSeriesAlt2ID             equ     0000000276
 
 DataBufferXYID                    equ     0000000275    ;Deprecated
 
@@ -156,6 +159,7 @@ ChartWndID                        equ     0000000280
 ChartXYWndID                      equ     0000000281
 ChartBarWndID                     equ     0000000282
 ChartPolarWndID                   equ     0000000283
+ChartHeatWndID                    equ     0000000284
 PlotXYID                          equ     0000000285    ;Deprecated
 
 ;Buttons objects
@@ -546,6 +550,12 @@ WebTextTranslatorID               equ     0000012590
 
 ;Math
 FFTID                             equ     0000012600
+FFTPow2_SCL_ID                    equ     0000012601
+FFTPow2_SSE2_ID                   equ     0000012602
+FFTPow2_AVX_ID                    equ     0000012603
+FFTAny_SCL_ID                     equ     0000012604
+FFTAny_SSE2_ID                    equ     0000012605
+FFTAny_AVX_ID                     equ     0000012606
 
 ;ODBC
 ODBCID                            equ     0000012700

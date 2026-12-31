@@ -230,6 +230,12 @@
       "Group":5
     },
     {
+      "DispName":"DebugCenter_FindDlg.rc",
+      "FileName":".\\Res\\DebugCenter_FindDlg.rc",
+      "Type":2,
+      "Group":5
+    },
+    {
       "DispName":"DebugCenter.asm",
       "FileName":".\\DebugCenter.asm",
       "Type":2,
@@ -590,6 +596,12 @@
       "Group":10
     },
     {
+      "DispName":"DebugCenter_ChildFrame.inc",
+      "FileName":".\\DebugCenter_ChildFrame.inc",
+      "Type":2,
+      "Group":10
+    },
+    {
       "DispName":"DebugCenter_ChildCht.inc",
       "FileName":".\\DebugCenter_ChildCht.inc",
       "Type":2,
@@ -604,6 +616,24 @@
     {
       "DispName":"DebugCenter_DlgFindText.inc",
       "FileName":".\\DebugCenter_DlgFindText.inc",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"DebugCenter_Dpi.inc",
+      "FileName":".\\DebugCenter_Dpi.inc",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"DebugCenter_Frame.inc",
+      "FileName":".\\DebugCenter_Frame.inc",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"DebugCenter_FrameMenu.inc",
+      "FileName":".\\DebugCenter_FrameMenu.inc",
       "Type":2,
       "Group":10
     },
@@ -626,16 +656,34 @@
       "Group":10
     },
     {
-      "DispName":"DebugCenter_Shared.inc",
-      "FileName":".\\DebugCenter_Shared.inc",
+      "DispName":"DebugCenter_NeoControls.inc",
+      "FileName":".\\DebugCenter_NeoControls.inc",
       "Type":2,
       "Group":10
     },
     {
-      "DispName":"DebugCenter.reg",
-      "FileName":".\\DebugCenter.reg",
+      "DispName":"DebugCenter_NeoControlsCode.inc",
+      "FileName":".\\DebugCenter_NeoControlsCode.inc",
       "Type":2,
-      "Group":11
+      "Group":10
+    },
+    {
+      "DispName":"DebugCenter_NeoDialog.inc",
+      "FileName":".\\DebugCenter_NeoDialog.inc",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"DebugCenter_Print.inc",
+      "FileName":".\\DebugCenter_Print.inc",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"DebugCenter_Shared.inc",
+      "FileName":".\\DebugCenter_Shared.inc",
+      "Type":2,
+      "Group":10
     },
     {
       "DispName":"Make.cmd",
@@ -646,6 +694,12 @@
     {
       "DispName":"RegURL_RunAsAdmin.cmd",
       "FileName":".\\RegURL_RunAsAdmin.cmd",
+      "Type":2,
+      "Group":11
+    },
+    {
+      "DispName":"DebugCenter.reg",
+      "FileName":".\\DebugCenter.reg",
       "Type":2,
       "Group":11
     },

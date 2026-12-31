@@ -9,6 +9,11 @@
 ;             Version 1.1.0, November 2026
 ;               - Drawing decimation cache support (DecCheck, DecFindRange, DecGrow,
 ;                 DecInvalidate). Scan detects ascending X data and invalidates the cache.
+;             Version 1.2.0, December 2026
+;               - Scan uses the calculation kernels, creates the data summary and ignores NaN values.
+;               - Fixed: Scan returned wrong indices if dFrom was not 0 and the first point was the min or
+;                 max value.
+;               - New methods DecColumnEnd, DecValueEnd, DecMinMax, DecWiden and InfoReserve.
 ; ==================================================================================================
 
 
@@ -85,6 +90,108 @@ Method ChartSeries.DecCheck, uses xbx xdi xsi, pScaleY:PCHT_SCALE_DATA, sdExtra:
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Macro:      ChtDecSearch
+; Purpose:    Find the first data point that is outside of a group, beginning with a point of the group.
+;             Uses ebx and the locals dStep, dNext and dHi. Expects xsi -> series.
+; Arguments:  Arg1: Index of a point of the group.
+;             Arg2: End data index (last index + 1).
+;             Arg3: Macro that checks the point at xcx. It returns eax <> 0 if the point is outside.
+; Return:     eax = Data index or Arg2 if there is no such point.
+
+ChtDecSearch macro dIndex:req, dEnd:req, CheckMacro:req
+  mov ebx, dIndex                                       ;;ebx = last known point of the group
+  m2m dHi, dEnd, eax
+  ;;Double the step until a point is outside
+  mov dStep, 1
+  .while TRUE
+    mov eax, ebx
+    add eax, dStep
+    .break .if eax >= dEnd
+    mov dNext, eax
+    mov ecx, eax
+    shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
+    add xcx, [xsi].pData
+    CheckMacro
+    .if eax != 0
+      m2m dHi, dNext, eax
+      .break
+    .endif
+    mov ebx, dNext
+    shl dStep, 1
+  .endw
+  ;;Binary search between ebx and dHi
+  .while TRUE
+    mov eax, dHi
+    sub eax, ebx
+    .break .if eax <= 1
+    shr eax, 1
+    add eax, ebx
+    mov dNext, eax
+    mov ecx, eax
+    shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
+    add xcx, [xsi].pData
+    CheckMacro
+    .if eax != 0
+      m2m dHi, dNext, eax
+    .else
+      mov ebx, dNext
+    .endif
+  .endw
+  mov eax, dHi
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ChartSeries.DecColumnEnd
+; Purpose:    Find the first data point to the right of a pixel column. The X data must be ascending.
+; Arguments:  Arg1: Data index of a point in this column.
+;             Arg2: End data index (last index + 1).
+;             Arg3: Device coordinate of the column.
+; Return:     eax = Data index or Arg2 if there is no such point.
+
+ChtCheckColumn macro
+  ChtDecToPixX sdPx, <CHT_FLOAT ptr [xcx]>, xdi
+  xor eax, eax
+  mov ecx, sdPx
+  cmp ecx, sdColumn
+  setg al
+endm
+
+Method ChartSeries.DecColumnEnd, uses xbx xdi xsi, dIndex:DWORD, dEnd:DWORD, sdColumn:SDWORD
+  local dStep:DWORD, dNext:DWORD, dHi:DWORD, sdPx:SDWORD
+
+  SetObject xsi
+  mov xcx, [xsi].pOwner
+  mov xdi, [xcx].$Obj(Collection).pOwner                ;xdi -> ChartWnd
+  ChtDecSearch dIndex, dEnd, ChtCheckColumn
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ChartSeries.DecValueEnd
+; Purpose:    Find the first data point whose X value is greater than a limit. The X data must be
+;             ascending.
+; Arguments:  Arg1: Data index of a point that is not greater.
+;             Arg2: End data index (last index + 1).
+;             Arg3: -> REAL8 limit.
+; Return:     eax = Data index or Arg2 if there is no such point.
+
+ChtCheckValue macro
+  mov xdx, pLimit
+  fld REAL8 ptr [xdx]
+  fld CHT_FLOAT ptr [xcx]
+  xor eax, eax
+  fcomip st(0), st(1)                                   ;;X - Limit
+  seta al
+  fUnload
+endm
+
+Method ChartSeries.DecValueEnd, uses xbx xsi, dIndex:DWORD, dEnd:DWORD, pLimit:POINTER
+  local dStep:DWORD, dNext:DWORD, dHi:DWORD
+
+  SetObject xsi
+  ChtDecSearch dIndex, dEnd, ChtCheckValue
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     ChartSeries.DecFindRange
 ; Purpose:    Find the index range that has to be processed to draw the visible X range.
 ;             If the X data is ascending (CHT_SERIES_X_SORTED), a binary search is used and one
@@ -96,6 +203,7 @@ MethodEnd
 
 Method ChartSeries.DecFindRange, uses xbx xdi xsi, pFirst:POINTER, pEnd:POINTER
   local dLo:DWORD, dHi:DWORD, dFirst:DWORD, dEnd:DWORD, dVisible:DWORD
+  local Visible:CHT_RANGE
 
   SetObject xsi
   mov xcx, [xsi].pOwner
@@ -172,28 +280,13 @@ Method ChartSeries.DecFindRange, uses xbx xdi xsi, pFirst:POINTER, pEnd:POINTER
 
   .else
     ;Unsorted data: count the points within the visible X range
+    s2s Visible.fLow, [xdi].ScaleX.fScaleMin, eax
+    s2s Visible.fTop, [xdi].ScaleX.fScaleMax, eax
     mov ebx, dFirst
     shl xbx, 1 + $Log2(sizeof(CHT_FLOAT))
     add xbx, [xsi].pData
-    mov ecx, [xsi].dDataCount
-    xor edx, edx
-    fld [xdi].ScaleX.fScaleMin                          ;Min
-    fld [xdi].ScaleX.fScaleMax                          ;Max | Min
-    .while ecx != 0
-      fld CHT_FLOAT ptr [xbx]                           ;X | Max | Min
-      fcomi st(0), st(2)
-      .if !CARRY?                                       ;X >= Min
-        fcomi st(0), st(1)
-        .if CARRY? || ZERO?                             ;X <= Max
-          inc edx
-        .endif
-      .endif
-      fUnload
-      add xbx, 2*sizeof(CHT_FLOAT)
-      dec ecx
-    .endw
-    fUnload 2
-    mov dVisible, edx
+    invoke ChtProcs.pCountX, xbx, [xsi].dDataCount, addr Visible
+    mov dVisible, eax
   .endif
 
   mov xcx, pFirst
@@ -247,6 +340,60 @@ Method ChartSeries.DecGrow, uses xbx, ppBuffer:POINTER, pdCapacity:POINTER, dNee
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     ChartSeries.DecWiden
+; Purpose:    Extend a range returned by DecFindRange. It contains only one point outside of the
+;             plot area on each side, but markers and bars of other points can reach into it.
+; Arguments:  Arg1: -> DWORD with the first index.
+;             Arg2: -> DWORD with the end index (last index + 1).
+;             Arg3: Pixels that an element reaches to the right of its data point.
+;             Arg4: Pixels that an element reaches to the left of its data point.
+; Return:     Nothing.
+
+Method ChartSeries.DecWiden, uses xbx xdi xsi, pFirst:POINTER, pEnd:POINTER, sdToRight:SDWORD, sdToLeft:SDWORD
+  local sdPx:SDWORD, dLast:DWORD
+
+  SetObject xsi
+  .ifBitSet [xsi].dFlags, CHT_SERIES_X_SORTED           ;Otherwise the range contains all points
+    mov xcx, [xsi].pOwner
+    mov xdi, [xcx].$Obj(Collection).pOwner              ;xdi -> ChartWnd
+    assume xdi:$ObjPtr(ChartWnd)
+    mov xcx, pFirst
+    mov ebx, DWORD ptr [xcx]
+    .while ebx > [xsi].dDataFrom
+      lea ecx, [ebx - 1]
+      shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
+      add xcx, [xsi].pData
+      ChtDecToPixX sdPx, <CHT_FLOAT ptr [xcx]>, xdi
+      mov eax, sdPx
+      add eax, sdToRight
+      .break .if SDWORD ptr eax < [xdi].PlotRect.left
+      dec ebx
+    .endw
+    mov xcx, pFirst
+    mov DWORD ptr [xcx], ebx
+
+    mov eax, [xsi].dDataFrom
+    add eax, [xsi].dDataCount
+    mov dLast, eax
+    mov xcx, pEnd
+    mov ebx, DWORD ptr [xcx]
+    .while ebx < dLast
+      mov ecx, ebx
+      shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
+      add xcx, [xsi].pData
+      ChtDecToPixX sdPx, <CHT_FLOAT ptr [xcx]>, xdi
+      mov eax, sdPx
+      sub eax, sdToLeft
+      .break .if SDWORD ptr eax > [xdi].PlotRect.right
+      inc ebx
+    .endw
+    mov xcx, pEnd
+    mov DWORD ptr [xcx], ebx
+    assume xdi:NOTHING
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     ChartSeries.DecInvalidate
 ; Purpose:    Force a rebuild of the decimation cache on the next Draw. Call it after changing the
 ;             data of the series without calling Scan.
@@ -256,6 +403,142 @@ MethodEnd
 Method ChartSeries.DecInvalidate
   SetObject xcx
   mov [xcx].dDecState, CHT_DEC_INVALID
+  m2z [xcx].dSumCount
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ChartSeries.DecMinMax
+; Purpose:    Find the smallest and the biggest Y value of an index range. The summary created by
+;             Scan is used for long ranges, so that most data points are not read.
+; Arguments:  Arg1: First data index.
+;             Arg2: End data index (last index + 1).
+;             Arg3: -> CHT_MINMAX. The indices are data indices or -1 if there is no value.
+; Return:     Nothing.
+
+ChtMergeMinMax macro ValueField:req, IndexField:req, ExitCond:req
+  ;;Merge Part into the result. Expects xbx -> result, edi = first index of Part
+  mov eax, Part.IndexField
+  .if eax != -1
+    add eax, edi
+    fld [xbx].CHT_MINMAX.ValueField                     ;;Old
+    fld Part.ValueField                                 ;;New | Old
+    fcomi st(0), st(1)
+    .if ExitCond                                        ;;Better
+      fst [xbx].CHT_MINMAX.ValueField
+      mov [xbx].CHT_MINMAX.IndexField, eax
+    .elseif [xbx].CHT_MINMAX.IndexField == -1
+      fst [xbx].CHT_MINMAX.ValueField
+      mov [xbx].CHT_MINMAX.IndexField, eax
+    .endif
+    fUnload 2
+  .endif
+endm
+
+Method ChartSeries.DecMinMax, uses xbx xdi xsi, dFirst:DWORD, dEnd:DWORD, pResult:POINTER
+  local Part:CHT_MINMAX, Blocks:CHT_MINMAX, dBlock0:DWORD, dBlock1:DWORD, dStop:DWORD, dPart:DWORD
+  local pSource:POINTER, dItems:DWORD
+
+  SetObject xsi
+  mov xbx, pResult
+
+  ;Complete blocks of the summary within the range
+  mov dBlock0, 0
+  mov dBlock1, 0
+  mov eax, dEnd
+  sub eax, dFirst
+  .if (eax >= 4*CHT_SUM_POINTS) && ([xsi].dSumCount != 0)
+    mov xcx, [xsi].pData
+    mov edx, [xsi].dSumFrom
+    mov eax, edx
+    add eax, [xsi].dSumCount
+    .if (xcx == [xsi].pSumData) && (dFirst >= edx) && (dEnd <= eax)
+      mov eax, dFirst
+      sub eax, edx
+      add eax, CHT_SUM_POINTS - 1
+      shr eax, $Log2(CHT_SUM_POINTS)
+      mov dBlock0, eax
+      mov eax, dEnd
+      sub eax, edx
+      shr eax, $Log2(CHT_SUM_POINTS)
+      mov dBlock1, eax
+    .endif
+  .endif
+
+  ;Points before the first block, or all points
+  mov edi, dFirst
+  mov eax, dEnd
+  .if dBlock1 != 0
+    mov eax, dBlock0
+    shl eax, $Log2(CHT_SUM_POINTS)
+    add eax, [xsi].dSumFrom
+  .endif
+  mov dStop, eax
+  sub eax, edi
+  mov dItems, eax
+  mov eax, edi
+  shl xax, 1 + $Log2(sizeof(CHT_FLOAT))
+  add xax, [xsi].pData
+  mov pSource, xax
+  invoke ChtProcs.pMinMaxY, pSource, dItems, xbx
+  .if [xbx].CHT_MINMAX.dMinIndex != -1
+    add [xbx].CHT_MINMAX.dMinIndex, edi
+  .endif
+  .if [xbx].CHT_MINMAX.dMaxIndex != -1
+    add [xbx].CHT_MINMAX.dMaxIndex, edi
+  .endif
+
+  .if dBlock1 != 0
+    ;Find the blocks with the extremes, then search the points of these blocks
+    mov eax, dBlock0
+    shl xax, $Log2(sizeof(CHT_RANGE))
+    add xax, [xsi].pSummary
+    mov pSource, xax
+    mov eax, dBlock1
+    sub eax, dBlock0
+    mov dItems, eax
+    invoke ChtProcs.pMergeRanges, pSource, dItems, addr Blocks
+
+    m2z dPart
+    .repeat
+      mov eax, Blocks.dMinIndex
+      .if dPart != 0
+        mov eax, Blocks.dMaxIndex
+      .endif
+      .if eax != -1
+        add eax, dBlock0
+        shl eax, $Log2(CHT_SUM_POINTS)
+        add eax, [xsi].dSumFrom
+        mov edi, eax
+        shl xax, 1 + $Log2(sizeof(CHT_FLOAT))
+        add xax, [xsi].pData
+        mov pSource, xax
+        invoke ChtProcs.pMinMaxY, pSource, CHT_SUM_POINTS, addr Part
+        .if dPart == 0
+          ChtMergeMinMax fLow, dMinIndex, CARRY?
+        .else
+          ChtMergeMinMax fTop, dMaxIndex, <!!CARRY? && !!ZERO?>
+        .endif
+      .endif
+      inc dPart
+    .until dPart == 2
+
+    ;Points after the last block
+    mov edi, dBlock1
+    shl edi, $Log2(CHT_SUM_POINTS)
+    add edi, [xsi].dSumFrom
+    mov eax, dEnd
+    sub eax, edi
+    .if !ZERO?
+      mov dItems, eax
+      mov eax, edi
+      shl xax, 1 + $Log2(sizeof(CHT_FLOAT))
+      add xax, [xsi].pData
+      mov pSource, xax
+      invoke ChtProcs.pMinMaxY, pSource, dItems, addr Part
+      ChtMergeMinMax fLow, dMinIndex, CARRY?
+      ChtMergeMinMax fTop, dMaxIndex, <!!CARRY? && !!ZERO?>
+    .endif
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -270,6 +553,7 @@ Method ChartSeries.Done, uses xsi
   invoke StrDispose, [xsi].pDescription
   MemFree [xsi].pDecBuffer, MEM_SAFE_FREE
   MemFree [xsi].pDecMarkers, MEM_SAFE_FREE
+  MemFree [xsi].pSummary, MEM_SAFE_FREE
   ACall xsi.Done
 MethodEnd
 
@@ -308,6 +592,29 @@ Method ChartSeries.GetToolTipText, uses xbx xdi xsi, pBuffer:PSTRING, dDataIndex
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     ChartSeries.InfoReserve
+; Purpose:    Reserve room for new InfoAreas, so that the collection doesn't have to grow repeatedly.
+; Arguments:  Arg1: Number of new InfoAreas.
+; Return:     Nothing.
+
+Method ChartSeries.InfoReserve, uses xdi xsi, dCount:DWORD
+  local dLimit:DWORD
+
+  SetObject xsi
+  mov xcx, [xsi].pOwner
+  mov xdi, [xcx].$Obj(Collection).pOwner                ;xdi -> ChartWnd
+  assume xdi:$ObjPtr(ChartWnd)
+  mov eax, dCount
+  add eax, [xdi].InfoAreas.dCount
+  .if eax > [xdi].InfoAreas.dLimit
+    add eax, [xdi].InfoAreas.dDelta
+    mov dLimit, eax
+    OCall [xdi].InfoAreas::DataCollection.SetLimit, dLimit
+  .endif
+  assume xdi:NOTHING
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     ChartSeries.Init
 ; Purpose:    Initialize the ChartSeries object.
 ; Arguments:  Arg1: -> Owner object = ChartWnd.Data
@@ -343,6 +650,7 @@ Method ChartSeries.Load, uses xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER_IN
   mov [xsi].dFlags, $32($OCall(pStream::Stream.BinRead32))
   BitClr [xsi].dFlags, CHT_SERIES_X_SORTED              ;Unknown until the next Scan
   mov [xsi].dDecState, CHT_DEC_INVALID
+  m2z [xsi].dSumCount
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -351,77 +659,79 @@ MethodEnd
 ; Arguments: Arg1: First element index, starting from 0 to dCapacity - 1.
 ;            Arg2: Element count.
 ; Return:    Nothing.
+; Note:      - NaNs are ignored.
+;            - The summary of the Y data (pSummary) is created at the same time.
 
 Method ChartSeries.Scan, uses xbx xdi xsi, dFrom:DWORD, dCount:DWORD
-  local dMaxX:DWORD, dMinX:DWORD, dMaxY:DWORD, dMinY:DWORD      ;They are all indices
-  local dSorted:DWORD
+  local MinMax:CHT_MINMAX, dSorted:DWORD, dBlocks:DWORD, dBytes:DWORD, pSource:POINTER, dItems:DWORD
 
 ;  DbgText "ChartSeries.Scan"
   SetObject xsi
   mov [xsi].dDecState, CHT_DEC_INVALID                  ;Data may have changed
+  m2z [xsi].dSumCount
   mov dSorted, TRUE
   .if dCount != 0
-    mov edi, dFrom
-    mov dMaxX, edi
-    mov dMinX, edi
-    mov dMaxY, edi
-    mov dMinY, edi
-
-    mov xbx, $OCall(xsi.ItemAt, 0, edi)
-    fld CHT_FLOAT ptr [xbx]                               ;Load first X data
-    fld st(0)                                             ;Copy it
-    fld CHT_FLOAT ptr [xbx + sizeof(CHT_FLOAT)]           ;Load first Y data
-    fld st(0)                                             ;Copy it
-
-    mov edi, 1                                            ;First values are just loaded
-    .while edi < dCount                                   ;MaxY | MinY | MaxX | MinX
-      add xbx, 2*sizeof(CHT_FLOAT)
-      fld CHT_FLOAT ptr [xbx]                             ;  X  | MaxY | MinY | MaxX | MinX
-      fcomi st(0), st(3)                                  ;Compare with maximum
-      .if !CARRY?                                         ;st(0) > st(1)
-        mov dMaxX, edi                                    ;Store relative index
-        fst st(3)                                         ;Store new max
-      .else
-        mov dSorted, FALSE                                ;X is below a previous X
-      .endif
-      fcomi st(0), st(4)                                  ;Compare with minimum
-      .if CARRY?                                          ;st(0) < st(1)
-        mov dMinX, edi                                    ;Store relative index
-        fst st(4)                                         ;Store new min
-      .endif
-      fUnload 1                                           ;MaxY | MinY | MaxX | MinX
-
-      fld CHT_FLOAT ptr [xbx + sizeof(CHT_FLOAT)]         ;  Y  | MaxY | MinY | MaxX | MinX
-      fcomi st(0), st(1)                                  ;Compare with maximum
-      .if !CARRY?                                         ;st(0) > st(1)
-        mov dMaxY, edi                                    ;Store relative index
-        fst st(1)                                         ;Store new max
-      .endif
-      fcomi st(0), st(2)                                  ;Compare with minimum
-      .if CARRY?                                          ;st(0) < st(1)
-        mov dMinY, edi                                    ;Store relative index
-        fst st(2)                                         ;Store new min
-      .endif
-      fUnload 1                                           ;MaxY | MinY | MaxX | MinX
-
-      inc edi
-    .endw
-    fUnload 4                                             ;Unload FPU stack
-
-    mov ecx, dFrom
-
-    mov eax, dMaxX                                        ;Calculate index of max data X
-    add eax, ecx
+    mov ebx, dFrom
+    shl xbx, 1 + $Log2(sizeof(CHT_FLOAT))
+    add xbx, [xsi].pData                                ;xbx -> first point
+    mov eax, dFrom
     mov [xsi].dDataMaxXIndex, eax
-    mov eax, dMinX                                        ;Calculate index of min data X
-    add eax, ecx
     mov [xsi].dDataMinXIndex, eax
-
-    mov eax, dMaxY                                        ;Calculate index of max data Y
-    add eax, ecx
     mov [xsi].dDataMaxYIndex, eax
-    add ecx, dMinY                                        ;Calculate index of min data Y
-    mov [xsi].dDataMinYIndex, ecx
+    mov [xsi].dDataMinYIndex, eax
+
+    ;Summary
+    mov eax, dCount
+    dec eax
+    shr eax, $Log2(CHT_SUM_POINTS)
+    inc eax
+    mov dBlocks, eax
+    shl eax, $Log2(sizeof(CHT_RANGE))
+    mov dBytes, eax
+    OCall xsi.DecGrow, addr [xsi].pSummary, addr [xsi].dSumCapacity, dBytes
+    .if xax != NULL
+      invoke ChtProcs.pSummary, xbx, dCount, [xsi].pSummary
+      mov dSorted, eax
+      mov xax, [xsi].pData
+      mov [xsi].pSumData, xax
+      m2m [xsi].dSumFrom, dFrom, eax
+      m2m [xsi].dSumCount, dCount, eax
+    .else
+      mov dSorted, FALSE                                ;Out of memory
+    .endif
+
+    ;Y values
+    mov eax, dFrom
+    add eax, dCount
+    mov dItems, eax
+    OCall xsi.DecMinMax, dFrom, dItems, addr MinMax
+    mov eax, MinMax.dMinIndex
+    .if eax != -1
+      mov [xsi].dDataMinYIndex, eax
+    .endif
+    mov eax, MinMax.dMaxIndex
+    .if eax != -1
+      mov [xsi].dDataMaxYIndex, eax
+    .endif
+
+    ;X values
+    .if dSorted != FALSE
+      mov eax, dItems
+      dec eax
+      mov [xsi].dDataMaxXIndex, eax
+    .else
+      invoke ChtProcs.pMinMaxX, xbx, dCount, addr MinMax
+      mov eax, MinMax.dMinIndex
+      .if eax != -1
+        add eax, dFrom
+        mov [xsi].dDataMinXIndex, eax
+      .endif
+      mov eax, MinMax.dMaxIndex
+      .if eax != -1
+        add eax, dFrom
+        mov [xsi].dDataMaxXIndex, eax
+      .endif
+    .endif
 
   .else
     mov ecx, -1

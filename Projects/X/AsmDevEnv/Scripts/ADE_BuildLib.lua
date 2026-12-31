@@ -27,7 +27,14 @@
 --            from BUILD_PRE.cmd, e.g. App64.exe, Tests_64W_RLS.exe. The newest one is used, i.e.
 --            the one of the last build (see FindExecutable).
 --          - Changed files are saved first. The step runs behind the busy curtain, Esc aborts it.
---          - Self-build: an executable that is running (e.g. ADE.exe built from ADE) can not be
+--          - Program arguments: first line that is not empty of the file <Name>.args in the project
+--            folder (text file, UTF-8), e.g. Paping.args with the line: -p 80 192.168.1.40
+--            %Name% is replaced with the environment variable. They are used by all steps that start
+--            or debug the executable. Without the file it is started without arguments.
+--          - Console programs (subsystem in the EXE header) are started in a window of Windows
+--            Terminal, if it is installed, otherwise in a normal console window. It stays open until
+--            a key is pressed.
+--          - An executable that is running (e.g. ADE.exe built from ADE: self-build) can not be
 --            overwritten by the linker. It is renamed to <Name>_old.exe first (Windows allows to
 --            rename a running executable), so the new one can be written.
 --          - Output pane (content type OUT, ADE.ini [OUT ...] sections): error and warning lines are
@@ -49,7 +56,7 @@
 --            Error and warning lines are kept as the tools write them (keyword "Error",
 --            "Warning", "error", "warning"), so line marks can be based on them.
 -- Author: G. Friedrich
--- Version 2.8, December 2026
+-- Version 2.9, December 2026
 
 local M = {}
 
@@ -125,6 +132,20 @@ function M.ToVars(s)
   if not OBJASM_PAT or not s then return s end
   s = s:gsub(OBJASM_PAT .. "([\\/\"%s%]])", "$(ObjAsmDir)%1")
   return (s:gsub(OBJASM_PAT .. "$", "$(ObjAsmDir)"))
+end
+
+-- Folder of ADE.exe: this file is in its Scripts folder
+local function AdeDir()
+  local sSrc = debug.getinfo(1, "S").source:gsub("^@", "")
+  local sScripts = M.DirOf(sSrc)
+  return sScripts and M.DirOf(sScripts) or nil
+end
+
+-- true: the executable sName (without extension, e.g. "ADE", "ADE64") in sDir is ADE itself
+local function IsAde(sDir, sName)
+  local sAde = AdeDir()
+  return sAde ~= nil and sName:lower():find("^ade") ~= nil and
+         sDir:gsub("/", "\\"):lower() == sAde:gsub("/", "\\"):lower()
 end
 
 -- ---------------------------------------------------------------------------------------------------
@@ -284,7 +305,106 @@ function M.FindExecutable(sDir, sName)
   return nil
 end
 
--- Self-build: a running executable can not be overwritten, but renamed.
+-- ---------------------------------------------------------------------------------------------------
+-- Start of the executable
+
+-- Arguments of the program: first line that is not empty of <sName>.args, "" if there is none
+-- sName: name of the project (main .asm file) without extension
+function M.ProgramArgs(sDir, sName)
+  local s = M.ReadFile(sDir .. "\\" .. sName .. ".args")
+  if not s then return "" end
+  s = s:gsub("^\xEF\xBB\xBF", ""):gsub("\0.*$", "")      -- UTF-8 BOM
+  for sLine in s:gmatch("[^\r\n]+") do
+    local sArgs = sLine:gsub("^%s+", ""):gsub("%s+$", "")
+    if sArgs ~= "" then
+      if select(2, sArgs:gsub('"', "")) % 2 ~= 0 then sArgs = sArgs .. '"' end    -- Missing quote
+      return (sArgs:gsub("%%([^%%]+)%%", function(sVar) return os.getenv(sVar) end))
+    end
+  end
+  return ""
+end
+
+-- true: the executable is a console program (IMAGE_OPTIONAL_HEADER.Subsystem)
+function M.IsConsoleExe(sExe)
+  local h = io.open(sExe, "rb")
+  if not h then return false end
+  local s = h:read(4096) or ""
+  h:close()
+  if #s < 64 or s:sub(1, 2) ~= "MZ" then return false end
+  local dPE = string.unpack("<I4", s, 0x3C + 1)
+  if dPE + 0x5E > #s or s:sub(dPE + 1, dPE + 4) ~= "PE\0\0" then return false end
+  return string.unpack("<I2", s, dPE + 0x5C + 1) == 3   -- IMAGE_SUBSYSTEM_WINDOWS_CUI
+end
+
+-- Text for cmd.exe: its special characters outside of quotes are escaped
+local function CmdText(s)
+  local bQuoted = false
+  return (s:gsub('["&|<>^()]', function(c)
+    if c == '"' then bQuoted = not bQuoted return c end
+    return bQuoted and c or "^" .. c
+  end))
+end
+
+-- Command line that shows a console program in its own window: Windows Terminal if it is installed,
+--   otherwise a normal console window
+-- sInner: command line for the cmd.exe in that window
+local function ConsoleCmd(sInner, sTitle, sDir)
+  local sCmd
+  if Application.RunCommand("where /q wt.exe", sDir) == 0 then
+    -- wt.exe splits its command line like a C program (\" = quote) and puts the parts together again
+    --   for cmd.exe. A semicolon separates commands of wt.exe, \; is a plain one.
+    sInner = sInner:gsub('(\\*)"', '%1%1\\"'):gsub(";", "\\;")
+    sCmd = 'start "" wt.exe -w new -d . --title "' .. sTitle .. '" cmd /d /s /c "' .. sInner .. '"'
+  else
+    sCmd = 'start "' .. sTitle .. '" cmd /d /s /c "' .. sInner .. '"'
+  end
+  return (sCmd:gsub('["&|<>^()]', "^%0"))               -- Nothing is special for the first cmd.exe
+end
+
+-- Start a program on its own, ADE does not wait for it. sArgs: see ProgramArgs
+function M.StartProgram(sExe, sArgs, sDir)
+  local sCmd = '"' .. sExe .. '"' .. (sArgs ~= "" and " " .. CmdText(sArgs) or "")
+  if M.IsConsoleExe(sExe) then
+    -- %^errorlevel% + call: the value after the program has ended, not the one of the line start
+    sCmd = ConsoleCmd(sCmd .. " & echo( & call echo Exit code: %^errorlevel% & pause",
+                      M.NameOf(sExe), sDir)
+  else
+    sCmd = 'start "" ' .. sCmd
+  end
+  Application.RunCommand(sCmd, sDir)
+end
+
+-- Debug a program in ADE. A console program uses a Windows Terminal window, if it is installed.
+--   The window is held open by waitfor.exe: ADE starts the program in the console of that process
+--   and ends it after the debug session, then the window waits for a key. Without Windows Terminal
+--   the program gets a normal console window, which is closed when the program ends.
+local function WaitForPIDs(sDir)
+  local t = {}
+  local _, s = Application.RunCommand('tasklist /fi "imagename eq waitfor.exe" /fo csv /nh', sDir)
+  for sPID in (s or ""):gmatch('"waitfor%.exe","(%d+)"') do t[sPID] = true end
+  return t
+end
+
+function M.DebugProgram(sExe, sArgs, sDir)
+  local dPID = 0
+  if M.IsConsoleExe(sExe) and
+     Application.RunCommand("where /q wt.exe && where /q waitfor.exe", sDir) == 0 then
+    local tOld = WaitForPIDs(sDir)
+    Application.RunCommand(ConsoleCmd("waitfor /t 99999 ADEDebug" .. os.time() .. " >nul 2>&1 & echo( & pause",
+                                      M.NameOf(sExe), sDir), sDir)
+    local dEnd = os.time() + 6
+    while dPID == 0 and os.time() < dEnd do
+      for sPID in pairs(WaitForPIDs(sDir)) do
+        if not tOld[sPID] then dPID = math.tointeger(tonumber(sPID)) end
+      end
+    end
+  end
+  if not Application.DebugStart(sExe, sArgs, dPID) and dPID ~= 0 then
+    Application.RunCommand("taskkill /f /pid " .. dPID, sDir)
+  end
+end
+
+-- A running executable can not be overwritten, but renamed.
 -- sName: name of the executable without extension
 -- Return: note for the output or nil, path of the renamed file or nil
 local function FreeExecutable(sDir, sName)
@@ -461,7 +581,7 @@ end
 
 -- Run the command of a step in a project folder behind the busy curtain (BusyStart, the caller
 --   calls BusyStop). sBusy: text of the curtain or nil for the default text.
--- Return: sText (tool output), tResult, tNotes, bSelf (the executable was renamed: self-build)
+-- Return: sText (tool output), tResult, tNotes, bSelf (self-build: ADE.exe itself was renamed)
 --   tResult.exe: name of the linked executable without extension, nil if there is none
 local function Execute(tStep, sStep, sDir, sName, sBusyText)
   -- Steps that write the executable: free it if it is running (self-build)
@@ -539,7 +659,10 @@ local function Execute(tStep, sStep, sDir, sName, sBusyText)
     tNotes[#tNotes] = nil
     sOld = nil
   end
-  local bSelf = (sOld ~= nil) and tResult.exe ~= nil and tResult.exe:lower() == sFreed:lower()
+  -- Any other program that is still running (e.g. in the debugger) does not matter: the new one is
+  --   started as a second instance
+  local bSelf = (sOld ~= nil) and tResult.exe ~= nil and tResult.exe:lower() == sFreed:lower() and
+                IsAde(sDir, sFreed)
   return sText, tResult, tNotes, bSelf
 end
 
@@ -568,14 +691,15 @@ function M.Run(sStep)
 
   -- Start the executable ("run")
   local sExeName = tResult.exe                          -- With suffix, nil: no executable built
+  local sArgs = M.ProgramArgs(sDir, sName)
   if sStep == "run" and not tResult.failed and not bAborted then
     if not sExeName then
       tNotes[#tNotes + 1] = "No " .. sName .. ".exe to start (DLL or LIB project?)."
     elseif bSelf then
       tNotes[#tNotes + 1] = sExeName .. ".exe is this program: restart it to use the new build."
     else
-      Application.RunCommand('start "" "' .. sDir .. "\\" .. sExeName .. '.exe"', sDir)
-      tNotes[#tNotes + 1] = "Started " .. sExeName .. ".exe"
+      M.StartProgram(sDir .. "\\" .. sExeName .. ".exe", sArgs, sDir)
+      tNotes[#tNotes + 1] = "Started " .. sExeName .. ".exe" .. (sArgs ~= "" and " " .. sArgs or "")
     end
   end
 
@@ -590,7 +714,8 @@ function M.Run(sStep)
         tNotes[#tNotes + 1] = "Visual Studio (devenv.exe) was not found (OA_SET.cmd, vswhere)."
       else
         -- start: the debugger runs on its own, ADE does not wait for it
-        Application.RunCommand('start "" "' .. sDevenv .. '" /debugexe "' .. sExe .. '"', sDir)
+        Application.RunCommand('start "" "' .. sDevenv .. '" /debugexe "' .. sExe .. '"' ..
+                               (sArgs ~= "" and " " .. CmdText(sArgs) or ""), sDir)
         tNotes[#tNotes + 1] = sExeName .. ".exe opened in the Visual Studio debugger (F5 starts it)."
         if bSelf then
           tNotes[#tNotes + 1] = "The new " .. sExeName .. ".exe runs as a second instance."
@@ -624,7 +749,7 @@ function M.Run(sStep)
     M.GotoOutputLine(dFirstIssue)                       -- First error: double click opens it
     if USE_ISSUE_LIST then M.ShowIssues(tIssues, sDir) end
   elseif sDebugExe then
-    Application.DebugStart(sDebugExe)
+    M.DebugProgram(sDebugExe, sArgs, sDir)
   end
 end
 
@@ -642,8 +767,7 @@ function M.Start()
                        "Build the project first (DLL or LIB project?).", "Run", 48)
     return
   end
-  -- start: the program runs on its own, ADE does not wait for it
-  Application.RunCommand('start "" "' .. sDir .. "\\" .. sExeName .. '.exe"', sDir)
+  M.StartProgram(sDir .. "\\" .. sExeName .. ".exe", M.ProgramArgs(sDir, sName), sDir)
 end
 
 -- Choose a step from a list and run it. tSteps: steps to show (see M.STEPS)
@@ -679,13 +803,6 @@ end
 -- Solution
 
 M.SOLUTION_STEPS = { "all", "asm", "rc", "link" }
-
--- Folder of ADE.exe: this file is in its Scripts folder
-local function AdeDir()
-  local sSrc = debug.getinfo(1, "S").source:gsub("^@", "")
-  local sScripts = M.DirOf(sSrc)
-  return sScripts and M.DirOf(sScripts) or nil
-end
 
 -- Expand a path of a solution file: $(ObjAsmDir), $(AdeDir), %EnvVar%; relative to sBase
 local function ExpandPath(sPath, sBase)

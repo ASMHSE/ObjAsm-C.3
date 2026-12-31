@@ -75,7 +75,7 @@ AppStatusbarScaled  BYTE  (sizeof(DEF_STATUSBAR) + APP_SB_PARTS*sizeof(DEF_STATU
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  AppIconsLoad
 ; Purpose:    (Re)load the menu and toolbar icons in the size of the DPI. The image list keeps its
-;             HANDLE, so the toolbars and XMenu keep using it.
+;             HANDLE, so the toolbars and NeoMenu keep using it.
 ; Arguments:  Arg1: -> Application.
 ; Return:     Nothing.
 
@@ -139,7 +139,7 @@ AppToolbarDpi proc uses xbx xdi xsi pApp:POINTER, pToolbar:POINTER
 
   mov xsi, pApp
   mov xax, pToolbar
-  mov xbx, [xax].$Obj(Toolbar).hWnd
+  mov xbx, [xax].$Obj(DcToolbar).hWnd
   mov xdi, [xsi].$Obj(Application).pIconImageList
   ;The minimum button height follows the font
   invoke SendMessage, xbx, WM_SETFONT, [xsi].$Obj(Application).hUiFont, FALSE
@@ -157,7 +157,7 @@ AppToolbarDpi proc uses xbx xdi xsi pApp:POINTER, pToolbar:POINTER
   shl ecx, 16
   or eax, ecx
   invoke SendMessage, xbx, TB_SETBUTTONSIZE, 0, xax
-  OCall [xsi].$Obj(Application).pRebar::Rebar.UpdateBand, xbx
+  OCall [xsi].$Obj(Application).pRebar::DcRebar.UpdateBand, xbx
   ret
 AppToolbarDpi endp
 
@@ -177,7 +177,7 @@ AppBarsDpi proc uses xbx xsi pApp:POINTER
 
   invoke AppStatusbarScale, [xsi].$Obj(Application).dDpi
   mov xcx, [xsi].$Obj(Application).pStatusbar
-  invoke SendMessage, [xcx].$Obj(Statusbar).hWnd, WM_SETFONT, [xsi].$Obj(Application).hUiFont, TRUE
+  invoke SendMessage, [xcx].$Obj(DcStatusbar).hWnd, WM_SETFONT, [xsi].$Obj(Application).hUiFont, TRUE
   ;The control doesn't always adapt its height to a new font: set a minimum height
   mov hDC, $invoke(GetDC, [xsi].$Obj(Application).hWnd)
   mov hPrevFnt, $invoke(SelectObject, hDC, [xsi].$Obj(Application).hUiFont)
@@ -187,13 +187,11 @@ AppBarsDpi proc uses xbx xsi pApp:POINTER
   invoke DpiScale, 4, [xsi].$Obj(Application).dDpi
   add eax, TM.tmHeight
   mov xcx, [xsi].$Obj(Application).pStatusbar
-  invoke SendMessage, [xcx].$Obj(Statusbar).hWnd, SB_SETMINHEIGHT, eax, 0
+  invoke SendMessage, [xcx].$Obj(DcStatusbar).hWnd, SB_SETMINHEIGHT, eax, 0
   mov xcx, [xsi].$Obj(Application).pStatusbar
-  invoke SendMessage, [xcx].$Obj(Statusbar).hWnd, WM_SIZE, 0, 0   ;New height
-  OCall [xsi].$Obj(Application).pStatusbar::Statusbar.SetPartWidths
+  invoke SendMessage, [xcx].$Obj(DcStatusbar).hWnd, WM_SIZE, 0, 0   ;New height
+  OCall [xsi].$Obj(Application).pStatusbar::DcStatusbar.SetPartWidths
 
-  mov xcx, [xsi].$Obj(Application).pRebar
-  m2m [xcx].$Obj(Rebar).dDpi, [xsi].$Obj(Application).dDpi, eax   ;Used by Rebar.UpdateBand
   invoke AppToolbarDpi, xsi, [xsi].$Obj(Application).pToolbarWindow
   invoke AppToolbarDpi, xsi, [xsi].$Obj(Application).pToolbarEdit
   invoke AppToolbarDpi, xsi, [xsi].$Obj(Application).pToolbarFile
@@ -202,37 +200,6 @@ AppBarsDpi proc uses xbx xsi pApp:POINTER
   .endif
   ret
 AppBarsDpi endp
-
-; --------------------------------------------------------------------------------------------------
-; Procedure:  AppRebarBkgnd
-; Purpose:    Paint the background of the rebar into a DC, so that a toolbar gets exactly the
-;             same background as the band it sits on.
-; Arguments:  Arg1: -> Application.
-;             Arg2: DC HANDLE.
-;             Arg3: Window HANDLE whose client coordinates the DC uses (toolbar or main window).
-; Return:     Nothing.
-
-AppRebarBkgnd proc uses xbx xsi pApp:POINTER, hDC:HDC, hWndFrom:HWND
-  local Rct:RECT, Pt:POINT, OldOrg:POINT
-
-  mov xsi, pApp
-  invoke GetClipBox, hDC, addr Rct
-  invoke GetSysColorBrush, COLOR_BTNFACE
-  invoke FillRect, hDC, addr Rct, xax
-  mov xax, [xsi].$Obj(Application).pRebar
-  .if xax != NULL
-    mov xbx, [xax].$Obj(Rebar).hWnd
-    m2z Pt.x
-    m2z Pt.y
-    invoke MapWindowPoints, hWndFrom, xbx, addr Pt, 1   ;Origin of hWndFrom in rebar coords
-    neg Pt.x
-    neg Pt.y
-    invoke OffsetViewportOrgEx, hDC, Pt.x, Pt.y, addr OldOrg
-    invoke SendMessage, xbx, WM_ERASEBKGND, hDC, 0
-    invoke SetViewportOrgEx, hDC, OldOrg.x, OldOrg.y, NULL
-  .endif
-  ret
-AppRebarBkgnd endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  AppWndIcon
@@ -338,8 +305,8 @@ AppMdiChildDpi endp
 ; Purpose:    Rebuild everything that depends on the DPI for a new DPI of the main window.
 ; Arguments:  Arg1: New DPI.
 ; Return:     Nothing.
-; Note:       XMenu.OnDpiChanged updates the menu after this method (XMenu subclasses the main
-;             window and calls its window procedure first).
+; Note:       NeoMenu.OnDpiChanged updates the menu after this method (it subclasses the main window
+;             and calls its window procedure first).
 
 Method Application.DpiApply, uses xsi, dNewDpi:DWORD
   SetObject xsi
@@ -358,7 +325,9 @@ Method Application.DpiApply, uses xsi, dNewDpi:DWORD
     mov xcx, [xax].$Obj(DbgMdiClient).hWnd
     invoke EnumChildWindows, xcx, offset AppMdiChildDpi, xcx
   .endif
-  OCall xsi.RecalcFrame
+  OCall xsi.UpdateLayout                                ;Height of the caption
+  ;Windows informs the Neo controls after this window. Then the bars must be measured again
+  invoke PostMessage, [xsi].hWnd, WM_DC_MDIBUTTONS, TRUE, 0
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -409,7 +378,6 @@ Method DbgMdiChild.DpiApply, uses xbx xsi
 
   SetObject xsi
   OCall xsi.IconUpdate
-  OCall xsi.RecalcFrame
   ;Position and size of the restored child scale with the DPI
   mov WP.length_, sizeof(WINDOWPLACEMENT)
   invoke GetWindowPlacement, [xsi].hWnd, addr WP
@@ -428,6 +396,7 @@ Method DbgMdiChild.DpiApply, uses xbx xsi
     mov WP.showCmd, SW_SHOWMINNOACTIVE
   .endif
   invoke SetWindowPlacement, [xsi].hWnd, addr WP
+  OCall xsi.FrameRefresh
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

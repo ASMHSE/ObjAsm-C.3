@@ -321,7 +321,7 @@ Method HttpServer.HandlePostRequest, uses xbx xdi xsi, pRequest:PHTTP_REQUEST
             mov xcx, [xsi].pOwner
 
             ;Reuse the existing WM_COPYDATA code
-            invoke SendMessage, [xcx].$Obj(Window).hWnd, WM_COPYDATA, -1, addr CDS
+            invoke SendMessage, [xcx].$Obj(Application).hWnd, WM_COPYDATA, -1, addr CDS
             MemFree xbx
           .endif
 
@@ -435,7 +435,7 @@ MethodEnd
 ;            mov CDS.dwData, DGB_MSG_ID                        ;Set DebugCenter identifier
 ;            m2m CDS.lpData, pUnencryptedBuffer, xax
 ;            m2m CDS.cbData, dUnencryptedSize, eax
-;            invoke SendMessage, [xcx].$Obj(Window).hWnd, WM_COPYDATA, -1, addr CDS
+;            invoke SendMessage, [xcx].$Obj(Application).hWnd, WM_COPYDATA, -1, addr CDS
 ;            MemFree pUnencryptedBuffer
 ;          .endif
 ;

@@ -22,6 +22,8 @@
 ;                 are created for it (FontsCreate) and Padding, frame, grid and division pens, the
 ;                 dialog popup offset and the wheel steps are scaled from 96 DPI. DpiUpdate is
 ;                 called on WM_DPICHANGED, WM_DPICHANGED_AFTERPARENT and WM_PAINT.
+;             Version C.1.5, December 2026
+;               - Init selects the calculation kernels (ChtInitKernel).
 ; ==================================================================================================
 
 
@@ -1799,6 +1801,7 @@ Method ChartWnd.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
 
   ;DbgText "ChartWnd.OnCreate"
   SetObject xsi
+  invoke ChtInitKernel                                  ;Select the best code for this CPU
   invoke ChtGetDpi, [xsi].hWnd
   mov [xsi].dDpi, eax
 

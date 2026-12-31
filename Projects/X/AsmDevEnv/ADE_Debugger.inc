@@ -22,13 +22,14 @@
 ;             - The engine passes addresses as QWORDs in both bitnesses. "mov QWORD, 0" clears only the
 ;               lower half in 32 bit code: use the macros QwZero, QwCopy, QwAdd and QwSub. ICall passes
 ;               a constant as DWORD: use qDbgNull for a QWORD argument.
-;             - Started by the script ADE_DebugStart.lua => Application.DebugStart(sExe).
+;             - Started by the script ADE_DebugStart.lua => Application.DebugStart(sExe, sArgs, dPID).
 ; ==================================================================================================
 
 
 DBG_BP_MAX          equ   256                           ;Max. breakpoints
 DBG_TEXT_MAX        equ   32768                         ;Bytes of a report
 DBG_LINE_MAX        equ   1024                          ;wsprintfA limit
+DBG_ARGS_MAX        equ   2048                          ;Arguments of the program
 
 ;EditorLine.dDbgMark
 DBGM_BREAKPOINT     equ   BIT00
@@ -246,6 +247,9 @@ DbgLock             CRITICAL_SECTION <>
 DbgToLine           DBG_BP    <>                        ;Target of "Run to cursor"
 cDbgCommand         CHRA      DBG_LINE_MAX dup(?)
 cDbgExe             CHRA      MAX_PATH dup(?)
+cDbgArgs            CHRA      DBG_ARGS_MAX dup(?)       ;Arguments of the program
+dDbgConPID          DWORD     ?                         ;Process whose console the program uses or 0
+hDbgConProc         HANDLE    ?                         ;Its HANDLE: ended after the debug session
 cDbgSetValue        CHRA      256 dup(?)
 DbgFrames           DEBUG_STACK_FRAME DBG_FRAME_MAX dup(<>)
 dDbgFrameCount      DWORD     ?
@@ -1940,13 +1944,15 @@ DbgSetValue endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  DbgCreateProcess
-; Purpose:    Start the program (cDbgExe) in its folder, stopped before its first instruction, and
-;             load its symbols.
+; Purpose:    Start the program (cDbgExe, cDbgArgs) in its folder, stopped before its first
+;             instruction, and load its symbols.
 ; Arguments:  None.
 ; Return:     eax = TRUE if succeeded.
 
 DbgCreateProcess proc uses xbx xdi
-  local cDir[MAX_PATH]:CHRA, cPrevDir[MAX_PATH]:CHRA, cCmd[2*MAX_PATH]:CHRA
+  local cDir[MAX_PATH]:CHRA, cPrevDir[MAX_PATH]:CHRA
+  local cCmd[2*MAX_PATH + DBG_ARGS_MAX]:CHRA
+  local dAttached:DWORD, dFlags:DWORD, hStdIn:HANDLE, hStdOut:HANDLE, hStdErr:HANDLE
 
   invoke lstrcpyA, addr cDir, addr cDbgExe
   lea xax, cDir
@@ -1969,30 +1975,54 @@ DbgCreateProcess proc uses xbx xdi
   invoke GetCurrentDirectoryA, MAX_PATH, addr cPrevDir
   invoke SetCurrentDirectoryA, addr cDir
   invoke wsprintfA, addr cCmd, $OfsCStrA('"%s"'), addr cDbgExe
-  ICall pDbgClient::IDebugClient.CreateProcess, qDbgNull, addr cCmd, \
-                                  DEBUG_ONLY_THIS_PROCESS or CREATE_NEW_CONSOLE
+  .if cDbgArgs[0] != 0
+    invoke lstrcatA, addr cCmd, $OfsCStrA(" ")
+    invoke lstrcatA, addr cCmd, addr cDbgArgs           ;May exceed the limit of wsprintfA
+  .endif
+  ;Console of another process (Windows Terminal): the program inherits it from ADE, which has none
+  ;  of its own and is attached to it only until the program has started
+  mov dAttached, FALSE
+  mov dFlags, DEBUG_ONLY_THIS_PROCESS or CREATE_NEW_CONSOLE
+  .if dDbgConPID != 0
+    mov hStdIn, $invoke(GetStdHandle, STD_INPUT_HANDLE)
+    mov hStdOut, $invoke(GetStdHandle, STD_OUTPUT_HANDLE)
+    mov hStdErr, $invoke(GetStdHandle, STD_ERROR_HANDLE)
+    invoke AttachConsole, dDbgConPID
+    .if eax != FALSE
+      mov dAttached, TRUE
+      mov dFlags, DEBUG_ONLY_THIS_PROCESS
+    .endif
+  .endif
+  ICall pDbgClient::IDebugClient.CreateProcess, qDbgNull, addr cCmd, dFlags
   mov edi, eax
   .if cPrevDir[0] != 0
     invoke SetCurrentDirectoryA, addr cPrevDir
   .endif
   .if edi == S_OK
     ICall pDbgControl::IDebugControl.WaitForEvent, 0, 30000
-    .if eax == S_OK
-      lea xdi, cDbgExe                                  ;File name
-      mov xcx, xdi
-      .while BYTE ptr [xcx] != 0
-        .if BYTE ptr [xcx] == "\"
-          lea xdi, [xcx + 1]
-        .endif
-        inc xcx
-      .endw
-      invoke wsprintfA, addr cCmd, $OfsCStrA("/f %s"), xdi
-      ICall pDbgSymbols::IDebugSymbols.Reload, addr cCmd
-      invoke DbgGlobalsFind
-      ICall pDbgControl::IDebugControl.SetCodeLevel, DEBUG_LEVEL_SOURCE
-      mov eax, TRUE
-      ret
-    .endif
+    mov edi, eax
+  .endif
+  .if dAttached != FALSE
+    invoke FreeConsole
+    invoke SetStdHandle, STD_INPUT_HANDLE, hStdIn
+    invoke SetStdHandle, STD_OUTPUT_HANDLE, hStdOut
+    invoke SetStdHandle, STD_ERROR_HANDLE, hStdErr
+  .endif
+  .if edi == S_OK
+    lea xdi, cDbgExe                                  ;File name
+    mov xcx, xdi
+    .while BYTE ptr [xcx] != 0
+      .if BYTE ptr [xcx] == "\"
+        lea xdi, [xcx + 1]
+      .endif
+      inc xcx
+    .endw
+    invoke wsprintfA, addr cCmd, $OfsCStrA("/f %s"), xdi
+    ICall pDbgSymbols::IDebugSymbols.Reload, addr cCmd
+    invoke DbgGlobalsFind
+    ICall pDbgControl::IDebugControl.SetCodeLevel, DEBUG_LEVEL_SOURCE
+    mov eax, TRUE
+    ret
   .endif
   xor eax, eax
   ret
@@ -2188,6 +2218,23 @@ DbgRun proc uses xbx xdi
 DbgRun endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  DbgConsoleFree
+; Purpose:    End the process that holds the console window of the program (see ADE_BuildLib.lua,
+;             DebugProgram). The window then waits for a key.
+; Arguments:  None.
+; Return:     Nothing.
+
+DbgConsoleFree proc
+  .if hDbgConProc != 0
+    invoke TerminateProcess, hDbgConProc, 0
+    invoke CloseHandle, hDbgConProc
+    mov hDbgConProc, 0
+  .endif
+  mov dDbgConPID, 0
+  ret
+DbgConsoleFree endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  DbgThread
 ; Purpose:    Thread procedure: one debug session.
 ; Arguments:  Arg1: Not used.
@@ -2212,6 +2259,7 @@ DbgThread proc pParam:POINTER
     .endif
   .endif
   invoke DbgEngineFree
+  invoke DbgConsoleFree
   invoke DbgReportSend
   invoke PostMessage, hDbgWnd, WM_ADE_DEBUG, DBGE_ENDED, 0
   xor eax, eax
@@ -2422,9 +2470,12 @@ DbgTbRequest endp
 ; Procedure:  DbgStart
 ; Purpose:    Start a debug session.
 ; Arguments:  Arg1: -> Full name of the executable (WIDE).
-; Return:     eax = TRUE if the session was started.
+;             Arg2: -> Arguments of the program (WIDE) or NULL.
+;             Arg3: PID of the process whose console a console program uses, 0 = new console window.
+;                   The process is ended after the debug session.
+; Return:     eax = TRUE if the session was started. Too long arguments: FALSE.
 
-DbgStart proc uses xbx pExeName:PSTRINGW
+DbgStart proc uses xbx pExeName:PSTRINGW, pArgs:PSTRINGW, dConPID:DWORD
   local dThreadID:DWORD
 
   .if dDbgState != DBGS_NONE
@@ -2446,6 +2497,21 @@ DbgStart proc uses xbx pExeName:PSTRINGW
     mov hDbgThread, 0
   .endif
   invoke WideCharToMultiByte, CP_ACP, 0, pExeName, -1, addr cDbgExe, MAX_PATH, NULL, NULL
+  mov cDbgArgs[0], 0
+  .if pArgs != NULL
+    invoke WideCharToMultiByte, CP_ACP, 0, pArgs, -1, addr cDbgArgs, DBG_ARGS_MAX, NULL, NULL
+    .if eax == 0                                        ;Too long
+      ret
+    .endif
+  .endif
+  mov dDbgConPID, 0
+  mov hDbgConProc, 0
+  .if dConPID != 0
+    mov hDbgConProc, $invoke(OpenProcess, PROCESS_TERMINATE, FALSE, dConPID)
+    .if xax != 0
+      m2m dDbgConPID, dConPID, eax
+    .endif
+  .endif
   m2m hDbgWnd, $ObjTmpl(Application).hWnd, xax
   invoke ResetEvent, hDbgCmdEvent
   mov dDbgCmd, DBGC_NONE
@@ -2456,6 +2522,7 @@ DbgStart proc uses xbx pExeName:PSTRINGW
   mov hDbgThread, xax
   .if xax == 0
     mov dDbgState, DBGS_NONE
+    invoke DbgConsoleFree
     xor eax, eax
     ret
   .endif
@@ -2788,17 +2855,31 @@ DbgMenuCommand endp
 ; Purpose:    Start a program in the debugger of ADE.
 ; Arguments:  Arg1: -> lua_State
 ; Return:     eax = Number of arguments returned on the lua stack.
-; Lua call:   bStarted = Application.DebugStart("C:\\Path\\App.exe")
+; Lua call:   bStarted = Application.DebugStart("C:\\Path\\App.exe" [, "Arguments" [, dPID]])
+;             dPID: process whose console is used (see DbgStart).
 ;             false if a program is already being debugged.
 
-ApplicationDebugStart proc uses xbx xdi pLuaState:ptr lua_State
+ApplicationDebugStart proc uses xbx xdi xsi pLuaState:ptr lua_State
+  local dConPID:DWORD
+
   invoke ScriptGetWide, pLuaState, 1
   mov xdi, xax
+  xor esi, esi
+  invoke lua_type, pLuaState, 2
+  .if SDWORD ptr eax > 0                                ;Not none or nil
+    invoke ScriptGetWide, pLuaState, 2
+    mov xsi, xax
+  .endif
+  invoke luaL_optinteger, pLuaState, 3, 0
+  mov dConPID, eax
   xor ebx, ebx
   .if xdi != NULL
-    invoke DbgStart, xdi
+    invoke DbgStart, xdi, xsi, dConPID
     mov ebx, eax
     MemFree xdi
+  .endif
+  .if xsi != NULL
+    MemFree xsi
   .endif
   invoke lua_pushboolean, pLuaState, ebx
   mov eax, 1

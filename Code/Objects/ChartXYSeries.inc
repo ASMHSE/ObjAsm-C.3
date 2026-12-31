@@ -16,6 +16,13 @@
 ;               - DPI awareness. DpiSync scales line width, marker size and marker border width
 ;                 from 96 DPI to the DPI of the ChartWnd. All drawing uses the dPxXxx values.
 ;                 Dashed lines wider than 1 pixel stay dashed (ChtCreatePen).
+;             Version 1.5.0, December 2026
+;               - Sorted lines are decimated with the data summary. All coordinates are calculated by the
+;                 kernels (DecMap).
+;               - Lines that are not decimated are drawn with a single call too.
+;               - Lines wider than 1 pixel are drawn in chunks (ChtPolyline). GDI needs seconds for a single
+;                 wide line with some thousand points.
+;               - All markers are composed in one bitmap with alpha channel and drawn with one call.
 ; ==================================================================================================
 
 
@@ -76,28 +83,203 @@ ChtDecCreateDib proc dWidth:DWORD, dHeight:DWORD, ppBits:POINTER
 ChtDecCreateDib endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  ChtDecimate
+; Purpose:    Simplify a polyline in device coordinates. Consecutive points in the same pixel column
+;             or in the same pixel row form a run. Each run is replaced by its first, min, max and
+;             last point, so a solid line covers exactly the same pixels. The points can be passed
+;             in several chunks, the state is kept in the CHT_DECIMATOR.
+; Arguments:  Arg1: -> CHT_DECIMATOR.
+;             Arg2: -> POINTs.
+;             Arg3: Number of points, 0 = write the last run.
+; Return:     Nothing. pOut -> behind the last written POINT.
+; Note:       The output never has more points than the input.
+
+ChtDecOut macro sdX:req, sdY:req
+  mov eax, sdX
+  mov edx, sdY
+  mov [xdi].POINT.x, eax
+  mov [xdi].POINT.y, edx
+  add xdi, sizeof(POINT)
+endm
+
+ChtDecimate proc uses xbx xdi xsi pDecimator:POINTER, pPoints:POINTER, dCount:DWORD
+  mov xbx, pDecimator
+  assume xbx:ptr CHT_DECIMATOR
+  mov xsi, pPoints
+  mov xdi, [xbx].pOut
+  mov ecx, dCount
+  test ecx, ecx
+  jz @@Flush
+
+  align 16
+@@Next:
+  mov eax, [xsi].POINT.x
+  mov edx, [xsi].POINT.y
+  cmp [xbx].dMode, CHT_DECIMATE_COLUMN
+  jb @@Single
+  ja @@Row
+  cmp eax, [xbx].First.x
+  jne @@Flush
+  mov [xbx].Last.y, edx
+  cmp edx, [xbx].sdLow
+  jl @@Low
+  cmp edx, [xbx].sdHigh
+  jle @@Done
+  mov [xbx].sdHigh, edx
+  jmp @@Done
+@@Low:
+  mov [xbx].sdLow, edx
+  jmp @@Done
+
+@@Row:
+  cmp edx, [xbx].First.y
+  jne @@Flush
+  mov [xbx].Last.x, eax
+  cmp eax, [xbx].sdLow
+  jl @@LowX
+  cmp eax, [xbx].sdHigh
+  jle @@Done
+  mov [xbx].sdHigh, eax
+  jmp @@Done
+@@LowX:
+  mov [xbx].sdLow, eax
+  jmp @@Done
+
+@@Single:
+  cmp [xbx].dMode, CHT_DECIMATE_EMPTY
+  je @@Start
+  .if eax == [xbx].First.x
+    cmp edx, [xbx].First.y
+    je @@Done                                           ;Same pixel
+    cmp [xbx].dMerge, FALSE
+    je @@Flush
+    mov [xbx].dMode, CHT_DECIMATE_COLUMN
+    mov [xbx].Last.y, edx
+    mov eax, [xbx].First.y
+    .if SDWORD ptr eax > edx
+      xchg eax, edx
+    .endif
+    mov [xbx].sdLow, eax
+    mov [xbx].sdHigh, edx
+    jmp @@Done
+  .elseif edx == [xbx].First.y
+    cmp [xbx].dMerge, FALSE
+    je @@Flush
+    mov [xbx].dMode, CHT_DECIMATE_ROW
+    mov [xbx].Last.x, eax
+    mov edx, [xbx].First.x
+    .if SDWORD ptr eax > edx
+      xchg eax, edx
+    .endif
+    mov [xbx].sdLow, eax
+    mov [xbx].sdHigh, edx
+    jmp @@Done
+  .endif
+
+@@Flush:
+  .if [xbx].dMode != CHT_DECIMATE_EMPTY
+    ChtDecOut [xbx].First.x, [xbx].First.y
+    .if [xbx].dMode == CHT_DECIMATE_COLUMN
+      mov eax, [xbx].sdLow
+      .if (eax != [xbx].First.y) && (eax != [xbx].Last.y)
+        ChtDecOut [xbx].First.x, [xbx].sdLow
+      .endif
+      mov eax, [xbx].sdHigh
+      .if (eax != [xbx].First.y) && (eax != [xbx].Last.y)
+        ChtDecOut [xbx].First.x, [xbx].sdHigh
+      .endif
+      ChtDecOut [xbx].Last.x, [xbx].Last.y
+    .elseif [xbx].dMode == CHT_DECIMATE_ROW
+      mov eax, [xbx].sdLow
+      .if (eax != [xbx].First.x) && (eax != [xbx].Last.x)
+        ChtDecOut [xbx].sdLow, [xbx].First.y
+      .endif
+      mov eax, [xbx].sdHigh
+      .if (eax != [xbx].First.x) && (eax != [xbx].Last.x)
+        ChtDecOut [xbx].sdHigh, [xbx].First.y
+      .endif
+      ChtDecOut [xbx].Last.x, [xbx].Last.y
+    .endif
+    mov [xbx].dMode, CHT_DECIMATE_EMPTY
+  .endif
+  test ecx, ecx
+  jz @@Exit
+  mov eax, [xsi].POINT.x
+  mov edx, [xsi].POINT.y
+
+@@Start:
+  mov [xbx].First.x, eax
+  mov [xbx].First.y, edx
+  mov [xbx].Last.x, eax
+  mov [xbx].Last.y, edx
+  mov [xbx].dMode, CHT_DECIMATE_SINGLE
+
+@@Done:
+  add xsi, sizeof(POINT)
+  dec ecx
+  jnz @@Next
+
+@@Exit:
+  mov [xbx].pOut, xdi
+  assume xbx:NOTHING
+  ret
+ChtDecimate endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ChtPolyline
+; Purpose:    Draw a polyline with the selected pen.
+; Arguments:  Arg1: Output device context.
+;             Arg2: -> POINTs.
+;             Arg3: Number of points.
+;             Arg4: Pen width.
+;             Arg5: Pen style.
+; Return:     Nothing.
+; Note:       The time GDI needs for lines wider than 1 pixel grows with the square of the number of
+;             points (seconds for some thousand points). They are drawn in chunks that share their end
+;             points. These pens have round joins and caps, so the result is the same.
+
+ChtPolyline proc uses xbx hDC:HDC, pPoints:POINTER, dCount:DWORD, dWidth:DWORD, dStyle:DWORD
+  local dChunk:DWORD, dItems:DWORD
+
+  .if dWidth <= 1
+    .if dCount > 1
+      invoke Polyline, hDC, pPoints, dCount
+    .endif
+  .else
+    mov dChunk, CHT_LINE_CHUNK
+    .if dStyle != PS_SOLID
+      mov dChunk, CHT_LINE_CHUNK_STYLED                 ;The pattern starts again with each chunk
+    .endif
+    mov xbx, pPoints
+    .while dCount > 1
+      mov eax, dCount
+      .if eax > dChunk
+        mov eax, dChunk
+      .endif
+      mov dItems, eax
+      invoke Polyline, hDC, xbx, dItems
+      mov eax, dItems
+      dec eax
+      sub dCount, eax
+      lea xbx, [xbx + sizeof(POINT)*xax]
+    .endw
+  .endif
+  ret
+ChtPolyline endp
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     ChartXYSeries.DecBuild
 ; Purpose:    Build the decimation cache if the chart state changed since the last build.
-;             Line: the visible points are walked in data order. Consecutive points that fall in
-;                   the same pixel column form a run. Each run is replaced by its first, min, max
-;                   and last point (in data order). The result is pixel identical to drawing all
+;             Line: see DecLineSorted and DecLine. The result is pixel identical to drawing all
 ;                   segments and is drawn with a single Polyline call.
-;             Markers: each marker sized cell gets at most one marker (bitmap of used cells). Each
-;                   marker is drawn at its exact position and keeps the index of its data point,
-;                   so tooltips and hit-testing see real data.
+;             Markers: see DecMarkers.
 ;             Decimation is used when the visible point count exceeds CHT_DEC_LINE_THRESHOLD
-;             points per pixel column. Otherwise all points are drawn as before.
+;             points per pixel column. Otherwise all points are drawn.
 ; Arguments:  None.
 ; Return:     eax = TRUE if the decimated cache has to be drawn, otherwise FALSE.
 
 Method ChartXYSeries.DecBuild, uses xbx xdi xsi
-  local dFirst:DWORD, dEnd:DWORD, dIndex:DWORD, dHaveRun:DWORD, dNeeded:DWORD
-  local sdPx:SDWORD, sdPy:SDWORD, sdRunX:SDWORD
-  local dRunFirst:DWORD, dRunLast:DWORD, dRunMin:DWORD, dRunMax:DWORD
-  local fRunStart:REAL8, fRunEnd:REAL8, fInvFactorX:REAL8
-  local fRunMinY:CHT_FLOAT, fRunMaxY:CHT_FLOAT
-  local sdOrgX:SDWORD, sdOrgY:SDWORD, dPixW:DWORD, dPixH:DWORD, dCell:DWORD
-  local dBmpW:DWORD, dBmpH:DWORD, pBitmap:POINTER, xBmpSize:XWORD, sdKeyExtra:SDWORD
+  local dFirst:DWORD, dEnd:DWORD, sdKeyExtra:SDWORD
 
   SetObject xsi
   mov xcx, [xsi].pOwner
@@ -110,13 +292,7 @@ Method ChartXYSeries.DecBuild, uses xbx xdi xsi
     lea xbx, [xdi].ScaleY1
   .endif
 
-  ;The marker shape and border width change the coverage map too
-  mov eax, [xsi].Setup.dMarkerShape
-  shl eax, 16
-  mov ecx, [xsi].dPxMarkerBorderWidth
-  shl ecx, 24
-  xor eax, ecx
-  xor eax, [xsi].dPxMarkerSize
+  OCall xsi.DecMarkerKey
   mov sdKeyExtra, eax
   OCall xsi.DecCheck, xbx, sdKeyExtra
   .if eax == FALSE
@@ -130,246 +306,24 @@ Method ChartXYSeries.DecBuild, uses xbx xdi xsi
     imul ecx, ecx, CHT_DEC_LINE_THRESHOLD
     .if eax > ecx
       mov [xsi].dDecState, CHT_DEC_DECIMATED
-
-      ;Line (M4) ------------------------------------------------------------------------------
-      ;Per point, only the X value is compared with the data range of the current pixel column
-      ;and the Y value with the run min and max. Device coordinates are computed once per run.
       .ifBitSet [xsi].dFlags, CHT_SERIES_SHOW_DEPICTION
-        fld1
-        fdiv [xdi].ScaleX.fScaleFactor
-        fstp fInvFactorX                                ;Data units per pixel
-        mov dHaveRun, FALSE
-        m2m dIndex, dFirst, eax
-        .while TRUE
-          mov ecx, dIndex
-          .if (ecx < dEnd) && (dHaveRun != FALSE)
-            shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
-            add xcx, [xsi].pData                        ;xcx -> (X, Y)
-            fld fRunEnd                                 ;End
-            fld CHT_FLOAT ptr [xcx]                     ;X | End
-            fcomip st(0), st(1)                         ;End
-            fUnload
-            .if CARRY?                                  ;X < End
-              fld fRunStart                             ;Start
-              fld CHT_FLOAT ptr [xcx]                   ;X | Start
-              fcomip st(0), st(1)                       ;Start
-              fUnload
-              .if !CARRY?                               ;X >= Start => same pixel column
-                fld CHT_FLOAT ptr [xcx + sizeof(CHT_FLOAT)] ;Y
-                fld fRunMinY                            ;Min | Y
-                fcomip st(0), st(1)                     ;Y
-                .if !CARRY? && !ZERO?                   ;Min > Y
-                  fst fRunMinY
-                  m2m dRunMin, dIndex, eax
-                .endif
-                fld fRunMaxY                            ;Max | Y
-                fcomip st(0), st(1)                     ;Y
-                .if CARRY?                              ;Max < Y
-                  fst fRunMaxY
-                  m2m dRunMax, dIndex, eax
-                .endif
-                fUnload
-                m2m dRunLast, dIndex, eax
-                inc dIndex
-                .continue
-              .endif
-            .endif
-          .endif
-
-          ;New pixel column or end of data => flush the current run
-          .if dHaveRun != FALSE
-            mov eax, [xsi].dDecCount
-            add eax, 4
-            shl eax, $Log2(sizeof(POINT))
-            .if eax > [xsi].dDecCapacity
-              mov dNeeded, eax
-              OCall xsi.DecGrow, addr [xsi].pDecBuffer, addr [xsi].dDecCapacity, dNeeded
-              .if xax == NULL
-                mov [xsi].dDecState, CHT_DEC_DIRECT     ;Out of memory => draw all points
-                .break
-              .endif
-            .endif
-            mov edx, dRunFirst
-            shl xdx, 1 + $Log2(sizeof(CHT_FLOAT))
-            add xdx, [xsi].pData
-            ChtDecToPixY sdPy, <CHT_FLOAT ptr [xdx + sizeof(CHT_FLOAT)]>, xdi, xbx
-            ChtDecEmit sdRunX, sdPy
-            mov eax, dRunMin
-            .if eax < dRunMax                           ;Keep the data order of min and max
-              ChtDecToPixY sdPy, fRunMinY, xdi, xbx
-              ChtDecEmit sdRunX, sdPy
-              ChtDecToPixY sdPy, fRunMaxY, xdi, xbx
-              ChtDecEmit sdRunX, sdPy
-            .else
-              ChtDecToPixY sdPy, fRunMaxY, xdi, xbx
-              ChtDecEmit sdRunX, sdPy
-              ChtDecToPixY sdPy, fRunMinY, xdi, xbx
-              ChtDecEmit sdRunX, sdPy
-            .endif
-            mov edx, dRunLast
-            shl xdx, 1 + $Log2(sizeof(CHT_FLOAT))
-            add xdx, [xsi].pData
-            ChtDecToPixY sdPy, <CHT_FLOAT ptr [xdx + sizeof(CHT_FLOAT)]>, xdi, xbx
-            ChtDecEmit sdRunX, sdPy
-          .endif
-
-          mov ecx, dIndex
-          .break .if ecx >= dEnd
-
-          ;Start a new run
-          shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
-          add xcx, [xsi].pData                          ;xcx -> (X, Y)
-          ChtDecToPixX sdRunX, <CHT_FLOAT ptr [xcx]>, xdi
-          mov eax, sdRunX
-          sub eax, [xdi].PlotRect.left
-          .if (SDWORD ptr eax > -4194300) && (SDWORD ptr eax < 4194300)
-            ;X range of this pixel column: Min + (Column -/+ 0.5) / Factor
-            mov sdPy, eax
-            fild sdPy
-            fsub cChtDecHalf
-            fmul fInvFactorX
-            fadd [xdi].ScaleX.fScaleMin
-            fstp fRunStart
-            fild sdPy
-            fadd cChtDecHalf
-            fmul fInvFactorX
-            fadd [xdi].ScaleX.fScaleMin
-            fstp fRunEnd
-          .else
-            ;Clamped coordinate => single point run
-            fld CHT_FLOAT ptr [xcx]
-            fst fRunStart
-            fstp fRunEnd
-          .endif
-          fld CHT_FLOAT ptr [xcx + sizeof(CHT_FLOAT)]
-          fst fRunMinY
-          fstp fRunMaxY
-          mov eax, dIndex
-          mov dRunFirst, eax
-          mov dRunLast, eax
-          mov dRunMin, eax
-          mov dRunMax, eax
-          mov dHaveRun, TRUE
-          inc dIndex
-        .endw
+        .ifBitSet [xsi].dFlags, CHT_SERIES_X_SORTED
+          OCall xsi.DecLineSorted, dFirst, dEnd
+        .else
+          OCall xsi.DecLine, dFirst, dEnd, TRUE
+        .endif
+        .if eax == FALSE
+          mov [xsi].dDecState, CHT_DEC_DIRECT           ;Out of memory => draw all points
+        .endif
       .endif
-
-      ;Markers (deduplication) -----------------------------------------------------------------
-      ;The marker area is divided in square cells of marker size. Only the first marker found in a
-      ;cell is drawn, at its exact position. The dropped markers overlap it at least partially.
-      ;This bounds the GDI calls to the number of cells instead of the number of pixels.
       .if [xsi].dDecState == CHT_DEC_DECIMATED
         .ifBitSet [xsi].dFlags, CHT_SERIES_SHOW_MARKER
-          mov eax, [xsi].dPxMarkerSize
-          .if eax == 0
-            inc eax
-          .endif
-          mov dCell, eax                                ;Cell size in pixels
-
-          ;The cells cover all marker centers whose marker touches the plot area
-          mov eax, [xsi].dPxMarkerSize
-          shr eax, 1                                    ;eax = half marker size
-          mov ecx, [xdi].PlotRect.left
-          sub ecx, eax
-          mov sdOrgX, ecx
-          mov ecx, [xdi].PlotRect.top
-          sub ecx, eax
-          mov sdOrgY, ecx
-          mov ecx, [xdi].PlotRect.right
-          sub ecx, [xdi].PlotRect.left
-          lea ecx, [ecx + 2*eax + 1]
-          mov dPixW, ecx
-          mov edx, [xdi].PlotRect.bottom
-          sub edx, [xdi].PlotRect.top
-          lea edx, [edx + 2*eax + 1]
-          mov dPixH, edx
-
-          mov eax, dPixW
-          add eax, dCell
-          dec eax
-          xor edx, edx
-          div dCell
-          mov dBmpW, eax                                ;Cells per row
-          mov eax, dPixH
-          add eax, dCell
-          dec eax
-          xor edx, edx
-          div dCell
-          mov dBmpH, eax                                ;Cells per column
-          mul dBmpW                                     ;eax = number of cells (bits)
-          add eax, 7
-          shr eax, 3
-          add eax, sizeof(DWORD)                        ;bts accesses DWORDs
-          mov xBmpSize, xax
-          MemAlloc xBmpSize, MEM_INIT_ZERO
-          mov pBitmap, xax
-          .if xax == NULL
-            mov [xsi].dDecState, CHT_DEC_DIRECT         ;Out of memory => draw all points
-          .else
-            ;Walk backwards like the direct drawing, so the InfoArea order is the same
-            m2m dIndex, dEnd, eax
-            .while TRUE
-              mov ecx, dIndex
-              .break .if ecx <= dFirst
-              dec ecx
-              mov dIndex, ecx
-              shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
-              add xcx, [xsi].pData                      ;xcx -> (X, Y)
-              ChtDecToPixX sdPx, <CHT_FLOAT ptr [xcx]>, xdi
-              ChtDecToPixY sdPy, <CHT_FLOAT ptr [xcx + sizeof(CHT_FLOAT)]>, xdi, xbx
-
-              ;Check if any part of the marker is visible
-              mov eax, sdPy
-              sub eax, sdOrgY
-              .continue .if SDWORD ptr eax < 0
-              .continue .if eax >= dPixH
-              xor edx, edx
-              div dCell
-              mul dBmpW
-              mov dNeeded, eax                          ;Cell row * cells per row
-              mov eax, sdPx
-              sub eax, sdOrgX
-              .continue .if SDWORD ptr eax < 0
-              .continue .if eax >= dPixW
-              xor edx, edx
-              div dCell
-              add eax, dNeeded                          ;eax = cell index
-
-              ;Check if this cell already has a marker
-              mov xdx, pBitmap
-              bts DWORD ptr [xdx], eax
-              .continue .if CARRY?
-
-              mov eax, [xsi].dDecMarkerCount
-              inc eax
-              imul eax, eax, sizeof(CHT_DEC_MARKER)
-              .if eax > [xsi].dDecMarkerCapacity
-                mov dNeeded, eax
-                OCall xsi.DecGrow, addr [xsi].pDecMarkers, addr [xsi].dDecMarkerCapacity, dNeeded
-                .if xax == NULL
-                  mov [xsi].dDecState, CHT_DEC_DIRECT   ;Out of memory => draw all points
-                  .break
-                .endif
-              .endif
-              mov eax, [xsi].dDecMarkerCount
-              imul eax, eax, sizeof(CHT_DEC_MARKER)
-              add xax, [xsi].pDecMarkers
-              m2m [xax].CHT_DEC_MARKER.Center.x, sdPx, ecx
-              m2m [xax].CHT_DEC_MARKER.Center.y, sdPy, ecx
-              m2m [xax].CHT_DEC_MARKER.dDataIndex, dIndex, ecx
-              inc [xsi].dDecMarkerCount
-            .endw
-            MemFree pBitmap
-
-            ;Exact coverage map of all markers. It is drawn instead of the per cell markers,
-            ;which are only kept for the tooltips.
-            .if [xsi].dDecState == CHT_DEC_DECIMATED
-              OCall xsi.DecStamp, dFirst, dEnd
-            .endif
+          OCall xsi.DecMarkers, dFirst, dEnd, TRUE
+          .if eax == FALSE
+            mov [xsi].dDecState, CHT_DEC_DIRECT
           .endif
         .endif
       .endif
-
       .if [xsi].dDecState != CHT_DEC_DECIMATED
         mov [xsi].dDecCount, 0
         mov [xsi].dDecMarkerCount, 0
@@ -385,253 +339,718 @@ Method ChartXYSeries.DecBuild, uses xbx xdi xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     ChartXYSeries.DecStamp
-; Purpose:    Build the marker coverage map of the decimated scatter.
-;             The marker is rendered once with GDI (DrawMarkerAt) into a small DIB, which gives
-;             its exact pixels (border or fill). These pixels are then stamped at the position
-;             of every visible data point into a plot area sized BYTE map. The direct drawing
-;             walks the data backwards, so the marker of the lowest index ends on top. Here the
-;             data is walked forwards and a pixel is only written if it is still empty, which
-;             gives the same result. A marker whose center pixel already got a marker is hidden
-;             completely and skipped.
+; Method:     ChartXYSeries.DecLine
+; Purpose:    Create the polyline of a data range in the cache: all points are converted into device
+;             coordinates and simplified with ChtDecimate.
 ; Arguments:  Arg1: First data index.
 ;             Arg2: End data index (last index + 1).
-; Return:     Nothing. dStampValid is TRUE if the map was built.
+;             Arg3: TRUE = simplify pixel columns and rows, FALSE = only drop repeated pixels.
+; Return:     eax = TRUE if succeeded, otherwise FALSE.
+;             dDecLimited is not zero if any coordinate was limited.
 
-Method ChartXYSeries.DecStamp, uses xbx xdi xsi, dFirst:DWORD, dEnd:DWORD
-  local dMapW:DWORD, dMapH:DWORD, dStampSize:DWORD, dStampCtr:DWORD, dEntries:DWORD, dRow:DWORD, dIndex:DWORD
-  local hStampDC:HDC, hStampBmp:HBITMAP, pStampBits:POINTER, hPrevBmp:HBITMAP
-  local hPen:HPEN, hBrush:HBRUSH, hPrevPen:HPEN, hPrevBrush:HBRUSH
-  local pEntries:POINTER, pCenters:POINTER, xSize:XWORD, sdPx:SDWORD, sdPy:SDWORD
-  local xSaveDi:XWORD
+Method ChartXYSeries.DecLine, uses xbx xdi xsi, dFirst:DWORD, dEnd:DWORD, dMerge:DWORD
+  local Decimator:CHT_DECIMATOR, dPoints:DWORD, dBytes:DWORD, pSource:POINTER
 
   SetObject xsi
-  mov [xsi].dStampValid, FALSE
-  mov pEntries, NULL
-  mov pCenters, NULL
+  mov [xsi].dDecCount, 0
+  mov [xsi].dDecLimited, 0
+  mov Decimator.dMode, CHT_DECIMATE_EMPTY
+  m2m Decimator.dMerge, dMerge, eax
+  OCall xsi.DecGrow, addr [xsi].pMapBuffer, addr [xsi].dMapCapacity, CHT_DEC_CHUNK*sizeof(POINT)
+  .if xax != NULL
+    mov xdi, xax
+    mov ebx, dFirst
+    .while ebx < dEnd
+      mov eax, dEnd
+      sub eax, ebx
+      .if eax > CHT_DEC_CHUNK
+        mov eax, CHT_DEC_CHUNK
+      .endif
+      mov dPoints, eax
+      add eax, [xsi].dDecCount
+      add eax, 4                                        ;Room for the pending run
+      shl eax, $Log2(sizeof(POINT))
+      mov dBytes, eax
+      OCall xsi.DecGrow, addr [xsi].pDecBuffer, addr [xsi].dDecCapacity, dBytes
+      .if xax == NULL
+        mov [xsi].dDecCount, 0
+        xor eax, eax
+        ExitMethod
+      .endif
+      mov ecx, [xsi].dDecCount
+      lea xax, [xax + sizeof(POINT)*xcx]
+      mov Decimator.pOut, xax
+      mov eax, ebx
+      shl xax, 1 + $Log2(sizeof(CHT_FLOAT))
+      add xax, [xsi].pData
+      mov pSource, xax
+      OCall xsi.DecMap, pSource, dPoints, xdi, FALSE
+      or [xsi].dDecLimited, eax
+      invoke ChtDecimate, addr Decimator, xdi, dPoints
+      add ebx, dPoints
+      .if ebx == dEnd
+        invoke ChtDecimate, addr Decimator, NULL, 0
+      .endif
+      mov xax, Decimator.pOut
+      sub xax, [xsi].pDecBuffer
+      shr xax, $Log2(sizeof(POINT))
+      mov [xsi].dDecCount, eax
+    .endw
+    mov eax, TRUE
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ChartXYSeries.DecLineSorted
+; Purpose:    Create the polyline of a data range with ascending X values in the cache. The points
+;             of each pixel column are replaced by the first, min, max and last point (in data
+;             order). The end of a column is found with a search and min and max with the data
+;             summary, so only a small part of the data is read.
+; Arguments:  Arg1: First data index.
+;             Arg2: End data index (last index + 1).
+; Return:     eax = TRUE if succeeded, otherwise FALSE.
+
+Method ChartXYSeries.DecLineSorted, uses xbx xdi xsi, dFirst:DWORD, dEnd:DWORD
+  local dIndex:DWORD, dStop:DWORD, sdPx:SDWORD, sdPy:SDWORD, dBytes:DWORD, MinMax:CHT_MINMAX
+
+  SetObject xsi
   mov xcx, [xsi].pOwner
   mov xdi, [xcx].$Obj(Collection).pOwner                ;xdi -> ChartWnd
   assume xdi:$ObjPtr(ChartWnd)
-
   .ifBitSet [xsi].dFlags, CHT_SERIES_USE_Y2
     lea xbx, [xdi].ScaleY2
   .else
     lea xbx, [xdi].ScaleY1
   .endif
 
-  ;Plot area size
-  mov eax, [xdi].PlotRect.right
-  sub eax, [xdi].PlotRect.left
-  mov ecx, [xdi].PlotRect.bottom
-  sub ecx, [xdi].PlotRect.top
-  .if (SDWORD ptr eax <= 0) || (SDWORD ptr ecx <= 0) || ([xsi].dPxMarkerSize == 0)
-    jmp @@Exit
-  .endif
-  mov dMapW, eax
-  mov dMapH, ecx
-
-  ;(Re)allocate the map if the plot area size changed
-  .if (eax != [xsi].dStampW) || (ecx != [xsi].dStampH) || ([xsi].pStampCodes == NULL)
-    OCall xsi.DecStampFree
-    mov eax, dMapW
-    mul dMapH
-    mov xSize, xax
-    MemAlloc xSize
+  m2m dIndex, dFirst, eax
+  mov eax, dIndex
+  .while eax < dEnd
+    mov eax, [xsi].dDecCount
+    add eax, 4
+    shl eax, $Log2(sizeof(POINT))
+    mov dBytes, eax
+    OCall xsi.DecGrow, addr [xsi].pDecBuffer, addr [xsi].dDecCapacity, dBytes
     .if xax == NULL
-      jmp @@Exit
+      ExitMethod                                        ;eax = FALSE
     .endif
-    mov [xsi].pStampCodes, xax
-    m2m [xsi].dStampW, dMapW, eax
-    m2m [xsi].dStampH, dMapH, eax
-  .endif
 
-  ;Clear the map
-  mov xSaveDi, xdi                                      ;No push: locals may be RSP based
-  mov xdi, [xsi].pStampCodes
-  mov eax, dMapW
-  mul dMapH
-  mov ecx, eax
-  xor eax, eax
-  rep stosb
-  mov xdi, xSaveDi
-
-  ;Render one marker with GDI to get its exact pixels: border = red, fill = green
-  mov eax, [xsi].dPxMarkerSize
-  mov ecx, [xsi].dPxMarkerBorderWidth
-  lea eax, [eax + 2*ecx + 4]
-  mov dStampSize, eax                                           ;Stamp DIB size
-  shr eax, 1
-  mov dStampCtr, eax                                           ;Marker center in the stamp DIB
-  mov hStampBmp, $invoke(ChtDecCreateDib, dStampSize, dStampSize, addr pStampBits)
-  .if xax == 0
-    jmp @@Exit
-  .endif
-  mov hStampDC, $invoke(CreateCompatibleDC, 0)
-  mov hPrevBmp, $invoke(SelectObject, hStampDC, hStampBmp)
-  invoke GdiFlush
-  mov xSaveDi, xdi                                      ;No push: locals may be RSP based
-  mov xdi, pStampBits
-  mov eax, dStampSize
-  mul dStampSize
-  mov ecx, eax
-  xor eax, eax
-  rep stosd
-  mov xdi, xSaveDi
-  mov hPen, $invoke(CreatePen, PS_SOLID, [xsi].dPxMarkerBorderWidth, $RGB(255,000,000))
-  mov hPrevPen, $invoke(SelectObject, hStampDC, hPen)
-  mov hBrush, $invoke(CreateSolidBrush, $RGB(000,255,000))
-  mov hPrevBrush, $invoke(SelectObject, hStampDC, hBrush)
-  OCall xsi.DrawMarkerAt, hStampDC, dStampCtr, dStampCtr
-  invoke GdiFlush
-  invoke SelectObject, hStampDC, hPrevPen
-  invoke DeleteObject, hPen
-  invoke SelectObject, hStampDC, hPrevBrush
-  invoke DeleteObject, hBrush
-
-  ;Collect the marker pixels
-  mov eax, dStampSize
-  mul dStampSize
-  imul eax, eax, sizeof(CHT_DEC_STAMP)
-  mov xSize, xax
-  MemAlloc xSize
-  mov pEntries, xax
-  mov dEntries, 0
-  .if xax != NULL
-    mov dRow, 0
-    .while TRUE
-      mov eax, dRow
-      .break .if eax >= dStampSize
-      mov dIndex, 0
-      .while TRUE
-        mov eax, dIndex
-        .break .if eax >= dStampSize
-        mov eax, dRow
-        mul dStampSize
-        add eax, dIndex
-        mov xcx, pStampBits
-        mov eax, [xcx + 4*xax]                          ;DIB pixel = 00RRGGBBh
-        and eax, 00FFFFFFh
-        .if eax != 0
-          .if eax & 00FF0000h                           ;Red => border
-            mov edx, 1
-          .else                                         ;Green => fill
-            mov edx, 2
-          .endif
-          mov eax, dEntries
-          imul eax, eax, sizeof(CHT_DEC_STAMP)
-          add xax, pEntries
-          mov ecx, dIndex
-          sub ecx, dStampCtr
-          mov [xax].CHT_DEC_STAMP.sdDX, ecx
-          mov ecx, dRow
-          sub ecx, dStampCtr
-          mov [xax].CHT_DEC_STAMP.sdDY, ecx
-          mov [xax].CHT_DEC_STAMP.dCode, edx
-          inc dEntries
+    ;First point of the column
+    mov ecx, dIndex
+    shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
+    add xcx, [xsi].pData                                ;xcx -> (X, Y)
+    ChtDecToPixX sdPx, <CHT_FLOAT ptr [xcx]>, xdi
+    ChtDecToPixY sdPy, <CHT_FLOAT ptr [xcx + sizeof(CHT_FLOAT)]>, xdi, xbx
+    ChtDecEmit sdPx, sdPy
+    OCall xsi.DecColumnEnd, dIndex, dEnd, sdPx
+    mov dStop, eax
+    sub eax, dIndex
+    .if eax > 2
+      OCall xsi.DecMinMax, dIndex, dStop, addr MinMax
+      .if (MinMax.dMinIndex != -1) && (MinMax.dMaxIndex != -1)
+        mov eax, MinMax.dMinIndex
+        .if eax < MinMax.dMaxIndex                      ;Keep the data order of min and max
+          ChtDecToPixY sdPy, MinMax.fLow, xdi, xbx
+          ChtDecEmit sdPx, sdPy
+          ChtDecToPixY sdPy, MinMax.fTop, xdi, xbx
+          ChtDecEmit sdPx, sdPy
+        .else
+          ChtDecToPixY sdPy, MinMax.fTop, xdi, xbx
+          ChtDecEmit sdPx, sdPy
+          ChtDecToPixY sdPy, MinMax.fLow, xdi, xbx
+          ChtDecEmit sdPx, sdPy
         .endif
-        inc dIndex
-      .endw
-      inc dRow
-    .endw
-  .endif
-  invoke SelectObject, hStampDC, hPrevBmp
-  invoke DeleteDC, hStampDC
-  invoke DeleteObject, hStampBmp
-
-  ;Bitmap of the plot area pixels that already got a marker center
-  mov eax, dMapW
-  mul dMapH
-  add eax, 7 + 8*sizeof(DWORD)
-  shr eax, 3
-  mov xSize, xax
-  MemAlloc xSize, MEM_INIT_ZERO
-  mov pCenters, xax
-
-  .if (pEntries != NULL) && (dEntries != 0) && (pCenters != NULL)
-    m2m dIndex, dFirst, eax
-    .while TRUE
-      mov ecx, dIndex
-      .break .if ecx >= dEnd
-      inc dIndex
-      shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
-      add xcx, [xsi].pData                              ;xcx -> (X, Y)
-      ChtDecToPixX sdPx, <CHT_FLOAT ptr [xcx]>, xdi
-      ChtDecToPixY sdPy, <CHT_FLOAT ptr [xcx + sizeof(CHT_FLOAT)]>, xdi, xbx
-
-      ;Make the position relative to the plot area
-      mov eax, sdPx
-      sub eax, [xdi].PlotRect.left
-      mov sdPx, eax
-      mov ecx, sdPy
-      sub ecx, [xdi].PlotRect.top
-      mov sdPy, ecx
-
-      ;Skip markers that can not touch the plot area
-      mov edx, dStampSize
-      neg edx
-      .continue .if SDWORD ptr eax <= edx
-      .continue .if SDWORD ptr ecx <= edx
-      mov edx, dMapW
-      add edx, dStampSize
-      .continue .if SDWORD ptr eax >= edx
-      mov edx, dMapH
-      add edx, dStampSize
-      .continue .if SDWORD ptr ecx >= edx
-
-      ;Skip markers whose center pixel already got a marker, they are completely hidden
-      .if (eax < dMapW) && (ecx < dMapH)                      ;Unsigned => also >= 0
-        mov eax, sdPy
-        mul dMapW
-        add eax, sdPx
-        mov xdx, pCenters
-        bts DWORD ptr [xdx], eax
-        .continue .if CARRY?
       .endif
-
-      ;Stamp the marker pixels into the empty map pixels
-      mov xdx, pEntries
-      m2m dRow, dEntries, eax
-      .repeat
-        mov eax, [xdx].CHT_DEC_STAMP.sdDY
-        add eax, sdPy
-        .if eax < dMapH                                    ;Unsigned => also >= 0
-          mov ecx, [xdx].CHT_DEC_STAMP.sdDX
-          add ecx, sdPx
-          .if ecx < dMapW
-            imul eax, dMapW
-            add eax, ecx
-            add xax, [xsi].pStampCodes
-            .if BYTE ptr [xax] == 0
-              mov ecx, [xdx].CHT_DEC_STAMP.dCode
-              mov [xax], cl
-            .endif
-          .endif
-        .endif
-        add xdx, sizeof(CHT_DEC_STAMP)
-        dec dRow
-      .until ZERO?
-    .endw
-    mov [xsi].dStampValid, TRUE
-    mov [xsi].dStampDirty, TRUE
-  .endif
-
-@@Exit:
-  MemFree pEntries, MEM_SAFE_FREE
-  MemFree pCenters, MEM_SAFE_FREE
+    .endif
+    mov ecx, dStop
+    dec ecx
+    .if ecx != dIndex
+      shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
+      add xcx, [xsi].pData
+      ChtDecToPixY sdPy, <CHT_FLOAT ptr [xcx + sizeof(CHT_FLOAT)]>, xdi, xbx
+      ChtDecEmit sdPx, sdPy
+    .endif
+    mov eax, dStop
+    mov dIndex, eax
+  .endw
+  mov eax, TRUE
   assume xdi:NOTHING
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     ChartXYSeries.DecMap
+; Purpose:    Convert data points into device coordinates.
+; Arguments:  Arg1: -> Data points.
+;             Arg2: Number of points.
+;             Arg3: -> POINTs.
+;             Arg4: TRUE = the points are marker positions. Markers that must not be drawn get the
+;                   coordinate CHT_DEC_HIDDEN.
+; Return:     eax = Zero if no coordinate had to be limited.
+
+Method ChartXYSeries.DecMap, uses xdi xsi, pSource:POINTER, dCount:DWORD, pDest:POINTER, dMarkers:DWORD
+  local Map:CHT_MAP
+
+  SetObject xsi
+  mov xcx, [xsi].pOwner
+  mov xdi, [xcx].$Obj(Collection).pOwner                ;xdi -> ChartWnd
+  assume xdi:$ObjPtr(ChartWnd)
+  lea xcx, [xdi].ScaleY1
+  .ifBitSet [xsi].dFlags, CHT_SERIES_USE_Y2
+    lea xcx, [xdi].ScaleY2
+  .endif
+  fld [xdi].ScaleX.fScaleMin
+  fstp Map.r8Min[0]
+  fld [xcx].CHT_SCALE_DATA.fScaleMin
+  fstp Map.r8Min[sizeof(REAL8)]
+  fld [xdi].ScaleX.fScaleFactor
+  fstp Map.r8Factor[0]
+  fld [xcx].CHT_SCALE_DATA.fScaleFactor
+  fstp Map.r8Factor[sizeof(REAL8)]
+  m2m Map.sdOrigin[0], [xdi].PlotRect.left, eax
+  m2m Map.sdOrigin[sizeof(SDWORD)], [xdi].PlotRect.bottom, eax
+  invoke ChtProcs.pMapXY, pSource, pDest, dCount, addr Map
+  assume xdi:NOTHING
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ChartXYSeries.DecMarkerKey
+; Purpose:    Combine all marker settings that change the coverage map.
+; Arguments:  None.
+; Return:     eax = Key.
+
+Method ChartXYSeries.DecMarkerKey
+  SetObject xdx
+  mov eax, [xdx].Setup.dMarkerShape
+  shl eax, 16
+  mov ecx, [xdx].dPxMarkerBorderWidth
+  shl ecx, 24
+  xor eax, ecx
+  xor eax, [xdx].dPxMarkerSize
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Macro:      ChtCellTable
+; Purpose:    Fill a table with the cell index of each marker position (DecMarkers).
+
+ChtCellTable macro pTable:req, dLimit:req, sdOrigin:req, Edge0:req, Edge1:req, dFactor:req
+  mov eax, [xdi].PlotRect.Edge0
+  sub eax, dHalf
+  sub eax, sdOrigin
+  mov dFrom, eax                                      ;;First visible position
+  mov eax, [xdi].PlotRect.Edge1
+  add eax, dHalf
+  sub eax, sdOrigin
+  mov dTo, eax                                        ;;Last visible position
+  mov xbx, pTable
+  xor ecx, ecx
+  .while ecx < dLimit
+    mov eax, -1
+    .if (SDWORD ptr ecx >= dFrom) && (SDWORD ptr ecx <= dTo)
+      mov eax, ecx
+      sub eax, dFrom
+      xor edx, edx
+      div dCell
+      imul eax, dFactor
+    .endif
+    mov [xbx + sizeof(DWORD)*xcx], eax
+    inc ecx
+  .endw
+endm
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ChartXYSeries.DecMarkers
+; Purpose:    Create the list of all visible markers (pDecMarkers) and, if there are many of them,
+;             an exact coverage map with the pixels of all markers.
+;             The marker is rendered once with GDI (DecShape). These pixels are then copied into the
+;             map at the position of every visible data point. The points are walked beginning with
+;             the topmost marker and only empty map pixels are changed. A marker whose center pixel
+;             already got a marker is completely hidden and skipped.
+;             The list is walked in the opposite direction (drawing order), because the InfoAreas
+;             are searched from the last to the first one.
+; Arguments:  Arg1: First data index.
+;             Arg2: End data index (last index + 1).
+;             Arg3: TRUE = only the first marker found in each marker sized cell gets into the list.
+;                   All other markers overlap it at least partially. This bounds the number of
+;                   InfoAreas and GDI calls. All data points contribute to the coverage map.
+; Return:     eax = TRUE if succeeded, otherwise FALSE.
+;             dStampValid = TRUE if there is a coverage map.
+; Note:       dMarkerOrder = CHT_MARKERS_BACKWARD: the first data point is drawn last (topmost).
+
+Method ChartXYSeries.DecMarkers, uses xbx xdi xsi, dFirst:DWORD, dEnd:DWORD, dUnique:DWORD
+  local dWidth:DWORD, dHeight:DWORD, dHalf:DWORD, dCell:DWORD, dCellW:DWORD, dCells:DWORD, dUsed:DWORD
+  local sdOrgX:SDWORD, sdOrgY:SDWORD, dLimX:DWORD, dLimY:DWORD, dStride:DWORD, dMapSize:DWORD
+  local sdPosX:SDWORD, sdPosY:SDWORD, dBytes:DWORD, dPass:DWORD, dPasses:DWORD, dForward:DWORD
+  local dFrom:DWORD, dTo:DWORD, dPoints:DWORD, dIndex:DWORD, dCounter:DWORD, dMapPos:DWORD, dStep:DWORD
+  local dShapeSize:DWORD, dShapeRow:DWORD, dShapeCtr:DWORD, pShape:POINTER, pMap:POINTER, pSource:POINTER
+  local pWork:POINTER, pCellsX:POINTER, pCellsY:POINTER, pCellBits:POINTER, pCenters:POINTER
+  local PntLast:POINT, xSize:XWORD, dResult:DWORD
+
+  SetObject xsi
+  mov [xsi].dStampValid, FALSE
+  mov [xsi].dDecMarkerCount, 0
+  mov xcx, [xsi].pOwner
+  mov xdi, [xcx].$Obj(Collection).pOwner                ;xdi -> ChartWnd
+  assume xdi:$ObjPtr(ChartWnd)
+
+  mov eax, [xdi].PlotRect.right
+  sub eax, [xdi].PlotRect.left
+  mov ecx, [xdi].PlotRect.bottom
+  sub ecx, [xdi].PlotRect.top
+  .if (SDWORD ptr eax <= 0) || (SDWORD ptr ecx <= 0)
+    mov eax, TRUE                                       ;Nothing visible
+    ExitMethod
+  .endif
+  add eax, [xsi].dMapExtra
+  add ecx, [xsi].dMapExtra
+  mov dWidth, eax
+  mov dHeight, ecx
+  mov eax, [xsi].dPxMarkerSize
+  mov ecx, eax
+  .if ecx == 0
+    inc ecx
+  .endif
+  mov dCell, ecx
+  shr eax, 1
+  mov dHalf, eax
+
+  OCall xsi.DecGrow, addr [xsi].pMapBuffer, addr [xsi].dMapCapacity, CHT_DEC_CHUNK*sizeof(POINT)
+  .if xax == NULL
+    ExitMethod                                          ;eax = FALSE
+  .endif
+
+  ;The markers of more points can reach into the plot area
+  .if [xsi].dMarkerOrder == CHT_MARKERS_BACKWARD        ;The X values of a polar chart are angles
+    OCall xsi.DecWiden, addr dFirst, addr dEnd, dHalf, dHalf
+  .endif
+
+  mov dUsed, 0
+  mov dCells, -1                                        ;Number of used cells is unknown
+  mov dResult, TRUE
+  mov pWork, NULL
+  mov dPass, 1                                          ;Pass 0: map, pass 1: list
+  mov dShapeRow, 0
+  mov eax, dHalf
+  inc eax
+  mov dShapeCtr, eax                                    ;Values without coverage map
+  mov eax, dCell
+  add eax, 2
+  mov dShapeSize, eax
+  mov eax, dEnd
+  sub eax, dFirst
+  .if (eax >= CHT_DEC_STAMP_MIN) && ([xsi].dPxMarkerSize != 0)
+    OCall xsi.DecShape                                  ;Render the marker
+    .if eax != FALSE
+      mov dPass, 0
+      m2m dShapeSize, [xsi].dShapeSize, eax
+      m2m dShapeRow, [xsi].dShapeRow, eax
+      m2m dShapeCtr, [xsi].dShapeCtr, eax
+      m2m pShape, [xsi].pShape, xax
+    .endif
+  .endif
+
+  ;The map has a margin on all sides, so that no marker has to be clipped. Positions relative to
+  ;(sdOrgX, sdOrgY) are the top left corners of the markers in the map.
+  mov eax, dShapeSize
+  mov ecx, dShapeCtr
+  mov edx, [xdi].PlotRect.left
+  add edx, ecx
+  sub edx, eax
+  mov sdOrgX, edx
+  mov edx, [xdi].PlotRect.top
+  add edx, ecx
+  sub edx, eax
+  mov sdOrgY, edx
+  mov edx, dWidth
+  add edx, eax
+  mov dLimX, edx
+  mov edx, dHeight
+  add edx, eax
+  mov dLimY, edx
+  add edx, eax                                          ;Rows of the map
+  mov ecx, dLimX
+  add ecx, dShapeRow
+  add ecx, 15
+  and ecx, not 15
+  mov dStride, ecx
+  imul ecx, edx
+  mov dMapSize, ecx
+
+  .if dPass == 0
+    ;(Re)allocate the map if the size changed
+    mov eax, dWidth
+    mov ecx, dHeight
+    mov edx, dMapSize
+    .if (eax != [xsi].dStampW) || (ecx != [xsi].dStampH) || (edx != [xsi].dStampBytes) || \
+        ([xsi].pStampCodes == NULL)
+      OCall xsi.DecStampFree
+      mov eax, dMapSize
+      mov xSize, xax
+      MemAlloc xSize
+      .if xax == NULL
+        mov dPass, 1                                    ;Out of memory => draw the markers
+      .else
+        mov [xsi].pStampCodes, xax
+        m2m [xsi].dStampW, dWidth, eax
+        m2m [xsi].dStampH, dHeight, eax
+        m2m [xsi].dStampBytes, dMapSize, eax
+      .endif
+    .endif
+    m2m [xsi].dStampStride, dStride, eax
+    m2m [xsi].dStampMargin, dShapeSize, eax
+    m2m pMap, [xsi].pStampCodes, xax
+  .endif
+
+  ;Working memory: cell index of each column and row (DWORDs), used cells (bits), positions of the
+  ;map that already got a marker (bits)
+  mov eax, dLimX
+  add eax, dCell
+  xor edx, edx
+  div dCell
+  inc eax
+  mov dCellW, eax                                       ;Cells per row
+  mov eax, dLimY
+  add eax, dCell
+  xor edx, edx
+  div dCell
+  inc eax
+  mul dCellW
+  shr eax, 5
+  add eax, 2
+  shl eax, 2
+  mov dBytes, eax                                       ;Size of the cell bits
+  mov ecx, dLimX
+  add ecx, dLimY
+  lea eax, [eax + sizeof(DWORD)*ecx]
+  mov ecx, dMapSize
+  shr ecx, 5
+  add ecx, 2
+  lea eax, [eax + sizeof(DWORD)*ecx]
+  mov xSize, xax
+  MemAlloc xSize, MEM_INIT_ZERO
+  .if xax == NULL
+    ExitMethod                                          ;eax = FALSE
+  .endif
+  mov pWork, xax
+  mov pCellsX, xax
+  mov ecx, dLimX
+  lea xax, [xax + sizeof(DWORD)*xcx]
+  mov pCellsY, xax
+  mov ecx, dLimY
+  lea xax, [xax + sizeof(DWORD)*xcx]
+  mov pCellBits, xax
+  mov ecx, dBytes
+  add xax, xcx
+  mov pCenters, xax
+
+  ;A marker is visible if its square touches the plot area. The cell grid begins with the first
+  ;visible position. Positions without cell are -1.
+  ChtCellTable pCellsX, dLimX, sdOrgX, left, right,  1
+  ChtCellTable pCellsY, dLimY, sdOrgY, top,  bottom, dCellW
+
+  .if dPass == 0
+    invoke MemZero, pMap, dMapSize
+  .endif
+
+  .while dPass < 2
+    ;Walk direction
+    mov eax, [xsi].dMarkerOrder                         ;CHT_MARKERS_BACKWARD = 0
+    .if dPass == 0
+      xor eax, 1
+    .endif
+    mov dForward, eax
+    mov PntLast.x, CHT_DEC_HIDDEN
+    mov PntLast.y, CHT_DEC_HIDDEN
+    m2m dFrom, dFirst, eax
+    m2m dTo, dEnd, eax
+
+    .while TRUE
+      ;Convert the next chunk
+      mov eax, dTo
+      sub eax, dFrom
+      .break .if ZERO? || CARRY?
+      .if eax > CHT_DEC_CHUNK
+        mov eax, CHT_DEC_CHUNK
+      .endif
+      mov dPoints, eax
+      .if dForward != FALSE
+        mov ecx, dFrom
+        mov dIndex, ecx
+        add dFrom, eax
+      .else
+        mov ecx, dTo
+        sub ecx, eax
+        mov dTo, ecx
+        add eax, ecx
+        dec eax
+        mov dIndex, eax
+      .endif
+      shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
+      add xcx, [xsi].pData
+      mov pSource, xcx
+      OCall xsi.DecMap, pSource, dPoints, [xsi].pMapBuffer, TRUE
+      mov xbx, [xsi].pMapBuffer
+      mov dStep, sizeof(POINT)
+      .if dForward == FALSE
+        mov eax, dPoints
+        dec eax
+        lea xbx, [xbx + sizeof(POINT)*xax]              ;Begin with the last point
+      .endif
+      m2m dCounter, dPoints, eax
+
+      .if dPass == 0
+        ;Copy the markers into the map -------------------------------------------------------------
+        .repeat
+          mov eax, [xbx].POINT.x
+          sub eax, sdOrgX
+          cmp eax, dLimX
+          jae @@NextStamp
+          mov ecx, [xbx].POINT.y
+          sub ecx, sdOrgY
+          cmp ecx, dLimY
+          jae @@NextStamp
+          imul ecx, dStride
+          add ecx, eax                                  ;ecx = map position
+          mov dMapPos, ecx
+          mov eax, ecx
+          shr eax, 5
+          shl eax, 2
+          add xax, pCenters
+          mov edx, [xax]
+          bts edx, ecx
+          jc @@NextStamp                                ;Hidden
+          mov [xax], edx
+          .if dUnique != FALSE
+            ;Count the used cells
+            mov eax, [xbx].POINT.x
+            sub eax, sdOrgX
+            mov xdx, pCellsX
+            mov ecx, [xdx + sizeof(DWORD)*xax]
+            mov eax, [xbx].POINT.y
+            sub eax, sdOrgY
+            mov xdx, pCellsY
+            mov eax, [xdx + sizeof(DWORD)*xax]
+            .if (eax != -1) && (ecx != -1)
+              add ecx, eax
+              mov eax, ecx
+              shr eax, 5
+              shl eax, 2
+              add xax, pCellBits
+              mov edx, [xax]
+              bts edx, ecx
+              .if !CARRY?
+                mov [xax], edx
+                inc dUsed
+              .endif
+            .endif
+          .endif
+          mov eax, dMapPos
+          add xax, pMap
+          mov xcx, xax
+          invoke ChtProcs.pStamp, xcx, dStride, pShape, [xsi].dShapeSize, dShapeRow
+        @@NextStamp:
+          .if dForward != FALSE
+            add xbx, sizeof(POINT)
+          .else
+            sub xbx, sizeof(POINT)
+          .endif
+          dec dCounter
+        .until ZERO?
+
+      .else
+        ;Add the markers to the list ---------------------------------------------------------------
+        mov eax, dPoints
+        add eax, [xsi].dDecMarkerCount
+        imul eax, eax, sizeof(CHT_DEC_MARKER)
+        mov dBytes, eax
+        OCall xsi.DecGrow, addr [xsi].pDecMarkers, addr [xsi].dDecMarkerCapacity, dBytes
+        .if xax == NULL
+          mov dResult, FALSE
+          .break
+        .endif
+        .repeat
+          mov eax, [xbx].POINT.x
+          sub eax, sdOrgX
+          cmp eax, dLimX
+          jae @@NextMarker
+          mov xdx, pCellsX
+          mov ecx, [xdx + sizeof(DWORD)*xax]
+          mov eax, [xbx].POINT.y
+          sub eax, sdOrgY
+          cmp eax, dLimY
+          jae @@NextMarker
+          mov xdx, pCellsY
+          mov eax, [xdx + sizeof(DWORD)*xax]
+          cmp eax, -1
+          je @@NextMarker                               ;Not visible
+          cmp ecx, -1
+          je @@NextMarker
+          .if dUnique != FALSE
+            ;Check if this cell already has a marker
+            add ecx, eax
+            mov eax, ecx
+            shr eax, 5
+            shl eax, 2
+            add xax, pCellBits
+            mov edx, [xax]
+            bts edx, ecx
+            jc @@NextMarker
+            mov [xax], edx
+          .elseif [xsi].dMarkerOrder == CHT_MARKERS_FORWARD
+            ;Skip consecutive markers at the same position
+            mov eax, [xbx].POINT.x
+            mov ecx, [xbx].POINT.y
+            .if (eax == PntLast.x) && (ecx == PntLast.y)
+              jmp @@NextMarker
+            .endif
+            mov PntLast.x, eax
+            mov PntLast.y, ecx
+          .endif
+          mov eax, [xsi].dDecMarkerCount
+          imul eax, eax, sizeof(CHT_DEC_MARKER)
+          add xax, [xsi].pDecMarkers
+          m2m [xax].CHT_DEC_MARKER.Center.x, [xbx].POINT.x, ecx
+          m2m [xax].CHT_DEC_MARKER.Center.y, [xbx].POINT.y, ecx
+          m2m [xax].CHT_DEC_MARKER.dDataIndex, dIndex, ecx
+          inc [xsi].dDecMarkerCount
+          mov eax, [xsi].dDecMarkerCount
+          .if eax == dCells
+            mov dCounter, 1                             ;All cells have a marker => finish
+            m2m dFrom, dTo, eax
+          .endif
+        @@NextMarker:
+          .if dForward != FALSE
+            add xbx, sizeof(POINT)
+            inc dIndex
+          .else
+            sub xbx, sizeof(POINT)
+            dec dIndex
+          .endif
+          dec dCounter
+        .until ZERO?
+      .endif
+    .endw
+
+    .if dPass == 0
+      mov [xsi].dStampValid, TRUE
+      mov [xsi].dStampDirty, TRUE
+      .if dUnique != FALSE
+        m2m dCells, dUsed, eax
+        .if eax == 0
+          inc dPass                                     ;Nothing visible
+        .else
+          ;Reset the used cells
+          mov xax, pCenters
+          sub xax, pCellBits
+          mov dBytes, eax
+          invoke MemZero, pCellBits, dBytes
+        .endif
+      .endif
+    .endif
+    inc dPass
+  .endw
+
+  MemFree pWork
+  mov eax, dResult
+  assume xdi:NOTHING
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ChartXYSeries.DecShape
+; Purpose:    Render one marker with GDI (DrawMarkerAt) to get its exact pixels.
+; Arguments:  None.
+; Return:     eax = TRUE if succeeded, otherwise FALSE.
+;             pShape -> One BYTE per pixel: 0 = empty, 1 = border, 2 = fill.
+;             dShapeSize = Number of rows, dShapeRow = BYTEs per row, dShapeCtr = marker center.
+
+Method ChartXYSeries.DecShape, uses xbx xdi xsi
+  local dKey:DWORD, dSize:DWORD, dRow:DWORD, dBytes:DWORD, dCounter:DWORD
+  local hShapeDC:HDC, hShapeBmp:HBITMAP, pBits:POINTER, hPrevBmp:HBITMAP
+  local hPen:HPEN, hBrush:HBRUSH, hPrevPen:HPEN, hPrevBrush:HBRUSH
+
+  SetObject xsi
+  OCall xsi.DecMarkerKey
+  mov dKey, eax
+  .if ([xsi].pShape == NULL) || (eax != [xsi].dShapeKey)
+    mov eax, [xsi].dPxMarkerSize
+    mov ecx, [xsi].dPxMarkerBorderWidth
+    lea eax, [eax + 2*ecx + 4]                          ;Marker, border and a safety margin
+    mov dSize, eax
+    lea ecx, [eax + 15]
+    and ecx, not 15
+    mov dRow, ecx
+    imul eax, ecx
+    mov dBytes, eax
+    mov [xsi].dShapeKey, -1
+    OCall xsi.DecGrow, addr [xsi].pShape, addr [xsi].dShapeCapacity, dBytes
+    .if xax == NULL
+      ExitMethod                                        ;eax = FALSE
+    .endif
+    mov hShapeBmp, $invoke(ChtDecCreateDib, dRow, dSize, addr pBits)
+    .if xax == 0
+      ExitMethod
+    .endif
+    mov hShapeDC, $invoke(CreateCompatibleDC, 0)
+    mov hPrevBmp, $invoke(SelectObject, hShapeDC, hShapeBmp)
+    invoke GdiFlush
+    mov eax, dBytes
+    shl eax, 2
+    mov dCounter, eax
+    invoke MemZero, pBits, dCounter
+    ;Border = red, fill = green
+    mov hPen, $invoke(CreatePen, PS_SOLID, [xsi].dPxMarkerBorderWidth, $RGB(255,000,000))
+    mov hPrevPen, $invoke(SelectObject, hShapeDC, hPen)
+    mov hBrush, $invoke(CreateSolidBrush, $RGB(000,255,000))
+    mov hPrevBrush, $invoke(SelectObject, hShapeDC, hBrush)
+    mov ebx, dSize
+    shr ebx, 1
+    mov [xsi].dShapeCtr, ebx
+    OCall xsi.DrawMarkerAt, hShapeDC, ebx, ebx
+    invoke GdiFlush
+    invoke SelectObject, hShapeDC, hPrevPen
+    invoke DeleteObject, hPen
+    invoke SelectObject, hShapeDC, hPrevBrush
+    invoke DeleteObject, hBrush
+
+    ;Convert the pixels
+    mov xbx, pBits
+    mov xdi, [xsi].pShape
+    mov ecx, dBytes
+    .repeat
+      mov eax, [xbx]                                    ;DIB pixel = 00RRGGBBh
+      xor edx, edx
+      .if eax & 00FFFFFFh
+        mov edx, 2                                      ;Green => fill
+        .if eax & 00FF0000h                             ;Red => border
+          mov edx, 1
+        .endif
+      .endif
+      mov [xdi], dl
+      add xbx, sizeof(DWORD)
+      inc xdi
+      dec ecx
+    .until ZERO?
+    invoke SelectObject, hShapeDC, hPrevBmp
+    invoke DeleteDC, hShapeDC
+    invoke DeleteObject, hShapeBmp
+    m2m [xsi].dShapeSize, dSize, eax
+    m2m [xsi].dShapeRow, dRow, eax
+    m2m [xsi].dShapeKey, dKey, eax
+  .endif
+  mov eax, TRUE
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     ChartXYSeries.DecStampBlit
-; Purpose:    Copy the marker coverage map onto the chart. The map is converted into 2 DIBs,
-;             a mask (white = keep, black = marker) and an overlay (marker colors, black
-;             elsewhere), which are combined with the chart using SRCAND and SRCPAINT.
-;             The DIBs are only refilled when the map or the colors changed.
+; Purpose:    Copy the marker coverage map onto the chart. The map is converted into a DIB with an
+;             alpha channel (marker colors, transparent elsewhere). A single AlphaBlend is much
+;             faster than 2 BitBlt calls with SRCAND and SRCPAINT.
+;             The DIB is only refilled when the map or the colors changed.
 ; Arguments:  Arg1: Output device context.
 ; Return:     Nothing. On failure dStampValid is set to FALSE, so the caller draws the markers.
 
 Method ChartXYSeries.DecStampBlit, uses xbx xdi xsi, hDC:HDC
   local dBorderPix:DWORD, dFillPix:DWORD, hTmpDC:HDC, hPrevBmp:HBITMAP, dCount:DWORD
+  local Fill:CHT_FILL, Blend:BLENDFUNCTION
 
   SetObject xsi
   mov xcx, [xsi].pOwner
@@ -648,28 +1067,25 @@ Method ChartXYSeries.DecStampBlit, uses xbx xdi xsi, hDC:HDC
   .endif
   bswap eax
   shr eax, 8
+  or eax, 0FF000000h                                    ;Opaque
   mov dBorderPix, eax
   bswap ecx
   shr ecx, 8
+  or ecx, 0FF000000h
   mov dFillPix, ecx
 
-  ;Create the DIBs on first use
-  .if [xsi].hStampMask == 0
-    mov [xsi].hStampMask, $invoke(ChtDecCreateDib, [xsi].dStampW, [xsi].dStampH, \
-                                                   addr [xsi].pStampMaskBits)
-    mov [xsi].dStampDirty, TRUE
-  .endif
+  ;Create the DIB on first use
   .if [xsi].hStampOver == 0
     mov [xsi].hStampOver, $invoke(ChtDecCreateDib, [xsi].dStampW, [xsi].dStampH, \
                                                    addr [xsi].pStampOverBits)
     mov [xsi].dStampDirty, TRUE
   .endif
-  .if ([xsi].hStampMask == 0) || ([xsi].hStampOver == 0)
+  .if [xsi].hStampOver == 0
     mov [xsi].dStampValid, FALSE                        ;Out of resources => draw the markers
     ExitMethod
   .endif
 
-  ;Refill the DIBs if needed
+  ;Refill the DIB if needed
   mov eax, dBorderPix
   mov ecx, dFillPix
   .if ([xsi].dStampDirty != FALSE) || (eax != [xsi].dStampBorderPix) || \
@@ -677,29 +1093,20 @@ Method ChartXYSeries.DecStampBlit, uses xbx xdi xsi, hDC:HDC
     mov [xsi].dStampBorderPix, eax
     mov [xsi].dStampFillPix, ecx
     invoke GdiFlush
-    mov eax, [xsi].dStampW
-    mul [xsi].dStampH
-    mov dCount, eax
+    m2m Fill.pPixels, [xsi].pStampOverBits, xax
+    m2m Fill.dBorderPix, dBorderPix, eax
+    m2m Fill.dFillPix, dFillPix, eax
+    ;The map has a margin on all sides
+    mov eax, [xsi].dStampStride
+    inc eax
+    mul [xsi].dStampMargin
     mov xbx, [xsi].pStampCodes
-    mov xcx, [xsi].pStampMaskBits
-    mov xdx, [xsi].pStampOverBits
+    add xbx, xax
+    m2m dCount, [xsi].dStampH, eax
     .while dCount != 0
-      movzx eax, BYTE ptr [xbx]
-      .if eax == 0
-        mov DWORD ptr [xcx], 00FFFFFFh
-        mov DWORD ptr [xdx], 0
-      .else
-        mov DWORD ptr [xcx], 0
-        .if eax == 1
-          mov eax, [xsi].dStampBorderPix
-        .else
-          mov eax, [xsi].dStampFillPix
-        .endif
-        mov [xdx], eax
-      .endif
-      inc xbx
-      add xcx, sizeof(DWORD)
-      add xdx, sizeof(DWORD)
+      invoke ChtProcs.pFillCodes, xbx, addr Fill, [xsi].dStampW
+      mov eax, [xsi].dStampStride
+      add xbx, xax
       dec dCount
     .endw
     mov [xsi].dStampDirty, FALSE
@@ -707,12 +1114,13 @@ Method ChartXYSeries.DecStampBlit, uses xbx xdi xsi, hDC:HDC
 
   ;Combine with the chart
   mov hTmpDC, $invoke(CreateCompatibleDC, hDC)
-  mov hPrevBmp, $invoke(SelectObject, hTmpDC, [xsi].hStampMask)
-  invoke BitBlt, hDC, [xdi].PlotRect.left, [xdi].PlotRect.top, [xsi].dStampW, [xsi].dStampH, \
-                 hTmpDC, 0, 0, SRCAND
-  invoke SelectObject, hTmpDC, [xsi].hStampOver
-  invoke BitBlt, hDC, [xdi].PlotRect.left, [xdi].PlotRect.top, [xsi].dStampW, [xsi].dStampH, \
-                 hTmpDC, 0, 0, SRCPAINT
+  mov hPrevBmp, $invoke(SelectObject, hTmpDC, [xsi].hStampOver)
+  mov Blend.BlendOp, AC_SRC_OVER
+  mov Blend.BlendFlags, 0
+  mov Blend.SourceConstantAlpha, 255
+  mov Blend.AlphaFormat, AC_SRC_ALPHA
+  invoke GdiAlphaBlend, hDC, [xdi].PlotRect.left, [xdi].PlotRect.top, [xsi].dStampW, [xsi].dStampH, \
+                        hTmpDC, 0, 0, [xsi].dStampW, [xsi].dStampH, Blend
   invoke SelectObject, hTmpDC, hPrevBmp
   invoke DeleteDC, hTmpDC
   assume xdi:NOTHING
@@ -720,7 +1128,7 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     ChartXYSeries.DecStampFree
-; Purpose:    Release the marker coverage map and its DIBs.
+; Purpose:    Release the marker coverage map and its DIB.
 ; Arguments:  None.
 ; Return:     Nothing.
 
@@ -730,11 +1138,6 @@ Method ChartXYSeries.DecStampFree, uses xsi
     MemFree [xsi].pStampCodes
     mov [xsi].pStampCodes, NULL
   .endif
-  .if [xsi].hStampMask != 0
-    invoke DeleteObject, [xsi].hStampMask
-    mov [xsi].hStampMask, 0
-    mov [xsi].pStampMaskBits, NULL
-  .endif
   .if [xsi].hStampOver != 0
     invoke DeleteObject, [xsi].hStampOver
     mov [xsi].hStampOver, 0
@@ -742,6 +1145,7 @@ Method ChartXYSeries.DecStampFree, uses xsi
   .endif
   mov [xsi].dStampW, 0
   mov [xsi].dStampH, 0
+  mov [xsi].dStampBytes, 0
   mov [xsi].dStampValid, FALSE
 MethodEnd
 
@@ -757,6 +1161,12 @@ Method ChartXYSeries.Done, uses xsi
   MemFree [xsi].pAaBuffer, MEM_SAFE_FREE
   mov [xsi].pAaBuffer, NULL
   mov [xsi].dAaCapacity, 0
+  MemFree [xsi].pMapBuffer, MEM_SAFE_FREE
+  mov [xsi].pMapBuffer, NULL
+  mov [xsi].dMapCapacity, 0
+  MemFree [xsi].pShape, MEM_SAFE_FREE
+  mov [xsi].pShape, NULL
+  mov [xsi].dShapeCapacity, 0
   ACall xsi.Done
 MethodEnd
 
@@ -1157,10 +1567,10 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
   local dDataIndex:DWORD, fXdelta:CHT_FLOAT, fYdelta:CHT_FLOAT
   local fX0:CHT_FLOAT, fY0:CHT_FLOAT, fX1:CHT_FLOAT, fY1:CHT_FLOAT
   local Pnt0:POINT, Pnt1:POINT, PrvPnt0:POINT, PrvPnt1:POINT, dHadClipRgn:DWORD
-  local dDecimated:DWORD, dItemIndex:DWORD
+  local dDecimated:DWORD, dSingleCall:DWORD, dItemIndex:DWORD
   local dSmooth:DWORD, pGraphics:POINTER, pGpPen:POINTER, dRunCount:DWORD, dLineColor:DWORD
   local fPx0:REAL4, fPy0:REAL4, fPx1:REAL4, fPy1:REAL4, fPenWidth:REAL4
-  local sdClipW:SDWORD, sdClipH:SDWORD, dAaFirst:DWORD, dAaEnd:DWORD, dArgb:DWORD
+  local sdClipW:SDWORD, sdClipH:SDWORD, dFirst:DWORD, dEnd:DWORD, dVisible:DWORD, dArgb:DWORD
 
 ;  DbgText "ChartXYSeries.Draw"
   SetObject xsi
@@ -1183,10 +1593,15 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
   invoke SelectClipRgn, hDC, hRgn
 
   ;Build or reuse the decimation cache
+  mov dSingleCall, FALSE
   mov dDecimated, FALSE
   .ifBitClr [xsi].dFlags, CHT_SERIES_NO_DECIMATION
     OCall xsi.DecBuild
     mov dDecimated, eax
+  .endif
+  .if dDecimated == FALSE
+    OCall xsi.DecFindRange, addr dFirst, addr dEnd      ;Data that can be visible
+    mov dVisible, eax
   .endif
 
   ;Reset all PrvPnt
@@ -1213,8 +1628,7 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
         ([xsi].Setup.dLineStyle != PS_NULL) && ([xsi].dDataCount > 1)
       .ifBitSet [xdi].dFlags, CHT_WND_ANTIALIAS
         ;Too many visible points are slow with GDI+ => plain GDI
-        OCall xsi.DecFindRange, addr dAaFirst, addr dAaEnd
-        .if eax <= CHT_AA_MAX_POINTS
+        .if dVisible <= CHT_AA_MAX_POINTS
           ;Runs are drawn in chunks of at most CHT_AA_CHUNK points
           OCall xsi.DecGrow, addr [xsi].pAaBuffer, addr [xsi].dAaCapacity, \
                              CHT_AA_CHUNK*sizeof(CHT_POINTF)
@@ -1271,17 +1685,27 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
       .endif
     .endif
 
-    .if dDecimated != FALSE
-      ;Draw the cached M4 polyline with a single call
+    .if (dDecimated == FALSE) && (dSmooth == FALSE) && ([xsi].Setup.dLineStyle == PS_SOLID)
+      ;Few points: all lines are drawn with a single call too. If coordinates had to be limited,
+      ;the lines are clipped one by one, so that they keep their slopes.
+      .ifBitClr [xsi].dFlags, CHT_SERIES_NO_DECIMATION
+        OCall xsi.DecLine, dFirst, dEnd, TRUE
+        .if (eax != FALSE) && ([xsi].dDecLimited == 0)
+          mov dSingleCall, TRUE
+        .endif
+      .endif
+    .endif
+
+    .if (dDecimated != FALSE) || (dSingleCall != FALSE)
+      ;Draw the cached polyline with a single call
       .if [xsi].dDecCount > 1
-        invoke Polyline, hDC, [xsi].pDecBuffer, [xsi].dDecCount
+        invoke ChtPolyline, hDC, [xsi].pDecBuffer, [xsi].dDecCount, [xsi].dPxLineWidth, [xsi].Setup.dLineStyle
       .endif
     .else
-      mov eax, [xsi].dDataFrom
-      add eax, [xsi].dDataCount
+      mov eax, dEnd
       dec eax
       mov dDataIndex, eax
-      .while (SDWORD ptr eax > [xsi].dDataFrom)
+      .while (SDWORD ptr eax > dFirst)
         OCall xsi::ChartXYSeries.ItemAt, 0, dDataIndex
         fld [xdi].ScaleX.fScaleMin
         fld [xdi].ScaleX.fScaleMax
@@ -1625,116 +2049,10 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
     invoke CreateSolidBrush, eax
     mov hPrvBrush, $invoke(SelectObject, hDC, xax)
 
-    .if dDecimated != FALSE
-      ;Copy the exact marker coverage map. If it is not available, draw one marker per cell.
-      .if [xsi].dStampValid != FALSE
-        OCall xsi.DecStampBlit, hDC
-      .endif
-      mov dDataIndex, 0
-      mov eax, dDataIndex
-      .while eax < [xsi].dDecMarkerCount
-        imul eax, eax, sizeof(CHT_DEC_MARKER)
-        add xax, [xsi].pDecMarkers
-        m2m Pnt0.x, [xax].CHT_DEC_MARKER.Center.x, ecx
-        m2m Pnt0.y, [xax].CHT_DEC_MARKER.Center.y, ecx
-        m2m dItemIndex, [xax].CHT_DEC_MARKER.dDataIndex, ecx
-        .if [xsi].dStampValid == FALSE
-          OCall xsi.DrawMarkerAt, hDC, Pnt0.x, Pnt0.y
-        .endif
-
-        ;Create an ChartInfoArea for each marker
-        MemAlloc sizeof(ChartInfoArea)
-        OCall [xdi].InfoAreas::DataCollection.Insert, xax
-
-        ;Calc bounding square RECT
-        mov edx, [xsi].dPxMarkerSize
-        mov ecx, Pnt0.x
-        shr edx, 1
-        sub ecx, edx
-        mov [xax].ChartInfoArea.Rect.left, ecx
-        add ecx, [xsi].dPxMarkerSize
-        mov [xax].ChartInfoArea.Rect.right, ecx
-        mov ecx, Pnt0.y
-        sub ecx, edx
-        mov [xax].ChartInfoArea.Rect.top, ecx
-        add ecx, [xsi].dPxMarkerSize
-        mov [xax].ChartInfoArea.Rect.bottom, ecx
-
-        ;Save additional information
-        m2m [xax].ChartInfoArea.dDataIndex, dItemIndex, ecx
-        mov [xax].ChartInfoArea.pSeries, xsi
-
-        inc dDataIndex
-        mov eax, dDataIndex
-      .endw
-    .else
-      mov eax, [xsi].dDataFrom
-      add eax, [xsi].dDataCount
-      dec eax
-      mov dDataIndex, eax
-      .while (SDWORD ptr eax >= [xsi].dDataFrom)
-        OCall xsi::ChartXYSeries.ItemAt, 0, dDataIndex
-
-        fld CHT_FLOAT ptr [xax]
-        fsub [xdi].ScaleX.fScaleMin
-        fmul [xdi].ScaleX.fScaleFactor
-        fistp Pnt0.x
-        mov edx, [xdi].PlotRect.left
-        add Pnt0.x, edx
-        fld CHT_FLOAT ptr [xax + sizeof(CHT_FLOAT)]
-        fsub [xbx].CHT_SCALE_DATA.fScaleMin
-        fmul [xbx].CHT_SCALE_DATA.fScaleFactor
-        fistp Pnt0.y
-        neg Pnt0.y
-        mov edx, [xdi].PlotRect.bottom
-        add Pnt0.y, edx
-
-        ;Check if any part of the marker is visible
-        mov ecx, Pnt0.x
-        mov edx, [xsi].dPxMarkerSize
-        shr edx, 1
-        lea eax, [ecx + edx]                              ;eax = marker right border
-        cmp eax, [xdi].PlotRect.left
-        jl @F
-        sub ecx, edx                                      ;ecx = marker left border
-        cmp ecx, [xdi].PlotRect.right
-        jg @F
-        mov ecx, Pnt0.y
-        lea eax, [ecx + edx]                              ;eax = marker bottom border
-        cmp eax, [xdi].PlotRect.top
-        jl @F
-        sub ecx, edx                                      ;eax = marker top border
-        cmp ecx, [xdi].PlotRect.bottom
-        jg @F
-        OCall xsi.DrawMarkerAt, hDC, Pnt0.x, Pnt0.y
-
-        ;Create an ChartInfoArea for each visible marker
-        MemAlloc sizeof(ChartInfoArea)
-        OCall [xdi].InfoAreas::DataCollection.Insert, xax
-
-        ;Calc bounding square RECT
-        mov edx, [xsi].dPxMarkerSize
-        mov ecx, Pnt0.x
-        shr edx, 1
-        sub ecx, edx
-        mov [xax].ChartInfoArea.Rect.left, ecx
-        add ecx, [xsi].dPxMarkerSize
-        mov [xax].ChartInfoArea.Rect.right, ecx
-        mov ecx, Pnt0.y
-        sub ecx, edx
-        mov [xax].ChartInfoArea.Rect.top, ecx
-        add ecx, [xsi].dPxMarkerSize
-        mov [xax].ChartInfoArea.Rect.bottom, ecx
-
-        ;Save additional information
-        m2m [xax].ChartInfoArea.dDataIndex, dDataIndex, ecx
-        mov [xax].ChartInfoArea.pSeries, xsi
-
-      @@:
-        dec dDataIndex
-        mov eax, dDataIndex
-      .endw
+    .if dDecimated == FALSE
+      OCall xsi.DecMarkers, dFirst, dEnd, FALSE         ;List all visible markers
     .endif
+    OCall xsi.DrawMarkers, hDC
     invoke DeleteObject, $invoke(SelectObject, hDC, hPrvPen)
     invoke DeleteObject, $invoke(SelectObject, hDC, hPrvBrush)
   .endif
@@ -1746,6 +2064,59 @@ Method ChartXYSeries.Draw, uses xbx xdi xsi, hDC:HDC
   .endif
   invoke DeleteObject, hPrevRgn
   invoke DeleteObject, hRgn
+  assume xdi:NOTHING
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ChartXYSeries.DrawMarkers
+; Purpose:    Draw the markers prepared by DecMarkers and create their InfoAreas.
+; Arguments:  Arg1: hDC. The pen and the brush of the markers are selected.
+; Return:     Nothing.
+
+Method ChartXYSeries.DrawMarkers, uses xbx xdi xsi, hDC:HDC
+  local dCount:DWORD
+
+  SetObject xsi
+  mov xcx, [xsi].pOwner
+  mov xdi, [xcx].$Obj(Collection).pOwner                ;xdi -> ChartWnd
+  assume xdi:$ObjPtr(ChartWnd)
+
+  .if [xsi].dStampValid != FALSE
+    OCall xsi.DecStampBlit, hDC                         ;All markers at once
+  .endif
+
+  mov eax, [xsi].dDecMarkerCount
+  .if eax != 0
+    mov dCount, eax
+    OCall xsi.InfoReserve, dCount
+    mov xbx, [xsi].pDecMarkers
+    .repeat
+      .if [xsi].dStampValid == FALSE
+        OCall xsi.DrawMarkerAt, hDC, [xbx].CHT_DEC_MARKER.Center.x, [xbx].CHT_DEC_MARKER.Center.y
+      .endif
+
+      ;Create an ChartInfoArea for each marker
+      MemAlloc sizeof(ChartInfoArea)
+      .break .if xax == NULL
+      mov edx, [xsi].dPxMarkerSize
+      mov ecx, [xbx].CHT_DEC_MARKER.Center.x
+      shr edx, 1
+      sub ecx, edx
+      mov [xax].ChartInfoArea.Rect.left, ecx
+      add ecx, [xsi].dPxMarkerSize
+      mov [xax].ChartInfoArea.Rect.right, ecx
+      mov ecx, [xbx].CHT_DEC_MARKER.Center.y
+      sub ecx, edx
+      mov [xax].ChartInfoArea.Rect.top, ecx
+      add ecx, [xsi].dPxMarkerSize
+      mov [xax].ChartInfoArea.Rect.bottom, ecx
+      m2m [xax].ChartInfoArea.dDataIndex, [xbx].CHT_DEC_MARKER.dDataIndex, ecx
+      mov [xax].ChartInfoArea.pSeries, xsi
+      OCall [xdi].InfoAreas::DataCollection.Insert, xax
+      add xbx, sizeof(CHT_DEC_MARKER)
+      dec dCount
+    .until ZERO?
+  .endif
   assume xdi:NOTHING
 MethodEnd
 

@@ -12,14 +12,13 @@
 ;             This dialog uses the DIALOGABOUT resurce which must be located in application resource
 ;             file (*.rc). DialogAbout.rc may be included for this purpose.
 
-Object DialogAbout, DialogAboutID, DialogModal
+Object DialogAbout, DialogAboutID, DcDialogModal
   RedefineMethod    CtlsSet
   RedefineMethod    Done
   RedefineMethod    Init,             POINTER, HWND
-  VirtualEvent      OnCtlColorStatic, WM_CTLCOLORSTATIC
   VirtualEvent      OnNotify,         WM_NOTIFY
 
-  Embed             TxtView,          TextView
+  DefineVariable    hTxtView,         HWND,     0       ;NeoTextView
 ObjectEnd
 
 
@@ -37,7 +36,7 @@ INFO_BUILD        equ   0
 INFO_UPDATE       equ   1
 
 LOGO_COLOR equ  <C#107CBE>
-LINK_COLOR equ  <C@26>
+LINK_COLOR equ  <C$ACCENT>
 INFO_COLOR equ  LOGO_COLOR
 
 $Quoted macro Args:vararg
@@ -68,13 +67,13 @@ endif
 .const
 
 String szAboutMarkup, \
-  "{SX 540, PA 20}", \
+  "{SX 520, PA 20}", \
   "[H+1]", \
-    "{C 0}", \
     "[FI 190]", \
+    "{C 0}", \
       "[H+3,B]&ABOUT_TEXT{B}[~]", \
       "[I]Version &VER_PRODUCTVERSION_STR{P}[~]", \
-      "[C@17]", \
+      "[C$GRAY]", \
         "%s{B}", \
         "© &COPYRIGHT{P}", \
           $Quoted(BUILD_DATE_STR, <<  -  Build: >>, %BUILD_NUMBER, <->, \
@@ -110,7 +109,7 @@ ExtendString \
 ; Return:       Nothing.
 
 Method DialogAbout.CtlsSet, uses xbx xsi
-  local CRect:RECT, TV_Def:DEF_TEXTVIEW
+  local CRect:RECT, dTop:DWORD
   local cResStr1[100]:CHR, cResStr2[100]:CHR, cResStr3[100]:CHR
   local cAboutStr[1024]:CHR
 
@@ -130,15 +129,12 @@ Method DialogAbout.CtlsSet, uses xbx xsi
   invoke DpiGetForWindow, [xsi].hWnd
   invoke DpiScale, 55, eax                              ;Space for the button
   sub CRect.bottom, eax
-  mov TV_Def.xCtlID, VIEW_CTRL_ID
-  mov TV_Def.dStyle, 0
-  mov TV_Def.dExStyle, 0
-  m2m TV_Def.pText, xbx
-  mov TV_Def.sdPosX, 0
-  mov TV_Def.sdPosY, 0
-  m2m TV_Def.dWidth, CRect.right, ecx
-  m2m TV_Def.dHeight, CRect.bottom, edx
-  OCall [xsi].TxtView::TextView.Init, xsi, [xsi].hWnd, addr TV_Def
+  mov dTop, $32($invoke(NdtTop, [xsi].hWnd))            ;Below the Neo caption
+  sub CRect.bottom, eax
+  mov [xsi].hTxtView, $invoke(CreateWindowEx, 0, offset szNeoTextViewClass, xbx, \
+                              WS_CHILD or WS_VISIBLE or WS_CLIPSIBLINGS or NTVS_NOFRAME, \
+                              0, dTop, CRect.right, CRect.bottom, [xsi].hWnd, VIEW_CTRL_ID, \
+                              hInstance, NULL)
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -149,7 +145,6 @@ MethodEnd
 
 Method DialogAbout.Done, uses xsi
   SetObject xsi
-  OCall [xsi].TxtView::TextView.Done
   ACall xsi.Done
 MethodEnd
 
@@ -166,18 +161,6 @@ Method DialogAbout.Init,, pOwner:POINTER, hParent:HWND
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     DialogAbout.OnCtlColorStatic
-; Purpose:    Event procedure for WM_CTLCOLORSTATIC message.
-; Arguments:  Arg1: First message parameter.
-;             Arg2: Second message parameter.
-; Return:     xax = Zero brush HANDLE.
-
-Method DialogAbout.OnCtlColorStatic, uses xsi, wParam:WPARAM, lParam:LPARAM
-  SetObject xsi
-  invoke GetStockObject, WHITE_BRUSH
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
 ; Method:     DialogAbout.OnNotify
 ; Purpose:    Event procedure for WM_NOTIFY message.
 ; Arguments:  Arg1: First message parameter.
@@ -191,28 +174,28 @@ Method DialogAbout.OnNotify, uses xdi xsi, wParam:WPARAM, lParam:LPARAM
   mov xax, wParam
   .if xax == VIEW_CTRL_ID
     mov xdi, lParam
-    .if [xdi].NMHDR.code == TVNMC_APP_MOUSEUP
-      .if [xdi].TVNM_APP.dID == APP_VISIT_OBJASM
+    .if [xdi].NMHDR.code == NTVN_CLICK
+      .if [xdi].NTV_NOTIFY.dID == APP_VISIT_OBJASM
         invoke ShellExecute, [xsi].hWnd, $OfsCStr("open"), \
                              $OfsCStr("http://objasm.x10host.com"), \
                              NULL, NULL, SW_SHOW
-      .elseif [xdi].TVNM_APP.dID == APP_EMAIL
+      .elseif [xdi].NTV_NOTIFY.dID == APP_EMAIL
         invoke ShellExecute, [xsi].hWnd, $OfsCStr("open"), \
                              $OfsCStr("mailto:objasm@gmx.net"), \
                              NULL, NULL, SW_SHOW
-      .elseif [xdi].TVNM_APP.dID == APP_HELP
+      .elseif [xdi].NTV_NOTIFY.dID == APP_HELP
         invoke ExpandEnvironmentStrings, $OfsCStr("%OBJASM_PATH%\Help\ObjAsm_Reference_Volume-I.pdf"), \
                                          addr cFileName, lengthof(cFileName)
         invoke PdfView, [xsi].hWnd, addr cFileName, $OfsCStr("Debugging")
       .endif
 
-    .elseif [xdi].NMHDR.code == TVNMC_TIP
-      .if [xdi].TVNM_TIP.dID == INFO_BUILD
-        c2m [xdi].TVNM_TIP.pText, offset szBuildInfo, xax
+    .elseif [xdi].NMHDR.code == NTVN_TIP
+      .if [xdi].NTV_NOTIFY.dID == INFO_BUILD
+        c2m [xdi].NTV_NOTIFY.pText, offset szBuildInfo, xax
       .endif
 
-    .elseif [xdi].NMHDR.code == TVNMC_DRAW
-      .if [xdi].TVNM_DRAW.dID == 0
+    .elseif [xdi].NMHDR.code == NTVN_DRAW
+      .if [xdi].NTV_DRAW.dID == 0
         New Img::Image
         OCall Img::Image.Init, xsi
         OCall Img::Image.LoadFromRes, $OfsCStr("PNG_DEBUGCENTER")
@@ -221,7 +204,7 @@ Method DialogAbout.OnNotify, uses xdi xsi, wParam:WPARAM, lParam:LPARAM
         mov DstRect.top, $32($invoke(DpiScale, 15, dDpi))                             ;Y-Coord. inside draw area, padding excl.
         mov DstRect.right, $32($invoke(DpiScale, 100, dDpi))                          ;Width
         mov DstRect.bottom, $32($invoke(DpiScale, 100, dDpi))                         ;Height
-        OCall Img::Image.AlphaDraw, [xdi].TVNM_DRAW.hDC, 255, addr DstRect
+        OCall Img::Image.AlphaDraw, [xdi].NTV_DRAW.hDC, 255, addr DstRect
         OCall Img::Image.Done
       .endif
     .endif

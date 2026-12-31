@@ -123,6 +123,9 @@ AppSaveDlgPlace       proto :POINTER, :PSTRING, :PSTRING, :PSTRING
 SlnScopeOf            proto :POINTER, :HTREEITEM
 AtpCommand            proto :POINTER, :DWORD
 AtpInitMenuPopup      proto :POINTER, :HMENU
+AtpBuildMenu          proto :POINTER, :HMENU
+AtpMenuClear          proto :POINTER, :HMENU
+AtpAddFile            proto :POINTER, :DWORD, :PSTRING, :HWND
 GsCommand             proto :POINTER, :DWORD            ;Implemented in ADE_GlobalScripts.inc
 GsInitMenuPopup       proto :POINTER, :HMENU
 GsKeysLoad            proto

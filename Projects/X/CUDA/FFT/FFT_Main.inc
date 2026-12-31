@@ -7,27 +7,31 @@
 ;               transforms exactly the same samples.
 ;             - The GPU time covers window, bit reversal, all FFT stages and the dB conversion.
 ;               The CPU FFT (x87, one core) does the same work up to the complex spectrum.
-;             - The spectrum is drawn with one peak value per screen column, computed on the GPU.
+;             - Signal and spectrum are shown with the ObjAsm chart objects. They get all values and
+;               reduce them to the pixel columns, so no detail is lost when zooming.
 ; ==================================================================================================
 
 
 CLSSTYLE        equ   CS_BYTEALIGNWINDOW or CS_BYTEALIGNCLIENT
-APPSTYLE        equ   WS_OVERLAPPEDWINDOW
+APPSTYLE        equ   WS_OVERLAPPEDWINDOW or WS_CLIPCHILDREN
 APPEXSTYLE      equ   WS_EX_APPWINDOW
 
 SAMPLE_RATE     equ   44100                             ;Hz
 LOGN_MIN        equ   10                                ;FFT sizes 2^10 ... 2^22
 LOGN_MAX        equ   22
 LOGN_DEFAULT    equ   16
-DB_RANGE        equ   140                               ;Spectrum from 0 dB down to -140 dB
-DB_STEP         equ   20
-FREQ_STEP       equ   2000                              ;Hz between vertical grid lines
 THREADS         equ   256                               ;Threads per block
+
+SIGNAL_MS       equ   20                                ;Visible part of the signal at the start
+
+IDC_SIGNAL      equ   101
+IDC_SPECTRUM    equ   102
+
+COLOR_BACK      equ   $RGB(28,28,34)
 
 CStr szFftClass, "OAC_CudaFFT"
 
 .const
-dDbRange        DWORD   DB_RANGE
 dSampleRate     DWORD   SAMPLE_RATE
 
 .data
@@ -43,37 +47,36 @@ Object Application,, SdiApp
   RedefineMethod    Init
   RedefineMethod    OnSize,         WPARAM, LPARAM
   StaticMethod      Startup
+  StaticMethod      AddSeries,      $ObjPtr(ChartWnd), DWORD, COLORREF
+  StaticMethod      InitChart,      $ObjPtr(ChartWnd), DWORD, PSTRING, PSTRING, PSTRING, PSTRING
   VirtualMethod     Compute
   VirtualMethod     Draw
   VirtualMethod     Layout
-  VirtualMethod     UpdateColumns
+  VirtualMethod     UpdateCharts
 
   VirtualEvent      OnEraseBkgnd,   WM_ERASEBKGND
   VirtualEvent      OnKeyDown,      WM_KEYDOWN
   VirtualEvent      OnPaint,        WM_PAINT
 
   Embed   Cuda,     CudaContext
+  Embed   Signal,   ChartWnd                            ;Signal chart
+  Embed   Spectrum, ChartWnd                            ;Spectrum chart
 
   DefineVariable    Dib,            CUDA_DIB,   {}      ;Back buffer, client size
-  DefineVariable    SigRect,        RECT,       {}      ;Signal plot
-  DefineVariable    SpecRect,       RECT,       {}      ;Spectrum plot
+  DefineVariable    SigRect,        RECT,       {}      ;Signal chart
+  DefineVariable    SpecRect,       RECT,       {}      ;Spectrum chart
   DefineVariable    DevSig,         DEVPTR,     0       ;n samples
   DefineVariable    DevCplx,        DEVPTR,     0       ;n complex values
   DefineVariable    DevDb,          DEVPTR,     0       ;n / 2 dB values
-  DefineVariable    DevCols,        DEVPTR,     0       ;One dB value per screen column
   DefineVariable    pSig,           POINTER,    NULL    ;Host copies
   DefineVariable    pCpu,           POINTER,    NULL
   DefineVariable    pGpu,           POINTER,    NULL
-  DefineVariable    pCols,          POINTER,    NULL
-  DefineVariable    pPoints,        POINTER,    NULL
   DefineVariable    dAllocN,        DWORD,      0       ;FFT size of the buffers
-  DefineVariable    dAllocCols,     DWORD,      0       ;Columns of the column buffers
-  DefineVariable    dCols,          DWORD,      0       ;Columns of the last spectrum
+  DefineVariable    dChartN,        DWORD,      0       ;FFT size of the chart series
   DefineVariable    hFuncSignal,    CUfunction, 0
   DefineVariable    hFuncPrepare,   CUfunction, 0
   DefineVariable    hFuncStage,     CUfunction, 0
   DefineVariable    hFuncDb,        CUfunction, 0
-  DefineVariable    hFuncCols,      CUfunction, 0
   DefineVariable    dLogN,          DWORD,      LOGN_DEFAULT
   DefineVariable    dSeed,          DWORD,      1
   DefineVariable    bNoise,         DWORD,      TRUE
@@ -302,38 +305,58 @@ RelError proc pA:POINTER, pB:POINTER, dCount:DWORD, pr8Result:ptr REAL8
 RelError endp
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  DbToY
-; Purpose:    Vertical position of a dB value in a plot, clamped to the plot.
-; Arguments:  Arg1: dB value.
-;             Arg2: -> Plot RECT.
-; Return:     eax = y.
+; Procedure:  FillPoints
+; Purpose:    Create the (x, y) points of a chart series, x = index*step.
+; Arguments:  Arg1: -> Points (2 REAL4 each) that receive the result.
+;             Arg2: -> Values (REAL4).
+;             Arg3: Number of values.
+;             Arg4: Step.
+; Return:     Nothing.
 
-DbToY proc r4Db:REAL4, pRect:ptr RECT
-  local dHeight:DWORD, dPos:DWORD
-
-  mov xdx, pRect
-  mov eax, [xdx].RECT.bottom
-  sub eax, [xdx].RECT.top
-  mov dHeight, eax
-  fld r4Db
-  fchs
-  fimul dHeight
-  fidiv dDbRange
-  fistp dPos
-  mov eax, dPos
-  .if SDWORD ptr eax < 0
-    xor eax, eax
-  .elseif eax > dHeight
-    mov eax, dHeight
-  .endif
-  add eax, [xdx].RECT.top
+FillPoints proc pPoints:POINTER, pValues:POINTER, dCount:DWORD, r8Step:REAL8
+  movsd xmm2, r8Step
+  mov xax, pPoints
+  mov xdx, pValues
+  xor ecx, ecx
+  .while ecx < dCount
+    cvtsi2sd xmm0, ecx
+    mulsd xmm0, xmm2
+    cvtsd2ss xmm0, xmm0
+    movss xmm1, REAL4 ptr [xdx + sizeof(REAL4)*xcx]
+    unpcklps xmm0, xmm1
+    movlps QWORD ptr [xax + 2*sizeof(REAL4)*xcx], xmm0
+    inc ecx
+  .endw
   ret
-DbToY endp
+FillPoints endp
 
 
 ; ==================================================================================================
 ;    Application implementation
 ; ==================================================================================================
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.AddSeries
+; Purpose:    Replace the series of a chart by an empty one.
+; Arguments:  Arg1: -> ChartWnd.
+;             Arg2: Number of points.
+;             Arg3: Line color.
+; Return:     Nothing.
+
+Method Application.AddSeries, uses xbx xdi, pChart:$ObjPtr(ChartWnd), dPoints:DWORD, dColor:COLORREF
+  mov xdi, pChart
+  OCall [xdi].$Obj(ChartWnd).Data::Collection.DisposeAll
+  mov xbx, $New(ChartXYSeries)
+  OCall xbx::ChartXYSeries.Init, addr [xdi].$Obj(ChartWnd).Data, dPoints
+  mov [xbx].$Obj(ChartXYSeries).Setup.dLineWidth, 1
+  m2m [xbx].$Obj(ChartXYSeries).Setup.LineColor, dColor, eax
+  mov [xbx].$Obj(ChartXYSeries).dFlags, CHT_SERIES_SHOW_DEPICTION
+  m2z [xbx].$Obj(ChartXYSeries).dDataFrom
+  m2m [xbx].$Obj(ChartXYSeries).dDataCount, dPoints, eax
+  .if [xbx].$Obj(ChartXYSeries).pData == NULL           ;Not enough memory
+    m2z [xbx].$Obj(ChartXYSeries).dDataCount
+  .endif
+MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.Compute
@@ -350,6 +373,7 @@ Method Application.Compute, uses xbx xdi xsi
 
   SetObject xsi
   .if [xsi].bCudaFailed != FALSE
+    OCall xsi.UpdateCharts                              ;Hide the charts
     ExitMethod
   .endif
   invoke SetCursor, $invoke(LoadCursor, 0, IDC_WAIT)
@@ -512,7 +536,7 @@ Method Application.Compute, uses xbx xdi xsi
          dCount, pNum1, pNum2, pNum3, pNum4, pNum5
 
 @@Exit:
-  OCall xsi.UpdateColumns
+  OCall xsi.UpdateCharts
   OCall xsi.Draw
   invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
   invoke SetCursor, hCursor
@@ -529,9 +553,10 @@ Method Application.Done, uses xsi
   OCall [xsi].Cuda::CudaContext.Free, addr [xsi].DevSig
   OCall [xsi].Cuda::CudaContext.Free, addr [xsi].DevCplx
   OCall [xsi].Cuda::CudaContext.Free, addr [xsi].DevDb
-  OCall [xsi].Cuda::CudaContext.Free, addr [xsi].DevCols
   OCall [xsi].Cuda::CudaContext.Done
-  for Buffer, <pSig, pCpu, pGpu, pCols, pPoints>
+  OCall [xsi].Signal::ChartWnd.Done
+  OCall [xsi].Spectrum::ChartWnd.Done
+  for Buffer, <pSig, pCpu, pGpu>
     .if [xsi].Buffer != NULL
       invoke HeapFree, $invoke(GetProcessHeap), 0, [xsi].Buffer
       mov [xsi].Buffer, NULL
@@ -543,14 +568,12 @@ MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
 ; Method:     Application.Draw
-; Purpose:    Draw signal, spectrum, grid and texts into the back buffer.
+; Purpose:    Draw background and texts into the back buffer. The charts draw themselves.
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method Application.Draw, uses xbx xdi xsi
-  local hDC:HDC, Rct:RECT, hBrush:HBRUSH, hPenGrid:HPEN, hPenCurve:HPEN, hPenSig:HPEN
-  local hOldPen:HPEN, dValue:DWORD, dPos:DWORD, dMid:DWORD, dHalfH:DWORD, dCount:DWORD
-  local pNoise:PSTRING, cText[128]:CHR
+Method Application.Draw, uses xbx xsi
+  local hDC:HDC, Rct:RECT, hBrush:HBRUSH, dPos:DWORD, pNoise:PSTRING, cText[128]:CHR
 
   SetObject xsi
   .if [xsi].Dib.hDC == 0
@@ -558,183 +581,47 @@ Method Application.Draw, uses xbx xdi xsi
   .endif
   m2m hDC, [xsi].Dib.hDC, xax
 
-  ;Background and plot areas
   mov Rct.left, 0
   mov Rct.top, 0
   m2m Rct.right, [xsi].Dib.dWidth, eax
   m2m Rct.bottom, [xsi].Dib.dHeight, eax
-  mov hBrush, $invoke(CreateSolidBrush, $RGB(28,28,34))
+  mov hBrush, $invoke(CreateSolidBrush, COLOR_BACK)
   invoke FillRect, hDC, addr Rct, hBrush
-  invoke DeleteObject, hBrush
-  mov hBrush, $invoke(CreateSolidBrush, $RGB(12,12,16))
-  invoke FillRect, hDC, addr [xsi].SigRect, hBrush
-  invoke FillRect, hDC, addr [xsi].SpecRect, hBrush
   invoke DeleteObject, hBrush
 
   invoke SetBkMode, hDC, TRANSPARENT
   invoke SelectObject, hDC, $invoke(GetStockObject, DEFAULT_GUI_FONT)
-  mov hPenGrid, $invoke(CreatePen, PS_SOLID, 1, $RGB(52,52,64))
-  mov hPenCurve, $invoke(CreatePen, PS_SOLID, 1, $RGB(100,230,130))
-  mov hPenSig, $invoke(CreatePen, PS_SOLID, 1, $RGB(100,170,255))
-  invoke SelectObject, hDC, hPenGrid
-  mov hOldPen, xax
-  invoke SetTextColor, hDC, $RGB(170,170,180)
-
-  ;Spectrum grid: dB lines with labels on the left
-  xor ebx, ebx
-  .repeat
-    mov dValue, ebx
-    fild dValue
-    fchs
-    fstp REAL4 ptr dPos                                 ;-dB as REAL4
-    invoke DbToY, REAL4 ptr dPos, addr [xsi].SpecRect
-    mov dPos, eax
-    invoke MoveToEx, hDC, [xsi].SpecRect.left, dPos, NULL
-    invoke LineTo, hDC, [xsi].SpecRect.right, dPos
-    mov eax, dPos
-    sub eax, 8
-    mov Rct.top, eax
-    add eax, 16
-    mov Rct.bottom, eax
-    mov Rct.left, 0
-    mov eax, [xsi].SpecRect.left
-    sub eax, 6
-    mov Rct.right, eax
-    mov eax, ebx
-    neg eax
-    invoke wsprintf, addr cText, $OfsCStr("%d dB"), eax
-    invoke DrawText, hDC, addr cText, -1, addr Rct, DT_RIGHT or DT_VCENTER or DT_SINGLELINE
-    add ebx, DB_STEP
-  .until ebx > DB_RANGE
-
-  ;Frequency lines with labels below the spectrum
-  mov eax, [xsi].SpecRect.right
-  sub eax, [xsi].SpecRect.left
-  mov dValue, eax                                       ;Plot width
-  xor ebx, ebx
-  .repeat
-    invoke MulDiv, ebx, dValue, SAMPLE_RATE/2
-    add eax, [xsi].SpecRect.left
-    mov dPos, eax
-    invoke MoveToEx, hDC, dPos, [xsi].SpecRect.top, NULL
-    invoke LineTo, hDC, dPos, [xsi].SpecRect.bottom
-    mov eax, dPos
-    sub eax, 40
-    mov Rct.left, eax
-    add eax, 80
-    mov Rct.right, eax
-    mov eax, [xsi].SpecRect.bottom
-    add eax, 4
-    mov Rct.top, eax
-    add eax, 16
-    mov Rct.bottom, eax
-    mov eax, ebx
-    xor edx, edx
-    mov ecx, 1000
-    div ecx
-    invoke wsprintf, addr cText, $OfsCStr("%u kHz"), eax
-    invoke DrawText, hDC, addr cText, -1, addr Rct, DT_CENTER or DT_TOP or DT_SINGLELINE
-    add ebx, FREQ_STEP
-  .until ebx > SAMPLE_RATE/2
-
-  ;Signal zero line
-  mov eax, [xsi].SigRect.top
-  add eax, [xsi].SigRect.bottom
-  shr eax, 1
-  mov dMid, eax
-  invoke MoveToEx, hDC, [xsi].SigRect.left, dMid, NULL
-  invoke LineTo, hDC, [xsi].SigRect.right, dMid
-
-  .if [xsi].bComputed != FALSE && [xsi].pPoints != NULL && [xsi].dCols != 0
-    ;Spectrum curve
-    mov xdi, [xsi].pPoints
-    mov xbx, [xsi].pCols
-    xor eax, eax
-    .while eax < [xsi].dCols
-      mov dPos, eax
-      add eax, [xsi].SpecRect.left
-      mov [xdi].POINT.x, eax
-      mov ecx, dPos
-      invoke DbToY, REAL4 ptr [xbx + sizeof(REAL4)*xcx], addr [xsi].SpecRect
-      mov [xdi].POINT.y, eax
-      add xdi, sizeof(POINT)
-      mov eax, dPos
-      inc eax
-    .endw
-    invoke SelectObject, hDC, hPenCurve
-    invoke Polyline, hDC, [xsi].pPoints, [xsi].dCols
-
-    ;First samples of the signal, full scale = 1.4
-    mov eax, [xsi].SigRect.bottom
-    sub eax, [xsi].SigRect.top
-    shr eax, 1
-    mov dHalfH, eax
-    mov eax, [xsi].dCols
-    .if eax > [xsi].dAllocN
-      mov eax, [xsi].dAllocN
-    .endif
-    mov dCount, eax
-    mov xdi, [xsi].pPoints
-    mov xbx, [xsi].pSig
-    xor ecx, ecx
-    .while ecx < dCount
-      mov eax, ecx
-      add eax, [xsi].SigRect.left
-      mov [xdi].POINT.x, eax
-      fld REAL4 ptr [xbx + sizeof(REAL4)*xcx]
-      fimul dHalfH
-      fdiv $CReal8(1.4)
-      fistp dPos
-      mov eax, dMid
-      sub eax, dPos
-      mov [xdi].POINT.y, eax
-      add xdi, sizeof(POINT)
-      inc ecx
-    .endw
-    invoke SelectObject, hDC, hPenSig
-    invoke Polyline, hDC, [xsi].pPoints, dCount
-  .endif
-  invoke SelectObject, hDC, hOldPen
-  invoke DeleteObject, hPenGrid
-  invoke DeleteObject, hPenCurve
-  invoke DeleteObject, hPenSig
-
-  ;Texts
   invoke SetTextColor, hDC, $RGB(230,230,230)
   invoke TextOut, hDC, 12, 8, addr [xsi].cInfo, $32($invoke(StrLength, addr [xsi].cInfo))
-  invoke SetTextColor, hDC, $RGB(170,170,180)
-  invoke wsprintf, addr cText, $OfsCStr("Signal, first %u samples"), [xsi].dCols
-  mov eax, [xsi].SigRect.top
-  add eax, 2
-  mov dPos, eax
-  mov eax, [xsi].SigRect.left
-  add eax, 6
-  mov dValue, eax
-  invoke TextOut, hDC, dValue, dPos, addr cText, $32($invoke(StrLength, addr cText))
-  mov xax, $OfsCStr("off")
-  .if [xsi].bNoise != FALSE
-    mov xax, $OfsCStr("-60 dB")
+  .if [xsi].bCudaFailed != FALSE
+    invoke SetTextColor, hDC, $RGB(255,96,96)
+    invoke DrawText, hDC, addr [xsi].cError, -1, addr Rct, DT_CENTER or DT_VCENTER or DT_WORDBREAK
+  .else
+    invoke SetTextColor, hDC, $RGB(170,170,180)
+    mov eax, [xsi].SigRect.top
+    sub eax, 16
+    mov dPos, eax
+    mov xbx, $OfsCStr("Signal")
+    invoke TextOut, hDC, 12, dPos, xbx, $32($invoke(StrLength, xbx))
+    mov xax, $OfsCStr("off")
+    .if [xsi].bNoise != FALSE
+      mov xax, $OfsCStr("-60 dB")
+    .endif
+    mov pNoise, xax
+    invoke wsprintf, addr cText, $OfsCStr("Spectrum    Tones: 440 Hz 0 dB, 1 kHz -10.5 dB, ", \
+                                          "5 kHz -26 dB, 12.345 kHz -54 dB    Noise: %s"), pNoise
+    mov eax, [xsi].SpecRect.top
+    sub eax, 16
+    mov dPos, eax
+    invoke TextOut, hDC, 12, dPos, addr cText, $32($invoke(StrLength, addr cText))
   .endif
-  mov pNoise, xax
-  invoke wsprintf, addr cText, $OfsCStr("Spectrum    Tones: 440 Hz 0 dB, 1 kHz -10.5 dB, ", \
-                                        "5 kHz -26 dB, 12.345 kHz -54 dB    Noise: %s"), pNoise
-  mov eax, [xsi].SpecRect.top
-  sub eax, 18
-  mov dPos, eax
-  invoke TextOut, hDC, [xsi].SpecRect.left, dPos, addr cText, $32($invoke(StrLength, addr cText))
+  invoke SetTextColor, hDC, $RGB(170,170,180)
   mov eax, [xsi].Dib.dHeight
   sub eax, 20
   mov dPos, eax
-  mov xbx, $OfsCStr("+/-: FFT size    Space: new noise    N: noise on/off    Esc: exit")
+  mov xbx, $OfsCStr("+/-: FFT size    Space: new noise    N: noise on/off    Esc: exit    Charts: drag = move, ", \
+                    "Ctrl + wheel = zoom (with Shift: X axis), Ctrl + double click on a scale = show all")
   invoke TextOut, hDC, 12, dPos, xbx, $32($invoke(StrLength, xbx))
-  .if [xsi].bCudaFailed != FALSE
-    mov Rct.left, 0
-    mov Rct.top, 0
-    m2m Rct.right, [xsi].Dib.dWidth, eax
-    m2m Rct.bottom, [xsi].Dib.dHeight, eax
-    invoke SetTextColor, hDC, $RGB(255,96,96)
-    invoke DrawText, hDC, addr [xsi].cError, -1, addr Rct, DT_CENTER or DT_VCENTER or DT_WORDBREAK
-  .endif
   invoke GdiFlush
 MethodEnd
 
@@ -756,7 +643,6 @@ Method Application.Init, uses xsi
   OCall [xsi].Cuda::CudaContext.GetFunction, addr [xsi].hFuncPrepare, $OfsCStrA("fft_prepare")
   OCall [xsi].Cuda::CudaContext.GetFunction, addr [xsi].hFuncStage, $OfsCStrA("fft_stage")
   OCall [xsi].Cuda::CudaContext.GetFunction, addr [xsi].hFuncDb, $OfsCStrA("fft_db")
-  OCall [xsi].Cuda::CudaContext.GetFunction, addr [xsi].hFuncCols, $OfsCStrA("spectrum_columns")
   .if eax != CUDA_SUCCESS
     mov [xsi].bCudaFailed, TRUE
     OCall [xsi].Cuda::CudaContext.GetErrorText, addr [xsi].cError
@@ -776,46 +662,109 @@ Method Application.Init, uses xsi
   invoke CreateWindowEx, APPEXSTYLE, offset szFftClass, offset szAppTitle, APPSTYLE, \
                          CW_USEDEFAULT, CW_USEDEFAULT, Rct.right, Rct.bottom, \
                          NULL, NULL, hInstance, pSelf
+
+  ;Charts
+  OCall xsi.InitChart, addr [xsi].Signal, IDC_SIGNAL, $OfsCStr("Time"), $OfsCStr("ms"), \
+                       $OfsCStr("Amplitude"), NULL
+  mov [xsi].Signal.ScaleY1.fSetupMin, -1.5
+  mov [xsi].Signal.ScaleY1.fSetupMax, 1.5
+  OCall xsi.InitChart, addr [xsi].Spectrum, IDC_SPECTRUM, $OfsCStr("Frequency"), $OfsCStr("kHz"), \
+                       $OfsCStr("Level"), $OfsCStr("dB")
+  mov [xsi].Spectrum.ScaleX.fSetupMin, 0.0
+  mov [xsi].Spectrum.ScaleX.fSetupMax, 22.05            ;SAMPLE_RATE/2
+  mov [xsi].Spectrum.ScaleY1.fSetupMin, -140.0
+  mov [xsi].Spectrum.ScaleY1.fSetupMax, 10.0
+  OCall xsi.Layout
+
   invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
   invoke UpdateWindow, [xsi].hWnd
   OCall xsi.Compute
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     Application.InitChart
+; Purpose:    Create a chart with the colors of the demo.
+; Arguments:  Arg1: -> ChartWnd.
+;             Arg2: Control ID.
+;             Arg3: -> X description.
+;             Arg4: -> X unit.
+;             Arg5: -> Y description.
+;             Arg6: -> Y unit or NULL.
+; Return:     Nothing.
+
+Method Application.InitChart, uses xdi xsi, pChart:$ObjPtr(ChartWnd), dId:DWORD, pNameX:PSTRING, pUnitX:PSTRING, pNameY:PSTRING, pUnitY:PSTRING
+  local Def:DEF_CHART
+
+  SetObject xsi
+  invoke MemZero, addr Def, sizeof Def
+  mov eax, dId
+  mov Def.xCtlID, xax
+  mov Def.dStyle, WS_CHILD or WS_VISIBLE
+  OCall pChart::ChartWnd.Init, xsi, [xsi].hWnd, addr Def
+  mov xdi, pChart
+  assume xdi:PTR $Obj(ChartWnd)
+  BitSet [xdi].dFlags, CHT_WND_ANTIALIAS
+  mov [xdi].Colors.Background, COLOR_BACK
+  mov [xdi].Colors.PlotArea, $RGB(12,12,16)
+  mov [xdi].Colors.PlotBorder, $RGB(90,90,104)
+  mov [xdi].Colors.Scales, $RGB(170,170,180)
+  mov [xdi].Colors.MjrGrid, $RGB(52,52,64)
+  mov [xdi].Colors.MnrGrid, $RGB(27,27,34)
+  mov [xdi].Padding.left, 4
+  mov [xdi].Padding.top, 6
+  mov [xdi].Padding.right, 14
+  mov [xdi].Padding.bottom, 4
+  BitClr [xdi].ScaleX.dFlags, CHT_SCALE_AUTO_MIN or CHT_SCALE_AUTO_MAX
+  BitClr [xdi].ScaleY1.dFlags, CHT_SCALE_AUTO_MIN or CHT_SCALE_AUTO_MAX
+  mov [xdi].ScaleX.pDescription, $invoke(StrNew, pNameX)
+  mov [xdi].ScaleX.pUnit, $invoke(StrNew, pUnitX)
+  mov [xdi].ScaleY1.pDescription, $invoke(StrNew, pNameY)
+  .if pUnitY != NULL
+    mov [xdi].ScaleY1.pUnit, $invoke(StrNew, pUnitY)
+  .endif
+  assume xdi:NOTHING
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.Layout
-; Purpose:    Compute the plot rectangles from the client size.
+; Purpose:    Place the charts in the client area.
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method Application.Layout, uses xsi
+Method Application.Layout, uses xbx xdi xsi
   SetObject xsi
-  mov [xsi].SigRect.left, 60
-  mov [xsi].SpecRect.left, 60
-  mov eax, [xsi].Dib.dWidth
-  sub eax, 24
-  .if SDWORD ptr eax < 61
-    mov eax, 61
+  mov [xsi].SigRect.left, 4
+  mov [xsi].SpecRect.left, 4
+  mov ebx, [xsi].Dib.dWidth
+  sub ebx, 4
+  .if SDWORD ptr ebx < 5
+    mov ebx, 5
   .endif
-  mov [xsi].SigRect.right, eax
-  mov [xsi].SpecRect.right, eax
-  mov [xsi].SigRect.top, 30
+  mov [xsi].SigRect.right, ebx
+  mov [xsi].SpecRect.right, ebx
+  sub ebx, 4                                            ;Width
+  mov [xsi].SigRect.top, 46
   mov eax, [xsi].Dib.dHeight
-  sub eax, 30 + 70
+  sub eax, 46 + 20 + 26
   .if SDWORD ptr eax < 40
     mov eax, 40
   .endif
-  shr eax, 2
-  add eax, 30
+  xor edx, edx
+  mov ecx, 3
+  div ecx
+  mov edi, eax                                          ;Height of the signal chart
+  add eax, 46
   mov [xsi].SigRect.bottom, eax
-  add eax, 26
+  add eax, 20
   mov [xsi].SpecRect.top, eax
-  mov eax, [xsi].Dib.dHeight
-  sub eax, 46
-  .if SDWORD ptr eax <= [xsi].SpecRect.top
-    mov eax, [xsi].SpecRect.top
-    inc eax
-  .endif
+  add eax, edi
+  add eax, edi
   mov [xsi].SpecRect.bottom, eax
+  .if [xsi].Signal.hWnd != 0 && [xsi].Spectrum.hWnd != 0
+    invoke MoveWindow, [xsi].Signal.hWnd, [xsi].SigRect.left, [xsi].SigRect.top, ebx, edi, TRUE
+    shl edi, 1
+    invoke MoveWindow, [xsi].Spectrum.hWnd, [xsi].SpecRect.left, [xsi].SpecRect.top, ebx, edi, TRUE
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -903,7 +852,6 @@ Method Application.OnSize, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   .if ebx != 0 && edi != 0
     invoke DibCreate, addr [xsi].Dib, ebx, edi
     OCall xsi.Layout
-    OCall xsi.UpdateColumns
     OCall xsi.Draw
     invoke InvalidateRect, [xsi].hWnd, NULL, FALSE
   .endif
@@ -935,72 +883,66 @@ Method Application.Startup
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     Application.UpdateColumns
-; Purpose:    Compute the peak dB value of every screen column of the spectrum plot on the GPU.
+; Method:     Application.UpdateCharts
+; Purpose:    Give all samples and all dB values to the charts.
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method Application.UpdateColumns, uses xbx xsi
-  local Params[4]:POINTER, dWidth:DWORD, dBins:DWORD, dBlocks:DWORD
+Method Application.UpdateCharts, uses xbx xdi xsi
+  local dBins:DWORD, dBytes:DWORD, r8Step:REAL8
 
   SetObject xsi
-  mov [xsi].dCols, 0
-  .if [xsi].bComputed == FALSE || [xsi].bCudaFailed != FALSE
-    ExitMethod
+  .if [xsi].bCudaFailed == FALSE
+    mov eax, [xsi].dAllocN
+    shr eax, 1
+    mov dBins, eax
+    shl eax, 2
+    mov dBytes, eax
+    ;The spectrum of the GPU is not needed any more, use its buffer for the dB values
+    OCall [xsi].Cuda::CudaContext.CopyToHost, [xsi].pGpu, addr [xsi].DevDb, dBytes
+    .if eax != CUDA_SUCCESS
+      mov [xsi].bCudaFailed, TRUE
+      OCall [xsi].Cuda::CudaContext.GetErrorText, addr [xsi].cError
+    .endif
   .endif
-  mov eax, [xsi].SpecRect.right
-  sub eax, [xsi].SpecRect.left
-  .if SDWORD ptr eax <= 0
+  .if [xsi].bCudaFailed != FALSE
+    invoke ShowWindow, [xsi].Signal.hWnd, SW_HIDE
+    invoke ShowWindow, [xsi].Spectrum.hWnd, SW_HIDE
     ExitMethod
-  .endif
-  mov dWidth, eax
-  .if eax > [xsi].dAllocCols
-    mov [xsi].dAllocCols, 0
-    OCall [xsi].Cuda::CudaContext.Free, addr [xsi].DevCols
-    .if [xsi].pCols != NULL
-      invoke HeapFree, $invoke(GetProcessHeap), 0, [xsi].pCols
-    .endif
-    .if [xsi].pPoints != NULL
-      invoke HeapFree, $invoke(GetProcessHeap), 0, [xsi].pPoints
-    .endif
-    mov ebx, dWidth
-    shl ebx, 2
-    mov [xsi].pCols, $invoke(HeapAlloc, $invoke(GetProcessHeap), 0, xbx)
-    shl ebx, 1
-    mov [xsi].pPoints, $invoke(HeapAlloc, $invoke(GetProcessHeap), 0, xbx)
-    .if [xsi].pCols == NULL || [xsi].pPoints == NULL
-      ExitMethod
-    .endif
-    mov ebx, dWidth
-    shl ebx, 2
-    OCall [xsi].Cuda::CudaContext.Alloc, addr [xsi].DevCols, xbx
-    m2m [xsi].dAllocCols, dWidth, eax
   .endif
 
-  ;spectrum_columns(db, cols, bins, width)
   mov eax, [xsi].dAllocN
-  shr eax, 1
-  mov dBins, eax
-  mov eax, dWidth
-  add eax, THREADS - 1
-  shr eax, 8
-  mov dBlocks, eax
-  lea xax, [xsi].DevDb
-  mov Params[0*sizeof(POINTER)], xax
-  lea xax, [xsi].DevCols
-  mov Params[1*sizeof(POINTER)], xax
-  lea xax, dBins
-  mov Params[2*sizeof(POINTER)], xax
-  lea xax, dWidth
-  mov Params[3*sizeof(POINTER)], xax
-  OCall [xsi].Cuda::CudaContext.Launch, [xsi].hFuncCols, dBlocks, 1, THREADS, 1, addr Params
-  mov eax, dWidth
-  shl eax, 2
-  OCall [xsi].Cuda::CudaContext.CopyToHost, [xsi].pCols, addr [xsi].DevCols, xax
-  .if eax == CUDA_SUCCESS
-    m2m [xsi].dCols, dWidth, eax
-  .else
-    mov [xsi].bCudaFailed, TRUE
-    OCall [xsi].Cuda::CudaContext.GetErrorText, addr [xsi].cError
+  .if eax != [xsi].dChartN
+    mov [xsi].dChartN, eax
+    OCall xsi.AddSeries, addr [xsi].Signal, [xsi].dAllocN, $RGB(100,170,255)
+    OCall xsi.AddSeries, addr [xsi].Spectrum, dBins, $RGB(100,230,130)
+    ;Show the beginning of the signal
+    mov [xsi].Signal.ScaleX.fSetupMin, 0.0
+    mov eax, SIGNAL_MS
+    mov dBytes, eax
+    fild dBytes
+    fstp [xsi].Signal.ScaleX.fSetupMax
+    BitClr [xsi].Signal.ScaleX.dFlags, CHT_SCALE_AUTO_MIN or CHT_SCALE_AUTO_MAX
   .endif
+
+  ;Signal: ms between 2 samples
+  fld $CReal8(1000.0)
+  fidiv dSampleRate
+  fstp r8Step
+  mov xdi, $OCall([xsi].Signal.Data::Collection.ItemAt, 0)
+  invoke FillPoints, [xdi].$Obj(ChartXYSeries).pData, [xsi].pSig, [xdi].$Obj(ChartXYSeries).dDataCount, r8Step
+
+  ;Spectrum: kHz between 2 values
+  fild dSampleRate
+  fidiv [xsi].dAllocN
+  fdiv $CReal8(1000.0)
+  fstp r8Step
+  mov xdi, $OCall([xsi].Spectrum.Data::Collection.ItemAt, 0)
+  invoke FillPoints, [xdi].$Obj(ChartXYSeries).pData, [xsi].pGpu, [xdi].$Obj(ChartXYSeries).dDataCount, r8Step
+
+  ;The data have changed: Show scans the series again
+  BitClr [xsi].Signal.dFlags, CHT_WND_SHOWN_FIRST_TIME
+  BitClr [xsi].Spectrum.dFlags, CHT_WND_SHOWN_FIRST_TIME
+  OCall [xsi].Signal::ChartWnd.Refresh
+  OCall [xsi].Spectrum::ChartWnd.Refresh
 MethodEnd

@@ -1,8 +1,8 @@
 ; ==================================================================================================
-; Title:      paping_Main.inc
+; Title:      Paping_Main.inc
 ; Author:     G. Friedrich
 ; Version:    C.1.1
-; Purpose:    ObjAsm paping application object.
+; Purpose:    ObjAsm Paping application object.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release.
 ;             Version C.1.1, December 2026
@@ -515,7 +515,7 @@ Method Application.PrintStats, uses xdi xsi
     fimul dHundred
     fstp r8FailPercent
     fld [xsi].r8Total
-    fidiv [xsi].dAttempts                               ;Failed attempts count too, see paping.asm
+    fidiv [xsi].dAttempts                               ;Failed attempts count too, see Paping.asm
     fstp r8Average
   .endif
 
@@ -537,7 +537,7 @@ MethodEnd
 Method Application.PrintUsage, uses xdi xsi
   SetObject xsi
   lea xdi, [xsi].cBuffer
-  WriteF xdi, "Syntax: paping [options] destination\n\nOptions:\n"
+  WriteF xdi, "Syntax: Paping [options] destination\n\nOptions:\n"
   WriteF xdi, " -?, --help\tdisplay usage\n"
   WriteF xdi, " -p, --port N\tset TCP port N (required)\n"
   WriteF xdi, "     --nocolor\tDisable color output\n"
@@ -595,7 +595,7 @@ Method Application.Run, uses xbx xdi xsi
 
   SetObject xsi
   lea xdi, [xsi].cBuffer
-% WriteF xdi, "paping v&PAPING_VERSION& - Copyright (c) &PAPING_YEAR& &PAPING_AUTHOR&\n\n"
+% WriteF xdi, "Paping v&PAPING_VERSION& - Copyright (c) &PAPING_YEAR& &PAPING_AUTHOR&\n\n"
   OCall xsi.Print, addr [xsi].cBuffer
 
   OCall xsi.ParseArguments

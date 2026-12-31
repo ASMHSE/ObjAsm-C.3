@@ -2,14 +2,17 @@
 ; Title:      ADE_AddToProject.inc
 ; Author:     G. Friedrich
 ; Version:    See ADE.asm
-; Purpose:    ObjAsm Assembler Development Environment - Editor context menu "Add to project".
-; Notes:      - The submenu (IDM_ATP_POPUP) is rebuilt on WM_INITMENUPOPUP: one popup per project of
-;               the solution, containing its groups. Each group has the command IDM_ATP_FIRST + n,
-;               the group HTREEITEMs are kept in AtpGroups.
+; Purpose:    ObjAsm Assembler Development Environment - "Add to project" submenu of the context
+;             menus of the Editor and of the Explorer.
+; Notes:      - AtpBuildMenu fills the submenu: one popup per project of the solution, containing its
+;               groups. Each group has the command IDM_ATP_FIRST + n, the group HTREEITEMs are kept in
+;               AtpGroups.
+;             - The submenu of the Editor (IDM_ATP_POPUP) is rebuilt on WM_INITMENUPOPUP, the one of the
+;               Explorer each time its context menu is created (ExpContextMenu).
 ;             - If the solution has only one project, its groups are listed directly in the submenu
 ;               (no project popup). Solution groups stay in their own popup, above a separator.
-;             - The command adds the file of the active Editor to the group, like
-;               "Add active file" of the Solution Manager.
+;             - The command adds the file of the active Editor (AtpCommand) or the file selected in the
+;               Explorer (AtpAddFile) to the group, like "Add active file" of the Solution Manager.
 ; ==================================================================================================
 
 
@@ -174,10 +177,8 @@ AtpAppendScope endp
 ;             Arg2: Popup menu HANDLE (WM_INITMENUPOPUP wParam).
 ; Return:     Nothing.
 
-AtpInitMenuPopup proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
-  local MII:MENUITEMINFO, hTView:HWND, hProject:HTREEITEM, pScopeName:PSTRING
-  local hSolution:HTREEITEM, hSingle:HTREEITEM, dProjects:DWORD
-  local cText[2*ATP_NAME_CHARS + 8]:CHR
+AtpInitMenuPopup proc uses xsi pApp:POINTER, hPopup:HMENU
+  local MII:MENUITEMINFO
 
   mov xsi, pApp
   .if [xsi].$Obj(Application).hMenuContextEditor == 0
@@ -191,10 +192,24 @@ AtpInitMenuPopup proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
     ret
   .endif
   mov xax, MII.hSubMenu
-  .if xax == 0 || xax != hPopup
-    ret
+  .if xax != 0 && xax == hPopup
+    invoke AtpBuildMenu, xsi, hPopup
   .endif
+  ret
+AtpInitMenuPopup endp
 
+; --------------------------------------------------------------------------------------------------
+; Procedure:  AtpBuildMenu
+; Purpose:    Fill an "Add to project" submenu with the groups of the solution and of the projects.
+; Arguments:  Arg1: -> Application.
+;             Arg2: Popup menu HANDLE. Its old items are removed.
+; Return:     Nothing.
+
+AtpBuildMenu proc uses xdi xsi pApp:POINTER, hPopup:HMENU
+  local hTView:HWND, hProject:HTREEITEM, pScopeName:PSTRING
+  local hSolution:HTREEITEM, hSingle:HTREEITEM, dProjects:DWORD
+
+  mov xsi, pApp
   lea xdi, [xsi].$Obj(Application).Menu                 ;xdi -> NeoMenu
   invoke AtpMenuClear, xdi, hPopup
   mov dAtpCount, 0
@@ -253,7 +268,7 @@ AtpInitMenuPopup proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
   .endif
   OCall xdi::NeoMenu.Convert, hPopup, FALSE               ;Owner drawn like all other items
   ret
-AtpInitMenuPopup endp
+AtpBuildMenu endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  AtpCommand
@@ -262,7 +277,31 @@ AtpInitMenuPopup endp
 ;             Arg2: Command ID (IDM_ATP_FIRST..IDM_ATP_LAST).
 ; Return:     Nothing.
 
-AtpCommand proc uses xbx xdi xsi pApp:POINTER, dCmdID:DWORD
+AtpCommand proc uses xdi xsi pApp:POINTER, dCmdID:DWORD
+  mov xsi, pApp
+  OCall xsi::Application.GetActiveEditor
+  .if xax == NULL
+    ret
+  .endif
+  mov xdi, xax                                          ;xdi -> Editor
+  .ifBitSet [xdi].$Obj(Editor).dFlags, EDF_NEW_FILE
+    invoke AppMsgBox, [xsi].$Obj(Application).hWnd, MSG_SAVE_BEFORE_ADD, NULL, MB_OK or MB_ICONWARNING
+    ret
+  .endif
+  invoke AtpAddFile, xsi, dCmdID, [xdi].$Obj(Editor).pFullFileName, [xdi].$Obj(Editor).hWnd
+  ret
+AtpCommand endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  AtpAddFile
+; Purpose:    Add a file to the group of a menu command.
+; Arguments:  Arg1: -> Application.
+;             Arg2: Command ID (IDM_ATP_FIRST..IDM_ATP_LAST).
+;             Arg3: -> Full file name.
+;             Arg4: Window HANDLE of the Editor of the file or 0 if it is not open.
+; Return:     Nothing.
+
+AtpAddFile proc uses xbx xsi pApp:POINTER, dCmdID:DWORD, pFileName:PSTRING, hEditor:HWND
   local hGroup:HTREEITEM, hNewItem:HTREEITEM, Item:TVITEM
 
   mov xsi, pApp
@@ -276,17 +315,7 @@ AtpCommand proc uses xbx xdi xsi pApp:POINTER, dCmdID:DWORD
   mov hGroup, xax
   lea xbx, [xsi].$Obj(Application).SlnMgr               ;xbx -> SolutionManager
 
-  OCall xsi::Application.GetActiveEditor
-  .if xax == NULL
-    ret
-  .endif
-  mov xdi, xax                                          ;xdi -> Editor
-  .ifBitSet [xdi].$Obj(Editor).dFlags, EDF_NEW_FILE
-    invoke AppMsgBox, [xsi].$Obj(Application).hWnd, MSG_SAVE_BEFORE_ADD, NULL, MB_OK or MB_ICONWARNING
-    ret
-  .endif
-
-  OCall xbx::SolutionManager.FileAdd, hGroup, [xdi].$Obj(Editor).pFullFileName
+  OCall xbx::SolutionManager.FileAdd, hGroup, pFileName
   .if xax != 0
     mov hNewItem, xax
     ;Link the new item to the open Editor
@@ -296,14 +325,16 @@ AtpCommand proc uses xbx xdi xsi pApp:POINTER, dCmdID:DWORD
     invoke SendMessage, [xbx].$Obj(SolutionManager).TView.hWnd, TVM_GETITEM, 0, addr Item
     mov xcx, Item.lParam
     .if xcx != NULL
-      m2m [xcx].PROJECTITEM.hEditor, [xdi].$Obj(Editor).hWnd, xax
+      m2m [xcx].PROJECTITEM.hEditor, hEditor, xax
     .endif
     invoke SendMessage, [xbx].$Obj(SolutionManager).TView.hWnd, TVM_EXPAND, TVE_EXPAND, hGroup
     invoke SendMessage, [xbx].$Obj(SolutionManager).TView.hWnd, TVM_SELECTITEM, TVGN_CARET, hNewItem
     OCall xbx::SolutionManager.Changed
-    OCall xsi::Application.RequestOpenMarks             ;Bold: the file is open
+    .if hEditor != 0
+      OCall xsi::Application.RequestOpenMarks           ;Bold: the file is open
+    .endif
   .else
     invoke AppMsgBox, [xsi].$Obj(Application).hWnd, MSG_FILE_IN_PROJECT, NULL, MB_OK or MB_ICONINFORMATION
   .endif
   ret
-AtpCommand endp
+AtpAddFile endp

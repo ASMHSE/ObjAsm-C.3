@@ -1035,7 +1035,7 @@ BmMenuArrow endp
 ; Return:     eax = Chosen command ID or zero.
 
 BmMenuTrack proc uses xdi xsi pSlnMgr:POINTER, hMenu:HMENU, sdPosX:SDWORD, sdPosY:SDWORD
-  local MII:MENUITEMINFO, dCount:DWORD, dCommand:DWORD
+  local dCommand:DWORD
 
   mov xax, pSlnMgr
   mov xsi, [xax].$Obj(SolutionManager).pOwner          ;xsi -> Application
@@ -1047,22 +1047,7 @@ BmMenuTrack proc uses xdi xsi pSlnMgr:POINTER, hMenu:HMENU, sdPosX:SDWORD, sdPos
   mov dCommand, eax
   OCall xdi::NeoMenu.SendHelp, NULL                       ;Clear the help text
 
-  ;Free the XMenuItems before the menu is destroyed
-  invoke GetMenuItemCount, hMenu
-  .if SDWORD ptr eax < 0
-    xor eax, eax
-  .endif
-  mov dCount, eax
-  mov MII.cbSize, sizeof(MENUITEMINFO)
-  .while dCount != 0
-    dec dCount
-    mov MII.fMask, MIIM_DATA
-    mov MII.dwItemData, 0
-    invoke GetMenuItemInfo, hMenu, dCount, TRUE, addr MII
-    .if eax != FALSE && MII.dwItemData != 0
-      OCall [xdi].$Obj(NeoMenu).MenuItemColl::Collection.Dispose, MII.dwItemData
-    .endif
-  .endw
+  invoke AtpMenuClear, xdi, hMenu                       ;Free the XMenuItems, submenus included
   invoke DestroyMenu, hMenu
   mov eax, dCommand
   ret

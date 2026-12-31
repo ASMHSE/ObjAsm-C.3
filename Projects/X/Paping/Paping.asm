@@ -1,9 +1,9 @@
 ; ==================================================================================================
-; Title:      paping.asm
+; Title:      Paping.asm
 ; Author:     G. Friedrich
 ; Version:    C.1.1
-; Purpose:    ObjAsm version of paping 1.5.5, a "ping" that connects to a TCP port.
-; Link:       ..\..\..\AddedSoftware\paping-master\src (original C++ source)
+; Purpose:    ObjAsm version of Paping 1.5.5, a "ping" that connects to a TCP port.
+; Link:       ..\..\..\AddedSoftware\Paping-master\src (original C++ source)
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release. Conversion of the C++ program of Mike Lovell.
 ;                 Copyright (c) 2010 Mike Lovell, MIT licence, see COPYRIGHT.
@@ -33,7 +33,7 @@
 WIN32_LEAN_AND_MEAN         equ 1                       ;Necessary to exclude WinSock.inc
 
 % include @Environ(OBJASM_PATH)\Code\Macros\Model.inc   ;Include & initialize standard modules
-SysSetup OOP, CON64, ANSI_STRING, CPU(SSE2, FPU)        ;Load OOP files and OS related objects
+SysSetup OOP, CON64, ANSI_STRING, CPU(SSE2, FPU), DEBUG(WND)  ;Load OOP files and OS related objects
 
 % include &MacPath&fMath.inc
 % include &MacPath&StringF.inc
@@ -44,8 +44,8 @@ SysSetup OOP, CON64, ANSI_STRING, CPU(SSE2, FPU)        ;Load OOP files and OS r
 
 MakeObjects Primer, Stream, ConsoleApp
 
-include paping_Shared.inc
-include paping_Main.inc                                 ;Application object
+include Paping_Shared.inc
+include Paping_Main.inc                                 ;Application object
 
 .code
 start proc uses xbx                                     ;Program entry point

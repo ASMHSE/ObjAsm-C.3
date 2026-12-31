@@ -382,8 +382,14 @@
       "Group":8
     },
     {
-      "DispName":"COPYRIGHT",
-      "FileName":".\\COPYRIGHT",
+      "DispName":"COPYRIGHT.txt",
+      "FileName":".\\COPYRIGHT.txt",
+      "Type":2,
+      "Group":10
+    },
+    {
+      "DispName":"Paping.args",
+      "FileName":".\\Paping.args",
       "Type":2,
       "Group":10
     },
@@ -398,6 +404,12 @@
       "FileName":".\\Paping_Shared.rc",
       "Type":2,
       "Group":11
+    }
+  ],
+  "Breakpoints":[
+    {
+      "FileName":".\\Paping.asm",
+      "Line":53
     }
   ]
 }

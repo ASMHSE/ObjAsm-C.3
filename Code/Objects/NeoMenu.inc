@@ -1,11 +1,15 @@
 ; ==================================================================================================
 ; Title:      NeoMenu.inc
 ; Author:     G. Friedrich
-; Version:    C.1.0
+; Version:    C.1.1
 ; Purpose:    ObjAsm support of NeoMenu objects: menus in the colors of a NeoTheme.
 ; Notes:      Version C.1.0, December 2026
 ;               - Initial release. Based on XMenu C.1.3, but independent of it. Both can be used in
 ;                 the same program.
+;             Version C.1.1, December 2026
+;               - FlashMenuBar works for a menu bar in the caption of a NeoWindow too. The text gets a
+;                 color that is readable on the flash color.
+;               - Done doesn't wait until all remaining flashes are shown.
 ;             Required files:
 ;               - DlgTmpl.inc
 ;               - NeoWindow.inc
@@ -288,6 +292,8 @@ Object NeoMenu, NeoMenuID, MsgInterceptor
   DefineVariable    pImgList,           $ObjPtr(MaskedImageList),  NULL
   DefineVariable    pNeoMdiMenu,        $ObjPtr(NeoMdiMenu),       NULL
   DefineVariable    dFlags,             DWORD,      0
+  DefineVariable    dFlashOn,           DWORD,      FALSE ;FlashMenuBar shows its color now
+  DefineVariable    dFlashStop,         DWORD,      FALSE ;FlashMenuBar has to end
   DefineVariable    dItemExtra,         DWORD,      0   ;Extra height of popup items (touch)
   DefineVariable    pTheme,             $ObjPtr(NeoTheme),         NULL
   DefineVariable    dThemeState,        DWORD,      0   ;NTS_xxx of the last ApplyTheme
@@ -1289,9 +1295,11 @@ MethodEnd
 
 Method NeoMenu.Done, uses xsi
   SetObject xsi
+  mov [xsi].dFlashStop, TRUE
   .while ([xsi].dFlags & NMF_FLASHING)
-    invoke Sleep, 250
+    invoke Sleep, 10
   .endw
+  m2z [xsi].dFlashStop
 
   invoke DeleteObject, [xsi].hFontSep
   invoke DeleteObject, [xsi].hFontTxtNorm
@@ -1501,7 +1509,7 @@ Method NeoMenu.DrawMenuBarBkgnd, uses xdi xsi, pDIS:PDRAWITEMSTRUCT
     .endif
     OCall xsi.FillColor, [xdi].DRAWITEMSTRUCT.hDC, addr Rct, eax
   .else
-    .if [xsi].dBarRow != 0
+    .if [xsi].dBarRow != 0 && [xsi].dFlashOn == FALSE
       mov eax, NTC_CAPTION
       .ifBitSet [xdi].DRAWITEMSTRUCT.itemState, ODS_INACTIVE
         mov eax, NTC_CAPTION_INACTIVE
@@ -1564,6 +1572,21 @@ Method NeoMenu.DrawMenuBarText, uses xbx xdi xsi, pDIS:PDRAWITEMSTRUCT
     invoke SelectObject, [xdi].DRAWITEMSTRUCT.hDC, [xsi].hFontTxtNorm
     invoke SetBkMode, [xdi].DRAWITEMSTRUCT.hDC, TRANSPARENT
     OCall xsi.GetBarColor, dColor
+    .if [xsi].dFlashOn != FALSE && !([xdi].DRAWITEMSTRUCT.itemState & (ODS_HOTLIGHT or ODS_SELECTED))
+      ;Black or white on the flash color. Brightness = (299*R + 587*G + 114*B)/1000
+      movzx eax, BYTE ptr [xsi].MenuBarBkColor
+      imul ecx, eax, 299
+      movzx eax, BYTE ptr [xsi].MenuBarBkColor[1]
+      imul eax, eax, 587
+      add ecx, eax
+      movzx eax, BYTE ptr [xsi].MenuBarBkColor[2]
+      imul eax, eax, 114
+      add ecx, eax
+      xor eax, eax
+      .if ecx < 128*1000
+        mov eax, 00FFFFFFh
+      .endif
+    .endif
     invoke SetTextColor, [xdi].DRAWITEMSTRUCT.hDC, eax
     invoke DrawText, [xdi].DRAWITEMSTRUCT.hDC, [xbx].$Obj(NeoMenuItem).pMenuStr, -1, addr Rct, dFlags
     invoke RestoreDC, [xdi].DRAWITEMSTRUCT.hDC, dPrevDC
@@ -1869,11 +1892,12 @@ NeoMenuFlashProc proc uses xbx xdi xsi, pParams:ptr NEO_FLASH_PARAMS
   mov xsi, pParams
   mov xdi, [xsi].NEO_FLASH_PARAMS.pNeoMenu
   mov ebx, [xsi].NEO_FLASH_PARAMS.dRepetitions
-  test ebx, ebx
-  .while !ZERO?
+  .while ebx != 0 && [xdi].$Obj(NeoMenu).dFlashStop == FALSE
     OCall xdi::NeoMenu.SetMenuBarBkColor, [xsi].NEO_FLASH_PARAMS.BkColor1
+    mov [xdi].$Obj(NeoMenu).dFlashOn, TRUE
     OCall xdi::NeoMenu.BarInvalidate
     invoke Sleep, 100
+    m2z [xdi].$Obj(NeoMenu).dFlashOn
     OCall xdi::NeoMenu.SetMenuBarBkColor, [xsi].NEO_FLASH_PARAMS.BkColor2
     OCall xdi::NeoMenu.BarInvalidate
     invoke Sleep, 150

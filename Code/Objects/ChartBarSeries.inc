@@ -9,6 +9,10 @@
 ;             Version 1.2.0, December 2026
 ;               - DPI awareness. Bar width, bar offset and border width are pixels at 96 DPI and
 ;                 are scaled to the DPI of the ChartWnd by DpiSync before drawing.
+;             Version 1.3.0, December 2026
+;               - Sorted bars are merged with the data summary.
+;               - Bars without border or with a thin solid border are drawn with few calls (ChtFillBars).
+;               - Bars that are only partly visible at the left or right side are drawn.
 ; ==================================================================================================
 
 
@@ -16,6 +20,68 @@
 ; ==================================================================================================
 ;    ChartBarSeries implementation
 ; ==================================================================================================
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  ChtFillBars
+; Purpose:    Fill many rectangles in the passed order.
+; Arguments:  Arg1: Output device context.
+;             Arg2: -> CHT_POLYPATBLTs.
+;             Arg3: Number of rectangles.
+; Return:     Nothing.
+; Note:       PolyPatBlt draws all rectangles with a single call. This function of gdi32.dll exists in
+;             all Windows NT versions, but it is not documented. If it is missing or fails, PatBlt is
+;             used.
+
+ChtFillBars proc uses xbx hDC:HDC, pBars:POINTER, dCount:DWORD
+  local hPrevBrush:HBRUSH
+  if TARGET_BITNESS eq 32
+    local dIsWow64:DWORD
+  endif
+
+  .if dCount != 0
+    .if dPolyPatBltSearched == FALSE
+      invoke GetModuleHandle, $OfsCStr("gdi32.dll")
+      invoke GetProcAddress, xax, $OfsCStrA("PolyPatBlt")
+      mov pPolyPatBlt, xax
+      if TARGET_BITNESS eq 32
+        ;A 32 bit program on a 64 bit Windows must use entries of 24 bytes, otherwise all bars but the
+        ;first one are wrong. A 32 bit Windows uses 20 bytes => PatBlt is used there.
+        mov dIsWow64, FALSE
+        invoke IsWow64Process, -1, addr dIsWow64        ;-1 = pseudo handle of the current process
+        .if dIsWow64 == FALSE
+          mov pPolyPatBlt, NULL
+        .endif
+      endif
+      mov dPolyPatBltSearched, TRUE
+    .endif
+    xor eax, eax
+    .if pPolyPatBlt != NULL
+      if TARGET_BITNESS eq 32
+        mov ebx, pBars
+        mov ecx, dCount
+        .repeat
+          mov [ebx].CHT_POLYPATBLT.dReserved, 0         ;High part of the 64 bit handle
+          add ebx, sizeof(CHT_POLYPATBLT)
+          dec ecx
+        .until ZERO?
+      endif
+      invoke pPolyPatBlt, hDC, PATCOPY, pBars, dCount, 0
+    .endif
+    .if eax == FALSE
+      mov hPrevBrush, $invoke(GetCurrentObject, hDC, OBJ_BRUSH)
+      mov xbx, pBars
+      .repeat
+        invoke SelectObject, hDC, [xbx].CHT_POLYPATBLT.hBrush
+        invoke PatBlt, hDC, [xbx].CHT_POLYPATBLT.sdX, [xbx].CHT_POLYPATBLT.sdY, \
+                            [xbx].CHT_POLYPATBLT.sdW, [xbx].CHT_POLYPATBLT.sdH, PATCOPY
+        add xbx, sizeof(CHT_POLYPATBLT)
+        dec dCount
+      .until ZERO?
+      invoke SelectObject, hDC, hPrevBrush
+    .endif
+  .endif
+  ret
+ChtFillBars endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Macro:      ChtDecAddBar
@@ -59,8 +125,8 @@ endm
 ; --------------------------------------------------------------------------------------------------
 ; Method:     ChartBarSeries.DecBuild
 ; Purpose:    Build the decimation cache if the chart state changed since the last build.
-;             When more than one bar per 2 pixel columns is visible, the bars are put in buckets by
-;             the pixel column of their center. Each column keeps its max positive and its min
+;             When more than one bar per 2 pixel columns is visible, the bars are merged by the pixel
+;             column of their center. Each column keeps its max positive and its min
 ;             negative value, so spikes and negative bars stay visible. Each merged bar keeps the
 ;             index of its extreme data point, so tooltips and hit-testing see real data.
 ; Arguments:  None.
@@ -69,7 +135,8 @@ endm
 Method ChartBarSeries.DecBuild, uses xbx xdi xsi
   local dFirst:DWORD, dEnd:DWORD, dIndex:DWORD, dPlotW:DWORD, dColW:DWORD, dNeeded:DWORD
   local sdPx:SDWORD, sdPy:SDWORD, sdBase:SDWORD, dItemIndex:DWORD
-  local pBuckets:POINTER, xSize:XWORD
+  local pBuckets:POINTER, xSize:XWORD, dVisible:DWORD, dStop:DWORD, MinMax:CHT_MINMAX
+  local sdToLeft:SDWORD
 
   SetObject xsi
   mov xcx, [xsi].pOwner
@@ -88,6 +155,13 @@ Method ChartBarSeries.DecBuild, uses xbx xdi xsi
     mov [xsi].dDecCount, 0
     mov [xsi].dDecState, CHT_DEC_DIRECT
     OCall xsi.DecFindRange, addr dFirst, addr dEnd      ;eax = visible bars
+    mov dVisible, eax
+    ;The offset can move more bars into the plot area
+    mov eax, [xsi].sdPxBarOffset
+    neg eax
+    mov sdToLeft, eax
+    OCall xsi.DecWiden, addr dFirst, addr dEnd, [xsi].sdPxBarOffset, sdToLeft
+    mov eax, dVisible
     mov ecx, [xdi].PlotRect.right
     sub ecx, [xdi].PlotRect.left
     mov dPlotW, ecx
@@ -103,104 +177,151 @@ Method ChartBarSeries.DecBuild, uses xbx xdi xsi
         mov dColW, ecx
       .endif
 
+      ;Reserve room for 2 bars per pixel column
       mov eax, dPlotW
-      imul eax, eax, sizeof(CHT_DEC_BAR_BUCKET)
-      mov xSize, xax
-      MemAlloc xSize, MEM_INIT_ZERO
-      mov pBuckets, xax
+      imul eax, eax, 2*sizeof(CHT_DEC_BAR)
+      mov dNeeded, eax
+      OCall xsi.DecGrow, addr [xsi].pDecBuffer, addr [xsi].dDecCapacity, dNeeded
       .if xax != NULL
-        ;Reserve room for 2 bars per pixel column
-        mov eax, dPlotW
-        imul eax, eax, 2*sizeof(CHT_DEC_BAR)
-        mov dNeeded, eax
-        OCall xsi.DecGrow, addr [xsi].pDecBuffer, addr [xsi].dDecCapacity, dNeeded
-        .if xax != NULL
-          mov [xsi].dDecState, CHT_DEC_DECIMATED
+        ;Zero line
+        fldz
+        fsub [xbx].CHT_SCALE_DATA.fScaleMin
+        fmul [xbx].CHT_SCALE_DATA.fScaleFactor
+        ChtDecClampSt0
+        fistp sdBase
+        neg sdBase
+        mov eax, [xdi].PlotRect.bottom
+        add sdBase, eax
 
-          ;Put each bar in the bucket of its pixel column
-          m2m dIndex, dFirst, eax
-          mov eax, dIndex
+        .ifBitSet [xsi].dFlags, CHT_SERIES_X_SORTED
+          ;Ascending X values: each pixel column is a data range. Min and max are found with the
+          ;data summary, so only a small part of the data is read.
+          mov [xsi].dDecState, CHT_DEC_DECIMATED
+          mov eax, dFirst
           .while eax < dEnd
-            mov ecx, eax
-            shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
-            add xcx, [xsi].pData                        ;xcx -> (X, Y)
+            shl xax, 1 + $Log2(sizeof(CHT_FLOAT))
+            add xax, [xsi].pData                        ;xax -> (X, Y)
+            mov xcx, xax
             ChtDecToPixX sdPx, <CHT_FLOAT ptr [xcx]>, xdi
+            OCall xsi.DecColumnEnd, dFirst, dEnd, sdPx
+            mov dStop, eax
             mov eax, sdPx
             sub eax, [xdi].PlotRect.left
-            add eax, [xsi].sdPxBarOffset            ;eax = pixel column
+            add eax, [xsi].sdPxBarOffset                ;eax = pixel column
             .if (SDWORD ptr eax >= 0) && (eax < dPlotW)
-              imul eax, eax, sizeof(CHT_DEC_BAR_BUCKET)
-              mov xdx, pBuckets
-              add xdx, xax                              ;xdx -> CHT_DEC_BAR_BUCKET
-              fld CHT_FLOAT ptr [xcx + sizeof(CHT_FLOAT)] ;Y
-              fldz                                      ;0 | Y
-              fcomip st(0), st(1)                       ;Y
-              .if PARITY?                               ;Y is NaN => ignore
-              .elseif CARRY?                            ;0 < Y => positive bar
-                .if [xdx].CHT_DEC_BAR_BUCKET.dMaxIndex != 0
-                  fld [xdx].CHT_DEC_BAR_BUCKET.fMaxVal     ;Max | Y
-                  fcomip st(0), st(1)                   ;Y
-                  jae @@SkipMax                         ;Max >= Y
+              mov dIndex, eax
+              OCall xsi.DecMinMax, dFirst, dStop, addr MinMax
+              .if MinMax.dMaxIndex != -1
+                fldz
+                fld MinMax.fTop
+                fcomip st(0), st(1)
+                fUnload
+                .if !CARRY? && !ZERO?                   ;Max > 0 => positive bar
+                  m2m dItemIndex, MinMax.dMaxIndex, eax
+                  ChtDecToPixY sdPy, MinMax.fTop, xdi, xbx
+                  ChtDecAddBar TRUE
                 .endif
-                fst [xdx].CHT_DEC_BAR_BUCKET.fMaxVal
-                mov eax, dIndex
-                inc eax
-                mov [xdx].CHT_DEC_BAR_BUCKET.dMaxIndex, eax
-              @@SkipMax:
-              .elseif !ZERO?                            ;0 > Y => negative bar
-                .if [xdx].CHT_DEC_BAR_BUCKET.dMinIndex != 0
-                  fld [xdx].CHT_DEC_BAR_BUCKET.fMinVal     ;Min | Y
-                  fcomip st(0), st(1)                   ;Y
-                  jbe @@SkipMin                         ;Min <= Y
-                .endif
-                fst [xdx].CHT_DEC_BAR_BUCKET.fMinVal
-                mov eax, dIndex
-                inc eax
-                mov [xdx].CHT_DEC_BAR_BUCKET.dMinIndex, eax
-              @@SkipMin:
               .endif
-              fUnload                                   ;Y = 0 draws nothing
+              .if MinMax.dMinIndex != -1
+                fldz
+                fld MinMax.fLow
+                fcomip st(0), st(1)
+                fUnload
+                .if CARRY?                              ;Min < 0 => negative bar
+                  m2m dItemIndex, MinMax.dMinIndex, eax
+                  ChtDecToPixY sdPy, MinMax.fLow, xdi, xbx
+                  ChtDecAddBar FALSE
+                .endif
+              .endif
             .endif
-            inc dIndex
-            mov eax, dIndex
+            mov eax, dStop
+            mov dFirst, eax
           .endw
 
-          ;Zero line
-          fldz
-          fsub [xbx].CHT_SCALE_DATA.fScaleMin
-          fmul [xbx].CHT_SCALE_DATA.fScaleFactor
-          ChtDecClampSt0
-          fistp sdBase
-          neg sdBase
-          mov eax, [xdi].PlotRect.bottom
-          add sdBase, eax
+        .else
+          mov eax, dPlotW
+          imul eax, eax, sizeof(CHT_DEC_BAR_BUCKET)
+          mov xSize, xax
+          MemAlloc xSize, MEM_INIT_ZERO
+          mov pBuckets, xax
+          .if xax != NULL
+            mov [xsi].dDecState, CHT_DEC_DECIMATED
 
-          ;Create the merged bars
-          mov dIndex, 0
-          mov eax, dIndex
-          .while eax < dPlotW
-            imul eax, eax, sizeof(CHT_DEC_BAR_BUCKET)
-            mov xcx, pBuckets
-            add xcx, xax                                ;xcx -> CHT_DEC_BAR_BUCKET
-            mov eax, [xcx].CHT_DEC_BAR_BUCKET.dMaxIndex
-            .if eax != 0
-              dec eax
-              mov dItemIndex, eax
-              ChtDecToPixY sdPy, <[xcx].CHT_DEC_BAR_BUCKET.fMaxVal>, xdi, xbx
-              ChtDecAddBar TRUE
-            .endif
-            mov eax, [xcx].CHT_DEC_BAR_BUCKET.dMinIndex
-            .if eax != 0
-              dec eax
-              mov dItemIndex, eax
-              ChtDecToPixY sdPy, <[xcx].CHT_DEC_BAR_BUCKET.fMinVal>, xdi, xbx
-              ChtDecAddBar FALSE
-            .endif
-            inc dIndex
+            ;Put each bar in the bucket of its pixel column
+            m2m dIndex, dFirst, eax
             mov eax, dIndex
-          .endw
+            .while eax < dEnd
+              mov ecx, eax
+              shl xcx, 1 + $Log2(sizeof(CHT_FLOAT))
+              add xcx, [xsi].pData                      ;xcx -> (X, Y)
+              ChtDecToPixX sdPx, <CHT_FLOAT ptr [xcx]>, xdi
+              mov eax, sdPx
+              sub eax, [xdi].PlotRect.left
+              add eax, [xsi].sdPxBarOffset            ;eax = pixel column
+              .if (SDWORD ptr eax >= 0) && (eax < dPlotW)
+                imul eax, eax, sizeof(CHT_DEC_BAR_BUCKET)
+                mov xdx, pBuckets
+                add xdx, xax                            ;xdx -> CHT_DEC_BAR_BUCKET
+                fld CHT_FLOAT ptr [xcx + sizeof(CHT_FLOAT)] ;Y
+                fldz                                    ;0 | Y
+                fcomip st(0), st(1)                     ;Y
+                .if PARITY?                             ;Y is NaN => ignore
+                .elseif CARRY?                          ;0 < Y => positive bar
+                  .if [xdx].CHT_DEC_BAR_BUCKET.dMaxIndex != 0
+                    fld [xdx].CHT_DEC_BAR_BUCKET.fMaxVal     ;Max | Y
+                    fcomip st(0), st(1)                 ;Y
+                    jae @@SkipMax                       ;Max >= Y
+                  .endif
+                  fst [xdx].CHT_DEC_BAR_BUCKET.fMaxVal
+                  mov eax, dIndex
+                  inc eax
+                  mov [xdx].CHT_DEC_BAR_BUCKET.dMaxIndex, eax
+                @@SkipMax:
+                .elseif !ZERO?                          ;0 > Y => negative bar
+                  .if [xdx].CHT_DEC_BAR_BUCKET.dMinIndex != 0
+                    fld [xdx].CHT_DEC_BAR_BUCKET.fMinVal     ;Min | Y
+                    fcomip st(0), st(1)                 ;Y
+                    jbe @@SkipMin                       ;Min <= Y
+                  .endif
+                  fst [xdx].CHT_DEC_BAR_BUCKET.fMinVal
+                  mov eax, dIndex
+                  inc eax
+                  mov [xdx].CHT_DEC_BAR_BUCKET.dMinIndex, eax
+                @@SkipMin:
+                .endif
+                fUnload                                 ;Y = 0 draws nothing
+              .endif
+              inc dIndex
+              mov eax, dIndex
+            .endw
+
+            ;Create the merged bars
+            mov dIndex, 0
+            mov eax, dIndex
+            .while eax < dPlotW
+              imul eax, eax, sizeof(CHT_DEC_BAR_BUCKET)
+              mov xcx, pBuckets
+              add xcx, xax                              ;xcx -> CHT_DEC_BAR_BUCKET
+              mov eax, [xcx].CHT_DEC_BAR_BUCKET.dMaxIndex
+              .if eax != 0
+                dec eax
+                mov dItemIndex, eax
+                ChtDecToPixY sdPy, <[xcx].CHT_DEC_BAR_BUCKET.fMaxVal>, xdi, xbx
+                ChtDecAddBar TRUE
+              .endif
+              mov eax, [xcx].CHT_DEC_BAR_BUCKET.dMinIndex
+              .if eax != 0
+                dec eax
+                mov dItemIndex, eax
+                ChtDecToPixY sdPy, <[xcx].CHT_DEC_BAR_BUCKET.fMinVal>, xdi, xbx
+                ChtDecAddBar FALSE
+              .endif
+              inc dIndex
+              mov eax, dIndex
+            .endw
+            MemFree pBuckets
+          .endif
         .endif
-        MemFree pBuckets
       .endif
     .endif
   .endif
@@ -240,7 +361,8 @@ MethodEnd
 Method ChartBarSeries.Draw, uses xbx xdi xsi, hDC:HDC
   local hRgn:HRGN, hPrevRgn:HRGN, hPrvPen:HPEN, hPrvBrush:HBRUSH
   local Pnt:POINT, Bounds:RECT, Intersection:RECT, dHadClipRgn:DWORD
-  local dDecimated:DWORD, dItemIndex:DWORD, dBarW:DWORD, dBarH:DWORD
+  local dDecimated:DWORD, dFirst:DWORD, dEnd:DWORD, sdToRight:SDWORD, sdToLeft:SDWORD
+  local Bars[CHT_BAR_BATCH]:CHT_POLYPATBLT, dBatch:DWORD, hFrameBrush:HBRUSH, hFillBrush:HBRUSH
 
   SetObject xsi
   OCall xsi.DpiSync                                     ;Setup sizes => pixels of the current DPI
@@ -293,36 +415,31 @@ Method ChartBarSeries.Draw, uses xbx xdi xsi, hDC:HDC
 
     .if dDecimated != FALSE
       ;Draw the cached merged bars, without border
-      xor ebx, ebx
-      .while ebx < [xsi].dDecCount
-        mov eax, ebx
-        imul eax, eax, sizeof(CHT_DEC_BAR)
-        add xax, [xsi].pDecBuffer
-        s2s Bounds, [xax].CHT_DEC_BAR.Rect, xcx, xdx, xmm0, xmm1
-        m2m dItemIndex, [xax].CHT_DEC_BAR.dDataIndex, ecx
-        mov eax, Bounds.right
-        sub eax, Bounds.left
-        mov dBarW, eax
-        mov eax, Bounds.bottom
-        sub eax, Bounds.top
-        mov dBarH, eax
-        invoke PatBlt, hDC, Bounds.left, Bounds.top, dBarW, dBarH, PATCOPY
-
-        ;Create an ChartInfoArea for each visible merged bar
-        invoke IntersectRect, addr Intersection, addr [xdi].PlotRect, addr Bounds
-        .if eax != 0
-          MemAlloc sizeof(ChartInfoArea)
-          OCall [xdi].InfoAreas::DataCollection.Insert, xax
-          s2s [xax].ChartInfoArea.Rect, Intersection, xcx, xdx, xmm0, xmm1
-          ;Save additional information
-          mov [xax].ChartInfoArea.pSeries, xsi
-          m2m [xax].ChartInfoArea.dDataIndex, dItemIndex, ecx
-        .endif
-        inc ebx
-      .endw
+      OCall xsi.DrawMerged, hDC
     .else
-      mov ebx, [xsi].dDataFrom
-      add ebx, [xsi].dDataCount
+      ;Bars with a thin solid border are collected and filled with few calls
+      mov dBatch, 0
+      mov hFrameBrush, 0
+      .if ([xsi].Setup.dBorderStyle == PS_SOLID) && ([xsi].dPxBorderWidth <= 1)
+        mov hFillBrush, $invoke(GetCurrentObject, hDC, OBJ_BRUSH)
+        mov eax, $RGB(000,000,000)
+        .ifBitSet [xdi].dFlags, CHT_WND_COLOR
+          mov eax, [xsi].Setup.BorderColor
+        .endif
+        mov hFrameBrush, $invoke(CreateSolidBrush, eax)
+      .endif
+
+      ;Only the bars that can reach into the plot area
+      OCall xsi.DecFindRange, addr dFirst, addr dEnd
+      mov eax, [xsi].dPxBarWidth
+      add eax, [xsi].dPxBorderWidth
+      mov ecx, eax
+      add eax, [xsi].sdPxBarOffset
+      mov sdToRight, eax
+      sub ecx, [xsi].sdPxBarOffset
+      mov sdToLeft, ecx
+      OCall xsi.DecWiden, addr dFirst, addr dEnd, sdToRight, sdToLeft
+      mov ebx, dEnd
       dec ebx
 
       fld [xdi].ScaleX.fScaleMin
@@ -335,7 +452,7 @@ Method ChartBarSeries.Draw, uses xbx xdi xsi, hDC:HDC
         fld [xdi].ScaleY2.fScaleFactor        ;Y2.fScaleFactor|Y2.fScaleMin|X.fScaleFactor|X.fScaleMin
       .endif
 
-      .while (SDWORD ptr ebx >= [xsi].dDataFrom)
+      .while (SDWORD ptr ebx >= dFirst)
         OCall xsi::ChartBarSeries.ItemAt, 0, ebx
         fld CHT_FLOAT ptr [xax + 1*sizeof(CHT_FLOAT)]     ;Y
         fsub st(0), st(2)
@@ -378,7 +495,47 @@ Method ChartBarSeries.Draw, uses xbx xdi xsi, hDC:HDC
         add edx, eax
         mov Bounds.right, edx
 
-        invoke Rectangle, hDC, Bounds.left, Bounds.top, Bounds.right, Bounds.bottom
+        .if hFrameBrush == 0
+          invoke Rectangle, hDC, Bounds.left, Bounds.top, Bounds.right, Bounds.bottom
+        .else
+          ;Same pixels as Rectangle: the frame is filled first, then the inner part
+          .if dBatch >= CHT_BAR_BATCH - 1
+            invoke ChtFillBars, hDC, addr Bars, dBatch
+            mov dBatch, 0
+          .endif
+          mov eax, dBatch
+          imul eax, eax, sizeof(CHT_POLYPATBLT)
+          lea xdx, Bars
+          add xdx, xax
+          m2m [xdx].CHT_POLYPATBLT.hBrush, hFrameBrush, xax
+          mov eax, Bounds.left
+          mov [xdx].CHT_POLYPATBLT.sdX, eax
+          mov ecx, Bounds.right
+          sub ecx, eax
+          mov [xdx].CHT_POLYPATBLT.sdW, ecx
+          mov eax, Bounds.top
+          mov [xdx].CHT_POLYPATBLT.sdY, eax
+          mov eax, Bounds.bottom
+          sub eax, Bounds.top
+          mov [xdx].CHT_POLYPATBLT.sdH, eax
+          .if (SDWORD ptr eax > 0) && (SDWORD ptr ecx > 0)
+            inc dBatch
+            .if (SDWORD ptr eax > 2) && (SDWORD ptr ecx > 2)
+              sub eax, 2
+              sub ecx, 2
+              mov [xdx + sizeof(CHT_POLYPATBLT)].CHT_POLYPATBLT.sdH, eax
+              mov [xdx + sizeof(CHT_POLYPATBLT)].CHT_POLYPATBLT.sdW, ecx
+              mov eax, Bounds.left
+              inc eax
+              mov [xdx + sizeof(CHT_POLYPATBLT)].CHT_POLYPATBLT.sdX, eax
+              mov eax, Bounds.top
+              inc eax
+              mov [xdx + sizeof(CHT_POLYPATBLT)].CHT_POLYPATBLT.sdY, eax
+              m2m [xdx + sizeof(CHT_POLYPATBLT)].CHT_POLYPATBLT.hBrush, hFillBrush, xax
+              inc dBatch
+            .endif
+          .endif
+        .endif
 
         ;Check if any part of the bar is visible taking the border into account
         mov ecx, [xsi].dPxBorderWidth
@@ -410,6 +567,10 @@ Method ChartBarSeries.Draw, uses xbx xdi xsi, hDC:HDC
         dec ebx
       .endw
       fUnload 4
+      .if hFrameBrush != 0
+        invoke ChtFillBars, hDC, addr Bars, dBatch
+        invoke DeleteObject, hFrameBrush
+      .endif
     .endif
     invoke DeleteObject, $invoke(SelectObject, hDC, hPrvBrush)
     invoke DeleteObject, $invoke(SelectObject, hDC, hPrvPen)
@@ -422,6 +583,77 @@ Method ChartBarSeries.Draw, uses xbx xdi xsi, hDC:HDC
   .endif
   invoke DeleteObject, hPrevRgn
   invoke DeleteObject, hRgn
+  assume xdi:NOTHING
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     ChartBarSeries.DrawMerged
+; Purpose:    Draw the merged bars of the cache, without border, and create their InfoAreas.
+; Arguments:  Arg1: hDC. The brush of the bars is selected.
+; Return:     Nothing.
+
+Method ChartBarSeries.DrawMerged, uses xbx xdi xsi, hDC:HDC
+  local Bars[CHT_BAR_BATCH]:CHT_POLYPATBLT, dBatch:DWORD, dIndex:DWORD, hBrush:HBRUSH
+  local Intersection:RECT, dCount:DWORD
+
+  SetObject xsi
+  mov xcx, [xsi].pOwner
+  mov xdi, [xcx].$Obj(Collection).pOwner                ;xdi -> ChartWnd
+  assume xdi:$ObjPtr(ChartWnd)
+
+  mov hBrush, $invoke(GetCurrentObject, hDC, OBJ_BRUSH)
+  mov dIndex, 0
+  mov eax, dIndex
+  .while eax < [xsi].dDecCount
+    ;Collect the next rectangles
+    mov dBatch, 0
+    lea xbx, Bars
+    xor eax, eax
+    .while eax < CHT_BAR_BATCH
+      mov eax, dIndex
+      .break .if eax >= [xsi].dDecCount
+      imul eax, eax, sizeof(CHT_DEC_BAR)
+      add xax, [xsi].pDecBuffer
+      mov ecx, [xax].CHT_DEC_BAR.Rect.left
+      mov [xbx].CHT_POLYPATBLT.sdX, ecx
+      mov edx, [xax].CHT_DEC_BAR.Rect.right
+      sub edx, ecx
+      mov [xbx].CHT_POLYPATBLT.sdW, edx
+      mov ecx, [xax].CHT_DEC_BAR.Rect.top
+      mov [xbx].CHT_POLYPATBLT.sdY, ecx
+      mov edx, [xax].CHT_DEC_BAR.Rect.bottom
+      sub edx, ecx
+      mov [xbx].CHT_POLYPATBLT.sdH, edx
+      m2m [xbx].CHT_POLYPATBLT.hBrush, hBrush, xcx
+      add xbx, sizeof(CHT_POLYPATBLT)
+      inc dIndex
+      inc dBatch
+      mov eax, dBatch
+    .endw
+    invoke ChtFillBars, hDC, addr Bars, dBatch
+    mov eax, dIndex
+  .endw
+
+  ;Create an ChartInfoArea for each visible merged bar
+  mov eax, [xsi].dDecCount
+  .if eax != 0
+    mov dCount, eax
+    OCall xsi.InfoReserve, dCount
+    mov xbx, [xsi].pDecBuffer
+    .repeat
+      invoke IntersectRect, addr Intersection, addr [xdi].PlotRect, addr [xbx].CHT_DEC_BAR.Rect
+      .if eax != 0
+        MemAlloc sizeof(ChartInfoArea)
+        .break .if xax == NULL
+        s2s [xax].ChartInfoArea.Rect, Intersection, xcx, xdx, xmm0, xmm1
+        mov [xax].ChartInfoArea.pSeries, xsi
+        m2m [xax].ChartInfoArea.dDataIndex, [xbx].CHT_DEC_BAR.dDataIndex, ecx
+        OCall [xdi].InfoAreas::DataCollection.Insert, xax
+      .endif
+      add xbx, sizeof(CHT_DEC_BAR)
+      dec dCount
+    .until ZERO?
+  .endif
   assume xdi:NOTHING
 MethodEnd
 
@@ -453,103 +685,6 @@ Method ChartBarSeries.Load, uses xsi, pStream:$ObjPtr(Stream), pDeserInfo:PDESER
   SetObject xsi
   ACall xsi.Load, pStream, pDeserInfo
   OCall pStream::Stream.BinRead, addr [xsi].Setup, sizeof(SeriesSetupBar)
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
-; Method:    ChartBarSeries.Scan
-; Purpose:   Scan the buffers X and Y data to find the min and max values => Min & Max indices are set.
-; Arguments: Arg1: First element index, starting from 0 to dCapacity - 1.
-;            Arg2: Element count.
-; Return:    Nothing.
-
-Method ChartBarSeries.Scan, uses xbx xdi xsi, dFrom:DWORD, dCount:DWORD
-  local dMaxX:DWORD, dMinX:DWORD, dMaxY:DWORD, dMinY:DWORD, dSorted:DWORD
-
-  SetObject xsi
-  mov [xsi].dDecState, CHT_DEC_INVALID                  ;Data may have changed
-  mov dSorted, TRUE
-  mov edi, dCount
-  .if edi != 0
-    mov ebx, dFrom
-    mov dMaxX, edi
-    mov dMinX, edi
-    mov dMaxY, edi
-    mov dMinY, edi
-    shl ebx, 1 + $Log2(sizeof(CHT_FLOAT))
-    add xbx, [xsi].pData
-
-    fld CHT_FLOAT ptr [xbx]                               ;Load first X data
-    fld st(0)                                             ;Copy it
-    fld CHT_FLOAT ptr [xbx + sizeof(CHT_FLOAT)]           ;Load first Y data
-    fld st(0)                                             ;Copy it
-    dec edi
-    .while !ZERO?                                         ;MaxY | MinY | MaxX | MinX
-      add xbx, 2*sizeof(CHT_FLOAT)
-      fld CHT_FLOAT ptr [xbx]                             ;  X  | MaxY | MinY | MaxX | MinX
-      fcomi st(0), st(3)                                  ;Compare with maximum
-      .if !CARRY?                                         ;st(0) > st(1)
-        mov dMaxX, edi
-        fst st(3)                                         ;Store new max
-      .else
-        mov dSorted, FALSE                                ;X is below a previous X
-      .endif
-      fcomi st(0), st(4)                                  ;Compare with minimum
-      .if CARRY?                                          ;st(0) < st(1)
-        mov dMinX, edi
-        fst st(4)                                         ;Store new min
-      .endif
-      fUnload 1                                           ;MaxY | MinY | MaxX | MinX
-
-      fld CHT_FLOAT ptr [xbx + sizeof(CHT_FLOAT)]         ;  Y  | MaxY | MinY | MaxX | MinX
-      fcomi st(0), st(1)                                  ;Compare with maximum
-      .if !CARRY?                                         ;st(0) > st(1)
-        mov dMaxY, edi
-        fst st(1)                                         ;Store new max
-      .endif
-      fcomi st(0), st(2)                                  ;Compare with minimum
-      .if CARRY?                                          ;st(0) < st(1)
-        mov dMinY, edi
-        fst st(2)                                         ;Store new min
-      .endif
-      fUnload 1                                           ;MaxY | MinY | MaxX | MinX
-
-      dec edi
-    .endw
-    fUnload 4                                             ;Unload FPU stack
-
-    mov edx, dCount
-    mov ecx, dFrom
-
-    mov eax, edx
-    sub eax, dMaxX                                        ;Calculate index of max data X
-    add eax, ecx
-    mov [xsi].dDataMaxXIndex, eax
-    mov eax, edx
-    sub eax, dMinX                                        ;Calculate index of min data X
-    add eax, ecx
-    mov [xsi].dDataMinXIndex, eax
-
-    mov eax, edx
-    sub eax, dMaxY                                        ;Calculate index of max data Y
-    add eax, ecx
-    mov [xsi].dDataMaxYIndex, eax
-    sub edx, dMinY                                        ;Calculate index of min data Y
-    add edx, ecx
-    mov [xsi].dDataMinYIndex, edx
-
-  .else
-    mov ecx, -1
-    mov [xsi].dDataMaxXIndex, ecx
-    mov [xsi].dDataMinXIndex, ecx
-    mov [xsi].dDataMaxYIndex, ecx
-    mov [xsi].dDataMinYIndex, ecx
-  .endif
-
-  .if dSorted != FALSE
-    BitSet [xsi].dFlags, CHT_SERIES_X_SORTED
-  .else
-    BitClr [xsi].dFlags, CHT_SERIES_X_SORTED
-  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

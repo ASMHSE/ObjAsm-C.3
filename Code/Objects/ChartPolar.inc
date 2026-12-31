@@ -17,6 +17,8 @@
 ;               - If INCLUDE_CHART_SETUP_DIALOG is defined, a double-click opens ChartPolarSetup. Its
 ;                 tabs edit the plot, the angle, the radius and all series. The resources are listed
 ;                 in ChartPolarSetup.inc.
+;             Version C.1.1, December 2026
+;               - Decimation of lines and markers, see ChartPolarSeries.inc.
 ; ==================================================================================================
 
 
@@ -26,6 +28,7 @@ CHT_POLAR_CLOCKWISE         equ   BIT01                 ;Angles grow clockwise (
 
 CHT_SERIES_CLOSED           equ   BIT07                 ;Connect the last point with the first one
 
+CHT_POLAR_CACHE_MIN         equ   CHT_AA_MAX_POINTS     ;Keep the results above this number of points
 CHT_POLAR_MAX_SECTORS       equ   360                   ;Limits for manual divisions
 CHT_POLAR_MAX_MNR           equ   60
 
@@ -131,9 +134,14 @@ ObjectEnd
 ; Note:    - The memory layout is [(angle0, radius0), (angle1, radius1), ...]
 
 Object ChartPolarSeries, ChartPolarSeriesID, ChartXYSeries
+  RedefineMethod    DecBuild                                          ;Prepare the line and markers
+  RedefineMethod    DecLineSorted,      DWORD, DWORD                  ;First, End
+  RedefineMethod    DecMap,             POINTER, DWORD, POINTER, DWORD  ;Data => device coordinates
   RedefineMethod    Draw,               HDC
   RedefineMethod    GetToolTipText,     PSTRING, DWORD
   RedefineMethod    Init,               POINTER, DWORD                ;-> Owner, Capacity
+
+  DefineVariable    dSmooth,            DWORD,      FALSE             ;Current drawing uses GDI+
 ObjectEnd
 
 ifdef INCLUDE_CHART_SETUP_DIALOG

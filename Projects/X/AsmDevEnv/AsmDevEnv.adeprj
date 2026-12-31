@@ -454,8 +454,38 @@
       "Group":8
     },
     {
+      "DispName":"ADE_Breakpoints.inc",
+      "FileName":".\\ADE_Breakpoints.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
       "DispName":"ADE_Contrast.inc",
       "FileName":".\\ADE_Contrast.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_DbgEng.inc",
+      "FileName":".\\ADE_DbgEng.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_DbgWnd.inc",
+      "FileName":".\\ADE_DbgWnd.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Debugger.inc",
+      "FileName":".\\ADE_Debugger.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_DocTabs.inc",
+      "FileName":".\\ADE_DocTabs.inc",
       "Type":2,
       "Group":8
     },
@@ -466,8 +496,26 @@
       "Group":8
     },
     {
+      "DispName":"ADE_Explorer.inc",
+      "FileName":".\\ADE_Explorer.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
       "DispName":"ADE_FindLog.inc",
       "FileName":".\\ADE_FindLog.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_FrameMenu.inc",
+      "FileName":".\\ADE_FrameMenu.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"ADE_Git.inc",
+      "FileName":".\\ADE_Git.inc",
       "Type":2,
       "Group":8
     },
@@ -550,6 +598,12 @@
       "Group":8
     },
     {
+      "DispName":"ADE_ScrollMap.inc",
+      "FileName":".\\ADE_ScrollMap.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
       "DispName":"ADE_Shared.inc",
       "FileName":".\\ADE_Shared.inc",
       "Type":2,
@@ -618,6 +672,12 @@
     {
       "DispName":"ADE_Editor.inc",
       "FileName":".\\ADE_Editor.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ADE_EditorCaption.inc",
+      "FileName":".\\ADE_EditorCaption.inc",
       "Type":2,
       "Group":9
     },
@@ -694,6 +754,24 @@
       "Group":9
     },
     {
+      "DispName":"ADE_Frame.inc",
+      "FileName":".\\ADE_Frame.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ADE_GitHub.inc",
+      "FileName":".\\ADE_GitHub.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ADE_GitView.inc",
+      "FileName":".\\ADE_GitView.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
       "DispName":"ADE_ItemPropsDialog.inc",
       "FileName":".\\ADE_ItemPropsDialog.inc",
       "Type":2,
@@ -714,6 +792,18 @@
     {
       "DispName":"ADE_Main.inc",
       "FileName":".\\ADE_Main.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ADE_NeoControls.inc",
+      "FileName":".\\ADE_NeoControls.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ADE_NeoDialog.inc",
+      "FileName":".\\ADE_NeoDialog.inc",
       "Type":2,
       "Group":9
     },

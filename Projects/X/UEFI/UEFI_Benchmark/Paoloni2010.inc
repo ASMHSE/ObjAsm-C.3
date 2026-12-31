@@ -28,27 +28,28 @@ Benchmark proc uses rbx rdi rsi
   local SlrData:SLR_DATA
 
   mov rsi, pBootServices
-  invoke [rsi].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_UC, BOUND_OF_LOOP*sizeof(REAL8), addr pVariances
-  .if pVariances == NULL
+  invoke [rsi].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_TYPE_EfiLoaderData, BOUND_OF_LOOP*sizeof(REAL8), addr pVariances
+  .if rax != EFI_SUCCESS
     PrintC "%EUnable to allocate memory for Variances"
-    mov rax, EFI_ABORTED
+    mov rax, EFI_OUT_OF_RESOURCES
   .else
-    invoke [rsi].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_UC, BOUND_OF_LOOP*sizeof(QWORD), addr pMinValues
-    .if pMinValues == NULL
+    invoke [rsi].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_TYPE_EfiLoaderData, BOUND_OF_LOOP*sizeof(QWORD), addr pMinValues
+    .if rax != EFI_SUCCESS
       PrintC "%EUnable to allocate memory for MinValues"
       invoke [rsi].EFI_BOOT_SERVICES.FreePool, pVariances
+      mov rax, EFI_OUT_OF_RESOURCES
     .else
-      invoke [rsi].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_UC, BOUND_OF_LOOP*sizeof(POINTER), addr pTimes
-      .if pTimes == NULL
+      invoke [rsi].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_TYPE_EfiLoaderData, BOUND_OF_LOOP*sizeof(POINTER), addr pTimes
+      .if rax != EFI_SUCCESS
         PrintC "%EUnable to allocate memory for Times"
         invoke [rsi].EFI_BOOT_SERVICES.FreePool, pMinValues
         invoke [rsi].EFI_BOOT_SERVICES.FreePool, pVariances
-        mov rax, EFI_ABORTED
+        mov rax, EFI_OUT_OF_RESOURCES
       .else
         xor ebx, ebx
         .while rbx < BOUND_OF_LOOP
           mov rax, pTimes
-          invoke [rsi].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_UC, SIZE_OF_STAT*sizeof(REAL8), addr [rax + sizeof(POINTER)*rbx]
+          invoke [rsi].EFI_BOOT_SERVICES.AllocatePool, EFI_MEMORY_TYPE_EfiLoaderData, SIZE_OF_STAT*sizeof(REAL8), addr [rax + sizeof(POINTER)*rbx]
           .break .if rax != EFI_SUCCESS
           inc rbx
         .endw
@@ -57,13 +58,12 @@ Benchmark proc uses rbx rdi rsi
           .while rbx != 0
             dec rbx
             mov rdx, pTimes
-            invoke [rsi].EFI_BOOT_SERVICES.FreePool, addr [rdx + sizeof(POINTER)*rbx]
-            dec rbx
+            invoke [rsi].EFI_BOOT_SERVICES.FreePool, POINTER ptr [rdx + sizeof(POINTER)*rbx]
           .endw
           invoke [rsi].EFI_BOOT_SERVICES.FreePool, pTimes
           invoke [rsi].EFI_BOOT_SERVICES.FreePool, pMinValues
           invoke [rsi].EFI_BOOT_SERVICES.FreePool, pVariances
-          mov rax, EFI_ABORTED
+          mov rax, EFI_OUT_OF_RESOURCES
         .else
           invoke FillTimes, pTimes
 
@@ -145,7 +145,7 @@ Benchmark proc uses rbx rdi rsi
           mov rbx, BOUND_OF_LOOP
           mov rdi, pTimes
           .repeat
-            invoke [rsi].EFI_BOOT_SERVICES.FreePool, addr [rdi]
+            invoke [rsi].EFI_BOOT_SERVICES.FreePool, POINTER ptr [rdi]
             add rdi, sizeof(POINTER)
             dec rbx
           .until ZERO?

@@ -382,6 +382,12 @@
       "Group":11
     },
     {
+      "DispName":"RibbonApp_Drawing.inc",
+      "FileName":".\\RibbonApp_Drawing.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
       "DispName":"RibbonApp_Globals.inc",
       "FileName":".\\RibbonApp_Globals.inc",
       "Type":2,
@@ -394,6 +400,12 @@
       "Group":10
     },
     {
+      "DispName":"RibbonApp_Ribbon.inc",
+      "FileName":".\\RibbonApp_Ribbon.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
       "DispName":"RibbonApp_Shared.inc",
       "FileName":".\\RibbonApp_Shared.inc",
       "Type":2,
@@ -404,6 +416,30 @@
       "FileName":".\\RibbonApp_Shared.rc",
       "Type":2,
       "Group":11
+    },
+    {
+      "DispName":"RibbonApp_Text.inc",
+      "FileName":".\\RibbonApp_Text.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"RibbonApp_Theme.inc",
+      "FileName":".\\RibbonApp_Theme.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"RibbonApp_Keys.inc",
+      "FileName":".\\RibbonApp_Keys.inc",
+      "Type":2,
+      "Group":8
+    },
+    {
+      "DispName":"RibbonApp_Print.inc",
+      "FileName":".\\RibbonApp_Print.inc",
+      "Type":2,
+      "Group":8
     }
   ]
 }

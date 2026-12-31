@@ -27,6 +27,16 @@ END
 
 STRINGTABLE 
 BEGIN
+    tabDraw_LabelTitle_RESID L"Drawing" /* LabelTitle tabDraw_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    tabDraw_Keytip_RESID L"D" /* Keytip tabDraw_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
     tabHelp_LabelTitle_RESID L"Help" /* LabelTitle tabHelp_LabelTitle_RESID: (null) */
 END
 
@@ -40,14 +50,28 @@ BEGIN
     grpClipboard_LabelTitle_RESID L"Clipboard" /* LabelTitle grpClipboard_LabelTitle_RESID: (null) */
 END
 
+grpClipboard_SmallImages_RESID    BITMAP    "Res\EditPasteS.bmp" /* SmallImages grpClipboard_SmallImages_RESID: (null) */
 STRINGTABLE 
 BEGIN
     grpEdit_LabelTitle_RESID L"Edit" /* LabelTitle grpEdit_LabelTitle_RESID: (null) */
 END
 
+grpEdit_SmallImages_RESID    BITMAP    "Res\UndoS.bmp" /* SmallImages grpEdit_SmallImages_RESID: (null) */
 STRINGTABLE 
 BEGIN
     grpZoom_LabelTitle_RESID L"Zoom" /* LabelTitle grpZoom_LabelTitle_RESID: (null) */
+END
+
+grpZoom_SmallImages_RESID    BITMAP    "Res\\ZoomInS.bmp" /* SmallImages grpZoom_SmallImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    grpPrint_LabelTitle_RESID L"Print" /* LabelTitle grpPrint_LabelTitle_RESID: (null) */
+END
+
+grpPrint_SmallImages_RESID    BITMAP    "Res\\PrintS.bmp" /* SmallImages grpPrint_SmallImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    grpTheme_LabelTitle_RESID L"Colors" /* LabelTitle grpTheme_LabelTitle_RESID: (null) */
 END
 
 STRINGTABLE 
@@ -58,6 +82,46 @@ END
 STRINGTABLE 
 BEGIN
     grpFont_LabelTitle_RESID L"Font" /* LabelTitle grpFont_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    grpParagraph_LabelTitle_RESID L"Paragraph" /* LabelTitle grpParagraph_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    grpView_LabelTitle_RESID L"Show" /* LabelTitle grpView_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    grpShape_LabelTitle_RESID L"Shape" /* LabelTitle grpShape_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    grpBorder_LabelTitle_RESID L"Border" /* LabelTitle grpBorder_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    grpGrid_LabelTitle_RESID L"Grid" /* LabelTitle grpGrid_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    grpColors_LabelTitle_RESID L"Colors" /* LabelTitle grpColors_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    grpPalette_LabelTitle_RESID L"Line palette" /* LabelTitle grpPalette_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_RECENT_LabelTitle_RESID L"Recent documents" /* LabelTitle ID_CMD_RECENT_LabelTitle_RESID: (null) */
 END
 
 STRINGTABLE 
@@ -148,6 +212,57 @@ END
 
 ID_CMD_SAVEAS_SmallImages_RESID    BITMAP    "Res\SaveAsS.bmp" /* SmallImages ID_CMD_SAVEAS_SmallImages_RESID: (null) */
 ID_CMD_SAVEAS_LargeImages_RESID    BITMAP    "Res\SaveAsL.bmp" /* LargeImages ID_CMD_SAVEAS_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_SAVEASMORE_LabelTitle_RESID L"Save As" /* LabelTitle ID_CMD_SAVEASMORE_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SAVEASMORE_Keytip_RESID L"A" /* Keytip ID_CMD_SAVEASMORE_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SAVEASMORE_TooltipDescription_RESID L"Save the current document with a new name." /* TooltipDescription ID_CMD_SAVEASMORE_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_SAVEASMORE_SmallImages_RESID    BITMAP    "Res\SaveAsS.bmp" /* SmallImages ID_CMD_SAVEASMORE_SmallImages_RESID: (null) */
+ID_CMD_SAVEASMORE_LargeImages_RESID    BITMAP    "Res\SaveAsL.bmp" /* LargeImages ID_CMD_SAVEASMORE_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_SAVEASRTF_LabelTitle_RESID L"Rich text" /* LabelTitle ID_CMD_SAVEASRTF_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SAVEASRTF_Keytip_RESID L"R" /* Keytip ID_CMD_SAVEASRTF_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SAVEASRTF_TooltipDescription_RESID L"Save the document with its formatting." /* TooltipDescription ID_CMD_SAVEASRTF_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_SAVEASRTF_SmallImages_RESID    BITMAP    "Res\SaveAsS.bmp" /* SmallImages ID_CMD_SAVEASRTF_SmallImages_RESID: (null) */
+ID_CMD_SAVEASRTF_LargeImages_RESID    BITMAP    "Res\SaveAsL.bmp" /* LargeImages ID_CMD_SAVEASRTF_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_SAVEASTXT_LabelTitle_RESID L"Plain text" /* LabelTitle ID_CMD_SAVEASTXT_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SAVEASTXT_Keytip_RESID L"T" /* Keytip ID_CMD_SAVEASTXT_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SAVEASTXT_TooltipDescription_RESID L"Save the text without formatting." /* TooltipDescription ID_CMD_SAVEASTXT_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_SAVEASTXT_SmallImages_RESID    BITMAP    "Res\SaveAsS.bmp" /* SmallImages ID_CMD_SAVEASTXT_SmallImages_RESID: (null) */
+ID_CMD_SAVEASTXT_LargeImages_RESID    BITMAP    "Res\SaveAsL.bmp" /* LargeImages ID_CMD_SAVEASTXT_LargeImages_RESID: (null) */
 STRINGTABLE 
 BEGIN
     ID_CMD_SAVEALL_LabelTitle_RESID L"Save All" /* LabelTitle ID_CMD_SAVEALL_LabelTitle_RESID: (null) */
@@ -245,6 +360,22 @@ ID_CMD_PASTE_SmallImages_RESID    BITMAP    "Res\EditPasteS.bmp" /* SmallImages 
 ID_CMD_PASTE_LargeImages_RESID    BITMAP    "Res\EditPasteL.bmp" /* LargeImages ID_CMD_PASTE_LargeImages_RESID: (null) */
 STRINGTABLE 
 BEGIN
+    ID_CMD_SELECTALL_LabelTitle_RESID L"Select all" /* LabelTitle ID_CMD_SELECTALL_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SELECTALL_Keytip_RESID L"A" /* Keytip ID_CMD_SELECTALL_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SELECTALL_TooltipDescription_RESID L"Select the whole text." /* TooltipDescription ID_CMD_SELECTALL_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_SELECTALL_SmallImages_RESID    BITMAP    "Res\SelectAllS.bmp" /* SmallImages ID_CMD_SELECTALL_SmallImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
     ID_CMD_DELETE_LabelTitle_RESID L"Delete" /* LabelTitle ID_CMD_DELETE_LabelTitle_RESID: (null) */
 END
 
@@ -306,6 +437,118 @@ END
 
 STRINGTABLE 
 BEGIN
+    ID_CMD_BULLETS_LabelTitle_RESID L"Bullets" /* LabelTitle ID_CMD_BULLETS_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_BULLETS_Keytip_RESID L"B" /* Keytip ID_CMD_BULLETS_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_BULLETS_TooltipDescription_RESID L"Start or end a bulleted list." /* TooltipDescription ID_CMD_BULLETS_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_BULLETS_SmallImages_RESID    BITMAP    "Res\BulletsS.bmp" /* SmallImages ID_CMD_BULLETS_SmallImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_NUMBERS_LabelTitle_RESID L"Numbering" /* LabelTitle ID_CMD_NUMBERS_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_NUMBERS_Keytip_RESID L"N" /* Keytip ID_CMD_NUMBERS_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_NUMBERS_TooltipDescription_RESID L"Start or end a numbered list." /* TooltipDescription ID_CMD_NUMBERS_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_NUMBERS_SmallImages_RESID    BITMAP    "Res\NumberedS.bmp" /* SmallImages ID_CMD_NUMBERS_SmallImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_LEFT_LabelTitle_RESID L"Align left" /* LabelTitle ID_CMD_LEFT_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_LEFT_Keytip_RESID L"L" /* Keytip ID_CMD_LEFT_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_LEFT_TooltipDescription_RESID L"Align the paragraphs at the left margin." /* TooltipDescription ID_CMD_LEFT_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_LEFT_SmallImages_RESID    BITMAP    "Res\LeftJustifyS.bmp" /* SmallImages ID_CMD_LEFT_SmallImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_CENTER_LabelTitle_RESID L"Center" /* LabelTitle ID_CMD_CENTER_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_CENTER_Keytip_RESID L"E" /* Keytip ID_CMD_CENTER_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_CENTER_TooltipDescription_RESID L"Center the paragraphs." /* TooltipDescription ID_CMD_CENTER_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_CENTER_SmallImages_RESID    BITMAP    "Res\CenterJustifyS.bmp" /* SmallImages ID_CMD_CENTER_SmallImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_RIGHT_LabelTitle_RESID L"Align right" /* LabelTitle ID_CMD_RIGHT_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_RIGHT_Keytip_RESID L"R" /* Keytip ID_CMD_RIGHT_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_RIGHT_TooltipDescription_RESID L"Align the paragraphs at the right margin." /* TooltipDescription ID_CMD_RIGHT_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_RIGHT_SmallImages_RESID    BITMAP    "Res\RightJustifyS.bmp" /* SmallImages ID_CMD_RIGHT_SmallImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_OUTDENT_LabelTitle_RESID L"Decrease indent" /* LabelTitle ID_CMD_OUTDENT_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_OUTDENT_Keytip_RESID L"O" /* Keytip ID_CMD_OUTDENT_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_OUTDENT_TooltipDescription_RESID L"Move the paragraphs to the left." /* TooltipDescription ID_CMD_OUTDENT_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_OUTDENT_SmallImages_RESID    BITMAP    "Res\OutdentS.bmp" /* SmallImages ID_CMD_OUTDENT_SmallImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_INDENT_LabelTitle_RESID L"Increase indent" /* LabelTitle ID_CMD_INDENT_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_INDENT_Keytip_RESID L"I" /* Keytip ID_CMD_INDENT_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_INDENT_TooltipDescription_RESID L"Move the paragraphs to the right." /* TooltipDescription ID_CMD_INDENT_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_INDENT_SmallImages_RESID    BITMAP    "Res\IndentS.bmp" /* SmallImages ID_CMD_INDENT_SmallImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
     ID_CMD_ZOOM_IN_LabelTitle_RESID L"Zoom In" /* LabelTitle ID_CMD_ZOOM_IN_LabelTitle_RESID: (null) */
 END
 
@@ -340,6 +583,237 @@ ID_CMD_ZOOM_OUT_SmallImages_RESID    BITMAP    "Res\ZoomOutS.bmp" /* SmallImages
 ID_CMD_ZOOM_OUT_LargeImages_RESID    BITMAP    "Res\ZoomOutL.bmp" /* LargeImages ID_CMD_ZOOM_OUT_LargeImages_RESID: (null) */
 STRINGTABLE 
 BEGIN
+    ID_CMD_DRAWING_LabelTitle_RESID L"Drawing" /* LabelTitle ID_CMD_DRAWING_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_DRAWING_Keytip_RESID L"D" /* Keytip ID_CMD_DRAWING_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_DRAWING_TooltipDescription_RESID L"Switch between the text and the drawing. The ribbon shows the commands that belong to it." /* TooltipDescription ID_CMD_DRAWING_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_DRAWING_LargeImages_96__RESID    BITMAP    "Res\\Gallery\\ellipse_96.bmp" /* LargeImages ID_CMD_DRAWING_LargeImages_96__RESID: (null) */
+ID_CMD_DRAWING_LargeImages_120__RESID    BITMAP    "Res\\Gallery\\ellipse_120.bmp" /* LargeImages ID_CMD_DRAWING_LargeImages_120__RESID: (null) */
+ID_CMD_DRAWING_LargeImages_144__RESID    BITMAP    "Res\\Gallery\\ellipse_144.bmp" /* LargeImages ID_CMD_DRAWING_LargeImages_144__RESID: (null) */
+ID_CMD_DRAWING_LargeImages_192__RESID    BITMAP    "Res\\Gallery\\ellipse_192.bmp" /* LargeImages ID_CMD_DRAWING_LargeImages_192__RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_SHAPES_LabelTitle_RESID L"Shapes" /* LabelTitle ID_CMD_SHAPES_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SHAPES_Keytip_RESID L"S" /* Keytip ID_CMD_SHAPES_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SIZECOLOR_LabelTitle_RESID L"Size and Color" /* LabelTitle ID_CMD_SIZECOLOR_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SIZECOLOR_Keytip_RESID L"Z" /* Keytip ID_CMD_SIZECOLOR_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_SIZECOLOR_TooltipDescription_RESID L"Set the size of the shapes or paint all of them." /* TooltipDescription ID_CMD_SIZECOLOR_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_SIZECOLOR_LargeImages_96__RESID    BITMAP    "Res\\Gallery\\sizeAndColor_96.bmp" /* LargeImages ID_CMD_SIZECOLOR_LargeImages_96__RESID: (null) */
+ID_CMD_SIZECOLOR_LargeImages_120__RESID    BITMAP    "Res\\Gallery\\sizeAndColor_120.bmp" /* LargeImages ID_CMD_SIZECOLOR_LargeImages_120__RESID: (null) */
+ID_CMD_SIZECOLOR_LargeImages_144__RESID    BITMAP    "Res\\Gallery\\sizeAndColor_144.bmp" /* LargeImages ID_CMD_SIZECOLOR_LargeImages_144__RESID: (null) */
+ID_CMD_SIZECOLOR_LargeImages_192__RESID    BITMAP    "Res\\Gallery\\sizeAndColor_192.bmp" /* LargeImages ID_CMD_SIZECOLOR_LargeImages_192__RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_SMALL_LabelTitle_RESID L"Small" /* LabelTitle ID_CMD_SMALL_LabelTitle_RESID: (null) */
+END
+
+ID_CMD_SMALL_LargeImages_96__RESID    BITMAP    "Res\\Gallery\\small_96.bmp" /* LargeImages ID_CMD_SMALL_LargeImages_96__RESID: (null) */
+ID_CMD_SMALL_LargeImages_120__RESID    BITMAP    "Res\\Gallery\\small_120.bmp" /* LargeImages ID_CMD_SMALL_LargeImages_120__RESID: (null) */
+ID_CMD_SMALL_LargeImages_144__RESID    BITMAP    "Res\\Gallery\\small_144.bmp" /* LargeImages ID_CMD_SMALL_LargeImages_144__RESID: (null) */
+ID_CMD_SMALL_LargeImages_192__RESID    BITMAP    "Res\\Gallery\\small_192.bmp" /* LargeImages ID_CMD_SMALL_LargeImages_192__RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_MEDIUM_LabelTitle_RESID L"Medium" /* LabelTitle ID_CMD_MEDIUM_LabelTitle_RESID: (null) */
+END
+
+ID_CMD_MEDIUM_LargeImages_96__RESID    BITMAP    "Res\\Gallery\\medium_96.bmp" /* LargeImages ID_CMD_MEDIUM_LargeImages_96__RESID: (null) */
+ID_CMD_MEDIUM_LargeImages_120__RESID    BITMAP    "Res\\Gallery\\medium_120.bmp" /* LargeImages ID_CMD_MEDIUM_LargeImages_120__RESID: (null) */
+ID_CMD_MEDIUM_LargeImages_144__RESID    BITMAP    "Res\\Gallery\\medium_144.bmp" /* LargeImages ID_CMD_MEDIUM_LargeImages_144__RESID: (null) */
+ID_CMD_MEDIUM_LargeImages_192__RESID    BITMAP    "Res\\Gallery\\medium_192.bmp" /* LargeImages ID_CMD_MEDIUM_LargeImages_192__RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_LARGE_LabelTitle_RESID L"Large" /* LabelTitle ID_CMD_LARGE_LabelTitle_RESID: (null) */
+END
+
+ID_CMD_LARGE_LargeImages_96__RESID    BITMAP    "Res\\Gallery\\large_96.bmp" /* LargeImages ID_CMD_LARGE_LargeImages_96__RESID: (null) */
+ID_CMD_LARGE_LargeImages_120__RESID    BITMAP    "Res\\Gallery\\large_120.bmp" /* LargeImages ID_CMD_LARGE_LargeImages_120__RESID: (null) */
+ID_CMD_LARGE_LargeImages_144__RESID    BITMAP    "Res\\Gallery\\large_144.bmp" /* LargeImages ID_CMD_LARGE_LargeImages_144__RESID: (null) */
+ID_CMD_LARGE_LargeImages_192__RESID    BITMAP    "Res\\Gallery\\large_192.bmp" /* LargeImages ID_CMD_LARGE_LargeImages_192__RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_RED_LabelTitle_RESID L"Red" /* LabelTitle ID_CMD_RED_LabelTitle_RESID: (null) */
+END
+
+ID_CMD_RED_LargeImages_96__RESID    BITMAP    "Res\\Gallery\\red_96.bmp" /* LargeImages ID_CMD_RED_LargeImages_96__RESID: (null) */
+ID_CMD_RED_LargeImages_120__RESID    BITMAP    "Res\\Gallery\\red_120.bmp" /* LargeImages ID_CMD_RED_LargeImages_120__RESID: (null) */
+ID_CMD_RED_LargeImages_144__RESID    BITMAP    "Res\\Gallery\\red_144.bmp" /* LargeImages ID_CMD_RED_LargeImages_144__RESID: (null) */
+ID_CMD_RED_LargeImages_192__RESID    BITMAP    "Res\\Gallery\\red_192.bmp" /* LargeImages ID_CMD_RED_LargeImages_192__RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_GREEN_LabelTitle_RESID L"Green" /* LabelTitle ID_CMD_GREEN_LabelTitle_RESID: (null) */
+END
+
+ID_CMD_GREEN_LargeImages_96__RESID    BITMAP    "Res\\Gallery\\green_96.bmp" /* LargeImages ID_CMD_GREEN_LargeImages_96__RESID: (null) */
+ID_CMD_GREEN_LargeImages_120__RESID    BITMAP    "Res\\Gallery\\green_120.bmp" /* LargeImages ID_CMD_GREEN_LargeImages_120__RESID: (null) */
+ID_CMD_GREEN_LargeImages_144__RESID    BITMAP    "Res\\Gallery\\green_144.bmp" /* LargeImages ID_CMD_GREEN_LargeImages_144__RESID: (null) */
+ID_CMD_GREEN_LargeImages_192__RESID    BITMAP    "Res\\Gallery\\green_192.bmp" /* LargeImages ID_CMD_GREEN_LargeImages_192__RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_BLUE_LabelTitle_RESID L"Blue" /* LabelTitle ID_CMD_BLUE_LabelTitle_RESID: (null) */
+END
+
+ID_CMD_BLUE_LargeImages_96__RESID    BITMAP    "Res\\Gallery\\blue_96.bmp" /* LargeImages ID_CMD_BLUE_LargeImages_96__RESID: (null) */
+ID_CMD_BLUE_LargeImages_120__RESID    BITMAP    "Res\\Gallery\\blue_120.bmp" /* LargeImages ID_CMD_BLUE_LargeImages_120__RESID: (null) */
+ID_CMD_BLUE_LargeImages_144__RESID    BITMAP    "Res\\Gallery\\blue_144.bmp" /* LargeImages ID_CMD_BLUE_LargeImages_144__RESID: (null) */
+ID_CMD_BLUE_LargeImages_192__RESID    BITMAP    "Res\\Gallery\\blue_192.bmp" /* LargeImages ID_CMD_BLUE_LargeImages_192__RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_BORDERSTYLE_LabelTitle_RESID L"Style" /* LabelTitle ID_CMD_BORDERSTYLE_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_BORDERSTYLE_Keytip_RESID L"B" /* Keytip ID_CMD_BORDERSTYLE_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_BORDERSTYLE_TooltipDescription_RESID L"Click to switch the border on or off, open the list to choose the line." /* TooltipDescription ID_CMD_BORDERSTYLE_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_BORDERSTYLE_LargeImages_96__RESID    BITMAP    "Res\\Gallery\\solidBorder_96.bmp" /* LargeImages ID_CMD_BORDERSTYLE_LargeImages_96__RESID: (null) */
+ID_CMD_BORDERSTYLE_LargeImages_120__RESID    BITMAP    "Res\\Gallery\\solidBorder_120.bmp" /* LargeImages ID_CMD_BORDERSTYLE_LargeImages_120__RESID: (null) */
+ID_CMD_BORDERSTYLE_LargeImages_144__RESID    BITMAP    "Res\\Gallery\\solidBorder_144.bmp" /* LargeImages ID_CMD_BORDERSTYLE_LargeImages_144__RESID: (null) */
+ID_CMD_BORDERSTYLE_LargeImages_192__RESID    BITMAP    "Res\\Gallery\\solidBorder_192.bmp" /* LargeImages ID_CMD_BORDERSTYLE_LargeImages_192__RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_BORDERSIZE_LabelTitle_RESID L"Size" /* LabelTitle ID_CMD_BORDERSIZE_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_BORDERSIZE_Keytip_RESID L"I" /* Keytip ID_CMD_BORDERSIZE_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_BORDERSIZE_TooltipDescription_RESID L"Width of a solid border, 1 to 15 pixels." /* TooltipDescription ID_CMD_BORDERSIZE_TooltipDescription_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_GRID_LabelTitle_RESID L"Shapes" /* LabelTitle ID_CMD_GRID_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_GRID_Keytip_RESID L"G" /* Keytip ID_CMD_GRID_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_GRID_TooltipDescription_RESID L"Number of shapes in the drawing." /* TooltipDescription ID_CMD_GRID_TooltipDescription_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_FILLCOLOR_LabelTitle_RESID L"Fill" /* LabelTitle ID_CMD_FILLCOLOR_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_FILLCOLOR_Keytip_RESID L"F" /* Keytip ID_CMD_FILLCOLOR_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_FILLCOLOR_TooltipDescription_RESID L"Color of the selected shape. Click a shape to select it." /* TooltipDescription ID_CMD_FILLCOLOR_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_FILLCOLOR_LargeImages_RESID    BITMAP    "Res\ColorPickerL.bmp" /* LargeImages ID_CMD_FILLCOLOR_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_LINECOLOR_LabelTitle_RESID L"Line" /* LabelTitle ID_CMD_LINECOLOR_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_LINECOLOR_Keytip_RESID L"L" /* Keytip ID_CMD_LINECOLOR_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_LINECOLOR_TooltipDescription_RESID L"Color of the borders. The palette can be replaced by the colors of the shapes." /* TooltipDescription ID_CMD_LINECOLOR_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_LINECOLOR_LargeImages_RESID    BITMAP    "Res\ColorPickerL.bmp" /* LargeImages ID_CMD_LINECOLOR_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_BACKCOLOR_LabelTitle_RESID L"Background" /* LabelTitle ID_CMD_BACKCOLOR_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_BACKCOLOR_Keytip_RESID L"K" /* Keytip ID_CMD_BACKCOLOR_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_BACKCOLOR_TooltipDescription_RESID L"Color of the background." /* TooltipDescription ID_CMD_BACKCOLOR_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_BACKCOLOR_LargeImages_RESID    BITMAP    "Res\ColorPickerL.bmp" /* LargeImages ID_CMD_BACKCOLOR_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_UPDATECOLORS_LabelTitle_RESID L"Update palette" /* LabelTitle ID_CMD_UPDATECOLORS_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_UPDATECOLORS_Keytip_RESID L"U" /* Keytip ID_CMD_UPDATECOLORS_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_UPDATECOLORS_TooltipDescription_RESID L"Fill the palette of the line color with the colors of the shapes." /* TooltipDescription ID_CMD_UPDATECOLORS_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_UPDATECOLORS_LargeImages_RESID    BITMAP    "Res\ColorUpdateL.bmp" /* LargeImages ID_CMD_UPDATECOLORS_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_CLEARCOLORS_LabelTitle_RESID L"Clear colors" /* LabelTitle ID_CMD_CLEARCOLORS_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_CLEARCOLORS_Keytip_RESID L"C" /* Keytip ID_CMD_CLEARCOLORS_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_CLEARCOLORS_TooltipDescription_RESID L"Remove the fill color of all shapes." /* TooltipDescription ID_CMD_CLEARCOLORS_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_CLEARCOLORS_LargeImages_RESID    BITMAP    "Res\ColorClearL.bmp" /* LargeImages ID_CMD_CLEARCOLORS_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
     ID_CMD_HELP_HELP_LabelTitle_RESID L"Help" /* LabelTitle ID_CMD_HELP_HELP_LabelTitle_RESID: (null) */
 END
 
@@ -355,6 +829,17 @@ END
 
 ID_CMD_HELP_HELP_SmallImages_RESID    BITMAP    "Res\HelpS.bmp" /* SmallImages ID_CMD_HELP_HELP_SmallImages_RESID: (null) */
 ID_CMD_HELP_HELP_LargeImages_RESID    BITMAP    "Res\HelpL.bmp" /* LargeImages ID_CMD_HELP_HELP_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_HELP_BUTTON_LabelTitle_RESID L"Help" /* LabelTitle ID_CMD_HELP_BUTTON_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_HELP_BUTTON_TooltipDescription_RESID L"Shows help." /* TooltipDescription ID_CMD_HELP_BUTTON_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_HELP_BUTTON_SmallImages_RESID    BITMAP    "Res\HelpS.bmp" /* SmallImages ID_CMD_HELP_BUTTON_SmallImages_RESID: (null) */
 STRINGTABLE 
 BEGIN
     ID_CMD_HELP_ABOUT_LabelTitle_RESID L"About" /* LabelTitle ID_CMD_HELP_ABOUT_LabelTitle_RESID: (null) */
@@ -389,4 +874,155 @@ END
 
 ID_CMD_HELP_HOME_SmallImages_RESID    BITMAP    "Res\HomeS.bmp" /* SmallImages ID_CMD_HELP_HOME_SmallImages_RESID: (null) */
 ID_CMD_HELP_HOME_LargeImages_RESID    BITMAP    "Res\HomeL.bmp" /* LargeImages ID_CMD_HELP_HOME_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_PRINTMENU_LabelTitle_RESID L"Print" /* LabelTitle ID_CMD_PRINTMENU_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_PRINTMENU_Keytip_RESID L"P" /* Keytip ID_CMD_PRINTMENU_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_PRINTMENU_TooltipDescription_RESID L"Print the document or set up the page." /* TooltipDescription ID_CMD_PRINTMENU_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_PRINTMENU_SmallImages_RESID    BITMAP    "Res\\PrintS.bmp" /* SmallImages ID_CMD_PRINTMENU_SmallImages_RESID: (null) */
+ID_CMD_PRINTMENU_LargeImages_RESID    BITMAP    "Res\\PrintL.bmp" /* LargeImages ID_CMD_PRINTMENU_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_PRINT_LabelTitle_RESID L"Print..." /* LabelTitle ID_CMD_PRINT_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_PRINT_Keytip_RESID L"P" /* Keytip ID_CMD_PRINT_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_PRINT_TooltipDescription_RESID L"Choose a printer and the pages, then print the document." /* TooltipDescription ID_CMD_PRINT_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_PRINT_SmallImages_RESID    BITMAP    "Res\\PrintS.bmp" /* SmallImages ID_CMD_PRINT_SmallImages_RESID: (null) */
+ID_CMD_PRINT_LargeImages_RESID    BITMAP    "Res\\PrintL.bmp" /* LargeImages ID_CMD_PRINT_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_PRINTNOW_LabelTitle_RESID L"Quick print" /* LabelTitle ID_CMD_PRINTNOW_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_PRINTNOW_Keytip_RESID L"Q" /* Keytip ID_CMD_PRINTNOW_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_PRINTNOW_TooltipDescription_RESID L"Print the whole document at once with the current printer." /* TooltipDescription ID_CMD_PRINTNOW_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_PRINTNOW_SmallImages_RESID    BITMAP    "Res\\PrintS.bmp" /* SmallImages ID_CMD_PRINTNOW_SmallImages_RESID: (null) */
+ID_CMD_PRINTNOW_LargeImages_RESID    BITMAP    "Res\\PrintL.bmp" /* LargeImages ID_CMD_PRINTNOW_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_PAGESETUP_LabelTitle_RESID L"Page setup" /* LabelTitle ID_CMD_PAGESETUP_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_PAGESETUP_Keytip_RESID L"G" /* Keytip ID_CMD_PAGESETUP_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_PAGESETUP_TooltipDescription_RESID L"Set the paper, the orientation and the margins of the printed page." /* TooltipDescription ID_CMD_PAGESETUP_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_PAGESETUP_SmallImages_RESID    BITMAP    "Res\\PageSetupS.bmp" /* SmallImages ID_CMD_PAGESETUP_SmallImages_RESID: (null) */
+ID_CMD_PAGESETUP_LargeImages_RESID    BITMAP    "Res\\PageSetupL.bmp" /* LargeImages ID_CMD_PAGESETUP_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEME_LabelTitle_RESID L"Theme" /* LabelTitle ID_CMD_THEME_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEME_Keytip_RESID L"T" /* Keytip ID_CMD_THEME_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEME_TooltipDescription_RESID L"Choose light or dark colors." /* TooltipDescription ID_CMD_THEME_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_THEME_SmallImages_RESID    BITMAP    "Res\\ThemeS.bmp" /* SmallImages ID_CMD_THEME_SmallImages_RESID: (null) */
+ID_CMD_THEME_LargeImages_RESID    BITMAP    "Res\\ThemeL.bmp" /* LargeImages ID_CMD_THEME_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEMELIGHT_LabelTitle_RESID L"Light" /* LabelTitle ID_CMD_THEMELIGHT_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEMELIGHT_Keytip_RESID L"L" /* Keytip ID_CMD_THEMELIGHT_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEMELIGHT_TooltipDescription_RESID L"Always use light colors." /* TooltipDescription ID_CMD_THEMELIGHT_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_THEMELIGHT_SmallImages_RESID    BITMAP    "Res\\ThemeLightS.bmp" /* SmallImages ID_CMD_THEMELIGHT_SmallImages_RESID: (null) */
+ID_CMD_THEMELIGHT_LargeImages_RESID    BITMAP    "Res\\ThemeLightL.bmp" /* LargeImages ID_CMD_THEMELIGHT_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEMEDARK_LabelTitle_RESID L"Dark" /* LabelTitle ID_CMD_THEMEDARK_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEMEDARK_Keytip_RESID L"D" /* Keytip ID_CMD_THEMEDARK_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEMEDARK_TooltipDescription_RESID L"Always use dark colors." /* TooltipDescription ID_CMD_THEMEDARK_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_THEMEDARK_SmallImages_RESID    BITMAP    "Res\\ThemeDarkS.bmp" /* SmallImages ID_CMD_THEMEDARK_SmallImages_RESID: (null) */
+ID_CMD_THEMEDARK_LargeImages_RESID    BITMAP    "Res\\ThemeDarkL.bmp" /* LargeImages ID_CMD_THEMEDARK_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEMESYSTEM_LabelTitle_RESID L"Same as Windows" /* LabelTitle ID_CMD_THEMESYSTEM_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEMESYSTEM_Keytip_RESID L"W" /* Keytip ID_CMD_THEMESYSTEM_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_THEMESYSTEM_TooltipDescription_RESID L"Follow the app color that is set in Windows." /* TooltipDescription ID_CMD_THEMESYSTEM_TooltipDescription_RESID: (null) */
+END
+
+ID_CMD_THEMESYSTEM_SmallImages_RESID    BITMAP    "Res\\ThemeS.bmp" /* SmallImages ID_CMD_THEMESYSTEM_SmallImages_RESID: (null) */
+ID_CMD_THEMESYSTEM_LargeImages_RESID    BITMAP    "Res\\ThemeL.bmp" /* LargeImages ID_CMD_THEMESYSTEM_LargeImages_RESID: (null) */
+STRINGTABLE 
+BEGIN
+    ID_CMD_ZOOM_LabelTitle_RESID L"Zoom" /* LabelTitle ID_CMD_ZOOM_LabelTitle_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_ZOOM_Keytip_RESID L"Z" /* Keytip ID_CMD_ZOOM_Keytip_RESID: (null) */
+END
+
+STRINGTABLE 
+BEGIN
+    ID_CMD_ZOOM_TooltipDescription_RESID L"Size of the shown text, 25 % to 500 %. Choose or type a value." /* TooltipDescription ID_CMD_ZOOM_TooltipDescription_RESID: (null) */
+END
+
 APPLICATION_RIBBON    UIFILE    "Ribbon.bml"

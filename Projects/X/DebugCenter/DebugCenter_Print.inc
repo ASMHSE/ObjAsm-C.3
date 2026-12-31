@@ -800,6 +800,8 @@ PrnPreviewPaint proc uses xbx xdi xsi pInfo:PPREVIEWINFO, hDC:HDC
   mov xbx, pInfo
   mov dBorder, $32($invoke(DpiScale, PRV_BORDER, [xbx].PREVIEWINFO.dDpi))
   mov dBarHeight, $32($invoke(DpiScale, PRV_TOOLBAR_HEIGHT, [xbx].PREVIEWINFO.dDpi))
+  invoke NdtTop, [xbx].PREVIEWINFO.hWnd                 ;Neo caption
+  add dBarHeight, eax
   mov dShadow, $32($invoke(DpiScale, 4, [xbx].PREVIEWINFO.dDpi))
   invoke GetClientRect, [xbx].PREVIEWINFO.hWnd, addr ClientRect
   m2m dWidth, ClientRect.right, eax
@@ -812,8 +814,20 @@ PrnPreviewPaint proc uses xbx xdi xsi pInfo:PPREVIEWINFO, hDC:HDC
   mov hPrvBmp, $invoke(SelectObject, hMemDC, hBmp)
 
   ;Background
-  invoke GetSysColorBrush, COLOR_APPWORKSPACE
+  OCall $ObjTmpl(NeoTheme)::NeoTheme.GetColor, NTC_TRACK
+  invoke SetDCBrushColor, hMemDC, eax
+  invoke GetStockObject, DC_BRUSH
   invoke FillRect, hMemDC, addr ClientRect, xax
+
+  ;Bar with the buttons
+  mov eax, ClientRect.bottom
+  mov ShadowRect.bottom, eax
+  m2m ClientRect.bottom, dBarHeight, ecx
+  OCall $ObjTmpl(NeoTheme)::NeoTheme.GetColor, NTC_WINDOW
+  invoke SetDCBrushColor, hMemDC, eax
+  invoke GetStockObject, DC_BRUSH
+  invoke FillRect, hMemDC, addr ClientRect, xax
+  m2m ClientRect.bottom, ShadowRect.bottom, eax
 
   ;Page size on the screen (aspect ratio of the paper)
   mov eax, dWidth
@@ -854,7 +868,9 @@ PrnPreviewPaint proc uses xbx xdi xsi pInfo:PPREVIEWINFO, hDC:HDC
     ;Shadow and paper
     s2s ShadowRect, PageRect, xax, xcx
     invoke OffsetRect, addr ShadowRect, dShadow, dShadow
-    invoke GetSysColorBrush, COLOR_3DDKSHADOW
+    OCall $ObjTmpl(NeoTheme)::NeoTheme.GetColor, NTC_BORDER
+    invoke SetDCBrushColor, hMemDC, eax
+    invoke GetStockObject, DC_BRUSH
     invoke FillRect, hMemDC, addr ShadowRect, xax
     invoke GetStockObject, WHITE_BRUSH
     invoke FillRect, hMemDC, addr PageRect, xax
@@ -870,12 +886,69 @@ PrnPreviewPaint proc uses xbx xdi xsi pInfo:PPREVIEWINFO, hDC:HDC
     invoke RestoreDC, hMemDC, -1
   .endif
 
-  invoke BitBlt, hDC, 0, 0, dWidth, dHeight, hMemDC, 0, 0, SRCCOPY
+  invoke NdtTop, [xbx].PREVIEWINFO.hWnd                 ;The caption is already painted
+  mov dAvailY, eax
+  sub dHeight, eax
+  .if SDWORD ptr dHeight > 0
+    invoke BitBlt, hDC, 0, dAvailY, dWidth, dHeight, hMemDC, 0, dAvailY, SRCCOPY
+  .endif
   invoke SelectObject, hMemDC, hPrvBmp
   invoke DeleteObject, hBmp
   invoke DeleteDC, hMemDC
   ret
 PrnPreviewPaint endp
+
+; --------------------------------------------------------------------------------------------------
+; Object:     PrnFrame
+; Purpose:    Caption and frame of the print preview, painted by NeoWindow. NdtFrameProc passes the
+;             messages and destroys the object (DebugCenter_NeoDialog.inc).
+
+PrnFrameID          equ   0
+
+Object PrnFrame, PrnFrameID, NdtFrame
+  RedefineMethod    Paint,          PRECT
+ObjectEnd
+
+.code
+; --------------------------------------------------------------------------------------------------
+; Method:     PrnFrame.Paint
+; Purpose:    Paint the preview below the caption.
+; Arguments:  Arg1: -> RECT below the caption.
+; Return:     Nothing.
+
+Method PrnFrame.Paint, uses xsi, pRect:PRECT
+  ANNOTATION use:pRect
+
+  SetObject xsi
+  invoke GetWindowLongPtr, [xsi].hWnd, GWLP_USERDATA
+  .if xax != NULL
+    invoke PrnPreviewPaint, xax, [xsi].Canvas.hDC
+    invoke GdiFlush
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  PrnFrameAttach
+; Purpose:    Give the preview the caption of a NeoWindow.
+; Arguments:  Arg1: Window HANDLE.
+; Return:     Nothing.
+
+PrnFrameAttach proc uses xsi hWnd:HWND
+  mov xsi, $New(PrnFrame)
+  .if xsi != NULL
+    OCall xsi::PrnFrame.Init, NULL, hWnd
+    invoke DpiGetForWindow, hWnd
+    mov [xsi].$Obj(PrnFrame).dDpi, eax
+    BitSet [xsi].$Obj(PrnFrame).dWndState, NWS_FRAME
+    OCall xsi::PrnFrame.SetTheme, NULL
+    OCall $ObjTmpl(NeoTheme)::NeoTheme.ApplyFrame, hWnd
+    invoke SetWindowSubclass, hWnd, offset NdtFrameProc, NDT_SUBCLASS_ID, xsi
+    OCall xsi::PrnFrame.SetCaptionBar, 0                ;Calculates dCaptionHeight
+    invoke SetWindowPos, hWnd, NULL, 0, 0, 0, 0, SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or \
+                         SWP_NOACTIVATE or SWP_FRAMECHANGED
+  .endif
+  ret
+PrnFrameAttach endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  PrnPreviewLayout
@@ -893,6 +966,8 @@ PrnPreviewLayout proc uses xbx xdi pInfo:PPREVIEWINFO, dDpi:DWORD
   invoke DpiGetMessageFont, addr LogFnt, dDpi
   mov [xbx].PREVIEWINFO.hFont, $invoke(CreateFontIndirect, addr LogFnt)
   mov dPosY, $32($invoke(DpiScale, 6, dDpi))
+  invoke NdtTop, [xbx].PREVIEWINFO.hWnd                 ;Neo caption
+  add dPosY, eax
   mov dWidth, $32($invoke(DpiScale, 96, dDpi))
   mov dHeight, $32($invoke(DpiScale, 26, dDpi))
   xor edi, edi
@@ -946,12 +1021,13 @@ PrnPreviewProc proc uses xbx xdi hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LP
       mov eax, edi
       add eax, PRV_ID_PRINT
       mov hCtlID, xax
-      invoke CreateWindowEx, 0, $OfsCStr("BUTTON"), addr cText, \
+      invoke CreateWindowEx, 0, offset szNeoButtonClass, addr cText, \
                              WS_CHILD or WS_VISIBLE or WS_TABSTOP or BS_PUSHBUTTON, \
                              0, 0, 0, 0, hWnd, hCtlID, hInstance, NULL
       mov [xbx + sizeof(HWND)*xdi].PREVIEWINFO.hBtnPrint, xax
       inc edi
     .endw
+    invoke PrnFrameAttach, hWnd                         ;Neo caption
     invoke DpiGetForWindow, hWnd
     invoke PrnPreviewLayout, xbx, eax
     invoke PrnPreviewUpdate, xbx
@@ -1095,7 +1171,7 @@ PrnPreview proc uses xbx xdi xsi pChild:POINTER
   sub eax, WndRect.top
   mov dHeight, eax
   invoke EnableWindow, Info.hOwner, FALSE
-  invoke CreateWindowEx, 0, offset szPrvClass, NULL, WS_OVERLAPPEDWINDOW or WS_VISIBLE, \
+  invoke CreateWindowEx, 0, offset szPrvClass, NULL, WS_OVERLAPPEDWINDOW or WS_CLIPCHILDREN or WS_VISIBLE, \
                          WndRect.left, WndRect.top, dWidth, dHeight, Info.hOwner, 0, hInstance, addr Info
   .if xax == 0
     invoke EnableWindow, Info.hOwner, TRUE

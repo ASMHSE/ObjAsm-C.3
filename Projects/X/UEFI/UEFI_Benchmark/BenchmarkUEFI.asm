@@ -174,10 +174,11 @@ start proc uses rbx ImageHandle:EFI_HANDLE, pSysTable:PTR_EFI_SYSTEM_TABLE
 
   invoke Benchmark        ;Return value passed to EFI_BOOT_SERVICES.Exit
 
+  mov rbx, rax
   SysDone
 
-  mov rbx, pBootServices
-  invoke [rbx].EFI_BOOT_SERVICES.Exit, ImageHandle, rax, 0, NULL
+  mov r10, pBootServices
+  invoke [r10].EFI_BOOT_SERVICES.Exit, ImageHandle, rbx, 0, NULL
 start endp
 
 end start

@@ -28,7 +28,6 @@ EXP_SUBCLASS_ID     equ   1
 
 ;Context menu
 EXPM_OPEN           equ   1
-EXPM_ADD            equ   2
 EXPM_SHELL          equ   3
 EXPM_COPY           equ   4
 EXPM_ACTIVE         equ   5
@@ -52,7 +51,6 @@ CStr szExpTabSln,   "Solution"
 CStr szExpTabExp,   "Explorer"
 CStr szExpTabGit,   "GitHub"
 CStr szExpOpen,     "&Open"
-CStr szExpAdd,      "&Add to the selected group"
 CStr szExpShell,    "Show in &Windows Explorer"
 CStr szExpCopy,     "&Copy path"
 CStr szExpActive,   "Show the ac&tive file"
@@ -1058,38 +1056,14 @@ ExpNotify proc uses xbx xdi pHdr:POINTER
 ExpNotify endp
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  ExpAddToGroup
-; Purpose:    Add a file to the group that is selected in the solution.
-; Arguments:  Arg1: -> File name.
-; Return:     Nothing.
-
-ExpAddToGroup proc uses xbx pPath:PSTRING
-  local hGroup:HTREEITEM, hItem:HTREEITEM
-
-  lea xbx, $ObjTmpl(Application).SlnMgr
-  OCall xbx::SolutionManager.GetCaretGroup
-  .if xax != 0
-    mov hGroup, xax
-    OCall xbx::SolutionManager.FileAdd, hGroup, pPath
-    .if xax != 0
-      mov hItem, xax
-      invoke SendMessage, [xbx].$Obj(SolutionManager).TView.hWnd, TVM_EXPAND, TVE_EXPAND, hGroup
-      OCall xbx::SolutionManager.Changed
-    .else
-      invoke AppMsgBox, $ObjTmpl(Application).hWnd, MSG_FILE_IN_PROJECT, NULL, MB_OK or MB_ICONINFORMATION
-    .endif
-  .endif
-  ret
-ExpAddToGroup endp
-
-; --------------------------------------------------------------------------------------------------
 ; Procedure:  ExpContextMenu
 ; Purpose:    WM_CONTEXTMENU of the Explorer tree.
 ; Arguments:  Arg1: lParam of the message.
 ; Return:     Nothing.
 
 ExpContextMenu proc uses xbx xdi lParam:LPARAM
-  local Pnt:POINT, Hit:TVHITTESTINFO, hItem:HTREEITEM, hMenu:HMENU, dFlags:DWORD, dIsFile:DWORD, Rct:RECT
+  local Pnt:POINT, Hit:TVHITTESTINFO, hItem:HTREEITEM, hMenu:HMENU, hGroupMenu:HMENU
+  local dFlags:DWORD, dIsFile:DWORD, dCommand:DWORD, hEditor:HWND, Rct:RECT
   local cPath[ADE_PATH_CHARS]:CHR, cParams[ADE_PATH_CHARS + 16]:CHR, hMem:HANDLE
 
   .if DWORD ptr lParam == -1                            ;Keyboard: at the selected item
@@ -1127,14 +1101,11 @@ ExpContextMenu proc uses xbx xdi lParam:LPARAM
   .if hItem != 0
     invoke EdModeItem, hMenu, MF_STRING, EXPM_OPEN, 0, addr szExpOpen
     .if dIsFile != FALSE
-      mov dFlags, MF_STRING or MF_GRAYED
-      .ifBitClr $ObjTmpl(Application).SlnMgr.dFlags, SMF_EMPTY
-        OCall $ObjTmpl(Application).SlnMgr::SolutionManager.GetCaretGroup
-        .if xax != 0
-          mov dFlags, MF_STRING
-        .endif
+      mov hGroupMenu, $invoke(CreatePopupMenu)
+      .if xax != 0
+        invoke AtpBuildMenu, addr $ObjTmpl(Application), hGroupMenu
+        invoke AppendMenu, hMenu, MF_POPUP or MF_STRING, hGroupMenu, $OfsCStr("$184")   ;Add to project
       .endif
-      invoke EdModeItem, hMenu, dFlags, EXPM_ADD, 0, addr szExpAdd
     .endif
     invoke EdModeItem, hMenu, MF_STRING, 100, "-", NULL
     invoke EdModeItem, hMenu, MF_STRING, EXPM_SHELL, 0, addr szExpShell
@@ -1151,6 +1122,7 @@ ExpContextMenu proc uses xbx xdi lParam:LPARAM
   invoke EdModeItem, hMenu, dFlags, EXPM_ACTIVE, 0, addr szExpActive
   invoke EdModeItem, hMenu, MF_STRING, EXPM_REFRESH, 0, addr szExpRefresh
   invoke BmMenuTrack, addr $ObjTmpl(Application).SlnMgr, hMenu, Pnt.x, Pnt.y
+  mov dCommand, eax
 
   ;The tree can have changed meanwhile: only the name is used
   .if eax == EXPM_OPEN
@@ -1159,8 +1131,10 @@ ExpContextMenu proc uses xbx xdi lParam:LPARAM
       invoke ExpNext, 0, TVGN_CARET
       invoke ExpOpen, xax
     .endif
-  .elseif eax == EXPM_ADD
-    invoke ExpAddToGroup, addr cPath
+  .elseif eax >= IDM_ATP_FIRST && eax <= IDM_ATP_LAST
+    OCall $ObjTmpl(Application)::Application.FindEditorByFileName, addr cPath
+    mov hEditor, xcx
+    invoke AtpAddFile, addr $ObjTmpl(Application), dCommand, addr cPath, hEditor
   .elseif eax == EXPM_SHELL
     invoke StrCopy, addr cParams, addr szExpSelect
     invoke StrCat, addr cParams, addr cPath

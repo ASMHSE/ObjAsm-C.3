@@ -547,7 +547,7 @@ IDM_BM_LAST         equ   IDM_BM_FIRST + 34             ;BOOKMARK_COUNT - 1
 ;Setup dialog result: open ADE.ini (ADE_SetupDialog.inc, SetupJump)
 IDC_SETUP_JUMP      equ   1003
 
-;Editor context menu "Add to project" (ADE_AddToProject.inc)
+;Context menus, "Add to project" (ADE_AddToProject.inc)
 IDM_ATP_FIRST       equ   3500                          ;Command = IDM_ATP_FIRST + group index
 IDM_ATP_LAST        equ   3699
 

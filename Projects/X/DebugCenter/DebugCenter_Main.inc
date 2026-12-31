@@ -65,25 +65,24 @@ AppStatusbar DEF_STATUSBAR {IDC_STATUSBAR, SBSTYLE, 0, 3}
 ; --------------------------------------------------------------------------------------------------
 
 Object DbgMdiClient, DBG_MDI_CLIENT_ID, MdiClientWnd            ;MDI client window.
-  RedefineMethod    Done
   RedefineMethod    Init,               POINTER                 ;-> Owner
 
   VirtualEvent      OnDropFiles,        WM_DROPFILES
   VirtualEvent      OnEraseBkgnd,       WM_ERASEBKGND
   VirtualEvent      OnPaint,            WM_PAINT
 
-  DefineVariable    hBGBrush,           HBRUSH,     0           ;Background brush
   DefineVariable    dChildCount,        DWORD,      0
 ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
 
-Object Application, DEBUG_CENTER_ID, MdiApp                     ;MDI application.
+Object Application, DEBUG_CENTER_ID, DcFrame                    ;MDI application.
   VirtualMethod     ChangeLanguage,     DWORD                   ;IDLANG_XXX
   RedefineMethod    Done
   VirtualMethod     DpiApply,           DWORD                   ;New DPI
   VirtualMethod     EnableActions,      DWORD                   ;TRUE / FALSE
   RedefineMethod    Init
+  RedefineMethod    Layout
   VirtualMethod     ManageOptions,      DWORD
   RedefineMethod    OnSize,             WPARAM, LPARAM
   StaticMethod      Startup
@@ -92,10 +91,11 @@ Object Application, DEBUG_CENTER_ID, MdiApp                     ;MDI application
   VirtualEvent      OnClose,            WM_CLOSE, WM_QUERYENDSESSION
   VirtualEvent      OnCommand,          WM_COMMAND
   VirtualEvent      OnCopyData,         WM_COPYDATA
-  VirtualEvent      OnCreate,           WM_CREATE
-  VirtualEvent      OnDestroy,          WM_DESTROY
-  VirtualEvent      OnDpiChanged,       WM_DPICHANGED
-  VirtualEvent      OnEraseBkgnd,       WM_ERASEBKGND
+  RedefineMethod    OnCreate,           WPARAM, LPARAM
+  RedefineMethod    OnDestroy,          WPARAM, LPARAM
+  RedefineMethod    OnDpiChanged,       WPARAM, LPARAM
+  VirtualEvent      OnMdiButtons,       WM_DC_MDIBUTTONS
+  VirtualEvent      OnExitMenuLoop,     WM_EXITMENULOOP
   VirtualEvent      OnNotify,           WM_NOTIFY
   VirtualEvent      OnShellNotify,      WM_SHELLNOTIFY
 
@@ -109,17 +109,15 @@ Object Application, DEBUG_CENTER_ID, MdiApp                     ;MDI application
   DefineVariable    pDirectory,         PSTRING,    NULL
 
   DefineVariable    pIconImageList,     $ObjPtr(MaskedImageList),  NULL
-  DefineVariable    pRebar,             $ObjPtr(Rebar),            NULL
-  DefineVariable    pStatusbar,         $ObjPtr(Statusbar),        NULL
-  DefineVariable    pToolbarFile,       $ObjPtr(Toolbar),          NULL
-  DefineVariable    pToolbarEdit,       $ObjPtr(Toolbar),          NULL
-  DefineVariable    pToolbarWindow,     $ObjPtr(Toolbar),          NULL
-  DefineVariable    pXMenu,             $ObjPtr(XMenu),            NULL
+  DefineVariable    pRebar,             $ObjPtr(DcRebar),            NULL
+  DefineVariable    pStatusbar,         $ObjPtr(DcStatusbar),        NULL
+  DefineVariable    pToolbarFile,       $ObjPtr(DcToolbar),          NULL
+  DefineVariable    pToolbarEdit,       $ObjPtr(DcToolbar),          NULL
+  DefineVariable    pToolbarWindow,     $ObjPtr(DcToolbar),          NULL
   DefineVariable    pMagnetism,         $ObjPtr(Magnetism),        NULL
 
   DefineVariable    NotifyIconData,     NOTIFYICONDATA, {}
 
-  DefineVariable    dDpi,               DWORD,      96          ;DPI of the main window
   DefineVariable    dPrevDpi,           DWORD,      96          ;DPI before DpiApply
   DefineVariable    dDpiBusy,           DWORD,      FALSE       ;OnDpiChanged is running
   DefineVariable    hUiFont,            HFONT,      0           ;Toolbars and statusbar (dDpi)
@@ -132,7 +130,12 @@ Object Application, DEBUG_CENTER_ID, MdiApp                     ;MDI application
   DefineVariable    hDevMode,           HGLOBAL,    0
   DefineVariable    hDevNames,          HGLOBAL,    0
 
-  Embed   Server,   HttpServer
+  DefineVariable    dDark,              DWORD,      FALSE       ;Dark colors
+  DefineVariable    dMdiButtons,        DWORD,      FALSE       ;A MDI child is maximized
+
+  Embed   Menu,       DcMenu                                    ;Menu bar in the caption
+  Embed   MdiButtons, DcMdiButtons                              ;Buttons of a maximized MDI child
+  Embed   Server,     HttpServer
 
 ObjectEnd
 
@@ -140,6 +143,9 @@ ObjectEnd
 
 include DebugCenter_About.inc
 include DebugCenter_Child.inc           ;Ancestor
+include DebugCenter_FrameMenu.inc       ;Menu, light and dark, message boxes
+include DebugCenter_NeoControlsCode.inc ;Bars of the main window
+include DebugCenter_ChildFrame.inc      ;Caption and scrollbars of the MDI children
 include DebugCenter_Dpi.inc             ;Per monitor DPI support
 include DebugCenter_Print.inc           ;Printing
 include DebugCenter_ChildBmp.inc        ;Bitmap visualization
@@ -147,9 +153,6 @@ include DebugCenter_ChildCht.inc        ;Charting
 include DebugCenter_ChildTxt.inc        ;Text output
 
 % CStrW cDbgRegKey, DEBUG_CENTER_REGKEY
-
-.data?
-hCBTProc  HANDLE  ?
 
 
 .code
@@ -171,7 +174,8 @@ SetButtonText macro ButtonCommand:req, TextIndex:req
   .if xax != NULL
     m2z CHR ptr [xax]
   .endif
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_SETBUTTONINFO, ButtonCommand, addr tbbi
+  OCall xbx::DcToolbar.SetBtnText, ButtonCommand, xdi   ;Kept for the customization
+  invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_SETBUTTONINFO, ButtonCommand, addr tbbi
 endm
 
 Method Application.ChangeLanguage, uses xbx xdi xsi, dLangID:DWORD
@@ -198,9 +202,9 @@ Method Application.ChangeLanguage, uses xbx xdi xsi, dLangID:DWORD
   invoke GetSubMenu, [xsi].hMenuInit, 2
   invoke CheckMenuRadioItem, xax, IDM_LANGUAGE_ENGLISH, IDM_LANGUAGE_SPANISH, edi, MF_BYCOMMAND
 
-  ;XMenu language switch
-  mov xbx, $invoke(GetMenu, [xsi].hWnd)                 ;Get the current menu
-  OCall [xsi].pXMenu::XMenu.ChangeLanguage, xbx, dLangID    ;Active menu is converted
+  ;NeoMenu language switch
+  mov xbx, $invoke(AppMenuGet)                 ;Get the current menu
+  OCall [xsi].Menu::NeoMenu.ChangeLanguage, xbx, dLangID    ;Active menu is converted
 
   ;Set Toolbar button texts
   mov tbbi.TBBUTTONINFO.cbSize, sizeof(TBBUTTONINFO)
@@ -250,7 +254,7 @@ MethodEnd
 ; Arguments:  None.
 ; Return:     Nothing.
 
-Method Application.Done, uses xsi
+Method Application.Done, uses xbx xsi
   SetObject xsi
   invoke DeleteObject, [xsi].hFont
   .if [xsi].hUiFont != 0
@@ -274,7 +278,23 @@ Method Application.Done, uses xsi
   Destroy [xsi].pToolbarFile
   Destroy [xsi].pToolbarEdit
   Destroy [xsi].pToolbarWindow
-  Destroy [xsi].pXMenu
+  OCall [xsi].MdiButtons::DcMdiButtons.Done
+
+  ;NeoMenu destroys the menu that is shown. The last MDI child has set hMenuInit
+  mov xbx, [xsi].Menu.hMenu
+  OCall [xsi].Menu::NeoMenu.Done
+  .if xbx != [xsi].hMenuInit && [xsi].hMenuInit != 0
+    invoke DestroyMenu, [xsi].hMenuInit
+  .endif
+  .if xbx != [xsi].hMenuChild && [xsi].hMenuChild != 0
+    invoke DestroyMenu, [xsi].hMenuChild
+  .endif
+  .if [xsi].hMenuSysTray != 0
+    invoke DestroyMenu, [xsi].hMenuSysTray
+  .endif
+  .if [xsi].hMenuContext != 0
+    invoke DestroyMenu, [xsi].hMenuContext
+  .endif
   Destroy [xsi].pMagnetism
 
   OCall [xsi].Server::HttpServer.Done
@@ -290,13 +310,19 @@ MethodEnd
 
 Method Application.EnableActions, uses xsi, dAction:DWORD
   SetObject xsi
-  OCall [xsi].pToolbarFile::Toolbar.BtnEnable, IDM_FILE_CLOSE, dAction
+  mov xcx, [xsi].pToolbarFile
+  invoke SendMessage, [xcx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE, dAction
 
-  OCall [xsi].pToolbarWindow::Toolbar.BtnEnable, IDM_WINDOW_CASCADE,  dAction
-  OCall [xsi].pToolbarWindow::Toolbar.BtnEnable, IDM_WINDOW_TILE_HOR, dAction
-  OCall [xsi].pToolbarWindow::Toolbar.BtnEnable, IDM_WINDOW_TILE_VER, dAction
-  OCall [xsi].pToolbarWindow::Toolbar.BtnEnable, IDM_WINDOW_ARRANGE,  dAction
-  OCall [xsi].pToolbarWindow::Toolbar.BtnEnable, IDM_WINDOW_CLOSEALL, dAction
+  mov xcx, [xsi].pToolbarWindow
+  invoke SendMessage, [xcx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_CASCADE, dAction
+  mov xcx, [xsi].pToolbarWindow
+  invoke SendMessage, [xcx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_TILE_HOR, dAction
+  mov xcx, [xsi].pToolbarWindow
+  invoke SendMessage, [xcx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_TILE_VER, dAction
+  mov xcx, [xsi].pToolbarWindow
+  invoke SendMessage, [xcx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ARRANGE, dAction
+  mov xcx, [xsi].pToolbarWindow
+  invoke SendMessage, [xcx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_CLOSEALL, dAction
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -314,7 +340,8 @@ Method Application.Init, uses xbx xdi xsi
 
   ;Startup
   mov [xsi].pCommandLine, $invoke(GetCommandLine)
-  invoke LoadCommonControls, ICC_COOL_CLASSES or ICC_BAR_CLASSES  ;Rebar & Statusbar
+  invoke LoadCommonControls, ICC_COOL_CLASSES or ICC_BAR_CLASSES
+  invoke DcViewStartup                                  ;Views of the MDI children
 
   ;Image list of the menus and toolbars. The icons are loaded in OnCreate in the size of the DPI.
   mov xbx, $New(MaskedImageList)
@@ -431,6 +458,16 @@ Method Application.Init, uses xbx xdi xsi
   .endif
   mov [xsi].dBmpZoomFactor, eax
 
+  OCall pRegKey::RegKey.ValueGetDW, offset szDark
+  .if [xsi].dErrorCode != OBJ_OK
+    OCall xsi.ErrorClear
+    xor eax, eax
+  .endif
+  .if eax != 0
+    mov eax, TRUE
+  .endif
+  mov [xsi].dDark, eax
+
   OCall pRegKey::RegKey.ValueGetStr, offset szDirectory, NULL, 0
   .if [xsi].dErrorCode == OBJ_OK
     mov edi, eax
@@ -466,13 +503,9 @@ Method Application.Init, uses xbx xdi xsi
     mov [xsi].pClientWnd, $New(DbgMdiClient)
     OCall [xsi].pClientWnd::DbgMdiClient.Init, xsi
 
-    ;Create XMenu
-    mov [xsi].pXMenu, $New(XMenu)
-    mov xdi, $MethodAddr(Application.StatusbarHelp)
+    ;Menu bar in the caption
     mov xax, [xsi].pClientWnd
-    OCall [xsi].pXMenu::XMenu.Init, xsi, [xsi].hWnd, [xax].$Obj(DbgMdiClient).hWnd, \
-                                    [xsi].hMenuChildWnd, xbx, \
-                                    xdi, IDLANG_ENGLISH
+    invoke AppMenuInit, xsi, [xax].$Obj(DbgMdiClient).hWnd
     OCall xsi.ChangeLanguage, [xsi].dLanguage           ;Update Language menu
 
     ;Reposition main window
@@ -495,7 +528,7 @@ Method Application.Init, uses xbx xdi xsi
       mov eax, BST_PUSHED
     .endif
     mov xcx, [xsi].pToolbarFile
-    invoke SendMessage, [xcx].$Obj(Toolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, eax
+    invoke SendMessage, [xcx].$Obj(DcToolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, eax
     invoke SetWindowPos, [xsi].hWnd, xbx, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOMOVE
 
     mov [xsi].pMagnetism, $New(Magnetism)
@@ -514,6 +547,60 @@ Method Application.Init, uses xbx xdi xsi
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     Application.Layout
+; Purpose:    Place the bars and the MDI client window below the caption.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method Application.Layout, uses xbx xsi
+  local CtRect:RECT, Rct:RECT, dTop:DWORD, dBottom:DWORD, dButtons:DWORD, dBarWidth:DWORD
+
+  SetObject xsi
+  .if [xsi].pRebar != NULL && [xsi].pStatusbar != NULL  ;Can come before the controls exist
+    OCall xsi.GetWorkRect, addr CtRect
+    m2m dTop, CtRect.top, eax
+    m2m dBottom, CtRect.bottom, eax
+
+    ;Rebar and the buttons of a maximized MDI child
+    mov xbx, [xsi].pRebar
+    .if [xbx].$Obj(DcRebar).hWnd != 0
+      invoke GetWindowRect, [xbx].$Obj(DcRebar).hWnd, addr Rct
+      mov eax, Rct.bottom
+      sub eax, Rct.top
+      mov Rct.bottom, eax                               ;Height
+      mov dButtons, $32($invoke(MdiButtonsWidth, CtRect.right))
+      mov ecx, CtRect.right
+      sub ecx, eax
+      mov dBarWidth, ecx
+      invoke MdiButtonsPlace, dBarWidth, dTop, dButtons, Rct.bottom, NTC_FACE
+      invoke MoveWindow, [xbx].$Obj(DcRebar).hWnd, 0, dTop, dBarWidth, Rct.bottom, FALSE
+      mov eax, Rct.bottom
+      add dTop, eax
+    .endif
+
+    mov xbx, [xsi].pStatusbar
+    .if [xbx].$Obj(DcStatusbar).hWnd != 0
+      invoke GetWindowRect, [xbx].$Obj(DcStatusbar).hWnd, addr Rct
+      mov eax, Rct.bottom
+      sub eax, Rct.top
+      sub dBottom, eax
+      invoke MoveWindow, [xbx].$Obj(DcStatusbar).hWnd, 0, dBottom, CtRect.right, eax, FALSE
+    .endif
+
+    mov xbx, [xsi].pClientWnd
+    .if xbx != NULL
+      mov eax, dBottom
+      sub eax, dTop
+      .if SDWORD ptr eax < 0
+        xor eax, eax
+      .endif
+      invoke MoveWindow, [xbx].$Obj(DbgMdiClient).hWnd, 0, dTop, CtRect.right, eax, FALSE
+    .endif
+    invoke RedrawWindow, [xsi].hWnd, NULL, 0, RDW_ERASE or RDW_INVALIDATE or RDW_ALLCHILDREN
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     Application.ManageOptions
 ; Purpose:    Manage menu and toolbar buttons.
 ; Arguments:  Arg1: ObjectID activated, zero for none.
@@ -523,22 +610,22 @@ Method Application.ManageOptions, uses xbx xdi xsi, dObjID:DWORD
   local hMenu:HMENU
 
   SetObject xsi
-  mov hMenu, $invoke(GetMenu, [xsi].hWnd)     ;Get the current menu
+  mov hMenu, $invoke(AppMenuGet)     ;Get the current menu
   .if dObjID == DBG_MDI_CHILD_TXT_ID ;----------------------------------------------
     mov xbx, [xsi].pToolbarFile
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT, TRUE
 
     mov xbx, [xsi].pToolbarEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASE, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASEALL, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASE, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASEALL, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, TRUE
 
     mov xbx, [xsi].pToolbarWindow
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT, TRUE
 
     mov xdi, hMenu
     invoke EnableMenuItem, xdi, IDM_FILE_SAVE,      MF_BYCOMMAND or MF_ENABLED
@@ -564,19 +651,19 @@ Method Application.ManageOptions, uses xbx xdi xsi, dObjID:DWORD
 
   .elseif dObjID == DBG_MDI_CHILD_BMP_ID ;------------------------------------------
     mov xbx, [xsi].pToolbarFile
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT, TRUE
 
     mov xbx, [xsi].pToolbarEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASE, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASEALL, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASE, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASEALL, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, FALSE
 
     mov xbx, [xsi].pToolbarWindow
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT, TRUE
 
     mov xdi, hMenu
     invoke EnableMenuItem, xdi, IDM_FILE_SAVE,      MF_BYCOMMAND or MF_ENABLED
@@ -602,23 +689,23 @@ Method Application.ManageOptions, uses xbx xdi xsi, dObjID:DWORD
 
   .elseif dObjID == DBG_MDI_CHILD_CHT_ID ;------------------------------------------
     mov xbx, [xsi].pToolbarFile
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT, TRUE
 
     mov xbx, [xsi].pToolbarEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CLEAR, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASE, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASEALL, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CLEAR, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASE, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASEALL, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, FALSE
 
     mov xbx, [xsi].pToolbarWindow
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT, FALSE
 
     mov xdi, hMenu
     invoke EnableMenuItem, xdi, IDM_FILE_SAVE,      MF_BYCOMMAND or MF_GRAYED
@@ -648,22 +735,22 @@ Method Application.ManageOptions, uses xbx xdi xsi, dObjID:DWORD
 
   .else ;---------------------------------------------------------------------------
     mov xbx, [xsi].pToolbarFile
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVE, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_SAVEAS, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_CLOSE, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_FILE_PRINT, FALSE
 
     mov xbx, [xsi].pToolbarEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASE, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASEALL, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASE, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_ERASEALL, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_FIND, FALSE
 
     mov xbx, [xsi].pToolbarWindow
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMIN, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_WINDOW_ZOOMOUT, FALSE
 
     mov xdi, hMenu
     invoke EnableMenuItem, xdi, IDM_FILE_SAVE,      MF_BYCOMMAND or MF_GRAYED
@@ -699,50 +786,15 @@ Method Application.ManageOptions, uses xbx xdi xsi, dObjID:DWORD
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  CBTProc
-; Purpose:    Customization procedure using SetWindowsHookEx.
-; Arguments:  Arg1: Hook code.
-;             Arg2: Depends on hook code. For HCBT_ACTIVATE, wParam = hWnd.
-;             Arg3: Depends on hook code. For HCBT_ACTIVATE, lParam -> CBTACTIVATESTRUCT.
-; Return:     eax = Zero if handled.
-
-CBTProc proc uses xbx dCode:DWORD, wParam:WPARAM, lParam:LPARAM
-  local cText[16]:CHR
-
-  .if dCode == HCBT_ACTIVATE
-    lea xbx, cText
-
-    mov edx, $ObjTmpl(Application).dLanguage
-    add edx, 102
-    invoke LoadString, hInstance, edx, xbx, lengthof cText
-    invoke GetDlgItem, wParam, IDYES
-    invoke SetWindowText, xax, xbx
-
-    mov edx, $ObjTmpl(Application).dLanguage
-    add edx, 103
-    invoke LoadString, hInstance, edx, xbx, lengthof cText
-    invoke GetDlgItem, wParam, IDNO
-    invoke SetWindowText, xax, xbx
-
-    invoke UnhookWindowsHookEx, hCBTProc
-
-    xor eax, eax
-  .else
-    invoke CallNextHookEx, hCBTProc, dCode, wParam, lParam
-  .endif
-  ret
-CBTProc endp
-
-; --------------------------------------------------------------------------------------------------
 ; Method:     Application.OnClose
 ; Purpose:    Event procedure for WM_CLOSE (and WM_QUERYENDSESSION) message.
 ; Arguments:  Arg1: First message parameter.
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero if handled.
 
-Method Application.OnClose, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+Method Application.OnClose, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
   local dMsg:DWORD
-  local cCaption[512]:CHR, cText[1024]:CHR
+  local cCaption[512]:CHR, cText[1024]:CHR, cButtons[128]:CHR, Box:NEO_BOX
 
   SetObject xsi
   mov dMsg, eax                                         ;Save windows message passed in eax
@@ -758,10 +810,26 @@ Method Application.OnClose, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       add edx, 101
       invoke LoadString, hInstance, edx, addr cText, lengthof cText
 
-      ;MessageBox customization
-      invoke SetWindowsHookEx, WH_CBT, offset CBTProc, hInstance, $32($invoke(GetCurrentThreadId))
-      mov hCBTProc, xax
-      invoke MessageBox, [xsi].hWnd, addr cText, addr cCaption, MB_YESNO + MB_ICONQUESTION
+      ;Own texts for the buttons: "Yes|No"
+      lea xdi, cButtons
+      mov edx, [xsi].dLanguage
+      add edx, 102
+      invoke LoadString, hInstance, edx, xdi, lengthof cButtons - 32
+      lea xdi, [xdi + sizeof(CHR)*xax]
+      mov CHR ptr [xdi], "|"
+      add xdi, sizeof(CHR)
+      mov edx, [xsi].dLanguage
+      add edx, 103
+      invoke LoadString, hInstance, edx, xdi, 30
+      invoke MemZero, addr Box, sizeof(NEO_BOX)
+      lea xax, cCaption
+      mov Box.pTitle, xax
+      lea xax, cText
+      mov Box.pText, xax
+      lea xax, cButtons
+      mov Box.pButtons, xax
+      mov Box.dFlags, MB_YESNO or MB_ICONQUESTION
+      DCall NULL::NeoMessageBox.Popup, [xsi].hWnd, addr Box
       .if eax == IDNO
         xor eax, eax
         ExitMethod
@@ -784,7 +852,7 @@ CloseChild proc uses xbx hWnd:HWND, lParam:DWORD
   .if xax != NULL
     mov xbx, xax
     invoke GetObjectID, xax
-    .if eax == DBG_MDI_CHILD_BMP_ID || DBG_MDI_CHILD_CHT_ID || eax == DBG_MDI_CHILD_TXT_ID
+    .if eax == DBG_MDI_CHILD_BMP_ID || eax == DBG_MDI_CHILD_CHT_ID || eax == DBG_MDI_CHILD_TXT_ID
       invoke SendMessage, hWnd, WM_CLOSE, 0, 0
     .endif
   .endif
@@ -797,7 +865,7 @@ EraseChild proc uses xbx hWnd:HWND, lParam:DWORD
   .if xax != NULL
     mov xbx, xax
     invoke GetObjectID, xax
-    .if eax == DBG_MDI_CHILD_BMP_ID || DBG_MDI_CHILD_CHT_ID || eax == DBG_MDI_CHILD_TXT_ID
+    .if eax == DBG_MDI_CHILD_BMP_ID || eax == DBG_MDI_CHILD_CHT_ID || eax == DBG_MDI_CHILD_TXT_ID
       OCall xbx::DbgMdiChild.Erase
     .endif
   .endif
@@ -864,7 +932,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
             mov edx, $ObjTmpl(Application).dLanguage
             add edx, 123
             invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-            invoke MessageBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, MB_OK or MB_ICONERROR
+            invoke AppMsgBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, MB_OK or MB_ICONERROR
           .endif
         .endif
         ;Remember this new path
@@ -948,15 +1016,15 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 
   .elseif ax == IDM_FILE_PIN
     mov xdi, [xsi].pToolbarFile
-    invoke SendMessage, [xdi].$Obj(Toolbar).hWnd, TB_GETSTATE, IDM_FILE_PIN, 0
+    invoke SendMessage, [xdi].$Obj(DcToolbar).hWnd, TB_GETSTATE, IDM_FILE_PIN, 0
     .if lParam == 0                 ;Message comes from a menu item => toolbar has to be informed!
       .ifBitSet eax, TBSTATE_CHECKED
         BitClr eax, TBSTATE_CHECKED
-        invoke SendMessage, [xdi].$Obj(Toolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, eax
+        invoke SendMessage, [xdi].$Obj(DcToolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, eax
         invoke SetWindowPos, [xsi].hWnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOMOVE
       .else
         BitSet eax, TBSTATE_CHECKED
-        invoke SendMessage, [xdi].$Obj(Toolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, eax
+        invoke SendMessage, [xdi].$Obj(DcToolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, eax
         invoke SetWindowPos, [xsi].hWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOMOVE
       .endif
     .else
@@ -1163,6 +1231,13 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 
   ; %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+  .elseif ax == IDM_VIEW_THEME                          ;Light or dark
+    invoke AppThemeToggle
+    xor eax, eax
+
+  .elseif ax >= 50000 && ax < 0F000h                    ;List of the MDI children in the Window menu
+    OCall xsi.DefProc, WM_COMMAND, wParam, lParam
+
   ;Pass to active child
   .else
     invoke SendMessage, xbx, WM_MDIGETACTIVE, 0, 0
@@ -1316,7 +1391,7 @@ Method Application.OnCopyData, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
           .if DCI.pChild != NULL
             mov xdi, DCI.pChild
             m2m [xdi].$Obj(DbgMdiChildBmp).dBackColor, dParam1, edx
-            invoke InvalidateRect, [xdi].$Obj(DbgMdiChildBmp).hWnd, NULL, TRUE
+            invoke InvalidateRect, [xdi].$Obj(DbgMdiChildBmp).hView, NULL, TRUE
           .endif
 
         .elseif eax == DBG_CMD_ZOOM_IN_TXT
@@ -1397,7 +1472,7 @@ Method Application.OnCopyData, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
         .elseif eax == DBG_CMD_FLASH_MENU
           mov edx, [xcx].DBG_CMD_INFO.dParam1
           mov eax, [xcx].DBG_CMD_INFO.dParam2
-          OCall [xsi].pXMenu::XMenu.FlashMenuBar, edx, eax
+          OCall [xsi].Menu::NeoMenu.FlashMenuBar, edx, eax
 
         .elseif eax == DBG_CMD_FLASH_WINDOW
           mov FWI.cbSize, sizeof(FWI)
@@ -1410,17 +1485,17 @@ Method Application.OnCopyData, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
         .elseif eax == DBG_CMD_PIN_WND
           m2m dParam1, [xcx].DBG_CMD_INFO.dParam1, edx
           mov xbx, [xsi].pToolbarFile
-          invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_GETSTATE, IDM_FILE_PIN, 0
+          invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_GETSTATE, IDM_FILE_PIN, 0
           .ifBitSet eax, TBSTATE_CHECKED
             .if dParam1 == FALSE
               BitClr eax, TBSTATE_CHECKED
-              invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, eax
+              invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, eax
               invoke SetWindowPos, [xsi].hWnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOMOVE
             .endif
           .else
             .if dParam1 != FALSE
               BitSet eax, TBSTATE_CHECKED
-              invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, eax
+              invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_SETSTATE, IDM_FILE_PIN, eax
               invoke SetWindowPos, [xsi].hWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE or SWP_NOMOVE
             .endif
           .endif
@@ -1652,46 +1727,48 @@ MethodEnd
 ; Return:     eax = Zero if handled.
 
 Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
-  local LogFnt:LOGFONT
+  local LogFnt:LOGFONT, DefButtons:DEF_NEOCONTROL
 
   SetObject xsi
+  ACall xsi.OnCreate, wParam, lParam                    ;Frame and caption: NeoWindow
   mov [xsi].dDpi, $32($invoke(DpiGetForWindow, [xsi].hWnd))
   mov [xsi].dPrevDpi, eax
+  invoke AppThemeApply                                  ;Light or dark
+  OCall xsi.AddCaptionButton, IDM_VIEW_THEME, NWG_THEME, $OfsCStr("Light / Dark")
   invoke AppIconsLoad, xsi
   invoke AppStatusbarScale, [xsi].dDpi
 
-  mov [xsi].pStatusbar, $New(Statusbar)
-  OCall xax::Statusbar.Init, xsi, [xsi].hWnd, offset AppStatusbarScaled
+  mov [xsi].pStatusbar, $New(DcStatusbar)
+  OCall xax::DcStatusbar.Init, xsi, [xsi].hWnd, offset AppStatusbarScaled
 
-  mov [xsi].pRebar, $New(Rebar)
-  OCall xax::Rebar.Init, xsi, [xsi].hWnd
+  mov [xsi].pRebar, $New(DcRebar)
+  OCall xax::DcRebar.Init, xsi, [xsi].hWnd
+
+  ;Buttons of a maximized MDI child
+  invoke MemZero, addr DefButtons, sizeof(DEF_NEOCONTROL)
+  mov DefButtons.dStyle, WS_CLIPSIBLINGS
+  OCall [xsi].MdiButtons::DcMdiButtons.Init, xsi, [xsi].hWnd, addr DefButtons
 
   ;Create Window Toolbar
-  mov [xsi].pToolbarWindow, $New(Toolbar)
-  OCall [xsi].pToolbarWindow::Toolbar.Init, xsi, [xsi].hWnd, offset ToolbarWindow, \
-             [xsi].pIconImageList, NULL, NULL
-  mov ebx, $32($OCall([xsi].pToolbarWindow::Toolbar.GetWidth))
-  OCall [xsi].pToolbarWindow::Toolbar.GetHeight
+  mov [xsi].pToolbarWindow, $New(DcToolbar)
+  OCall [xsi].pToolbarWindow::DcToolbar.Init, xsi, [xsi].hWnd, offset ToolbarWindow, \
+             [xsi].pIconImageList
   mov xdx, [xsi].pToolbarWindow
-  OCall [xsi].pRebar::Rebar.InsertBand, [xdx].$Obj(Toolbar).hWnd, ebx, eax
+  OCall [xsi].pRebar::DcRebar.InsertBand, [xdx].$Obj(DcToolbar).hWnd
 
   ;Create Edit Toolbar
-  mov [xsi].pToolbarEdit, $New(Toolbar)
-  OCall [xsi].pToolbarEdit::Toolbar.Init, xsi, [xsi].hWnd, offset ToolbarEdit, \
-             [xsi].pIconImageList, NULL, NULL
-  mov ebx, $32($OCall([xsi].pToolbarEdit::Toolbar.GetWidth))
-  OCall [xsi].pToolbarEdit::Toolbar.GetHeight
+  mov [xsi].pToolbarEdit, $New(DcToolbar)
+  OCall [xsi].pToolbarEdit::DcToolbar.Init, xsi, [xsi].hWnd, offset ToolbarEdit, \
+             [xsi].pIconImageList
   mov xdx, [xsi].pToolbarEdit
-  OCall [xsi].pRebar::Rebar.InsertBand, [xdx].$Obj(Toolbar).hWnd, ebx, eax
+  OCall [xsi].pRebar::DcRebar.InsertBand, [xdx].$Obj(DcToolbar).hWnd
 
   ;Create File Toolbar
-  mov [xsi].pToolbarFile, $New(Toolbar)
-  OCall [xsi].pToolbarFile::Toolbar.Init, xsi, [xsi].hWnd, offset ToolbarFile, \
-             [xsi].pIconImageList, NULL, NULL
-  mov ebx, $32($OCall([xsi].pToolbarFile::Toolbar.GetWidth))
-  OCall [xsi].pToolbarFile::Toolbar.GetHeight
+  mov [xsi].pToolbarFile, $New(DcToolbar)
+  OCall [xsi].pToolbarFile::DcToolbar.Init, xsi, [xsi].hWnd, offset ToolbarFile, \
+             [xsi].pIconImageList
   mov xdx, [xsi].pToolbarFile
-  OCall [xsi].pRebar::Rebar.InsertBand, [xdx].$Obj(Toolbar).hWnd, ebx, eax
+  OCall [xsi].pRebar::DcRebar.InsertBand, [xdx].$Obj(DcToolbar).hWnd
 
   FillString LogFnt.lfFaceName, <%DBG_FONT_TEXT>
 
@@ -1734,16 +1811,6 @@ Method Application.OnDestroy, uses xsi, wParam:WPARAM, lParam:LPARAM
   local WP:WINDOWPLACEMENT, pRegKey:POINTER
 
   SetObject xsi
-  .if [xsi].hMenuChild
-    invoke DestroyMenu, [xsi].hMenuChild
-  .endif
-  .if [xsi].hMenuSysTray
-    invoke DestroyMenu, [xsi].hMenuSysTray
-  .endif
-  .if [xsi].hMenuContext
-    invoke DestroyMenu, [xsi].hMenuContext
-  .endif
-
   mov WP.length_, sizeof(WINDOWPLACEMENT)
   invoke GetWindowPlacement, [xsi].hWnd, addr WP
   mov pRegKey, $New(RegKey)
@@ -1752,7 +1819,7 @@ Method Application.OnDestroy, uses xsi, wParam:WPARAM, lParam:LPARAM
 
   ;Save settings for next session
   mov xcx, [xsi].pToolbarFile
-  invoke SendMessage, [xcx].$Obj(Toolbar).hWnd, TB_GETSTATE, IDM_FILE_PIN, 0
+  invoke SendMessage, [xcx].$Obj(DcToolbar).hWnd, TB_GETSTATE, IDM_FILE_PIN, 0
   .ifBitSet eax, BST_CHECKED
     BitSet WP.showCmd, DBG_PINNED
   .endif
@@ -1764,29 +1831,63 @@ Method Application.OnDestroy, uses xsi, wParam:WPARAM, lParam:LPARAM
   OCall pRegKey::RegKey.ValueSetDW, offset szLanguage, [xsi].dLanguage
   OCall pRegKey::RegKey.ValueSetDW, offset szTxtZoom,  [xsi].dTxtZoomFactor
   OCall pRegKey::RegKey.ValueSetDW, offset szBmpZoom,  [xsi].dBmpZoomFactor
+  OCall pRegKey::RegKey.ValueSetDW, offset szDark,     [xsi].dDark
   OCall pRegKey::RegKey.ValueSetStr, offset szDirectory, [xsi].pDirectory
   OCall pRegKey::RegKey.ValueSetStr, offset szVersion, $OfsCStr("&VER_PRODUCTVERSION_STR")
   OCall pRegKey::RegKey.Close
   Destroy pRegKey
+  ACall xsi.OnDestroy, wParam, lParam
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     Application.OnEraseBkgnd
-; Purpose:    Event procedure for WM_ERASEBKGND message.
-; Arguments:  Arg1: First message parameter.
-;             Arg2: Second message parameter.
-; Return:     eax = Non zero => we do the job.
-; Note:       Toolbars with 32 bit alpha icons draw their background with the help of the parent
-;             (DrawThemeParentBackground), so this DC must be filled. Otherwise it stays black.
+; Method:     Application.OnMdiButtons
+; Purpose:    Event procedure for WM_DC_MDIBUTTONS message: show or hide the buttons of a maximized MDI
+;             child at the right end of the toolbars.
+; Arguments:  Arg1: TRUE = the DPI has changed, measure the bars again.
+;             Arg2: Not used.
+; Return:     Zero.
 
-Method Application.OnEraseBkgnd, uses xsi, wParam:WPARAM, lParam:LPARAM
+Method Application.OnMdiButtons, uses xsi, wParam:WPARAM, lParam:LPARAM
+  local dZoomed:DWORD
+
   ANNOTATION use:lParam
+
   SetObject xsi
-  invoke WindowFromDC, wParam
-  .if xax != [xsi].hWnd                                 ;DC of a child control or a memory DC
-    invoke AppRebarBkgnd, xsi, wParam, [xsi].hWnd
+  .if wParam != 0
+    invoke AppBarsDpi, xsi
+    OCall xsi.Layout
   .endif
-  mov eax, 1
+  m2z dZoomed
+  mov xax, [xsi].pClientWnd
+  .if xax != NULL
+    invoke SendMessage, [xax].$Obj(DbgMdiClient).hWnd, WM_MDIGETACTIVE, 0, 0
+    .if xax != 0
+      invoke IsZoomed, xax
+      .if eax != FALSE
+        mov dZoomed, TRUE
+      .endif
+    .endif
+  .endif
+  mov eax, dZoomed
+  .if eax != [xsi].dMdiButtons
+    mov [xsi].dMdiButtons, eax
+    OCall xsi.Layout
+  .endif
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     Application.OnExitMenuLoop
+; Purpose:    Event procedure for WM_EXITMENULOOP message: remove the help of the last menu item.
+; Arguments:  Arg1: Not used.
+;             Arg2: Not used.
+; Return:     Zero.
+
+Method Application.OnExitMenuLoop,, wParam:WPARAM, lParam:LPARAM
+  ANNOTATION use:wParam lParam
+
+  OCall pSelf.StatusbarHelp, offset cEmpty
+  xor eax, eax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1800,14 +1901,32 @@ Method Application.OnNotify, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
 ;  DbgText "Application.OnNotify"
   SetObject xsi
   mov xbx, lParam
-  .if [xbx].NMHDR.code == NM_CUSTOMDRAW
-    ;Toolbar background: same as the rebar band, the buttons are drawn afterwards
-    invoke GetDlgCtrlID, [xbx].NMHDR.hwndFrom
-    .if eax == IDC_TOOLBARFILE || eax == IDC_TOOLBAREDIT || eax == IDC_TOOLBARWINDOW
-      .if [xbx].NMCUSTOMDRAW.dwDrawStage == CDDS_PREPAINT
-        invoke AppRebarBkgnd, xsi, [xbx].NMCUSTOMDRAW.hdc, [xbx].NMHDR.hwndFrom
+  mov xax, [xsi].pRebar
+  .if xax != NULL
+    mov xax, [xax].$Obj(DcRebar).hWnd
+    .if xax == [xbx].NMHDR.hwndFrom
+      OCall [xsi].pRebar::DcRebar.HandleNotify, xbx
+      .if eax != FALSE
+        xor eax, eax
+        ExitMethod
       .endif
-      mov eax, CDRF_DODEFAULT
+    .endif
+  .endif
+  .if [xbx].NMHDR.code == TBN_INITCUSTOMIZE
+    mov eax, TBNRF_HIDEHELP
+    ExitMethod
+  .elseif [xbx].NMHDR.code <= TBN_FIRST && [xbx].NMHDR.code >= TBN_LAST
+    ;Toolbar notifications, among them those of the customization dialog
+    .if [xbx].NMHDR.code == TBN_TOOLBARCHANGE
+      OCall [xsi].pRebar::DcRebar.UpdateBand, [xbx].NMHDR.hwndFrom
+    .endif
+    invoke GetDlgCtrlID, [xbx].NMHDR.hwndFrom
+    .if eax == IDC_TOOLBARFILE
+      OCall [xsi].pToolbarFile::DcToolbar.HandleNotify, xbx
+    .elseif eax == IDC_TOOLBAREDIT
+      OCall [xsi].pToolbarEdit::DcToolbar.HandleNotify, xbx
+    .elseif eax == IDC_TOOLBARWINDOW
+      OCall [xsi].pToolbarWindow::DcToolbar.HandleNotify, xbx
     .else
       invoke DefWindowProc, [xsi].hWnd, WM_NOTIFY, wParam, lParam
     .endif
@@ -1900,10 +2019,7 @@ MethodEnd
 ;             Arg2: Second message parameter.
 ; Return:     eax = Zero.
 
-Method Application.OnSize, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
-  local CRect:RECT, RbRect:RECT, SbRect:RECT
-  local dTop:DWORD, dHeight:DWORD, dCWidth:DWORD
-
+Method Application.OnSize, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   .if wParam == SIZE_MINIMIZED
     mov [xsi].NotifyIconData.cbSize, sizeof(NOTIFYICONDATA)
@@ -1916,32 +2032,7 @@ Method Application.OnSize, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
     invoke ShowWindow, [xsi].hWnd, SW_HIDE
     invoke Shell_NotifyIcon, NIM_ADD, addr [xsi].NotifyIconData
   .else
-    invoke GetClientRect, [xsi].hWnd, addr CRect
-    m2m dHeight, CRect.bottom, eax
-    m2m dCWidth, CRect.right, ecx
-
-    mov xbx, [xsi].pRebar
-    invoke GetWindowRect, [xbx].$Obj(Rebar).hWnd, addr RbRect
-    mov eax, RbRect.bottom
-    sub eax, RbRect.top
-    mov dTop, eax
-    invoke MoveWindow, [xbx].$Obj(Rebar).hWnd, 0, 0, dCWidth, eax, TRUE
-
-    mov xbx, [xsi].pStatusbar
-    invoke GetWindowRect, [xbx].$Obj(Statusbar).hWnd, addr SbRect
-    mov eax, SbRect.bottom
-    sub eax, SbRect.top
-    sub dHeight, eax
-    invoke MoveWindow, [xbx].$Obj(Statusbar).hWnd, 0, dHeight, dCWidth, eax, TRUE
-
-    mov xbx, [xsi].pClientWnd
-    .if xbx != NULL
-      mov ecx, dTop
-      sub dHeight, ecx
-      invoke InvalidateRect, [xbx].$Obj(DbgMdiClient).hWnd, NULL, FALSE
-      invoke MoveWindow, [xbx].$Obj(DbgMdiClient).hWnd, 0, dTop, dCWidth, dHeight, TRUE
-    .endif
-
+    ACall xsi.OnSize, wParam, lParam                    ;NeoWindow: calls Layout
   .endif
   xor eax, eax
 MethodEnd
@@ -1978,9 +2069,14 @@ MethodEnd
 ; Arguments:  Arg1: -> Help string.
 ; Return:     Nothing.
 
-Method Application.StatusbarHelp,, pHelpStr:PSTRING
-  SetObject xcx
-  OCall [xcx].pStatusbar::Statusbar.SetPartText, 0, pHelpStr, SBT_NOBORDERS
+Method Application.StatusbarHelp, uses xsi, pHelpStr:PSTRING
+  SetObject xsi
+  ;The help string of the sidebar is the name of its bitmap
+  invoke StrPos, pHelpStr, $OfsCStr("BMP_")
+  .if xax == pHelpStr
+    c2m pHelpStr, offset cEmpty, xax
+  .endif
+  OCall [xsi].pStatusbar::DcStatusbar.SetPartText, 0, pHelpStr, SBT_NOBORDERS
 MethodEnd
 
 
@@ -1990,31 +2086,17 @@ MethodEnd
 ; ==================================================================================================
 
 ; --------------------------------------------------------------------------------------------------
-; Method:     DbgMdiClient.Done
-; Purpose:    Finalize the DbgMdiClient object.
-; Arguments:  None.
-; Return:     Nothing.
-
-Method DbgMdiClient.Done
-  SetObject xcx
-  invoke DeleteObject, [xcx].hBGBrush
-  ACall Done
-MethodEnd
-
-; --------------------------------------------------------------------------------------------------
 ; Method:     DbgMdiClient.Init
 ; Purpose:    Initialize the MdiClientWnd object.
 ; Arguments:  Arg1: -> Owner object.
 ; Return:     Nothing.
 
 Method DbgMdiClient.Init, uses xsi, pOwner:POINTER
-  local hBmp:HBITMAP
-
   SetObject xsi
   ACall xsi.Init, pOwner
-  mov hBmp, $invoke(LoadBitmap, hInstance, $OfsCStr("BMP_BACKGROUND"))
-  mov [xsi].hBGBrush, $invoke(CreatePatternBrush, hBmp)
-  invoke DeleteObject, hBmp
+  invoke GetWindowLongPtr, [xsi].hWnd, GWL_EXSTYLE      ;No sunken edge
+  and eax, not WS_EX_CLIENTEDGE
+  invoke SetWindowLongPtr, [xsi].hWnd, GWL_EXSTYLE, xax
   invoke DragAcceptFiles, [xsi].hWnd, TRUE
 MethodEnd
 
@@ -2062,7 +2144,7 @@ Method DbgMdiClient.OnDropFiles, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     mov edx, $ObjTmpl(Application).dLanguage
     add edx, 123
     invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-    invoke MessageBox, [xsi].hWnd, addr cMsg, \
+    invoke AppMsgBox, [xsi].hWnd, addr cMsg, \
                        offset szDebugCenter, MB_OK or MB_ICONEXCLAMATION
   @@OK:
     invoke StrDispose, pFileName
@@ -2095,7 +2177,15 @@ Method DbgMdiClient.OnPaint, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   invoke BeginPaint, [xsi].hWnd, addr PS
   invoke GetClientRect, [xsi].hWnd, addr Rct
-  invoke FillRect, PS.hdc, addr Rct, [xsi].hBGBrush
+  .if $ObjTmpl(Application).dDark == FALSE
+    mov eax, NTC_TRACK                                  ;Light gray
+  .else
+    mov eax, NTC_WINDOW
+  .endif
+  OCall $ObjTmpl(NeoTheme)::NeoTheme.GetColor, eax
+  invoke SetDCBrushColor, PS.hdc, eax
+  invoke GetStockObject, DC_BRUSH
+  invoke FillRect, PS.hdc, addr Rct, xax
   invoke EndPaint, [xsi].hWnd, addr PS
   invoke CallWindowProc, [xsi].pPrevWndProc, [xsi].hWnd, WM_PAINT, wParam, lParam
 MethodEnd

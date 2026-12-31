@@ -7,7 +7,8 @@
 
 EDTSTYLE    equ     WS_CHILD or WS_VISIBLE or WS_TABSTOP or \
                     WS_VSCROLL or WS_HSCROLL or ES_AUTOVSCROLL or ES_AUTOHSCROLL or \
-                    ES_MULTILINE or ES_WANTRETURN or ES_NOHIDESEL
+                    ES_MULTILINE or ES_WANTRETURN or ES_NOHIDESEL or \
+                    ES_DISABLENOSCROLL
 
 IDC_RICHEDIT        equ     100
 
@@ -60,13 +61,18 @@ Object DbgMdiChildTxt, DBG_MDI_CHILD_TXT_ID, DbgMdiChild
   RedefineMethod    SaveTo,           PSTRING
   VirtualMethod     SelectAll
   StaticMethod      Startup
+  StaticMethod      ScrollEdit,       DWORD, HWND, DWORD        ;WM_xSCROLL, Scrollbar, SB_xxx
   RedefineMethod    UpdateStatusbar
+  RedefineMethod    ViewUpdate
   RedefineMethod    ZoomIn
   RedefineMethod    ZoomOut
 
   VirtualEvent      OnCreate,         WM_CREATE
+  VirtualEvent      OnHScroll,        WM_HSCROLL
   VirtualEvent      OnNotify,         WM_NOTIFY
+  VirtualEvent      OnVScroll,        WM_VSCROLL
 
+  DefineVariable    dViewBusy,        DWORD,              FALSE
   DefineVariable    hEdit,            HWND,               0
   DefineVariable    pEdtIptor,        $ObjPtr(REdtIptor), NULL
 ObjectEnd
@@ -143,12 +149,12 @@ Method DbgMdiChildTxt.ClpBrdSetBtns, uses xbx xdi xsi
   invoke SendMessage, [xsi].hEdit, EM_GETSEL, addr dBegPos, addr dEndPos
   mov xcx, [xsi].pOwner
   mov xdi, [xcx].$Obj(DbgMdiClient).pOwner
-  mov hMenu, $invoke(GetMenu, [xdi].$Obj(Application).hWnd)           ;Get the current menu
+  mov hMenu, $invoke(AppMenuGet)           ;Get the current menu
   mov eax, dEndPos
   .if eax == dBegPos
     mov xbx, [xdi].$Obj(Application).pToolbarEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
     mov xbx, hMenu
     invoke EnableMenuItem, xbx, IDM_EDIT_CUT, MF_BYCOMMAND or MF_GRAYED
     invoke EnableMenuItem, xbx, IDM_EDIT_COPY, MF_BYCOMMAND or MF_GRAYED
@@ -161,8 +167,8 @@ Method DbgMdiChildTxt.ClpBrdSetBtns, uses xbx xdi xsi
     invoke EnableMenuItem, xbx, IDM_EDIT_CALC, MF_BYCOMMAND or MF_GRAYED
   .else
     mov xbx, [xdi].$Obj(Application).pToolbarEdit
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, TRUE
-    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, TRUE
+    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, TRUE
     mov xbx, hMenu
     invoke EnableMenuItem, xbx, IDM_EDIT_CUT, MF_BYCOMMAND or MF_ENABLED
     invoke EnableMenuItem, xbx, IDM_EDIT_COPY, MF_BYCOMMAND or MF_ENABLED
@@ -181,7 +187,7 @@ Method DbgMdiChildTxt.ClpBrdSetBtns, uses xbx xdi xsi
   .endif
 
   mov xbx, [xdi].$Obj(Application).pToolbarEdit
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, dActivate
+  invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, dActivate
   .if dActivate
     mov edi, MF_BYCOMMAND or MF_ENABLED
   .else
@@ -383,10 +389,8 @@ Method DbgMdiChildTxt.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRINGW, h
     mov xbx, [xdi].$Obj(DbgMdiClient).pOwner
     .if [xdi].$Obj(DbgMdiClient).dChildCount == 1       ;First child window ?
       invoke SendMessage, [xbx].$Obj(Application).hWnd, WM_CANCELMODE, 0, 0 ;Close any opened submenu
-      invoke SendMessage, [xdi].$Obj(DbgMdiClient).hWnd, WM_MDISETMENU, \
-                          [xbx].$Obj(Application).hMenuChild, [xbx].$Obj(Application).hMenuChildWnd
+      invoke AppMenuSet, [xbx].$Obj(Application).hMenuChild
       OCall xbx::Application.EnableActions, TRUE
-      invoke DrawMenuBar, [xbx].$Obj(Application).hWnd  ;Redraw the new menu bar
       OCall xbx::Application.ManageOptions, DBG_MDI_CHILD_TXT_ID
     .endif
 
@@ -395,13 +399,14 @@ Method DbgMdiChildTxt.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRINGW, h
     OCall [xsi].pMagnetism::Magnetism.Init, xsi, [xsi].hWnd, APP_MAG_DISTANCE
     c2m [xsi].pIconName, offset szAppIco01, xax
     OCall xsi.IconUpdate
+    OCall xsi.FrameInit                                 ;Neo caption
 
     invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
   .else
     mov edx, $ObjTmpl(Application).dLanguage
     add edx, 125
     invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-    invoke MessageBox, [xbx].$Obj(Application).hWnd, addr cMsg, offset szError, \
+    invoke AppMsgBox, [xbx].$Obj(Application).hWnd, addr cMsg, offset szError, \
                        MB_OK or MB_ICONERROR
   .endif
 MethodEnd
@@ -417,10 +422,13 @@ ES_EX_ZOOMABLE equ 0010h
 
 Method DbgMdiChildTxt.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
-  invoke CreateWindowEx, WS_EX_LEFT or WS_EX_CLIENTEDGE or WS_EX_ACCEPTFILES or \
+  ;The control is larger than the view. Its own scrollbars are outside of it and can't be seen,
+  ;  NeoScrollBars show their positions
+  OCall xsi.ViewCreate
+  invoke CreateWindowEx, WS_EX_LEFT or WS_EX_ACCEPTFILES or \
                   ES_NOHIDESEL or ES_EX_ZOOMABLE, \
                   offset szRichEdit20, NULL, EDTSTYLE, \
-                  0, 0, CW_USEDEFAULT, CW_USEDEFAULT, [xsi].hWnd, IDC_RICHEDIT, hInstance, NULL
+                  0, 0, CW_USEDEFAULT, CW_USEDEFAULT, [xsi].hView, IDC_RICHEDIT, hInstance, NULL
   mov [xsi].hEdit, xax
   invoke SendMessage, [xsi].hEdit, EM_SETEVENTMASK, 0, ENM_SELCHANGE
   invoke TxtZoomSet, [xsi].hEdit, $ObjTmpl(Application).dTxtZoomFactor
@@ -492,12 +500,9 @@ MethodEnd
 ; Return:     eax = Zero.
 
 Method DbgMdiChildTxt.OnSize, uses xsi, wParam:WPARAM, lParam:LPARAM
-  local CRect:RECT
-
   SetObject xsi
   .if wParam != SIZE_MINIMIZED
-    invoke GetClientRect, [xsi].hWnd, addr CRect
-    invoke MoveWindow, [xsi].hEdit, 0, 0, CRect.right, CRect.bottom, TRUE
+    OCall xsi.ViewUpdate
   .endif
   invoke DefMDIChildProc, [xsi].hWnd, WM_SIZE, wParam, lParam
 MethodEnd
@@ -530,7 +535,7 @@ Method DbgMdiChildTxt.Open, uses xsi, pFileName:PSTRING
     mov edx, $ObjTmpl(Application).dLanguage
     add edx, 121
     invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-    invoke MessageBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, \
+    invoke AppMsgBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, \
                        MB_OK or MB_ICONERROR
   .endif
   Destroy pStream
@@ -743,7 +748,7 @@ Method DbgMdiChildTxt.SaveTo, uses xsi, pFileName:PSTRING
     mov edx, $ObjTmpl(Application).dLanguage
     add edx, 122
     invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-    invoke MessageBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, \
+    invoke AppMsgBox, [xsi].hWnd, addr cMsg, offset szDebugCenter, \
                        MB_OK or MB_ICONERROR
   .endif
   Destroy pStream
@@ -817,7 +822,7 @@ Method DbgMdiChildTxt.UpdateStatusbar, uses xbx xdi xsi
     mov dLineCount, eax
 
     .if dSelCount == 0
-      OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 2, NULL, SBT_SUNKEN
+      OCall [xbx].$Obj(Application).pStatusbar::DcStatusbar.SetPartText, 2, NULL, SBT_SUNKEN
     .else
       lea xdi, cTextBuffer
       mov edx, [xbx].$Obj(Application).dLanguage
@@ -845,7 +850,7 @@ Method DbgMdiChildTxt.UpdateStatusbar, uses xbx xdi xsi
         invoke LoadStringW, hInstance, edx, addr wResText, lengthof wResText
         WriteF xdi, "¦UD ¦SU", dLineCount, addr wResText
       .endif
-      OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 2, addr cTextBuffer, SBT_SUNKEN
+      OCall [xbx].$Obj(Application).pStatusbar::DcStatusbar.SetPartText, 2, addr cTextBuffer, SBT_SUNKEN
     .endif
 
     lea xdi, cTextBuffer
@@ -867,7 +872,115 @@ Method DbgMdiChildTxt.UpdateStatusbar, uses xbx xdi xsi
     mov eax, dFirstLineCharIndex
     sub dFirstCharIndex, eax
     WriteF xdi, "¦SU ¦UD", addr wResText, dFirstCharIndex
-    OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 1, addr cTextBuffer, SBT_SUNKEN
+    OCall [xbx].$Obj(Application).pStatusbar::DcStatusbar.SetPartText, 1, addr cTextBuffer, SBT_SUNKEN
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     DbgMdiChildTxt.OnHScroll, DbgMdiChildTxt.OnVScroll
+; Purpose:    Event procedures for WM_HSCROLL and WM_VSCROLL: a NeoScrollBar was used.
+; Arguments:  Arg1: First message parameter: SB_xxx.
+;             Arg2: Second message parameter: Scrollbar HANDLE.
+; Return:     Zero.
+
+Method DbgMdiChildTxt.OnHScroll,, wParam:WPARAM, lParam:LPARAM
+  OCall pSelf.ScrollEdit, WM_HSCROLL, lParam, DWORD ptr wParam
+  xor eax, eax
+MethodEnd
+
+Method DbgMdiChildTxt.OnVScroll,, wParam:WPARAM, lParam:LPARAM
+  OCall pSelf.ScrollEdit, WM_VSCROLL, lParam, DWORD ptr wParam
+  xor eax, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     DbgMdiChildTxt.ScrollEdit
+; Purpose:    Scroll the text.
+; Arguments:  Arg1: WM_HSCROLL or WM_VSCROLL.
+;             Arg2: NeoScrollBar HANDLE.
+;             Arg3: SB_xxx.
+; Return:     Nothing.
+
+Method DbgMdiChildTxt.ScrollEdit, uses xbx xsi, uMsg:DWORD, hBar:HWND, dCode:DWORD
+  local ScrollInfo:SCROLLINFO
+
+  SetObject xsi
+  movzx ebx, WORD ptr dCode
+  .if hBar != 0 && (ebx == SB_THUMBTRACK || ebx == SB_THUMBPOSITION)
+    mov ScrollInfo.cbSize, sizeof(SCROLLINFO)
+    mov ScrollInfo.fMask, SIF_TRACKPOS
+    m2z ScrollInfo.nTrackPos
+    invoke GetScrollInfo, hBar, SB_CTL, addr ScrollInfo
+    mov eax, ScrollInfo.nTrackPos
+    shl eax, 16                                         ;The range of a RichEdit has 16 bits
+    or ebx, eax
+  .endif
+  invoke SendMessage, [xsi].hEdit, uMsg, ebx, 0
+  invoke UpdateWindow, [xsi].hEdit
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     DbgMdiChildTxt.ViewUpdate
+; Purpose:    Place the RichEdit control and show the positions of its scrollbars.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method DbgMdiChildTxt.ViewUpdate, uses xbx xdi xsi
+  local VInfo:SCROLLINFO, HInfo:SCROLLINFO, VRect:RECT, WRect:RECT, CRect:RECT
+  local sdWidth:SDWORD, sdHeight:SDWORD
+
+  SetObject xsi
+  .if [xsi].hEdit != 0 && [xsi].hView != 0 && [xsi].dViewBusy == FALSE
+    mov [xsi].dViewBusy, TRUE
+    mov VInfo.cbSize, sizeof(SCROLLINFO)
+    mov VInfo.fMask, SIF_ALL
+    invoke GetScrollInfo, [xsi].hEdit, SB_VERT, addr VInfo
+    xor ebx, ebx
+    .if eax != FALSE
+      mov eax, VInfo.nMax
+      sub eax, VInfo.nMin
+      .if SDWORD ptr eax >= VInfo.nPage && VInfo.nPage != 0
+        inc ebx
+      .endif
+    .endif
+    mov HInfo.cbSize, sizeof(SCROLLINFO)
+    mov HInfo.fMask, SIF_ALL
+    invoke GetScrollInfo, [xsi].hEdit, SB_HORZ, addr HInfo
+    xor edi, edi
+    .if eax != FALSE
+      mov eax, HInfo.nMax
+      sub eax, HInfo.nMin
+      .if SDWORD ptr eax >= HInfo.nPage && HInfo.nPage != 0
+        inc edi
+      .endif
+    .endif
+    OCall xsi.ViewLayout, ebx, edi
+
+    ;Size of the view plus the hidden scrollbars
+    invoke GetClientRect, [xsi].hView, addr VRect
+    invoke GetWindowRect, [xsi].hEdit, addr WRect
+    invoke GetClientRect, [xsi].hEdit, addr CRect
+    mov eax, WRect.right
+    sub eax, WRect.left
+    mov sdWidth, eax
+    sub eax, CRect.right
+    add eax, VRect.right
+    mov edx, WRect.bottom
+    sub edx, WRect.top
+    mov sdHeight, edx
+    sub edx, CRect.bottom
+    add edx, VRect.bottom
+    .if eax != sdWidth || edx != sdHeight
+      mov sdWidth, eax
+      mov sdHeight, edx
+      invoke SetWindowPos, [xsi].hEdit, 0, 0, 0, sdWidth, sdHeight, SWP_NOZORDER or SWP_NOACTIVATE
+    .endif
+
+    mov VInfo.fMask, SIF_RANGE or SIF_PAGE or SIF_POS
+    invoke SetScrollInfo, [xsi].hBarVert, SB_CTL, addr VInfo, TRUE
+    mov HInfo.fMask, SIF_RANGE or SIF_PAGE or SIF_POS
+    invoke SetScrollInfo, [xsi].hBarHorz, SB_CTL, addr HInfo, TRUE
+    mov [xsi].dViewBusy, FALSE
   .endif
 MethodEnd
 
@@ -935,10 +1048,18 @@ MethodEnd
 ;             Window handle is passed in pSelf.
 ; Return:     eax = Result of the message processing and depends on the message.
 
-Method REdtIptor.WndProc,, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM
+Method REdtIptor.WndProc, uses xbx xdi, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM
 ;  DbgMessage uMsg
   invoke GetProp, pSelf, offset szPropREdtIptor
-  OCall xax::REdtIptor.Dispatch, pSelf, uMsg, wParam, lParam
+  .if uMsg == WM_PAINT
+    mov xbx, xax
+    OCall xbx::REdtIptor.Dispatch, pSelf, uMsg, wParam, lParam
+    mov xdi, xax
+    OCall [xbx].$Obj(REdtIptor).pOwner::DbgMdiChildTxt.ViewUpdate ;The text or its position has changed
+    mov xax, xdi
+  .else
+    OCall xax::REdtIptor.Dispatch, pSelf, uMsg, wParam, lParam
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -956,7 +1077,7 @@ Method REdtIptor.OnDropFiles, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     mov edx, $ObjTmpl(Application).dLanguage
     add edx, 120
     invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-    invoke MessageBox, $ObjTmpl(Application).hWnd, addr cMsg, offset szDebugCenter, \
+    invoke AppMsgBox, $ObjTmpl(Application).hWnd, addr cMsg, offset szDebugCenter, \
                        MB_OK or MB_ICONEXCLAMATION
   .endif
   invoke DragQueryFile, wParam, 0, NULL, 0
@@ -978,13 +1099,13 @@ Method REdtIptor.OnDropFiles, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     mov edx, $ObjTmpl(Application).dLanguage
     add edx, 121
     invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-    invoke MessageBox, [xsi].hWnd, addr cMsg, \
+    invoke AppMsgBox, [xsi].hWnd, addr cMsg, \
                        offset szDebugCenter, MB_OK or MB_ICONERROR
   .else
     mov edx, $ObjTmpl(Application).dLanguage
     add edx, 126
     invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-    invoke MessageBox, [xsi].hWnd, addr cMsg, \
+    invoke AppMsgBox, [xsi].hWnd, addr cMsg, \
                        offset szDebugCenter, MB_OK or MB_ICONERROR
   .endif
 
@@ -1105,8 +1226,7 @@ Method REdtIptor.OnRButtonUp,, wParam:WPARAM, lParam:LPARAM
 
   invoke GetCursorPos, addr Pnt
   invoke GetSubMenu, $ObjTmpl(Application).hMenuContext, 0
-  invoke TrackPopupMenu, xax, TPM_LEFTALIGN, Pnt.x, Pnt.y, 0, $ObjTmpl(Application).hWnd, NULL
-  invoke PostMessage, $ObjTmpl(Application).hWnd, WM_NULL, 0, 0
+  invoke AppMenuTrack, xax, TPM_LEFTALIGN, Pnt.x, Pnt.y
   xor eax, eax
 MethodEnd
 
@@ -1198,7 +1318,7 @@ Method REdtIptor.OpenSciCalc, uses xbx xsi
       invoke StrCopy, addr cMessage, $OfsCStr("Can't start '")
       invoke StrCCat, addr cMessage, xbx, lengthof cMessage - 1
       invoke StrCCat, addr cMessage, $OfsCStr($Esc("' \:")), sizeof(cMessage) - 1
-      invoke MessageBox, [xsi].hWnd, addr cMessage, offset szError, MB_OK or MB_ICONERROR
+      invoke AppMsgBox, [xsi].hWnd, addr cMessage, offset szError, MB_OK or MB_ICONERROR
       xor eax, eax
       mov [xsi].hCalcWnd, xax
       mov [xsi].hCalcPrc, xax
@@ -1213,7 +1333,7 @@ Method REdtIptor.OpenSciCalc, uses xbx xsi
         invoke StrCopy, addr cMessage, $OfsCStr("Waiting for '")
         invoke StrCCat, addr cMessage, xbx, lengthof cMessage - 1
         invoke StrCCat, addr cMessage, $OfsCStr($Esc("' timeout \:")), lengthof cMessage - 1
-        invoke MessageBox, [xsi].hWnd, addr cMessage, offset szError, MB_OK or MB_ICONERROR
+        invoke AppMsgBox, [xsi].hWnd, addr cMessage, offset szError, MB_OK or MB_ICONERROR
         xor eax, eax
         mov [xsi].hCalcWnd, xax
         mov [xsi].hCalcEditWnd, xax
@@ -1223,7 +1343,7 @@ Method REdtIptor.OpenSciCalc, uses xbx xsi
         invoke StrCCat, addr cMessage, xbx, lengthof cMessage - 1
         invoke StrCCat, addr cMessage, $OfsCStr($Esc("' didn't start correctly \:")), \
                         lengthof cMessage - 1
-        invoke MessageBox, [xsi].hWnd, addr cMessage, offset szError, MB_OK or MB_ICONERROR
+        invoke AppMsgBox, [xsi].hWnd, addr cMessage, offset szError, MB_OK or MB_ICONERROR
         xor eax, eax
         mov [xsi].hCalcWnd, xax
         mov [xsi].hCalcEditWnd, xax

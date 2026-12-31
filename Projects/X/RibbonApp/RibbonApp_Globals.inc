@@ -16,3 +16,13 @@ include RibbonApp_Shared.inc
                   @CatStr(<!">, %BUILD_DATE_STR, \
                           <  -  Build: >, %BUILD_NUMBER, <->, %ASSEMBLER, <->, \
                           %TARGET_MODE_STR, <->, %BUILD_BITNESS, <!">)
+
+CStr szFileFilter, "Rich text (*.rtf)", 0, "*.rtf", 0, "Plain text (*.txt)", 0, "*.txt", 0, \
+                   "All files (*.*)", 0, "*.*", 0
+
+CStr szRegKey,    "Software\ObjAsm\RibbonApp"
+CStr szRegRecent, "RecentDocuments"
+CStr szRegPinned, "PinnedDocuments"
+CStr szRegRibbon, "RibbonSettings"
+CStr szRegTheme,  "Theme"
+CStr szRegMargins,"PageMargins"

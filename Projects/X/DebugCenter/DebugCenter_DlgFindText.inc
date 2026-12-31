@@ -7,12 +7,14 @@
 
 ; --------------------------------------------------------------------------------------------------
 ; Object:     DialogFindText
-; Purpose:    This object is a modeless dialog created from a template. It implements a text search
+; Purpose:    This object is a modeless dialog with Neo controls. It implements a text search
 ;             dialog.
 ; Notes:      These objects are destroyed by the OS when a WM_DESTROY is received.
 ;             They should NOT be destroyed directly by the user!
 
-Object DialogFindText, DialogFindTextID, DialogModelessIndirect
+IDD_FINDTEXT              equ   1001                    ;Dialog resource
+
+Object DialogFindText, DialogFindTextID, DcDialogModeless
   RedefineMethod    CtlsGet
   RedefineMethod    CtlsSet
   RedefineMethod    Done
@@ -35,32 +37,9 @@ IDC_FTXT_MATCHCASECHECK   equ   202
 IDC_FTXT_WHOLEWORDCHECK   equ   203
 IDC_FTXT_FINDDOWNRADIO    equ   204
 IDC_FTXT_FINDUPRADIO      equ   205
-IDC_STATIC                equ   -1
-
-FTXT_STYLE  equ   WS_CHILD or DS_MODALFRAME or DS_3DLOOK or DS_CENTER or DS_CENTERMOUSE or \
-                  DS_SETFOREGROUND or DS_NOFAILCREATE or WS_CAPTION or WS_SYSMENU or WS_POPUP or \
-                  DS_SETFONT or WS_VISIBLE
 
 .const
 CStr szNotification, "Notification"
-
-DIALOGEX DIALOGFINDTEXT, 0, 0, 200, 75, 0, 10, \
-              FTXT_STYLE, 0, \
-              0, , " Find Text", "Segoe UI", 9, 700, FALSE, ANSI_CHARSET
-
-DEFPUSHBUTTON "&Find", IDC_FTXT_FIND, 140,51,52,15
-PUSHBUTTON    "&Close", IDCANCEL, 140,32,52,15
-LTEXT         "&Text:", IDC_STATIC, 9,10,15,8
-COMBOBOX      ,IDC_FTXT_COMBO, 32,7,160,14, \
-              CBS_DROPDOWN or WS_VSCROLL or WS_TABSTOP or CBS_HASSTRINGS
-GROUPBOX      "Options", IDC_STATIC, 8,25,65,40
-CONTROL       "&Match Case", IDC_FTXT_MATCHCASECHECK, "Button", BS_AUTOCHECKBOX or WS_TABSTOP, \
-              15,37,52,11
-CONTROL       "&Whole Word", IDC_FTXT_WHOLEWORDCHECK, "Button", BS_AUTOCHECKBOX or WS_TABSTOP, \
-              15,49,52,11
-GROUPBOX      "Direction",IDC_STATIC,82,25,45,40
-CONTROL       "&Up",   IDC_FTXT_FINDUPRADIO,   "Button", BS_AUTORADIOBUTTON, 88,37,36,11
-CONTROL       "&Down", IDC_FTXT_FINDDOWNRADIO, "Button", BS_AUTORADIOBUTTON, 88,49,36,11
 
 
 .code
@@ -162,6 +141,7 @@ MethodEnd
 Method DialogFindText.Done, uses xsi
 ;  DbgText "DialogFindText.Done"
   SetObject xsi
+  m2z hDcFindDlg                                        ;See AppThemeApply
   OCall xsi.CtlsGet
   invoke SetFocus, [xsi].hParent
   ACall xsi.Done
@@ -182,8 +162,8 @@ Method DialogFindText.Init,, pOwner:POINTER, hParent:HWND, dLanguage:DWORD, pStr
   m2m [xcx].pStream, pStream, xdx
   m2m [xcx].dLanguage, dLanguage, eax
   mov xdx, pOwner
-  lea xax, [xdx].$Obj(WinApp).hActiveMlsDlg
-  ACall Init, xdx, hParent, offset DIALOGFINDTEXT, xax
+  lea xax, [xdx].$Obj(Application).hActiveMlsDlg
+  ACall Init, xdx, hParent, IDD_FINDTEXT, xax
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -220,13 +200,13 @@ Method DialogFindText.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     .endif
 
     invoke SendMessage, xbx, CB_GETCURSEL, 0, 0
-    .if xax == -1
+    .if eax == -1                                       ;NeoComboBox returns 0FFFFFFFFh in 64 bit too
       invoke SendMessage, xbx, WM_GETTEXTLENGTH, 0, 0
       .if xax == 0
         mov edx, [xsi].dLanguage
         add edx, 127
         invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-        invoke MessageBox, [xsi].hWnd, addr cMsg, offset szNotification, MB_OK or MB_ICONEXCLAMATION
+        invoke AppMsgBox, [xsi].hWnd, addr cMsg, offset szNotification, MB_OK or MB_ICONEXCLAMATION
         ExitMethod
       .endif
       .if eax < 80
@@ -260,7 +240,7 @@ Method DialogFindText.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
         mov edx, [xsi].dLanguage
         add edx, 128
         invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-        invoke MessageBox, [xsi].hWnd, addr cMsg, offset szNotification, MB_OK or MB_ICONEXCLAMATION
+        invoke AppMsgBox, [xsi].hWnd, addr cMsg, offset szNotification, MB_OK or MB_ICONEXCLAMATION
       .else
         invoke SendMessage, [xsi].hParent, EM_SETSEL, FindTxt.chrgText.cpMin, FindTxt.chrgText.cpMax
         invoke SetFocus, [xsi].hParent
@@ -282,6 +262,7 @@ MethodEnd
 
 Method DialogFindText.OnInitDialog, uses xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
+  m2m hDcFindDlg, [xsi].hWnd, xax
 
   .if ([xsi].StartPos.x != -1) || ([xsi].StartPos.y != -1)
     ;Check if the dialog will be fully visible

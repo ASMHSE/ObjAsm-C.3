@@ -108,11 +108,11 @@ Method DbgMdiChildCht.ClpBrdSetBtns, uses xbx xdi xsi
   SetObject xsi
   mov xcx, [xsi].pOwner
   mov xdi, [xcx].$Obj(DbgMdiClient).pOwner
-  mov hMenu, $invoke(GetMenu, [xdi].$Obj(Application).hWnd) ;Get the current menu
+  mov hMenu, $invoke(AppMenuGet) ;Get the current menu
 ;  .if [xsi].pBmp == NULL
 ;    mov xbx, [xdi].$Obj(Application).pToolbarEdit
-;    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
-;    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
+;    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, FALSE
+;    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, FALSE
 ;    mov xbx, hMenu
 ;    invoke EnableMenuItem, xbx, IDM_EDIT_CUT, MF_BYCOMMAND or MF_GRAYED
 ;    invoke EnableMenuItem, xbx, IDM_EDIT_COPY, MF_BYCOMMAND or MF_GRAYED
@@ -127,8 +127,8 @@ Method DbgMdiChildCht.ClpBrdSetBtns, uses xbx xdi xsi
 ;    invoke EnableMenuItem, xbx, IDM_EDIT_CALC, MF_BYCOMMAND or MF_GRAYED
 ;  .else
 ;    mov xbx, [xdi].$Obj(Application).pToolbarEdit
-;    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, TRUE
-;    invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, TRUE
+;    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_CUT, TRUE
+;    invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_COPY, TRUE
 ;    mov xbx, hMenu
 ;    invoke EnableMenuItem, xbx, IDM_EDIT_CUT, MF_BYCOMMAND or MF_ENABLED
 ;    invoke EnableMenuItem, xbx, IDM_EDIT_COPY, MF_BYCOMMAND or MF_ENABLED
@@ -149,7 +149,7 @@ Method DbgMdiChildCht.ClpBrdSetBtns, uses xbx xdi xsi
   .endif
 
   mov xbx, [xdi].$Obj(Application).pToolbarEdit
-  invoke SendMessage, [xbx].$Obj(Toolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, dActivate
+  invoke SendMessage, [xbx].$Obj(DcToolbar).hWnd, TB_ENABLEBUTTON, IDM_EDIT_PASTE, dActivate
   .if dActivate
     mov edi, MF_BYCOMMAND or MF_ENABLED
   .else
@@ -210,10 +210,8 @@ Method DbgMdiChildCht.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRING, dB
     mov xbx, [xdi].$Obj(DbgMdiClient).pOwner
     .if [xdi].$Obj(DbgMdiClient).dChildCount == 1       ;First child window ?
       invoke SendMessage, [xbx].$Obj(Application).hWnd, WM_CANCELMODE, 0, 0   ;Close any opened submenu
-      invoke SendMessage, [xdi].$Obj(DbgMdiClient).hWnd, WM_MDISETMENU, \
-                          [xbx].$Obj(Application).hMenuChild, [xbx].$Obj(Application).hMenuChildWnd
+      invoke AppMenuSet, [xbx].$Obj(Application).hMenuChild
       OCall xbx::Application.EnableActions, TRUE
-      invoke DrawMenuBar, [xbx].$Obj(MdiApp).hWnd       ;Redraw the new menu bar
       OCall xbx::Application.ManageOptions, DBG_MDI_CHILD_CHT_ID
     .endif
 
@@ -222,13 +220,14 @@ Method DbgMdiChildCht.Init, uses xbx xdi xsi, pOwner:POINTER, pTitle:PSTRING, dB
     OCall [xsi].pMagnetism::Magnetism.Init, xsi, [xsi].hWnd, APP_MAG_DISTANCE
     c2m [xsi].pIconName, offset szAppIco03, xax
     OCall xsi.IconUpdate
+    OCall xsi.FrameInit                                 ;Neo caption
 
     invoke ShowWindow, [xsi].hWnd, SW_SHOWNORMAL
   .else
     mov edx, $ObjTmpl(Application).dLanguage
     add edx, 125
     invoke LoadString, hInstance, edx, addr cMsg, lengthof cMsg - 1
-    invoke MessageBox, [xbx].$Obj(Application).hWnd, addr cMsg, offset szError, \
+    invoke AppMsgBox, [xbx].$Obj(Application).hWnd, addr cMsg, offset szError, \
                        MB_OK or MB_ICONERROR
   .endif
 MethodEnd
@@ -253,7 +252,7 @@ Method DbgMdiChildCht.OnCreate, uses xsi, wParam:WPARAM, lParam:LPARAM
 
   SetObject xsi
   mov ChartDef.xCtlID, 123456
-  mov ChartDef.dStyle, WS_BORDER or WS_CHILD
+  mov ChartDef.dStyle, WS_CHILD
   mov ChartDef.dExStyle, 0
   invoke GetClientRect, [xsi].hWnd, addr ChartDef.rect
   OCall [xsi].Chart::ChartWnd.Init, xsi, [xsi].hWnd, addr ChartDef
@@ -464,8 +463,7 @@ Method DbgMdiChildCht.OnRButtonUp,, wParam:WPARAM, lParam:LPARAM
 
   invoke GetCursorPos, addr Pnt
   invoke GetSubMenu, $ObjTmpl(Application).hMenuContext, 0
-  invoke TrackPopupMenu, xax, TPM_LEFTALIGN, Pnt.x, Pnt.y, 0, $ObjTmpl(Application).hWnd, NULL
-  invoke PostMessage, $ObjTmpl(Application).hWnd, WM_NULL, 0, 0
+  invoke AppMenuTrack, xax, TPM_LEFTALIGN, Pnt.x, Pnt.y
   xor eax, eax
 MethodEnd
 
@@ -535,13 +533,16 @@ MethodEnd
 ; Return:     eax = Zero if handled.
 
 Method DbgMdiChildCht.OnSize, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
+  local Rct:RECT
+
   SetObject xsi
   ;DbgText "DbgMdiChildCht.OnSize"
   ACall xsi.OnSize, wParam, lParam
   .if wParam != SIZE_MINIMIZED
-    LoWord lParam, xax
-    HiWord lParam, xbx
-    invoke MoveWindow, [xsi].Chart.hWnd, 0, 0, eax, ebx, TRUE
+    OCall xsi.GetContent, addr Rct
+    mov ebx, Rct.bottom
+    sub ebx, Rct.top
+    invoke MoveWindow, [xsi].Chart.hWnd, 0, Rct.top, Rct.right, ebx, TRUE
   .endif
   xor eax, eax
 MethodEnd
@@ -662,11 +663,11 @@ Method DbgMdiChildCht.UpdateStatusbar, uses xbx xdi xsi
       WriteF xdi, "¦UD, ", [xax].$Obj(ChartXYSeries).dDataCount
     .ColNext
     mov CHR ptr [xdi - 2*sizeof(CHR)], 0
-    OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 1, addr cTextBuffer, SBT_SUNKEN
+    OCall [xbx].$Obj(Application).pStatusbar::DcStatusbar.SetPartText, 1, addr cTextBuffer, SBT_SUNKEN
   .else
-    OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 1, NULL, SBT_SUNKEN
+    OCall [xbx].$Obj(Application).pStatusbar::DcStatusbar.SetPartText, 1, NULL, SBT_SUNKEN
   .endif
-  OCall [xbx].$Obj(Application).pStatusbar::Statusbar.SetPartText, 2, NULL, SBT_SUNKEN
+  OCall [xbx].$Obj(Application).pStatusbar::DcStatusbar.SetPartText, 2, NULL, SBT_SUNKEN
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

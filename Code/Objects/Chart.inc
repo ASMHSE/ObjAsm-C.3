@@ -52,6 +52,11 @@
 ;                 for processes that are not per monitor v2 aware.
 ;               - Dashed or dotted lines wider than 1 pixel use a geometric pen (ChtCreatePen),
 ;                 since GDI draws them solid with CreatePen.
+;             Version 1.5.0, December 2026
+;               - The data loops are in ChartKernel.inc, as scalar, SSE2 and AVX code. The best version for
+;                 the CPU of the PC is selected at runtime. ChtSetKernel selects another one.
+;               - Scan creates a summary with the min and max values of each 64 points. The decimation of
+;                 sorted data reads only a small part of the data.
 ; ==================================================================================================
 
 
@@ -271,7 +276,79 @@ CHT_DEC_BAR_BUCKET struct                               ;Temporary per pixel col
 CHT_DEC_BAR_BUCKET ends
 
 CHT_DEC_LINE_THRESHOLD      equ   2                     ;Decimate lines above 2 points per column
+CHT_DEC_CHUNK               equ   1024                  ;Points converted at once
+CHT_DEC_STAMP_MIN           equ   200                   ;Use the coverage map from this number of markers on
 CHT_DEC_MIN_ALLOC           equ   4096                  ;Minimal cache buffer size in BYTEs
+
+; --------------------------------------------------------------------------------------------------
+; Calculation kernels, see ChartKernel.inc. There is a scalar, an SSE2 and an AVX version of each
+; procedure. The best one for the CPU is selected when the first chart is created.
+
+CHT_KERNEL_AUTO             equ   0                     ;ChtSetKernel: best code for this CPU
+CHT_KERNEL_SCL              equ   1                     ;Scalar (FPU)
+CHT_KERNEL_SSE2             equ   2
+CHT_KERNEL_AVX              equ   3
+
+CHT_SUM_POINTS              equ   64                    ;Points per block of the data summary
+
+CHT_RANGE struct
+  fLow              CHT_FLOAT   ?
+  fTop              CHT_FLOAT   ?
+CHT_RANGE ends
+
+CHT_MINMAX struct
+  fLow              CHT_FLOAT   ?
+  fTop              CHT_FLOAT   ?
+  dMinIndex         DWORD       ?                       ;First index with this value, -1 = none
+  dMaxIndex         DWORD       ?
+CHT_MINMAX ends
+
+CHT_MAP struct                                          ;Data => device coordinates (x, y)
+  r8Min             REAL8       2 dup(?)
+  r8Factor          REAL8       2 dup(?)
+  sdOrigin          SDWORD      2 dup(?)
+CHT_MAP ends
+
+CHT_MAP_POLAR struct
+  r8AngleMul        REAL8       ?
+  r8AngleOfs        REAL8       ?
+  r8RadiusMin       REAL8       ?
+  r8RadiusMul       REAL8       ?
+  r8CenterX         REAL8       ?
+  r8CenterY         REAL8       ?
+CHT_MAP_POLAR ends
+
+CHT_FILL struct                                         ;Coverage map => pixels
+  pPixels           POINTER     ?
+  dBorderPix        DWORD       ?
+  dFillPix          DWORD       ?
+CHT_FILL ends
+
+ChtDataProc         typedef proto :POINTER, :DWORD, :POINTER
+ChtMapProc          typedef proto :POINTER, :POINTER, :DWORD, :POINTER
+ChtRoundProc        typedef proto :POINTER, :POINTER, :DWORD
+ChtStampProc        typedef proto :POINTER, :DWORD, :POINTER, :DWORD, :DWORD
+ChtFillProc         typedef proto :POINTER, :POINTER, :DWORD
+PChtDataProc        typedef ptr ChtDataProc
+PChtMapProc         typedef ptr ChtMapProc
+PChtRoundProc       typedef ptr ChtRoundProc
+PChtStampProc       typedef ptr ChtStampProc
+PChtFillProc        typedef ptr ChtFillProc
+
+CHT_KERNEL struct
+  pSummary          PChtDataProc  ?                     ;Min and max per block, check for ascending x
+  pMinMaxY          PChtDataProc  ?
+  pMinMaxX          PChtDataProc  ?
+  pMergeRanges      PChtDataProc  ?
+  pCountX           PChtDataProc  ?
+  pMapXY            PChtMapProc   ?
+  pMapPolar         PChtMapProc   ?
+  pRoundPoints      PChtRoundProc ?
+  pStamp            PChtStampProc ?
+  pFillCodes        PChtFillProc  ?
+CHT_KERNEL ends
+
+externdef ChtProcs:CHT_KERNEL                           ;Selected procedures
 
 ; --------------------------------------------------------------------------------------------------
 ; GDI+ flat API subset used for antialiased series lines (CHT_WND_ANTIALIAS).
@@ -367,6 +444,15 @@ endif
 ifndef ChtAaPenWidth
   ChtAaPenWidth         proto :DWORD, :DWORD
 endif
+ifndef ChtSetKernel
+  ChtSetKernel          proto :DWORD
+endif
+ifndef ChtTickLength
+  ChtTickLength         proto :PCHT_SCALE_DATA, :DWORD
+endif
+ifndef ChtLabelWidth
+  ChtLabelWidth         proto :HDC, :PCHT_SCALE_DATA
+endif
 
 ; --------------------------------------------------------------------------------------------------
 ; Macro:      ChtDecClampSt0
@@ -427,12 +513,17 @@ endm
 
 Object ChartSeries, ChartSeriesID, Array
   VirtualMethod     DecCheck,           PCHT_SCALE_DATA, SDWORD       ;Check & update the cache key
+  VirtualMethod     DecColumnEnd,       DWORD, DWORD, SDWORD          ;Index, End, Pixel column
   VirtualMethod     DecFindRange,       POINTER, POINTER              ;-> First, -> End
   VirtualMethod     DecGrow,            POINTER, POINTER, DWORD       ;-> pBuffer, -> dCapacity, Size
+  VirtualMethod     DecValueEnd,        DWORD, DWORD, POINTER         ;Index, End, -> REAL8 limit
+  VirtualMethod     DecWiden,           POINTER, POINTER, SDWORD, SDWORD  ;-> First, -> End, Pixels
   VirtualMethod     DecInvalidate                                     ;Force a cache rebuild
+  VirtualMethod     DecMinMax,          DWORD, DWORD, POINTER         ;First, End, -> CHT_MINMAX
   RedefineMethod    Done                                            ;Release allocated resources
   DynamicAbstract   Draw,               HDC
   DynamicMethod     GetToolTipText,     PSTRING, DWORD
+  VirtualMethod     InfoReserve,        DWORD                         ;Number of new InfoAreas
   ifdef INCLUDE_CHART_SETUP_DIALOG
   DynamicAbstract   GetSetupDialogTab,  HWND, $ObjPtr(MaskedImageList)
   endif
@@ -462,6 +553,13 @@ Object ChartSeries, ChartSeriesID, Array
   DefineVariable    pDecMarkers,        POINTER,    NULL            ;-> CHT_DEC_MARKERs
   DefineVariable    dDecMarkerCapacity, DWORD,      0               ;Buffer size in BYTEs
   DefineVariable    dDecMarkerCount,    DWORD,      0               ;Number of markers
+
+  ;Summary of the Y data, created by Scan. Decimation reads it instead of all data points.
+  DefineVariable    pSummary,           POINTER,    NULL            ;-> CHT_RANGE per CHT_SUM_POINTS
+  DefineVariable    dSumCapacity,       DWORD,      0               ;Buffer size in BYTEs
+  DefineVariable    pSumData,           POINTER,    NULL            ;pData when it was created
+  DefineVariable    dSumFrom,           DWORD,      0               ;First data index
+  DefineVariable    dSumCount,          DWORD,      0               ;Number of points, 0 = not valid
 ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -672,6 +770,7 @@ if IMPLEMENT
 CStr szChart, "OAC_Chart"
 
 .code
+% include &ObjPath&ChartKernel.inc
 % include &ObjPath&ChartSeries.inc
 % include &ObjPath&ChartWnd.inc
 

@@ -42,6 +42,7 @@ FINDHELP_BASE                   equ 9000                ;RCDATA: + language inde
 
 .data?
 dFindAbort          DWORD     ?                         ;TRUE: Esc was pressed during a find/replace
+dFindBusy           DWORD     ?                         ;TRUE: Find is running, it changes the activation itself
 dFindAbortTick      DWORD     ?                         ;Last Esc check (GetTickCount)
 
 .code
@@ -286,9 +287,18 @@ FindSkipFile endp
 
 Method FindDialog.Find, uses xbx xdi xsi
   local cFindStr[2024]:CHR, hComboBox:HWND, dRetValue:DWORD, dWasOpen:DWORD, Item:TVITEM
-  local hActive:HWND, pItemFile:PSTRING, dScope:DWORD
+  local hActive:HWND, pItemFile:PSTRING, dScope:DWORD, hPrevFocus:HWND
 
   SetObject xsi
+  ;Opening or activating an Editor moves the focus out of the dialog => restored at the end
+  mov dFindBusy, TRUE
+  mov hPrevFocus, $invoke(GetFocus)
+  .if xax != 0
+    invoke IsChild, [xsi].hWnd, hPrevFocus
+    .if eax == FALSE
+      mov hPrevFocus, 0
+    .endif
+  .endif
   FindLogStart
   mov dRetValue, FALSE
   invoke FindAbortStart                                 ;Esc aborts a long search
@@ -559,6 +569,13 @@ Method FindDialog.Find, uses xbx xdi xsi
     mov [xsi].dContinue, FALSE                          ;Next search starts again
     mov dRetValue, FALSE
   .endif
+  .if hPrevFocus != 0
+    invoke GetFocus
+    .if xax != hPrevFocus
+      invoke SetFocus, hPrevFocus                       ;Activates the dialog again
+    .endif
+  .endif
+  mov dFindBusy, FALSE
   FindLogStop [xsi].Choices.dScope
   mov eax, dRetValue
 MethodEnd
@@ -1119,6 +1136,10 @@ Method FindDialog.OnActivate, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 
   SetObject xsi
   ACall xsi.OnActivate, wParam, lParam
+  .if dFindBusy != FALSE                                ;Focus moved by Find, not by the user
+    xor eax, eax
+    ExitMethod
+  .endif
   ;The dialog is created hidden at startup (Application.Init). The default focus of
   ;  WM_INITDIALOG activates it there; the posted WM_NEXTDLGCTL below would then activate the
   ;  invisible dialog again after the main window was shown: ADE inactive, keys lost.
@@ -1148,6 +1169,21 @@ Method FindDialog.OnActivate, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     .if xax != NULL
       mov xbx, xax
       invoke GetObjectID, xbx
+      ;While a search is running, the selection is its last match: writing it to the ComboBox would
+      ;  replace the pattern (regular expression) and restart the search (CBN_EDITCHANGE)
+      .if eax == ADE_EditorID && [xsi].dContinue != FALSE
+        mov xcx, [xbx].$Obj(Editor).hWnd
+        .if xcx == [xsi].hEditor
+          mov xcx, [xbx].$Obj(Editor).pFocusedView
+          .if xcx != NULL
+            mov edx, [xcx].$Obj(EditorView).CaretLocation.dLineIndex
+            mov ecx, [xcx].$Obj(EditorView).CaretLocation.dCharIndex
+            .if edx == [xsi].LastCaret.dLineIndex && ecx == [xsi].LastCaret.dCharIndex
+              xor eax, eax
+            .endif
+          .endif
+        .endif
+      .endif
       .if eax == ADE_EditorID
         ;If something is selected, write it to the ComboBox
         mov xax, [xbx].$Obj(Editor).SelectionRange.SELRANGE.pBegSelInfo
