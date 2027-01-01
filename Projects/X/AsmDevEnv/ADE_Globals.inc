@@ -143,6 +143,43 @@ BrkLoadFromJson       proto :POINTER, :POINTER, :HTREEITEM
 BrkProjectRemoved     proto :POINTER, :HTREEITEM
 BrkSaveToJson         proto :POINTER, :POINTER, :HTREEITEM
 BrkStep               proto :POINTER, :POINTER, :SDWORD
+EvWrapCaretIndex      proto :POINTER                    ;ADE_WordWrap.inc
+EvWrapCaretMove       proto :POINTER, :SDWORD
+EvWrapCaretRow        proto :POINTER
+EvWrapCaretShow       proto :POINTER, :DWORD
+EvWrapCellColumn      proto :POINTER, :DWORD, :DWORD
+EvWrapColumn          proto :POINTER, :DWORD, :SDWORD
+EvWrapDrawLines       proto :POINTER, :PRECT
+EvWrapEditorSync      proto :POINTER
+EvWrapAnchorTop       proto :POINTER
+EvWrapFind            proto :POINTER, :DWORD
+EvWrapFree            proto :POINTER
+EvWrapHomeEnd         proto :POINTER, :DWORD
+EvWrapNumDigits       proto :SDWORD
+EvWrapCalcCols        proto :POINTER
+EvWrapLayout          proto :POINTER, :DWORD, :DWORD, :DWORD
+EvWrapLineRows        proto :POINTER, :DWORD
+EvWrapLineStep        proto :POINTER, :DWORD
+EvWrapLineTop         proto :POINTER, :DWORD
+EvWrapLocRow          proto :POINTER, :DWORD, :DWORD
+EvWrapModeChanged     proto :POINTER
+EvWrapRowText         proto :POINTER, :DWORD, :DWORD
+EvWrapScroll          proto :POINTER, :SDWORD
+EvWrapSync            proto :POINTER
+EvWrapTopCopy         proto :POINTER, :POINTER
+EvWrapVert2Line       proto :POINTER, :DWORD
+EvWrapVert2Row        proto :POINTER, :DWORD
+EvWrapWanted          proto :POINTER
+EvVisCount            proto :POINTER
+EvVisTop              proto :POINTER
+WordWrapInit          proto
+WordWrapToggle        proto :POINTER
+EditorVisCountsUpdate proto :POINTER                    ;ADE_EditorView_1.inc
+DrawAlignCols         proto :POINTER, :HDC, :HPEN, :SDWORD, :SDWORD
+DrawExtraCursors      proto :POINTER, :DWORD, :PRECT
+DrawLineExtras        proto :POINTER, :POINTER, :DWORD, :PRECT, :HPEN, :HPEN, :HBRUSH
+DrawLineMark          proto :POINTER, :POINTER, :PRECT
+DrawLineUris          proto :POINTER, :POINTER, :PRECT
 ScrollMapAttach       proto :POINTER                    ;ADE_ScrollMap.inc
 ScrollMapDetach       proto :POINTER
 ScrollMapScrolled     proto :POINTER
@@ -218,6 +255,7 @@ externdef hAdeThemeBrush:HBRUSH
 
 .data
 dAdeDark              DWORD FALSE                       ;ADE.ini [Application] Dark
+dAdeWordWrap          DWORD FALSE                       ;ADE.ini [Application] WordWrap (ADE_WordWrap.inc)
 .code
 DbgWinClear           proto                             ;Implemented in ADE_DbgWnd.inc
 DbgWinDone            proto

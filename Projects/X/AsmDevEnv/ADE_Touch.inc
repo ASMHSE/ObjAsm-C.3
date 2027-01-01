@@ -478,6 +478,12 @@ TouchHandlePos proc uses xbx xdi xsi pView:POINTER, pLoc:POINTER, pPt:PPOINT
   m2m Loc.dCharIndex, [xax].LOCATION.dCharIndex, ecx
   m2m Loc.dLineIndex, [xax].LOCATION.dLineIndex, ecx
   invoke HorzIndex2Pos, xbx, Loc.dCharIndex, Loc.dLineIndex
+  .if [xsi].$Obj(EditorView).pWrapTab != NULL
+    mov dPosX, eax
+    invoke EvWrapLocRow, xsi, Loc.dLineIndex, Loc.dCharIndex  ;ecx = Column of the row begin
+    mov eax, dPosX
+    sub eax, ecx
+  .endif
   sub eax, [xsi].$Obj(EditorView).FirstVisChar.dCharIndex
   .if SIGN?
     xor eax, eax
@@ -987,8 +993,17 @@ Method EditorView.OnGesture, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       .endif
       xor edx, edx
       div ecx
-      add eax, [xsi].dFirstVisLineCount
-      mov [xsi].dZoomAnchorVis, eax
+      .if [xsi].pWrapTab != NULL
+        ;Word wrap: the rows change with the font size => keep the text location
+        invoke EvWrapVert2Row, xsi, eax
+        mov [xsi].dWrapZoomLine, eax
+        mov eax, edx
+        invoke EvWrapRowText, xsi, [xsi].dWrapZoomLine, eax
+        mov [xsi].dWrapZoomChar, eax
+      .else
+        add eax, [xsi].dFirstVisLineCount
+        mov [xsi].dZoomAnchorVis, eax
+      .endif
     .elseif eax != [xsi].dGestureZoomLast && [xsi].dGestureZoomFirst != 0
       mov [xsi].dGestureZoomLast, eax
       invoke MulDiv, [xdi].$Obj(EditorResources).dInitZoomFactor, dDist, [xsi].dGestureZoomFirst
@@ -1006,6 +1021,10 @@ Method EditorView.OnGesture, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
           OCall [xcx].$Obj(Editor).pOwner::ClientWnd.UpdateEditors
           ;The anchor line stays below the fingers
           OCall xsi.GetCodeData, [xsi].FirstVisChar.dLineIndex
+          .if [xsi].pWrapTab != NULL
+            invoke EvWrapLocRow, xsi, [xsi].dWrapZoomLine, [xsi].dWrapZoomChar
+            mov [xsi].dZoomAnchorVis, eax
+          .endif
           mov ecx, [xdi].$Obj(EditorResources).dLineHeight
           .if ecx == 0
             inc ecx
@@ -1019,6 +1038,9 @@ Method EditorView.OnGesture, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
             xor ecx, ecx
           .endif
           mov eax, [xsi].dFirstVisLineCount
+          .if [xsi].pWrapTab != NULL
+            mov eax, [xsi].dWrapTop
+          .endif
           sub eax, ecx                                  ;> 0 => earlier lines
           .if eax != 0
             invoke TouchScrollVert, xsi, eax

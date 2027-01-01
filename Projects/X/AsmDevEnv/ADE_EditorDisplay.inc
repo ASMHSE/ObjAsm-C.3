@@ -192,6 +192,7 @@ Method EditorDisplay.InformDeletionOf, uses xbx xsi, dLineNumber:DWORD
   .if ecx < [xsi].View.FirstVisChar.dLineIndex
     ;A line before the 1st visible line is deleted => the 1st visible line moves up by one index
     dec [xsi].View.FirstVisChar.dLineIndex
+    dec [xsi].View.dWrapRowLine                         ;Word wrap: keep the top row
     OCall [xbx].$Obj(Editor).Lines::Collection.ItemAt, dLineNumber
     .if xax != NULL
       .ifBitClr [xax].$Obj(EditorLine).dFlags, ELF_HIDDEN
@@ -203,6 +204,7 @@ Method EditorDisplay.InformDeletionOf, uses xbx xsi, dLineNumber:DWORD
 
   .elseif ecx == [xsi].View.FirstVisChar.dLineIndex
     ;The 1st visible line is deleted => the next visible line becomes the 1st one
+    mov [xsi].View.dWrapRowLine, -1                     ;Word wrap: begin at its first row
     m2m dIndex, dLineNumber, eax
     MoveToNextVisEditorLine xbx, dIndex
     .if xax != NULL
@@ -244,6 +246,7 @@ Method EditorDisplay.InformInsertionOf, uses xsi, dLineNumber:DWORD
   .if ecx <= [xsi].View.FirstVisChar.dLineIndex                   ;A line before the 1st vis line is to be inserted
     inc [xsi].View.dFirstVisLineCount
     inc [xsi].View.FirstVisChar.dLineIndex
+    inc [xsi].View.dWrapRowLine                         ;Word wrap: keep the top row
   .endif
 
   ;Keep the caret on the same text line
@@ -583,6 +586,9 @@ Method EditorDisplay.OnScrollVert, uses xsi, wParam:WPARAM, lParam:LPARAM
     ;The scrollbar position counts visible lines (not line indices, folded lines are hidden)
     OCall [xsi].View::EditorView.GetCodeData, [xsi].View.FirstVisChar.dLineIndex   ;Exact count
     mov edx, [xsi].View.dFirstVisLineCount
+    .if [xsi].View.pWrapTab != NULL
+      mov edx, [xsi].View.dWrapTop                      ;Word wrap: screen rows
+    .endif
     mov eax, ScrollInfo.nTrackPos
     .if edx < eax
       sub eax, edx
@@ -1035,6 +1041,10 @@ Method EditorDisplay.SetupScrollBarHorz, uses xbx xsi
 
   mov ecx, [xbx].$Obj(Editor).dMaxLineCharCount
   mov edx, [xsi].View.FirstVisChar.dCharIndex
+  .if [xsi].View.pWrapTab != NULL
+    xor ecx, ecx                                        ;Word wrap: no horizontal scrolling
+    xor edx, edx
+  .endif
   .if ecx <= eax && edx == 0
     ;All lines fit horizontally
     dec eax
@@ -1087,6 +1097,11 @@ Method EditorDisplay.SetupScrollBarVert, uses xbx xsi
 
   mov ecx, [xbx].$Obj(Editor).dVisLineCount
   mov edx, [xsi].View.dFirstVisLineCount
+  .if [xsi].View.pWrapTab != NULL
+    mov ecx, [xsi].View.dWrapTotal                      ;Word wrap: the unit is a screen row
+    mov edx, [xsi].View.dWrapTop
+  .endif
+  mov dPos, edx
   .if ecx <= eax && edx == 0
     ;All lines fit vertically
     dec eax
@@ -1103,7 +1118,6 @@ Method EditorDisplay.SetupScrollBarVert, uses xbx xsi
     .endif
     dec ecx
     mov dMax, ecx
-    m2m dPos, [xsi].View.dFirstVisLineCount, edx
     mov dEnable, TRUE
   .endif
   invoke UpdateScrollBar, [xsi].ScrollBarVert.hWnd, dMax, dPage, dPos, dEnable

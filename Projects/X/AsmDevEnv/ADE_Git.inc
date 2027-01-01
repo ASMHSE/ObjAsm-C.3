@@ -23,6 +23,7 @@ GIT_OUT_MAX         equ   64*1024*1024                  ;More output is not kept
 ;Flags of a command
 GCF_GOON            equ   BIT00                         ;Its failure does not matter
 GCF_UNDO            equ   BIT01                         ;Runs only if a command before has failed
+GCF_INDEX           equ   BIT02                         ;Works with the copy of the index (GITJOB.pEnv)
 
 GITCMD struct
   pLine             PSTRING   ?                         ;Command line without git.exe
@@ -50,6 +51,10 @@ GITJOB struct
   cFile1            CHR       MAX_PATH dup(?)           ;Temporary files, deleted at the end
   cFile2            CHR       MAX_PATH dup(?)
   cFile3            CHR       MAX_PATH dup(?)
+  cFile4            CHR       ADE_PATH_CHARS dup(?)     ;Copy of the index
+  pEnv              POINTER   ?                         ;Environment for the copy of the index or NULL
+  dOldSize          DWORD     ?                         ;.gitignore before the change, -1 = no file
+  dNewSize          DWORD     ?                         ;.gitignore after the change, 0 = not changed
   Cmd               GITCMD    GIT_CMDS dup({})
 GITJOB ends
 PGITJOB typedef ptr GITJOB
@@ -340,6 +345,12 @@ GitJobFree proc uses xbx xdi xsi pJob:PGITJOB
   .if [xbx].GITJOB.cFile3[0] != 0
     invoke DeleteFile, addr [xbx].GITJOB.cFile3
   .endif
+  .if [xbx].GITJOB.cFile4[0] != 0
+    invoke DeleteFile, addr [xbx].GITJOB.cFile4
+  .endif
+  .if [xbx].GITJOB.pEnv != NULL
+    MemFree [xbx].GITJOB.pEnv
+  .endif
   .if [xbx].GITJOB.hJobObj != 0
     invoke CloseHandle, [xbx].GITJOB.hJobObj
   .endif
@@ -418,7 +429,7 @@ GitPipeRead endp
 GitExec proc uses xbx xdi xsi pJob:PGITJOB, pCmd:PGITCMD
   local SecAttr:SECURITY_ATTRIBUTES, StartInfo:STARTUPINFO, ProcInfo:PROCESS_INFORMATION
   local hOutRead:HANDLE, hOutWrite:HANDLE, hErrRead:HANDLE, hErrWrite:HANDLE, hNul:HANDLE
-  local pLine:PSTRING, dGot:DWORD, dEnded:DWORD, dCode:DWORD
+  local pLine:PSTRING, dGot:DWORD, dEnded:DWORD, dCode:DWORD, pEnv:POINTER
 
   mov xbx, pJob
   mov xdi, pCmd
@@ -454,9 +465,13 @@ GitExec proc uses xbx xdi xsi pJob:PGITJOB, pCmd:PGITCMD
   m2m StartInfo.hStdInput, hNul, xax
   m2m StartInfo.hStdOutput, hOutWrite, xax
   m2m StartInfo.hStdError, hErrWrite, xax
+  m2m pEnv, pGitEnv, xax
+  .if [xdi].GITCMD.dFlags & GCF_INDEX
+    m2m pEnv, [xbx].GITJOB.pEnv, xax
+  .endif
   invoke CreateProcess, addr cGitExe, pLine, NULL, NULL, TRUE, \
                         CREATE_NO_WINDOW or CREATE_UNICODE_ENVIRONMENT or CREATE_SUSPENDED, \
-                        pGitEnv, addr [xbx].GITJOB.cRoot, addr StartInfo, addr ProcInfo
+                        pEnv, addr [xbx].GITJOB.cRoot, addr StartInfo, addr ProcInfo
   mov esi, eax
   invoke CloseHandle, hOutWrite
   invoke CloseHandle, hErrWrite

@@ -309,6 +309,8 @@ CStr szKcNV7, "Output.Clear"
 CStr szKcTV7, "Output: Clear the output pane"
 CStr szKcNV8, "Output.Save"
 CStr szKcTV8, "Output: Save the output pane"
+CStr szKcNV9, "View.WordWrap"
+CStr szKcTV9, "View: Word wrap"
 
 
 .data
@@ -383,6 +385,7 @@ KeyCmds label KEYCMD
   KeyCmd IDM_VIEW_SLNMGR       , szKcNV4, szKcTV4, NULL
   KeyCmd IDM_VIEW_OUTPUT       , szKcNV5, szKcTV5, NULL
   KeyCmd IDM_VIEW_STATUSBAR    , szKcNV6, szKcTV6, NULL
+  KeyCmd IDM_VIEW_WORDWRAP     , szKcNV9, szKcTV9, NULL
   KeyCmd IDM_OUTPUT_CLEAR      , szKcNV7, szKcTV7, NULL
   KeyCmd IDM_OUTPUT_SAVE       , szKcNV8, szKcTV8, NULL
   KeyCmd IDM_DBG_START        , szKcND0, szKcTD0, NULL

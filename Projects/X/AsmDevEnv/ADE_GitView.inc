@@ -34,6 +34,7 @@ GVS_BINARY          equ   BIT01
 GVS_UNPUSHED        equ   BIT02                         ;Commit that is not on the server
 GVS_MERGE           equ   BIT03                         ;Commit with several parents
 GVS_COUNTED         equ   BIT04                         ;dNum1 and dNum2 are valid
+GVS_UNTRACKED       equ   BIT05                         ;File that is taken out of the index
 
 ;Groups of changed files
 GVG_CONFLICT        equ   0
@@ -1233,7 +1234,11 @@ GvTipText proc uses xbx xdi xsi pView:POINTER, pRow:PGVROW
     .if eax == "?" || eax == "A"
       invoke StrCat, xdi, $OfsCStr(13, 10, "New file")
     .elseif eax == "D"
-      invoke StrCat, xdi, $OfsCStr(13, 10, "Deleted file")
+      .if [xbx].GVROW.dState & GVS_UNTRACKED
+        invoke StrCat, xdi, $OfsCStr(13, 10, "Git does not track this file any more")
+      .else
+        invoke StrCat, xdi, $OfsCStr(13, 10, "Deleted file")
+      .endif
     .elseif eax == "U"
       invoke StrCat, xdi, $OfsCStr(13, 10, "Conflict: both sides changed it")
     .else

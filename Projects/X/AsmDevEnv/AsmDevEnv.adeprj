@@ -838,6 +838,12 @@
       "Group":9
     },
     {
+      "DispName":"ADE_WordWrap.inc",
+      "FileName":".\\ADE_WordWrap.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
       "DispName":"ADE_Workspace.inc",
       "FileName":".\\ADE_Workspace.inc",
       "Type":2,

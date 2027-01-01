@@ -6484,6 +6484,12 @@ Method CodeTips.TipShow, uses xbx xdi xsi, pView:POINTER, dMode:DWORD, pEntry:PO
   mov Pt.y, eax
   invoke HorzIndex2Pos, [xbx].$Obj(EditorView).pEditor, dAnchor, \
                         [xbx].$Obj(EditorView).CaretLocation.dLineIndex
+  .if [xbx].$Obj(EditorView).pWrapTab != NULL
+    mov Pt.x, eax
+    invoke EvWrapCaretRow, xbx                          ;Word wrap: column of the row
+    mov eax, Pt.x
+    sub eax, ecx
+  .endif
   sub eax, [xbx].$Obj(EditorView).FirstVisChar.dCharIndex
   .if SIGN?
     xor eax, eax

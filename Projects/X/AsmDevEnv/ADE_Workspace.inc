@@ -256,6 +256,11 @@ Method EditorView.WorkspaceLoad, uses xbx xdi xsi, pStream:$ObjPtr(Stream)
   m2m [xsi].CaretLocation.dLineIndex, CaretLoc.dLineIndex, eax
   m2m [xsi].CaretLocation.dCharIndex, CaretLoc.dCharIndex, eax
   mov [xsi].dLockedCharIndex, -1
+  .if [xsi].pWrapTab != NULL
+    ;Word wrap: begin with the first row of the line, no horizontal scrolling. The row is not stored.
+    mov [xsi].FirstVisChar.dCharIndex, 0
+    mov [xsi].dWrapRowLine, -1
+  .endif
   OCall xsi.GetCodeData, [xsi].FirstVisChar.dLineIndex  ;Recount dFirstVisLineCount
   OCall xsi.SelectBeginAtCaretLocation
 MethodEnd

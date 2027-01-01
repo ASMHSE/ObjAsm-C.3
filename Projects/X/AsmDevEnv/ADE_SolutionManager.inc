@@ -2989,7 +2989,7 @@ SlnShellExec proc uses xbx xsi pApp:POINTER, pProgram:PSTRING, pParams:PSTRING
   .endif
   invoke MemZero, addr SEI, sizeof(SEI)
   mov SEI.cbSize, sizeof(SEI)
-  mov SEI.fMask, SEE_MASK_DEFAULT
+  mov SEI.fMask, SEE_MASK_NOASYNC                       ;SlnRunCommand restores the current directory
   m2m SEI.hwnd, [xsi].$Obj(Application).hWnd, xax
   c2m SEI.lpVerb, $OfsCStr("open"), xax
   lea xax, cFile
@@ -3024,15 +3024,16 @@ SlnSetRunFrom endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  SlnRunCommand
-; Purpose:    Run a command item. Its directory becomes the current directory. The $(Name)
-;             variables are replaced with the values of the Solution Manager and the active Editor
-;             (see above).
+; Purpose:    Run a command item. Its directory is the current directory while it is started, then
+;             the previous one is restored. The $(Name) variables are replaced with the values of
+;             the Solution Manager and the active Editor (see above).
 ; Arguments:  Arg1: -> Application.
 ;             Arg2: Command HTREEITEM.
 ; Return:     Nothing.
 
 SlnRunCommand proc uses xbx xdi xsi pApp:POINTER, hItem:HTREEITEM
   local cDir[ADE_PATH_CHARS]:CHR, pParams:PSTRING, pProgram:PSTRING
+  local cPrevDir[ADE_PATH_CHARS]:CHR
 
   mov xsi, pApp
   invoke SlnSetRunFrom, xsi, hItem                      ;Its project becomes the active one
@@ -3040,6 +3041,10 @@ SlnRunCommand proc uses xbx xdi xsi pApp:POINTER, hItem:HTREEITEM
   OCall xbx::SolutionManager.GetItemFullFileName, hItem
   .if xax != NULL
     mov xdi, xax
+    invoke GetCurrentDirectory, lengthof cPrevDir, addr cPrevDir
+    .if eax == 0 || eax >= lengthof cPrevDir
+      mov cPrevDir[0], 0                                ;Unknown => not restored
+    .endif
     invoke SlnHasVars, xdi
     .if eax != FALSE
       ;$(Name) variables => program + parameters
@@ -3061,6 +3066,9 @@ SlnRunCommand proc uses xbx xdi xsi pApp:POINTER, hItem:HTREEITEM
         invoke SetCurrentDirectory, addr cDir
       .endif
       OCall xsi::Application.Execute, xdi
+    .endif
+    .if cPrevDir[0] != 0
+      invoke SetCurrentDirectory, addr cPrevDir
     .endif
     invoke StrDispose, xdi
   .endif

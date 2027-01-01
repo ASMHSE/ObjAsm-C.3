@@ -1056,6 +1056,36 @@ ExpNotify proc uses xbx xdi pHdr:POINTER
 ExpNotify endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  ExpShellShow
+; Purpose:    Show a file or folder in the Windows Explorer. If it does not exist any more, the nearest
+;             existing folder is opened.
+; Arguments:  Arg1: -> Path.
+; Return:     Nothing.
+
+ExpShellShow proc pPath:PSTRING
+  local cPath[ADE_PATH_CHARS]:CHR, cParams[ADE_PATH_CHARS + 16]:CHR, dGone:DWORD
+
+  mov dGone, FALSE
+  invoke StrCCopy, addr cPath, pPath, ADE_PATH_CHARS - 1
+  .while TRUE
+    invoke PathFileExists, addr cPath
+    .break .if eax != FALSE
+    mov dGone, TRUE
+    invoke PathRemoveFileSpec, addr cPath
+    .break .if eax == FALSE
+  .endw
+  .if dGone == FALSE
+    invoke StrCopy, addr cParams, addr szExpSelect
+  .else
+    invoke StrCopy, addr cParams, addr szExpQuote
+  .endif
+  invoke StrCat, addr cParams, addr cPath
+  invoke StrCat, addr cParams, addr szExpQuote
+  invoke ShellExecute, $ObjTmpl(Application).hWnd, NULL, $OfsCStr("explorer.exe"), addr cParams, NULL, SW_SHOWNORMAL
+  ret
+ExpShellShow endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  ExpContextMenu
 ; Purpose:    WM_CONTEXTMENU of the Explorer tree.
 ; Arguments:  Arg1: lParam of the message.
@@ -1064,7 +1094,7 @@ ExpNotify endp
 ExpContextMenu proc uses xbx xdi lParam:LPARAM
   local Pnt:POINT, Hit:TVHITTESTINFO, hItem:HTREEITEM, hMenu:HMENU, hGroupMenu:HMENU
   local dFlags:DWORD, dIsFile:DWORD, dCommand:DWORD, hEditor:HWND, Rct:RECT
-  local cPath[ADE_PATH_CHARS]:CHR, cParams[ADE_PATH_CHARS + 16]:CHR, hMem:HANDLE
+  local cPath[ADE_PATH_CHARS]:CHR, hMem:HANDLE
 
   .if DWORD ptr lParam == -1                            ;Keyboard: at the selected item
     mov hItem, $invoke(ExpNext, 0, TVGN_CARET)
@@ -1136,10 +1166,7 @@ ExpContextMenu proc uses xbx xdi lParam:LPARAM
     mov hEditor, xcx
     invoke AtpAddFile, addr $ObjTmpl(Application), dCommand, addr cPath, hEditor
   .elseif eax == EXPM_SHELL
-    invoke StrCopy, addr cParams, addr szExpSelect
-    invoke StrCat, addr cParams, addr cPath
-    invoke StrCat, addr cParams, addr szExpQuote
-    invoke ShellExecute, $ObjTmpl(Application).hWnd, NULL, $OfsCStr("explorer.exe"), addr cParams, NULL, SW_SHOWNORMAL
+    invoke ExpShellShow, addr cPath
   .elseif eax == EXPM_COPY
     invoke OpenClipboard, $ObjTmpl(Application).hWnd
     .if eax != FALSE

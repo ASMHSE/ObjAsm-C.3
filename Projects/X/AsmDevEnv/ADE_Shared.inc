@@ -16,8 +16,8 @@ VER_PRODUCTVERSION            equ       1,0,0,0
 VER_PRODUCTVERSION_STR        textequ   <1.0>
 
 ;Build information - updated automatically -
-BUILD_NUMBER                  equ       265
-BUILD_DATE_STR                textequ   <2026-12-31>
+BUILD_NUMBER                  equ       14
+BUILD_DATE_STR                textequ   <2027-01-01>
 BUILD_BITNESS                 equ       64
 BUILD_MODE                    equ       DBG
 
@@ -167,6 +167,7 @@ IDM_DBG_COMMAND               equ       300
 IDM_DBG_WINDOW                equ       301
 IDM_VIEW_TB_DEBUG             equ       302
 IDM_VIEW_DOCTABS              equ       303
+IDM_VIEW_WORDWRAP             equ       308
 
 IDM_HELP                      equ       900
 IDM_HELP_HELP                 equ       901

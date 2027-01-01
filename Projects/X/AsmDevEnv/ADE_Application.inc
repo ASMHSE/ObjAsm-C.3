@@ -602,7 +602,7 @@ Method Application.Execute, uses xbx xdi xsi, pCommand:PSTRING
     mov xbx, xax
     invoke ExpandEnvironmentStrings, pCommand, xbx, edi
     mov SEI.cbSize, sizeof(SEI)
-    mov SEI.fMask, SEE_MASK_DEFAULT
+    mov SEI.fMask, SEE_MASK_NOASYNC                     ;SlnRunCommand restores the current directory
     m2m SEI.hwnd, [xsi].hWnd, xax
     c2m SEI.lpVerb, $OfsCStr("open"), xax
     mov SEI.lpFile, xbx
@@ -2563,6 +2563,9 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     invoke ViewApply, xsi
     invoke DocTabsSync
     xor eax, eax
+  .elseif ax == IDM_VIEW_WORDWRAP                        ;Word wrap of all editors (ADE_WordWrap.inc)
+    invoke WordWrapToggle, xsi
+    xor eax, eax
   .elseif ax == IDM_GIT_PANEL                            ;GitHub in the left panel, again = solution
     mov ebx, EXPV_GITHUB
     .ifBitClr [xsi].dViewHide, VWH_SLNMGR
@@ -2653,7 +2656,7 @@ Method Application.OnCommand, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
 
   ;Messages for help menu
   .elseif ax == IDM_HELP_HELP
-    invoke PdfView, [xsi].hWnd, $OfsCStr("ADE_Manual.pdf"), NULL
+    invoke AdeManualOpen, [xsi].hWnd                    ;ADE_Helper.inc
     xor eax, eax
 
   .elseif ax == IDM_DBG_BPPREV || ax == IDM_DBG_BPNEXT
@@ -2755,6 +2758,7 @@ Method Application.OnCreate, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   ;Frame and caption: NeoWindow
   ACall xsi.OnCreate, wParam, lParam
   invoke AppThemeInit                                   ;Light or dark (ADE_FrameMenu.inc)
+  invoke WordWrapInit                                   ;Word wrap on or off (ADE_WordWrap.inc)
   OCall xsi.AddCaptionButton, IDM_VIEW_THEME, NWG_THEME, $OfsCStr("Light / Dark")
   lea xax, NcFrameTheme
   mov [xsi].pFrameTheme, xax                            ;See OnFrameTheme
@@ -3262,7 +3266,9 @@ Method Application.Layout, uses xsi
         .endif
       .endif
       invoke MoveWindow, [xsi].RBar.hWnd, 0, dTop, dBarWidth, RbRect.right, FALSE
-      mov eax, RbRect.right
+      invoke GetWindowRect, [xsi].RBar.hWnd, addr RbRect  ;The new width can change its rows
+      mov eax, RbRect.bottom
+      sub eax, RbRect.top
       add dTop, eax
     .endif
 
@@ -3771,6 +3777,11 @@ ViewUpdateMenu proc uses xbx xdi xsi pApp:POINTER, hPopup:HMENU
   ViewCheck IDM_VIEW_SLNMGR,    VWH_SLNMGR
   ViewCheck IDM_VIEW_STATUSBAR, VWH_STATUSBAR
   ViewCheck IDM_VIEW_DOCTABS,   VWH_DOCTABS
+  mov edi, MF_BYCOMMAND or MF_UNCHECKED
+  .if dAdeWordWrap != FALSE
+    mov edi, MF_BYCOMMAND or MF_CHECKED
+  .endif
+  invoke CheckMenuItem, xbx, IDM_VIEW_WORDWRAP, edi
   mov edi, MF_BYCOMMAND or MF_UNCHECKED
   .ifBitClr [xsi].dViewHide, VWH_SLNMGR
     .if dExpView == EXPV_EXPLORER

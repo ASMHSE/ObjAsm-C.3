@@ -1521,6 +1521,7 @@ EditorSetViewLocation proc uses xbx xdi xsi pLuaState:ptr lua_State
   mov xdi, xax                                          ;xdi -> EditorDisplay
   m2m [xdi].$Obj(EditorDisplay).View.FirstVisChar.dCharIndex, dCharIndex, eax
   m2m [xdi].$Obj(EditorDisplay).View.FirstVisChar.dLineIndex, dLineIndex, eax
+  mov [xdi].$Obj(EditorDisplay).View.dWrapRowLine, -1   ;Word wrap: first row of the line
   OCall [xdi].$Obj(EditorDisplay).View::EditorView.GetCodeData, dLineIndex  ;Update visible line counters
   OCall [xdi].$Obj(EditorDisplay).View::EditorView.SetGuiLayout
   OCall [xdi].$Obj(EditorDisplay).View::EditorView.CaretSet

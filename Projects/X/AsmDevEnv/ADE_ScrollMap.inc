@@ -15,6 +15,8 @@
 ;             - Marks: breakpoint, bookmark, change marker (line mark in the output pane) from left to
 ;               right like in the selection bar and with the same width.
 ;             - Folded (hidden) lines are not shown, like on the scrollbar.
+;             - Word wrap: all positions count screen rows, like on the scrollbar. The map shows the
+;               lines broken at the same places as in the Editor (SmRowStep).
 ;             - ADE.ini [Application] ScrollMap = On, Off (map only, the marks are always shown).
 ; ==================================================================================================
 
@@ -57,6 +59,7 @@ SBM_DATA ends
 SmMarkGet           proto :POINTER, :POINTER
 SmMarkColor         proto :POINTER, :DWORD
 SbmFill             proto :HDC, :PRECT, :POINTER, :DWORD
+SmRowFind           proto :DWORD
 
 .const
 CStr szScrollMap,       "ScrollMap"
@@ -101,6 +104,15 @@ sdSmPeekLine        SDWORD    SM_NONE
 dSmBack             DWORD     0                         ;Colors in the format of the DIB
 dSmCol              DWORD     0                         ;Column of SmRun
 dSmTab              DWORD     4
+dSmColMax           DWORD     SM_COLS                   ;SmRun draws up to this column
+pSmWrapView         POINTER   NULL                      ;-> EditorView if it is wrapped
+pSmRowEnd           POINTER   NULL                      ;-> Char where the next row begins
+pSmText             POINTER   NULL                      ;Wrapped line
+dSmTextLen          DWORD     0
+dSmRowNext          DWORD     0                         ;Char index and column of the next row
+dSmRowNextCol       DWORD     0
+dSmRowCol           DWORD     0                         ;Column of the row begin
+sdSmRowY            SDWORD    0                         ;Distance to the first row of the line
 
 .code
 
@@ -201,6 +213,47 @@ SmFill proc uses xbx xdi xsi sdX:SDWORD, sdY:SDWORD, sdW:SDWORD, sdH:SDWORD, dCo
 SmFill endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  SmRowStep
+; Purpose:    Word wrap: continue on the next row of the line (SmRun).
+; Arguments:  Arg1: Y position of the line in the map.
+; Return:     Nothing. Below the map dSmColMax is set to 0, this ends the line.
+
+SmRowStep proc sdY:SDWORD
+  m2m dSmRowCol, dSmRowNextCol, eax
+  mov eax, sdSmLineH
+  add sdSmRowY, eax
+  invoke SmRowFind, dSmRowNext
+  mov eax, sdY
+  add eax, sdSmRowY
+  .if SDWORD ptr eax >= sdSmH
+    mov dSmColMax, 0
+  .endif
+  ret
+SmRowStep endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  SmRowFind
+; Purpose:    Word wrap: find the end of the row that begins at a char index (column dSmRowCol).
+; Arguments:  Arg1: Char index.
+; Return:     Nothing. pSmRowEnd = NULL if it is the last row.
+
+SmRowFind proc uses xbx dStart:DWORD
+  mov xbx, pSmWrapView
+  invoke WrapNextRow, pSmText, dSmTextLen, dStart, dSmRowCol, \
+                      [xbx].$Obj(EditorView).dWrapCols, [xbx].$Obj(EditorView).dWrapTabWidth
+  mov dSmRowNext, eax
+  mov dSmRowNextCol, edx
+  .if eax >= dSmTextLen
+    mov pSmRowEnd, NULL
+  .else
+    shl eax, (sizeof(CHR) - 1)
+    add xax, pSmText
+    mov pSmRowEnd, xax
+  .endif
+  ret
+SmRowFind endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  SmRun
 ; Purpose:    Draw characters of a line in one color.
 ; Arguments:  Arg1: -> Text.
@@ -224,7 +277,13 @@ SmRun proc uses xbx xdi xsi pText:POINTER, dCount:DWORD, sdY:SDWORD, dColor:COLO
   mov dStrong, eax
 
   mov xsi, pText
-  .while dCount != 0 && dSmCol < SM_COLS
+  .while dCount != 0
+    mov eax, dSmCol
+    .break .if eax >= dSmColMax
+    .if xsi == pSmRowEnd
+      invoke SmRowStep, sdY
+      .continue
+    .endif
     movzx eax, CHR ptr [xsi]
     .if eax == TAB
       mov eax, dSmCol
@@ -240,9 +299,11 @@ SmRun proc uses xbx xdi xsi pText:POINTER, dCount:DWORD, sdY:SDWORD, dColor:COLO
           mov eax, dRow
           .break .if eax >= sdSmLineH
           add eax, sdY
+          add eax, sdSmRowY
           .if SDWORD ptr eax >= 0 && SDWORD ptr eax < sdSmH
             imul eax, sdSmW
             mov ecx, dSmCol
+            sub ecx, dSmRowCol
             imul ecx, sdSmCharW
             add ecx, sdSmTextX
             mov edx, ecx
@@ -301,6 +362,14 @@ SmLine proc uses xbx xdi xsi pLine:POINTER, pRes:POINTER, sdY:SDWORD
   m2m dLen, [xsi].$Obj(EditorLine).dLength, eax
   m2z dIndex
   m2z dSmCol
+  .if pSmWrapView != NULL
+    mov pSmText, xdi
+    m2m dSmTextLen, dLen, eax
+    m2z dSmRowCol
+    m2z sdSmRowY
+    mov dSmColMax, 7FFFFFFFh                            ;All columns, each row is clipped
+    invoke SmRowFind, 0
+  .endif
   mov xcx, pRes
   m2m dRegular, [xcx].$Obj(EditorResources).EditorTextRegular.ForeColor, eax
   m2m dComment, [xcx].$Obj(EditorResources).EditorTextComment.ForeColor, eax
@@ -313,7 +382,9 @@ SmLine proc uses xbx xdi xsi pLine:POINTER, pRes:POINTER, sdY:SDWORD
     ret
   .endif
 
-  .while dSmCol < SM_COLS
+  .while TRUE
+    mov eax, dSmCol
+    .break .if eax >= dSmColMax
     mov eax, dIndex
     .break .if eax >= dLen
     lea xbx, [xdi + sizeof(CHR)*xax]
@@ -410,11 +481,13 @@ SmMetrics proc uses xbx xsi
   local Info:SCROLLBARINFO, sdTrack:SDWORD, sdRange:SDWORD, sdMaxTop:SDWORD
 
   mov xsi, pSmDisplay
-  mov xbx, [xsi].$Obj(EditorDisplay).pOwner             ;xbx -> Editor
   OCall [xsi].$Obj(EditorDisplay).View::EditorView.GetCodeData, \
         [xsi].$Obj(EditorDisplay).View.FirstVisChar.dLineIndex
-  m2m sdSmTop, [xsi].$Obj(EditorDisplay).View.dFirstVisLineCount, eax
-  m2m sdSmCount, [xbx].$Obj(Editor).dVisLineCount, eax
+  lea xbx, [xsi].$Obj(EditorDisplay).View
+  invoke EvVisTop, xbx
+  mov sdSmTop, eax
+  invoke EvVisCount, xbx
+  mov sdSmCount, eax
   mov eax, [xsi].$Obj(EditorDisplay).View.dLineMaxFullVis
   .if eax == 0
     inc eax
@@ -497,6 +570,16 @@ SmRender proc uses xbx xdi xsi
   .endif
   invoke SmMetrics
   mov xsi, pSmDisplay
+  ;Word wrap of this View
+  xor ecx, ecx
+  .if [xsi].$Obj(EditorDisplay).View.pWrapTab != NULL
+    lea xcx, [xsi].$Obj(EditorDisplay).View
+  .endif
+  mov pSmWrapView, xcx
+  mov pSmRowEnd, NULL
+  mov dSmColMax, SM_COLS
+  m2z dSmRowCol
+  m2z sdSmRowY
   m2m pEditor, [xsi].$Obj(EditorDisplay).pOwner, xax
   mov xdi, [xsi].$Obj(EditorDisplay).pResources
   mov pRes, xdi
@@ -527,6 +610,11 @@ SmRender proc uses xbx xdi xsi
   mov xbx, pEditor
   m2z dLow
   m2m dHigh, [xbx].$Obj(Editor).Lines.dCount, eax
+  .if pSmWrapView != NULL
+    invoke EvWrapFind, pSmWrapView, dFirst
+    mov dLow, eax
+    mov dHigh, eax                                      ;Found
+  .endif
   .while TRUE
     mov eax, dLow
     .break .if eax >= dHigh
@@ -555,6 +643,10 @@ SmRender proc uses xbx xdi xsi
       .continue
     .endif
     mov eax, [xsi].$Obj(EditorLine).dVisIndex
+    .if pSmWrapView != NULL
+      lea eax, [edi - 1]
+      invoke EvWrapLineTop, pSmWrapView, eax
+    .endif
     imul eax, sdSmLineH
     sub eax, sdSmOff
     mov sdY, eax
@@ -1005,11 +1097,14 @@ SmTick proc uses xbx xdi xsi
     .endif
     mov dRedraw, TRUE
   .endif
-  mov xdi, [xsi].$Obj(EditorDisplay).pOwner
-  mov eax, sdPeek
-  mov ecx, [xsi].$Obj(EditorDisplay).View.dFirstVisLineCount
-  mov edx, [xdi].$Obj(Editor).dVisLineCount
-  .if eax != sdSmPeekY || ecx != sdSmTop || edx != sdSmCount
+  lea xdi, [xsi].$Obj(EditorDisplay).View
+  invoke EvVisTop, xdi
+  .if eax != sdSmTop
+    mov dRedraw, TRUE
+  .endif
+  invoke EvVisCount, xdi
+  mov ecx, sdPeek
+  .if eax != sdSmCount || ecx != sdSmPeekY
     mov dRedraw, TRUE
   .endif
   .if dRedraw != FALSE
@@ -1055,7 +1150,13 @@ SmScrollTo proc uses xsi sdLine:SDWORD
   .if SDWORD ptr eax < 0
     xor eax, eax
   .endif
-  sub eax, [xsi].$Obj(EditorDisplay).View.dFirstVisLineCount
+  mov dDiff, eax
+  lea xsi, [xsi].$Obj(EditorDisplay).View
+  invoke EvVisTop, xsi
+  mov xsi, pSmDisplay
+  mov ecx, eax
+  mov eax, dDiff
+  sub eax, ecx
   .if eax != 0
     .if SDWORD ptr eax > 0
       mov dDiff, eax
@@ -1222,8 +1323,8 @@ SmPrepare proc uses xbx xsi pDisplay:POINTER
   .endif
 
   ;Nothing to scroll => no map
-  mov xbx, [xsi].$Obj(EditorDisplay).pOwner
-  mov eax, [xbx].$Obj(Editor).dVisLineCount
+  lea xbx, [xsi].$Obj(EditorDisplay).View
+  invoke EvVisCount, xbx
   .if eax <= [xsi].$Obj(EditorDisplay).View.dLineMaxFullVis
     xor eax, eax
     ret
@@ -1276,6 +1377,7 @@ ScrollMapScrolled endp
 
 SbmCalc proc uses xbx xdi xsi pDisplay:POINTER, pData:POINTER
   local Info:SCROLLBARINFO, dRows:DWORD, dCount:DWORD, dMark:DWORD, dIndex:DWORD, dVis:DWORD
+  local pWrapView:POINTER
 
   mov xdi, pData
   invoke MemZero, xdi, sizeof(SBM_DATA)
@@ -1289,6 +1391,14 @@ SbmCalc proc uses xbx xdi xsi pDisplay:POINTER, pData:POINTER
   mov xbx, [xsi].$Obj(EditorDisplay).pOwner
   invoke EditorVisCountsUpdate, xbx
   m2m dCount, [xbx].$Obj(Editor).dVisLineCount, eax
+  mov pWrapView, NULL
+  .if [xsi].$Obj(EditorDisplay).View.pWrapTab != NULL
+    lea xax, [xsi].$Obj(EditorDisplay).View
+    mov pWrapView, xax
+    invoke EvWrapSync, pWrapView
+    invoke EvVisCount, pWrapView
+    mov dCount, eax
+  .endif
   .if dRows == 0 || dCount == 0
     ret
   .endif
@@ -1298,6 +1408,10 @@ SbmCalc proc uses xbx xdi xsi pDisplay:POINTER, pData:POINTER
     invoke SmMarkGet, xsi, xax
     .if eax != 0
       mov dMark, eax
+      .if pWrapView != NULL
+        invoke EvWrapLineTop, pWrapView, dIndex
+        mov dVis, eax
+      .endif
       mov eax, dVis
       .if eax >= dCount
         mov eax, dCount

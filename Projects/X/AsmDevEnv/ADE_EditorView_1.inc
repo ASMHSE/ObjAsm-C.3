@@ -102,6 +102,9 @@ EvTdMouseLoc proc uses xbx xdi xsi pView:POINTER, pPoint:POINTER, pLoc:POINTER
   mov xdi, xax
   mov eax, [xsi].$Obj(EditorView).FirstVisChar.dCharIndex
   add eax, Index.x
+  .if [xsi].$Obj(EditorView).pWrapTab != NULL
+    invoke EvWrapColumn, xsi, Index.y, Index.x
+  .endif
   mov dColumn, eax
   OCall xdi::EditorLine.Col2Index, dColumn, TRUE        ;Limited to the line length
   mov xcx, pLoc
@@ -462,6 +465,10 @@ Method EditorView.CaretMoveDown, uses xbx xdi xsi, dVisLineCount:DWORD
 
 ;  DbgText "EditorView.CaretMoveDown"
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapCaretMove, xsi, dVisLineCount          ;Word wrap: by screen rows
+    ExitMethod
+  .endif
   mov xbx, [xsi].pEditor                                ;xbx -> Editor
   mov dNeedRedrawing, 0
   .if [xsi].dLockedCharIndex == -1
@@ -499,6 +506,12 @@ Method EditorView.CaretMoveUp, uses xbx xdi xsi, dVisLineCount:DWORD
 
 ;  DbgText "EditorView.CaretMoveUp"
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    mov eax, dVisLineCount
+    neg eax
+    invoke EvWrapCaretMove, xsi, eax                    ;Word wrap: by screen rows
+    ExitMethod
+  .endif
   mov xbx, [xsi].pEditor                                ;xbx -> Editor
   mov dNeedRedrawing, 0
   .if [xsi].dLockedCharIndex == -1
@@ -758,6 +771,12 @@ Method EditorView.CaretSet, uses xbx xdi xsi
   .endif
   ;Calc caret horiontal position. FirstVisChar.dCharIndex is the first visible column.
   invoke HorzIndex2Pos, xbx, [xsi].CaretLocation.dCharIndex, [xsi].CaretLocation.dLineIndex
+  .if [xsi].pWrapTab != NULL
+    mov CaretPosition.x, eax
+    invoke EvWrapCaretRow, xsi                          ;ecx = Column of the row begin
+    mov eax, CaretPosition.x
+    sub eax, ecx
+  .endif
   sub eax, [xsi].FirstVisChar.dCharIndex
   .if SIGN? || eax > [xsi].dCharMaxPartVis              ;Off view horizontally?
     .if dOwnsCaret != FALSE
@@ -827,6 +846,10 @@ Method EditorView.CaretVertIndex, uses xbx xsi
 
 ;  DbgText "EditorView.CaretVertIndex"
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapCaretIndex, xsi
+    ExitMethod
+  .endif
   mov xbx, [xsi].pEditor
 
   mov eax, [xsi].CaretLocation.dLineIndex
@@ -1705,7 +1728,9 @@ DrawLineExtras proc uses xbx xdi xsi pView:POINTER, pLine:POINTER, dLineIndex:DW
     .endw
 
     ;Lines at the configured columns
-    invoke DrawAlignCols, pView, hDC, hPen, dTop, dBottom
+    .if [xsi].$Obj(EditorView).pWrapTab == NULL         ;Word wrap: done by EvWrapDrawLines
+      invoke DrawAlignCols, pView, hDC, hPen, dTop, dBottom
+    .endif
   .endif
 
   ;--- Blanks
@@ -2119,6 +2144,18 @@ EvUriAtPoint proc uses xbx xdi xsi pView:POINTER, pClientPos:PPOINT, pOut:POINTE
   div [xbx].$Obj(EditorResources).EditorTextRegular.FontMetric.x
   add eax, [xsi].$Obj(EditorView).FirstVisChar.dCharIndex
   mov dColumn, eax
+  .if [xsi].$Obj(EditorView).pWrapTab != NULL
+    mov xcx, pClientPos
+    mov eax, [xcx].POINT.y
+    sub eax, [xsi].$Obj(EditorView).TextRect.top
+    xor edx, edx
+    div [xbx].$Obj(EditorResources).dLineHeight
+    invoke EvWrapCellColumn, xsi, eax, dColumn
+    .if eax == -1
+      jmp @@No                                          ;Right of the row
+    .endif
+    mov dColumn, eax
+  .endif
   OCall xdi::EditorLine.Col2Index, dColumn, TRUE
   mov dCharIndex, eax
 
@@ -2222,6 +2259,10 @@ Method EditorView.DrawEditorLines, uses xbx xdi xsi, pUpdateRect:PRECT
 
 ;  DbgText "EditorView.OnPaint"
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapDrawLines, xsi, pUpdateRect
+    ExitMethod
+  .endif
   mov xdi, [xsi].pResources
 
   ;Loop setup
@@ -2514,6 +2555,7 @@ Method EditorView.DrawSelectionBar, uses xbx xdi xsi
   local BookmarkRect:RECT, BmBoxRect:RECT, dRegForeColor:DWORD
   local hBmPen:HPEN, hBmBrush:HBRUSH, dBmForeColor:DWORD
   local cBmText[2]:CHR, MarkRect:RECT, hMarkBrush:HBRUSH, dRegBackColor:DWORD, hRegFont:HFONT
+  local dRowsHeight:DWORD
 
 ;  DbgText "EditorView.DrawSelectionBar"
   SetObject xsi
@@ -2612,11 +2654,30 @@ Method EditorView.DrawSelectionBar, uses xbx xdi xsi
   shr eax, 1
   mov dFoldX, eax
 
+  m2m dRowsHeight, dLineHeight, eax
+  .if [xsi].pWrapTab != NULL
+    ;Word wrap: the first line can begin above the View
+    mov eax, [xsi].dWrapFirstRow
+    imul eax, dLineHeight
+    neg eax
+    add LineNumberRect.top, eax
+    add LineNumberRect.bottom, eax
+    add LineFoldingRect.top, eax
+    add LineFoldingRect.bottom, eax
+    add FoldHeadRect.top, eax
+    add FoldHeadRect.bottom, eax
+    add PrevLineIndicatorRect.top, eax
+    add PrevLineIndicatorRect.bottom, eax
+    add CurrLineIndicatorRect.top, eax
+    add CurrLineIndicatorRect.bottom, eax
+    add NextLineIndicatorRect.top, eax
+    add NextLineIndicatorRect.bottom, eax
+  .endif
+
   ;Start looping
   .while TRUE
     mov eax, LineNumberRect.top
-    mov eax, LineNumberRect.top
-    .break .if eax > [xsi].SelBarRect.bottom
+    .break .if SDWORD ptr eax > [xsi].SelBarRect.bottom
 
     ;Draw line number
     lea edx, [ebx + 1]                                  ;edx = Line Number
@@ -2746,7 +2807,7 @@ Method EditorView.DrawSelectionBar, uses xbx xdi xsi
     ;Draw the folding scope
     mov eax, LineFoldingRect.top
     add eax, LineFoldingRect.bottom
-    shr eax, 1
+    sar eax, 1
     mov dFoldMidY, eax
     m2m dLineFlags, [xdi].$Obj(EditorLine).dFlags, edx
     .ifAnyBitSet dLineFlags, ELF_FOLD_HEAD_EXPAND or ELF_FOLD_HEAD_COLLAPSE
@@ -2781,13 +2842,40 @@ Method EditorView.DrawSelectionBar, uses xbx xdi xsi
       .endif
     .endif
 
+    .if [xsi].pWrapTab != NULL
+      ;Word wrap: the scope line continues beside the other rows of the line
+      invoke EvWrapLineRows, xsi, ebx
+      imul eax, dLineHeight
+      mov dRowsHeight, eax
+      .if eax != dLineHeight
+        xor ecx, ecx
+        .ifBitSet dLineFlags, ELF_FOLD_DOWN
+          .ifAnyBitSet dLineFlags, ELF_FOLD_LINE or ELF_FOLD_HEAD_EXPAND or ELF_FOLD_HEAD_COLLAPSE
+            inc ecx
+          .endif
+        .endif
+        .ifAnyBitSet dLineFlags, ELF_FOLD_HEAD_EXPAND or ELF_FOLD_HEAD_COLLAPSE
+          .ifAnyBitSet dLineFlags, ELF_FOLD_HEAD_EXPAND or ELF_FOLD_SHOW_END
+            inc ecx
+          .endif
+        .endif
+        .if ecx != 0
+          mov eax, LineFoldingRect.top
+          add eax, dRowsHeight
+          mov dLineEndY, eax
+          invoke MoveToEx, [xsi].hViewDC, dFoldX, LineFoldingRect.bottom, NULL
+          invoke LineTo, [xsi].hViewDC, dFoldX, dLineEndY
+        .endif
+      .endif
+    .endif
+
     mov xdi, [xsi].pEditor
     MoveToNextVisEditorLine xdi, ebx
     .break .if xax == NULL
     mov xdi, xax                                          ;xdi -> Current EditorLine
 
     ;Update all RECTs
-    mov eax, dLineHeight
+    mov eax, dRowsHeight
     add LineNumberRect.top, eax
     add LineNumberRect.bottom, eax
     add LineFoldingRect.top, eax
@@ -2818,6 +2906,7 @@ Method EditorView.Done, uses xsi
 ;  DbgText "EditorView.Done"
   OCall $ObjTmpl(Application).Tips::CodeTips.TipViewGone, xsi  ;Close its code tip
   OCall $ObjTmpl(Application).Compl::CodeComplete.ViewGone, xsi  ;Close its completion list
+  invoke EvWrapFree, xsi
   .if [xsi].pCursors != NULL
     MemFree [xsi].pCursors
     mov [xsi].pCursors, NULL
@@ -2852,6 +2941,9 @@ EditorVisCountsUpdate proc uses xbx xdi pEditor:POINTER
       .endif
     .ColNext
     m2m [xbx].$Obj(Editor).dVisLineCount, dCount, ecx
+    .if dAdeWordWrap != FALSE
+      invoke EvWrapEditorSync, xbx
+    .endif
   .endif
   ret
 EditorVisCountsUpdate endp
@@ -2876,6 +2968,9 @@ Method EditorView.GetCodeData, uses xbx xsi, dFirstVisLineIndex:DWORD
     mov eax, [xbx].$Obj(Editor).dVisLineCount         ;All visible lines are above
   .endif
   mov [xsi].dFirstVisLineCount, eax
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapSync, xsi
+  .endif
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -3400,7 +3495,9 @@ EvTripleClick proc uses xbx xdi xsi pView:$ObjPtr(EditorView), pPoint:ptr POINT,
   ;Caret at the beginning of the line
   m2m [xsi].$Obj(EditorView).CaretLocation.dLineIndex, dLineIndex, eax
   mov [xsi].$Obj(EditorView).CaretLocation.dCharIndex, 0
-  OCall xsi::EditorView.ScrollCaretInViewLeft
+  .if [xsi].$Obj(EditorView).pWrapTab == NULL           ;Word wrap: don't scroll to the first row
+    OCall xsi::EditorView.ScrollCaretInViewLeft
+  .endif
   invoke RedrawWindow, [xsi].$Obj(EditorView).hWnd, addr [xsi].$Obj(EditorView).TextRect, 0, \
                        RDW_UPDATENOW or RDW_INVALIDATE
   OCall xsi::EditorView.CaretSet
@@ -3518,7 +3615,9 @@ Method EditorView.OnLButtonDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
       ;Limit the y position to the last visible EditorLine
       mov xax, xcx                                      ;xax -> Last visible EditorLine
       sub edx, [xsi].FirstVisChar.dLineIndex            ;edx = Last visible LineIndex
-      mov Index.y, edx
+      .if [xsi].pWrapTab == NULL                        ;Word wrap: EvWrapColumn limits the row
+        mov Index.y, edx
+      .endif
     .endif
 
     mov xdi, xax
@@ -3528,6 +3627,9 @@ Method EditorView.OnLButtonDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     ;In INS/OVR mode, the position is limited to the text length.
     mov eax, [xsi].FirstVisChar.dCharIndex              ;First visible column
     add eax, Index.x
+    .if [xsi].pWrapTab != NULL
+      invoke EvWrapColumn, xsi, Index.y, Index.x
+    .endif
     .if SDWORD ptr eax < 0
       xor eax, eax
     .endif
@@ -3572,7 +3674,9 @@ Method EditorView.OnLButtonDown, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
     OCall xsi.CursorsReset                              ;A normal click ends the multiple cursors
 
     .ifBitClr [xbx].$Obj(Editor).dFlags, EDF_BLOCK_MODE
-      OCall xsi.ScrollCaretInViewLeft                   ;E.g. the line is shorter than the scroll
+      .if [xsi].pWrapTab == NULL
+        OCall xsi.ScrollCaretInViewLeft                 ;E.g. the line is shorter than the scroll
+      .endif
     .endif
 
     .if dHandle != 0
@@ -3867,6 +3971,9 @@ Method EditorView.OnMouseMove, uses xbx xdi xsi, wParam:WPARAM, lParam:LPARAM
         ;In INS/OVR mode, the position is limited to the text length.
         mov eax, [xsi].FirstVisChar.dCharIndex          ;First visible column
         add eax, Index.x
+        .if [xsi].pWrapTab != NULL
+          invoke EvWrapColumn, xsi, Index.y, Index.x
+        .endif
         .if SDWORD ptr eax < 0
           xor eax, eax
         .endif
@@ -4300,11 +4407,18 @@ Method EditorView.OnRButtonDown, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       OCall xsi.ClientPos2TextIndex, addr Index, addr CursorPos
       m2m dCurVisIndex, [xsi].FirstVisChar.dLineIndex, ecx
       MoveToNextVisEditorPage xbx, dCurVisIndex, Index.y,, dLastVisLineIndex
+      .if [xsi].pWrapTab != NULL
+        OCall xsi.VertIndex2EditorLine, Index.y
+        mov dCurVisIndex, edx
+      .endif
       mov edx, dCurVisIndex
       inc edx
       mov [xsi].sdLineNumberOffset, edx
     .else
       mov [xsi].sdLineNumberOffset, 0
+    .endif
+    .if [xsi].pWrapTab != NULL
+      OCall xsi.SetGuiLayout                            ;Word wrap: the longest number sets the row width
     .endif
     OCall [xsi].pOwner::EditorDisplay.SetGuiLayout      ;LineNumbers length may have changed
     mov xax, [xsi].pOwner
@@ -4323,6 +4437,9 @@ Method EditorView.OnRButtonDown, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
       OCall xsi.ClientPos2TextIndex, addr Index, addr CursorPos
       m2m dCurVisIndex, [xsi].FirstVisChar.dLineIndex, ecx
       MoveToNextVisEditorPage xbx, dCurVisIndex, Index.y,, dLastVisLineIndex
+      .if [xsi].pWrapTab != NULL
+        OCall xsi.VertIndex2EditorLine, Index.y
+      .endif
       .if xax != NULL
         .ifBitClr [xax].$Obj(EditorLine).dFlags, ELF_HIDDEN
           BitSet [xax].$Obj(EditorLine).dFlags, ELF_HIDDEN
@@ -4476,6 +4593,10 @@ CountVisLines endp
 Method EditorView.ScrollCaretInViewBottom, uses xsi
 ;  DbgText "EditorView.ScrollCaretInViewBottom
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapCaretShow, xsi, EVWS_BOTTOM
+    ExitMethod
+  .endif
   ;Compare visible line counts (hidden lines are not shown)
   OCall xsi.GetCodeData, [xsi].FirstVisChar.dLineIndex
   invoke CountVisLines, [xsi].pEditor, [xsi].CaretLocation.dLineIndex
@@ -4499,6 +4620,10 @@ MethodEnd
 Method EditorView.ScrollCaretInViewLeft, uses xsi
 ;  DbgText "EditorView.ScrollCaretInViewLeft
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapCaretShow, xsi, EVWS_TOP or EVWS_BOTTOM  ;The caret may be on another row now
+    ExitMethod
+  .endif
   OCall xsi.CaretColumn
   mov ecx, eax
   mov edx, [xsi].FirstVisChar.dCharIndex                ;First visible column
@@ -4518,6 +4643,10 @@ MethodEnd
 Method EditorView.ScrollCaretInViewRight, uses xsi
 ;  DbgText "EditorView.ScrollCaretInViewRight"
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapCaretShow, xsi, EVWS_TOP or EVWS_BOTTOM  ;The caret may be on another row now
+    ExitMethod
+  .endif
   OCall xsi.CaretColumn
   mov edx, eax
   sub edx, [xsi].FirstVisChar.dCharIndex                ;First visible column
@@ -4538,6 +4667,10 @@ MethodEnd
 Method EditorView.ScrollCaretInViewTop, uses xsi
 ;  DbgText "EditorView.ScrollCaretInViewTop
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapCaretShow, xsi, EVWS_TOP
+    ExitMethod
+  .endif
   ;Compare visible line counts (hidden lines are not shown)
   OCall xsi.GetCodeData, [xsi].FirstVisChar.dLineIndex
   invoke CountVisLines, [xsi].pEditor, [xsi].CaretLocation.dLineIndex
@@ -4634,6 +4767,10 @@ MethodEnd
 Method EditorView.ScrollVisLineDown, uses xbx xdi xsi
 ;  DbgText "EditorView.ScrollVisLineDown"
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapScroll, xsi, 1
+    ExitMethod
+  .endif
   mov xbx, [xsi].pEditor
 
   ;Stop when the last line is at the bottom of the View
@@ -4685,7 +4822,7 @@ Method EditorView.ScrollLineLeft, uses xsi
 ;  DbgText "EditorView.ScrollLineLeft"
   SetObject xsi
   xor eax, eax                                          ;Set return value to FALSE
-  .if [xsi].FirstVisChar.dCharIndex != 0
+  .if [xsi].FirstVisChar.dCharIndex != 0                ;Always 0 with word wrap
     dec [xsi].FirstVisChar.dCharIndex
     OCall xsi.ScrollContent, -1, 0
     mov xax, [xsi].pOwner
@@ -4704,6 +4841,10 @@ MethodEnd
 
 Method EditorView.ScrollLineRight, uses xsi
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    xor eax, eax                                        ;Word wrap: no horizontal scrolling
+    ExitMethod
+  .endif
   mov xdx, [xsi].pEditor
 
   xor eax, eax                                          ;Set return value to FALSE
@@ -4729,6 +4870,10 @@ MethodEnd
 Method EditorView.ScrollVisLineUp, uses xbx xdi xsi
 ;  DbgText "EditorView.ScrollVisLineUp"
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapScroll, xsi, -1
+    ExitMethod
+  .endif
   mov xbx, [xsi].pEditor
   mov edi, [xsi].FirstVisChar.dLineIndex
 
@@ -4816,6 +4961,9 @@ Method EditorView.ScrollPageRight, uses xbx xsi, dPageSize:DWORD
   ?mov edx, dPageSize
   .if edx != 0
     SetObject xsi
+    .if [xsi].pWrapTab != NULL
+      ExitMethod                                        ;Word wrap: no horizontal scrolling
+    .endif
     mov xbx, [xsi].pEditor
     ;Max. position: the last char of the longest line at the left border (as the scrollbar)
     mov ecx, [xbx].$Obj(Editor).dMaxLineCharCount
@@ -4907,6 +5055,14 @@ Method EditorView.ScrollVisPageDown, uses xbx xsi, dPageSize:DWORD
 
 ;  DbgText "EditorView.ScrollVisPageDown"
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    mov eax, dPageSize
+    .if SDWORD ptr eax < 0                              ;-1 = to the end
+      mov eax, 7FFFFFFFh
+    .endif
+    invoke EvWrapScroll, xsi, eax
+    ExitMethod
+  .endif
   mov xbx, [xsi].pEditor
 
   ;Don't scroll beyond the point where the last line is at the bottom of the View
@@ -4951,6 +5107,15 @@ Method EditorView.ScrollVisPageUp, uses xbx xsi, dPageSize:DWORD
 
 ;  DbgText "EditorView.ScrollVisPageUp"
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    mov eax, dPageSize
+    .if SDWORD ptr eax < 0                              ;-1 = to the begin
+      mov eax, 7FFFFFFFh
+    .endif
+    neg eax
+    invoke EvWrapScroll, xsi, eax
+    ExitMethod
+  .endif
   mov xbx, [xsi].pEditor
   OCall xsi.GetCodeData, [xsi].FirstVisChar.dLineIndex  ;Exact counts
   m2m dOldCount, [xsi].dFirstVisLineCount, eax
@@ -5026,6 +5191,7 @@ MethodEnd
 
 Method EditorView.SelBarHitTest, uses xbx xdi xsi, pPoint:PPOINT
   local dRowY:DWORD, dLineIndex:DWORD, dBoxSize:DWORD, sdCursorX:SDWORD, dRight:SDWORD
+  local dVertIndex:DWORD, dWrapRow:DWORD
 
   SetObject xsi
   mov xdi, [xsi].pResources
@@ -5039,7 +5205,13 @@ Method EditorView.SelBarHitTest, uses xbx xdi xsi, pPoint:PPOINT
   xor edx, edx
   div [xdi].$Obj(EditorResources).dLineHeight         ;eax = Row, edx = y inside the row
   mov dRowY, edx
-  OCall xsi.VertIndex2EditorLine, eax
+  mov dVertIndex, eax
+  mov dWrapRow, 0
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapVert2Row, xsi, eax
+    mov dWrapRow, edx
+  .endif
+  OCall xsi.VertIndex2EditorLine, dVertIndex
   .if xax == NULL
     jmp @@None
   .endif
@@ -5057,7 +5229,7 @@ Method EditorView.SelBarHitTest, uses xbx xdi xsi, pPoint:PPOINT
     sub eax, [xsi].dBoxGap                              ;Box right
     mov ecx, eax
     sub ecx, dBoxSize                                   ;Box left
-    .if SDWORD ptr sdCursorX >= ecx && SDWORD ptr sdCursorX < eax
+    .if SDWORD ptr sdCursorX >= ecx && SDWORD ptr sdCursorX < eax && dWrapRow == 0
       mov ecx, [xdi].$Obj(EditorResources).dLineHeight
       sub ecx, dBoxSize
       sar ecx, 1                                        ;ecx = Box top inside the line
@@ -5097,7 +5269,7 @@ MethodEnd
 
 Method EditorView.SetGuiLayout, uses xbx xdi xsi
   local ClientRect:RECT, dLineNumWidth:DWORD, dLastVisLineIndex:DWORD, dLineHeight:DWORD
-  local dNaturalWidth:DWORD
+  local dNaturalWidth:DWORD, dWrap:DWORD, dDigits:DWORD, dBarWidth:DWORD
 
 ;  DbgText "EditorView.SetGuiLayout"
   SetObject xsi
@@ -5112,6 +5284,12 @@ Method EditorView.SetGuiLayout, uses xbx xdi xsi
   mov [xsi].TextRect.right, eax
   m2z [xsi].SelBarRect.left
   m2z [xsi].TextRect.top
+
+  mov dWrap, FALSE
+  .if dAdeWordWrap != FALSE
+    invoke EvWrapWanted, xsi
+    mov dWrap, eax
+  .endif
 
   ;Calc the SelBar width
   ;1. Get the number of digits of first visible line number
@@ -5168,6 +5346,7 @@ Method EditorView.SetGuiLayout, uses xbx xdi xsi
   .if ecx < dLineNumWidth
     mov ecx, dLineNumWidth
   .endif
+  mov dDigits, ecx
   inc ecx                                               ;Add left side spacing = 1 char
 
   ;4. Calculate the width of the selbar
@@ -5201,6 +5380,7 @@ Method EditorView.SetGuiLayout, uses xbx xdi xsi
   mov [xsi].dBookmarkColWidth, edx
   add eax, edx
   add eax, [xdi].$Obj(EditorResources).dLineIndicatorWidth
+  mov dBarWidth, eax
   mov ecx, dAdeDpi
   .if eax >= [xdi].$Obj(EditorResources).dSelBarWidthMin
     m2m [xsi].dMarkWidth, [xdi].$Obj(EditorResources).dLineIndicatorWidth, edx
@@ -5268,6 +5448,10 @@ Method EditorView.SetGuiLayout, uses xbx xdi xsi
     mov [xsi].dLineMaxPartVis, 0
   .endif
 
+  .if dWrap != FALSE || [xsi].pWrapTab != NULL
+    invoke EvWrapLayout, xsi, dWrap, dDigits, dBarWidth  ;Word wrap (ADE_WordWrap.inc)
+  .endif
+
   ;Update the page sizes used by PgUp/PgDn, Ctrl+wheel and the scrollbars (at least 1)
   mov xcx, [xsi].pOwner
   mov eax, [xsi].dCharMaxFullVis
@@ -5319,6 +5503,10 @@ Method EditorView.VertIndex2EditorLine, uses xbx xdi xsi, dVertIndex:DWORD
   local dLastIndex:DWORD, pLastEditorLine:$ObjPtr(EditorLine)
 
   SetObject xsi
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapVert2Line, xsi, dVertIndex
+    ExitMethod
+  .endif
   .if SDWORD ptr dVertIndex < 0
     mov dVertIndex, 0                                   ;Above the view => first visible line
   .endif

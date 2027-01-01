@@ -497,8 +497,12 @@ Method EditorView.OnKeyDown, SEH_FRAME uses xbx xdi xsi, wParam:WPARAM, lParam:L
       OCall xsi.CaretSet
       inc dNeedRedrawing
     .else
+      xor eax, eax
+      .if [xsi].pWrapTab != NULL
+        invoke EvWrapHomeEnd, xsi, FALSE                ;Word wrap: row begin first
+      .endif
       mov edx, [xsi].CaretLocation.dLineIndex
-      .if edx < [xbx].$Obj(Editor).Lines.dCount
+      .if eax == FALSE && edx < [xbx].$Obj(Editor).Lines.dCount
         OCall [xbx].$Obj(Editor).Lines::Collection.ItemAt, edx
         ;Search the first non blank char from index 0 up to the current caret index
         ;Set loop limits
@@ -559,8 +563,12 @@ Method EditorView.OnKeyDown, SEH_FRAME uses xbx xdi xsi, wParam:WPARAM, lParam:L
       inc dNeedRedrawing
     .else
       ;Search the last char in line
+      xor eax, eax
+      .if [xsi].pWrapTab != NULL
+        invoke EvWrapHomeEnd, xsi, TRUE                 ;Word wrap: row end first
+      .endif
       mov edx, [xsi].CaretLocation.dLineIndex
-      .if edx < [xbx].$Obj(Editor).Lines.dCount
+      .if eax == FALSE && edx < [xbx].$Obj(Editor).Lines.dCount
         OCall [xbx].$Obj(Editor).Lines::Collection.ItemAt, edx
         m2m [xsi].CaretLocation.dCharIndex, [xax].$Obj(EditorLine).dLength, edx
         OCall xsi.ScrollCaretInViewRight
@@ -1013,6 +1021,9 @@ Method EditorView.CursorsColumn, uses xbx xdi xsi, pClientPos:PPOINT
   mov dCurLine, edx                                     ;Line or last valid line
   mov eax, [xsi].FirstVisChar.dCharIndex                ;First visible column
   add eax, Index.x
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapColumn, xsi, Index.y, Index.x          ;The cursors stay on text lines
+  .endif
   .if SDWORD ptr eax < 0
     xor eax, eax
   .endif
@@ -1165,7 +1176,9 @@ Method EditorView.CursorsKeyStep, uses xbx xdi xsi, dDown:DWORD
   OCall xbx::Editor.SelectionResetAll
   add dNeedRedrawing, eax
   m2m [xsi].dLockedCharIndex, [xsi].dAltKeyCol, eax
-  .if dDown != FALSE
+  .if [xsi].pWrapTab != NULL
+    invoke EvWrapLineStep, xsi, dDown                   ;Word wrap: by text lines
+  .elseif dDown != FALSE
     OCall xsi.CaretMoveDown, 1
   .else
     OCall xsi.CaretMoveUp, 1
@@ -1225,6 +1238,9 @@ Method EditorView.CursorsKeyStep, uses xbx xdi xsi, dDown:DWORD
   m2m [xsi].dAltKeyChar, [xsi].CaretLocation.dCharIndex, eax
   m2m [xsi].dAltKeyCount, [xsi].dCursorCount, eax
   m2m [xsi].dLockedCharIndex, [xsi].dAltKeyCol, eax
+  .if [xsi].pWrapTab != NULL
+    mov [xsi].dLockedCharIndex, -1                      ;<UP>/<DOWN> need a column of the row
+  .endif
 
   OCall xsi.ScrollCaretInViewLeft
   add dNeedRedrawing, eax
@@ -2082,6 +2098,9 @@ Method EditorView.ModeToggle, uses xbx xsi, dMode:DWORD
     .ifBitClr [xbx].$Obj(Editor).dFlags, EDF_BLOCK_MODE
       OCall xsi.CaretAdjustHorz, [xsi].CaretLocation.dLineIndex
       mov [xsi].CaretLocation.dCharIndex, eax           ;Back to a real text position
+    .endif
+    .if dAdeWordWrap != FALSE
+      invoke EvWrapModeChanged, xbx                     ;The block mode is not wrapped
     .endif
   .else
     BitToggle [xbx].$Obj(Editor).dFlags, EDF_OVERWRITE_MODE

@@ -110,39 +110,104 @@ ExtendString \
 %CStr szBiVer,        @CatStr(<!">, %AVERSION, <!">)
 %CStr szBiDist,       @CatStr(<!">, %DNAME, <!">)
 %CStr szBiBits,       @CatStr(<!">, %TARGET_BITNESS, <!">)
-CStr szBiSep,         ":", 9
-CStr szBiEol,         13
+CStr szBiColon,       ":"
+CStr szBiTab,         9
+CStr szBiEol,         13, 10                          ;A single CR is no line break for the tooltip
 
 
 .code
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  AboutBuildInfo
 ; Purpose:    Build the tip text of the build information in the ADE language.
-; Arguments:  None.
+; Arguments:  Arg1: Tooltip HANDLE.
 ; Return:     xax -> Text (static buffer).
+; Note:       The values are aligned: a short label is followed by more tabs than a long one. The
+;             tooltip sets a tab stop every 8 average chars of its font.
+
+BI_LINES            equ       5
+BI_TAB_CHARS        equ       8                         ;Default tab stops of DrawText
+
+.const
+CStr szBiL1,         "Buildnumber"
+CStr szBiL2,         "Assembler"
+CStr szBiL3,         "Version"
+CStr szBiL4,         "Distribution"
+CStr szBiL5,         "Bitness"
+align @WordSize
+BiLabels            POINTER   offset szBiL1, offset szBiL2, offset szBiL3, offset szBiL4, offset szBiL5
+BiValues            POINTER   offset szBiBuild, offset szBiAsm, offset szBiVer, offset szBiDist, offset szBiBits
 
 .data?
 cAboutBuildInfo     CHR       512 dup (?)
 .code
 
-AboutBuildInfo proc uses xdi
-  BiLine macro Label:req, Value:req, Last
-    invoke AppTrStr, $OfsCStr(Label)
-    invoke StrCat, xdi, xax
-    invoke StrCat, xdi, offset szBiSep
-    invoke StrCat, xdi, offset Value
-    ifb <Last>
-      invoke StrCat, xdi, offset szBiEol
-    endif
-  endm
+AboutBuildInfo proc uses xbx xdi xsi hTip:HWND
+  local hDC:HDC, hPrevFont:HFONT, TM:TEXTMETRIC, Rct:RECT, dTab:DWORD, dMaxStop:DWORD
+  local dStops[BI_LINES]:DWORD, cLabel[100]:CHR
 
   lea xdi, cAboutBuildInfo
   mov CHR ptr [xdi], 0
-  BiLine "Buildnumber",  szBiBuild
-  BiLine "Assembler",    szBiAsm
-  BiLine "Version",      szBiVer
-  BiLine "Distribution", szBiDist
-  BiLine "Bitness",      szBiBits, LAST
+
+  ;Tab stop behind each label, measured like the tooltip draws it
+  mov hDC, $invoke(GetDC, hTip)
+  invoke SendMessage, hTip, WM_GETFONT, 0, 0
+  .if xax == 0
+    invoke GetStockObject, DEFAULT_GUI_FONT
+  .endif
+  mov hPrevFont, $invoke(SelectObject, hDC, xax)
+  invoke GetTextMetrics, hDC, addr TM
+  mov eax, TM.tmAveCharWidth
+  imul eax, eax, BI_TAB_CHARS
+  .if eax == 0
+    inc eax
+  .endif
+  mov dTab, eax
+  m2z dMaxStop
+  xor ebx, ebx
+  .while ebx < BI_LINES
+    lea xcx, BiLabels
+    mov xsi, [xcx + sizeof(POINTER)*xbx]
+    mov xsi, $invoke(AppTrStr, xsi)
+    invoke StrCCopy, addr cLabel, xsi, lengthof(cLabel) - 3
+    invoke StrCat, addr cLabel, offset szBiColon
+    invoke StrCat, addr cLabel, offset szBiTab
+    invoke MemZero, addr Rct, sizeof(RECT)
+    invoke DrawText, hDC, addr cLabel, -1, addr Rct, DT_CALCRECT or DT_EXPANDTABS or DT_NOPREFIX
+    mov eax, Rct.right
+    xor edx, edx
+    div dTab
+    lea xcx, dStops
+    mov DWORD ptr [xcx + sizeof(DWORD)*xbx], eax
+    .if eax > dMaxStop
+      mov dMaxStop, eax
+    .endif
+    inc ebx
+  .endw
+  invoke SelectObject, hDC, hPrevFont
+  invoke ReleaseDC, hTip, hDC
+
+  ;Text
+  xor ebx, ebx
+  .while ebx < BI_LINES
+    .if ebx != 0
+      invoke StrCat, xdi, offset szBiEol
+    .endif
+    lea xcx, BiLabels
+    mov xsi, [xcx + sizeof(POINTER)*xbx]
+    mov xsi, $invoke(AppTrStr, xsi)
+    invoke StrCat, xdi, xsi
+    invoke StrCat, xdi, offset szBiColon
+    lea xcx, dStops
+    mov esi, DWORD ptr [xcx + sizeof(DWORD)*xbx]
+    .while esi <= dMaxStop                              ;At least one tab
+      invoke StrCat, xdi, offset szBiTab
+      inc esi
+    .endw
+    lea xcx, BiValues
+    mov xsi, [xcx + sizeof(POINTER)*xbx]
+    invoke StrCat, xdi, xsi
+    inc ebx
+  .endw
   mov xax, xdi
   ret
 AboutBuildInfo endp
@@ -251,12 +316,22 @@ Method DialogAbout.OnNotify, uses xdi xsi, wParam:WPARAM, lParam:LPARAM
       .elseif [xdi].TVNM_APP.dID == APP_HELP
         invoke ExpandEnvironmentStrings, $OfsCStr("%OBJASM_PATH%\Help\ObjAsm_Reference_Volume-I.pdf"), \
                                          addr cFileName, lengthof(cFileName)
-        invoke PdfView, [xsi].hWnd, addr cFileName, $OfsCStr("Debugging")
+        invoke FileExist, addr cFileName                ;FALSE e.g. if OBJASM_PATH is not defined
+        .if eax != FALSE
+          invoke PdfView, [xsi].hWnd, addr cFileName, $OfsCStr("Debugging")
+          .if eax <= 32 || SDWORD ptr eax < 0           ;ShellExecute error or failed HRESULT
+            xor eax, eax
+          .endif
+        .endif
+        .if eax == FALSE
+          invoke AppMsgBoxF, [xsi].hWnd, MB_OK or MB_ICONERROR, MSG_FILE_OPEN_FAIL, \
+                             addr cFileName, NULL, NULL
+        .endif
       .endif
 
     .elseif [xdi].NMHDR.code == TVNMC_TIP
       .if [xdi].TVNM_TIP.dID == INFO_BUILD
-        invoke AboutBuildInfo                           ;ADE language
+        invoke AboutBuildInfo, [xsi].TxtView.hToolTip   ;ADE language
         mov [xdi].TVNM_TIP.pText, xax
       .endif
 

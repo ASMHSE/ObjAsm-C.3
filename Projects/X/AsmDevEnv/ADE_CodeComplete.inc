@@ -1492,6 +1492,12 @@ Method CodeComplete.Fill, uses xbx xdi xsi
   add eax, [xdi].$Obj(EditorView).TextRect.top
   mov Pt.y, eax
   invoke HorzIndex2Pos, xbx, [xsi].dStart, [xsi].dLine
+  .if [xdi].$Obj(EditorView).pWrapTab != NULL
+    mov Pt.x, eax
+    invoke EvWrapCaretRow, xdi                          ;Word wrap: column of the row
+    mov eax, Pt.x
+    sub eax, ecx
+  .endif
   sub eax, [xdi].$Obj(EditorView).FirstVisChar.dCharIndex
   .if SIGN?
     xor eax, eax

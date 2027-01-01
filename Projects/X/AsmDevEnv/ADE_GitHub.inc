@@ -12,6 +12,11 @@
 ;             - Push: every file of every new commit is checked first. If one is in a blocked folder
 ;               (ADE.ini [GitHub] Blocked), nothing is sent. There is no forced push.
 ;             - Discard: the file goes to the recycle bin first.
+;             - Files that Git does not track any more, but that are still on the disk: "commit --only"
+;               would take them in again. Such a commit is made with a copy of the index, so that what
+;               is staged besides stays as it is.
+;             - Never commit: a line in .gitignore and "rm --cached". If git fails, .gitignore gets its
+;               old content back.
 ;             - diff.autoRefreshIndex=false: looking at the changes never writes into the repository.
 ; ==================================================================================================
 
@@ -27,6 +32,7 @@ GJ_PULL             equ   7
 GJ_PUSHCHECK        equ   8
 GJ_PUSH             equ   9
 GJ_ACTION           equ   10                            ;cPath = what it does, for the error message
+GJ_IGNORE           equ   11                            ;Never commit a file, cPath = error message
 
 ;Controls of the panel
 IDC_GIT_REPO        equ   801
@@ -456,7 +462,7 @@ GitSaveEditors endp
 
 GitBusy proc uses xbx
   mov ebx, GJ_COMMIT
-  .while ebx <= GJ_ACTION
+  .while ebx <= GJ_IGNORE
     .if ebx == GJ_COMMIT || ebx >= GJ_FETCH
       invoke GitJobPending, ebx, TRUE
       .if eax != FALSE
@@ -1038,13 +1044,13 @@ GitParseFiles proc uses xbx xdi xsi pJob:PGITJOB
   local pOld:POINTER, dOld:DWORD, pOldTexts:POINTER, pOldSel:POINTER, dOldTop:DWORD, dGroup:DWORD
   local pPos:POINTER, pEnd:POINTER, pItem:POINTER, pItemEnd:POINTER, dMark:DWORD, dFields:DWORD
   local dRowGroup:DWORD, dGroupRow:DWORD, dGroupCount:DWORD, cText[128]:CHR, pOut:POINTER, pOutEnd:POINTER
-  local dPath:DWORD, dCursor:DWORD, pName:POINTER, dIndex:DWORD, pCmd:POINTER
+  local dPath:DWORD, dCursor:DWORD, pName:POINTER, dIndex:DWORD, pCmd:POINTER, dTry:DWORD
 
   mov xsi, pGitList
   ;Remember the chosen files and the selection
   mov eax, [xsi].$Obj(GitView).dCount
   inc eax
-  imul eax, eax, sizeof(POINTER)
+  imul eax, eax, 2*sizeof(POINTER)                      ;Path and GVS_UNTRACKED of each file
   MemAlloc eax
   mov pOld, xax
   mov dOld, 0
@@ -1061,8 +1067,13 @@ GitParseFiles proc uses xbx xdi xsi pJob:PGITJOB
     .if [xax].GVROW.dType == GVR_FILE && ([xax].GVROW.dState & GVS_CHECKED)
       mov xcx, pOld
       mov edx, dOld
+      add edx, edx
+      lea xcx, [xcx + sizeof(POINTER)*xdx]
+      mov edx, [xax].GVROW.dState
+      and edx, GVS_UNTRACKED
+      mov POINTER ptr [xcx + sizeof(POINTER)], xdx
       mov xax, [xax].GVROW.pText
-      mov POINTER ptr [xcx + sizeof(POINTER)*xdx], xax
+      mov POINTER ptr [xcx], xax
       inc dOld
     .endif
     inc ebx
@@ -1143,6 +1154,9 @@ GitParseFiles proc uses xbx xdi xsi pJob:PGITJOB
           m2m [xax].GVROW.dGroup, dGroup, ecx
         .endif
         invoke GitFileRow, xsi, pItem, dPath, dGroup, dMark
+        .if dMark == "D" && BYTE ptr [xbx + 2] == "D"
+          or [xax].GVROW.dState, GVS_UNTRACKED
+        .endif
         inc dGroupCount
         inc dGitFileCount
       .endif
@@ -1168,22 +1182,35 @@ GitParseFiles proc uses xbx xdi xsi pJob:PGITJOB
   invoke GitCmdPtr, pJob, 1
   invoke GitParseCounts, xsi, xax, FALSE
 
-  ;The same files as before are chosen
+  ;The same files as before are chosen. A file that is taken out of the index can have two rows: the
+  ;  removal and the new file. The choice never changes from one to the other.
   mov dIndex, 0
   mov dCursor, 0
   .while TRUE
     mov eax, dIndex
     .break .if eax >= dOld
+    add eax, eax
     mov xcx, pOld
-    mov xdi, POINTER ptr [xcx + sizeof(POINTER)*xax]
-    invoke GitFindRow, xsi, xdi, dCursor
-    .if eax != -1
+    lea xcx, [xcx + sizeof(POINTER)*xax]
+    mov xdi, POINTER ptr [xcx]
+    mov xbx, POINTER ptr [xcx + sizeof(POINTER)]
+    mov dTry, 0
+    .while dTry < 2
+      invoke GitFindRow, xsi, xdi, dCursor
+      .break .if eax == -1
       mov dCursor, eax
       invoke GvRow, xsi, eax
-      .if [xax].GVROW.dGroup != GVG_CONFLICT
-        or [xax].GVROW.dState, GVS_CHECKED
+      mov ecx, [xax].GVROW.dState
+      and ecx, GVS_UNTRACKED
+      .if ecx == ebx
+        .if [xax].GVROW.dGroup != GVG_CONFLICT
+          or [xax].GVROW.dState, GVS_CHECKED
+        .endif
+        .break
       .endif
-    .endif
+      inc dCursor
+      inc dTry
+    .endw
     inc dIndex
   .endw
   .if pOldSel != NULL
@@ -1342,13 +1369,172 @@ GitParseBranches endp
 ; ==================================================================================================
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  GitRowGone
+; Purpose:    Find out if Git does not track a file any more that is still on the disk.
+; Arguments:  Arg1: -> GVROW.
+; Return:     eax = TRUE or FALSE.
+
+GitRowGone proc uses xbx pRow:PGVROW
+  local cPath[ADE_PATH_CHARS]:CHR
+
+  mov xbx, pRow
+  xor eax, eax
+  .if [xbx].GVROW.dState & GVS_UNTRACKED
+    invoke GitFullPath, addr cPath, [xbx].GVROW.pText
+    invoke PathFileExists, addr cPath
+    .if eax != FALSE
+      mov eax, TRUE
+    .endif
+  .endif
+  ret
+GitRowGone endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitDirGet
+; Purpose:    Get the folder where git keeps the data of the repository.
+; Arguments:  Arg1: -> Buffer (ADE_PATH_CHARS).
+; Return:     eax = TRUE if succeeded, otherwise FALSE.
+
+GitDirGet proc uses xbx xdi xsi pBuffer:PSTRING
+  local cLine[ADE_PATH_CHARS]:CHR, bText[3*ADE_PATH_CHARS]:BYTE, dDone:DWORD
+
+  mov xbx, pBuffer
+  invoke GitFullPath, xbx, $OfsCStr(".git")
+  invoke GetFileAttributes, xbx
+  .if eax == INVALID_FILE_ATTRIBUTES
+    xor eax, eax
+    ret
+  .endif
+  .if eax & FILE_ATTRIBUTE_DIRECTORY
+    mov eax, TRUE
+    ret
+  .endif
+
+  ;Worktree or submodule: a file with the line "gitdir: folder"
+  mov dDone, 0
+  invoke CreateFile, xbx, GENERIC_READ, FILE_SHARE_READ or FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, 0
+  .if xax == INVALID_HANDLE_VALUE
+    xor eax, eax
+    ret
+  .endif
+  mov xdi, xax
+  invoke ReadFile, xdi, addr bText, sizeof(bText) - 1, addr dDone, NULL
+  invoke CloseHandle, xdi
+  .if dDone <= 8                                        ;Length of "gitdir: "
+    xor eax, eax
+    ret
+  .endif
+  mov xsi, $invoke(GitText, addr bText, dDone)
+  invoke StrCCopy, addr cLine, addr [xsi + 8*sizeof(CHR)], ADE_PATH_CHARS - 1
+  MemFree xsi
+  lea xcx, cLine
+  .while CHR ptr [xcx] != 0
+    .if CHR ptr [xcx] == 13 || CHR ptr [xcx] == 10
+      mov CHR ptr [xcx], 0
+      .break
+    .endif
+    add xcx, sizeof(CHR)
+  .endw
+  invoke GitSlashes, addr cLine, "/", "\"
+  invoke PathIsRelative, addr cLine
+  .if eax != FALSE
+    invoke GitFullPath, xbx, addr cLine
+  .else
+    invoke StrCCopy, xbx, addr cLine, ADE_PATH_CHARS - 1
+  .endif
+  mov eax, TRUE
+  ret
+GitDirGet endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitIndexCopy
+; Purpose:    Prepare a job that works with a copy of the index (GCF_INDEX).
+; Arguments:  Arg1: -> GITJOB.
+; Return:     eax = TRUE if succeeded, otherwise FALSE and a message was shown.
+; Note:       A merge that is not finished must be committed as a whole. "commit --only" refuses it
+;             by itself, the commit with a copy of the index does not.
+
+GitIndexCopy proc uses xbx xdi xsi pJob:PGITJOB
+  local cDir[ADE_PATH_CHARS]:CHR, cFile[ADE_PATH_CHARS]:CHR, cName[64]:CHR, dChars:DWORD, dTick:DWORD, dProc:DWORD
+
+  mov xbx, pJob
+  invoke GitDirGet, addr cDir
+  .if eax != FALSE
+    invoke StrCCopy, addr cFile, addr cDir, ADE_PATH_CHARS - 64
+    invoke StrCat, addr cFile, $OfsCStr("\MERGE_HEAD")
+    invoke PathFileExists, addr cFile
+    mov esi, eax
+    invoke StrCCopy, addr cFile, addr cDir, ADE_PATH_CHARS - 64
+    invoke StrCat, addr cFile, $OfsCStr("\CHERRY_PICK_HEAD")
+    invoke PathFileExists, addr cFile
+    or esi, eax
+    invoke GvRow, pGitList, 0                           ;The conflicts are the first group
+    .if xax != NULL && [xax].GVROW.dGroup == GVG_CONFLICT
+      inc esi
+    .endif
+    .if esi != 0
+      invoke GitBox, $OfsCStr("Nothing was committed"), \
+                     $OfsCStr("A merge is not finished yet. A file that Git no longer tracks can be committed after it."), \
+                     NULL, MB_OK or MB_ICONWARNING
+      xor eax, eax
+      ret
+    .endif
+
+    mov dTick, $32($invoke(GetTickCount))
+    mov dProc, $32($invoke(GetCurrentProcessId))
+    invoke wsprintf, addr cName, $OfsCStr("\ADE_index_%u_%u"), dProc, dTick
+    invoke StrCCopy, addr cFile, addr cDir, ADE_PATH_CHARS - 64
+    invoke StrCat, addr cFile, $OfsCStr("\index")
+    lea xdi, [xbx].GITJOB.cFile4
+    invoke StrCCopy, xdi, addr cDir, ADE_PATH_CHARS - 64
+    invoke StrCat, xdi, addr cName
+    invoke CopyFile, addr cFile, xdi, TRUE
+    .if eax != FALSE
+      ;Environment: GIT_INDEX_FILE first, then the usual one
+      invoke GitEnvBuild
+      mov xcx, pGitEnv
+      xor edx, edx
+      .while CHRW ptr [xcx] != 0 || CHRW ptr [xcx + sizeof(CHRW)] != 0
+        add xcx, sizeof(CHRW)
+        inc edx
+      .endw
+      add edx, 2                                        ;Both zeros
+      mov dChars, edx
+      lea eax, [2*edx + 2*(ADE_PATH_CHARS + 32)]
+      MemAlloc eax, MEM_INIT_ZERO
+      mov [xbx].GITJOB.pEnv, xax
+      mov xsi, xax
+      invoke StrCopy, xsi, $OfsCStr("GIT_INDEX_FILE=")
+      invoke StrCat, xsi, xdi
+      invoke StrLength, xsi
+      inc eax
+      lea xcx, [xsi + sizeof(CHRW)*xax]
+      shl dChars, 1                                     ;Bytes
+      invoke MemClone, xcx, pGitEnv, dChars
+      mov eax, TRUE
+      ret
+    .endif
+    mov [xbx].GITJOB.cFile4[0], 0
+  .endif
+  invoke GitBox, $OfsCStr("Nothing was committed"), $OfsCStr("The index of the repository can't be read."), \
+                 NULL, MB_OK or MB_ICONERROR
+  xor eax, eax
+  ret
+GitIndexCopy endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  GitListFile
 ; Purpose:    Write the chosen files into a temporary file for git.
 ; Arguments:  Arg1: -> Buffer for the file name.
-;             Arg2: TRUE = only new files, FALSE = all.
+;             Arg2: GLF_xxx.
 ; Return:     eax = Number of files or -1 = error.
 
-GitListFile proc uses xbx xdi xsi pName:PSTRING, dOnlyNew:DWORD
+GLF_ALL             equ   0
+GLF_NEW             equ   1                             ;Only new files
+GLF_GONE            equ   2                             ;Only files that Git does not track any more
+GLF_OTHERS          equ   3                             ;All but those
+
+GitListFile proc uses xbx xdi xsi pName:PSTRING, dWhich:DWORD
   local pBuffer:POINTER, dSize:DWORD, dUsed:DWORD, dCount:DWORD, pBytes:POINTER, dBytes:DWORD, dRow:DWORD
 
   ;Size
@@ -1376,8 +1562,16 @@ GitListFile proc uses xbx xdi xsi pName:PSTRING, dOnlyNew:DWORD
     xor edi, edi
     .if [xbx].GVROW.dType == GVR_FILE && ([xbx].GVROW.dState & GVS_CHECKED)
       inc edi
-      .if dOnlyNew != FALSE && [xbx].GVROW.dMark != "?"
-        xor edi, edi
+      .if dWhich == GLF_NEW
+        .if [xbx].GVROW.dMark != "?"
+          xor edi, edi
+        .endif
+      .elseif dWhich != GLF_ALL
+        invoke GitRowGone, xbx
+        .if dWhich == GLF_OTHERS
+          xor eax, TRUE
+        .endif
+        mov edi, eax
       .endif
     .endif
     .if edi != 0
@@ -1420,7 +1614,7 @@ GitListFile endp
 
 GitCommitFiles proc uses xbx xdi xsi
   local cPath[ADE_PATH_CHARS]:CHR, pMsg:POINTER, pBytes:POINTER, dBytes:DWORD, dRow:DWORD, dAsked:DWORD
-  local dNew:DWORD, dOk:DWORD, dChars:DWORD
+  local dNew:DWORD, dOk:DWORD, dChars:DWORD, dGone:DWORD, dOthers:DWORD
 
   invoke GitReady
   .if eax == FALSE || dGitChecked == 0
@@ -1505,18 +1699,52 @@ GitCommitFiles proc uses xbx xdi xsi
     invoke GitTempFile, addr [xbx].GITJOB.cFile1, pBytes, dBytes
     mov dOk, eax
     MemFree pBytes
-    invoke GitListFile, addr [xbx].GITJOB.cFile2, FALSE
-    .if SDWORD ptr eax <= 0
-      mov dOk, FALSE
-    .endif
-    mov dNew, $32($invoke(GitListFile, addr [xbx].GITJOB.cFile3, TRUE))
+    mov dNew, 0
+    mov dOthers, 0
+    mov dGone, $32($invoke(GitListFile, addr [xbx].GITJOB.cFile3, GLF_GONE))
     .if SDWORD ptr eax < 0
       mov dOk, FALSE
+    .elseif eax == 0
+      invoke GitListFile, addr [xbx].GITJOB.cFile2, GLF_ALL
+      .if SDWORD ptr eax <= 0
+        mov dOk, FALSE
+      .endif
+      mov dNew, $32($invoke(GitListFile, addr [xbx].GITJOB.cFile3, GLF_NEW))
+      .if SDWORD ptr eax < 0
+        mov dOk, FALSE
+      .endif
+    .else
+      mov dOthers, $32($invoke(GitListFile, addr [xbx].GITJOB.cFile2, GLF_OTHERS))
+      .if SDWORD ptr eax < 0
+        mov dOk, FALSE
+      .endif
     .endif
     .if dOk == FALSE
       invoke GitJobFree, xbx
       invoke GitBox, $OfsCStr("Nothing was committed"), $OfsCStr("The temporary files for Git can't be written."), \
                      NULL, MB_OK or MB_ICONERROR
+    .elseif dGone != 0
+      invoke GitIndexCopy, xbx
+      .if eax == FALSE
+        invoke GitJobFree, xbx
+      .else
+        ;The copy of the index becomes the last commit with the chosen files
+        invoke GitCmdNew, xbx, GCF_INDEX, $OfsCStr("read-tree --reset HEAD")
+        .if dOthers != 0
+          invoke GitCmdNew, xbx, GCF_INDEX, $OfsCStr("--literal-pathspecs add -A --pathspec-file-nul --pathspec-from-file")
+          invoke GitCmdArg, xbx, addr [xbx].GITJOB.cFile2
+        .endif
+        invoke GitCmdNew, xbx, GCF_INDEX, $OfsCStr("--literal-pathspecs rm --cached -q --pathspec-file-nul --pathspec-from-file")
+        invoke GitCmdArg, xbx, addr [xbx].GITJOB.cFile3
+        invoke GitCmdNew, xbx, GCF_INDEX, $OfsCStr("commit -F")
+        invoke GitCmdArg, xbx, addr [xbx].GITJOB.cFile1
+        .if dOthers != 0                                ;The real index gets the same files
+          invoke GitCmdNew, xbx, GCF_GOON, $OfsCStr("--literal-pathspecs reset -q --pathspec-file-nul --pathspec-from-file")
+          invoke GitCmdArg, xbx, addr [xbx].GITJOB.cFile2
+        .endif
+        invoke GitJobStart, xbx
+        invoke GitButtons
+      .endif
     .else
       .if dNew != 0
         invoke GitCmdNew, xbx, 0, $OfsCStr("--literal-pathspecs add -N --pathspec-file-nul --pathspec-from-file")
@@ -2251,6 +2479,389 @@ GitSupTipsDone proc
 GitSupTipsDone endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  GitRecycle
+; Purpose:    Move a file of the repository to the recycle bin.
+; Arguments:  Arg1: -> Path in the repository.
+; Return:     eax = TRUE if succeeded, otherwise FALSE.
+
+GitRecycle proc pPath:PSTRING
+  local cPath[ADE_PATH_CHARS + 2]:CHR, FileOp:SHFILEOPSTRUCTW
+
+  invoke MemZero, addr cPath, sizeof(cPath)             ;Ends with two zeros
+  invoke GitFullPath, addr cPath, pPath
+  invoke MemZero, addr FileOp, sizeof(SHFILEOPSTRUCTW)
+  m2m FileOp.hwnd, $ObjTmpl(Application).hWnd, xax
+  mov FileOp.wFunc, FO_DELETE
+  lea xax, cPath
+  mov FileOp.pFrom, xax
+  mov FileOp.fFlags, FOF_ALLOWUNDO or FOF_NOCONFIRMATION or FOF_WANTNUKEWARNING
+  invoke SHFileOperationW, addr FileOp
+  .if eax != 0 || FileOp.fAnyOperationsAborted != FALSE
+    xor eax, eax
+  .else
+    mov eax, TRUE
+  .endif
+  ret
+GitRecycle endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitConflict
+; Purpose:    Tell that a file with a conflict can't be used.
+; Arguments:  Arg1: Mark: M, A, D, U or ?.
+; Return:     eax = TRUE if the file has a conflict, otherwise FALSE.
+
+GitConflict proc dMark:DWORD
+  .if dMark == "U"
+    invoke GitBox, $OfsCStr("Conflict"), $OfsCStr("Solve the conflict in the editor first."), NULL, MB_OK or MB_ICONINFORMATION
+    mov eax, TRUE
+  .else
+    xor eax, eax
+  .endif
+  ret
+GitConflict endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitDiffClose
+; Purpose:    Close the window with the changes of a file.
+; Arguments:  None.
+; Return:     Nothing.
+
+GitDiffClose proc
+  .if pGitDiffWnd != NULL
+    mov xax, pGitDiffWnd
+    invoke PostMessage, [xax].$Obj(GitWnd).hWnd, WM_CLOSE, 0, 0
+  .endif
+  ret
+GitDiffClose endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitDelete
+; Purpose:    Move a file to the recycle bin.
+; Arguments:  Arg1: -> Path in the repository.
+;             Arg2: Mark: M, A, D, U or ?.
+;             Arg3: GVS_xxx of the row.
+; Return:     Nothing.
+
+GitDelete proc uses xbx xdi pPath:PSTRING, dMark:DWORD, dState:DWORD
+  local cPath[ADE_PATH_CHARS]:CHR, cFile[ADE_PATH_CHARS]:CHR
+
+  invoke GitReady
+  .if eax == FALSE
+    ret
+  .endif
+  invoke GitConflict, dMark
+  .if eax != FALSE
+    ret
+  .endif
+  invoke StrCCopy, addr cFile, pPath, ADE_PATH_CHARS - 1
+  invoke GitFullPath, addr cPath, addr cFile
+
+  ;Unsaved text
+  xor edi, edi
+  OCall $ObjTmpl(Application)::Application.FindEditorByFileName, addr cPath
+  .if xcx != 0
+    .ifBitSet [xax].$Obj(Editor).dFlags, EDF_DIRTY
+      mov xdi, xax
+    .endif
+  .endif
+
+  invoke StrCCopy, addr cGitText, addr cFile, 1000
+  .if dMark == "?" || dMark == "A"
+    invoke StrCat, addr cGitText, $OfsCStr(13, 10, 13, 10, "This new file was never committed. The recycle bin has the only copy then.")
+  .elseif dState & GVS_UNTRACKED
+    invoke StrCat, addr cGitText, $OfsCStr(13, 10, 13, 10, "Git does not track this file any more. The last committed version stays in the history.")
+  .else
+    invoke StrCat, addr cGitText, $OfsCStr(13, 10, 13, 10, "Git then lists the file as deleted. It disappears from the files on GitHub when you commit and push that. Older versions stay in the history.")
+    invoke StrCat, addr cGitText, $OfsCStr(13, 10, 13, 10, "Until you commit, 'Discard the changes' brings back the last committed version.")
+  .endif
+  .if xdi != NULL
+    invoke StrCat, addr cGitText, $OfsCStr(13, 10, 13, 10, "The file is open and has unsaved text. ADE saves it first, so that the recycle bin gets the newest text.")
+  .endif
+  invoke GitBox, $OfsCStr("Move the file to the recycle bin?"), addr cGitText, $OfsCStr("Delete|Cancel"), \
+                 MB_OKCANCEL or MB_ICONWARNING or MB_DEFBUTTON2
+  .if eax == IDOK
+    .if xdi != NULL
+      OCall xdi::Editor.SaveTo, [xdi].$Obj(Editor).pFullFileName
+      .ifBitSet [xdi].$Obj(Editor).dFlags, EDF_DIRTY
+        ret                                             ;It has shown its own message
+      .endif
+    .endif
+    invoke GitRecycle, addr cFile
+    .if eax != FALSE
+      invoke GitDiffClose
+      .if dMark == "A"
+        invoke GitAction, $OfsCStr("The new file is still marked for the next commit"), $OfsCStr("--literal-pathspecs reset -q --"), addr cFile, NULL, NULL
+        ret
+      .endif
+    .endif
+    invoke GitRefresh
+  .endif
+  ret
+GitDelete endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitIgnoreLine
+; Purpose:    Make the line of .gitignore that stands for exactly one file or folder.
+; Arguments:  Arg1: -> Buffer (2*ADE_PATH_CHARS).
+;             Arg2: -> Path in the repository.
+; Return:     Nothing.
+; Note:       With the "/" in front it counts from the main folder, and "#" and "!" have no meaning.
+;             "*" and "?" can't be in a file name.
+
+GitIgnoreLine proc uses xdi xsi pBuffer:PSTRING, pPath:PSTRING
+  mov xdi, pBuffer
+  mov xsi, pPath
+  mov CHR ptr [xdi], "/"
+  add xdi, sizeof(CHR)
+  .while CHR ptr [xsi] != 0
+    mov ax, CHR ptr [xsi]
+    .if ax == "\"
+      mov ax, "/"
+    .elseif ax == "[" || ax == "]"
+      mov CHR ptr [xdi], "\"
+      add xdi, sizeof(CHR)
+    .endif
+    mov CHR ptr [xdi], ax
+    add xsi, sizeof(CHR)
+    add xdi, sizeof(CHR)
+  .endw
+  mov CHR ptr [xdi], 0
+  ret
+GitIgnoreLine endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitIgnoreAdd
+; Purpose:    Add a line to the .gitignore of the main folder. The present bytes stay as they are.
+; Arguments:  Arg1: -> GITJOB, gets the old and the new size of the file.
+;             Arg2: -> Line.
+; Return:     eax = TRUE if the line is in the file, otherwise FALSE and nothing was changed.
+
+GitIgnoreAdd proc uses xbx xdi xsi pJob:PGITJOB, pLine:PSTRING
+  local cName[ADE_PATH_CHARS]:CHR, hFile:HANDLE, pOld:POINTER, pNew:POINTER, pBytes:POINTER
+  local dBytes:DWORD, dSize:DWORD, dDone:DWORD, dOk:DWORD, dCRLF:DWORD, dLen:DWORD, dHigh:DWORD, dExists:DWORD
+
+  mov xbx, pJob
+  invoke GitFullPath, addr cName, $OfsCStr(".gitignore")
+  invoke PathFileExists, addr cName
+  mov dExists, eax
+  invoke CreateFile, addr cName, GENERIC_READ or GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_ALWAYS, \
+                     FILE_ATTRIBUTE_NORMAL, 0
+  .if xax == INVALID_HANDLE_VALUE
+    xor eax, eax
+    ret
+  .endif
+  mov hFile, xax
+  mov dHigh, 0
+  mov dSize, $32($invoke(GetFileSize, hFile, addr dHigh))
+  mov pBytes, $invoke(GitUtf8, pLine, addr dBytes)
+  mov eax, dSize
+  add eax, 16
+  MemAlloc eax, MEM_INIT_ZERO
+  mov pOld, xax
+  mov eax, dBytes
+  add eax, 16
+  MemAlloc eax, MEM_INIT_ZERO
+  mov pNew, xax
+  mov dOk, FALSE
+  mov dDone, 0
+  invoke ReadFile, hFile, pOld, dSize, addr dDone, NULL
+  mov ecx, dDone
+  mov xsi, pOld
+  movzx edx, WORD ptr [xsi]
+  .if eax != FALSE && ecx == dSize && dHigh == 0 && edx != 0FEFFh && edx != 0FFFEh   ;Git can't read UTF-16
+    mov dOk, TRUE
+
+    ;Line ends of the file, and is the line there already?
+    mov dCRLF, TRUE                                     ;New file
+    xor edi, edi                                        ;Position
+    .if dSize >= 3 && WORD ptr [xsi] == 0BBEFh && BYTE ptr [xsi + 2] == 0BFh
+      mov edi, 3                                        ;UTF-8 BOM
+    .endif
+    .while edi < dSize
+      mov dLen, 0
+      lea xcx, [xsi + xdi]
+      .while edi < dSize && BYTE ptr [xsi + xdi] != 10
+        inc edi
+        inc dLen
+      .endw
+      .if edi < dSize                                   ;At the LF
+        mov dCRLF, FALSE
+        .if dLen != 0 && BYTE ptr [xsi + xdi - 1] == 13
+          mov dCRLF, TRUE
+          dec dLen
+        .endif
+      .endif
+      inc edi
+      mov eax, dLen
+      .if eax == dBytes
+        invoke MemComp, xcx, pBytes, dBytes
+        .if eax == 0
+          jmp @@Close                                   ;Nothing to do
+        .endif
+      .endif
+    .endw
+
+    ;New bytes
+    mov xdi, pNew
+    mov ecx, dSize
+    .if ecx != 0 && BYTE ptr [xsi + xcx - 1] != 10      ;The last line has no end
+      .if dCRLF != FALSE
+        mov BYTE ptr [xdi], 13
+        inc xdi
+      .endif
+      mov BYTE ptr [xdi], 10
+      inc xdi
+    .endif
+    invoke MemClone, xdi, pBytes, dBytes
+    mov eax, dBytes
+    add xdi, xax
+    .if dCRLF != FALSE
+      mov BYTE ptr [xdi], 13
+      inc xdi
+    .endif
+    mov BYTE ptr [xdi], 10
+    inc xdi
+    sub xdi, pNew
+    mov dLen, edi
+
+    invoke SetFilePointer, hFile, dSize, NULL, FILE_BEGIN
+    mov dDone, 0
+    invoke WriteFile, hFile, pNew, dLen, addr dDone, NULL
+    mov ecx, dDone
+    .if eax == FALSE || ecx != dLen
+      mov dOk, FALSE
+      invoke SetFilePointer, hFile, dSize, NULL, FILE_BEGIN
+      invoke SetEndOfFile, hFile
+    .else
+      m2m [xbx].GITJOB.dOldSize, dSize, eax
+      .if dExists == FALSE
+        mov [xbx].GITJOB.dOldSize, -1
+      .endif
+      mov eax, dSize
+      add eax, dLen
+      mov [xbx].GITJOB.dNewSize, eax
+    .endif
+  .endif
+
+@@Close:
+  invoke CloseHandle, hFile
+  .if dOk == FALSE && dExists == FALSE
+    invoke DeleteFile, addr cName                       ;Made by CreateFile
+  .endif
+  MemFree pBytes
+  MemFree pOld
+  MemFree pNew
+  mov eax, dOk
+  ret
+GitIgnoreAdd endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitIgnoreUndo
+; Purpose:    Take the added line out of .gitignore again. A file that was changed meanwhile stays.
+; Arguments:  Arg1: -> GITJOB.
+; Return:     eax = TRUE if .gitignore is as before, otherwise FALSE.
+
+GitIgnoreUndo proc uses xbx xdi pJob:PGITJOB
+  local cName[ADE_PATH_CHARS]:CHR, dDone:DWORD, dSize:DWORD
+
+  mov xbx, pJob
+  mov dDone, TRUE
+  .if [xbx].GITJOB.dNewSize != 0
+    mov dDone, FALSE
+    invoke StrCCopy, addr cName, addr [xbx].GITJOB.cRoot, ADE_PATH_CHARS - 16
+    invoke StrCat, addr cName, $OfsCStr("\.gitignore")
+    invoke CreateFile, addr cName, GENERIC_READ or GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, 0
+    .if xax != INVALID_HANDLE_VALUE
+      mov xdi, xax
+      invoke GetFileSize, xdi, NULL
+      .if eax == [xbx].GITJOB.dNewSize
+        m2m dSize, [xbx].GITJOB.dOldSize, eax
+        .if eax == -1
+          m2z dSize
+        .endif
+        invoke SetFilePointer, xdi, dSize, NULL, FILE_BEGIN
+        invoke SetEndOfFile, xdi
+        mov dDone, eax
+      .endif
+      invoke CloseHandle, xdi
+      .if dDone != FALSE && [xbx].GITJOB.dOldSize == -1
+        invoke DeleteFile, addr cName
+      .endif
+    .endif
+  .endif
+  mov eax, dDone
+  ret
+GitIgnoreUndo endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitNever
+; Purpose:    Never commit a file: a line in .gitignore, and git stops tracking it. It stays on the disk.
+; Arguments:  Arg1: -> Path in the repository.
+;             Arg2: Mark: M, A, D, U or ?.
+;             Arg3: GVS_xxx of the row.
+; Return:     Nothing.
+
+GitNever proc uses xbx xdi pPath:PSTRING, dMark:DWORD, dState:DWORD
+  local cFile[ADE_PATH_CHARS]:CHR, cPath[ADE_PATH_CHARS]:CHR, cLine[2*ADE_PATH_CHARS]:CHR
+
+  invoke GitReady
+  .if eax == FALSE
+    ret
+  .endif
+  invoke GitConflict, dMark
+  .if eax != FALSE
+    ret
+  .endif
+  invoke StrCCopy, addr cFile, pPath, ADE_PATH_CHARS - 1
+  invoke GitIgnoreLine, addr cLine, addr cFile
+
+  ;Unsaved text in .gitignore would overwrite the new line later
+  invoke GitFullPath, addr cPath, $OfsCStr(".gitignore")
+  OCall $ObjTmpl(Application)::Application.FindEditorByFileName, addr cPath
+  .if xcx != 0
+    .ifBitSet [xax].$Obj(Editor).dFlags, EDF_DIRTY
+      invoke GitBox, $OfsCStr(".gitignore is not saved yet"), \
+                     $OfsCStr("It is open in the editor and has unsaved text. Save it, then try again."), NULL, \
+                     MB_OK or MB_ICONINFORMATION
+      ret
+    .endif
+  .endif
+
+  invoke StrCopy, addr cGitText, $OfsCStr("The file stays on this PC. ADE adds this line to .gitignore:", 13, 10)
+  invoke StrCCat, addr cGitText, addr cLine, 2000
+  .if dMark == "?" || dMark == "A"
+    invoke StrCat, addr cGitText, $OfsCStr(13, 10, 13, 10, "Git does not list the file any more then. Commit .gitignore too, so that the line also counts on other PCs.")
+  .else
+    invoke StrCat, addr cGitText, $OfsCStr(13, 10, 13, 10, "The file is already in Git, so Git also stops tracking it. ADE lists it as deleted until you commit: tick the file and .gitignore, then commit and push.")
+    invoke StrCat, addr cGitText, $OfsCStr(13, 10, 13, 10, "Older versions stay in the history, on GitHub too. Other copies of the repository lose the file when they pull this commit.")
+  .endif
+  invoke GitBox, $OfsCStr("Never commit this file?"), addr cGitText, $OfsCStr("Never commit|Cancel"), \
+                 MB_OKCANCEL or MB_ICONWARNING or MB_DEFBUTTON2
+  .if eax == IDOK
+    mov xbx, $invoke(GitJobNew, GJ_IGNORE, addr cGitRoot)
+    invoke StrCopy, addr [xbx].GITJOB.cPath, $OfsCStr("Nothing was changed")
+    invoke GitIgnoreAdd, xbx, addr cLine
+    .if eax == FALSE
+      invoke GitJobFree, xbx
+      invoke GitBox, $OfsCStr("Nothing was changed"), $OfsCStr("The file .gitignore can't be changed: it is write-protected, used by another program or saved as UTF-16."), NULL, \
+                     MB_OK or MB_ICONERROR
+    .else
+      ;Another line can take the file back in: git tells it
+      invoke GitSlashes, addr cFile, "\", "/"
+      invoke GitCmdNew, xbx, 0, $OfsCStr("check-ignore -q --no-index --")
+      invoke GitCmdArg, xbx, addr cFile
+      .if dMark != "?" && !(dState & GVS_UNTRACKED)
+        invoke GitCmdNew, xbx, 0, $OfsCStr("--literal-pathspecs rm --cached -q --")
+        invoke GitCmdArg, xbx, addr cFile
+      .endif
+      invoke GitJobStart, xbx
+      invoke GitButtons
+    .endif
+  .endif
+  ret
+GitNever endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  GitDiscard
 ; Purpose:    Give up the changes of a file. The present file goes to the recycle bin first.
 ; Arguments:  Arg1: -> Path in the repository.
@@ -2258,21 +2869,25 @@ GitSupTipsDone endp
 ; Return:     Nothing.
 
 GitDiscard proc uses xbx pPath:PSTRING, dMark:DWORD
-  local cPath[ADE_PATH_CHARS + 2]:CHR, FileOp:SHFILEOPSTRUCTW, cFile[ADE_PATH_CHARS]:CHR
+  local cPath[ADE_PATH_CHARS]:CHR, cFile[ADE_PATH_CHARS]:CHR, dExists:DWORD
 
   invoke GitReady
   .if eax == FALSE
     ret
   .endif
-  .if dMark == "U"
-    invoke GitBox, $OfsCStr("Conflict"), $OfsCStr("Solve the conflict in the editor first."), NULL, MB_OK or MB_ICONINFORMATION
+  invoke GitConflict, dMark
+  .if eax != FALSE
     ret
   .endif
   invoke StrCCopy, addr cFile, pPath, ADE_PATH_CHARS - 1
+  ;A file that is only taken out of the index is marked as deleted, but it is still on the disk
+  invoke GitFullPath, addr cPath, addr cFile
+  invoke PathFileExists, addr cPath
+  mov dExists, eax
   invoke StrCCopy, addr cGitText, addr cFile, 1000
   .if dMark == "?" || dMark == "A"
     invoke StrCat, addr cGitText, $OfsCStr(13, 10, 13, 10, "This new file goes to the recycle bin.")
-  .elseif dMark == "D"
+  .elseif dExists == FALSE
     invoke StrCat, addr cGitText, $OfsCStr(13, 10, 13, 10, "The deleted file comes back as it was in the last commit.")
   .else
     invoke StrCat, addr cGitText, $OfsCStr(13, 10, 13, 10, "The file becomes as it was in the last commit. The present file goes to the recycle bin first.")
@@ -2280,17 +2895,9 @@ GitDiscard proc uses xbx pPath:PSTRING, dMark:DWORD
   invoke GitBox, $OfsCStr("Discard the changes?"), addr cGitText, $OfsCStr("Discard|Cancel"), \
                  MB_OKCANCEL or MB_ICONWARNING or MB_DEFBUTTON2
   .if eax == IDOK
-    .if dMark != "D"
-      invoke MemZero, addr cPath, sizeof(cPath)         ;Ends with two zeros
-      invoke GitFullPath, addr cPath, addr cFile
-      invoke MemZero, addr FileOp, sizeof(SHFILEOPSTRUCTW)
-      m2m FileOp.hwnd, $ObjTmpl(Application).hWnd, xax
-      mov FileOp.wFunc, FO_DELETE
-      lea xax, cPath
-      mov FileOp.pFrom, xax
-      mov FileOp.fFlags, FOF_ALLOWUNDO or FOF_NOCONFIRMATION or FOF_WANTNUKEWARNING
-      invoke SHFileOperationW, addr FileOp
-      .if eax != 0 || FileOp.fAnyOperationsAborted != FALSE
+    .if dExists != FALSE
+      invoke GitRecycle, addr cFile
+      .if eax == FALSE
         invoke GitRefresh
         ret                                             ;Nothing was changed
       .endif
@@ -2302,10 +2909,7 @@ GitDiscard proc uses xbx pPath:PSTRING, dMark:DWORD
     .else
       invoke GitRefresh
     .endif
-    .if pGitDiffWnd != NULL
-      mov xax, pGitDiffWnd
-      invoke PostMessage, [xax].$Obj(GitWnd).hWnd, WM_CLOSE, 0, 0
-    .endif
+    invoke GitDiffClose
   .endif
   ret
 GitDiscard endp
@@ -4058,6 +4662,7 @@ GitPanelLayout endp
 
 GitListMenu proc uses xbx xdi lParam:LPARAM
   local hMenu:HMENU, sdPosX:SDWORD, sdPosY:SDWORD, Rct:RECT, dMark:DWORD, dCommand:DWORD, Pnt:POINT
+  local cPath[ADE_PATH_CHARS]:CHR, dNever:DWORD, dDelete:DWORD
 
   mov xdi, pGitList
   mov xax, lParam
@@ -4096,8 +4701,26 @@ GitListMenu proc uses xbx xdi lParam:LPARAM
     invoke AppendMenu, hMenu, MF_STRING, 1, $OfsCStr("&Show the changes")
     invoke AppendMenu, hMenu, MF_STRING, 2, $OfsCStr("&Open in the editor")
     invoke AppendMenu, hMenu, MF_STRING, 3, $OfsCStr("&History of this file")
+    invoke AppendMenu, hMenu, MF_STRING, 5, $OfsCStr("Show in &Windows Explorer")
     invoke AppendMenu, hMenu, MF_SEPARATOR, 0, NULL
     invoke AppendMenu, hMenu, MF_STRING, 4, $OfsCStr("&Discard the changes...")
+    ;Not for a file that is not on the disk, a folder (other repository) can't be deleted here
+    invoke GitFullPath, addr cPath, [xbx].GVROW.pText
+    invoke GetFileAttributes, addr cPath
+    mov dNever, MF_STRING
+    mov dDelete, MF_STRING
+    .if eax == INVALID_FILE_ATTRIBUTES
+      mov dNever, MF_STRING or MF_GRAYED
+      mov dDelete, MF_STRING or MF_GRAYED
+    .elseif eax & FILE_ATTRIBUTE_DIRECTORY
+      mov dDelete, MF_STRING or MF_GRAYED
+    .endif
+    invoke AppendMenu, hMenu, dDelete, 6, $OfsCStr("D&elete to the recycle bin...")
+    invoke StrICompW, [xbx].GVROW.pText, $OfsCStr(".gitignore")
+    .if eax == 0
+      mov dNever, MF_STRING or MF_GRAYED
+    .endif
+    invoke AppendMenu, hMenu, dNever, 7, $OfsCStr("&Never commit this file...")
     invoke BmMenuTrack, addr $ObjTmpl(Application).SlnMgr, hMenu, Pnt.x, Pnt.y
     mov dCommand, eax
     invoke GvSelRow, xdi                                ;The list can be another one now
@@ -4113,6 +4736,13 @@ GitListMenu proc uses xbx xdi lParam:LPARAM
         invoke GitWndShow, GWK_HISTORY
         invoke GitHistTitle
         invoke GitHistLoad
+      .elseif dCommand == 5
+        invoke GitFullPath, addr cPath, [xbx].GVROW.pText
+        invoke ExpShellShow, addr cPath
+      .elseif dCommand == 6
+        invoke GitDelete, [xbx].GVROW.pText, [xbx].GVROW.dMark, [xbx].GVROW.dState
+      .elseif dCommand == 7
+        invoke GitNever, [xbx].GVROW.pText, [xbx].GVROW.dMark, [xbx].GVROW.dState
       .else
         invoke GitDiscard, [xbx].GVROW.pText, [xbx].GVROW.dMark
       .endif
@@ -4561,6 +5191,23 @@ GitHubJob proc uses xbx xdi pJob:PGITJOB
     .if dGood == FALSE
       invoke GitError, xbx, $OfsCStr("GitHub did not take the commits")
     .endif
+
+  .elseif eax == GJ_IGNORE
+    mov dAgain, TRUE
+    .if dGood == FALSE
+      invoke GitIgnoreUndo, xbx
+      .if eax == FALSE
+        invoke StrCopy, addr [xbx].GITJOB.cPath, $OfsCStr("Git still tracks the file, but .gitignore has a new line")
+      .endif
+      invoke GitCmdPtr, xbx, 0
+      .if [xbx].GITJOB.dFailed == 0 && [xax].GITCMD.dExit == 1  ;Not ignored
+        invoke GitBox, addr [xbx].GITJOB.cPath, \
+                       $OfsCStr("Another line in a .gitignore file takes this file back in."), NULL, MB_OK or MB_ICONERROR
+      .else
+        invoke GitError, xbx, addr [xbx].GITJOB.cPath
+      .endif
+    .endif
+    invoke PostMessage, hGitTarget, WM_ADE_CHECKFILES, 0, 0
 
   .elseif eax == GJ_ACTION
     mov dAgain, TRUE

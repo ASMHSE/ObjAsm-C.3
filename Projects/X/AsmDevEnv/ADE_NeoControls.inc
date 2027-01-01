@@ -21,6 +21,8 @@ externdef OA_MdiClientWnd_Subclass_0:CHR
 
 ADE_BAND_GRIP       equ   16                            ;Gripper and borders of a rebar band, 96 DPI
 ADE_BAND_CHEVRON    equ   16                            ;Chevron button of a rebar band, 96 DPI
+ADE_BAND_BUTTON     equ   18                            ;Same as NEO_REBAR_CHEVRONSIZE, 96 DPI
+ADE_BAND_GAP        equ   4                             ;Same as NEO_REBAR_GAP, 96 DPI
 ADE_SB_GRIP         equ   17                            ;Size grip of the statusbar
 ADE_SB_SUBCLASS_ID  equ   1
 
@@ -667,20 +669,26 @@ MethodEnd
 ; Arguments:  Arg1: -> REBARBANDINFO.
 ;             Arg2: Toolbar HANDLE.
 ; Return:     Nothing.
+; Note:       The smallest band shows its gripper and the complete chevron, no button. The rebar adds
+;             the gripper and a gap to cxMinChild. With 0 the chevrons of a narrow window were drawn
+;             over the next gripper. If the minima of all bands don't fit, the rebar starts a new row.
 
 AdeBandSize proc uses xbx pInfo:POINTER, hToolbar:HWND
-  local TbSize:POINT, dGrip:DWORD, dChevron:DWORD
+  local TbSize:POINT, dGrip:DWORD, dChevron:DWORD, dMinimum:DWORD
 
   invoke SendMessage, hToolbar, TB_GETMAXSIZE, 0, addr TbSize
   mov dGrip, $32($invoke(AdeScale, ADE_BAND_GRIP))
   mov dChevron, $32($invoke(AdeScale, ADE_BAND_CHEVRON))
+  mov dMinimum, $32($invoke(AdeScale, ADE_BAND_BUTTON))
+  invoke AdeScale, ADE_BAND_GAP
+  sub dMinimum, eax
   mov xbx, pInfo
   assume xbx:ptr REBARBANDINFO
   mov eax, TbSize.x
   mov [xbx].lParam, xax                                 ;Child width
   add eax, dGrip
   mov [xbx].cx_, eax                                    ;Complete band width
-  m2z [xbx].cxMinChild
+  m2m [xbx].cxMinChild, dMinimum, edx
   sub eax, dChevron
   mov [xbx].cxIdeal, eax
   m2m [xbx].cyChild, TbSize.y, edx
@@ -781,6 +789,8 @@ Method AdeRebar.InsertBand, uses xsi, hToolbar:HWND
   m2m RbInfo.hwndChild, hToolbar, xdx
   invoke AdeBandSize, addr RbInfo, hToolbar
   invoke SendMessage, [xsi].hWnd, RB_INSERTBAND, 0, addr RbInfo
+  ;Only complete buttons, the others are in the menu of the chevron
+  invoke SendMessage, hToolbar, TB_SETEXTENDEDSTYLE, TBSTYLE_EX_HIDECLIPPEDBUTTONS, TBSTYLE_EX_HIDECLIPPEDBUTTONS
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------

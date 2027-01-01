@@ -803,6 +803,23 @@ Object EditorView, ADE_EditorViewID, Window
   DefineVariable    dZoomAnchorVis,       DWORD,        0       ;Zoom: visible line under the fingers
   DefineVariable    dZoomAnchorY,         DWORD,        0       ;Zoom: its distance to the top [px]
   DefineVariable    sdHandleDy,           SDWORD,       0       ;Selection handle center to its line
+
+  ;Word wrap (ADE_WordWrap.inc)
+  DefineVariable    pWrapTab,             POINTER,      NULL    ;-> WRAP_LINE of each line, NULL = not wrapped
+  DefineVariable    dWrapCount,           DWORD,        0       ;Lines in the table
+  DefineVariable    dWrapLimit,           DWORD,        0       ;Allocated entries
+  DefineVariable    dWrapCols,            DWORD,        0       ;Row width in columns
+  DefineVariable    dWrapBarRest,         DWORD,        0       ;Selection bar without line number chars [px]
+  DefineVariable    dWrapTabWidth,        DWORD,        0       ;TAB width of the table
+  DefineVariable    dWrapTotal,           DWORD,        0       ;Rows of all visible lines
+  DefineVariable    dWrapTop,             DWORD,        0       ;Top row of the View
+  DefineVariable    dWrapFirstRow,        DWORD,        0       ;Top row inside the first visible line
+  DefineVariable    dWrapRowLine,         DWORD,        -1      ;Line index that dWrapFirstRow belongs to
+  DefineVariable    dWrapAnchor,          DWORD,        0       ;First char of the top row
+  DefineVariable    dWrapRowBeg,          DWORD,        0       ;EditorLine.Draw: chars of the drawn row,
+  DefineVariable    dWrapRowEnd,          DWORD,        -1      ;  0 and -1 = whole line
+  DefineVariable    dWrapZoomLine,        DWORD,        0       ;Touch zoom: text under the fingers
+  DefineVariable    dWrapZoomChar,        DWORD,        0
 ObjectEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1905,6 +1922,7 @@ include ADE_EditorDisplay.inc
 include ADE_EditorSplit.inc
 include ADE_EditorCaption.inc                           ;Caption with a toolbar
 include ADE_Workspace.inc
+include ADE_WordWrap.inc                                ;Word wrap of the editors
 include ADE_EditorView_1.inc
 include ADE_EditorView_2.inc
 include ADE_EditorLine.inc

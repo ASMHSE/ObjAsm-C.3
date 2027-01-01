@@ -48,6 +48,7 @@ ELF_FOLD_LINE               equ   BIT11     ;Line inside a block (scope line abo
 ELF_FOLD_END                equ   BIT12     ;Last line of a block
 ELF_FOLD_DOWN               equ   BIT13     ;Scope line continues to the next line
 ELF_FOLD_SHOW_END           equ   BIT14     ;Head line: end line stays visible when collapsed
+ELF_WRAP_DIRTY              equ   BIT15     ;Text changed since the word wrap measured the line
 
 ;Change indicator flags (restored by Undo)
 ELF_CHANGE_MASK             equ   ELF_DIRTY_LINE_PREV or ELF_DIRTY_LINE_CURR or ELF_DIRTY_LINE_NEXT or \
@@ -928,10 +929,13 @@ Method EditorLine.Draw, uses xbx xdi xsi, pEditorView:POINTER, pLineRect:PRECT, 
   local pEditorResources:$ObjPtr(EditorResources)
   local dColumn:DWORD, dPieceCol:DWORD, dTabWidth:DWORD   ;TAB handling (see DrawTabbedText)
   local hCurFont:HFONT, dCurForeColor:DWORD, dCurBackColor:DWORD   ;DC state (ELN_SetDrawAttr)
+  local dRowBeg:DWORD, dRowEnd:DWORD                    ;Word wrap: chars of the drawn row
 
   SetObject xsi
   ?mov xdx, pEditorView
   m2m hDC, [xdx].$Obj(EditorView).hViewDC, xcx
+  m2m dRowBeg, [xdx].$Obj(EditorView).dWrapRowBeg, eax
+  m2m dRowEnd, [xdx].$Obj(EditorView).dWrapRowEnd, eax
   ;Unknown DC state => the first text piece sets the font and the colors
   mov hCurFont, 0
   mov dCurForeColor, -1                                 ;No valid COLORREF
@@ -1181,7 +1185,20 @@ Subroutine GetWordAttr
   .if ZERO?
     ExitSub
   .endif
-  
+
+  .if dRowBeg != 0
+    ;Word wrap: the attribute of a word before the drawn row is not needed
+    mov xcx, xdi
+    sub xcx, [xsi].pBuffer
+    if TARGET_STR_TYPE eq STR_TYPE_WIDE
+      shr ecx, 1
+    endif
+    add ecx, ebx
+    .if ecx <= dRowBeg
+      ExitSub
+    .endif
+  .endif
+
   invoke IsDecNumber, xdi, ebx
   .if eax != FALSE
     mov xdx, pEditorResources
@@ -1272,9 +1289,40 @@ Subroutine DrawString
   endif
   mov dFirstCharIndex, ecx
   lea edx, [ecx + ebx]
+  .if edx > dRowEnd                                     ;Word wrap: the piece ends with the row
+    mov edx, dRowEnd
+    mov ebx, edx
+    sub ebx, ecx
+  .endif
   mov dLastCharIndex, edx
 
-  .if ecx >= dSelEndIndex || edx <= [xsi].Selection.dBegIndex
+  .if ecx < dRowBeg && edx > dRowBeg
+    ;Word wrap: the piece begins before the drawn row => count the columns of this part only
+    mov eax, dRowBeg
+    mov dFirstCharIndex, eax
+    sub eax, ecx
+    sub ebx, eax
+    mov dPieceCol, eax                                  ;Reused: number of chars
+    SubInvoke TextColCount, pWord, dPieceCol, dColumn, dTabWidth
+    add dColumn, eax
+    mul CharWidth                                       ;eax = Width in pixels
+    add DrawRect.right, eax
+    m2m DrawRect.left, DrawRect.right, eax
+    mov eax, dPieceCol
+    lea xax, [sizeof(CHR)*xax]
+    add pWord, xax
+    mov ecx, dFirstCharIndex
+    mov edx, dLastCharIndex
+  .endif
+
+  .if edx <= dRowBeg
+    ;Word wrap: before the drawn row, count the columns only
+    SubInvoke TextColCount, pWord, ebx, dColumn, dTabWidth
+    add dColumn, eax
+    mul CharWidth                                       ;eax = Width in pixels
+    add DrawRect.right, eax
+
+  .elseif ecx >= dSelEndIndex || edx <= [xsi].Selection.dBegIndex
     ;Case 1: nothing selected, all regular text
     m2z CalcRect.right                                  ;Reset in case of a zero length string
     m2z CalcRect.bottom
@@ -1455,6 +1503,18 @@ Subroutine DrawString
   lea xdi, [xax + sizeof(CHR)*xbx]                      ;Set new begin
   xor ebx, ebx                                          ;Reset char count
 
+  mov eax, dLastCharIndex
+  .if eax >= dRowEnd
+    ;Word wrap: the row is complete. Continue with the last char of the line, the callers can add
+    ;  one char to the new piece. Nothing more is drawn.
+    mov dRowEnd, -1
+    mov dDontDraw, TRUE
+    mov eax, [xsi].dLength
+    dec eax
+    lea xdi, [sizeof(CHR)*xax]
+    add xdi, [xsi].pBuffer
+  .endif
+
   mov eax, DrawRect.left
   mov xdx, pLineRect
   .if eax > [xdx].RECT.right
@@ -1600,7 +1660,7 @@ MethodEnd
 Method EditorLine.Init, uses xsi, pOwner:POINTER
   SetObject xsi
   ACall xsi.Init, pOwner
-  mov [xsi].dFlags, 0
+  mov [xsi].dFlags, ELF_WRAP_DIRTY
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
@@ -1864,7 +1924,7 @@ MethodEnd
 
 Method EditorLine.SetDirty, uses xsi
   SetObject xsi
-  BitSet [xsi].dFlags, ELF_DIRTY_LINE_CURR
+  BitSet [xsi].dFlags, ELF_DIRTY_LINE_CURR or ELF_WRAP_DIRTY
   BitClr [xsi].dFlags, ELF_SAVED_LINE_CURR
 
   ;Editing the head line of a collapsed block expands it

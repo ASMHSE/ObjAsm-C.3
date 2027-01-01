@@ -514,6 +514,7 @@ UdoLoadEditor proc uses xbx xdi xsi pStream:$ObjPtr(Stream), pApp:POINTER
           mov [xcx].$Obj(EditorLine).dLength, eax
           mov eax, dValue
           and eax, ELF_CHANGE_MASK
+          or eax, ELF_WRAP_DIRTY
           mov [xcx].$Obj(EditorLine).dFlags, eax
           mov xdx, pDetached
           mov eax, dDetMade

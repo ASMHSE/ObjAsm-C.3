@@ -1144,6 +1144,30 @@ CreateExpFullFileName endp
 
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  AdeManualOpen
+; Purpose:    Open ADE_Manual.pdf, which is next to ADE.exe, with the associated application. The
+;             current directory is not used: commands and file associations change it.
+; Arguments:  Arg1: Owner window HANDLE.
+; Return:     Nothing. A message is shown if the manual is missing or can not be opened.
+
+AdeManualOpen proc hOwner:HWND
+  local cFileName[1024]:CHR
+
+  invoke GetModuleFileName, NULL, addr cFileName, lengthof cFileName - 16
+  invoke PathRemoveFileSpec, addr cFileName
+  invoke PathAppend, addr cFileName, $OfsCStr("ADE_Manual.pdf")
+  invoke FileExist, addr cFileName
+  .if eax != FALSE
+    invoke ShellExecute, hOwner, $OfsCStr("open"), addr cFileName, NULL, NULL, SW_SHOWNORMAL
+    .if xax > 32                                        ;Succeeded
+      ret
+    .endif
+  .endif
+  invoke AppMsgBoxF, hOwner, MB_OK or MB_ICONERROR, MSG_FILE_OPEN_FAIL, addr cFileName, NULL, NULL
+  ret
+AdeManualOpen endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  GetExecAssociationOf
 ; Purpose:    Retrieve the file extension associated executable.
 ; Arguments:  Arg1: -> File extension (.xxx).
@@ -1427,6 +1451,244 @@ TextCol2Index proc uses xbx xdi pBuffer:PSTRING, dLength:DWORD, dColumn:DWORD, d
   mov eax, edi
   ret
 TextCol2Index endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  WrapNextRow
+; Purpose:    Word wrap: find the begin of the next screen row of a line. The row ends after the
+;             last blank (space or TAB) that fits, or at the width if there is none. It always
+;             takes at least one char. TAB stops are counted from the line begin.
+; Arguments:  Arg1: -> Line buffer (can be NULL).
+;             Arg2: Line length in chars.
+;             Arg3: Char index of the row begin.
+;             Arg4: Column of the row begin.
+;             Arg5: Row width in columns (0 counts as 1).
+;             Arg6: TAB width.
+; Return:     eax = Char index of the next row begin. Line length if this is the last row.
+;             edx = Column of this char index.
+
+WrapNextRow proc uses xbx xdi xsi pBuffer:PSTRING, dLength:DWORD, dStart:DWORD, dStartCol:DWORD, \
+                                  dWidth:DWORD, dTabWidth:DWORD
+  local dBreak:DWORD, dBreakCol:DWORD, dEndCol:DWORD
+
+  .if dTabWidth == 0
+    mov dTabWidth, 1
+  .endif
+  mov eax, dWidth
+  .if eax == 0
+    inc eax
+  .endif
+  add eax, dStartCol
+  mov dEndCol, eax                                      ;First column that does not fit
+  mov dBreak, 0                                         ;0 = no blank found in this row
+  mov esi, dStartCol                                    ;esi = Column of the current char
+  mov edi, dStart                                       ;edi = Char index
+  mov xbx, pBuffer
+  .if xbx != NULL
+    .while edi < dLength
+      movzx ecx, CHR ptr [xbx + sizeof(CHR)*xdi]
+      .if ecx == TAB
+        mov eax, esi
+        xor edx, edx
+        div dTabWidth                                   ;edx = Column mod TAB width
+        mov eax, esi
+        sub eax, edx
+        add eax, dTabWidth                              ;=> next TAB stop
+      .else
+        mov eax, esi
+        inc eax
+      .endif                                            ;eax = Column after this char
+      .if eax > dEndCol
+        .if dBreak != 0
+          mov eax, dBreak                               ;After the last blank
+          mov edx, dBreakCol
+        .elseif edi == dStart
+          mov edx, eax                                  ;At least one char
+          mov eax, edi
+          inc eax
+        .else
+          mov eax, edi                                  ;No blank => hard break
+          mov edx, esi
+        .endif
+        ret
+      .endif
+      mov esi, eax
+      inc edi
+      .if ecx == " " || ecx == TAB
+        mov dBreak, edi
+        mov dBreakCol, esi
+      .endif
+    .endw
+  .endif
+  mov eax, dLength                                      ;The rest fits
+  mov edx, esi
+  ret
+WrapNextRow endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  WrapRowCount
+; Purpose:    Word wrap: count the screen rows of a line.
+; Arguments:  Arg1: -> Line buffer (can be NULL).
+;             Arg2: Line length in chars.
+;             Arg3: Row width in columns.
+;             Arg4: TAB width.
+; Return:     eax = Number of rows. An empty line has 1 row.
+
+WrapRowCount proc uses xbx xdi pBuffer:PSTRING, dLength:DWORD, dWidth:DWORD, dTabWidth:DWORD
+  ;A line that fits even if it only has TABs needs no scan
+  mov eax, dLength
+  mov ecx, dTabWidth
+  .if ecx == 0
+    inc ecx
+  .endif
+  mul ecx
+  .if edx == 0 && eax <= dWidth
+    mov eax, 1
+    ret
+  .endif
+
+  xor ebx, ebx                                          ;ebx = Row count
+  xor edi, edi                                          ;edi = Column of the row begin
+  xor eax, eax
+  .repeat
+    invoke WrapNextRow, pBuffer, dLength, eax, edi, dWidth, dTabWidth
+    mov edi, edx
+    inc ebx
+  .until eax >= dLength
+  mov eax, ebx
+  ret
+WrapRowCount endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  WrapIndex2Row
+; Purpose:    Word wrap: find the screen row of a char index. The index of a row begin belongs to
+;             that row. The line end and everything behind it belongs to the last row.
+; Arguments:  Arg1: -> Line buffer (can be NULL).
+;             Arg2: Line length in chars.
+;             Arg3: Char index.
+;             Arg4: Row width in columns.
+;             Arg5: TAB width.
+; Return:     eax = Row (0 = first).
+;             edx = Char index of the row begin.
+;             ecx = Column of the row begin.
+
+WrapIndex2Row proc uses xbx xdi xsi pBuffer:PSTRING, dLength:DWORD, dCharIndex:DWORD, \
+                                    dWidth:DWORD, dTabWidth:DWORD
+  xor ebx, ebx                                          ;ebx = Row
+  xor edi, edi                                          ;edi = Row begin
+  xor esi, esi                                          ;esi = Column of the row begin
+  .while TRUE
+    invoke WrapNextRow, pBuffer, dLength, edi, esi, dWidth, dTabWidth
+    .break .if eax >= dLength || eax > dCharIndex
+    mov edi, eax
+    mov esi, edx
+    inc ebx
+  .endw
+  mov eax, ebx
+  mov edx, edi
+  mov ecx, esi
+  ret
+WrapIndex2Row endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  WrapRow2Index
+; Purpose:    Word wrap: find the chars of a screen row. A row behind the last one returns the
+;             last row.
+; Arguments:  Arg1: -> Line buffer (can be NULL).
+;             Arg2: Line length in chars.
+;             Arg3: Row (0 = first).
+;             Arg4: Row width in columns.
+;             Arg5: TAB width.
+; Return:     eax = Char index of the row begin.
+;             edx = Column of the row begin.
+;             ecx = Char index of the row end (= begin of the next row or line length).
+
+WrapRow2Index proc uses xbx xdi xsi pBuffer:PSTRING, dLength:DWORD, dRow:DWORD, \
+                                    dWidth:DWORD, dTabWidth:DWORD
+  mov ebx, dRow                                         ;ebx = Rows to go
+  xor edi, edi                                          ;edi = Row begin
+  xor esi, esi                                          ;esi = Column of the row begin
+  .while TRUE
+    invoke WrapNextRow, pBuffer, dLength, edi, esi, dWidth, dTabWidth
+    .break .if ebx == 0 || eax >= dLength
+    mov edi, eax
+    mov esi, edx
+    dec ebx
+  .endw
+  mov ecx, eax
+  mov eax, edi
+  mov edx, esi
+  ret
+WrapRow2Index endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  WrapRowColumn
+; Purpose:    Word wrap: convert a column of a screen row into the column of the line. A position
+;             right of a row that continues is moved to the last char of this row, since the index of
+;             the row end belongs to the next row.
+; Arguments:  Arg1: -> Line buffer (can be NULL).
+;             Arg2: Line length in chars.
+;             Arg3: Row (0 = first).
+;             Arg4: Column of the row, < 0 counts as 0.
+;             Arg5: Row width in columns.
+;             Arg6: TAB width.
+; Return:     eax = Column of the line.
+
+WrapRowColumn proc uses xbx xdi pBuffer:PSTRING, dLength:DWORD, dRow:DWORD, sdColumn:SDWORD, \
+                                dWidth:DWORD, dTabWidth:DWORD
+  invoke WrapRow2Index, pBuffer, dLength, dRow, dWidth, dTabWidth
+  mov edi, edx
+  .if sdColumn > 0
+    add edi, sdColumn                                   ;edi = Column of the line
+  .endif
+  .if ecx < dLength
+    mov ebx, ecx
+    dec ebx                                             ;Last char of this row
+    invoke TextIndex2Col, pBuffer, dLength, ebx, dTabWidth
+    .if edi > eax
+      mov edi, eax
+    .endif
+  .endif
+  mov eax, edi
+  ret
+WrapRowColumn endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  WrapHomeEnd
+; Purpose:    Word wrap: target of <HOME> and <END> inside a screen row. <HOME> goes to the row begin,
+;             <END> to the last char of a row that continues. If the caret is already there, or if it
+;             is on the first (last) row, the key acts on the whole line.
+; Arguments:  Arg1: -> Line buffer (can be NULL).
+;             Arg2: Line length in chars.
+;             Arg3: Char index of the caret.
+;             Arg4: FALSE = <HOME>, TRUE = <END>.
+;             Arg5: Row width in columns.
+;             Arg6: TAB width.
+; Return:     eax = New char index or -1 if the key acts on the whole line.
+
+WrapHomeEnd proc uses xbx xdi pBuffer:PSTRING, dLength:DWORD, dCharIndex:DWORD, dEnd:DWORD, \
+                              dWidth:DWORD, dTabWidth:DWORD
+  invoke WrapIndex2Row, pBuffer, dLength, dCharIndex, dWidth, dTabWidth
+  mov ebx, edx                                          ;ebx = Row begin
+  .if dEnd == FALSE
+    .if eax == 0
+      mov ebx, -1                                       ;First row
+    .endif
+  .else
+    mov edi, ecx                                        ;edi = Column of the row begin
+    invoke WrapNextRow, pBuffer, dLength, ebx, edi, dWidth, dTabWidth
+    mov ebx, eax
+    .if eax >= dLength
+      mov ebx, -1                                       ;Last row
+    .else
+      dec ebx                                           ;Last char of this row
+    .endif
+  .endif
+  .if ebx == dCharIndex
+    mov ebx, -1
+  .endif
+  mov eax, ebx
+  ret
+WrapHomeEnd endp
 
 DTT_OPAQUE          equ   BIT00                       ;DrawTabbedText fills the background
 DTT_DX_MAX          equ   256                         ;Chars drawn per ExtTextOut call (lpDx array)

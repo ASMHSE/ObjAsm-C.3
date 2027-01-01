@@ -104,6 +104,11 @@ SplitCopyView proc pDst:POINTER, pSrc:POINTER
   mov eax, [xcx].$Obj(EditorDisplay).View.CaretLocation.dCharIndex
   mov [xdx].$Obj(EditorDisplay).View.CaretLocation.dCharIndex, eax
   mov [xdx].$Obj(EditorDisplay).View.dLockedCharIndex, -1
+  .if dAdeWordWrap != FALSE
+    lea xax, [xcx].$Obj(EditorDisplay).View
+    lea xcx, [xdx].$Obj(EditorDisplay).View
+    invoke EvWrapTopCopy, xcx, xax
+  .endif
   ret
 SplitCopyView endp
 
