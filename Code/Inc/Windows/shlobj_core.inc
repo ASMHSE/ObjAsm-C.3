@@ -1,25 +1,37 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\shlobj_core.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\shlobj_core.h
+;             Created on (UTC) 11/09/2021 17:32:22
+;             Last modified on (UTC) 11/09/2021 17:32:22
+
+ifndef H2I_ONCE_shlobj_core_h
+H2I_ONCE_shlobj_core_h equ 1
 
 include winapifamily.inc
 if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   ifndef WINSHELLAPI
     if Defined(_SHELL32_)
+      ifndef WINSHELLAPI
       WINSHELLAPI equ <>
+      endif
     else
+      ifndef WINSHELLAPI
       WINSHELLAPI equ <DECLSPEC_IMPORT>
+      endif
     endif
   endif
   ifndef SHSTDAPI
     if Defined(_SHELL32_)
+      ifndef SHSTDAPI
       SHSTDAPI equ <STDAPI>
+      endif
       SHSTDAPI_ macro type_
         exitm <STDAPI_(type_)>
       endm
     else
+      ifndef SHSTDAPI
       SHSTDAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+      endif
       SHSTDAPI_ macro type_
         exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
       endm
@@ -27,12 +39,16 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   endif
   ifndef SHDOCAPI
     if Defined(_SHDOCVW_)
+      ifndef SHDOCAPI
       SHDOCAPI equ <STDAPI>
+      endif
       SHDOCAPI_ macro type_
         exitm <STDAPI_(type_)>
       endm
     else
+      ifndef SHDOCAPI
       SHDOCAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+      endif
       SHDOCAPI_ macro type_
         exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
       endm
@@ -40,12 +56,16 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   endif
   ifndef SHSTDDOCAPI
     if Defined(_SHDOCVW_) or Defined(_SHELL32_)
+      ifndef SHSTDDOCAPI
       SHSTDDOCAPI equ <STDAPI>
+      endif
       SHSTDDOCAPI_ macro type_
         exitm <STDAPI_(type_)>
       endm
     else
+      ifndef SHSTDDOCAPI
       SHSTDDOCAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+      endif
       SHSTDDOCAPI_ macro type_
         exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
       endm
@@ -53,12 +73,16 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   endif
   ifndef BROWSEUIAPI
     if Defined(_BROWSEUI_)
+      ifndef BROWSEUIAPI
       BROWSEUIAPI equ <STDAPI>
+      endif
       BROWSEUIAPI_ macro type_
         exitm <STDAPI_(type_)>
       endm
     else
+      ifndef BROWSEUIAPI
       BROWSEUIAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+      endif
       BROWSEUIAPI_ macro type_
         exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
       endm
@@ -66,9 +90,13 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   endif
   ifndef SHFOLDERAPI
     if Defined(_SHFOLDER_) or Defined(_SHELL32_)
+      ifndef SHFOLDERAPI
       SHFOLDERAPI equ <STDAPI>
+      endif
     else
+      ifndef SHFOLDERAPI
       SHFOLDERAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+      endif
     endif
   endif
   include ole2.inc
@@ -77,12 +105,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   endif
   include shtypes.inc
   include shobjidl_core.inc
-  if Defined(_MSC_VER) and (_MSC_VER ge 1200)
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  include pshpack1.inc
+  ;[...]
+  @PackPush 1
   @DefProto DllImport, SHGetMalloc, WIN_STD_CALL_CONV,, <:ptr ptr IMalloc>, 4
   @DefProto DllImport, SHAlloc, WIN_STD_CALL_CONV,, <:SIZE_T>, 4
   @DefProto DllImport, SHFree, WIN_STD_CALL_CONV,, <:ptr>, 4
@@ -99,46 +123,55 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   GIL_DONTCACHE equ 0010h
   GIL_SHIELD equ 0200h
   GIL_FORCENOSHIELD equ 0400h
+  ifndef INTERFACE
   INTERFACE equ <IExtractIconA>
-  DECLARE_INTERFACE_IID_ IExtractIconA, IUnknown, "000214eb-0000-0000-c000-000000000046"
-    STD_METHOD GetIconLocation, :THIS_, :PSTR, :UINT, :ptr SDWORD, :ptr UINT
-    STD_METHOD Extract, :THIS_, :UINT, :ptr HICON, :ptr HICON, :UINT
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IExtractIconA, IUnknown, <000214eb-0000-0000-c000-000000000046>
+  COM_INTERFACE_END
+
   LPEXTRACTICONA typedef ptr IExtractIconA
+  ifndef INTERFACE
   INTERFACE equ <IExtractIconW>
-  DECLARE_INTERFACE_IID_ IExtractIconW, IUnknown, "000214fa-0000-0000-c000-000000000046"
-    STD_METHOD GetIconLocation_, :THIS_, :PWSTR, :UINT, :ptr SDWORD, :ptr UINT
-    STD_METHOD Extract_, :THIS_, :UINT, :ptr HICON, :ptr HICON, :UINT
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IExtractIconW, IUnknown, <000214fa-0000-0000-c000-000000000046>
+  COM_INTERFACE_END
+
   LPEXTRACTICONW typedef ptr IExtractIconW
   ifdef UNICODE
     IExtractIcon equ <IExtractIconW>
     IExtractIconVtbl equ <IExtractIconWVtbl>
     LPEXTRACTICON equ <LPEXTRACTICONW>
   else
+    ifndef IExtractIcon
     IExtractIcon equ <IExtractIconA>
+    endif
+    ifndef IExtractIconVtbl
     IExtractIconVtbl equ <IExtractIconAVtbl>
+    endif
+    ifndef LPEXTRACTICON
     LPEXTRACTICON equ <LPEXTRACTICONA>
+    endif
   endif
+  ifndef INTERFACE
   INTERFACE equ <IShellIconOverlayManager>
-  DECLARE_INTERFACE_IID_ IShellIconOverlayManager, IUnknown, "f10b5e34-dd3b-42a7-aa7d-2f4ec54bb09b"
-    STD_METHOD GetFileOverlayInfo, :THIS_, :DWORD, :ptr SDWORD, :DWORD
-    STD_METHOD GetReservedOverlayInfo, :THIS_, :DWORD, :ptr SDWORD, :DWORD, :SDWORD
-    STD_METHOD RefreshOverlayImages, :THIS_
-    STD_METHOD LoadNonloadedOverlayIdentifiers, :THIS_
-    STD_METHOD OverlayIndexFromImageIndex, :THIS_, :ptr SDWORD, :BOOL
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IShellIconOverlayManager, IUnknown, <f10b5e34-dd3b-42a7-aa7d-2f4ec54bb09b>
+    COM_MTD_STD LoadNonloadedOverlayIdentifiers
+    COM_MTD_STD OverlayIndexFromImageIndex, SDWORD, ptr SDWORD, BOOL
+  COM_INTERFACE_END
+
   SIOM_OVERLAYINDEX equ 1h
   SIOM_ICONINDEX equ 2h
   SIOM_RESERVED_SHARED equ 0
   SIOM_RESERVED_LINK equ 1
   SIOM_RESERVED_SLOWFILE equ 2
   SIOM_RESERVED_DEFAULT equ 3
+  ifndef INTERFACE
   INTERFACE equ <IShellIconOverlay>
-  DECLARE_INTERFACE_IID_ IShellIconOverlay, IUnknown, "7d688a70-c613-11d0-999b-00c04fd655e1"
-    STD_METHOD GetOverlayIndex, :THIS_, :ptr SDWORD
-    STD_METHOD GetOverlayIconIndex, :THIS_, :ptr SDWORD
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IShellIconOverlay, IUnknown, <7d688a70-c613-11d0-999b-00c04fd655e1>
+  COM_INTERFACE_END
+
   OI_DEFAULT equ 00000000h
   OI_ASYNC equ 0FFFFEEEEh
   IDO_SHGIOI_SHARE equ 0FFFFFFFh
@@ -150,7 +183,9 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   ifdef UNICODE
     SHGetIconOverlayIndex equ <SHGetIconOverlayIndexW>
   else
+    ifndef SHGetIconOverlayIndex
     SHGetIconOverlayIndex equ <SHGetIconOverlayIndexA>
+    endif
   endif
   SHELL_LINK_DATA_FLAGS typedef SDWORD
   SLDF_DEFAULT equ 00000000h
@@ -198,24 +233,22 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     endif
     SLDF_RESERVED equ 80000000h
   endif
-  
+
   DEFINE_ENUM_FLAG_OPERATORS(SHELL_LINK_DATA_FLAGS)
-  if  not Defined(__cplusplus) and Defined(_MSC_VER) and (_MSC_VER ge 1200)
-  endif
-  DATABLOCK_HEADER struct
+  DATABLOCK_HEADER struct @Align
     cbSize DWORD ?
     dwSignature DWORD ?
   DATABLOCK_HEADER ends
   tagDATABLOCKHEADER typedef DATABLOCK_HEADER
   LPDATABLOCK_HEADER typedef ptr DATABLOCK_HEADER
   LPDBLIST typedef ptr DATABLOCK_HEADER
-  
   ifdef LF_FACESIZE
-    NT_CONSOLE_PROPS struct
-      ifdef __cplusplus
-        ;[...]
+    NT_CONSOLE_PROPS struct @Align
+      ;[...]
+      ifdef __UASM__
+      DUMMYSTRUCTNAME DATABLOCK_HEADER <>
       else
-        DUMMYSTRUCTNAME DATABLOCK_HEADER <>
+      DUMMYSTRUCTNAME_ DATABLOCK_HEADER <>
       endif
       wFillAttribute WORD ?
       wPopupFillAttribute WORD ?
@@ -239,55 +272,49 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       ColorTable COLORREF 16 dup (?)
     NT_CONSOLE_PROPS ends
     LPNT_CONSOLE_PROPS typedef ptr NT_CONSOLE_PROPS
-    
     NT_CONSOLE_PROPS_SIG equ 0A0000002h
   endif
-  NT_FE_CONSOLE_PROPS struct
-    ifdef __cplusplus
-      ;[...]
+  NT_FE_CONSOLE_PROPS struct @Align
+    ;[...]
+    ifdef __UASM__
+    DUMMYSTRUCTNAME DATABLOCK_HEADER <>
     else
-      DUMMYSTRUCTNAME DATABLOCK_HEADER <>
+    DUMMYSTRUCTNAME_ DATABLOCK_HEADER <>
     endif
     uCodePage UINT ?
   NT_FE_CONSOLE_PROPS ends
   LPNT_FE_CONSOLE_PROPS typedef ptr NT_FE_CONSOLE_PROPS
-  
   NT_FE_CONSOLE_PROPS_SIG equ 0A0000004h
-  EXP_DARWIN_LINK struct
-    ifdef __cplusplus
-      ;[...]
+  EXP_DARWIN_LINK struct @Align
+    ifdef __UASM__
+    DUMMYSTRUCTNAME DATABLOCK_HEADER <>
     else
-      DUMMYSTRUCTNAME DATABLOCK_HEADER <>
+    DUMMYSTRUCTNAME_ DATABLOCK_HEADER <>
     endif
     szDarwinID CHAR MAX_PATH dup (?)
     szwDarwinID WCHAR MAX_PATH dup (?)
   EXP_DARWIN_LINK ends
   LPEXP_DARWIN_LINK typedef ptr EXP_DARWIN_LINK
-  
   EXP_DARWIN_ID_SIG equ 0A0000006h
-  if  not Defined(__cplusplus) and Defined(_MSC_VER) and (_MSC_VER ge 1200)
-  endif
   EXP_SPECIAL_FOLDER_SIG equ 0A0000005h
-  EXP_SPECIAL_FOLDER struct
+  EXP_SPECIAL_FOLDER struct @Align
     cbSize DWORD ?
     dwSignature DWORD ?
     idSpecialFolder DWORD ?
     cbOffset DWORD ?
   EXP_SPECIAL_FOLDER ends
   LPEXP_SPECIAL_FOLDER typedef ptr EXP_SPECIAL_FOLDER
-  
-  EXP_SZ_LINK struct
+  EXP_SZ_LINK struct @Align
     cbSize DWORD ?
     dwSignature DWORD ?
     szTarget CHAR MAX_PATH dup (?)
     swzTarget WCHAR MAX_PATH dup (?)
   EXP_SZ_LINK ends
   LPEXP_SZ_LINK typedef ptr EXP_SZ_LINK
-  
   EXP_SZ_LINK_SIG equ 0A0000001h
   EXP_SZ_ICON_SIG equ 0A0000007h
   if (NTDDI_VERSION ge NTDDI_VISTA)
-    EXP_PROPERTYSTORAGE struct
+    EXP_PROPERTYSTORAGE struct @Align
       cbSize DWORD ?
       dwSignature DWORD ?
       abPropertyStorage BYTE 1 dup (?)
@@ -295,36 +322,48 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     EXP_PROPERTYSTORAGE_SIG equ 0A0000009h
   endif
   ifdef _INC_SHELLAPI
+    ifndef INTERFACE
     INTERFACE equ <IShellExecuteHookA>
-    DECLARE_INTERFACE_IID_ IShellExecuteHookA, IUnknown, "000214f5-0000-0000-c000-000000000046"
-      STD_METHOD Execute, :ptr
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IShellExecuteHookA, IUnknown, <000214f5-0000-0000-c000-000000000046>
+    COM_INTERFACE_END
+
+    ifndef INTERFACE
     INTERFACE equ <IShellExecuteHookW>
-    DECLARE_INTERFACE_IID_ IShellExecuteHookW, IUnknown, "000214fb-0000-0000-c000-000000000046"
-      STD_METHOD Execute_, :ptr
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IShellExecuteHookW, IUnknown, <000214fb-0000-0000-c000-000000000046>
+    COM_INTERFACE_END
+
     ifdef UNICODE
       IShellExecuteHook equ <IShellExecuteHookW>
       IShellExecuteHookVtbl equ <IShellExecuteHookWVtbl>
     else
+      ifndef IShellExecuteHook
       IShellExecuteHook equ <IShellExecuteHookA>
+      endif
+      ifndef IShellExecuteHookVtbl
       IShellExecuteHookVtbl equ <IShellExecuteHookAVtbl>
+      endif
     endif
   endif
+  ifndef INTERFACE
   INTERFACE equ <IURLSearchHook>
-  DECLARE_INTERFACE_IID_ IURLSearchHook, IUnknown, "ac60f6a0-0fd9-11d0-99cb-00c04fd64497"
-    STD_METHOD Translate, :THIS_, :DWORD
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IURLSearchHook, IUnknown, <ac60f6a0-0fd9-11d0-99cb-00c04fd64497>
+  COM_INTERFACE_END
+
+  ifndef INTERFACE
   INTERFACE equ <ISearchContext>
-  DECLARE_INTERFACE_IID_ ISearchContext, IUnknown, "09F656A2-41AF-480C-88F7-16CC0D164615"
-    STD_METHOD GetSearchUrl, :ptr THIS_
-    STD_METHOD GetSearchText, :ptr THIS_
-    STD_METHOD GetSearchStyle, :ptr THIS_
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG ISearchContext, IUnknown, <09F656A2-41AF-480C-88F7-16CC0D164615>
+  COM_INTERFACE_END
+
+  ifndef INTERFACE
   INTERFACE equ <IURLSearchHook2>
-  DECLARE_INTERFACE_IID_ IURLSearchHook2, IURLSearchHook, "5ee44da4-6d32-46e3-86bc-07540dedd0e0"
-    STD_METHOD TranslateWithSearchContext, :THIS_, :DWORD, :ptr ISearchContext
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IURLSearchHook2, IURLSearchHook, <5ee44da4-6d32-46e3-86bc-07540dedd0e0>
+  COM_INTERFACE_END
+
   FCIDM_SHVIEWFIRST equ 0000h
   FCIDM_SHVIEWLAST equ 7fffh
   FCIDM_BROWSERFIRST equ 0a000h
@@ -363,42 +402,46 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     @DefProto DllImport, ILCreateFromPath, WIN_STD_CALL_CONV,, <:PCTSTR>, 4
   else
     ifdef UNICODE
+      ifndef ILCreateFromPath
       ILCreateFromPath equ <ILCreateFromPathW>
+      endif
     else
+      ifndef ILCreateFromPath
       ILCreateFromPath equ <ILCreateFromPathA>
+      endif
     endif
   endif
   @DefProto DllImport, SHILCreateFromPath, WIN_STD_CALL_CONV,, <:PCWSTR, :ptr PIDLIST_ABSOLUTE, :ptr DWORD>, 12
   VOID_OFFSET macro pv, cb
     exitm <((((pv)) + (cb)))>
   endm
-  if Defined(STRICT_TYPED_ITEMIDS) and Defined(__cplusplus)
-    ;[...]
-  else
-    ILCloneFull equ <ILClone>
-    ILCloneChild equ <ILCloneFirst>
-    ILSkip macro pidl, cb
-      exitm <((PUIDLIST_RELATIVE) VOID_OFFSET((pidl), (cb)))>
-    endm
-    ILNext macro pidl
-      exitm <ILSkip(pidl, (pidl) - mkid.cb)>
-    endm
-    ILIsAligned macro pidl
-      exitm <(((pidl) and (sizeof(void *) - 1)) == 0)>
-    endm
-    ILIsEmpty macro pidl
-      exitm <((pidl) == NULL or (pidl) - mkid.cb == 0)>
-    endm
-    ILIsChild macro pidl
-      exitm <(ILIsEmpty(pidl) or ILIsEmpty(ILNext(pidl)))>
-    endm
-  endif
+  ;[...]
+  ILCloneFull equ <ILClone>
+  ILCloneChild equ <ILCloneFirst>
+  ILSkip macro pidl, cb
+    exitm <((PUIDLIST_RELATIVE) VOID_OFFSET((pidl), (cb)))>
+  endm
+  ILNext macro pidl
+    .err <ILNext: C code, not translated>
+    exitm <0>
+  endm
+  ILIsAligned macro pidl
+    .err <ILIsAligned: C code, not translated>
+    exitm <0>
+  endm
+  ILIsEmpty macro pidl
+    .err <ILIsEmpty: C code, not translated>
+    exitm <0>
+  endm
+  ILIsChild macro pidl
+    exitm <(ILIsEmpty(pidl) or ILIsEmpty(ILNext(pidl)))>
+  endm
   @DefProto DllImport, ILAppendID, WIN_STD_CALL_CONV,, <:PIDLIST_RELATIVE, :LPCSHITEMID, :BOOL>, 12
   if (NTDDI_VERSION ge NTDDI_VISTA)
     GPFIDL_DEFAULT equ 0000h
     GPFIDL_ALTNAME equ 0001h
     GPFIDL_UNCPRINTER equ 0002h
-    
+
     GPFIDL_FLAGS typedef SDWORD
     @DefProto DllImport, SHGetPathFromIDListEx, WIN_STD_CALL_CONV,, <:PCIDLIST_ABSOLUTE, :PWSTR, :DWORD, :GPFIDL_FLAGS>, 16
   endif
@@ -407,7 +450,9 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   ifdef UNICODE
     SHGetPathFromIDList equ <SHGetPathFromIDListW>
   else
+    ifndef SHGetPathFromIDList
     SHGetPathFromIDList equ <SHGetPathFromIDListA>
+    endif
   endif
   @DefProto DllImport, SHCreateDirectory, WIN_STD_CALL_CONV,, <:HWND, :PCWSTR>, 8
   @DefProto DllImport, SHCreateDirectoryExA, WIN_STD_CALL_CONV,, <:HWND, :LPCSTR, :ptr SECURITY_ATTRIBUTES>, 12
@@ -415,7 +460,9 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   ifdef UNICODE
     SHCreateDirectoryEx equ <SHCreateDirectoryExW>
   else
+    ifndef SHCreateDirectoryEx
     SHCreateDirectoryEx equ <SHCreateDirectoryExA>
+    endif
   endif
   if (NTDDI_VERSION ge NTDDI_VISTA)
     OFASI_EDIT equ 0001h
@@ -510,20 +557,24 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   ifdef UNICODE
     SHGetSpecialFolderPath equ <SHGetSpecialFolderPathW>
   else
+    ifndef SHGetSpecialFolderPath
     SHGetSpecialFolderPath equ <SHGetSpecialFolderPathA>
+    endif
   endif
   if (NTDDI_VERSION ge NTDDI_WIN2K)
     @DefProto DllImport, SHFlushSFCache, WIN_STD_CALL_CONV,, <>, 0
     SHGFP_TYPE typedef SDWORD
     SHGFP_TYPE_CURRENT equ 0
     SHGFP_TYPE_DEFAULT equ 1
-    
+
     @DefProto DllImport, SHGetFolderPathA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :HANDLE, :DWORD, :LPSTR>, 20
     @DefProto DllImport, SHGetFolderPathW, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :HANDLE, :DWORD, :LPWSTR>, 20
     ifdef UNICODE
       SHGetFolderPath equ <SHGetFolderPathW>
     else
+      ifndef SHGetFolderPath
       SHGetFolderPath equ <SHGetFolderPathA>
+      endif
     endif
     @DefProto DllImport, SHGetFolderLocation, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :HANDLE, :DWORD, :ptr PIDLIST_ABSOLUTE>, 20
   endif
@@ -533,14 +584,18 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifdef UNICODE
       SHSetFolderPath equ <SHSetFolderPathW>
     else
+      ifndef SHSetFolderPath
       SHSetFolderPath equ <SHSetFolderPathA>
+      endif
     endif
     @DefProto DllImport, SHGetFolderPathAndSubDirA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :HANDLE, :DWORD, :LPCSTR, :LPSTR>, 24
     @DefProto DllImport, SHGetFolderPathAndSubDirW, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :HANDLE, :DWORD, :LPCWSTR, :LPWSTR>, 24
     ifdef UNICODE
       SHGetFolderPathAndSubDir equ <SHGetFolderPathAndSubDirW>
     else
+      ifndef SHGetFolderPathAndSubDir
       SHGetFolderPathAndSubDir equ <SHGetFolderPathAndSubDirA>
+      endif
     endif
   endif
   if (NTDDI_VERSION ge NTDDI_VISTA)
@@ -567,7 +622,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     KF_FLAG_NOT_PARENT_RELATIVE equ 00000200h
     KF_FLAG_SIMPLE_IDLIST equ 00000100h
     KF_FLAG_ALIAS_ONLY equ 80000000h
-    
+
     DEFINE_ENUM_FLAG_OPERATORS(KNOWN_FOLDER_FLAG)
     @DefProto DllImport, SHGetKnownFolderIDList, WIN_STD_CALL_CONV,, <:REFKNOWNFOLDERID, :DWORD, :HANDLE, :ptr PIDLIST_ABSOLUTE>, 16
     @DefProto DllImport, SHSetKnownFolderPath, WIN_STD_CALL_CONV,, <:REFKNOWNFOLDERID, :DWORD, :HANDLE, :PCWSTR>, 16
@@ -579,7 +634,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   if (NTDDI_VERSION ge NTDDI_WIN2K)
     FCS_READ equ 00000001h
     FCS_FORCEWRITE equ 00000002h
-    FCS_WRITE equ <(FCS_READ or FCS_FORCEWRITE)>
+    FCS_WRITE equ (FCS_READ or FCS_FORCEWRITE)
     FCS_FLAG_DRAGDROP equ 2
     FCSM_VIEWID equ 00000001h
     FCSM_WEBVIEWTEMPLATE equ 00000002h
@@ -589,8 +644,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     FCSM_LOGO equ 00000020h
     FCSM_FLAGS equ 00000040h
     if (NTDDI_VERSION ge NTDDI_VISTA)
-      include pshpack8.inc
-      SHFOLDERCUSTOMSETTINGS struct
+      @PackPush 8
+      SHFOLDERCUSTOMSETTINGS struct @Align
         dwSize DWORD ?
         dwMask DWORD ?
         pvid POINTER ?
@@ -608,15 +663,15 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         cchLogo DWORD ?
       SHFOLDERCUSTOMSETTINGS ends
       LPSHFOLDERCUSTOMSETTINGS typedef ptr SHFOLDERCUSTOMSETTINGS
-      
-      include poppack.inc
+      @PackPop
       @DefProto DllImport, SHGetSetFolderCustomSettings, WIN_STD_CALL_CONV,, <:LPSHFOLDERCUSTOMSETTINGS, :PCWSTR, :DWORD>, 12
     endif
   endif
   TYPE_BFFCALLBACK typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :LPARAM, :LPARAM
   BFFCALLBACK typedef ptr TYPE_BFFCALLBACK
-  include pshpack8.inc
-  BROWSEINFOA struct
+
+  @PackPush 8
+  BROWSEINFOA struct @Align
     hwndOwner HWND ?
     pidlRoot PCIDLIST_ABSOLUTE ?
     pszDisplayName LPSTR ?
@@ -629,8 +684,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   _browseinfoA typedef BROWSEINFOA
   PBROWSEINFOA typedef ptr BROWSEINFOA
   LPBROWSEINFOA typedef ptr BROWSEINFOA
-  
-  BROWSEINFOW struct
+  BROWSEINFOW struct @Align
     hwndOwner HWND ?
     pidlRoot PCIDLIST_ABSOLUTE ?
     pszDisplayName LPWSTR ?
@@ -643,16 +697,21 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   _browseinfoW typedef BROWSEINFOW
   PBROWSEINFOW typedef ptr BROWSEINFOW
   LPBROWSEINFOW typedef ptr BROWSEINFOW
-  
-  include poppack.inc
+  @PackPop
   ifdef UNICODE
     BROWSEINFO equ <BROWSEINFOW>
     PBROWSEINFO equ <PBROWSEINFOW>
     LPBROWSEINFO equ <LPBROWSEINFOW>
   else
+    ifndef BROWSEINFO
     BROWSEINFO equ <BROWSEINFOA>
+    endif
+    ifndef PBROWSEINFO
     PBROWSEINFO equ <PBROWSEINFOA>
+    endif
+    ifndef LPBROWSEINFO
     LPBROWSEINFO equ <LPBROWSEINFOA>
+    endif
   endif
   BIF_RETURNONLYFSDIRS equ 00000001h
   BIF_DONTGOBELOWDOMAIN equ 00000002h
@@ -661,7 +720,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   BIF_EDITBOX equ 00000010h
   BIF_VALIDATE equ 00000020h
   BIF_NEWDIALOGSTYLE equ 00000040h
-  BIF_USENEWUI equ <(BIF_NEWDIALOGSTYLE or BIF_EDITBOX)>
+  BIF_USENEWUI equ (BIF_NEWDIALOGSTYLE or BIF_EDITBOX)
   BIF_BROWSEINCLUDEURLS equ 00000080h
   BIF_UAHINT equ 00000100h
   BIF_NONEWFOLDERBUTTON equ 00000200h
@@ -691,10 +750,18 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     BFFM_SETSELECTION equ <BFFM_SETSELECTIONW>
     BFFM_VALIDATEFAILED equ <BFFM_VALIDATEFAILEDW>
   else
+    ifndef SHBrowseForFolder
     SHBrowseForFolder equ <SHBrowseForFolderA>
+    endif
+    ifndef BFFM_SETSTATUSTEXT
     BFFM_SETSTATUSTEXT equ <BFFM_SETSTATUSTEXTA>
+    endif
+    ifndef BFFM_SETSELECTION
     BFFM_SETSELECTION equ <BFFM_SETSELECTIONA>
+    endif
+    ifndef BFFM_VALIDATEFAILED
     BFFM_VALIDATEFAILED equ <BFFM_VALIDATEFAILEDA>
+    endif
   endif
   @DefProto DllImport, SHLoadInProc, WIN_STD_CALL_CONV,, <:REFCLSID>, 4
   ISHCUTCMDID_DOWNLOADICON equ 0
@@ -703,26 +770,32 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ISHCUTCMDID_COMMITHISTORY equ 2
     ISHCUTCMDID_SETUSERAWURL equ 3
   endif
-  
+
   CMDID_INTSHORTCUTCREATE equ <ISHCUTCMDID_INTSHORTCUTCREATE>
   STR_PARSE_WITH_PROPERTIES equ <L("ParseWithProperties")>
   STR_PARSE_PARTIAL_IDLIST equ <L("ParseOriginalItem")>
   @DefProto DllImport, SHGetDesktopFolder, WIN_STD_CALL_CONV,, <:ptr ptr IShellFolder>, 4
+  ifndef INTERFACE
   INTERFACE equ <IShellDetails>
-  DECLARE_INTERFACE_IID_ IShellDetails, IUnknown, "000214EC-0000-0000-c000-000000000046"
-    STD_METHOD GetDetailsOf, :THIS_, :UINT, :ptr SHELLDETAILS
-    STD_METHOD ColumnClick, :THIS_
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IShellDetails, IUnknown, <000214EC-0000-0000-c000-000000000046>
+  COM_INTERFACE_END
+
+  ifndef INTERFACE
   INTERFACE equ <IObjMgr>
-  DECLARE_INTERFACE_IID_ IObjMgr, IUnknown, "00BB2761-6A77-11D0-A535-00C04FD7D062"
-    STD_METHOD Append, :ptr THIS_
-    STD_METHOD Remove, :ptr THIS_
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IObjMgr, IUnknown, <00BB2761-6A77-11D0-A535-00C04FD7D062>
+  COM_INTERFACE_END
+
+  ifndef INTERFACE
   INTERFACE equ <IACList>
-  DECLARE_INTERFACE_IID_ IACList, IUnknown, "77A130B0-94FD-11D0-A544-00C04FD7d062"
-    STD_METHOD Expand, :THIS_
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IACList, IUnknown, <77A130B0-94FD-11D0-A544-00C04FD7d062>
+  COM_INTERFACE_END
+
+  ifndef INTERFACE
   INTERFACE equ <IACList2>
+  endif
   AUTOCOMPLETELISTOPTIONS typedef SDWORD
   ACLO_NONE equ 0
   ACLO_CURRENTDIR equ 1
@@ -737,11 +810,11 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ACLO_VIRTUALNAMESPACE equ 64
   endif
   _tagAUTOCOMPLETELISTOPTIONS typedef AUTOCOMPLETELISTOPTIONS
-  
-  DECLARE_INTERFACE_IID_ IACList2, IACList, "470141a0-5186-11d2-bbb6-0060977b464c"
-    STD_METHOD SetOptions, :THIS_
-    STD_METHOD GetOptions, :ptr THIS_
-  END_DECLARE_INTERFACE_IID_
+
+  COM_INTERFACE_BEG IACList2, IACList, <470141a0-5186-11d2-bbb6-0060977b464c>
+    COM_MTD_STD GetOptions, ptr DWORD
+  COM_INTERFACE_END
+
   PROGDLG_NORMAL equ 00000000h
   PROGDLG_MODAL equ 00000001h
   PROGDLG_AUTOTIME equ 00000002h
@@ -757,34 +830,34 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     PDTIMER_PAUSE equ 00000002h
     PDTIMER_RESUME equ 00000003h
   endif
+  ifndef INTERFACE
   INTERFACE equ <IProgressDialog>
-  DECLARE_INTERFACE_IID_ IProgressDialog, IUnknown, "EBBC7C04-315E-11d2-B62F-006097DF5BD4"
-    STD_METHOD StartProgressDialog, :THIS_, :HWND, :ptr IUnknown, :DWORD, :LPCVOID
-    STD_METHOD StopProgressDialog, :THIS_
-    STD_METHOD SetTitle, :THIS_, :PCWSTR
-    STD_METHOD SetAnimation, :THIS_, :HINSTANCE, :UINT
-    STD_METHOD HasUserCancelled, :THIS_
-    STD_METHOD SetProgress, :THIS_, :DWORD, :DWORD
-    STD_METHOD SetProgress64, :THIS_, :ULONGLONG, :ULONGLONG
-    STD_METHOD SetLine, :THIS_, :DWORD, :PCWSTR, :BOOL, :LPCVOID
-    STD_METHOD SetCancelMsg, :THIS_, :PCWSTR, :LPCVOID
-    STD_METHOD Timer, :THIS_, :DWORD, :LPCVOID
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IProgressDialog, IUnknown, <EBBC7C04-315E-11d2-B62F-006097DF5BD4>
+    COM_MTD_STD SetAnimation, HINSTANCE, UINT
+    COM_MTD_STD HasUserCancelled
+    COM_MTD_STD SetProgress, DWORD, DWORD
+    COM_MTD_STD SetProgress64, ULONGLONG, ULONGLONG
+    COM_MTD_STD SetLine, DWORD, PCWSTR, BOOL, LPCVOID
+    COM_MTD_STD SetCancelMsg, PCWSTR, LPCVOID
+    COM_MTD_STD Timer, DWORD, LPCVOID
+  COM_INTERFACE_END
+
+  ifndef INTERFACE
   INTERFACE equ <IDockingWindowSite>
-  DECLARE_INTERFACE_IID_ IDockingWindowSite, IOleWindow, "2a342fc2-7b26-11d0-8ca9-00a0c92dbfe8"
-    STD_METHOD GetBorderDW, :ptr THIS_, :ptr RECT
-    STD_METHOD RequestBorderSpaceDW, :ptr THIS_, :LPCBORDERWIDTHS
-    STD_METHOD SetBorderSpaceDW, :ptr THIS_, :LPCBORDERWIDTHS
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IDockingWindowSite, IOleWindow, <2a342fc2-7b26-11d0-8ca9-00a0c92dbfe8>
+  COM_INTERFACE_END
+
   ifdef _WININET_
-    WALLPAPEROPT struct
+    WALLPAPEROPT struct @Align
       dwSize DWORD ?
       dwStyle DWORD ?
     WALLPAPEROPT ends
     _tagWALLPAPEROPT typedef WALLPAPEROPT
     LPWALLPAPEROPT typedef ptr WALLPAPEROPT
     LPCWALLPAPEROPT typedef ptr WALLPAPEROPT
-    COMPONENTSOPT struct
+    COMPONENTSOPT struct @Align
       dwSize DWORD ?
       fEnableComponents BOOL ?
       fActiveDesktop BOOL ?
@@ -792,7 +865,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     _tagCOMPONENTSOPT typedef COMPONENTSOPT
     LPCOMPONENTSOPT typedef ptr COMPONENTSOPT
     LPCCOMPONENTSOPT typedef ptr COMPONENTSOPT
-    COMPPOS struct
+    COMPPOS struct @Align
       dwSize DWORD ?
       iLeft SDWORD ?
       iTop SDWORD ?
@@ -808,7 +881,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     _tagCOMPPOS typedef COMPPOS
     LPCOMPPOS typedef ptr COMPPOS
     LPCCOMPPOS typedef ptr COMPPOS
-    COMPSTATEINFO struct
+    COMPSTATEINFO struct @Align
       dwSize DWORD ?
       iLeft SDWORD ?
       iTop SDWORD ?
@@ -819,14 +892,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     _tagCOMPSTATEINFO typedef COMPSTATEINFO
     LPCOMPSTATEINFO typedef ptr COMPSTATEINFO
     LPCCOMPSTATEINFO typedef ptr COMPSTATEINFO
-    COMPONENT_TOP equ 3fffffffh
+    COMPONENT_TOP equ (3fffffffh)
     COMP_TYPE_HTMLDOC equ 0
     COMP_TYPE_PICTURE equ 1
     COMP_TYPE_WEBSITE equ 2
     COMP_TYPE_CONTROL equ 3
     COMP_TYPE_CFHTML equ 4
     COMP_TYPE_MAX equ 4
-    IE4COMPONENT struct
+    IE4COMPONENT struct @Align
       dwSize DWORD ?
       dwID DWORD ?
       iComponentType SDWORD ?
@@ -841,7 +914,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     _tagIE4COMPONENT typedef IE4COMPONENT
     LPIE4COMPONENT typedef ptr IE4COMPONENT
     LPCIE4COMPONENT typedef ptr IE4COMPONENT
-    COMPONENT struct
+    COMPONENT struct @Align
       dwSize DWORD ?
       dwID DWORD ?
       iComponentType SDWORD ?
@@ -862,12 +935,12 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     IS_NORMAL equ 00000001h
     IS_FULLSCREEN equ 00000002h
     IS_SPLIT equ 00000004h
-    IS_VALIDSIZESTATEBITS equ <(IS_NORMAL or IS_SPLIT or IS_FULLSCREEN)>
+    IS_VALIDSIZESTATEBITS equ (IS_NORMAL or IS_SPLIT or IS_FULLSCREEN)
     IS_VALIDSTATEBITS equ (IS_NORMAL or IS_SPLIT or IS_FULLSCREEN or 80000000h or 40000000h)
     AD_APPLY_SAVE equ 00000001h
     AD_APPLY_HTMLGEN equ 00000002h
     AD_APPLY_REFRESH equ 00000004h
-    AD_APPLY_ALL equ <(AD_APPLY_SAVE or AD_APPLY_HTMLGEN or AD_APPLY_REFRESH)>
+    AD_APPLY_ALL equ (AD_APPLY_SAVE or AD_APPLY_HTMLGEN or AD_APPLY_REFRESH)
     AD_APPLY_FORCE equ 00000008h
     AD_APPLY_BUFFERED_REFRESH equ 00000010h
     AD_APPLY_DYNAMICREFRESH equ 00000020h
@@ -889,9 +962,13 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     if (NTDDI_VERSION ge NTDDI_WIN8)
       WPSTYLE_MAX equ 6
     elseif (NTDDI_VERSION ge NTDDI_WIN7)
+      ifndef WPSTYLE_MAX
       WPSTYLE_MAX equ 5
+      endif
     else
+      ifndef WPSTYLE_MAX
       WPSTYLE_MAX equ 3
+      endif
     endif
     COMP_ELEM_TYPE equ 00000001h
     COMP_ELEM_CHECKED equ 00000002h
@@ -908,40 +985,40 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     COMP_ELEM_ORIGINAL_CSI equ 00001000h
     COMP_ELEM_RESTORED_CSI equ 00002000h
     COMP_ELEM_CURITEMSTATE equ 00004000h
-    COMP_ELEM_ALL equ <(COMP_ELEM_TYPE or COMP_ELEM_CHECKED or COMP_ELEM_DIRTY or COMP_ELEM_NOSCROLL or COMP_ELEM_POS_LEFT or COMP_ELEM_SIZE_WIDTH or COMP_ELEM_SIZE_HEIGHT or COMP_ELEM_POS_ZINDEX or COMP_ELEM_SOURCE or COMP_ELEM_FRIENDLYNAME or COMP_ELEM_POS_TOP or COMP_ELEM_SUBSCRIBEDURL or COMP_ELEM_ORIGINAL_CSI or COMP_ELEM_RESTORED_CSI or COMP_ELEM_CURITEMSTATE)>
+    COMP_ELEM_ALL = (COMP_ELEM_TYPE or COMP_ELEM_CHECKED or COMP_ELEM_DIRTY or COMP_ELEM_NOSCROLL or COMP_ELEM_POS_LEFT or COMP_ELEM_SIZE_WIDTH or COMP_ELEM_SIZE_HEIGHT or COMP_ELEM_POS_ZINDEX or COMP_ELEM_SOURCE or COMP_ELEM_FRIENDLYNAME or COMP_ELEM_POS_TOP or COMP_ELEM_SUBSCRIBEDURL or COMP_ELEM_ORIGINAL_CSI or COMP_ELEM_RESTORED_CSI or COMP_ELEM_CURITEMSTATE)
     tagDTI_ADTIWUI typedef SDWORD
     DTI_ADDUI_DEFAULT equ 00000000h
     DTI_ADDUI_DISPSUBWIZARD equ 00000001h
     DTI_ADDUI_POSITIONITEM equ 00000002h
-    
+
     ADDURL_SILENT equ 0001h
-    COMPONENT_DEFAULT_LEFT equ 0FFFFh
-    COMPONENT_DEFAULT_TOP equ 0FFFFh
+    COMPONENT_DEFAULT_LEFT equ (0FFFFh)
+    COMPONENT_DEFAULT_TOP equ (0FFFFh)
+    ifndef INTERFACE
     INTERFACE equ <IActiveDesktop>
-    DECLARE_INTERFACE_IID_ IActiveDesktop, IUnknown, "f490eb00-1240-11d1-9888-006097deacf9"
-      STD_METHOD QueryInterface, :THIS_, :ptr ptr
-      STD_METHOD AddRef, :THIS_
-      STD_METHOD Release, :THIS_
-      STD_METHOD ApplyChanges, :THIS_
-      STD_METHOD GetWallpaper, :THIS_, :UINT, :DWORD
-      STD_METHOD SetWallpaper, :THIS_, :DWORD
-      STD_METHOD GetWallpaperOptions, :THIS_, :DWORD
-      STD_METHOD SetWallpaperOptions, :THIS_, :DWORD
-      STD_METHOD GetPattern, :THIS_, :UINT, :DWORD
-      STD_METHOD SetPattern, :THIS_, :DWORD
-      STD_METHOD GetDesktopItemOptions, :THIS_, :DWORD
-      STD_METHOD SetDesktopItemOptions, :THIS_, :DWORD
-      STD_METHOD AddDesktopItem, :THIS_, :DWORD
-      STD_METHOD AddDesktopItemWithUI, :THIS_, :LPCOMPONENT, :DWORD
-      STD_METHOD ModifyDesktopItem, :THIS_, :DWORD
-      STD_METHOD RemoveDesktopItem, :THIS_, :DWORD
-      STD_METHOD GetDesktopItemCount, :ptr THIS_, :DWORD
-      STD_METHOD GetDesktopItem, :THIS_, :LPCOMPONENT, :DWORD
-      STD_METHOD GetDesktopItemByID, :THIS_, :LPCOMPONENT, :DWORD
-      STD_METHOD GenerateDesktopItemHtml, :THIS_, :LPCOMPONENT, :DWORD
-      STD_METHOD AddUrl, :THIS_, :PCWSTR, :LPCOMPONENT, :DWORD
-      STD_METHOD GetDesktopItemBySource, :THIS_, :LPCOMPONENT, :DWORD
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IActiveDesktop, IUnknown, <f490eb00-1240-11d1-9888-006097deacf9>
+      COM_MTD_STD ApplyChanges, DWORD
+      COM_MTD_STD GetWallpaper, PWSTR, UINT, DWORD
+      COM_MTD_STD SetWallpaper, PCWSTR, DWORD
+      COM_MTD_STD GetWallpaperOptions, LPWALLPAPEROPT, DWORD
+      COM_MTD_STD SetWallpaperOptions, LPCWALLPAPEROPT, DWORD
+      COM_MTD_STD GetPattern, PWSTR, UINT, DWORD
+      COM_MTD_STD SetPattern, PCWSTR, DWORD
+      COM_MTD_STD GetDesktopItemOptions, LPCOMPONENTSOPT, DWORD
+      COM_MTD_STD SetDesktopItemOptions, LPCCOMPONENTSOPT, DWORD
+      COM_MTD_STD AddDesktopItem, LPCCOMPONENT, DWORD
+      COM_MTD_STD AddDesktopItemWithUI, HWND, LPCOMPONENT, DWORD
+      COM_MTD_STD ModifyDesktopItem, LPCCOMPONENT, DWORD
+      COM_MTD_STD RemoveDesktopItem, LPCCOMPONENT, DWORD
+      COM_MTD_STD GetDesktopItemCount, ptr SDWORD, DWORD
+      COM_MTD_STD GetDesktopItem, SDWORD, LPCOMPONENT, DWORD
+      COM_MTD_STD GetDesktopItemByID, ULONG_PTR, LPCOMPONENT, DWORD
+      COM_MTD_STD GenerateDesktopItemHtml, PCWSTR, LPCOMPONENT, DWORD
+      COM_MTD_STD AddUrl, HWND, PCWSTR, LPCOMPONENT, DWORD
+      COM_MTD_STD GetDesktopItemBySource, PCWSTR, LPCOMPONENT, DWORD
+    COM_INTERFACE_END
+
     LPACTIVEDESKTOP typedef ptr IActiveDesktop
   endif
   MAX_COLUMN_NAME_LEN equ 80
@@ -981,30 +1058,36 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     CFSTR_FILENAMEMAP equ <CFSTR_FILENAMEMAPW>
     CFSTR_INETURL equ <CFSTR_INETURLW>
   else
+    ifndef CFSTR_FILEDESCRIPTOR
     CFSTR_FILEDESCRIPTOR equ <CFSTR_FILEDESCRIPTORA>
+    endif
+    ifndef CFSTR_FILENAME
     CFSTR_FILENAME equ <CFSTR_FILENAMEA>
+    endif
+    ifndef CFSTR_FILENAMEMAP
     CFSTR_FILENAMEMAP equ <CFSTR_FILENAMEMAPA>
+    endif
+    ifndef CFSTR_INETURL
     CFSTR_INETURL equ <CFSTR_INETURLA>
+    endif
   endif
   DVASPECT_SHORTNAME equ 2
   DVASPECT_COPY equ 3
   DVASPECT_LINK equ 4
-  include pshpack8.inc
-  NRESARRAY struct
+  @PackPush 8
+  NRESARRAY struct @Align
     cItems UINT ?
     nr NETRESOURCE 1 dup (<>)
   NRESARRAY ends
   _NRESARRAY typedef NRESARRAY
   LPNRESARRAY typedef ptr NRESARRAY
-  
-  include poppack.inc
-  CIDA struct
+  @PackPop
+  CIDA struct @Align
     cidl UINT ?
     aoffset UINT 1 dup (?)
   CIDA ends
   _IDA typedef CIDA
   LPIDA typedef ptr CIDA
-  
   FD_FLAGS typedef SDWORD
   FD_CLSID equ 00000001h
   FD_SIZEPOINT equ 00000002h
@@ -1018,8 +1101,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   if (NTDDI_VERSION ge NTDDI_VISTA)
     FD_UNICODE equ 80000000h
   endif
-  
-  FILEDESCRIPTORA struct
+
+  FILEDESCRIPTORA struct @Align
     dwFlags DWORD ?
     clsid CLSID <>
     sizel SIZEL <>
@@ -1034,8 +1117,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   FILEDESCRIPTORA ends
   _FILEDESCRIPTORA typedef FILEDESCRIPTORA
   LPFILEDESCRIPTORA typedef ptr FILEDESCRIPTORA
-  
-  FILEDESCRIPTORW struct
+  FILEDESCRIPTORW struct @Align
     dwFlags DWORD ?
     clsid CLSID <>
     sizel SIZEL <>
@@ -1050,36 +1132,41 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   FILEDESCRIPTORW ends
   _FILEDESCRIPTORW typedef FILEDESCRIPTORW
   LPFILEDESCRIPTORW typedef ptr FILEDESCRIPTORW
-  
   ifdef UNICODE
     FILEDESCRIPTOR equ <FILEDESCRIPTORW>
     LPFILEDESCRIPTOR equ <LPFILEDESCRIPTORW>
   else
+    ifndef FILEDESCRIPTOR
     FILEDESCRIPTOR equ <FILEDESCRIPTORA>
+    endif
+    ifndef LPFILEDESCRIPTOR
     LPFILEDESCRIPTOR equ <LPFILEDESCRIPTORA>
+    endif
   endif
-  FILEGROUPDESCRIPTORA struct
+  FILEGROUPDESCRIPTORA struct @Align
     cItems UINT ?
     fgd FILEDESCRIPTORA 1 dup (<>)
   FILEGROUPDESCRIPTORA ends
   _FILEGROUPDESCRIPTORA typedef FILEGROUPDESCRIPTORA
   LPFILEGROUPDESCRIPTORA typedef ptr FILEGROUPDESCRIPTORA
-  
-  FILEGROUPDESCRIPTORW struct
+  FILEGROUPDESCRIPTORW struct @Align
     cItems UINT ?
     fgd FILEDESCRIPTORW 1 dup (<>)
   FILEGROUPDESCRIPTORW ends
   _FILEGROUPDESCRIPTORW typedef FILEGROUPDESCRIPTORW
   LPFILEGROUPDESCRIPTORW typedef ptr FILEGROUPDESCRIPTORW
-  
   ifdef UNICODE
     FILEGROUPDESCRIPTOR equ <FILEGROUPDESCRIPTORW>
     LPFILEGROUPDESCRIPTOR equ <LPFILEGROUPDESCRIPTORW>
   else
+    ifndef FILEGROUPDESCRIPTOR
     FILEGROUPDESCRIPTOR equ <FILEGROUPDESCRIPTORA>
+    endif
+    ifndef LPFILEGROUPDESCRIPTOR
     LPFILEGROUPDESCRIPTOR equ <LPFILEGROUPDESCRIPTORA>
+    endif
   endif
-  DROPFILES struct
+  DROPFILES struct @Align
     pFiles DWORD ?
     pt POINT <>
     fNC BOOL ?
@@ -1087,9 +1174,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   DROPFILES ends
   _DROPFILES typedef DROPFILES
   LPDROPFILES typedef ptr DROPFILES
-  
   if (NTDDI_VERSION ge NTDDI_VISTA)
-    FILE_ATTRIBUTES_ARRAY struct
+    FILE_ATTRIBUTES_ARRAY struct @Align
       cItems UINT ?
       dwSumFileAttributes DWORD ?
       dwProductFileAttributes DWORD ?
@@ -1106,14 +1192,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     DROPIMAGE_LABEL equ 6
     DROPIMAGE_WARNING equ 7
     DROPIMAGE_NOIMAGE equ 8
-    
-    DROPDESCRIPTION struct
+
+    DROPDESCRIPTION struct @Align
       type_ DROPIMAGETYPE ?
       szMessage WCHAR MAX_PATH dup (?)
       szInsert WCHAR MAX_PATH dup (?)
     DROPDESCRIPTION ends
   endif
-  SHChangeNotifyEntry struct
+  SHChangeNotifyEntry struct @Align
     pidl PCIDLIST_ABSOLUTE ?
     fRecursive BOOL ?
   SHChangeNotifyEntry ends
@@ -1164,19 +1250,26 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     SHCNF_PATH equ <SHCNF_PATHW>
     SHCNF_PRINTER equ <SHCNF_PRINTERW>
   else
+    ifndef SHCNF_PATH
     SHCNF_PATH equ <SHCNF_PATHA>
+    endif
+    ifndef SHCNF_PRINTER
     SHCNF_PRINTER equ <SHCNF_PRINTERA>
+    endif
   endif
   @DefProto DllImport, SHChangeNotify, WIN_STD_CALL_CONV,, <:LONG, :UINT, :LPCVOID, :LPCVOID>, 16
+  ifndef INTERFACE
   INTERFACE equ <IShellChangeNotify>
-  DECLARE_INTERFACE_IID_ IShellChangeNotify, IUnknown, "D82BE2B1-5764-11D0-A96E-00C04FD705A2"
-    STD_METHOD OnChange, :THIS_, :PCIDLIST_ABSOLUTE, :PCIDLIST_ABSOLUTE
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IShellChangeNotify, IUnknown, <D82BE2B1-5764-11D0-A96E-00C04FD705A2>
+  COM_INTERFACE_END
+
+  ifndef INTERFACE
   INTERFACE equ <IQueryInfo>
-  DECLARE_INTERFACE_IID_ IQueryInfo, IUnknown, "00021500-0000-0000-c000-000000000046"
-    STD_METHOD GetInfoTip, :THIS_, :ptr PWSTR
-    STD_METHOD GetInfoFlags, :ptr THIS_
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG IQueryInfo, IUnknown, <00021500-0000-0000-c000-000000000046>
+  COM_INTERFACE_END
+
   QITIPF_DEFAULT equ 00000000h
   QITIPF_USENAME equ 00000001h
   QITIPF_LINKNOTARGET equ 00000002h
@@ -1200,17 +1293,17 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     SHARD_APPIDINFOLINK equ 00000007h
     SHARD_SHELLITEM equ 00000008h
   endif
-  
+
   if (NTDDI_VERSION ge NTDDI_WIN7)
-    SHARDAPPIDINFO struct
+    SHARDAPPIDINFO struct @Align
       psi POINTER ?
       pszAppID PCWSTR ?
     SHARDAPPIDINFO ends
-    SHARDAPPIDINFOIDLIST struct
+    SHARDAPPIDINFOIDLIST struct @Align
       pidl PCIDLIST_ABSOLUTE ?
       pszAppID PCWSTR ?
     SHARDAPPIDINFOIDLIST ends
-    SHARDAPPIDINFOLINK struct
+    SHARDAPPIDINFOLINK struct @Align
       psl POINTER ?
       pszAppID PCWSTR ?
     SHARDAPPIDINFOLINK ends
@@ -1218,11 +1311,13 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   ifdef UNICODE
     SHARD_PATH equ <SHARD_PATHW>
   else
+    ifndef SHARD_PATH
     SHARD_PATH equ <SHARD_PATHA>
+    endif
   endif
   @DefProto DllImport, SHAddToRecentDocs, WIN_STD_CALL_CONV,, <:UINT, :LPCVOID>, 8
-  include pshpack1.inc
-  SHChangeDWORDAsIDList struct
+  @PackPush 1
+  SHChangeDWORDAsIDList struct @Align
     cb USHORT ?
     dwItem1 DWORD ?
     dwItem2 DWORD ?
@@ -1230,10 +1325,9 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   SHChangeDWORDAsIDList ends
   _SHChangeDWORDAsIDList typedef SHChangeDWORDAsIDList
   LPSHChangeDWORDAsIDList typedef ptr SHChangeDWORDAsIDList
-  
-  include poppack.inc
+  @PackPop
   if (NTDDI_VERSION ge NTDDI_WIN2K)
-    SHChangeUpdateImageIDList struct
+    SHChangeUpdateImageIDList struct @Align
       cb USHORT ?
       iIconIndex SDWORD ?
       iCurIndex SDWORD ?
@@ -1244,14 +1338,15 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     SHChangeUpdateImageIDList ends
     _SHChangeUpdateImageIDList typedef SHChangeUpdateImageIDList
     LPSHChangeUpdateImageIDList typedef ptr SHChangeUpdateImageIDList
-    
     @DefProto DllImport, SHHandleUpdateImage, WIN_STD_CALL_CONV,, <:PCIDLIST_ABSOLUTE>, 4
     @DefProto DllImport, SHUpdateImageA, WIN_STD_CALL_CONV,, <:LPCSTR, :SDWORD, :UINT, :SDWORD>, 16
     @DefProto DllImport, SHUpdateImageW, WIN_STD_CALL_CONV,, <:LPCWSTR, :SDWORD, :UINT, :SDWORD>, 16
     ifdef UNICODE
       SHUpdateImage equ <SHUpdateImageW>
     else
+      ifndef SHUpdateImage
       SHUpdateImage equ <SHUpdateImageA>
+      endif
     endif
   endif
   @DefProto DllImport, SHChangeNotifyRegister, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG, :UINT, :SDWORD, :ptr SHChangeNotifyEntry>, 24
@@ -1259,7 +1354,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   SCNRT_STATUS typedef SDWORD
   SCNRT_ENABLE equ 0
   SCNRT_DISABLE equ 1
-  
+
   @DefProto DllImport, SHChangeNotification_Lock, WIN_STD_CALL_CONV,, <:HANDLE, :DWORD, :ptr ptr PIDLIST_ABSOLUTE, :ptr LONG>, 16
   @DefProto DllImport, SHChangeNotification_Unlock, WIN_STD_CALL_CONV,, <:HANDLE>, 4
   @DefProto DllImport, SHGetRealIDL, WIN_STD_CALL_CONV,, <:ptr IShellFolder, :PCUITEMID_CHILD, :ptr PITEMID_CHILD>, 12
@@ -1295,21 +1390,22 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   if (NTDDI_VERSION ge NTDDI_WIN10_RS4)
     SHDID_REMOTE_DESKTOP_DRIVE equ 22
   endif
-  include pshpack8.inc
-  SHDESCRIPTIONID struct
+  @PackPush 8
+  SHDESCRIPTIONID struct @Align
     dwDescriptionId DWORD ?
     clsid CLSID <>
   SHDESCRIPTIONID ends
   _SHDESCRIPTIONID typedef SHDESCRIPTIONID
   LPSHDESCRIPTIONID typedef ptr SHDESCRIPTIONID
-  
-  include poppack.inc
+  @PackPop
   @DefProto DllImport, SHGetDataFromIDListA, WIN_STD_CALL_CONV,, <:ptr IShellFolder, :PCUITEMID_CHILD, :SDWORD, :ptr, :SDWORD>, 20
   @DefProto DllImport, SHGetDataFromIDListW, WIN_STD_CALL_CONV,, <:ptr IShellFolder, :PCUITEMID_CHILD, :SDWORD, :ptr, :SDWORD>, 20
   ifdef UNICODE
     SHGetDataFromIDList equ <SHGetDataFromIDListW>
   else
+    ifndef SHGetDataFromIDList
     SHGetDataFromIDList equ <SHGetDataFromIDListA>
+    endif
   endif
   PRF_VERIFYEXISTS equ 0001h
   PRF_TRYPROGRAMEXTENSIONS equ (0002h or PRF_VERIFYEXISTS)
@@ -1330,7 +1426,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   @DefProto DllImport, SHCreateStdEnumFmtEtc, WIN_STD_CALL_CONV,, <:UINT, :ptr FORMATETC, :ptr ptr IEnumFORMATETC>, 12
   @DefProto DllImport, SHDoDragDrop, WIN_STD_CALL_CONV,, <:HWND, :ptr IDataObject, :ptr IDropSource, :DWORD, :ptr DWORD>, 20
   NUM_POINTS equ 3
-  AUTO_SCROLL_DATA struct
+  AUTO_SCROLL_DATA struct @Align
     iNextSample SDWORD ?
     dwLastScroll DWORD ?
     bFull BOOL ?
@@ -1344,15 +1440,18 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   @DefProto DllImport, DAD_DragMove, WIN_STD_CALL_CONV,, <:POINT>, 8
   @DefProto DllImport, DAD_DragLeave, WIN_STD_CALL_CONV,, <>, 0
   @DefProto DllImport, DAD_AutoScroll, WIN_STD_CALL_CONV,, <:HWND, :ptr AUTO_SCROLL_DATA, :ptr POINT>, 12
-  CABINETSTATE struct
+  CABINETSTATE struct @Align
     cLength WORD ?
     nVersion WORD ?
-    CABINETSTATE_??69 record fFullPathTitle_??69:1, fSaveLocalView_??69:1, fNotShell_??69:1, fSimpleDefault_??69:1, fDontShowDescBar_??69:1, fNewWindowMode_??69:1, fShowCompColor_??69:1, fDontPrettyNames_??69:1, fAdminsCreateCommonGroups_??69:1, fUnusedFlags_??69:7
-    CABINETSTATE_??69 <>
+    CABINETSTATE_REC record CABINETSTATE_REC_Filler:16, CABINETSTATE_REC_fUnusedFlags:7, CABINETSTATE_REC_fAdminsCreateCommonGroups:1, CABINETSTATE_REC_fDontPrettyNames:1, CABINETSTATE_REC_fShowCompColor:1, CABINETSTATE_REC_fNewWindowMode:1, CABINETSTATE_REC_fDontShowDescBar:1, CABINETSTATE_REC_fSimpleDefault:1, CABINETSTATE_REC_fNotShell:1, CABINETSTATE_REC_fSaveLocalView:1, CABINETSTATE_REC_fFullPathTitle:1
+    ifdef __UASM__
+    CABINETSTATE_BITS CABINETSTATE_REC <>
+    else
+    CABINETSTATE_BITS DWORD ?
+    endif
     fMenuEnumFilter UINT ?
   CABINETSTATE ends
   LPCABINETSTATE typedef ptr CABINETSTATE
-  
   CABINETSTATE_VERSION equ 2
   @DefProto DllImport, ReadCabinetState, WIN_STD_CALL_CONV,, <:ptr CABINETSTATE, :SDWORD>, 8
   @DefProto DllImport, WriteCabinetState, WIN_STD_CALL_CONV,, <:ptr CABINETSTATE>, 4
@@ -1607,7 +1706,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       REST_USEDESKTOPINICACHE equ 41000005h
     endif
   endif
-  
+
   @DefProto DllImport, OpenRegStream, WIN_STD_CALL_CONV,, <:HKEY, :PCWSTR, :PCWSTR, :DWORD>, 16
   @DefProto DllImport, SHFindFiles, WIN_STD_CALL_CONV,, <:PCIDLIST_ABSOLUTE, :PCIDLIST_ABSOLUTE>, 8
   @DefProto DllImport, PathGetShortPath, WIN_STD_CALL_CONV,, <:PWSTR>, 4
@@ -1623,14 +1722,18 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   ifdef UNICODE
     SHStartNetConnectionDialog equ <SHStartNetConnectionDialogW>
   else
+    ifndef SHStartNetConnectionDialog
     SHStartNetConnectionDialog equ <SHStartNetConnectionDialogA>
+    endif
   endif
   @DefProto DllImport, SHDefExtractIconA, WIN_STD_CALL_CONV,, <:LPCSTR, :SDWORD, :UINT, :ptr HICON, :ptr HICON, :UINT>, 24
   @DefProto DllImport, SHDefExtractIconW, WIN_STD_CALL_CONV,, <:LPCWSTR, :SDWORD, :UINT, :ptr HICON, :ptr HICON, :UINT>, 24
   ifdef UNICODE
     SHDefExtractIcon equ <SHDefExtractIconW>
   else
+    ifndef SHDefExtractIcon
     SHDefExtractIcon equ <SHDefExtractIconA>
+    endif
   endif
   tagOPEN_AS_INFO_FLAGS typedef SDWORD
   OAIF_ALLOW_REGISTRATION equ 00000001h
@@ -1644,18 +1747,17 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   if (NTDDI_VERSION ge NTDDI_WIN8)
     OAIF_FILE_IS_URI equ 00000080h
   endif
-  
+
   OPEN_AS_INFO_FLAGS typedef SDWORD
-  include pshpack8.inc
-  OPENASINFO struct
+  @PackPush 8
+  OPENASINFO struct @Align
     pcszFile LPCWSTR ?
     pcszClass LPCWSTR ?
     oaifInFlags OPEN_AS_INFO_FLAGS ?
   OPENASINFO ends
   _openasinfo typedef OPENASINFO
   POPENASINFO typedef ptr OPENASINFO
-  
-  include poppack.inc
+  @PackPop
   if (NTDDI_VERSION ge NTDDI_VISTA)
     @DefProto DllImport, SHOpenWithDialog, WIN_STD_CALL_CONV,, <:HWND, :ptr OPENASINFO>, 8
   endif
@@ -1665,9 +1767,13 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     @DefProto DllImport, Shell_GetCachedImageIndexA, WIN_STD_CALL_CONV,, <:LPCSTR, :SDWORD, :UINT>, 12
     @DefProto DllImport, Shell_GetCachedImageIndexW, WIN_STD_CALL_CONV,, <:LPCWSTR, :SDWORD, :UINT>, 12
     ifdef UNICODE
+      ifndef Shell_GetCachedImageIndex
       Shell_GetCachedImageIndex equ <Shell_GetCachedImageIndexW>
+      endif
     else
+      ifndef Shell_GetCachedImageIndex
       Shell_GetCachedImageIndex equ <Shell_GetCachedImageIndexA>
+      endif
     endif
   endif
   VALIDATEUNC_CONNECT equ 0001h
@@ -1677,7 +1783,9 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     VALIDATEUNC_PERSIST equ 0008h
     VALIDATEUNC_VALID equ 000Fh
   else
+    ifndef VALIDATEUNC_VALID
     VALIDATEUNC_VALID equ 0007h
+    endif
   endif
   @DefProto DllImport, SHValidateUNC, WIN_STD_CALL_CONV,, <:HWND, :PWSTR, :UINT>, 12
   PIFNAMESIZE equ 30
@@ -1688,7 +1796,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   PIFSHDATASIZE equ 64
   PIFDEFFILESIZE equ 80
   PIFMAXFILEPATH equ 260
-  PROPPRG struct
+  PROPPRG struct @Align
     flPrg WORD ?
     flPrgInit WORD ?
     achTitle CHAR PIFNAMESIZE dup (?)
@@ -1712,24 +1820,26 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   @DefProto DllImport, SHSetInstanceExplorer, WIN_STD_CALL_CONV,, <:ptr IUnknown>, 4
   @DefProto DllImport, IsUserAnAdmin, WIN_STD_CALL_CONV,, <>, 0
   @DefProto DllImport, SHShellFolderView_Message, WIN_STD_CALL_CONV,, <:HWND, :UINT, :LPARAM>, 12
+  ifndef INTERFACE
   INTERFACE equ <IShellFolderViewCB>
-  DECLARE_INTERFACE_IID_ IShellFolderViewCB, IUnknown, "2047E320-F2A9-11CE-AE65-08002B2E1262"
-    STD_METHOD MessageSFVCB, :THIS_, :WPARAM, :LPARAM
-  END_DECLARE_INTERFACE_IID_
-  include pshpack8.inc
+  endif
+  COM_INTERFACE_BEG IShellFolderViewCB, IUnknown, <2047E320-F2A9-11CE-AE65-08002B2E1262>
+  COM_INTERFACE_END
+
+  @PackPush 8
   QCMINFO_PLACE_BEFORE equ 0
   QCMINFO_PLACE_AFTER equ 1
-  QCMINFO_IDMAP_PLACEMENT struct
+  QCMINFO_IDMAP_PLACEMENT struct @Align
     id UINT ?
     fFlags UINT ?
   QCMINFO_IDMAP_PLACEMENT ends
   _QCMINFO_IDMAP_PLACEMENT typedef QCMINFO_IDMAP_PLACEMENT
-  QCMINFO_IDMAP struct
+  QCMINFO_IDMAP struct @Align
     nMaxIds UINT ?
     pIdList QCMINFO_IDMAP_PLACEMENT 1 dup (<>)
   QCMINFO_IDMAP ends
   _QCMINFO_IDMAP typedef QCMINFO_IDMAP
-  QCMINFO struct
+  QCMINFO struct @Align
     hmenu HMENU ?
     indexMenu UINT ?
     idCmdFirst UINT ?
@@ -1738,7 +1848,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   QCMINFO ends
   _QCMINFO typedef QCMINFO
   LPQCMINFO typedef ptr QCMINFO
-  DETAILSINFO struct
+  DETAILSINFO struct @Align
     pidl PCUITEMID_CHILD ?
     fmt SDWORD ?
     cxChar SDWORD ?
@@ -1747,13 +1857,13 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   DETAILSINFO ends
   _DETAILSINFO typedef DETAILSINFO
   PDETAILSINFO typedef ptr DETAILSINFO
-  SFVM_PROPPAGE_DATA struct
+  SFVM_PROPPAGE_DATA struct @Align
     dwReserved DWORD ?
     pfn LPFNADDPROPSHEETPAGE ?
     lParam LPARAM ?
   SFVM_PROPPAGE_DATA ends
   _SFVM_PROPPAGE_DATA typedef SFVM_PROPPAGE_DATA
-  SFVM_HELPTOPIC_DATA struct
+  SFVM_HELPTOPIC_DATA struct @Align
     wszHelpFile WCHAR MAX_PATH dup (?)
     wszHelpTopic WCHAR MAX_PATH dup (?)
   SFVM_HELPTOPIC_DATA ends
@@ -1787,7 +1897,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   SFVM_GETPANE equ 59
   SFVM_GETHELPTOPIC equ 63
   SFVM_GETANIMATION equ 68
-  ITEMSPACING struct
+  ITEMSPACING struct @Align
     cxSmall SDWORD ?
     cySmall SDWORD ?
     cxLarge SDWORD ?
@@ -1799,38 +1909,38 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   SFVS_SELECT_NONE equ 0h
   SFVS_SELECT_ALLITEMS equ 1h
   SFVS_SELECT_INVERT equ 2h
+  ifndef INTERFACE
   INTERFACE equ <IShellFolderView>
-  DECLARE_INTERFACE_IID_ IShellFolderView, IUnknown, "37A378C0-F82D-11CE-AE65-08002B2E1262"
-    STD_METHOD Rearrange, :THIS_
-    STD_METHOD GetArrangeParam, :ptr THIS_
-    STD_METHOD ArrangeGrid, :THIS_
-    STD_METHOD AutoArrange, :THIS_
-    STD_METHOD GetAutoArrange, :THIS_
-    STD_METHOD AddObject, :THIS_, :ptr UINT
-    STD_METHOD GetObject, :ptr THIS_, :UINT
-    STD_METHOD RemoveObject, :THIS_, :ptr UINT
-    STD_METHOD GetObjectCount, :ptr THIS_
-    STD_METHOD SetObjectCount, :THIS_, :UINT
-    STD_METHOD UpdateObject, :THIS_, :PUITEMID_CHILD, :ptr UINT
-    STD_METHOD RefreshObject, :THIS_, :ptr UINT
-    STD_METHOD SetRedraw, :THIS_
-    STD_METHOD GetSelectedCount, :ptr THIS_
-    STD_METHOD GetSelectedObjects, :ptr ptr THIS_, :ptr UINT
-    STD_METHOD IsDropOnSource, :ptr THIS_
-    STD_METHOD GetDragPoint, :ptr THIS_
-    STD_METHOD GetDropPoint, :ptr THIS_
-    STD_METHOD MoveIcons, :ptr THIS_
-    STD_METHOD SetItemPos, :THIS_, :ptr POINT
-    STD_METHOD IsBkDropTarget, :ptr THIS_
-    STD_METHOD SetClipboard, :THIS_
-    STD_METHOD SetPoints, :ptr THIS_
-    STD_METHOD GetItemSpacing, :ptr THIS_
-    STD_METHOD SetCallback, :ptr THIS_, :ptr ptr IShellFolderViewCB
-    STD_METHOD Select, :THIS_
-    STD_METHOD QuerySupport, :ptr THIS_
-    STD_METHOD SetAutomationObject, :ptr THIS_
-  END_DECLARE_INTERFACE_IID_
-  SFV_CREATE struct
+  endif
+  COM_INTERFACE_BEG IShellFolderView, IUnknown, <37A378C0-F82D-11CE-AE65-08002B2E1262>
+    COM_MTD_STD AutoArrange
+    COM_MTD_STD GetAutoArrange
+    COM_MTD_STD AddObject, PUITEMID_CHILD, ptr UINT
+    COM_MTD_STD GetObject, ptr PITEMID_CHILD, UINT
+    COM_MTD_STD RemoveObject, PUITEMID_CHILD, ptr UINT
+    COM_MTD_STD GetObjectCount, ptr UINT
+    COM_MTD_STD SetObjectCount, UINT, UINT
+    COM_MTD_STD UpdateObject, PUITEMID_CHILD, PUITEMID_CHILD, ptr UINT
+    COM_MTD_STD RefreshObject, PUITEMID_CHILD, ptr UINT
+    COM_MTD_STD SetRedraw, BOOL
+    COM_MTD_STD GetSelectedCount, ptr UINT
+    COM_MTD_STD GetSelectedObjects, ptr ptr PCUITEMID_CHILD, ptr UINT
+    COM_MTD_STD IsDropOnSource, ptr IDropTarget
+    COM_MTD_STD GetDragPoint, ptr POINT
+    COM_MTD_STD GetDropPoint, ptr POINT
+    COM_MTD_STD MoveIcons, ptr IDataObject
+    COM_MTD_STD SetItemPos, PCUITEMID_CHILD, ptr POINT
+    COM_MTD_STD IsBkDropTarget, ptr IDropTarget
+    COM_MTD_STD SetClipboard, BOOL
+    COM_MTD_STD SetPoints, ptr IDataObject
+    COM_MTD_STD GetItemSpacing, ptr ITEMSPACING
+    COM_MTD_STD SetCallback, ptr IShellFolderViewCB, ptr ptr IShellFolderViewCB
+    COM_MTD_STD Select, UINT
+    COM_MTD_STD QuerySupport, ptr UINT
+    COM_MTD_STD SetAutomationObject, ptr IDispatch
+  COM_INTERFACE_END
+
+  SFV_CREATE struct @Align
     cbSize UINT ?
     pshf POINTER ?
     psvOuter POINTER ?
@@ -1840,14 +1950,15 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   @DefProto DllImport, SHCreateShellFolderView, WIN_STD_CALL_CONV,, <:ptr SFV_CREATE, :ptr ptr IShellView>, 8
   TYPE_LPFNDFMCALLBACK typedef proto WIN_STD_CALL_CONV :ptr IShellFolder, :HWND, :ptr IDataObject, :UINT, :WPARAM, :LPARAM
   LPFNDFMCALLBACK typedef ptr TYPE_LPFNDFMCALLBACK
+
   @DefProto DllImport, CDefFolderMenu_Create2, WIN_STD_CALL_CONV,, <:PCIDLIST_ABSOLUTE, :HWND, :UINT, :PCUITEMID_CHILD_ARRAY, :ptr IShellFolder, :LPFNDFMCALLBACK, :UINT, :ptr HKEY, :ptr ptr IContextMenu>, 36
-  DEFCONTEXTMENU struct
+  DEFCONTEXTMENU struct @Align
     hwnd HWND ?
     pcmcb POINTER ?
     pidlFolder PCIDLIST_ABSOLUTE ?
     psf POINTER ?
     cidl UINT ?
-    apidl POINTER ?
+    apidl PCUITEMID_CHILD_ARRAY ?
     punkAssociationInfo POINTER ?
     cKeys UINT ?
     aKeys POINTER ?
@@ -1855,7 +1966,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   if (NTDDI_VERSION ge NTDDI_VISTA)
     @DefProto DllImport, SHCreateDefaultContextMenu, WIN_STD_CALL_CONV,, <:ptr DEFCONTEXTMENU, :REFIID, :ptr ptr>, 12
   endif
-  DFMICS struct
+  DFMICS struct @Align
     cbSize DWORD ?
     fMask DWORD ?
     lParam LPARAM ?
@@ -1867,7 +1978,6 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     endif
   DFMICS ends
   PDFMICS typedef ptr DFMICS
-  
   DFM_MERGECONTEXTMENU equ 1
   DFM_INVOKECOMMAND equ 2
   DFM_GETHELPTEXT equ 5
@@ -1899,7 +2009,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   DFM_CMD_RENAME equ (- 13)
   TYPE_LPFNVIEWCALLBACK typedef proto WIN_STD_CALL_CONV :ptr IShellView, :ptr IShellFolder, :HWND, :UINT, :WPARAM, :LPARAM
   LPFNVIEWCALLBACK typedef ptr TYPE_LPFNVIEWCALLBACK
-  CSFV struct
+
+  CSFV struct @Align
     cbSize UINT ?
     pshf POINTER ?
     psvOuter POINTER ?
@@ -1910,8 +2021,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   CSFV ends
   _CSFV typedef CSFV
   LPCSFV typedef ptr CSFV
-  
-  include poppack.inc
+  @PackPop
   @DefProto DllImport, SHFind_InitMenuPopup, WIN_STD_CALL_CONV,, <:HMENU, :HWND, :UINT, :UINT>, 16
   @DefProto DllImport, SHCreateShellFolderViewEx, WIN_STD_CALL_CONV,, <:ptr CSFV, :ptr ptr IShellView>, 8
   PID_IS_URL equ 2
@@ -1957,57 +2067,148 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   PIDISR_NEEDS_ADD equ 1
   PIDISR_NEEDS_UPDATE equ 2
   PIDISR_NEEDS_DELETE equ 3
-  SHELLSTATEA struct
-    SHELLSTATEA_??70 record fShowAllObjects_??70:1, fShowExtensions_??70:1, fNoConfirmRecycle_??70:1, fShowSysFiles_??70:1, fShowCompColor_??70:1, fDoubleClickInWebView_??70:1, fDesktopHTML_??70:1, fWin95Classic_??70:1, fDontPrettyPath_??70:1, fShowAttribCol_??70:1, fMapNetDrvBtn_??70:1, fShowInfoTip_??70:1, fHideIcons_??70:1, fWebView_??70:1, fFilter_??70:1, fShowSuperHidden_??70:1, fNoNetCrawling_??70:1
-    SHELLSTATEA_??70 <>
+  SHELLSTATEA struct @Align
+    ifdef __UASM__
+    SHELLSTATEA_REC record SHELLSTATEA_REC_Filler:15, \
+SHELLSTATEA_REC_fNoNetCrawling:1, \
+SHELLSTATEA_REC_fShowSuperHidden:1, \
+SHELLSTATEA_REC_fFilter:1, \
+SHELLSTATEA_REC_fWebView:1, \
+SHELLSTATEA_REC_fHideIcons:1, \
+SHELLSTATEA_REC_fShowInfoTip:1, \
+SHELLSTATEA_REC_fMapNetDrvBtn:1, \
+SHELLSTATEA_REC_fShowAttribCol:1, \
+SHELLSTATEA_REC_fDontPrettyPath:1, \
+SHELLSTATEA_REC_fWin95Classic:1, \
+SHELLSTATEA_REC_fDesktopHTML:1, \
+SHELLSTATEA_REC_fDoubleClickInWebView:1, \
+SHELLSTATEA_REC_fShowCompColor:1, \
+SHELLSTATEA_REC_fShowSysFiles:1, \
+SHELLSTATEA_REC_fNoConfirmRecycle:1, \
+SHELLSTATEA_REC_fShowExtensions:1, \
+SHELLSTATEA_REC_fShowAllObjects:1
+    SHELLSTATEA_BITS SHELLSTATEA_REC <>
+    else
+    SHELLSTATEA_BITS DWORD ?
+    endif
     dwWin95Unused DWORD ?
     uWin95Unused UINT ?
     lParamSort LONG ?
     iSortDirection SDWORD ?
     version UINT ?
     uNotUsed UINT ?
-    SHELLSTATEA_??71 record fSepProcess_??71:1, fStartPanelOn_??71:1, fShowStartPage_??71:1, fAutoCheckSelect_??71:1, fIconsOnly_??71:1, fShowTypeOverlay_??71:1, fShowStatusBar_??71:1, fSpareFlags_??71:9
-    SHELLSTATEA_??71 <>
+    SHELLSTATEA_REC_2 record SHELLSTATEA_REC_2_Filler:16, SHELLSTATEA_REC_2_fSpareFlags:9, SHELLSTATEA_REC_2_fShowStatusBar:1, SHELLSTATEA_REC_2_fShowTypeOverlay:1, SHELLSTATEA_REC_2_fIconsOnly:1, SHELLSTATEA_REC_2_fAutoCheckSelect:1, SHELLSTATEA_REC_2_fShowStartPage:1, SHELLSTATEA_REC_2_fStartPanelOn:1, SHELLSTATEA_REC_2_fSepProcess:1
+    ifdef __UASM__
+    SHELLSTATEA_BITS_2 SHELLSTATEA_REC_2 <>
+    else
+    SHELLSTATEA_BITS_2 DWORD ?
+    endif
   SHELLSTATEA ends
   LPSHELLSTATEA typedef ptr SHELLSTATEA
-  
-  SHELLSTATEW struct
-    SHELLSTATEW_??72 record fShowAllObjects_??72:1, fShowExtensions_??72:1, fNoConfirmRecycle_??72:1, fShowSysFiles_??72:1, fShowCompColor_??72:1, fDoubleClickInWebView_??72:1, fDesktopHTML_??72:1, fWin95Classic_??72:1, fDontPrettyPath_??72:1, fShowAttribCol_??72:1, fMapNetDrvBtn_??72:1, fShowInfoTip_??72:1, fHideIcons_??72:1, fWebView_??72:1, fFilter_??72:1, fShowSuperHidden_??72:1, fNoNetCrawling_??72:1
-    SHELLSTATEW_??72 <>
+  SHELLSTATEW struct @Align
+    ifdef __UASM__
+    SHELLSTATEW_REC record SHELLSTATEW_REC_Filler:15, \
+SHELLSTATEW_REC_fNoNetCrawling:1, \
+SHELLSTATEW_REC_fShowSuperHidden:1, \
+SHELLSTATEW_REC_fFilter:1, \
+SHELLSTATEW_REC_fWebView:1, \
+SHELLSTATEW_REC_fHideIcons:1, \
+SHELLSTATEW_REC_fShowInfoTip:1, \
+SHELLSTATEW_REC_fMapNetDrvBtn:1, \
+SHELLSTATEW_REC_fShowAttribCol:1, \
+SHELLSTATEW_REC_fDontPrettyPath:1, \
+SHELLSTATEW_REC_fWin95Classic:1, \
+SHELLSTATEW_REC_fDesktopHTML:1, \
+SHELLSTATEW_REC_fDoubleClickInWebView:1, \
+SHELLSTATEW_REC_fShowCompColor:1, \
+SHELLSTATEW_REC_fShowSysFiles:1, \
+SHELLSTATEW_REC_fNoConfirmRecycle:1, \
+SHELLSTATEW_REC_fShowExtensions:1, \
+SHELLSTATEW_REC_fShowAllObjects:1
+    SHELLSTATEW_BITS SHELLSTATEW_REC <>
+    else
+    SHELLSTATEW_BITS DWORD ?
+    endif
     dwWin95Unused DWORD ?
     uWin95Unused UINT ?
     lParamSort LONG ?
     iSortDirection SDWORD ?
     version UINT ?
     uNotUsed UINT ?
-    SHELLSTATEW_??73 record fSepProcess_??73:1, fStartPanelOn_??73:1, fShowStartPage_??73:1, fAutoCheckSelect_??73:1, fIconsOnly_??73:1, fShowTypeOverlay_??73:1, fShowStatusBar_??73:1, fSpareFlags_??73:9
-    SHELLSTATEW_??73 <>
+    SHELLSTATEW_REC_2 record SHELLSTATEW_REC_2_Filler:16, SHELLSTATEW_REC_2_fSpareFlags:9, SHELLSTATEW_REC_2_fShowStatusBar:1, SHELLSTATEW_REC_2_fShowTypeOverlay:1, SHELLSTATEW_REC_2_fIconsOnly:1, SHELLSTATEW_REC_2_fAutoCheckSelect:1, SHELLSTATEW_REC_2_fShowStartPage:1, SHELLSTATEW_REC_2_fStartPanelOn:1, SHELLSTATEW_REC_2_fSepProcess:1
+    ifdef __UASM__
+    SHELLSTATEW_BITS_2 SHELLSTATEW_REC_2 <>
+    else
+    SHELLSTATEW_BITS_2 DWORD ?
+    endif
   SHELLSTATEW ends
   LPSHELLSTATEW typedef ptr SHELLSTATEW
-  
   SHELLSTATEVERSION_IE4 equ 9
   SHELLSTATEVERSION_WIN2K equ 10
   ifdef UNICODE
     SHELLSTATE equ <SHELLSTATEW>
     LPSHELLSTATE equ <LPSHELLSTATEW>
   else
+    ifndef SHELLSTATE
     SHELLSTATE equ <SHELLSTATEA>
+    endif
+    ifndef LPSHELLSTATE
     LPSHELLSTATE equ <LPSHELLSTATEA>
+    endif
   endif
   SHELLSTATE_SIZE_WIN95 equ <FIELD_OFFSET (SHELLSTATE, lParamSort)>
   SHELLSTATE_SIZE_NT4 equ <FIELD_OFFSET (SHELLSTATE, version)>
   SHELLSTATE_SIZE_IE4 equ <FIELD_OFFSET (SHELLSTATE, uNotUsed)>
   SHELLSTATE_SIZE_WIN2K equ <sizeof(SHELLSTATE)>
   @DefProto DllImport, SHGetSetSettings, WIN_STD_CALL_CONV,, <:LPSHELLSTATE, :DWORD, :BOOL>, 12
-  SHELLFLAGSTATE struct
+  SHELLFLAGSTATE struct @Align
     if (NTDDI_VERSION ge NTDDI_VISTA)
-      SHELLFLAGSTATE_??74 record fShowAllObjects_??74:1, fShowExtensions_??74:1, fNoConfirmRecycle_??74:1, fShowSysFiles_??74:1, fShowCompColor_??74:1, fDoubleClickInWebView_??74:1, fDesktopHTML_??74:1, fWin95Classic_??74:1, fDontPrettyPath_??74:1, fShowAttribCol_??74:1, fMapNetDrvBtn_??74:1, fShowInfoTip_??74:1, fHideIcons_??74:1, fAutoCheckSelect_??74:1, fIconsOnly_??74:1, fRestFlags_??74:1 
+      ifdef __UASM__
+      SHELLFLAGSTATE_REC record SHELLFLAGSTATE_REC_Filler:16, \
+SHELLFLAGSTATE_REC_fRestFlags:1, \
+SHELLFLAGSTATE_REC_fIconsOnly:1, \
+SHELLFLAGSTATE_REC_fAutoCheckSelect:1, \
+SHELLFLAGSTATE_REC_fHideIcons:1, \
+SHELLFLAGSTATE_REC_fShowInfoTip:1, \
+SHELLFLAGSTATE_REC_fMapNetDrvBtn:1, \
+SHELLFLAGSTATE_REC_fShowAttribCol:1, \
+SHELLFLAGSTATE_REC_fDontPrettyPath:1, \
+SHELLFLAGSTATE_REC_fWin95Classic:1, \
+SHELLFLAGSTATE_REC_fDesktopHTML:1, \
+SHELLFLAGSTATE_REC_fDoubleClickInWebView:1, \
+SHELLFLAGSTATE_REC_fShowCompColor:1, \
+SHELLFLAGSTATE_REC_fShowSysFiles:1, \
+SHELLFLAGSTATE_REC_fNoConfirmRecycle:1, \
+SHELLFLAGSTATE_REC_fShowExtensions:1, \
+SHELLFLAGSTATE_REC_fShowAllObjects:1
+      SHELLFLAGSTATE_BITS SHELLFLAGSTATE_REC <>
+      else
+      SHELLFLAGSTATE_BITS DWORD ?
+      endif
     else
-      SHELLFLAGSTATE_??74 record fShowAllObjects_??74:1, fShowExtensions_??74:1, fNoConfirmRecycle_??74:1, fShowSysFiles_??74:1, fShowCompColor_??74:1, fDoubleClickInWebView_??74:1, fDesktopHTML_??74:1, fWin95Classic_??74:1, fDontPrettyPath_??74:1, fShowAttribCol_??74:1, fMapNetDrvBtn_??74:1, fShowInfoTip_??74:1, fHideIcons_??74:1, fRestFlags_??74:3
+      ifdef __UASM__
+      SHELLFLAGSTATE_REC record SHELLFLAGSTATE_REC_Filler:16, \
+SHELLFLAGSTATE_REC_fRestFlags:3, \
+SHELLFLAGSTATE_REC_fHideIcons:1, \
+SHELLFLAGSTATE_REC_fShowInfoTip:1, \
+SHELLFLAGSTATE_REC_fMapNetDrvBtn:1, \
+SHELLFLAGSTATE_REC_fShowAttribCol:1, \
+SHELLFLAGSTATE_REC_fDontPrettyPath:1, \
+SHELLFLAGSTATE_REC_fWin95Classic:1, \
+SHELLFLAGSTATE_REC_fDesktopHTML:1, \
+SHELLFLAGSTATE_REC_fDoubleClickInWebView:1, \
+SHELLFLAGSTATE_REC_fShowCompColor:1, \
+SHELLFLAGSTATE_REC_fShowSysFiles:1, \
+SHELLFLAGSTATE_REC_fNoConfirmRecycle:1, \
+SHELLFLAGSTATE_REC_fShowExtensions:1, \
+SHELLFLAGSTATE_REC_fShowAllObjects:1
+      SHELLFLAGSTATE_BITS SHELLFLAGSTATE_REC <>
+      else
+      SHELLFLAGSTATE_BITS DWORD ?
+      endif
     endif
   SHELLFLAGSTATE ends
   LPSHELLFLAGSTATE typedef ptr SHELLFLAGSTATE
-  
   SSF_SHOWALLOBJECTS equ 00000001h
   SSF_SHOWEXTENSIONS equ 00000002h
   SSF_HIDDENFILEEXTS equ 00000004h
@@ -2066,14 +2267,16 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   ifdef UNICODE
     SHPathPrepareForWrite equ <SHPathPrepareForWriteW>
   else
+    ifndef SHPathPrepareForWrite
     SHPathPrepareForWrite equ <SHPathPrepareForWriteA>
+    endif
   endif
+  ifndef INTERFACE
   INTERFACE equ <INamedPropertyBag>
-  DECLARE_INTERFACE_IID_ INamedPropertyBag, IUnknown, "FB700430-952C-11d1-946F-000000000000"
-    STD_METHOD ReadPropertyNPB, :THIS_, :PCWSTR, :ptr PROPVARIANT
-    STD_METHOD WritePropertyNPB, :THIS_, :PCWSTR, :ptr PROPVARIANT
-    STD_METHOD RemovePropertyNPB, :THIS_, :PCWSTR
-  END_DECLARE_INTERFACE_IID_
+  endif
+  COM_INTERFACE_BEG INamedPropertyBag, IUnknown, <FB700430-952C-11d1-946F-000000000000>
+  COM_INTERFACE_END
+
   @DefProto DllImport, SHPropStgCreate, WIN_STD_CALL_CONV,, <:ptr IPropertySetStorage, :REFFMTID, :ptr CLSID, :DWORD, :DWORD, :DWORD, :ptr ptr IPropertyStorage, :ptr UINT>, 32
   @DefProto DllImport, SHPropStgReadMultiple, WIN_STD_CALL_CONV,, <:ptr IPropertyStorage, :UINT, :ULONG, :ptr PROPSPEC, :ptr PROPVARIANT>, 20
   @DefProto DllImport, SHPropStgWriteMultiple, WIN_STD_CALL_CONV,, <:ptr IPropertyStorage, :ptr UINT, :ULONG, :ptr PROPSPEC, :ptr PROPVARIANT, :PROPID>, 24
@@ -2083,7 +2286,9 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifdef UNICODE
       SHCreateFileExtractIcon equ <SHCreateFileExtractIconW>
     else
+      ifndef SHCreateFileExtractIcon
       SHCreateFileExtractIcon equ <SHCreateFileExtractIconA>
+      endif
     endif
     @DefProto DllImport, SHLimitInputEdit, WIN_STD_CALL_CONV,, <:HWND, :ptr IShellFolder>, 8
     @DefProto DllImport, SHGetAttributesFromDataObject, WIN_STD_CALL_CONV,, <:ptr IDataObject, :DWORD, :ptr DWORD, :ptr UINT>, 16
@@ -2101,11 +2306,10 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     IESHORTCUT_FORCENAVIGATE equ 04h
     IESHORTCUT_BACKGROUNDTAB equ 08h
     tagIESHORTCUTFLAGS typedef IESHORTCUTFLAGS
-    
+
   endif
-  include poppack.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @PackPop
+  ;[...]
 endif
 
+endif

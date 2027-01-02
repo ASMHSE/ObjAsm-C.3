@@ -1,15 +1,12 @@
-;Include file created by h2incX, Version B.01.01, 26/11/2018 23:24
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'D:\MASM32\ObjAsm\Projects\h2IncX\header\ws2tcpip.h', last modified: 19/04/2018 09:44
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\ws2tcpip.h
+;             Created on (UTC) 27/11/2026 12:29:35
+;             Last modified on (UTC) 01/09/2021 16:14:06
 
 ifndef _WS2TCPIP_H_
   _WS2TCPIP_H_ equ <>
-  if _MSC_VER gt 1000
-  endif
   include winapifamily.inc
-  if _MSC_VER ge 1200
-  endif
   if  not Defined(_WINSOCK_DEPRECATED_BY)
     if ((Defined(_WINSOCK_DEPRECATED_NO_WARNINGS) or Defined(BUILD_WINDOWS)) and  not Defined(_WINSOCK_DEPRECATE_WARNINGS)) or Defined(MIDL_PASS)
       _WINSOCK_DEPRECATED_BY macro replacement
@@ -17,22 +14,18 @@ ifndef _WS2TCPIP_H_
       endm
     else
       _WINSOCK_DEPRECATED_BY macro replacement
-        exitm <__declspec(deprecated ("Use " ## replacement ## " instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings"))>
+        exitm <__declspec(deprecated ("Use " replacement " instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings"))>
       endm
     endif
   endif
   include winsock2.inc
   include ws2ipdef.inc
-  include limits.inc
-  ifdef _PREFAST_
-    ;[...]
-  endif
+  include limits.inc ;limits.h (Header Mapping)
+  ;[...]
   UDP_NOCHECKSUM equ 1
   UDP_CHECKSUM_COVERAGE equ 20
-  ifdef _MSC_VER
-    WS2TCPIP_INLINE equ <__inline>
-  else
-    WS2TCPIP_INLINE equ <extern inline>
+  ifndef WS2TCPIP_INLINE
+  WS2TCPIP_INLINE equ <__inline>
   endif
   EAI_AGAIN equ <WSATRY_AGAIN>
   EAI_BADFLAGS equ <WSAEINVAL>
@@ -65,9 +58,7 @@ ifndef _WS2TCPIP_H_
       endif
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   @DefProto DllImport, getaddrinfo, WIN_STD_CALL_CONV,, <:PCSTR, :PCSTR, :ptr ADDRINFOA, :ptr PADDRINFOA>, 16
   if (NTDDI_VERSION ge NTDDI_WINXPSP2) or (_WIN32_WINNT ge 0502h)
     @DefProto DllImport, GetAddrInfoW, WIN_STD_CALL_CONV,, <:PCWSTR, :PCWSTR, :ptr ADDRINFOW, :ptr PADDRINFOW>, 16
@@ -75,25 +66,32 @@ ifndef _WS2TCPIP_H_
     ifdef UNICODE
       GetAddrInfo equ <GetAddrInfoW>
     else
+      ifndef GetAddrInfo
       GetAddrInfo equ <GetAddrInfoA>
+      endif
     endif
   endif
   if INCL_WINSOCK_API_TYPEDEFS
     TYPE_LPFN_GETADDRINFO typedef proto WIN_STD_CALL_CONV :PCSTR, :PCSTR, :ptr ADDRINFOA, :ptr PADDRINFOA
     LPFN_GETADDRINFO typedef ptr TYPE_LPFN_GETADDRINFO
+
     TYPE_LPFN_GETADDRINFOW typedef proto WIN_STD_CALL_CONV :PCWSTR, :PCWSTR, :ptr ADDRINFOW, :ptr PADDRINFOW
     LPFN_GETADDRINFOW typedef ptr TYPE_LPFN_GETADDRINFOW
+
     LPFN_GETADDRINFOA equ <LPFN_GETADDRINFO>
     ifdef UNICODE
       LPFN_GETADDRINFOT equ <LPFN_GETADDRINFOW>
     else
+      ifndef LPFN_GETADDRINFOT
       LPFN_GETADDRINFOT equ <LPFN_GETADDRINFOA>
+      endif
     endif
   endif
   if (_WIN32_WINNT ge 0600h)
     TYPE_LPLOOKUPSERVICE_COMPLETION_ROUTINE typedef proto WIN_STD_CALL_CONV :DWORD, :DWORD, :LPWSAOVERLAPPED
     LPLOOKUPSERVICE_COMPLETION_ROUTINE typedef ptr TYPE_LPLOOKUPSERVICE_COMPLETION_ROUTINE
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
       _WINSOCK_DEPRECATED_BY("GetAddrInfoExW()")
       @DefProto DllImport, GetAddrInfoExA, WIN_STD_CALL_CONV,, <:PCSTR, :PCSTR, :DWORD, :LPGUID, :ptr ADDRINFOEXA, :ptr PADDRINFOEXA, :ptr timeval, :LPOVERLAPPED, :LPLOOKUPSERVICE_COMPLETION_ROUTINE, :LPHANDLE>, 40
     endif
@@ -103,28 +101,36 @@ ifndef _WS2TCPIP_H_
     ifdef UNICODE
       GetAddrInfoEx equ <GetAddrInfoExW>
     else
+      ifndef GetAddrInfoEx
       GetAddrInfoEx equ <GetAddrInfoExA>
+      endif
     endif
     if INCL_WINSOCK_API_TYPEDEFS
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
         TYPE_LPFN_GETADDRINFOEXA typedef proto WIN_STD_CALL_CONV :PCSTR, :PCSTR, :DWORD, :LPGUID, :ptr ADDRINFOEXA, :ptr PADDRINFOEXA, :ptr timeval, :LPOVERLAPPED, :LPLOOKUPSERVICE_COMPLETION_ROUTINE, :LPHANDLE
         LPFN_GETADDRINFOEXA typedef ptr TYPE_LPFN_GETADDRINFOEXA
+
       endif
       TYPE_LPFN_GETADDRINFOEXW typedef proto WIN_STD_CALL_CONV :PCWSTR, :PCWSTR, :DWORD, :LPGUID, :ptr ADDRINFOEXW, :ptr PADDRINFOEXW, :ptr timeval, :LPOVERLAPPED, :LPLOOKUPSERVICE_COMPLETION_ROUTINE, :LPHANDLE
       LPFN_GETADDRINFOEXW typedef ptr TYPE_LPFN_GETADDRINFOEXW
+
       TYPE_LPFN_GETADDRINFOEXCANCEL typedef proto WIN_STD_CALL_CONV :LPHANDLE
       LPFN_GETADDRINFOEXCANCEL typedef ptr TYPE_LPFN_GETADDRINFOEXCANCEL
+
       TYPE_LPFN_GETADDRINFOEXOVERLAPPEDRESULT typedef proto WIN_STD_CALL_CONV :LPOVERLAPPED
       LPFN_GETADDRINFOEXOVERLAPPEDRESULT typedef ptr TYPE_LPFN_GETADDRINFOEXOVERLAPPEDRESULT
+
       ifdef UNICODE
         LPFN_GETADDRINFOEX equ <LPFN_GETADDRINFOEXW>
       else
+        ifndef LPFN_GETADDRINFOEX
         LPFN_GETADDRINFOEX equ <LPFN_GETADDRINFOEXA>
+        endif
       endif
     endif
   endif
   if (_WIN32_WINNT ge 0600h)
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
       _WINSOCK_DEPRECATED_BY("SetAddrInfoExW()")
       @DefProto DllImport, SetAddrInfoExA, WIN_STD_CALL_CONV,, <:PCSTR, :PCSTR, :ptr SOCKET_ADDRESS, :DWORD, :LPBLOB, :DWORD, :DWORD, :LPGUID, :ptr timeval, :LPOVERLAPPED, :LPLOOKUPSERVICE_COMPLETION_ROUTINE, :LPHANDLE>, 48
     endif
@@ -132,19 +138,25 @@ ifndef _WS2TCPIP_H_
     ifdef UNICODE
       SetAddrInfoEx equ <SetAddrInfoExW>
     else
+      ifndef SetAddrInfoEx
       SetAddrInfoEx equ <SetAddrInfoExA>
+      endif
     endif
     if INCL_WINSOCK_API_TYPEDEFS
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         TYPE_LPFN_SETADDRINFOEXA typedef proto WIN_STD_CALL_CONV :PCSTR, :PCSTR, :ptr SOCKET_ADDRESS, :DWORD, :LPBLOB, :DWORD, :DWORD, :LPGUID, :ptr timeval, :LPOVERLAPPED, :LPLOOKUPSERVICE_COMPLETION_ROUTINE, :LPHANDLE
         LPFN_SETADDRINFOEXA typedef ptr TYPE_LPFN_SETADDRINFOEXA
+
       endif
       TYPE_LPFN_SETADDRINFOEXW typedef proto WIN_STD_CALL_CONV :PCWSTR, :PCWSTR, :ptr SOCKET_ADDRESS, :DWORD, :LPBLOB, :DWORD, :DWORD, :LPGUID, :ptr timeval, :LPOVERLAPPED, :LPLOOKUPSERVICE_COMPLETION_ROUTINE, :LPHANDLE
       LPFN_SETADDRINFOEXW typedef ptr TYPE_LPFN_SETADDRINFOEXW
+
       ifdef UNICODE
         LPFN_SETADDRINFOEX equ <LPFN_SETADDRINFOEXW>
       else
+        ifndef LPFN_SETADDRINFOEX
         LPFN_SETADDRINFOEX equ <LPFN_SETADDRINFOEXA>
+        endif
       endif
     endif
   endif
@@ -155,42 +167,54 @@ ifndef _WS2TCPIP_H_
     ifdef UNICODE
       FreeAddrInfo equ <FreeAddrInfoW>
     else
+      ifndef FreeAddrInfo
       FreeAddrInfo equ <FreeAddrInfoA>
+      endif
     endif
   endif
   if INCL_WINSOCK_API_TYPEDEFS
     TYPE_LPFN_FREEADDRINFO typedef proto WIN_STD_CALL_CONV :PADDRINFOA
     LPFN_FREEADDRINFO typedef ptr TYPE_LPFN_FREEADDRINFO
+
     TYPE_LPFN_FREEADDRINFOW typedef proto WIN_STD_CALL_CONV :PADDRINFOW
     LPFN_FREEADDRINFOW typedef ptr TYPE_LPFN_FREEADDRINFOW
+
     LPFN_FREEADDRINFOA equ <LPFN_FREEADDRINFO>
     ifdef UNICODE
       LPFN_FREEADDRINFOT equ <LPFN_FREEADDRINFOW>
     else
+      ifndef LPFN_FREEADDRINFOT
       LPFN_FREEADDRINFOT equ <LPFN_FREEADDRINFOA>
+      endif
     endif
   endif
   if (_WIN32_WINNT ge 0600h)
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
       _WINSOCK_DEPRECATED_BY("FreeAddrInfoExW()")
       @DefProto DllImport, FreeAddrInfoEx, WIN_STD_CALL_CONV,, <:PADDRINFOEXA>, 4
     endif
     @DefProto DllImport, FreeAddrInfoExW, WIN_STD_CALL_CONV,, <:PADDRINFOEXW>, 4
     FreeAddrInfoExA equ <FreeAddrInfoEx>
     ifdef UNICODE
+      ifndef FreeAddrInfoEx
       FreeAddrInfoEx equ <FreeAddrInfoExW>
+      endif
     endif
     if INCL_WINSOCK_API_TYPEDEFS
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
         TYPE_LPFN_FREEADDRINFOEXA typedef proto WIN_STD_CALL_CONV :PADDRINFOEXA
         LPFN_FREEADDRINFOEXA typedef ptr TYPE_LPFN_FREEADDRINFOEXA
+
       endif
       TYPE_LPFN_FREEADDRINFOEXW typedef proto WIN_STD_CALL_CONV :PADDRINFOEXW
       LPFN_FREEADDRINFOEXW typedef ptr TYPE_LPFN_FREEADDRINFOEXW
+
       ifdef UNICODE
         LPFN_FREEADDRINFOEX equ <LPFN_FREEADDRINFOEXW>
       else
+        ifndef LPFN_FREEADDRINFOEX
         LPFN_FREEADDRINFOEX equ <LPFN_FREEADDRINFOEXA>
+        endif
       endif
     endif
   endif
@@ -202,19 +226,25 @@ ifndef _WS2TCPIP_H_
     ifdef UNICODE
       GetNameInfo equ <GetNameInfoW>
     else
+      ifndef GetNameInfo
       GetNameInfo equ <GetNameInfoA>
+      endif
     endif
   endif
   if INCL_WINSOCK_API_TYPEDEFS
     TYPE_LPFN_GETNAMEINFO typedef proto WIN_STD_CALL_CONV :ptr SOCKADDR, :socklen_t, :PCHAR, :DWORD, :PCHAR, :DWORD, :INT_
     LPFN_GETNAMEINFO typedef ptr TYPE_LPFN_GETNAMEINFO
+
     TYPE_LPFN_GETNAMEINFOW typedef proto WIN_STD_CALL_CONV :ptr SOCKADDR, :socklen_t, :PWCHAR, :DWORD, :PWCHAR, :DWORD, :INT_
     LPFN_GETNAMEINFOW typedef ptr TYPE_LPFN_GETNAMEINFOW
+
     LPFN_GETNAMEINFOA equ <LPFN_GETNAMEINFO>
     ifdef UNICODE
       LPFN_GETNAMEINFOT equ <LPFN_GETNAMEINFOW>
     else
+      ifndef LPFN_GETNAMEINFOT
       LPFN_GETNAMEINFOT equ <LPFN_GETNAMEINFOA>
+      endif
     endif
   endif
   if (NTDDI_VERSION ge NTDDI_VISTA)
@@ -228,24 +258,36 @@ ifndef _WS2TCPIP_H_
       InetPton equ <InetPtonW>
       InetNtop equ <InetNtopW>
     else
+      ifndef InetPton
       InetPton equ <InetPtonA>
+      endif
+      ifndef InetNtop
       InetNtop equ <InetNtopA>
+      endif
     endif
     if INCL_WINSOCK_API_TYPEDEFS
       TYPE_LPFN_INET_PTONA typedef proto WIN_STD_CALL_CONV :INT_, :PCSTR, :PVOID
       LPFN_INET_PTONA typedef ptr TYPE_LPFN_INET_PTONA
+
       TYPE_LPFN_INET_PTONW typedef proto WIN_STD_CALL_CONV :INT_, :PCWSTR, :PVOID
       LPFN_INET_PTONW typedef ptr TYPE_LPFN_INET_PTONW
+
       TYPE_LPFN_INET_NTOPA typedef proto WIN_STD_CALL_CONV :INT_, :PVOID, :PSTR, :size_t
       LPFN_INET_NTOPA typedef ptr TYPE_LPFN_INET_NTOPA
+
       TYPE_LPFN_INET_NTOPW typedef proto WIN_STD_CALL_CONV :INT_, :PVOID, :PWSTR, :size_t
       LPFN_INET_NTOPW typedef ptr TYPE_LPFN_INET_NTOPW
+
       ifdef UNICODE
         LPFN_INET_PTON equ <LPFN_INET_PTONW>
         LPFN_INET_NTOP equ <LPFN_INET_NTOPW>
       else
+        ifndef LPFN_INET_PTON
         LPFN_INET_PTON equ <LPFN_INET_PTONA>
+        endif
+        ifndef LPFN_INET_NTOP
         LPFN_INET_NTOP equ <LPFN_INET_NTOPA>
+        endif
       endif
     endif
   endif
@@ -253,7 +295,9 @@ ifndef _WS2TCPIP_H_
     ifdef UNICODE
       gai_strerror equ <gai_strerrorW>
     else
+      ifndef gai_strerror
       gai_strerror equ <gai_strerrorA>
+      endif
     endif
     GAI_STRERROR_BUFFER_SIZE equ 1024
     gai_strerrorA proto WIN_STD_CALL_CONV :SDWORD
@@ -269,6 +313,29 @@ ifndef _WS2TCPIP_H_
     idealsendbacklogquery proto WIN_STD_CALL_CONV :SOCKET, :ptr ULONG
     idealsendbacklognotify proto WIN_STD_CALL_CONV :SOCKET, :LPWSAOVERLAPPED, :LPWSAOVERLAPPED_COMPLETION_ROUTINE
   endif
+  if (NTDDI_VERSION ge NTDDI_WIN10_VB)
+    WSAGetIPUserMtu proto WIN_STD_CALL_CONV :SOCKET, :ptr DWORD
+    if (_WIN32_WINNT ge 0501h)
+    endif
+    WSASetIPUserMtu proto WIN_STD_CALL_CONV :SOCKET, :DWORD
+    if (_WIN32_WINNT ge 0501h)
+    endif
+    WSAGetFailConnectOnIcmpError proto WIN_STD_CALL_CONV :SOCKET, :ptr DWORD
+    WSASetFailConnectOnIcmpError proto WIN_STD_CALL_CONV :SOCKET, :DWORD
+    WSAGetIcmpErrorInfo proto WIN_STD_CALL_CONV :SOCKET, :ptr ICMP_ERROR_INFO
+    WSAGetUdpSendMessageSize proto WIN_STD_CALL_CONV :SOCKET, :ptr DWORD
+    WSASetUdpSendMessageSize proto WIN_STD_CALL_CONV :SOCKET, :DWORD
+    WSAGetUdpRecvMaxCoalescedSize proto WIN_STD_CALL_CONV :SOCKET, :ptr DWORD
+    WSASetUdpRecvMaxCoalescedSize proto WIN_STD_CALL_CONV :SOCKET, :DWORD
+  endif
+  if (NTDDI_VERSION ge NTDDI_WIN10_FE)
+    WSAGetRecvIPEcn proto WIN_STD_CALL_CONV :SOCKET, :ptr DWORD
+    if (_WIN32_WINNT ge 0501h)
+    endif
+    WSASetRecvIPEcn proto WIN_STD_CALL_CONV :SOCKET, :DWORD
+    if (_WIN32_WINNT ge 0501h)
+    endif
+  endif
   if (_WIN32_WINNT ge 0600h)
     ifdef _SECURE_SOCKET_TYPES_DEFINED_
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_PKG_APPRUNTIME)
@@ -281,18 +348,10 @@ ifndef _WS2TCPIP_H_
       endif
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  ifdef _PREFAST_
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    if  not Defined(_WIN32_WINNT) or (_WIN32_WINNT le 0500h)
+    if  not Defined(_WIN32_WINNT) or (DefinedValue(_WIN32_WINNT) le 0500h)
       include wspiapi.inc
     endif
   endif
-  if _MSC_VER ge 1200
-  endif
 endif
-

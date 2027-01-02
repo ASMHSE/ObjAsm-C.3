@@ -146,6 +146,7 @@ CWMO_FLAGS=4
 CapStyle=4
 CaretBidiMode=4
 CaretPosition=4
+CertKeyType=4
 CoalesceEventsOptions=4
 ColorAdjustType=4
 ColorChannelFlags=4

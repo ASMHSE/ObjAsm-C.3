@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\reason.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\reason.h
+;             Created on (UTC) 21/06/2021 18:01:22
+;             Last modified on (UTC) 21/06/2021 18:01:22
 
 include winapifamily.inc
 if  not Defined(SENTINEL_Reason)
@@ -55,11 +56,11 @@ if  not Defined(SENTINEL_Reason)
     SHTDN_REASON_MINOR_DC_PROMOTION equ 00000021h
     SHTDN_REASON_MINOR_DC_DEMOTION equ 00000022h
     SHTDN_REASON_UNKNOWN equ <SHTDN_REASON_MINOR_NONE>
-    SHTDN_REASON_LEGACY_API equ <(SHTDN_REASON_MAJOR_LEGACY_API or SHTDN_REASON_FLAG_PLANNED)>
+    SHTDN_REASON_LEGACY_API equ (SHTDN_REASON_MAJOR_LEGACY_API or SHTDN_REASON_FLAG_PLANNED)
     SHTDN_REASON_VALID_BIT_MASK equ 0c0ffffffh
-    PCLEANUI equ <(SHTDN_REASON_FLAG_PLANNED or SHTDN_REASON_FLAG_CLEAN_UI)>
+    PCLEANUI equ (SHTDN_REASON_FLAG_PLANNED or SHTDN_REASON_FLAG_CLEAN_UI)
     UCLEANUI equ <(SHTDN_REASON_FLAG_CLEAN_UI)>
-    PDIRTYUI equ <(SHTDN_REASON_FLAG_PLANNED or SHTDN_REASON_FLAG_DIRTY_UI)>
+    PDIRTYUI equ (SHTDN_REASON_FLAG_PLANNED or SHTDN_REASON_FLAG_DIRTY_UI)
     UDIRTYUI equ <(SHTDN_REASON_FLAG_DIRTY_UI)>
     MAX_REASON_NAME_LEN equ 64
     MAX_REASON_DESC_LEN equ 256
@@ -76,4 +77,3 @@ if  not Defined(SENTINEL_Reason)
     MAX_NUM_REASONS equ 256
   endif
 endif
-

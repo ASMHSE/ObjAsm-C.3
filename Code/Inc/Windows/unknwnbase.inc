@@ -1,13 +1,18 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\unknwnbase.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\unknwnbase.h
+;             Created on (UTC) 11/09/2021 17:33:12
+;             Last modified on (UTC) 11/09/2021 17:33:12
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
+  ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
+  endif
 endif
 ifndef __REQUIRED_RPCSAL_H_VERSION__
+  ifndef __REQUIRED_RPCSAL_H_VERSION__
   __REQUIRED_RPCSAL_H_VERSION__ equ 100
+  endif
 endif
 include rpc.inc
 include rpcndr.inc
@@ -20,143 +25,85 @@ ifndef COM_NO_WINDOWS_H
 endif
 ifndef __unknwnbase_h__
   __unknwnbase_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   ifndef __IUnknown_FWD_DEFINED__
     __IUnknown_FWD_DEFINED__ equ <>
-    ;IUnknown typedef IUnknown
-    
   endif
   ifndef __AsyncIUnknown_FWD_DEFINED__
     __AsyncIUnknown_FWD_DEFINED__ equ <>
-    ;AsyncIUnknown typedef AsyncIUnknown
-    
   endif
   ifndef __IClassFactory_FWD_DEFINED__
     __IClassFactory_FWD_DEFINED__ equ <>
-    ;IClassFactory typedef IClassFactory
-    
   endif
   include wtypesbase.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   include winapifamily.inc
-  if (_MSC_VER ge 1020)
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     externdef __MIDL_itf_unknwnbase_0000_0000_v0_0_c_ifspec:RPC_IF_HANDLE
     externdef __MIDL_itf_unknwnbase_0000_0000_v0_0_s_ifspec:RPC_IF_HANDLE
     ifndef __IUnknown_INTERFACE_DEFINED__
       __IUnknown_INTERFACE_DEFINED__ equ <>
       LPUNKNOWN typedef ptr IUnknown
-      if (_MSC_VER ge 1100) and Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        externdef IID_IUnknown:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IUnknownVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IUnknownVtbl>
-            STD_METHOD QueryInterface, :ptr IUnknown, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IUnknown
-            STD_METHOD Release, :ptr IUnknown
-            ??Interface equ <>
-            END_INTERFACE
-          IUnknownVtbl ends
-          IUnknown struct
-            lpVtbl POINTER ?
-          IUnknown ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IUnknown_QueryInterface_Proxy proto WIN_STD_CALL_CONV :ptr IUnknown, :REFIID, :ptr ptr
-        IUnknown_QueryInterface_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
-        IUnknown_AddRef_Proxy proto WIN_STD_CALL_CONV :ptr IUnknown
-        IUnknown_AddRef_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
-        IUnknown_Release_Proxy proto WIN_STD_CALL_CONV :ptr IUnknown
-        IUnknown_Release_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
-      endif
+      ;[...]
+      externdef IID_IUnknown:IID
+      COM_INTERFACE_BEG IUnknown,, <00000000-0000-0000-C000-000000000046>
+        COM_MTD_STD QueryInterface, REFIID, ptr ptr
+        COM_MTD_STD AddRef
+        COM_MTD_STD Release
+      COM_INTERFACE_END
+      @ProtoOnce IUnknown_QueryInterface_Proxy, <WIN_STD_CALL_CONV :ptr IUnknown, :REFIID, :ptr ptr>
+      @ProtoOnce IUnknown_QueryInterface_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
+      @ProtoOnce IUnknown_AddRef_Proxy, <WIN_STD_CALL_CONV :ptr IUnknown>
+      @ProtoOnce IUnknown_AddRef_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
+      @ProtoOnce IUnknown_Release_Proxy, <WIN_STD_CALL_CONV :ptr IUnknown>
+      @ProtoOnce IUnknown_Release_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     externdef __MIDL_itf_unknwnbase_0000_0001_v0_0_c_ifspec:RPC_IF_HANDLE
     externdef __MIDL_itf_unknwnbase_0000_0001_v0_0_s_ifspec:RPC_IF_HANDLE
     ifndef __AsyncIUnknown_INTERFACE_DEFINED__
       __AsyncIUnknown_INTERFACE_DEFINED__ equ <>
       externdef IID_AsyncIUnknown:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        AsyncIUnknownVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <AsyncIUnknownVtbl>
-          STD_METHOD QueryInterface, :ptr AsyncIUnknown, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr AsyncIUnknown
-          STD_METHOD Release, :ptr AsyncIUnknown
-          STD_METHOD Begin_QueryInterface, :ptr AsyncIUnknown, :REFIID
-          STD_METHOD Finish_QueryInterface, :ptr AsyncIUnknown, :ptr ptr
-          STD_METHOD Begin_AddRef, :ptr AsyncIUnknown
-          STD_METHOD Finish_AddRef, :ptr AsyncIUnknown
-          STD_METHOD Begin_Release, :ptr AsyncIUnknown
-          STD_METHOD Finish_Release, :ptr AsyncIUnknown
-          ??Interface equ <>
-          END_INTERFACE
-        AsyncIUnknownVtbl ends
-        AsyncIUnknown struct
-          lpVtbl POINTER ?
-        AsyncIUnknown ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG AsyncIUnknown, IUnknown, <000e0000-0000-0000-C000-000000000046>
+        COM_MTD_STD Begin_QueryInterface, REFIID
+        COM_MTD_STD Finish_QueryInterface, ptr ptr
+        COM_MTD_STD Begin_AddRef
+        COM_MTD_STD Finish_AddRef
+        COM_MTD_STD Begin_Release
+        COM_MTD_STD Finish_Release
+      COM_INTERFACE_END
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     externdef __MIDL_itf_unknwnbase_0000_0002_v0_0_c_ifspec:RPC_IF_HANDLE
     externdef __MIDL_itf_unknwnbase_0000_0002_v0_0_s_ifspec:RPC_IF_HANDLE
     ifndef __IClassFactory_INTERFACE_DEFINED__
       __IClassFactory_INTERFACE_DEFINED__ equ <>
       LPCLASSFACTORY typedef ptr IClassFactory
       externdef IID_IClassFactory:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IClassFactoryVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IClassFactoryVtbl>
-          STD_METHOD QueryInterface, :ptr IClassFactory, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IClassFactory
-          STD_METHOD Release, :ptr IClassFactory
-          STD_METHOD CreateInstance, :ptr IClassFactory, :ptr IUnknown, :REFIID, :ptr ptr
-          STD_METHOD LockServer, :ptr IClassFactory, :BOOL
-          ??Interface equ <>
-          END_INTERFACE
-        IClassFactoryVtbl ends
-        IClassFactory struct
-          lpVtbl POINTER ?
-        IClassFactory ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
-      IClassFactory_RemoteCreateInstance_Proxy proto WIN_STD_CALL_CONV :ptr IClassFactory, :REFIID, :ptr ptr IUnknown
-      IClassFactory_RemoteCreateInstance_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
-      IClassFactory_RemoteLockServer_Proxy proto WIN_STD_CALL_CONV :ptr IClassFactory, :BOOL
-      IClassFactory_RemoteLockServer_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+      ;[...]
+      COM_INTERFACE_BEG IClassFactory, IUnknown, <00000001-0000-0000-C000-000000000046>
+        COM_MTD_STD CreateInstance, ptr IUnknown, REFIID, ptr ptr
+        COM_MTD_STD LockServer, BOOL
+      COM_INTERFACE_END
+      @ProtoOnce IClassFactory_RemoteCreateInstance_Proxy, <WIN_STD_CALL_CONV :ptr IClassFactory, :REFIID, :ptr ptr IUnknown>
+      @ProtoOnce IClassFactory_RemoteCreateInstance_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
+      @ProtoOnce IClassFactory_RemoteLockServer_Proxy, <WIN_STD_CALL_CONV :ptr IClassFactory, :BOOL>
+      @ProtoOnce IClassFactory_RemoteLockServer_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
     endif
   endif
   externdef __MIDL_itf_unknwnbase_0000_0003_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_unknwnbase_0000_0003_v0_0_s_ifspec:RPC_IF_HANDLE
-  IClassFactory_CreateInstance_Proxy proto WIN_STD_CALL_CONV :ptr IClassFactory, :ptr IUnknown, :REFIID, :ptr ptr
-  IClassFactory_CreateInstance_Stub proto WIN_STD_CALL_CONV :ptr IClassFactory, :REFIID, :ptr ptr IUnknown
-  IClassFactory_LockServer_Proxy proto WIN_STD_CALL_CONV :ptr IClassFactory, :BOOL
-  IClassFactory_LockServer_Stub proto WIN_STD_CALL_CONV :ptr IClassFactory, :BOOL
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @ProtoOnce IClassFactory_CreateInstance_Proxy, <WIN_STD_CALL_CONV :ptr IClassFactory, :ptr IUnknown, :REFIID, :ptr ptr>
+  @ProtoOnce IClassFactory_CreateInstance_Stub, <WIN_STD_CALL_CONV :ptr IClassFactory, :REFIID, :ptr ptr IUnknown>
+  @ProtoOnce IClassFactory_LockServer_Proxy, <WIN_STD_CALL_CONV :ptr IClassFactory, :BOOL>
+  @ProtoOnce IClassFactory_LockServer_Stub, <WIN_STD_CALL_CONV :ptr IClassFactory, :BOOL>
+  ;[...]
 endif
-

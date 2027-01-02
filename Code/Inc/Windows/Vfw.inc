@@ -1,41 +1,40 @@
-;Include file created by h2incX, Version C.01.00, 02/05/2019 09:11
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'C:\ObjAsm\Projects\32\h2IncX\Header_10.0.17763.0\Vfw.h', last modified: 22/10/2018 21:35
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\vfw.h
+;             Created on (UTC) 21/06/2021 17:59:54
+;             Last modified on (UTC) 21/06/2021 17:59:54
 
 ifndef _INC_VFW
   _INC_VFW equ <>
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     VFWAPI equ <WINAPI>
     VFWAPIV equ <WINAPIV>
     if (_WIN32_WINNT ge _WIN32_WINNT_WS03)
       VFWAPI_INLINE equ <WINAPI_INLINE>
     else
+      ifndef VFWAPI_INLINE
       VFWAPI_INLINE equ <WINAPI>
+      endif
     endif
-    VideoForWindowsVersion proto WIN_STD_CALL_CONV
+    @ProtoOnce VideoForWindowsVersion, <WIN_STD_CALL_CONV>
     InitVFW proto WIN_STD_CALL_CONV
     TermVFW proto WIN_STD_CALL_CONV
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     if  not Defined(_INC_MMSYSTEM) and ( not Defined(NOVIDEO) or  not Defined(NOAVICAP))
       include mmsystem.inc
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     ifndef MKFOURCC
       MKFOURCC macro ch0, ch1, ch2, ch3
         exitm <((ch0) or ((ch1) shl 8) or ((ch2) shl 16) or ((ch3) shl 24))>
       endm
     endif
     if  not Defined(_INC_MMSYSTEM)
+      ifndef mmioFOURCC
       mmioFOURCC equ <MKFOURCC>
+      endif
     endif
     ifndef NOCOMPMAN
       ICVERSION equ 0104h
@@ -52,8 +51,12 @@ ifndef _INC_VFW
         endm
       endif
       ifndef ICTYPE_VIDEO
-        ICTYPE_VIDEO equ <mmioFOURCC('v', 'i', 'd', 'c')>
-        ICTYPE_AUDIO equ <mmioFOURCC('a', 'u', 'd', 'c')>
+        ifndef ICTYPE_VIDEO
+        ICTYPE_VIDEO equ mmioFOURCC(076h, 069h, 064h, 063h)
+        endif
+        ifndef ICTYPE_AUDIO
+        ICTYPE_AUDIO equ mmioFOURCC(061h, 075h, 064h, 063h)
+        endif
       endif
       ifndef ICERR_OK
         ICERR_OK equ 0
@@ -84,9 +87,7 @@ ifndef _INC_VFW
         ICMODE_FASTCOMPRESS equ 5
         ICMODE_DRAW equ 8
       endif
-      ifndef _WIN32
-        ;[...]
-      endif
+      ;[...]
       AVIIF_LIST equ 00000001h
       AVIIF_TWOCC equ 00000002h
       AVIIF_KEYFRAME equ 00000010h
@@ -110,8 +111,8 @@ ifndef _INC_VFW
       ICM_SETQUALITY equ (ICM_RESERVED + 32)
       ICM_SET equ (ICM_RESERVED + 40)
       ICM_GET equ (ICM_RESERVED + 41)
-      ICM_FRAMERATE equ <mmioFOURCC('F', 'r', 'm', 'R')>
-      ICM_KEYFRAMERATE equ <mmioFOURCC('K', 'e', 'y', 'R')>
+      ICM_FRAMERATE equ mmioFOURCC(046h, 072h, 06Dh, 052h)
+      ICM_KEYFRAMERATE equ mmioFOURCC(04Bh, 065h, 079h, 052h)
       ICM_COMPRESS_GET_FORMAT equ (ICM_USER + 4)
       ICM_COMPRESS_GET_SIZE equ (ICM_USER + 5)
       ICM_COMPRESS_QUERY equ (ICM_USER + 6)
@@ -214,10 +215,12 @@ ifndef _INC_VFW
         dwScale DWORD ?
         dwOverheadPerFrame DWORD ?
         dwReserved2 DWORD ?
-        TYPE_GetData typedef proto WIN_STD_CALL_CONV :LPARAM, :LONG, :LPVOID, :LONG
-        GetData typedef ptr TYPE_GetData
-        TYPE_PutData typedef proto WIN_STD_CALL_CONV :LPARAM, :LONG, :LPVOID, :LONG
-        PutData typedef ptr TYPE_PutData
+        TYPE_ICCOMPRESSFRAMES_GetData typedef proto WIN_STD_CALL_CONV :LPARAM, :LONG, :LPVOID, :LONG
+        PICCOMPRESSFRAMES_GetData typedef ptr TYPE_ICCOMPRESSFRAMES_GetData
+        GetData PICCOMPRESSFRAMES_GetData ?
+        TYPE_ICCOMPRESSFRAMES_PutData typedef proto WIN_STD_CALL_CONV :LPARAM, :LONG, :LPVOID, :LONG
+        PICCOMPRESSFRAMES_PutData typedef ptr TYPE_ICCOMPRESSFRAMES_PutData
+        PutData PICCOMPRESSFRAMES_PutData ?
       ICCOMPRESSFRAMES ends
       ICSETSTATUSPROC struct
         dwFlags DWORD ?
@@ -227,8 +230,9 @@ ifndef _INC_VFW
         ICSTATUS_END equ 2
         ICSTATUS_ERROR equ 3
         ICSTATUS_YIELD equ 4
-        TYPE_Status typedef proto WIN_STD_CALL_CONV :LPARAM, :UINT, :LONG
-        Status typedef ptr TYPE_Status
+        TYPE_ICSETSTATUSPROC_Status typedef proto WIN_STD_CALL_CONV :LPARAM, :UINT, :LONG
+        PICSETSTATUSPROC_Status typedef ptr TYPE_ICSETSTATUSPROC_Status
+        Status PICSETSTATUSPROC_Status ?
       ICSETSTATUSPROC ends
       ICDECOMPRESS_HURRYUP equ 80000000h
       ICDECOMPRESS_UPDATE equ 40000000h
@@ -319,9 +323,6 @@ ifndef _INC_VFW
       ICOpenFunction proto WIN_STD_CALL_CONV :DWORD, :DWORD, :UINT, :FARPROC
       ICClose proto WIN_STD_CALL_CONV :HIC
       ICSendMessage proto WIN_STD_CALL_CONV :HIC, :UINT, :DWORD_PTR, :DWORD_PTR
-      ifndef _WIN32
-        ;[...]
-      endif
       ICINSTALL_UNICODE equ 8000h
       ICINSTALL_FUNCTION equ 0001h
       ICINSTALL_DRIVER equ 0002h
@@ -330,13 +331,13 @@ ifndef _INC_VFW
       ICMF_CONFIGURE_QUERY equ 00000001h
       ICMF_ABOUT_QUERY equ 00000001h
       ICQueryAbout macro hic
-        exitm <(ICSendMessage (hic, ICM_ABOUT, - 1, ICMF_ABOUT_QUERY) == ICERR_OK)>
+        exitm <(ICSendMessage (hic, ICM_ABOUT, - 1, ICMF_ABOUT_QUERY) eq ICERR_OK)>
       endm
       ICAbout macro hic, hwnd
         exitm <ICSendMessage (hic, ICM_ABOUT, (hwnd), 0)>
       endm
       ICQueryConfigure macro hic
-        exitm <(ICSendMessage (hic, ICM_CONFIGURE, - 1, ICMF_CONFIGURE_QUERY) == ICERR_OK)>
+        exitm <(ICSendMessage (hic, ICM_CONFIGURE, - 1, ICMF_CONFIGURE_QUERY) eq ICERR_OK)>
       endm
       ICConfigure macro hic, hwnd
         exitm <ICSendMessage (hic, ICM_CONFIGURE, (hwnd), 0)>
@@ -351,10 +352,12 @@ ifndef _INC_VFW
         exitm <ICGetState(hic, NULL, 0)>
       endm
       ICGetDefaultQuality macro hic
-        exitm <(ICSendMessage (hic, ICM_GETDEFAULTQUALITY, and dwICValue, sizeof(DWORD)), dwICValue)>
+        .err <ICGetDefaultQuality: C code, not translated>
+        exitm <0>
       endm
       ICGetDefaultKeyFrameRate macro hic
-        exitm <(ICSendMessage (hic, ICM_GETDEFAULTKEYFRAMERATE, and dwICValue, sizeof(DWORD)), dwICValue)>
+        .err <ICGetDefaultKeyFrameRate: C code, not translated>
+        exitm <0>
       endm
       ICDrawWindow macro hic, prc
         exitm <ICSendMessage (hic, ICM_DRAW_WINDOW, (prc), sizeof(RECT))>
@@ -378,7 +381,9 @@ ifndef _INC_VFW
       ICCompressEnd macro hic
         exitm <ICSendMessage (hic, ICM_COMPRESS_END, 0, 0)>
       endm
+      ifndef ICDECOMPRESS_HURRYUP
       ICDECOMPRESS_HURRYUP equ 80000000h
+      endif
       ICDecompress proto c :HIC, :DWORD, :LPBITMAPINFOHEADER, :LPVOID, :LPBITMAPINFOHEADER, :LPVOID
       ICDecompressBegin macro hic, lpbiInput, lpbiOutput
         exitm <ICSendMessage (hic, ICM_DECOMPRESS_BEGIN, (lpbiInput), (lpbiOutput))>
@@ -407,12 +412,22 @@ ifndef _INC_VFW
       ICDecompressExEnd macro hic
         exitm <ICSendMessage (hic, ICM_DECOMPRESSEX_END, 0, 0)>
       endm
+      ifndef ICDRAW_QUERY
       ICDRAW_QUERY equ 00000001h
+      endif
+      ifndef ICDRAW_FULLSCREEN
       ICDRAW_FULLSCREEN equ 00000002h
+      endif
+      ifndef ICDRAW_HDC
       ICDRAW_HDC equ 00000004h
+      endif
       ICDrawBegin proto c :HIC, :DWORD, :HPALETTE, :HWND, :HDC, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :LPBITMAPINFOHEADER, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :DWORD, :DWORD
+      ifndef ICDRAW_HURRYUP
       ICDRAW_HURRYUP equ 80000000h
+      endif
+      ifndef ICDRAW_UPDATE
       ICDRAW_UPDATE equ 40000000h
+      endif
       ICDraw proto c :HIC, :DWORD, :LPVOID, :LPVOID, :DWORD, :LONG
       ICDrawSuggestFormat proto WIN_STD_CALL_CONV :HIC, :LPBITMAPINFOHEADER, :LPBITMAPINFOHEADER, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :HIC
       ICDrawQuery macro hic, lpbiInput
@@ -454,7 +469,7 @@ ifndef _INC_VFW
       ICDrawRenderBuffer macro hic
         exitm <ICSendMessage (hic, ICM_DRAW_RENDERBUFFER, 0, 0)>
       endm
-      ICSetStatusProc proto WIN_STD_CALL_CONV :HIC, :DWORD, :LRESULT, :ptr
+      ICSetStatusProc proto WIN_STD_CALL_CONV :HIC, :DWORD, :LRESULT, :POINTER
       ICDecompressOpen macro fccType, fccHandler, lpbiIn, lpbiOut
         exitm <ICLocate (fccType, fccHandler, lpbiIn, lpbiOut, ICMODE_DECOMPRESS)>
       endm
@@ -484,7 +499,6 @@ ifndef _INC_VFW
         cbState LONG ?
       COMPVARS ends
       PCOMPVARS typedef ptr COMPVARS
-      
       ICMF_COMPVARS_VALID equ 00000001h
       ICCompressorChoose proto WIN_STD_CALL_CONV :HWND, :UINT, :LPVOID, :LPVOID, :PCOMPVARS, :LPSTR
       ICMF_CHOOSE_KEYFRAME equ 0001h
@@ -542,7 +556,6 @@ ifndef _INC_VFW
         timeSetDIBits LONG ?
       DRAWDIBTIME ends
       LPDRAWDIBTIME typedef ptr DRAWDIBTIME
-      
       DrawDibTime proto WIN_STD_CALL_CONV :HDRAWDIB, :LPDRAWDIBTIME
       PD_CAN_DRAW_DIB equ 0001h
       PD_CAN_STRETCHDIB equ 0002h
@@ -558,8 +571,6 @@ ifndef _INC_VFW
       ifndef _INC_MMSYSTEM
         FOURCC typedef DWORD
       endif
-      ifdef _MSC_VER
-      endif
       ifndef mmioFOURCC
         mmioFOURCC macro ch0, ch1, ch2, ch3
           exitm <((ch0) or ((ch1) shl 8) or ((ch2) shl 16) or ((ch3) shl 24))>
@@ -571,28 +582,29 @@ ifndef _INC_VFW
         endm
       endif
       TWOCC typedef WORD
-      formtypeAVI equ <mmioFOURCC('A', 'V', 'I', ' ')>
-      listtypeAVIHEADER equ <mmioFOURCC('h', 'd', 'r', 'l')>
-      ckidAVIMAINHDR equ <mmioFOURCC('a', 'v', 'i', 'h')>
-      listtypeSTREAMHEADER equ <mmioFOURCC('s', 't', 'r', 'l')>
-      ckidSTREAMHEADER equ <mmioFOURCC('s', 't', 'r', 'h')>
-      ckidSTREAMFORMAT equ <mmioFOURCC('s', 't', 'r', 'f')>
-      ckidSTREAMHANDLERDATA equ <mmioFOURCC('s', 't', 'r', 'd')>
-      ckidSTREAMNAME equ <mmioFOURCC('s', 't', 'r', 'n')>
-      listtypeAVIMOVIE equ <mmioFOURCC('m', 'o', 'v', 'i')>
-      listtypeAVIRECORD equ <mmioFOURCC('r', 'e', 'c', ' ')>
-      ckidAVINEWINDEX equ <mmioFOURCC('i', 'd', 'x', '1')>
-      streamtypeVIDEO equ <mmioFOURCC('v', 'i', 'd', 's')>
-      streamtypeAUDIO equ <mmioFOURCC('a', 'u', 'd', 's')>
-      streamtypeMIDI equ <mmioFOURCC('m', 'i', 'd', 's')>
-      streamtypeTEXT equ <mmioFOURCC('t', 'x', 't', 's')>
-      cktypeDIBbits equ <aviTWOCC('d', 'b')>
-      cktypeDIBcompressed equ <aviTWOCC('d', 'c')>
-      cktypePALchange equ <aviTWOCC('p', 'c')>
-      cktypeWAVEbytes equ <aviTWOCC('w', 'b')>
-      ckidAVIPADDING equ <mmioFOURCC('J', 'U', 'N', 'K')>
+      formtypeAVI equ mmioFOURCC(041h, 056h, 049h, 020h)
+      listtypeAVIHEADER equ mmioFOURCC(068h, 064h, 072h, 06Ch)
+      ckidAVIMAINHDR equ mmioFOURCC(061h, 076h, 069h, 068h)
+      listtypeSTREAMHEADER equ mmioFOURCC(073h, 074h, 072h, 06Ch)
+      ckidSTREAMHEADER equ mmioFOURCC(073h, 074h, 072h, 068h)
+      ckidSTREAMFORMAT equ mmioFOURCC(073h, 074h, 072h, 066h)
+      ckidSTREAMHANDLERDATA equ mmioFOURCC(073h, 074h, 072h, 064h)
+      ckidSTREAMNAME equ mmioFOURCC(073h, 074h, 072h, 06Eh)
+      listtypeAVIMOVIE equ mmioFOURCC(06Dh, 06Fh, 076h, 069h)
+      listtypeAVIRECORD equ mmioFOURCC(072h, 065h, 063h, 020h)
+      ckidAVINEWINDEX equ mmioFOURCC(069h, 064h, 078h, 031h)
+      streamtypeVIDEO equ mmioFOURCC(076h, 069h, 064h, 073h)
+      streamtypeAUDIO equ mmioFOURCC(061h, 075h, 064h, 073h)
+      streamtypeMIDI equ mmioFOURCC(06Dh, 069h, 064h, 073h)
+      streamtypeTEXT equ mmioFOURCC(074h, 078h, 074h, 073h)
+      cktypeDIBbits equ aviTWOCC(064h, 062h)
+      cktypeDIBcompressed equ aviTWOCC(064h, 063h)
+      cktypePALchange equ aviTWOCC(070h, 063h)
+      cktypeWAVEbytes equ aviTWOCC(077h, 062h)
+      ckidAVIPADDING equ mmioFOURCC(04Ah, 055h, 04Eh, 04Bh)
       FromHex macro n
-        exitm <(((n) >= 'A') ? ((n) + 10 - 'A') : ((n) - '0'))>
+        .err <FromHex: C code, not translated>
+        exitm <0>
       endm
       StreamFromFOURCC macro fcc
         exitm <(((FromHex(LOBYTE(LOWORD(fcc))) shl 4) + (FromHex(HIBYTE(LOWORD(fcc))))))>
@@ -601,7 +613,8 @@ ifndef _INC_VFW
         exitm <HIWORD(fcc)>
       endm
       ToHex macro n
-        exitm <((((n) > 9) ? ((n) - 10 + 'A') : ((n) + '0')))>
+        .err <ToHex: C code, not translated>
+        exitm <0>
       endm
       MAKEAVICKID macro tcc, stream
         exitm <MAKELONG((ToHex((stream) and 0fh) shl 8) or (ToHex(((stream) and 0f0h) shr 4)), tcc)>
@@ -643,11 +656,15 @@ ifndef _INC_VFW
         dwSampleSize DWORD ?
         rcFrame RECT <>
       AVIStreamHeader ends
+      ifndef AVIIF_LIST
       AVIIF_LIST equ 00000001h
+      endif
+      ifndef AVIIF_KEYFRAME
       AVIIF_KEYFRAME equ 00000010h
+      endif
       AVIIF_FIRSTPART equ 00000020h
       AVIIF_LASTPART equ 00000040h
-      AVIIF_MIDPART equ <(AVIIF_LASTPART or AVIIF_FIRSTPART)>
+      AVIIF_MIDPART equ (AVIIF_LASTPART or AVIIF_FIRSTPART)
       AVIIF_NOTIME equ 00000100h
       AVIIF_COMPUSE equ 0FFF0000h
       AVIINDEXENTRY struct
@@ -663,18 +680,12 @@ ifndef _INC_VFW
         peNew PALETTEENTRY 0 dup (<>)
       AVIPALCHANGE ends
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
-    ifndef RC_INVOKED
-      include pshpack8.inc
-    endif
+    ;[...]
+    @PackPush 8
     ifndef NOMMREG
       include mmreg.inc
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     ifndef NOAVIFILE
       ifndef mmioFOURCC
         mmioFOURCC macro ch0, ch1, ch2, ch3
@@ -682,16 +693,26 @@ ifndef _INC_VFW
         endm
       endif
       ifndef streamtypeVIDEO
-        streamtypeVIDEO equ <mmioFOURCC('v', 'i', 'd', 's')>
-        streamtypeAUDIO equ <mmioFOURCC('a', 'u', 'd', 's')>
-        streamtypeMIDI equ <mmioFOURCC('m', 'i', 'd', 's')>
-        streamtypeTEXT equ <mmioFOURCC('t', 'x', 't', 's')>
+        ifndef streamtypeVIDEO
+        streamtypeVIDEO equ mmioFOURCC(076h, 069h, 064h, 073h)
+        endif
+        ifndef streamtypeAUDIO
+        streamtypeAUDIO equ mmioFOURCC(061h, 075h, 064h, 073h)
+        endif
+        ifndef streamtypeMIDI
+        streamtypeMIDI equ mmioFOURCC(06Dh, 069h, 064h, 073h)
+        endif
+        ifndef streamtypeTEXT
+        streamtypeTEXT equ mmioFOURCC(074h, 078h, 074h, 073h)
+        endif
       endif
       ifndef AVIIF_KEYFRAME
+        ifndef AVIIF_KEYFRAME
         AVIIF_KEYFRAME equ 00000010h
+        endif
       endif
       AVIGETFRAMEF_BESTDISPLAYFMT equ 1
-      AVISTREAMINFOW struct
+      AVISTREAMINFOW struct @Align
         fccType DWORD ?
         fccHandler DWORD ?
         dwFlags DWORD ?
@@ -713,8 +734,7 @@ ifndef _INC_VFW
       AVISTREAMINFOW ends
       _AVISTREAMINFOW typedef AVISTREAMINFOW
       LPAVISTREAMINFOW typedef ptr AVISTREAMINFOW
-      
-      AVISTREAMINFOA struct
+      AVISTREAMINFOA struct @Align
         fccType DWORD ?
         fccHandler DWORD ?
         dwFlags DWORD ?
@@ -736,17 +756,20 @@ ifndef _INC_VFW
       AVISTREAMINFOA ends
       _AVISTREAMINFOA typedef AVISTREAMINFOA
       LPAVISTREAMINFOA typedef ptr AVISTREAMINFOA
-      
       ifdef UNICODE
         AVISTREAMINFO equ <AVISTREAMINFOW>
         LPAVISTREAMINFO equ <LPAVISTREAMINFOW>
       else
+        ifndef AVISTREAMINFO
         AVISTREAMINFO equ <AVISTREAMINFOA>
+        endif
+        ifndef LPAVISTREAMINFO
         LPAVISTREAMINFO equ <LPAVISTREAMINFOA>
+        endif
       endif
       AVISTREAMINFO_DISABLED equ 00000001h
       AVISTREAMINFO_FORMATCHANGES equ 00010000h
-      AVIFILEINFOW struct
+      AVIFILEINFOW struct @Align
         dwMaxBytesPerSec DWORD ?
         dwFlags DWORD ?
         dwCaps DWORD ?
@@ -762,8 +785,7 @@ ifndef _INC_VFW
       AVIFILEINFOW ends
       _AVIFILEINFOW typedef AVIFILEINFOW
       LPAVIFILEINFOW typedef ptr AVIFILEINFOW
-      
-      AVIFILEINFOA struct
+      AVIFILEINFOA struct @Align
         dwMaxBytesPerSec DWORD ?
         dwFlags DWORD ?
         dwCaps DWORD ?
@@ -779,13 +801,16 @@ ifndef _INC_VFW
       AVIFILEINFOA ends
       _AVIFILEINFOA typedef AVIFILEINFOA
       LPAVIFILEINFOA typedef ptr AVIFILEINFOA
-      
       ifdef UNICODE
         AVIFILEINFO equ <AVIFILEINFOW>
         LPAVIFILEINFO equ <LPAVIFILEINFOW>
       else
+        ifndef AVIFILEINFO
         AVIFILEINFO equ <AVIFILEINFOA>
+        endif
+        ifndef LPAVIFILEINFO
         LPAVIFILEINFO equ <LPAVIFILEINFOA>
+        endif
       endif
       AVIFILEINFO_HASINDEX equ 00000010h
       AVIFILEINFO_MUSTUSEINDEX equ 00000020h
@@ -798,7 +823,8 @@ ifndef _INC_VFW
       AVIFILECAPS_NOCOMPRESSION equ 00000020h
       TYPE_AVISAVECALLBACK typedef proto WIN_STD_CALL_CONV :SDWORD
       AVISAVECALLBACK typedef ptr TYPE_AVISAVECALLBACK
-      AVICOMPRESSOPTIONS struct
+
+      AVICOMPRESSOPTIONS struct @Align
         fccType DWORD ?
         fccHandler DWORD ?
         dwKeyFrameEvery DWORD ?
@@ -812,92 +838,84 @@ ifndef _INC_VFW
         dwInterleaveEvery DWORD ?
       AVICOMPRESSOPTIONS ends
       LPAVICOMPRESSOPTIONS typedef ptr AVICOMPRESSOPTIONS
-      
       AVICOMPRESSF_INTERLEAVE equ 00000001h
       AVICOMPRESSF_DATARATE equ 00000002h
       AVICOMPRESSF_KEYFRAMES equ 00000004h
       AVICOMPRESSF_VALID equ 00000008h
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
       include ole2.inc
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ifndef INTERFACE
       INTERFACE equ <IAVIStream>
-      DECLARE_INTERFACE_ IAVIStream, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD Create, :THIS_, :LPARAM
-        STD_METHOD Info, :ptr THIS_, :LONG
-        STD_METHOD FindSample, :THIS_, :LONG
-        STD_METHOD ReadFormat, :THIS_, :LPVOID, :ptr LONG
-        STD_METHOD SetFormat, :THIS_, :LPVOID, :LONG
-        STD_METHOD Read, :THIS_, :LONG, :LPVOID, :LONG, :ptr LONG, :ptr LONG
-        STD_METHOD Write, :THIS_, :LONG, :LPVOID, :LONG, :DWORD, :ptr LONG, :ptr LONG
-        STD_METHOD Delete, :THIS_, :LONG
-        STD_METHOD ReadData, :THIS_, :LPVOID, :ptr LONG
-        STD_METHOD WriteData, :THIS_, :LPVOID, :LONG
-        ifdef _WIN32
-          STD_METHOD SetInfo, :ptr THIS_, :LONG
-        else
-          ;[...]
-        endif
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IAVIStream, IUnknown
+        COM_MTD_STD Create, LPARAM, LPARAM
+        COM_MTD_STD Info, ptr AVISTREAMINFOW, LONG
+        COM_MTD_STD FindSample, LONG, LONG
+        COM_MTD_STD ReadFormat, LONG, LPVOID, ptr LONG
+        COM_MTD_STD SetFormat, LONG, LPVOID, LONG
+        COM_MTD_STD Read, LONG, LONG, LPVOID, LONG, ptr LONG, ptr LONG
+        COM_MTD_STD Write, LONG, LONG, LPVOID, LONG, DWORD, ptr LONG, ptr LONG
+        COM_MTD_STD Delete, LONG, LONG
+        COM_MTD_STD ReadData, DWORD, LPVOID, ptr LONG
+        COM_MTD_STD WriteData, DWORD, LPVOID, LONG
+        COM_MTD_STD SetInfo, ptr AVISTREAMINFOW, LONG
+      COM_INTERFACE_END
+
       PAVISTREAM typedef ptr IAVIStream
+      ifndef INTERFACE
       INTERFACE equ <IAVIStreaming>
-      DECLARE_INTERFACE_ IAVIStreaming, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD Begin, :THIS_, :LONG, :LONG
-        STD_METHOD End_, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IAVIStreaming, IUnknown
+        COM_MTD_STD Begin, LONG, LONG, LONG
+        COM_MTD_STD End_
+      COM_INTERFACE_END
+
       PAVISTREAMING typedef ptr IAVIStreaming
+      ifndef INTERFACE
       INTERFACE equ <IAVIEditStream>
-      DECLARE_INTERFACE_ IAVIEditStream, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD Cut, :ptr THIS_, :ptr LONG, :ptr PAVISTREAM
-        STD_METHOD Copy, :ptr THIS_, :ptr LONG, :ptr PAVISTREAM
-        STD_METHOD Paste, :ptr THIS_, :ptr LONG, :PAVISTREAM, :LONG, :LONG
-        STD_METHOD Clone, :ptr THIS_
-        STD_METHOD SetInfo, :ptr THIS_, :LONG
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IAVIEditStream, IUnknown
+        COM_MTD_STD Cut, ptr LONG, ptr LONG, ptr PAVISTREAM
+        COM_MTD_STD Copy, ptr LONG, ptr LONG, ptr PAVISTREAM
+        COM_MTD_STD Paste, ptr LONG, ptr LONG, PAVISTREAM, LONG, LONG
+        COM_MTD_STD Clone, ptr PAVISTREAM
+        COM_MTD_STD SetInfo, ptr AVISTREAMINFOW, LONG
+      COM_INTERFACE_END
+
       PAVIEDITSTREAM typedef ptr IAVIEditStream
+      ifndef INTERFACE
       INTERFACE equ <IAVIPersistFile>
-      DECLARE_INTERFACE_ IAVIPersistFile, IPersistFile
-        STD_METHOD Reserved1, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IAVIPersistFile, IPersistFile
+      COM_INTERFACE_END
+
       PAVIPERSISTFILE typedef ptr IAVIPersistFile
+      ifndef INTERFACE
       INTERFACE equ <IAVIFile>
-      PAVIFILE equ <IAVIFile ptr>
-      DECLARE_INTERFACE_ IAVIFile, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD Info, :ptr THIS_, :LONG
-        STD_METHOD GetStream, :ptr THIS_, :DWORD, :LONG
-        STD_METHOD CreateStream, :ptr THIS_, :ptr AVISTREAMINFOW
-        STD_METHOD WriteData, :THIS_, :LPVOID, :LONG
-        STD_METHOD ReadData, :THIS_, :LPVOID, :ptr LONG
-        STD_METHOD EndRecord, :THIS_
-        STD_METHOD DeleteStream, :THIS_, :LONG
-      END_DECLARE_INTERFACE_
+      endif
+      PAVIFILE equ IAVIFile FAR *
+      COM_INTERFACE_BEG IAVIFile, IUnknown
+        COM_MTD_STD Info, ptr AVIFILEINFOW, LONG
+        COM_MTD_STD GetStream, ptr PAVISTREAM, DWORD, LONG
+        COM_MTD_STD CreateStream, ptr PAVISTREAM, ptr AVISTREAMINFOW
+        COM_MTD_STD WriteData, DWORD, LPVOID, LONG
+        COM_MTD_STD ReadData, DWORD, LPVOID, ptr LONG
+        COM_MTD_STD EndRecord
+        COM_MTD_STD DeleteStream, DWORD, LONG
+      COM_INTERFACE_END
+
       PAVIFILE typedef ptr IAVIFile
+      ifndef INTERFACE
       INTERFACE equ <IGetFrame>
-      PGETFRAME equ <IGetFrame ptr>
-      DECLARE_INTERFACE_ IGetFrame, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD GetFrame, :THIS_
-        STD_METHOD Begin, :THIS_, :LONG, :LONG
-        STD_METHOD End_, :THIS_
-        STD_METHOD SetFormat, :THIS_, :LPVOID, :SDWORD, :SDWORD, :SDWORD, :SDWORD
-      END_DECLARE_INTERFACE_
+      endif
+      PGETFRAME equ IGetFrame FAR *
+      COM_INTERFACE_BEG IGetFrame, IUnknown
+        COM_MTD_STD GetFrame, LONG
+        COM_MTD_STD Begin, LONG, LONG, LONG
+        COM_MTD_STD End_
+        COM_MTD_STD SetFormat, LPBITMAPINFOHEADER, LPVOID, SDWORD, SDWORD, SDWORD, SDWORD
+      COM_INTERFACE_END
+
       PGETFRAME typedef ptr IGetFrame
       DEFINE_AVIGUID macro name_, l, w1, w2
         exitm <DEFINE_GUID(name_, l, w1, w2, 0C0h, 0, 0, 0, 0, 0, 0, 46h)>
@@ -915,81 +933,82 @@ ifndef _INC_VFW
       AVIFILEHANDLER_CANREAD equ 0001h
       AVIFILEHANDLER_CANWRITE equ 0002h
       AVIFILEHANDLER_CANACCEPTNONRGB equ 0004h
-      @DefProto DllImport, AVIFileInit, WIN_STD_CALL_CONV, AVIFileInit, <>, 0
-      @DefProto DllImport, AVIFileExit, WIN_STD_CALL_CONV, AVIFileExit, <>, 0
-      @DefProto DllImport, AVIFileAddRef, WIN_STD_CALL_CONV, AVIFileAddRef, <:PAVIFILE>, 4
-      @DefProto DllImport, AVIFileRelease, WIN_STD_CALL_CONV, AVIFileRelease, <:PAVIFILE>, 4
-      ifdef _WIN32
-        @DefProto DllImport, AVIFileOpenA, WIN_STD_CALL_CONV, AVIFileOpenA, <:ptr PAVIFILE, :LPCSTR, :UINT, :LPCLSID>, 16
-        @DefProto DllImport, AVIFileOpenW, WIN_STD_CALL_CONV, AVIFileOpenW, <:ptr PAVIFILE, :LPCWSTR, :UINT, :LPCLSID>, 16
-        ifdef UNICODE
-          AVIFileOpen equ <AVIFileOpenW>
-        else
-          AVIFileOpen equ <AVIFileOpenA>
-        endif
+      @DefProto DllImport, AVIFileInit, WIN_STD_CALL_CONV,, <>, 0
+      @DefProto DllImport, AVIFileExit, WIN_STD_CALL_CONV,, <>, 0
+      @DefProto DllImport, AVIFileAddRef, WIN_STD_CALL_CONV,, <:PAVIFILE>, 4
+      @DefProto DllImport, AVIFileRelease, WIN_STD_CALL_CONV,, <:PAVIFILE>, 4
+      @DefProto DllImport, AVIFileOpenA, WIN_STD_CALL_CONV,, <:ptr PAVIFILE, :LPCSTR, :UINT, :LPCLSID>, 16
+      @DefProto DllImport, AVIFileOpenW, WIN_STD_CALL_CONV,, <:ptr PAVIFILE, :LPCWSTR, :UINT, :LPCLSID>, 16
+      ifdef UNICODE
+        AVIFileOpen equ <AVIFileOpenW>
       else
-        ;[...]
-      endif
-      ifdef _WIN32
-        @DefProto DllImport, AVIFileInfoW, WIN_STD_CALL_CONV, AVIFileInfoW, <:PAVIFILE, :LPAVIFILEINFOW, :LONG>, 12
-        @DefProto DllImport, AVIFileInfoA, WIN_STD_CALL_CONV, AVIFileInfoA, <:PAVIFILE, :LPAVIFILEINFOA, :LONG>, 12
-        ifdef UNICODE
-          AVIFileInfo equ <AVIFileInfoW>
-        else
-          AVIFileInfo equ <AVIFileInfoA>
+        ifndef AVIFileOpen
+        AVIFileOpen equ <AVIFileOpenA>
         endif
-      else
-        ;[...]
       endif
-      @DefProto DllImport, AVIFileGetStream, WIN_STD_CALL_CONV, AVIFileGetStream, <:PAVIFILE, :ptr PAVISTREAM, :DWORD, :LONG>, 16
-      ifdef _WIN32
-        @DefProto DllImport, AVIFileCreateStreamW, WIN_STD_CALL_CONV, AVIFileCreateStreamW, <:PAVIFILE, :ptr PAVISTREAM, :ptr AVISTREAMINFOW>, 12
-        @DefProto DllImport, AVIFileCreateStreamA, WIN_STD_CALL_CONV, AVIFileCreateStreamA, <:PAVIFILE, :ptr PAVISTREAM, :ptr AVISTREAMINFOA>, 12
-        ifdef UNICODE
-          AVIFileCreateStream equ <AVIFileCreateStreamW>
-        else
-          AVIFileCreateStream equ <AVIFileCreateStreamA>
+      ;[...]
+      @DefProto DllImport, AVIFileInfoW, WIN_STD_CALL_CONV,, <:PAVIFILE, :LPAVIFILEINFOW, :LONG>, 12
+      @DefProto DllImport, AVIFileInfoA, WIN_STD_CALL_CONV,, <:PAVIFILE, :LPAVIFILEINFOA, :LONG>, 12
+      ifdef UNICODE
+        AVIFileInfo equ <AVIFileInfoW>
+      else
+        ifndef AVIFileInfo
+        AVIFileInfo equ <AVIFileInfoA>
         endif
-      else
-        ;[...]
       endif
-      @DefProto DllImport, AVIFileWriteData, WIN_STD_CALL_CONV, AVIFileWriteData, <:PAVIFILE, :DWORD, :LPVOID, :LONG>, 16
-      @DefProto DllImport, AVIFileReadData, WIN_STD_CALL_CONV, AVIFileReadData, <:PAVIFILE, :DWORD, :LPVOID, :ptr LONG>, 16
-      @DefProto DllImport, AVIFileEndRecord, WIN_STD_CALL_CONV, AVIFileEndRecord, <:PAVIFILE>, 4
-      @DefProto DllImport, AVIStreamAddRef, WIN_STD_CALL_CONV, AVIStreamAddRef, <:PAVISTREAM>, 4
-      @DefProto DllImport, AVIStreamRelease, WIN_STD_CALL_CONV, AVIStreamRelease, <:PAVISTREAM>, 4
-      @DefProto DllImport, AVIStreamInfoW, WIN_STD_CALL_CONV, AVIStreamInfoW, <:PAVISTREAM, :LPAVISTREAMINFOW, :LONG>, 12
-      @DefProto DllImport, AVIStreamInfoA, WIN_STD_CALL_CONV, AVIStreamInfoA, <:PAVISTREAM, :LPAVISTREAMINFOA, :LONG>, 12
+      ;[...]
+      @DefProto DllImport, AVIFileGetStream, WIN_STD_CALL_CONV,, <:PAVIFILE, :ptr PAVISTREAM, :DWORD, :LONG>, 16
+      @DefProto DllImport, AVIFileCreateStreamW, WIN_STD_CALL_CONV,, <:PAVIFILE, :ptr PAVISTREAM, :ptr AVISTREAMINFOW>, 12
+      @DefProto DllImport, AVIFileCreateStreamA, WIN_STD_CALL_CONV,, <:PAVIFILE, :ptr PAVISTREAM, :ptr AVISTREAMINFOA>, 12
+      ifdef UNICODE
+        AVIFileCreateStream equ <AVIFileCreateStreamW>
+      else
+        ifndef AVIFileCreateStream
+        AVIFileCreateStream equ <AVIFileCreateStreamA>
+        endif
+      endif
+      ;[...]
+      @DefProto DllImport, AVIFileWriteData, WIN_STD_CALL_CONV,, <:PAVIFILE, :DWORD, :LPVOID, :LONG>, 16
+      @DefProto DllImport, AVIFileReadData, WIN_STD_CALL_CONV,, <:PAVIFILE, :DWORD, :LPVOID, :ptr LONG>, 16
+      @DefProto DllImport, AVIFileEndRecord, WIN_STD_CALL_CONV,, <:PAVIFILE>, 4
+      @DefProto DllImport, AVIStreamAddRef, WIN_STD_CALL_CONV,, <:PAVISTREAM>, 4
+      @DefProto DllImport, AVIStreamRelease, WIN_STD_CALL_CONV,, <:PAVISTREAM>, 4
+      @DefProto DllImport, AVIStreamInfoW, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LPAVISTREAMINFOW, :LONG>, 12
+      @DefProto DllImport, AVIStreamInfoA, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LPAVISTREAMINFOA, :LONG>, 12
       ifdef UNICODE
         AVIStreamInfo equ <AVIStreamInfoW>
       else
+        ifndef AVIStreamInfo
         AVIStreamInfo equ <AVIStreamInfoA>
+        endif
       endif
-      @DefProto DllImport, AVIStreamFindSample, WIN_STD_CALL_CONV, AVIStreamFindSample, <:PAVISTREAM, :LONG, :LONG>, 12
-      @DefProto DllImport, AVIStreamReadFormat, WIN_STD_CALL_CONV, AVIStreamReadFormat, <:PAVISTREAM, :LONG, :LPVOID, :ptr LONG>, 16
-      @DefProto DllImport, AVIStreamSetFormat, WIN_STD_CALL_CONV, AVIStreamSetFormat, <:PAVISTREAM, :LONG, :LPVOID, :LONG>, 16
-      @DefProto DllImport, AVIStreamReadData, WIN_STD_CALL_CONV, AVIStreamReadData, <:PAVISTREAM, :DWORD, :LPVOID, :ptr LONG>, 16
-      @DefProto DllImport, AVIStreamWriteData, WIN_STD_CALL_CONV, AVIStreamWriteData, <:PAVISTREAM, :DWORD, :LPVOID, :LONG>, 16
-      @DefProto DllImport, AVIStreamRead, WIN_STD_CALL_CONV, AVIStreamRead, <:PAVISTREAM, :LONG, :LONG, :LPVOID, :LONG, :ptr LONG, :ptr LONG>, 28
-      AVISTREAMREAD_CONVENIENT equ -1
-      @DefProto DllImport, AVIStreamWrite, WIN_STD_CALL_CONV, AVIStreamWrite, <:PAVISTREAM, :LONG, :LONG, :LPVOID, :LONG, :DWORD, :ptr LONG, :ptr LONG>, 32
-      @DefProto DllImport, AVIStreamStart, WIN_STD_CALL_CONV, AVIStreamStart, <:PAVISTREAM>, 4
-      @DefProto DllImport, AVIStreamLength, WIN_STD_CALL_CONV, AVIStreamLength, <:PAVISTREAM>, 4
-      @DefProto DllImport, AVIStreamTimeToSample, WIN_STD_CALL_CONV, AVIStreamTimeToSample, <:PAVISTREAM, :LONG>, 8
-      @DefProto DllImport, AVIStreamSampleToTime, WIN_STD_CALL_CONV, AVIStreamSampleToTime, <:PAVISTREAM, :LONG>, 8
-      @DefProto DllImport, AVIStreamBeginStreaming, WIN_STD_CALL_CONV, AVIStreamBeginStreaming, <:PAVISTREAM, :LONG, :LONG, :LONG>, 16
-      @DefProto DllImport, AVIStreamEndStreaming, WIN_STD_CALL_CONV, AVIStreamEndStreaming, <:PAVISTREAM>, 4
-      @DefProto DllImport, AVIStreamGetFrameOpen, WIN_STD_CALL_CONV, AVIStreamGetFrameOpen, <:PAVISTREAM, :LPBITMAPINFOHEADER>, 8
-      @DefProto DllImport, AVIStreamGetFrame, WIN_STD_CALL_CONV, AVIStreamGetFrame, <:PGETFRAME, :LONG>, 8
-      @DefProto DllImport, AVIStreamGetFrameClose, WIN_STD_CALL_CONV, AVIStreamGetFrameClose, <:PGETFRAME>, 4
-      @DefProto DllImport, AVIStreamOpenFromFileA, WIN_STD_CALL_CONV, AVIStreamOpenFromFileA, <:ptr PAVISTREAM, :LPCSTR, :DWORD, :LONG, :UINT, :ptr CLSID>, 24
-      @DefProto DllImport, AVIStreamOpenFromFileW, WIN_STD_CALL_CONV, AVIStreamOpenFromFileW, <:ptr PAVISTREAM, :LPCWSTR, :DWORD, :LONG, :UINT, :ptr CLSID>, 24
+      @DefProto DllImport, AVIStreamFindSample, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LONG, :LONG>, 12
+      @DefProto DllImport, AVIStreamReadFormat, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LONG, :LPVOID, :ptr LONG>, 16
+      @DefProto DllImport, AVIStreamSetFormat, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LONG, :LPVOID, :LONG>, 16
+      @DefProto DllImport, AVIStreamReadData, WIN_STD_CALL_CONV,, <:PAVISTREAM, :DWORD, :LPVOID, :ptr LONG>, 16
+      @DefProto DllImport, AVIStreamWriteData, WIN_STD_CALL_CONV,, <:PAVISTREAM, :DWORD, :LPVOID, :LONG>, 16
+      @DefProto DllImport, AVIStreamRead, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LONG, :LONG, :LPVOID, :LONG, :ptr LONG, :ptr LONG>, 28
+      AVISTREAMREAD_CONVENIENT equ (- 1)
+      @DefProto DllImport, AVIStreamWrite, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LONG, :LONG, :LPVOID, :LONG, :DWORD, :ptr LONG, :ptr LONG>, 32
+      @DefProto DllImport, AVIStreamStart, WIN_STD_CALL_CONV,, <:PAVISTREAM>, 4
+      @DefProto DllImport, AVIStreamLength, WIN_STD_CALL_CONV,, <:PAVISTREAM>, 4
+      @DefProto DllImport, AVIStreamTimeToSample, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LONG>, 8
+      @DefProto DllImport, AVIStreamSampleToTime, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LONG>, 8
+      @DefProto DllImport, AVIStreamBeginStreaming, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LONG, :LONG, :LONG>, 16
+      @DefProto DllImport, AVIStreamEndStreaming, WIN_STD_CALL_CONV,, <:PAVISTREAM>, 4
+      @DefProto DllImport, AVIStreamGetFrameOpen, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LPBITMAPINFOHEADER>, 8
+      @DefProto DllImport, AVIStreamGetFrame, WIN_STD_CALL_CONV,, <:PGETFRAME, :LONG>, 8
+      @DefProto DllImport, AVIStreamGetFrameClose, WIN_STD_CALL_CONV,, <:PGETFRAME>, 4
+      @DefProto DllImport, AVIStreamOpenFromFileA, WIN_STD_CALL_CONV,, <:ptr PAVISTREAM, :LPCSTR, :DWORD, :LONG, :UINT, :ptr CLSID>, 24
+      @DefProto DllImport, AVIStreamOpenFromFileW, WIN_STD_CALL_CONV,, <:ptr PAVISTREAM, :LPCWSTR, :DWORD, :LONG, :UINT, :ptr CLSID>, 24
       ifdef UNICODE
         AVIStreamOpenFromFile equ <AVIStreamOpenFromFileW>
       else
+        ifndef AVIStreamOpenFromFile
         AVIStreamOpenFromFile equ <AVIStreamOpenFromFileA>
+        endif
       endif
-      @DefProto DllImport, AVIStreamCreate, WIN_STD_CALL_CONV, AVIStreamCreate, <:ptr PAVISTREAM, :LONG, :LONG, :ptr CLSID>, 16
+      @DefProto DllImport, AVIStreamCreate, WIN_STD_CALL_CONV,, <:ptr PAVISTREAM, :LONG, :LONG, :ptr CLSID>, 16
       FIND_DIR equ 0000000Fh
       FIND_NEXT equ 00000001h
       FIND_PREV equ 00000004h
@@ -1037,7 +1056,7 @@ ifndef _INC_VFW
         exitm <AVIStreamFindSample (pavi, l, FIND_PREV or FIND_KEY)>
       endm
       AVIStreamIsKeyFrame macro pavi, l
-        exitm <(AVIStreamNearestKeyFrame(pavi, l) == l)>
+        exitm <(AVIStreamNearestKeyFrame(pavi, l) eq l)>
       endm
       AVIStreamPrevSampleTime macro pavi, t
         exitm <AVIStreamSampleToTime (pavi, AVIStreamPrevSample(pavi, AVIStreamTimeToSample (pavi, t)))>
@@ -1079,49 +1098,59 @@ ifndef _INC_VFW
         exitm <AVIStreamReadData (pavi, fcc, NULL, plSize)>
       endm
       ifndef comptypeDIB
-        comptypeDIB equ <mmioFOURCC('D', 'I', 'B', ' ')>
+        comptypeDIB equ mmioFOURCC(044h, 049h, 042h, 020h)
       endif
-      @DefProto DllImport, AVIMakeCompressedStream, WIN_STD_CALL_CONV, AVIMakeCompressedStream, <:ptr PAVISTREAM, :PAVISTREAM, :ptr AVICOMPRESSOPTIONS, :ptr CLSID>, 16
+      @DefProto DllImport, AVIMakeCompressedStream, WIN_STD_CALL_CONV,, <:ptr PAVISTREAM, :PAVISTREAM, :ptr AVICOMPRESSOPTIONS, :ptr CLSID>, 16
       AVISaveA proto c :LPCSTR, :ptr CLSID, :AVISAVECALLBACK, :SDWORD, :PAVISTREAM, :LPAVICOMPRESSOPTIONS, :vararg
-      @DefProto DllImport, AVISaveVA, WIN_STD_CALL_CONV, AVISaveVA, <:LPCSTR, :ptr CLSID, :AVISAVECALLBACK, :SDWORD, :ptr PAVISTREAM, :ptr LPAVICOMPRESSOPTIONS>, 24
+      @DefProto DllImport, AVISaveVA, WIN_STD_CALL_CONV,, <:LPCSTR, :ptr CLSID, :AVISAVECALLBACK, :SDWORD, :ptr PAVISTREAM, :ptr LPAVICOMPRESSOPTIONS>, 24
       AVISaveW proto c :LPCWSTR, :ptr CLSID, :AVISAVECALLBACK, :SDWORD, :PAVISTREAM, :LPAVICOMPRESSOPTIONS, :vararg
-      @DefProto DllImport, AVISaveVW, WIN_STD_CALL_CONV, AVISaveVW, <:LPCWSTR, :ptr CLSID, :AVISAVECALLBACK, :SDWORD, :ptr PAVISTREAM, :ptr LPAVICOMPRESSOPTIONS>, 24
+      @DefProto DllImport, AVISaveVW, WIN_STD_CALL_CONV,, <:LPCWSTR, :ptr CLSID, :AVISAVECALLBACK, :SDWORD, :ptr PAVISTREAM, :ptr LPAVICOMPRESSOPTIONS>, 24
       ifdef UNICODE
         AVISave equ <AVISaveW>
         AVISaveV equ <AVISaveVW>
       else
+        ifndef AVISave
         AVISave equ <AVISaveA>
+        endif
+        ifndef AVISaveV
         AVISaveV equ <AVISaveVA>
+        endif
       endif
-      @DefProto DllImport, AVISaveOptions, WIN_STD_CALL_CONV, AVISaveOptions, <:HWND, :UINT, :SDWORD, :ptr PAVISTREAM, :ptr LPAVICOMPRESSOPTIONS>, 20
-      @DefProto DllImport, AVISaveOptionsFree, WIN_STD_CALL_CONV, AVISaveOptionsFree, <:SDWORD, :ptr LPAVICOMPRESSOPTIONS>, 8
-      @DefProto DllImport, AVIBuildFilterW, WIN_STD_CALL_CONV, AVIBuildFilterW, <:LPWSTR, :LONG, :BOOL>, 12
-      @DefProto DllImport, AVIBuildFilterA, WIN_STD_CALL_CONV, AVIBuildFilterA, <:LPSTR, :LONG, :BOOL>, 12
+      @DefProto DllImport, AVISaveOptions, WIN_STD_CALL_CONV,, <:HWND, :UINT, :SDWORD, :ptr PAVISTREAM, :ptr LPAVICOMPRESSOPTIONS>, 20
+      @DefProto DllImport, AVISaveOptionsFree, WIN_STD_CALL_CONV,, <:SDWORD, :ptr LPAVICOMPRESSOPTIONS>, 8
+      @DefProto DllImport, AVIBuildFilterW, WIN_STD_CALL_CONV,, <:LPWSTR, :LONG, :BOOL>, 12
+      @DefProto DllImport, AVIBuildFilterA, WIN_STD_CALL_CONV,, <:LPSTR, :LONG, :BOOL>, 12
       ifdef UNICODE
         AVIBuildFilter equ <AVIBuildFilterW>
       else
+        ifndef AVIBuildFilter
         AVIBuildFilter equ <AVIBuildFilterA>
+        endif
       endif
-      @DefProto DllImport, AVIMakeFileFromStreams, WIN_STD_CALL_CONV, AVIMakeFileFromStreams, <:ptr PAVIFILE, :SDWORD, :ptr PAVISTREAM>, 12
-      @DefProto DllImport, AVIMakeStreamFromClipboard, WIN_STD_CALL_CONV, AVIMakeStreamFromClipboard, <:UINT, :HANDLE, :ptr PAVISTREAM>, 12
-      @DefProto DllImport, AVIPutFileOnClipboard, WIN_STD_CALL_CONV, AVIPutFileOnClipboard, <:PAVIFILE>, 4
-      @DefProto DllImport, AVIGetFromClipboard, WIN_STD_CALL_CONV, AVIGetFromClipboard, <:ptr PAVIFILE>, 4
-      @DefProto DllImport, AVIClearClipboard, WIN_STD_CALL_CONV, AVIClearClipboard, <>, 0
-      @DefProto DllImport, CreateEditableStream, WIN_STD_CALL_CONV, CreateEditableStream, <:ptr PAVISTREAM, :PAVISTREAM>, 8
-      @DefProto DllImport, EditStreamCut, WIN_STD_CALL_CONV, EditStreamCut, <:PAVISTREAM, :ptr LONG, :ptr LONG, :ptr PAVISTREAM>, 16
-      @DefProto DllImport, EditStreamCopy, WIN_STD_CALL_CONV, EditStreamCopy, <:PAVISTREAM, :ptr LONG, :ptr LONG, :ptr PAVISTREAM>, 16
-      @DefProto DllImport, EditStreamPaste, WIN_STD_CALL_CONV, EditStreamPaste, <:PAVISTREAM, :ptr LONG, :ptr LONG, :PAVISTREAM, :LONG, :LONG>, 24
-      @DefProto DllImport, EditStreamClone, WIN_STD_CALL_CONV, EditStreamClone, <:PAVISTREAM, :ptr PAVISTREAM>, 8
-      @DefProto DllImport, EditStreamSetNameA, WIN_STD_CALL_CONV, EditStreamSetNameA, <:PAVISTREAM, :LPCSTR>, 8
-      @DefProto DllImport, EditStreamSetNameW, WIN_STD_CALL_CONV, EditStreamSetNameW, <:PAVISTREAM, :LPCWSTR>, 8
-      @DefProto DllImport, EditStreamSetInfoW, WIN_STD_CALL_CONV, EditStreamSetInfoW, <:PAVISTREAM, :LPAVISTREAMINFOW, :LONG>, 12
-      @DefProto DllImport, EditStreamSetInfoA, WIN_STD_CALL_CONV, EditStreamSetInfoA, <:PAVISTREAM, :LPAVISTREAMINFOA, :LONG>, 12
+      @DefProto DllImport, AVIMakeFileFromStreams, WIN_STD_CALL_CONV,, <:ptr PAVIFILE, :SDWORD, :ptr PAVISTREAM>, 12
+      @DefProto DllImport, AVIMakeStreamFromClipboard, WIN_STD_CALL_CONV,, <:UINT, :HANDLE, :ptr PAVISTREAM>, 12
+      @DefProto DllImport, AVIPutFileOnClipboard, WIN_STD_CALL_CONV,, <:PAVIFILE>, 4
+      @DefProto DllImport, AVIGetFromClipboard, WIN_STD_CALL_CONV,, <:ptr PAVIFILE>, 4
+      @DefProto DllImport, AVIClearClipboard, WIN_STD_CALL_CONV,, <>, 0
+      @DefProto DllImport, CreateEditableStream, WIN_STD_CALL_CONV,, <:ptr PAVISTREAM, :PAVISTREAM>, 8
+      @DefProto DllImport, EditStreamCut, WIN_STD_CALL_CONV,, <:PAVISTREAM, :ptr LONG, :ptr LONG, :ptr PAVISTREAM>, 16
+      @DefProto DllImport, EditStreamCopy, WIN_STD_CALL_CONV,, <:PAVISTREAM, :ptr LONG, :ptr LONG, :ptr PAVISTREAM>, 16
+      @DefProto DllImport, EditStreamPaste, WIN_STD_CALL_CONV,, <:PAVISTREAM, :ptr LONG, :ptr LONG, :PAVISTREAM, :LONG, :LONG>, 24
+      @DefProto DllImport, EditStreamClone, WIN_STD_CALL_CONV,, <:PAVISTREAM, :ptr PAVISTREAM>, 8
+      @DefProto DllImport, EditStreamSetNameA, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LPCSTR>, 8
+      @DefProto DllImport, EditStreamSetNameW, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LPCWSTR>, 8
+      @DefProto DllImport, EditStreamSetInfoW, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LPAVISTREAMINFOW, :LONG>, 12
+      @DefProto DllImport, EditStreamSetInfoA, WIN_STD_CALL_CONV,, <:PAVISTREAM, :LPAVISTREAMINFOA, :LONG>, 12
       ifdef UNICODE
         EditStreamSetInfo equ <EditStreamSetInfoW>
         EditStreamSetName equ <EditStreamSetNameW>
       else
+        ifndef EditStreamSetInfo
         EditStreamSetInfo equ <EditStreamSetInfoA>
+        endif
+        ifndef EditStreamSetName
         EditStreamSetName equ <EditStreamSetNameA>
+        endif
       endif
       ifndef AVIERR_OK
         AVIERR_OK equ 0
@@ -1150,18 +1179,17 @@ ifndef _INC_VFW
       endif
     endif
     ifndef NOMCIWND
-      ifdef __cplusplus
-        ;[...]
-      else
-        MCIWndSM equ <SendMessage>
-      endif
+      ;[...]
+      MCIWndSM equ <SendMessage>
       MCIWND_WINDOW_CLASS equ <TEXT("MCIWndClass")>
       MCIWndCreateA proto c :HWND, :HINSTANCE, :DWORD, :LPCSTR
       MCIWndCreateW proto c :HWND, :HINSTANCE, :DWORD, :LPCWSTR
       ifdef UNICODE
         MCIWndCreate equ <MCIWndCreateW>
       else
+        ifndef MCIWndCreate
         MCIWndCreate equ <MCIWndCreateA>
+        endif
       endif
       MCIWndRegisterClass proto c
       MCIWNDOPENF_NEW equ 0001h
@@ -1184,7 +1212,9 @@ ifndef _INC_VFW
       ifdef UNICODE
         MCIWNDF_NOTIFYMEDIA equ <MCIWNDF_NOTIFYMEDIAW>
       else
+        ifndef MCIWNDF_NOTIFYMEDIA
         MCIWNDF_NOTIFYMEDIA equ <MCIWNDF_NOTIFYMEDIAA>
+        endif
       endif
       MCIWNDF_RECORD equ 2000h
       MCIWNDF_NOERRORDLG equ 4000h
@@ -1286,13 +1316,13 @@ ifndef _INC_VFW
         exitm <MCIWndSM (hwnd, MCIWNDM_GETALIAS, 0, 0)>
       endm
       MCIWndGetMode macro hwnd, lp, len
-        exitm <MCIWndSM (hwnd, MCIWNDM_GETMODE, (len), (LPTSTR) (lp))>
+        exitm <MCIWndSM (hwnd, MCIWNDM_GETMODE, (len), (lp))>
       endm
       MCIWndGetPosition macro hwnd
         exitm <MCIWndSM (hwnd, MCIWNDM_GETPOSITION, 0, 0)>
       endm
       MCIWndGetPositionString macro hwnd, lp, len
-        exitm <MCIWndSM (hwnd, MCIWNDM_GETPOSITION, (len), (LPTSTR) (lp))>
+        exitm <MCIWndSM (hwnd, MCIWNDM_GETPOSITION, (len), (lp))>
       endm
       MCIWndGetStart macro hwnd
         exitm <MCIWndSM (hwnd, MCIWNDM_GETSTART, 0, 0)>
@@ -1307,10 +1337,10 @@ ifndef _INC_VFW
         exitm <MCIWndSM (hwnd, MCI_STEP, 0, (n))>
       endm
       MCIWndDestroy macro hwnd
-        exitm <(VOID) MCIWndSM (hwnd, WM_CLOSE, 0, 0)>
+        exitm <MCIWndSM (hwnd, WM_CLOSE, 0, 0)>
       endm
       MCIWndSetZoom macro hwnd, iZoom
-        exitm <(VOID) MCIWndSM (hwnd, MCIWNDM_SETZOOM, 0, (iZoom))>
+        exitm <MCIWndSM (hwnd, MCIWNDM_SETZOOM, 0, (iZoom))>
       endm
       MCIWndGetZoom macro hwnd
         exitm <MCIWndSM (hwnd, MCIWNDM_GETZOOM, 0, 0)>
@@ -1328,13 +1358,13 @@ ifndef _INC_VFW
         exitm <MCIWndSM (hwnd, MCIWNDM_GETSPEED, 0, 0)>
       endm
       MCIWndSetTimeFormat macro hwnd, lp
-        exitm <MCIWndSM (hwnd, MCIWNDM_SETTIMEFORMAT, 0, (LPTSTR) (lp))>
+        exitm <MCIWndSM (hwnd, MCIWNDM_SETTIMEFORMAT, 0, (lp))>
       endm
       MCIWndGetTimeFormat macro hwnd, lp, len
-        exitm <MCIWndSM (hwnd, MCIWNDM_GETTIMEFORMAT, (len), (LPTSTR) (lp))>
+        exitm <MCIWndSM (hwnd, MCIWNDM_GETTIMEFORMAT, (len), (lp))>
       endm
       MCIWndValidateMedia macro hwnd
-        exitm <(VOID) MCIWndSM (hwnd, MCIWNDM_VALIDATEMEDIA, 0, 0)>
+        exitm <MCIWndSM (hwnd, MCIWNDM_VALIDATEMEDIA, 0, 0)>
       endm
       MCIWndSetRepeat macro hwnd, f
         exitm <MCIWndSM (hwnd, MCIWNDM_SETREPEAT, 0, (f))>
@@ -1349,25 +1379,27 @@ ifndef _INC_VFW
         exitm <MCIWndSetTimeFormat(hwnd, TEXT("ms"))>
       endm
       MCIWndSetActiveTimer macro hwnd, active
-        exitm <(VOID) MCIWndSM (hwnd, MCIWNDM_SETACTIVETIMER, (active), 0)>
+        exitm <MCIWndSM (hwnd, MCIWNDM_SETACTIVETIMER, (active), 0)>
       endm
       MCIWndSetInactiveTimer macro hwnd, inactive
-        exitm <(VOID) MCIWndSM (hwnd, MCIWNDM_SETINACTIVETIMER, (inactive), 0)>
+        exitm <MCIWndSM (hwnd, MCIWNDM_SETINACTIVETIMER, (inactive), 0)>
       endm
       MCIWndSetTimers macro hwnd, active, inactive
-        exitm <(VOID) MCIWndSM (hwnd, MCIWNDM_SETTIMERS, (active), (inactive))>
+        exitm <MCIWndSM (hwnd, MCIWNDM_SETTIMERS, (active), (inactive))>
       endm
       MCIWndGetActiveTimer macro hwnd
-        exitm <MCIWndSM (hwnd, MCIWNDM_GETACTIVETIMER, 0, 0) ;>
+        .err <MCIWndGetActiveTimer: C code, not translated>
+        exitm <0>
       endm
       MCIWndGetInactiveTimer macro hwnd
-        exitm <MCIWndSM (hwnd, MCIWNDM_GETINACTIVETIMER, 0, 0) ;>
+        .err <MCIWndGetInactiveTimer: C code, not translated>
+        exitm <0>
       endm
       MCIWndRealize macro hwnd, fBkgnd
         exitm <MCIWndSM (hwnd, MCIWNDM_REALIZE, (fBkgnd), 0)>
       endm
       MCIWndSendString macro hwnd, sz
-        exitm <MCIWndSM (hwnd, MCIWNDM_SENDSTRING, 0, (LPTSTR) (sz))>
+        exitm <MCIWndSM (hwnd, MCIWNDM_SENDSTRING, 0, (sz))>
       endm
       MCIWndReturnString macro hwnd, lp, len
         exitm <MCIWndSM (hwnd, MCIWNDM_RETURNSTRING, (len), (lp))>
@@ -1475,17 +1507,39 @@ ifndef _INC_VFW
         MCIWNDM_RETURNSTRING equ <MCIWNDM_RETURNSTRINGW>
         MCIWNDM_OPEN equ <MCIWNDM_OPENW>
       else
+        ifndef MCIWNDM_SENDSTRING
         MCIWNDM_SENDSTRING equ <MCIWNDM_SENDSTRINGA>
+        endif
+        ifndef MCIWNDM_GETPOSITION
         MCIWNDM_GETPOSITION equ <MCIWNDM_GETPOSITIONA>
+        endif
+        ifndef MCIWNDM_GETMODE
         MCIWNDM_GETMODE equ <MCIWNDM_GETMODEA>
+        endif
+        ifndef MCIWNDM_SETTIMEFORMAT
         MCIWNDM_SETTIMEFORMAT equ <MCIWNDM_SETTIMEFORMATA>
+        endif
+        ifndef MCIWNDM_GETTIMEFORMAT
         MCIWNDM_GETTIMEFORMAT equ <MCIWNDM_GETTIMEFORMATA>
+        endif
+        ifndef MCIWNDM_GETFILENAME
         MCIWNDM_GETFILENAME equ <MCIWNDM_GETFILENAMEA>
+        endif
+        ifndef MCIWNDM_GETDEVICE
         MCIWNDM_GETDEVICE equ <MCIWNDM_GETDEVICEA>
+        endif
+        ifndef MCIWNDM_GETERROR
         MCIWNDM_GETERROR equ <MCIWNDM_GETERRORA>
+        endif
+        ifndef MCIWNDM_NEW
         MCIWNDM_NEW equ <MCIWNDM_NEWA>
+        endif
+        ifndef MCIWNDM_RETURNSTRING
         MCIWNDM_RETURNSTRING equ <MCIWNDM_RETURNSTRINGA>
+        endif
+        ifndef MCIWNDM_OPEN
         MCIWNDM_OPEN equ <MCIWNDM_OPENA>
+        endif
       endif
       MCIWNDM_NOTIFYMODE equ (WM_USER + 200)
       MCIWNDM_NOTIFYPOS equ (WM_USER + 201)
@@ -1495,31 +1549,69 @@ ifndef _INC_VFW
       MCIWND_START equ -1
       MCIWND_END equ -2
       ifndef MCI_PLAY
-        ifndef _WIN32
-          ;[...]
-        endif
+        ;[...]
+        ifndef MCI_CLOSE
         MCI_CLOSE equ 0804h
+        endif
+        ifndef MCI_PLAY
         MCI_PLAY equ 0806h
+        endif
+        ifndef MCI_SEEK
         MCI_SEEK equ 0807h
+        endif
+        ifndef MCI_STOP
         MCI_STOP equ 0808h
+        endif
+        ifndef MCI_PAUSE
         MCI_PAUSE equ 0809h
+        endif
+        ifndef MCI_STEP
         MCI_STEP equ 080Eh
+        endif
+        ifndef MCI_RECORD
         MCI_RECORD equ 080Fh
+        endif
+        ifndef MCI_SAVE
         MCI_SAVE equ 0813h
+        endif
+        ifndef MCI_CUT
         MCI_CUT equ 0851h
+        endif
+        ifndef MCI_COPY
         MCI_COPY equ 0852h
+        endif
+        ifndef MCI_PASTE
         MCI_PASTE equ 0853h
+        endif
+        ifndef MCI_RESUME
         MCI_RESUME equ 0855h
+        endif
+        ifndef MCI_DELETE
         MCI_DELETE equ 0856h
+        endif
       endif
       ifndef MCI_MODE_NOT_READY
-        MCI_MODE_NOT_READY equ 524
-        MCI_MODE_STOP equ 525
-        MCI_MODE_PLAY equ 526
-        MCI_MODE_RECORD equ 527
-        MCI_MODE_SEEK equ 528
-        MCI_MODE_PAUSE equ 529
-        MCI_MODE_OPEN equ 530
+        ifndef MCI_MODE_NOT_READY
+        MCI_MODE_NOT_READY equ (524)
+        endif
+        ifndef MCI_MODE_STOP
+        MCI_MODE_STOP equ (525)
+        endif
+        ifndef MCI_MODE_PLAY
+        MCI_MODE_PLAY equ (526)
+        endif
+        ifndef MCI_MODE_RECORD
+        MCI_MODE_RECORD equ (527)
+        endif
+        ifndef MCI_MODE_SEEK
+        MCI_MODE_SEEK equ (528)
+        endif
+        ifndef MCI_MODE_PAUSE
+        MCI_MODE_PAUSE equ (529)
+        endif
+        ifndef MCI_MODE_OPEN
+        MCI_MODE_OPEN equ (530)
+        endif
       endif
     endif
     if  not Defined(NOAVICAP) or  not Defined(NOVIDEO)
@@ -1527,9 +1619,9 @@ ifndef _INC_VFW
         DECLARE_HANDLE HVIDEO
         LPHVIDEO typedef ptr HVIDEO
       endif
-      VideoForWindowsVersion proto WIN_STD_CALL_CONV
-      DV_ERR_OK equ 0
-      DV_ERR_BASE equ 1
+      @ProtoOnce VideoForWindowsVersion, <WIN_STD_CALL_CONV>
+      DV_ERR_OK equ (0)
+      DV_ERR_BASE equ (1)
       DV_ERR_NONSPECIFIC equ <(DV_ERR_BASE)>
       DV_ERR_BADFORMAT equ (DV_ERR_BASE + 1)
       DV_ERR_STILLPLAYING equ (DV_ERR_BASE + 2)
@@ -1562,16 +1654,24 @@ ifndef _INC_VFW
       DV_ERR_USER_MSG equ (DV_ERR_BASE + 1000)
       ifndef _RCINVOKED
         ifndef MM_DRVM_OPEN
+          ifndef MM_DRVM_OPEN
           MM_DRVM_OPEN equ 3D0h
+          endif
+          ifndef MM_DRVM_CLOSE
           MM_DRVM_CLOSE equ 3D1h
+          endif
+          ifndef MM_DRVM_DATA
           MM_DRVM_DATA equ 3D2h
+          endif
+          ifndef MM_DRVM_ERROR
           MM_DRVM_ERROR equ 3D3h
+          endif
         endif
         DV_VM_OPEN equ <MM_DRVM_OPEN>
         DV_VM_CLOSE equ <MM_DRVM_CLOSE>
         DV_VM_DATA equ <MM_DRVM_DATA>
         DV_VM_ERROR equ <MM_DRVM_ERROR>
-        VIDEOHDR struct
+        VIDEOHDR struct @Align
           lpData LPBYTE ?
           dwBufferLength DWORD ?
           dwBytesUsed DWORD ?
@@ -1583,13 +1683,12 @@ ifndef _INC_VFW
         videohdr_tag typedef VIDEOHDR
         PVIDEOHDR typedef ptr VIDEOHDR
         LPVIDEOHDR typedef ptr VIDEOHDR
-        
         VHDR_DONE equ 00000001h
         VHDR_PREPARED equ 00000002h
         VHDR_INQUEUE equ 00000004h
         VHDR_KEYFRAME equ 00000008h
         VHDR_VALID equ 0000000Fh
-        CHANNEL_CAPS struct
+        CHANNEL_CAPS struct @Align
           dwFlags DWORD ?
           dwSrcRectXMod DWORD ?
           dwSrcRectYMod DWORD ?
@@ -1603,7 +1702,6 @@ ifndef _INC_VFW
         channel_caps_tag typedef CHANNEL_CAPS
         PCHANNEL_CAPS typedef ptr CHANNEL_CAPS
         LPCHANNEL_CAPS typedef ptr CHANNEL_CAPS
-        
         VCAPS_OVERLAY equ 00000001h
         VCAPS_SRC_CAN_CLIP equ 00000002h
         VCAPS_DST_CAN_CLIP equ 00000004h
@@ -1632,409 +1730,441 @@ ifndef _INC_VFW
       endif
     endif
     ifndef NOAVICAP
-      ifdef __cplusplus
-        ;[...]
+      ;[...]
+      AVICapSM macro hwnd, m, w, l
+        .err <AVICapSM: C code, not translated>
+        exitm <0>
+      endm
+      WM_CAP_START equ <WM_USER>
+      WM_CAP_UNICODE_START equ WM_USER + 100
+      WM_CAP_GET_CAPSTREAMPTR equ (WM_CAP_START + 1)
+      WM_CAP_SET_CALLBACK_ERRORW equ (WM_CAP_UNICODE_START + 2)
+      WM_CAP_SET_CALLBACK_STATUSW equ (WM_CAP_UNICODE_START + 3)
+      WM_CAP_SET_CALLBACK_ERRORA equ (WM_CAP_START + 2)
+      WM_CAP_SET_CALLBACK_STATUSA equ (WM_CAP_START + 3)
+      ifdef UNICODE
+        WM_CAP_SET_CALLBACK_ERROR equ <WM_CAP_SET_CALLBACK_ERRORW>
+        WM_CAP_SET_CALLBACK_STATUS equ <WM_CAP_SET_CALLBACK_STATUSW>
       else
-        AVICapSM macro hwnd, m, w, l
-          exitm <((IsWindow (hwnd)) ? SendMessage (hwnd, m, w, l) : 0)>
-        endm
-      endif
-      ifndef RC_INVOKED
-        WM_CAP_START equ <WM_USER>
-        WM_CAP_UNICODE_START equ WM_USER + 100
-        WM_CAP_GET_CAPSTREAMPTR equ (WM_CAP_START + 1)
-        WM_CAP_SET_CALLBACK_ERRORW equ (WM_CAP_UNICODE_START + 2)
-        WM_CAP_SET_CALLBACK_STATUSW equ (WM_CAP_UNICODE_START + 3)
-        WM_CAP_SET_CALLBACK_ERRORA equ (WM_CAP_START + 2)
-        WM_CAP_SET_CALLBACK_STATUSA equ (WM_CAP_START + 3)
-        ifdef UNICODE
-          WM_CAP_SET_CALLBACK_ERROR equ <WM_CAP_SET_CALLBACK_ERRORW>
-          WM_CAP_SET_CALLBACK_STATUS equ <WM_CAP_SET_CALLBACK_STATUSW>
-        else
-          WM_CAP_SET_CALLBACK_ERROR equ <WM_CAP_SET_CALLBACK_ERRORA>
-          WM_CAP_SET_CALLBACK_STATUS equ <WM_CAP_SET_CALLBACK_STATUSA>
+        ifndef WM_CAP_SET_CALLBACK_ERROR
+        WM_CAP_SET_CALLBACK_ERROR equ <WM_CAP_SET_CALLBACK_ERRORA>
         endif
-        WM_CAP_SET_CALLBACK_YIELD equ (WM_CAP_START + 4)
-        WM_CAP_SET_CALLBACK_FRAME equ (WM_CAP_START + 5)
-        WM_CAP_SET_CALLBACK_VIDEOSTREAM equ (WM_CAP_START + 6)
-        WM_CAP_SET_CALLBACK_WAVESTREAM equ (WM_CAP_START + 7)
-        WM_CAP_GET_USER_DATA equ (WM_CAP_START + 8)
-        WM_CAP_SET_USER_DATA equ (WM_CAP_START + 9)
-        WM_CAP_DRIVER_CONNECT equ (WM_CAP_START + 10)
-        WM_CAP_DRIVER_DISCONNECT equ (WM_CAP_START + 11)
-        WM_CAP_DRIVER_GET_NAMEA equ (WM_CAP_START + 12)
-        WM_CAP_DRIVER_GET_VERSIONA equ (WM_CAP_START + 13)
-        WM_CAP_DRIVER_GET_NAMEW equ (WM_CAP_UNICODE_START + 12)
-        WM_CAP_DRIVER_GET_VERSIONW equ (WM_CAP_UNICODE_START + 13)
-        ifdef UNICODE
-          WM_CAP_DRIVER_GET_NAME equ <WM_CAP_DRIVER_GET_NAMEW>
-          WM_CAP_DRIVER_GET_VERSION equ <WM_CAP_DRIVER_GET_VERSIONW>
-        else
-          WM_CAP_DRIVER_GET_NAME equ <WM_CAP_DRIVER_GET_NAMEA>
-          WM_CAP_DRIVER_GET_VERSION equ <WM_CAP_DRIVER_GET_VERSIONA>
-        endif
-        WM_CAP_DRIVER_GET_CAPS equ (WM_CAP_START + 14)
-        WM_CAP_FILE_SET_CAPTURE_FILEA equ (WM_CAP_START + 20)
-        WM_CAP_FILE_GET_CAPTURE_FILEA equ (WM_CAP_START + 21)
-        WM_CAP_FILE_SAVEASA equ (WM_CAP_START + 23)
-        WM_CAP_FILE_SAVEDIBA equ (WM_CAP_START + 25)
-        WM_CAP_FILE_SET_CAPTURE_FILEW equ (WM_CAP_UNICODE_START + 20)
-        WM_CAP_FILE_GET_CAPTURE_FILEW equ (WM_CAP_UNICODE_START + 21)
-        WM_CAP_FILE_SAVEASW equ (WM_CAP_UNICODE_START + 23)
-        WM_CAP_FILE_SAVEDIBW equ (WM_CAP_UNICODE_START + 25)
-        ifdef UNICODE
-          WM_CAP_FILE_SET_CAPTURE_FILE equ <WM_CAP_FILE_SET_CAPTURE_FILEW>
-          WM_CAP_FILE_GET_CAPTURE_FILE equ <WM_CAP_FILE_GET_CAPTURE_FILEW>
-          WM_CAP_FILE_SAVEAS equ <WM_CAP_FILE_SAVEASW>
-          WM_CAP_FILE_SAVEDIB equ <WM_CAP_FILE_SAVEDIBW>
-        else
-          WM_CAP_FILE_SET_CAPTURE_FILE equ <WM_CAP_FILE_SET_CAPTURE_FILEA>
-          WM_CAP_FILE_GET_CAPTURE_FILE equ <WM_CAP_FILE_GET_CAPTURE_FILEA>
-          WM_CAP_FILE_SAVEAS equ <WM_CAP_FILE_SAVEASA>
-          WM_CAP_FILE_SAVEDIB equ <WM_CAP_FILE_SAVEDIBA>
-        endif
-        WM_CAP_FILE_ALLOCATE equ (WM_CAP_START + 22)
-        WM_CAP_FILE_SET_INFOCHUNK equ (WM_CAP_START + 24)
-        WM_CAP_EDIT_COPY equ (WM_CAP_START + 30)
-        WM_CAP_SET_AUDIOFORMAT equ (WM_CAP_START + 35)
-        WM_CAP_GET_AUDIOFORMAT equ (WM_CAP_START + 36)
-        WM_CAP_DLG_VIDEOFORMAT equ (WM_CAP_START + 41)
-        WM_CAP_DLG_VIDEOSOURCE equ (WM_CAP_START + 42)
-        WM_CAP_DLG_VIDEODISPLAY equ (WM_CAP_START + 43)
-        WM_CAP_GET_VIDEOFORMAT equ (WM_CAP_START + 44)
-        WM_CAP_SET_VIDEOFORMAT equ (WM_CAP_START + 45)
-        WM_CAP_DLG_VIDEOCOMPRESSION equ (WM_CAP_START + 46)
-        WM_CAP_SET_PREVIEW equ (WM_CAP_START + 50)
-        WM_CAP_SET_OVERLAY equ (WM_CAP_START + 51)
-        WM_CAP_SET_PREVIEWRATE equ (WM_CAP_START + 52)
-        WM_CAP_SET_SCALE equ (WM_CAP_START + 53)
-        WM_CAP_GET_STATUS equ (WM_CAP_START + 54)
-        WM_CAP_SET_SCROLL equ (WM_CAP_START + 55)
-        WM_CAP_GRAB_FRAME equ (WM_CAP_START + 60)
-        WM_CAP_GRAB_FRAME_NOSTOP equ (WM_CAP_START + 61)
-        WM_CAP_SEQUENCE equ (WM_CAP_START + 62)
-        WM_CAP_SEQUENCE_NOFILE equ (WM_CAP_START + 63)
-        WM_CAP_SET_SEQUENCE_SETUP equ (WM_CAP_START + 64)
-        WM_CAP_GET_SEQUENCE_SETUP equ (WM_CAP_START + 65)
-        WM_CAP_SET_MCI_DEVICEA equ (WM_CAP_START + 66)
-        WM_CAP_GET_MCI_DEVICEA equ (WM_CAP_START + 67)
-        WM_CAP_SET_MCI_DEVICEW equ (WM_CAP_UNICODE_START + 66)
-        WM_CAP_GET_MCI_DEVICEW equ (WM_CAP_UNICODE_START + 67)
-        ifdef UNICODE
-          WM_CAP_SET_MCI_DEVICE equ <WM_CAP_SET_MCI_DEVICEW>
-          WM_CAP_GET_MCI_DEVICE equ <WM_CAP_GET_MCI_DEVICEW>
-        else
-          WM_CAP_SET_MCI_DEVICE equ <WM_CAP_SET_MCI_DEVICEA>
-          WM_CAP_GET_MCI_DEVICE equ <WM_CAP_GET_MCI_DEVICEA>
-        endif
-        WM_CAP_STOP equ (WM_CAP_START + 68)
-        WM_CAP_ABORT equ (WM_CAP_START + 69)
-        WM_CAP_SINGLE_FRAME_OPEN equ (WM_CAP_START + 70)
-        WM_CAP_SINGLE_FRAME_CLOSE equ (WM_CAP_START + 71)
-        WM_CAP_SINGLE_FRAME equ (WM_CAP_START + 72)
-        WM_CAP_PAL_OPENA equ (WM_CAP_START + 80)
-        WM_CAP_PAL_SAVEA equ (WM_CAP_START + 81)
-        WM_CAP_PAL_OPENW equ (WM_CAP_UNICODE_START + 80)
-        WM_CAP_PAL_SAVEW equ (WM_CAP_UNICODE_START + 81)
-        ifdef UNICODE
-          WM_CAP_PAL_OPEN equ <WM_CAP_PAL_OPENW>
-          WM_CAP_PAL_SAVE equ <WM_CAP_PAL_SAVEW>
-        else
-          WM_CAP_PAL_OPEN equ <WM_CAP_PAL_OPENA>
-          WM_CAP_PAL_SAVE equ <WM_CAP_PAL_SAVEA>
-        endif
-        WM_CAP_PAL_PASTE equ (WM_CAP_START + 82)
-        WM_CAP_PAL_AUTOCREATE equ (WM_CAP_START + 83)
-        WM_CAP_PAL_MANUALCREATE equ (WM_CAP_START + 84)
-        WM_CAP_SET_CALLBACK_CAPCONTROL equ (WM_CAP_START + 85)
-        WM_CAP_UNICODE_END equ <WM_CAP_PAL_SAVEW>
-        WM_CAP_END equ <WM_CAP_UNICODE_END>
-        capSetCallbackOnError macro hwnd, fpProc
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_ERROR, 0, (fpProc)))>
-        endm
-        capSetCallbackOnStatus macro hwnd, fpProc
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_STATUS, 0, (fpProc)))>
-        endm
-        capSetCallbackOnYield macro hwnd, fpProc
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_YIELD, 0, (fpProc)))>
-        endm
-        capSetCallbackOnFrame macro hwnd, fpProc
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_FRAME, 0, (fpProc)))>
-        endm
-        capSetCallbackOnVideoStream macro hwnd, fpProc
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_VIDEOSTREAM, 0, (fpProc)))>
-        endm
-        capSetCallbackOnWaveStream macro hwnd, fpProc
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_WAVESTREAM, 0, (fpProc)))>
-        endm
-        capSetCallbackOnCapControl macro hwnd, fpProc
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_CAPCONTROL, 0, (fpProc)))>
-        endm
-        capSetUserData macro hwnd, lUser
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_USER_DATA, 0, lUser))>
-        endm
-        capGetUserData macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_GET_USER_DATA, 0, 0))>
-        endm
-        capDriverConnect macro hwnd, i
-          exitm <(AVICapSM(hwnd, WM_CAP_DRIVER_CONNECT, (i), 0))>
-        endm
-        capDriverDisconnect macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_DRIVER_DISCONNECT, 0, 0))>
-        endm
-        capDriverGetName macro hwnd, szName, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_DRIVER_GET_NAME, (wSize), (LPTSTR) (szName)))>
-        endm
-        capDriverGetVersion macro hwnd, szVer, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_DRIVER_GET_VERSION, (wSize), (LPTSTR) (szVer)))>
-        endm
-        capDriverGetCaps macro hwnd, s, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_DRIVER_GET_CAPS, (wSize), (LPCAPDRIVERCAPS) (s)))>
-        endm
-        capFileSetCaptureFile macro hwnd, szName
-          exitm <(AVICapSM(hwnd, WM_CAP_FILE_SET_CAPTURE_FILE, 0, (LPTSTR) (szName)))>
-        endm
-        capFileGetCaptureFile macro hwnd, szName, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_FILE_GET_CAPTURE_FILE, (wSize), (LPTSTR) (szName)))>
-        endm
-        capFileAlloc macro hwnd, dwSize
-          exitm <(AVICapSM(hwnd, WM_CAP_FILE_ALLOCATE, 0, (dwSize)))>
-        endm
-        capFileSaveAs macro hwnd, szName
-          exitm <(AVICapSM(hwnd, WM_CAP_FILE_SAVEAS, 0, (LPTSTR) (szName)))>
-        endm
-        capFileSetInfoChunk macro hwnd, lpInfoChunk
-          exitm <(AVICapSM(hwnd, WM_CAP_FILE_SET_INFOCHUNK, 0, (LPCAPINFOCHUNK) (lpInfoChunk)))>
-        endm
-        capFileSaveDIB macro hwnd, szName
-          exitm <(AVICapSM(hwnd, WM_CAP_FILE_SAVEDIB, 0, (LPTSTR) (szName)))>
-        endm
-        capEditCopy macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_EDIT_COPY, 0, 0))>
-        endm
-        capSetAudioFormat macro hwnd, s, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_AUDIOFORMAT, (wSize), (LPWAVEFORMATEX) (s)))>
-        endm
-        capGetAudioFormat macro hwnd, s, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_GET_AUDIOFORMAT, (wSize), (LPWAVEFORMATEX) (s)))>
-        endm
-        capGetAudioFormatSize macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_GET_AUDIOFORMAT, 0, 0))>
-        endm
-        capDlgVideoFormat macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_DLG_VIDEOFORMAT, 0, 0))>
-        endm
-        capDlgVideoSource macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_DLG_VIDEOSOURCE, 0, 0))>
-        endm
-        capDlgVideoDisplay macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_DLG_VIDEODISPLAY, 0, 0))>
-        endm
-        capDlgVideoCompression macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_DLG_VIDEOCOMPRESSION, 0, 0))>
-        endm
-        capGetVideoFormat macro hwnd, s, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_GET_VIDEOFORMAT, (wSize), (s)))>
-        endm
-        capGetVideoFormatSize macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_GET_VIDEOFORMAT, 0, 0))>
-        endm
-        capSetVideoFormat macro hwnd, s, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_VIDEOFORMAT, (wSize), (s)))>
-        endm
-        capPreview macro hwnd, f
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_PREVIEW, (f), 0))>
-        endm
-        capPreviewRate macro hwnd, wMS
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_PREVIEWRATE, (wMS), 0))>
-        endm
-        capOverlay macro hwnd, f
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_OVERLAY, (f), 0))>
-        endm
-        capPreviewScale macro hwnd, f
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_SCALE, f, 0))>
-        endm
-        capGetStatus macro hwnd, s, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_GET_STATUS, (wSize), (LPCAPSTATUS) (s)))>
-        endm
-        capSetScrollPos macro hwnd, lpP
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_SCROLL, 0, (LPPOINT) (lpP)))>
-        endm
-        capGrabFrame macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_GRAB_FRAME, 0, 0))>
-        endm
-        capGrabFrameNoStop macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_GRAB_FRAME_NOSTOP, 0, 0))>
-        endm
-        capCaptureSequence macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_SEQUENCE, 0, 0))>
-        endm
-        capCaptureSequenceNoFile macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_SEQUENCE_NOFILE, 0, 0))>
-        endm
-        capCaptureStop macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_STOP, 0, 0))>
-        endm
-        capCaptureAbort macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_ABORT, 0, 0))>
-        endm
-        capCaptureSingleFrameOpen macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_SINGLE_FRAME_OPEN, 0, 0))>
-        endm
-        capCaptureSingleFrameClose macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_SINGLE_FRAME_CLOSE, 0, 0))>
-        endm
-        capCaptureSingleFrame macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_SINGLE_FRAME, 0, 0))>
-        endm
-        capCaptureGetSetup macro hwnd, s, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_GET_SEQUENCE_SETUP, (wSize), (LPCAPTUREPARMS) (s)))>
-        endm
-        capCaptureSetSetup macro hwnd, s, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_SEQUENCE_SETUP, (wSize), (LPCAPTUREPARMS) (s)))>
-        endm
-        capSetMCIDeviceName macro hwnd, szName
-          exitm <(AVICapSM(hwnd, WM_CAP_SET_MCI_DEVICE, 0, (LPTSTR) (szName)))>
-        endm
-        capGetMCIDeviceName macro hwnd, szName, wSize
-          exitm <(AVICapSM(hwnd, WM_CAP_GET_MCI_DEVICE, (wSize), (LPTSTR) (szName)))>
-        endm
-        capPaletteOpen macro hwnd, szName
-          exitm <(AVICapSM(hwnd, WM_CAP_PAL_OPEN, 0, (LPTSTR) (szName)))>
-        endm
-        capPaletteSave macro hwnd, szName
-          exitm <(AVICapSM(hwnd, WM_CAP_PAL_SAVE, 0, (LPTSTR) (szName)))>
-        endm
-        capPalettePaste macro hwnd
-          exitm <(AVICapSM(hwnd, WM_CAP_PAL_PASTE, 0, 0))>
-        endm
-        capPaletteAuto macro hwnd, iFrames, iColors
-          exitm <(AVICapSM(hwnd, WM_CAP_PAL_AUTOCREATE, (iFrames), (iColors)))>
-        endm
-        capPaletteManual macro hwnd, fGrab, iColors
-          exitm <(AVICapSM(hwnd, WM_CAP_PAL_MANUALCREATE, (fGrab), (iColors)))>
-        endm
-        CAPDRIVERCAPS struct
-          wDeviceIndex UINT ?
-          fHasOverlay BOOL ?
-          fHasDlgVideoSource BOOL ?
-          fHasDlgVideoFormat BOOL ?
-          fHasDlgVideoDisplay BOOL ?
-          fCaptureInitialized BOOL ?
-          fDriverSuppliesPalettes BOOL ?
-          hVideoIn HANDLE ?
-          hVideoOut HANDLE ?
-          hVideoExtIn HANDLE ?
-          hVideoExtOut HANDLE ?
-        CAPDRIVERCAPS ends
-        tagCapDriverCaps typedef CAPDRIVERCAPS
-        PCAPDRIVERCAPS typedef ptr CAPDRIVERCAPS
-        LPCAPDRIVERCAPS typedef ptr CAPDRIVERCAPS
-        
-        CAPSTATUS struct
-          uiImageWidth UINT ?
-          uiImageHeight UINT ?
-          fLiveWindow BOOL ?
-          fOverlayWindow BOOL ?
-          fScale_ BOOL ?
-          ptScroll POINT <>
-          fUsingDefaultPalette BOOL ?
-          fAudioHardware BOOL ?
-          fCapFileExists BOOL ?
-          dwCurrentVideoFrame DWORD ?
-          dwCurrentVideoFramesDropped DWORD ?
-          dwCurrentWaveSamples DWORD ?
-          dwCurrentTimeElapsedMS DWORD ?
-          hPalCurrent HPALETTE ?
-          fCapturingNow BOOL ?
-          dwReturn DWORD ?
-          wNumVideoAllocated UINT ?
-          wNumAudioAllocated UINT ?
-        CAPSTATUS ends
-        tagCapStatus typedef CAPSTATUS
-        PCAPSTATUS typedef ptr CAPSTATUS
-        LPCAPSTATUS typedef ptr CAPSTATUS
-        
-        CAPTUREPARMS struct
-          dwRequestMicroSecPerFrame DWORD ?
-          fMakeUserHitOKToCapture BOOL ?
-          wPercentDropForError UINT ?
-          fYield BOOL ?
-          dwIndexSize DWORD ?
-          wChunkGranularity UINT ?
-          fUsingDOSMemory BOOL ?
-          wNumVideoRequested UINT ?
-          fCaptureAudio BOOL ?
-          wNumAudioRequested UINT ?
-          vKeyAbort UINT ?
-          fAbortLeftMouse BOOL ?
-          fAbortRightMouse BOOL ?
-          fLimitEnabled BOOL ?
-          wTimeLimit UINT ?
-          fMCIControl BOOL ?
-          fStepMCIDevice BOOL ?
-          dwMCIStartTime DWORD ?
-          dwMCIStopTime DWORD ?
-          fStepCaptureAt2x BOOL ?
-          wStepCaptureAverageFrames UINT ?
-          dwAudioBufferSize DWORD ?
-          fDisableWriteCache BOOL ?
-          AVStreamMaster UINT ?
-        CAPTUREPARMS ends
-        tagCaptureParms typedef CAPTUREPARMS
-        PCAPTUREPARMS typedef ptr CAPTUREPARMS
-        LPCAPTUREPARMS typedef ptr CAPTUREPARMS
-        
-        AVSTREAMMASTER_AUDIO equ 0
-        AVSTREAMMASTER_NONE equ 1
-        CAPINFOCHUNK struct
-          fccInfoID FOURCC ?
-          lpData LPVOID ?
-          cbData LONG ?
-        CAPINFOCHUNK ends
-        tagCapInfoChunk typedef CAPINFOCHUNK
-        PCAPINFOCHUNK typedef ptr CAPINFOCHUNK
-        LPCAPINFOCHUNK typedef ptr CAPINFOCHUNK
-        
-        TYPE_CAPYIELDCALLBACK typedef proto WIN_STD_CALL_CONV :HWND
-        CAPYIELDCALLBACK typedef ptr TYPE_CAPYIELDCALLBACK
-        TYPE_CAPSTATUSCALLBACKW typedef proto WIN_STD_CALL_CONV :HWND, :SDWORD, :LPCWSTR
-        CAPSTATUSCALLBACKW typedef ptr TYPE_CAPSTATUSCALLBACKW
-        TYPE_CAPERRORCALLBACKW typedef proto WIN_STD_CALL_CONV :HWND, :SDWORD, :LPCWSTR
-        CAPERRORCALLBACKW typedef ptr TYPE_CAPERRORCALLBACKW
-        TYPE_CAPSTATUSCALLBACKA typedef proto WIN_STD_CALL_CONV :HWND, :SDWORD, :LPCSTR
-        CAPSTATUSCALLBACKA typedef ptr TYPE_CAPSTATUSCALLBACKA
-        TYPE_CAPERRORCALLBACKA typedef proto WIN_STD_CALL_CONV :HWND, :SDWORD, :LPCSTR
-        CAPERRORCALLBACKA typedef ptr TYPE_CAPERRORCALLBACKA
-        ifdef UNICODE
-          CAPSTATUSCALLBACK equ <CAPSTATUSCALLBACKW>
-          CAPERRORCALLBACK equ <CAPERRORCALLBACKW>
-        else
-          CAPSTATUSCALLBACK equ <CAPSTATUSCALLBACKA>
-          CAPERRORCALLBACK equ <CAPERRORCALLBACKA>
-        endif
-        TYPE_CAPVIDEOCALLBACK typedef proto WIN_STD_CALL_CONV :HWND, :LPVIDEOHDR
-        CAPVIDEOCALLBACK typedef ptr TYPE_CAPVIDEOCALLBACK
-        TYPE_CAPWAVECALLBACK typedef proto WIN_STD_CALL_CONV :HWND, :LPWAVEHDR
-        CAPWAVECALLBACK typedef ptr TYPE_CAPWAVECALLBACK
-        TYPE_CAPCONTROLCALLBACK typedef proto WIN_STD_CALL_CONV :HWND, :SDWORD
-        CAPCONTROLCALLBACK typedef ptr TYPE_CAPCONTROLCALLBACK
-        CONTROLCALLBACK_PREROLL equ 1
-        CONTROLCALLBACK_CAPTURING equ 2
-        capCreateCaptureWindowA proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :HWND, :SDWORD
-        capGetDriverDescriptionA proto WIN_STD_CALL_CONV :UINT, :LPSTR, :SDWORD, :LPSTR, :SDWORD
-        capCreateCaptureWindowW proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :HWND, :SDWORD
-        capGetDriverDescriptionW proto WIN_STD_CALL_CONV :UINT, :LPWSTR, :SDWORD, :LPWSTR, :SDWORD
-        ifdef UNICODE
-          capCreateCaptureWindow equ <capCreateCaptureWindowW>
-          capGetDriverDescription equ <capGetDriverDescriptionW>
-        else
-          capCreateCaptureWindow equ <capCreateCaptureWindowA>
-          capGetDriverDescription equ <capGetDriverDescriptionA>
+        ifndef WM_CAP_SET_CALLBACK_STATUS
+        WM_CAP_SET_CALLBACK_STATUS equ <WM_CAP_SET_CALLBACK_STATUSA>
         endif
       endif
-      infotypeDIGITIZATION_TIME equ <mmioFOURCC('I', 'D', 'I', 'T')>
-      infotypeSMPTE_TIME equ <mmioFOURCC('I', 'S', 'M', 'P')>
+      WM_CAP_SET_CALLBACK_YIELD equ (WM_CAP_START + 4)
+      WM_CAP_SET_CALLBACK_FRAME equ (WM_CAP_START + 5)
+      WM_CAP_SET_CALLBACK_VIDEOSTREAM equ (WM_CAP_START + 6)
+      WM_CAP_SET_CALLBACK_WAVESTREAM equ (WM_CAP_START + 7)
+      WM_CAP_GET_USER_DATA equ (WM_CAP_START + 8)
+      WM_CAP_SET_USER_DATA equ (WM_CAP_START + 9)
+      WM_CAP_DRIVER_CONNECT equ (WM_CAP_START + 10)
+      WM_CAP_DRIVER_DISCONNECT equ (WM_CAP_START + 11)
+      WM_CAP_DRIVER_GET_NAMEA equ (WM_CAP_START + 12)
+      WM_CAP_DRIVER_GET_VERSIONA equ (WM_CAP_START + 13)
+      WM_CAP_DRIVER_GET_NAMEW equ (WM_CAP_UNICODE_START + 12)
+      WM_CAP_DRIVER_GET_VERSIONW equ (WM_CAP_UNICODE_START + 13)
+      ifdef UNICODE
+        WM_CAP_DRIVER_GET_NAME equ <WM_CAP_DRIVER_GET_NAMEW>
+        WM_CAP_DRIVER_GET_VERSION equ <WM_CAP_DRIVER_GET_VERSIONW>
+      else
+        ifndef WM_CAP_DRIVER_GET_NAME
+        WM_CAP_DRIVER_GET_NAME equ <WM_CAP_DRIVER_GET_NAMEA>
+        endif
+        ifndef WM_CAP_DRIVER_GET_VERSION
+        WM_CAP_DRIVER_GET_VERSION equ <WM_CAP_DRIVER_GET_VERSIONA>
+        endif
+      endif
+      WM_CAP_DRIVER_GET_CAPS equ (WM_CAP_START + 14)
+      WM_CAP_FILE_SET_CAPTURE_FILEA equ (WM_CAP_START + 20)
+      WM_CAP_FILE_GET_CAPTURE_FILEA equ (WM_CAP_START + 21)
+      WM_CAP_FILE_SAVEASA equ (WM_CAP_START + 23)
+      WM_CAP_FILE_SAVEDIBA equ (WM_CAP_START + 25)
+      WM_CAP_FILE_SET_CAPTURE_FILEW equ (WM_CAP_UNICODE_START + 20)
+      WM_CAP_FILE_GET_CAPTURE_FILEW equ (WM_CAP_UNICODE_START + 21)
+      WM_CAP_FILE_SAVEASW equ (WM_CAP_UNICODE_START + 23)
+      WM_CAP_FILE_SAVEDIBW equ (WM_CAP_UNICODE_START + 25)
+      ifdef UNICODE
+        WM_CAP_FILE_SET_CAPTURE_FILE equ <WM_CAP_FILE_SET_CAPTURE_FILEW>
+        WM_CAP_FILE_GET_CAPTURE_FILE equ <WM_CAP_FILE_GET_CAPTURE_FILEW>
+        WM_CAP_FILE_SAVEAS equ <WM_CAP_FILE_SAVEASW>
+        WM_CAP_FILE_SAVEDIB equ <WM_CAP_FILE_SAVEDIBW>
+      else
+        ifndef WM_CAP_FILE_SET_CAPTURE_FILE
+        WM_CAP_FILE_SET_CAPTURE_FILE equ <WM_CAP_FILE_SET_CAPTURE_FILEA>
+        endif
+        ifndef WM_CAP_FILE_GET_CAPTURE_FILE
+        WM_CAP_FILE_GET_CAPTURE_FILE equ <WM_CAP_FILE_GET_CAPTURE_FILEA>
+        endif
+        ifndef WM_CAP_FILE_SAVEAS
+        WM_CAP_FILE_SAVEAS equ <WM_CAP_FILE_SAVEASA>
+        endif
+        ifndef WM_CAP_FILE_SAVEDIB
+        WM_CAP_FILE_SAVEDIB equ <WM_CAP_FILE_SAVEDIBA>
+        endif
+      endif
+      WM_CAP_FILE_ALLOCATE equ (WM_CAP_START + 22)
+      WM_CAP_FILE_SET_INFOCHUNK equ (WM_CAP_START + 24)
+      WM_CAP_EDIT_COPY equ (WM_CAP_START + 30)
+      WM_CAP_SET_AUDIOFORMAT equ (WM_CAP_START + 35)
+      WM_CAP_GET_AUDIOFORMAT equ (WM_CAP_START + 36)
+      WM_CAP_DLG_VIDEOFORMAT equ (WM_CAP_START + 41)
+      WM_CAP_DLG_VIDEOSOURCE equ (WM_CAP_START + 42)
+      WM_CAP_DLG_VIDEODISPLAY equ (WM_CAP_START + 43)
+      WM_CAP_GET_VIDEOFORMAT equ (WM_CAP_START + 44)
+      WM_CAP_SET_VIDEOFORMAT equ (WM_CAP_START + 45)
+      WM_CAP_DLG_VIDEOCOMPRESSION equ (WM_CAP_START + 46)
+      WM_CAP_SET_PREVIEW equ (WM_CAP_START + 50)
+      WM_CAP_SET_OVERLAY equ (WM_CAP_START + 51)
+      WM_CAP_SET_PREVIEWRATE equ (WM_CAP_START + 52)
+      WM_CAP_SET_SCALE equ (WM_CAP_START + 53)
+      WM_CAP_GET_STATUS equ (WM_CAP_START + 54)
+      WM_CAP_SET_SCROLL equ (WM_CAP_START + 55)
+      WM_CAP_GRAB_FRAME equ (WM_CAP_START + 60)
+      WM_CAP_GRAB_FRAME_NOSTOP equ (WM_CAP_START + 61)
+      WM_CAP_SEQUENCE equ (WM_CAP_START + 62)
+      WM_CAP_SEQUENCE_NOFILE equ (WM_CAP_START + 63)
+      WM_CAP_SET_SEQUENCE_SETUP equ (WM_CAP_START + 64)
+      WM_CAP_GET_SEQUENCE_SETUP equ (WM_CAP_START + 65)
+      WM_CAP_SET_MCI_DEVICEA equ (WM_CAP_START + 66)
+      WM_CAP_GET_MCI_DEVICEA equ (WM_CAP_START + 67)
+      WM_CAP_SET_MCI_DEVICEW equ (WM_CAP_UNICODE_START + 66)
+      WM_CAP_GET_MCI_DEVICEW equ (WM_CAP_UNICODE_START + 67)
+      ifdef UNICODE
+        WM_CAP_SET_MCI_DEVICE equ <WM_CAP_SET_MCI_DEVICEW>
+        WM_CAP_GET_MCI_DEVICE equ <WM_CAP_GET_MCI_DEVICEW>
+      else
+        ifndef WM_CAP_SET_MCI_DEVICE
+        WM_CAP_SET_MCI_DEVICE equ <WM_CAP_SET_MCI_DEVICEA>
+        endif
+        ifndef WM_CAP_GET_MCI_DEVICE
+        WM_CAP_GET_MCI_DEVICE equ <WM_CAP_GET_MCI_DEVICEA>
+        endif
+      endif
+      WM_CAP_STOP equ (WM_CAP_START + 68)
+      WM_CAP_ABORT equ (WM_CAP_START + 69)
+      WM_CAP_SINGLE_FRAME_OPEN equ (WM_CAP_START + 70)
+      WM_CAP_SINGLE_FRAME_CLOSE equ (WM_CAP_START + 71)
+      WM_CAP_SINGLE_FRAME equ (WM_CAP_START + 72)
+      WM_CAP_PAL_OPENA equ (WM_CAP_START + 80)
+      WM_CAP_PAL_SAVEA equ (WM_CAP_START + 81)
+      WM_CAP_PAL_OPENW equ (WM_CAP_UNICODE_START + 80)
+      WM_CAP_PAL_SAVEW equ (WM_CAP_UNICODE_START + 81)
+      ifdef UNICODE
+        WM_CAP_PAL_OPEN equ <WM_CAP_PAL_OPENW>
+        WM_CAP_PAL_SAVE equ <WM_CAP_PAL_SAVEW>
+      else
+        ifndef WM_CAP_PAL_OPEN
+        WM_CAP_PAL_OPEN equ <WM_CAP_PAL_OPENA>
+        endif
+        ifndef WM_CAP_PAL_SAVE
+        WM_CAP_PAL_SAVE equ <WM_CAP_PAL_SAVEA>
+        endif
+      endif
+      WM_CAP_PAL_PASTE equ (WM_CAP_START + 82)
+      WM_CAP_PAL_AUTOCREATE equ (WM_CAP_START + 83)
+      WM_CAP_PAL_MANUALCREATE equ (WM_CAP_START + 84)
+      WM_CAP_SET_CALLBACK_CAPCONTROL equ (WM_CAP_START + 85)
+      WM_CAP_UNICODE_END equ <WM_CAP_PAL_SAVEW>
+      WM_CAP_END equ <WM_CAP_UNICODE_END>
+      capSetCallbackOnError macro hwnd, fpProc
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_ERROR, 0, (fpProc)))>
+      endm
+      capSetCallbackOnStatus macro hwnd, fpProc
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_STATUS, 0, (fpProc)))>
+      endm
+      capSetCallbackOnYield macro hwnd, fpProc
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_YIELD, 0, (fpProc)))>
+      endm
+      capSetCallbackOnFrame macro hwnd, fpProc
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_FRAME, 0, (fpProc)))>
+      endm
+      capSetCallbackOnVideoStream macro hwnd, fpProc
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_VIDEOSTREAM, 0, (fpProc)))>
+      endm
+      capSetCallbackOnWaveStream macro hwnd, fpProc
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_WAVESTREAM, 0, (fpProc)))>
+      endm
+      capSetCallbackOnCapControl macro hwnd, fpProc
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_CALLBACK_CAPCONTROL, 0, (fpProc)))>
+      endm
+      capSetUserData macro hwnd, lUser
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_USER_DATA, 0, lUser))>
+      endm
+      capGetUserData macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_GET_USER_DATA, 0, 0))>
+      endm
+      capDriverConnect macro hwnd, i
+        exitm <(AVICapSM(hwnd, WM_CAP_DRIVER_CONNECT, (i), 0))>
+      endm
+      capDriverDisconnect macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_DRIVER_DISCONNECT, 0, 0))>
+      endm
+      capDriverGetName macro hwnd, szName, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_DRIVER_GET_NAME, (wSize), (szName)))>
+      endm
+      capDriverGetVersion macro hwnd, szVer, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_DRIVER_GET_VERSION, (wSize), (szVer)))>
+      endm
+      capDriverGetCaps macro hwnd, s, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_DRIVER_GET_CAPS, (wSize), (LPCAPDRIVERCAPS) (s)))>
+      endm
+      capFileSetCaptureFile macro hwnd, szName
+        exitm <(AVICapSM(hwnd, WM_CAP_FILE_SET_CAPTURE_FILE, 0, (szName)))>
+      endm
+      capFileGetCaptureFile macro hwnd, szName, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_FILE_GET_CAPTURE_FILE, (wSize), (szName)))>
+      endm
+      capFileAlloc macro hwnd, dwSize
+        exitm <(AVICapSM(hwnd, WM_CAP_FILE_ALLOCATE, 0, (dwSize)))>
+      endm
+      capFileSaveAs macro hwnd, szName
+        exitm <(AVICapSM(hwnd, WM_CAP_FILE_SAVEAS, 0, (szName)))>
+      endm
+      capFileSetInfoChunk macro hwnd, lpInfoChunk
+        exitm <(AVICapSM(hwnd, WM_CAP_FILE_SET_INFOCHUNK, 0, (LPCAPINFOCHUNK) (lpInfoChunk)))>
+      endm
+      capFileSaveDIB macro hwnd, szName
+        exitm <(AVICapSM(hwnd, WM_CAP_FILE_SAVEDIB, 0, (szName)))>
+      endm
+      capEditCopy macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_EDIT_COPY, 0, 0))>
+      endm
+      capSetAudioFormat macro hwnd, s, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_AUDIOFORMAT, (wSize), (LPWAVEFORMATEX) (s)))>
+      endm
+      capGetAudioFormat macro hwnd, s, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_GET_AUDIOFORMAT, (wSize), (LPWAVEFORMATEX) (s)))>
+      endm
+      capGetAudioFormatSize macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_GET_AUDIOFORMAT, 0, 0))>
+      endm
+      capDlgVideoFormat macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_DLG_VIDEOFORMAT, 0, 0))>
+      endm
+      capDlgVideoSource macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_DLG_VIDEOSOURCE, 0, 0))>
+      endm
+      capDlgVideoDisplay macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_DLG_VIDEODISPLAY, 0, 0))>
+      endm
+      capDlgVideoCompression macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_DLG_VIDEOCOMPRESSION, 0, 0))>
+      endm
+      capGetVideoFormat macro hwnd, s, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_GET_VIDEOFORMAT, (wSize), (s)))>
+      endm
+      capGetVideoFormatSize macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_GET_VIDEOFORMAT, 0, 0))>
+      endm
+      capSetVideoFormat macro hwnd, s, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_VIDEOFORMAT, (wSize), (s)))>
+      endm
+      capPreview macro hwnd, f
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_PREVIEW, (f), 0))>
+      endm
+      capPreviewRate macro hwnd, wMS
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_PREVIEWRATE, (wMS), 0))>
+      endm
+      capOverlay macro hwnd, f
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_OVERLAY, (f), 0))>
+      endm
+      capPreviewScale macro hwnd, f
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_SCALE, f, 0))>
+      endm
+      capGetStatus macro hwnd, s, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_GET_STATUS, (wSize), (LPCAPSTATUS) (s)))>
+      endm
+      capSetScrollPos macro hwnd, lpP
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_SCROLL, 0, (LPPOINT) (lpP)))>
+      endm
+      capGrabFrame macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_GRAB_FRAME, 0, 0))>
+      endm
+      capGrabFrameNoStop macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_GRAB_FRAME_NOSTOP, 0, 0))>
+      endm
+      capCaptureSequence macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_SEQUENCE, 0, 0))>
+      endm
+      capCaptureSequenceNoFile macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_SEQUENCE_NOFILE, 0, 0))>
+      endm
+      capCaptureStop macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_STOP, 0, 0))>
+      endm
+      capCaptureAbort macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_ABORT, 0, 0))>
+      endm
+      capCaptureSingleFrameOpen macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_SINGLE_FRAME_OPEN, 0, 0))>
+      endm
+      capCaptureSingleFrameClose macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_SINGLE_FRAME_CLOSE, 0, 0))>
+      endm
+      capCaptureSingleFrame macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_SINGLE_FRAME, 0, 0))>
+      endm
+      capCaptureGetSetup macro hwnd, s, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_GET_SEQUENCE_SETUP, (wSize), (LPCAPTUREPARMS) (s)))>
+      endm
+      capCaptureSetSetup macro hwnd, s, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_SEQUENCE_SETUP, (wSize), (LPCAPTUREPARMS) (s)))>
+      endm
+      capSetMCIDeviceName macro hwnd, szName
+        exitm <(AVICapSM(hwnd, WM_CAP_SET_MCI_DEVICE, 0, (szName)))>
+      endm
+      capGetMCIDeviceName macro hwnd, szName, wSize
+        exitm <(AVICapSM(hwnd, WM_CAP_GET_MCI_DEVICE, (wSize), (szName)))>
+      endm
+      capPaletteOpen macro hwnd, szName
+        exitm <(AVICapSM(hwnd, WM_CAP_PAL_OPEN, 0, (szName)))>
+      endm
+      capPaletteSave macro hwnd, szName
+        exitm <(AVICapSM(hwnd, WM_CAP_PAL_SAVE, 0, (szName)))>
+      endm
+      capPalettePaste macro hwnd
+        exitm <(AVICapSM(hwnd, WM_CAP_PAL_PASTE, 0, 0))>
+      endm
+      capPaletteAuto macro hwnd, iFrames, iColors
+        exitm <(AVICapSM(hwnd, WM_CAP_PAL_AUTOCREATE, (iFrames), (iColors)))>
+      endm
+      capPaletteManual macro hwnd, fGrab, iColors
+        exitm <(AVICapSM(hwnd, WM_CAP_PAL_MANUALCREATE, (fGrab), (iColors)))>
+      endm
+      CAPDRIVERCAPS struct @Align
+        wDeviceIndex UINT ?
+        fHasOverlay BOOL ?
+        fHasDlgVideoSource BOOL ?
+        fHasDlgVideoFormat BOOL ?
+        fHasDlgVideoDisplay BOOL ?
+        fCaptureInitialized BOOL ?
+        fDriverSuppliesPalettes BOOL ?
+        hVideoIn HANDLE ?
+        hVideoOut HANDLE ?
+        hVideoExtIn HANDLE ?
+        hVideoExtOut HANDLE ?
+      CAPDRIVERCAPS ends
+      tagCapDriverCaps typedef CAPDRIVERCAPS
+      PCAPDRIVERCAPS typedef ptr CAPDRIVERCAPS
+      LPCAPDRIVERCAPS typedef ptr CAPDRIVERCAPS
+      CAPSTATUS struct @Align
+        uiImageWidth UINT ?
+        uiImageHeight UINT ?
+        fLiveWindow BOOL ?
+        fOverlayWindow BOOL ?
+        fScale_ BOOL ?
+        ptScroll POINT <>
+        fUsingDefaultPalette BOOL ?
+        fAudioHardware BOOL ?
+        fCapFileExists BOOL ?
+        dwCurrentVideoFrame DWORD ?
+        dwCurrentVideoFramesDropped DWORD ?
+        dwCurrentWaveSamples DWORD ?
+        dwCurrentTimeElapsedMS DWORD ?
+        hPalCurrent HPALETTE ?
+        fCapturingNow BOOL ?
+        dwReturn DWORD ?
+        wNumVideoAllocated UINT ?
+        wNumAudioAllocated UINT ?
+      CAPSTATUS ends
+      tagCapStatus typedef CAPSTATUS
+      PCAPSTATUS typedef ptr CAPSTATUS
+      LPCAPSTATUS typedef ptr CAPSTATUS
+      CAPTUREPARMS struct @Align
+        dwRequestMicroSecPerFrame DWORD ?
+        fMakeUserHitOKToCapture BOOL ?
+        wPercentDropForError UINT ?
+        fYield BOOL ?
+        dwIndexSize DWORD ?
+        wChunkGranularity UINT ?
+        fUsingDOSMemory BOOL ?
+        wNumVideoRequested UINT ?
+        fCaptureAudio BOOL ?
+        wNumAudioRequested UINT ?
+        vKeyAbort UINT ?
+        fAbortLeftMouse BOOL ?
+        fAbortRightMouse BOOL ?
+        fLimitEnabled BOOL ?
+        wTimeLimit UINT ?
+        fMCIControl BOOL ?
+        fStepMCIDevice BOOL ?
+        dwMCIStartTime DWORD ?
+        dwMCIStopTime DWORD ?
+        fStepCaptureAt2x BOOL ?
+        wStepCaptureAverageFrames UINT ?
+        dwAudioBufferSize DWORD ?
+        fDisableWriteCache BOOL ?
+        AVStreamMaster UINT ?
+      CAPTUREPARMS ends
+      tagCaptureParms typedef CAPTUREPARMS
+      PCAPTUREPARMS typedef ptr CAPTUREPARMS
+      LPCAPTUREPARMS typedef ptr CAPTUREPARMS
+      AVSTREAMMASTER_AUDIO equ 0
+      AVSTREAMMASTER_NONE equ 1
+      CAPINFOCHUNK struct @Align
+        fccInfoID FOURCC ?
+        lpData LPVOID ?
+        cbData LONG ?
+      CAPINFOCHUNK ends
+      tagCapInfoChunk typedef CAPINFOCHUNK
+      PCAPINFOCHUNK typedef ptr CAPINFOCHUNK
+      LPCAPINFOCHUNK typedef ptr CAPINFOCHUNK
+      TYPE_CAPYIELDCALLBACK typedef proto WIN_STD_CALL_CONV :HWND
+      CAPYIELDCALLBACK typedef ptr TYPE_CAPYIELDCALLBACK
+
+      TYPE_CAPSTATUSCALLBACKW typedef proto WIN_STD_CALL_CONV :HWND, :SDWORD, :LPCWSTR
+      CAPSTATUSCALLBACKW typedef ptr TYPE_CAPSTATUSCALLBACKW
+
+      TYPE_CAPERRORCALLBACKW typedef proto WIN_STD_CALL_CONV :HWND, :SDWORD, :LPCWSTR
+      CAPERRORCALLBACKW typedef ptr TYPE_CAPERRORCALLBACKW
+
+      TYPE_CAPSTATUSCALLBACKA typedef proto WIN_STD_CALL_CONV :HWND, :SDWORD, :LPCSTR
+      CAPSTATUSCALLBACKA typedef ptr TYPE_CAPSTATUSCALLBACKA
+
+      TYPE_CAPERRORCALLBACKA typedef proto WIN_STD_CALL_CONV :HWND, :SDWORD, :LPCSTR
+      CAPERRORCALLBACKA typedef ptr TYPE_CAPERRORCALLBACKA
+
+      ifdef UNICODE
+        CAPSTATUSCALLBACK equ <CAPSTATUSCALLBACKW>
+        CAPERRORCALLBACK equ <CAPERRORCALLBACKW>
+      else
+        ifndef CAPSTATUSCALLBACK
+        CAPSTATUSCALLBACK equ <CAPSTATUSCALLBACKA>
+        endif
+        ifndef CAPERRORCALLBACK
+        CAPERRORCALLBACK equ <CAPERRORCALLBACKA>
+        endif
+      endif
+      TYPE_CAPVIDEOCALLBACK typedef proto WIN_STD_CALL_CONV :HWND, :LPVIDEOHDR
+      CAPVIDEOCALLBACK typedef ptr TYPE_CAPVIDEOCALLBACK
+
+      TYPE_CAPWAVECALLBACK typedef proto WIN_STD_CALL_CONV :HWND, :LPWAVEHDR
+      CAPWAVECALLBACK typedef ptr TYPE_CAPWAVECALLBACK
+
+      TYPE_CAPCONTROLCALLBACK typedef proto WIN_STD_CALL_CONV :HWND, :SDWORD
+      CAPCONTROLCALLBACK typedef ptr TYPE_CAPCONTROLCALLBACK
+
+      CONTROLCALLBACK_PREROLL equ 1
+      CONTROLCALLBACK_CAPTURING equ 2
+      capCreateCaptureWindowA proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :HWND, :SDWORD
+      capGetDriverDescriptionA proto WIN_STD_CALL_CONV :UINT, :LPSTR, :SDWORD, :LPSTR, :SDWORD
+      capCreateCaptureWindowW proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :HWND, :SDWORD
+      capGetDriverDescriptionW proto WIN_STD_CALL_CONV :UINT, :LPWSTR, :SDWORD, :LPWSTR, :SDWORD
+      ifdef UNICODE
+        capCreateCaptureWindow equ <capCreateCaptureWindowW>
+        capGetDriverDescription equ <capGetDriverDescriptionW>
+      else
+        ifndef capCreateCaptureWindow
+        capCreateCaptureWindow equ <capCreateCaptureWindowA>
+        endif
+        ifndef capGetDriverDescription
+        capGetDriverDescription equ <capGetDriverDescriptionA>
+        endif
+      endif
+      infotypeDIGITIZATION_TIME equ mmioFOURCC(049h, 044h, 049h, 054h)
+      infotypeSMPTE_TIME equ mmioFOURCC(049h, 053h, 04Dh, 050h)
       IDS_CAP_BEGIN equ 300
       IDS_CAP_END equ 301
       IDS_CAP_INFO equ 401
@@ -2094,15 +2224,11 @@ ifndef _INC_VFW
       IDS_CAP_STAT_VIDEOONLY equ 512
       IDS_CAP_STAT_FRAMESDROPPED equ 513
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     ifndef NOMSACM
       include msacm.inc
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     ifdef OFN_READONLY
       GetOpenFileNamePreviewA proto WIN_STD_CALL_CONV :LPOPENFILENAMEA
       GetSaveFileNamePreviewA proto WIN_STD_CALL_CONV :LPOPENFILENAMEA
@@ -2112,16 +2238,15 @@ ifndef _INC_VFW
         GetOpenFileNamePreview equ <GetOpenFileNamePreviewW>
         GetSaveFileNamePreview equ <GetSaveFileNamePreviewW>
       else
+        ifndef GetOpenFileNamePreview
         GetOpenFileNamePreview equ <GetOpenFileNamePreviewA>
+        endif
+        ifndef GetSaveFileNamePreview
         GetSaveFileNamePreview equ <GetSaveFileNamePreviewA>
+        endif
       endif
     endif
-    ifndef RC_INVOKED
-      include poppack.inc
-    endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    @PackPop
+    ;[...]
   endif
 endif
- 

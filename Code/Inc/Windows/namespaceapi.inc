@@ -1,19 +1,16 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\namespaceapi.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\namespaceapi.h
+;             Created on (UTC) 27/11/2026 12:29:25
+;             Last modified on (UTC) 11/09/2021 15:27:52
 
-ifdef _MSC_VER
-endif
 ifndef _APISETNAMESPACE_
   _APISETNAMESPACE_ equ <>
   include apiset.inc
   include apisetcconv.inc
   include minwindef.inc
   include minwinbase.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     PRIVATE_NAMESPACE_FLAG_DESTROY equ 00000001h
     @DefProto DllImport, CreatePrivateNamespaceW, WIN_STD_CALL_CONV,, <:LPSECURITY_ATTRIBUTES, :LPVOID, :LPCWSTR>, 12
@@ -23,8 +20,5 @@ ifndef _APISETNAMESPACE_
     @DefProto DllImport, AddSIDToBoundaryDescriptor, WIN_STD_CALL_CONV,, <:ptr HANDLE, :PSID>, 8
     @DefProto DllImport, DeleteBoundaryDescriptor, WIN_STD_CALL_CONV,, <:HANDLE>, 4
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

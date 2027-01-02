@@ -1,39 +1,43 @@
-;Include file created by h2incX, Version B.01.02, 21/09/2018 23:50
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\winuser.h', last modified: 19/04/2018 10:46
-;Creation parameters:
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 18:28:22
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\winuser.h
+;             Created on (UTC) 11/09/2021 17:35:24
+;             Last modified on (UTC) 11/09/2021 17:35:24
 
 include winapifamily.inc
 ifndef _WINUSER_
   _WINUSER_ equ <>
   if  not Defined(WINUSERAPI)
     if  not Defined(_USER32_)
+      ifndef WINUSERAPI
       WINUSERAPI equ <DECLSPEC_IMPORT>
+      endif
     else
+      ifndef WINUSERAPI
       WINUSERAPI equ <extern "C">
+      endif
     endif
   endif
   if  not Defined(WINABLEAPI)
     if  not Defined(_USER32_)
+      ifndef WINABLEAPI
       WINABLEAPI equ <DECLSPEC_IMPORT>
+      endif
     else
+      ifndef WINABLEAPI
       WINABLEAPI equ <>
+      endif
     endif
   endif
-  ifdef _MAC
-    ;[...]
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-    ifndef _MSC_EXTENSIONS
-    endif
+  ;[...]
+  ifndef _MSC_EXTENSIONS
   endif
   ifndef WINVER
+    ifndef WINVER
     WINVER equ 0500h
+    endif
   endif
-  include stdarg.inc
+  ;include stdarg.h ;skipped (Header Mapping)
   ifndef NOAPISET
     include libloaderapi.inc
   endif
@@ -54,48 +58,68 @@ ifndef _WINUSER_
       else
         LPMENUTEMPLATE typedef LPMENUTEMPLATEA
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       TYPE_WNDPROC typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM
       WNDPROC typedef ptr TYPE_WNDPROC
+
     endif
     ifdef STRICT
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
         TYPE_DLGPROC typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM
         DLGPROC typedef ptr TYPE_DLGPROC
+
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
         TYPE_TIMERPROC typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :UINT_PTR, :DWORD
         TIMERPROC typedef ptr TYPE_TIMERPROC
+
+      endif
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         TYPE_GRAYSTRINGPROC typedef proto WIN_STD_CALL_CONV :HDC, :LPARAM, :SDWORD
         GRAYSTRINGPROC typedef ptr TYPE_GRAYSTRINGPROC
+
         TYPE_WNDENUMPROC typedef proto WIN_STD_CALL_CONV :HWND, :LPARAM
         WNDENUMPROC typedef ptr TYPE_WNDENUMPROC
+
         TYPE_HOOKPROC typedef proto WIN_STD_CALL_CONV :SDWORD, :WPARAM, :LPARAM
         HOOKPROC typedef ptr TYPE_HOOKPROC
+
         TYPE_SENDASYNCPROC typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :ULONG_PTR, :LRESULT
         SENDASYNCPROC typedef ptr TYPE_SENDASYNCPROC
-        TYPE_ROPENUMPROCA typedef proto WIN_STD_CALL_CONV :HWND, :LPCSTR, :HANDLE
-        PROPENUMPROCA typedef ptr TYPE_ROPENUMPROCA
-        TYPE_ROPENUMPROCW typedef proto WIN_STD_CALL_CONV :HWND, :LPCWSTR, :HANDLE
-        PROPENUMPROCW typedef ptr TYPE_ROPENUMPROCW
-        TYPE_ROPENUMPROCEXA typedef proto WIN_STD_CALL_CONV :HWND, :LPSTR, :HANDLE, :ULONG_PTR
-        PROPENUMPROCEXA typedef ptr TYPE_ROPENUMPROCEXA
-        TYPE_ROPENUMPROCEXW typedef proto WIN_STD_CALL_CONV :HWND, :LPWSTR, :HANDLE, :ULONG_PTR
-        PROPENUMPROCEXW typedef ptr TYPE_ROPENUMPROCEXW
+
+        TYPE_PROPENUMPROCA typedef proto WIN_STD_CALL_CONV :HWND, :LPCSTR, :HANDLE
+        PROPENUMPROCA typedef ptr TYPE_PROPENUMPROCA
+
+        TYPE_PROPENUMPROCW typedef proto WIN_STD_CALL_CONV :HWND, :LPCWSTR, :HANDLE
+        PROPENUMPROCW typedef ptr TYPE_PROPENUMPROCW
+
+        TYPE_PROPENUMPROCEXA typedef proto WIN_STD_CALL_CONV :HWND, :LPSTR, :HANDLE, :ULONG_PTR
+        PROPENUMPROCEXA typedef ptr TYPE_PROPENUMPROCEXA
+
+        TYPE_PROPENUMPROCEXW typedef proto WIN_STD_CALL_CONV :HWND, :LPWSTR, :HANDLE, :ULONG_PTR
+        PROPENUMPROCEXW typedef ptr TYPE_PROPENUMPROCEXW
+
         TYPE_EDITWORDBREAKPROCA typedef proto WIN_STD_CALL_CONV :LPSTR, :SDWORD, :SDWORD, :SDWORD
         EDITWORDBREAKPROCA typedef ptr TYPE_EDITWORDBREAKPROCA
+
         TYPE_EDITWORDBREAKPROCW typedef proto WIN_STD_CALL_CONV :LPWSTR, :SDWORD, :SDWORD, :SDWORD
         EDITWORDBREAKPROCW typedef ptr TYPE_EDITWORDBREAKPROCW
+
         if (WINVER ge 0400h)
           TYPE_DRAWSTATEPROC typedef proto WIN_STD_CALL_CONV :HDC, :LPARAM, :WPARAM, :SDWORD, :SDWORD
           DRAWSTATEPROC typedef ptr TYPE_DRAWSTATEPROC
+
         endif
       endif
     else
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
         DLGPROC typedef FARPROC
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
         TIMERPROC typedef FARPROC
+      endif
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         GRAYSTRINGPROC typedef FARPROC
         WNDENUMPROC typedef FARPROC
         HOOKPROC typedef FARPROC
@@ -124,8 +148,10 @@ ifndef _WINUSER_
       ifdef STRICT
         TYPE_NAMEENUMPROCA typedef proto WIN_STD_CALL_CONV :LPSTR, :LPARAM
         NAMEENUMPROCA typedef ptr TYPE_NAMEENUMPROCA
+
         TYPE_NAMEENUMPROCW typedef proto WIN_STD_CALL_CONV :LPWSTR, :LPARAM
         NAMEENUMPROCW typedef ptr TYPE_NAMEENUMPROCW
+
         WINSTAENUMPROCA typedef NAMEENUMPROCA
         DESKTOPENUMPROCA typedef NAMEENUMPROCA
         WINSTAENUMPROCW typedef NAMEENUMPROCW
@@ -147,53 +173,56 @@ ifndef _WINUSER_
       endif
     endif
     IS_INTRESOURCE macro _r
-      exitm <((((_r)) shr 16) == 0)>
+      exitm <((((_r)) shr 16) eq 0)>
     endm
+    ;MAKEINTRESOURCEA: Overrides\MAKEINTRESOURCEA.inc
     MAKEINTRESOURCEA macro i
-      exitm <i>
-    endm
+  exitm <(((i)) and 0FFFFh)>
+endm
+    ;MAKEINTRESOURCEW: Overrides\MAKEINTRESOURCEW.inc
     MAKEINTRESOURCEW macro i
-      exitm <i>
-    endm
+  exitm <(((i)) and 0FFFFh)>
+endm
     ifdef UNICODE
       MAKEINTRESOURCE equ <MAKEINTRESOURCEW>
     else
+      ifndef MAKEINTRESOURCE
       MAKEINTRESOURCE equ <MAKEINTRESOURCEA>
+      endif
     endif
     ifndef NORESOURCE
-      RT_CURSOR equ MAKEINTRESOURCE (1)
-      RT_BITMAP equ MAKEINTRESOURCE (2)
-      RT_ICON equ MAKEINTRESOURCE (3)
-      RT_MENU equ MAKEINTRESOURCE (4)
-      RT_DIALOG equ MAKEINTRESOURCE (5)
-      RT_STRING equ MAKEINTRESOURCE (6)
-      RT_FONTDIR equ MAKEINTRESOURCE (7)
-      RT_FONT equ MAKEINTRESOURCE (8)
-      RT_ACCELERATOR equ MAKEINTRESOURCE (9)
-      RT_RCDATA equ MAKEINTRESOURCE (10)
-      RT_MESSAGETABLE equ MAKEINTRESOURCE (11)
+      RT_CURSOR equ <((1) and 0FFFFh)>
+      RT_BITMAP equ <((2) and 0FFFFh)>
+      RT_ICON equ <((3) and 0FFFFh)>
+      RT_MENU equ <((4) and 0FFFFh)>
+      RT_DIALOG equ <((5) and 0FFFFh)>
+      RT_STRING equ <((6) and 0FFFFh)>
+      RT_FONTDIR equ <((7) and 0FFFFh)>
+      RT_FONT equ <((8) and 0FFFFh)>
+      RT_ACCELERATOR equ <((9) and 0FFFFh)>
+      RT_RCDATA equ <((10) and 0FFFFh)>
+      RT_MESSAGETABLE equ <((11) and 0FFFFh)>
       DIFFERENCE equ 11
-      RT_GROUP_CURSOR equ <MAKEINTRESOURCE ((RT_CURSOR) + DIFFERENCE)>
-      RT_GROUP_ICON equ <MAKEINTRESOURCE ((RT_ICON) + DIFFERENCE)>
-      RT_VERSION equ MAKEINTRESOURCE (16)
-      RT_DLGINCLUDE equ MAKEINTRESOURCE (17)
+      RT_GROUP_CURSOR equ <(((RT_CURSOR) + DIFFERENCE) and 0FFFFh)>
+      RT_GROUP_ICON equ <(((RT_ICON) + DIFFERENCE) and 0FFFFh)>
+      RT_VERSION equ <((16) and 0FFFFh)>
+      RT_DLGINCLUDE equ <((17) and 0FFFFh)>
       if (WINVER ge 0400h)
-        RT_PLUGPLAY equ MAKEINTRESOURCE (19)
-        RT_VXD equ MAKEINTRESOURCE (20)
-        RT_ANICURSOR equ MAKEINTRESOURCE (21)
-        RT_ANIICON equ MAKEINTRESOURCE (22)
+        RT_PLUGPLAY equ <((19) and 0FFFFh)>
+        RT_VXD equ <((20) and 0FFFFh)>
+        RT_ANICURSOR equ <((21) and 0FFFFh)>
+        RT_ANIICON equ <((22) and 0FFFFh)>
       endif
-      RT_HTML equ MAKEINTRESOURCE (23)
-      ifdef RC_INVOKED
-        ;[...]
-      else
-        RT_MANIFEST equ MAKEINTRESOURCE (24)
-        CREATEPROCESS_MANIFEST_RESOURCE_ID equ MAKEINTRESOURCE (1)
-        ISOLATIONAWARE_MANIFEST_RESOURCE_ID equ MAKEINTRESOURCE (2)
-        ISOLATIONAWARE_NOSTATICIMPORT_MANIFEST_RESOURCE_ID equ MAKEINTRESOURCE (3)
-        MINIMUM_RESERVED_MANIFEST_RESOURCE_ID equ MAKEINTRESOURCE (1)
-        MAXIMUM_RESERVED_MANIFEST_RESOURCE_ID equ MAKEINTRESOURCE (16)
-      endif
+      RT_HTML equ <((23) and 0FFFFh)>
+      ;[...]
+      RT_MANIFEST equ <((24) and 0FFFFh)>
+      CREATEPROCESS_MANIFEST_RESOURCE_ID equ <((1) and 0FFFFh)>
+      ISOLATIONAWARE_MANIFEST_RESOURCE_ID equ <((2) and 0FFFFh)>
+      ISOLATIONAWARE_NOSTATICIMPORT_MANIFEST_RESOURCE_ID equ <((3) and 0FFFFh)>
+      ISOLATIONPOLICY_MANIFEST_RESOURCE_ID equ <((4) and 0FFFFh)>
+      ISOLATIONPOLICY_BROWSER_MANIFEST_RESOURCE_ID equ <((5) and 0FFFFh)>
+      MINIMUM_RESERVED_MANIFEST_RESOURCE_ID equ <((1) and 0FFFFh)>
+      MAXIMUM_RESERVED_MANIFEST_RESOURCE_ID equ <((16) and 0FFFFh)>
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       if Defined(DEPRECATE_SUPPORTED)
@@ -203,14 +232,18 @@ ifndef _WINUSER_
       ifdef UNICODE
         wvsprintf equ <wvsprintfW>
       else
+        ifndef wvsprintf
         wvsprintf equ <wvsprintfA>
+        endif
       endif
       @DefProto DllImport, wsprintfA, c,, <:LPSTR, :LPCSTR, :vararg>
       @DefProto DllImport, wsprintfW, c,, <:LPWSTR, :LPCWSTR, :vararg>
       ifdef UNICODE
         wsprintf equ <wsprintfW>
       else
+        ifndef wsprintf
         wsprintf equ <wsprintfA>
+        endif
       endif
       if Defined(DEPRECATE_SUPPORTED)
       endif
@@ -301,10 +334,12 @@ ifndef _WINUSER_
       VK_KANA equ 15h
       VK_HANGEUL equ 15h
       VK_HANGUL equ 15h
+      VK_IME_ON equ 16h
       VK_JUNJA equ 17h
       VK_FINAL equ 18h
       VK_HANJA equ 19h
       VK_KANJI equ 19h
+      VK_IME_OFF equ 1Ah
       VK_ESCAPE equ 1Bh
       VK_CONVERT equ 1Ch
       VK_NONCONVERT equ 1Dh
@@ -487,8 +522,8 @@ ifndef _WINUSER_
       VK_OEM_CLEAR equ 0FEh
     endif
     ifndef NOWH
-      WH_MIN equ -1
-      WH_MSGFILTER equ -1
+      WH_MIN equ (- 1)
+      WH_MSGFILTER equ (- 1)
       WH_JOURNALRECORD equ 0
       WH_JOURNALPLAYBACK equ 1
       WH_KEYBOARD equ 2
@@ -514,10 +549,14 @@ ifndef _WINUSER_
         if (_WIN32_WINNT ge 0400h)
           WH_MAX equ 14
         else
+          ifndef WH_MAX
           WH_MAX equ 12
+          endif
         endif
       else
+        ifndef WH_MAX
         WH_MAX equ 11
+        endif
       endif
       WH_MINHOOK equ <WH_MIN>
       WH_MAXHOOK equ <WH_MAX>
@@ -619,8 +658,8 @@ ifndef _WINUSER_
         endif
       endif
       HSHELL_HIGHBIT equ 8000h
-      HSHELL_FLASH equ <(HSHELL_REDRAW or HSHELL_HIGHBIT)>
-      HSHELL_RUDEAPPACTIVATED equ <(HSHELL_WINDOWACTIVATED or HSHELL_HIGHBIT)>
+      HSHELL_FLASH equ (HSHELL_REDRAW or HSHELL_HIGHBIT)
+      HSHELL_RUDEAPPACTIVATED equ (HSHELL_WINDOWACTIVATED or HSHELL_HIGHBIT)
       if (_WIN32_WINNT ge 0500h)
         APPCOMMAND_BROWSER_BACKWARD equ 1
         APPCOMMAND_BROWSER_FORWARD equ 2
@@ -715,9 +754,9 @@ ifndef _WINUSER_
         PEVENTMSGMSG typedef ptr EVENTMSG
         NPEVENTMSGMSG typedef ptr EVENTMSG
         LPEVENTMSGMSG typedef ptr EVENTMSG
-        PEVENTMSG typedef ptr tagEVENTMSG
-        NPEVENTMSG typedef ptr tagEVENTMSG
-        LPEVENTMSG typedef ptr tagEVENTMSG
+        PEVENTMSG typedef ptr EVENTMSG
+        NPEVENTMSG typedef ptr EVENTMSG
+        LPEVENTMSG typedef ptr EVENTMSG
         CWPSTRUCT struct
           lParam LPARAM ?
           wParam WPARAM ?
@@ -779,7 +818,11 @@ ifndef _WINUSER_
           idThreadInstaller DWORD ?
           lParam LPARAM ?
           wParam WPARAM ?
+          if Defined(__UASM__) or (TARGET_BITNESS eq 32)
           code SDWORD ?
+          else
+          code_ SDWORD ?
+          endif
         DEBUGHOOKINFO ends
         tagDEBUGHOOKINFO typedef DEBUGHOOKINFO
         PDEBUGHOOKINFO typedef ptr DEBUGHOOKINFO
@@ -795,17 +838,18 @@ ifndef _WINUSER_
         LPMOUSEHOOKSTRUCT typedef ptr MOUSEHOOKSTRUCT
         PMOUSEHOOKSTRUCT typedef ptr MOUSEHOOKSTRUCT
         if (_WIN32_WINNT ge 0500h)
-          ifdef __cplusplus
-            ;[...]
-          else
-            MOUSEHOOKSTRUCTEX struct
-              DUMMYSTRUCTNAME MOUSEHOOKSTRUCT <>
-              mouseData DWORD ?
-            MOUSEHOOKSTRUCTEX ends
-            tagMOUSEHOOKSTRUCTEX typedef MOUSEHOOKSTRUCTEX
-            LPMOUSEHOOKSTRUCTEX typedef ptr MOUSEHOOKSTRUCTEX
-            PMOUSEHOOKSTRUCTEX typedef ptr MOUSEHOOKSTRUCTEX
-          endif
+          ;[...]
+          MOUSEHOOKSTRUCTEX struct
+            ifdef __UASM__
+            DUMMYSTRUCTNAME MOUSEHOOKSTRUCT <>
+            else
+            DUMMYSTRUCTNAME_ MOUSEHOOKSTRUCT <>
+            endif
+            mouseData DWORD ?
+          MOUSEHOOKSTRUCTEX ends
+          tagMOUSEHOOKSTRUCTEX typedef MOUSEHOOKSTRUCTEX
+          LPMOUSEHOOKSTRUCTEX typedef ptr MOUSEHOOKSTRUCTEX
+          PMOUSEHOOKSTRUCTEX typedef ptr MOUSEHOOKSTRUCTEX
         endif
         if (WINVER ge 0400h)
           HARDWAREHOOKSTRUCT struct
@@ -846,7 +890,9 @@ ifndef _WINUSER_
       ifdef UNICODE
         LoadKeyboardLayout equ <LoadKeyboardLayoutW>
       else
+        ifndef LoadKeyboardLayout
         LoadKeyboardLayout equ <LoadKeyboardLayoutA>
+        endif
       endif
       if (WINVER ge 0400h)
         @DefProto DllImport, ActivateKeyboardLayout, WIN_STD_CALL_CONV,, <:HKL, :UINT>, 8
@@ -862,7 +908,9 @@ ifndef _WINUSER_
       ifdef UNICODE
         GetKeyboardLayoutName equ <GetKeyboardLayoutNameW>
       else
+        ifndef GetKeyboardLayoutName
         GetKeyboardLayoutName equ <GetKeyboardLayoutNameA>
+        endif
       endif
       if (WINVER ge 0400h)
         @DefProto DllImport, GetKeyboardLayoutList, WIN_STD_CALL_CONV,, <:SDWORD, :ptr HKL>, 8
@@ -906,14 +954,18 @@ ifndef _WINUSER_
             ifdef UNICODE
               CreateDesktop equ <CreateDesktopW>
             else
+              ifndef CreateDesktop
               CreateDesktop equ <CreateDesktopA>
+              endif
             endif
             @DefProto DllImport, CreateDesktopExA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :ptr DEVMODEA, :DWORD, :ACCESS_MASK, :LPSECURITY_ATTRIBUTES, :ULONG, :PVOID>, 32
             @DefProto DllImport, CreateDesktopExW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :ptr DEVMODEW, :DWORD, :ACCESS_MASK, :LPSECURITY_ATTRIBUTES, :ULONG, :PVOID>, 32
             ifdef UNICODE
               CreateDesktopEx equ <CreateDesktopExW>
             else
+              ifndef CreateDesktopEx
               CreateDesktopEx equ <CreateDesktopExA>
+              endif
             endif
           endif
         endif
@@ -924,7 +976,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           OpenDesktop equ <OpenDesktopW>
         else
+          ifndef OpenDesktop
           OpenDesktop equ <OpenDesktopA>
+          endif
         endif
         @DefProto DllImport, OpenInputDesktop, WIN_STD_CALL_CONV,, <:DWORD, :BOOL, :ACCESS_MASK>, 12
         @DefProto DllImport, EnumDesktopsA, WIN_STD_CALL_CONV,, <:HWINSTA, :DESKTOPENUMPROCA, :LPARAM>, 12
@@ -932,7 +986,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           EnumDesktops equ <EnumDesktopsW>
         else
+          ifndef EnumDesktops
           EnumDesktops equ <EnumDesktopsA>
+          endif
         endif
         @DefProto DllImport, EnumDesktopWindows, WIN_STD_CALL_CONV,, <:HDESK, :WNDENUMPROC, :LPARAM>, 12
         @DefProto DllImport, SwitchDesktop, WIN_STD_CALL_CONV,, <:HDESK>, 4
@@ -951,7 +1007,7 @@ ifndef _WINUSER_
       WINSTA_EXITWINDOWS equ 0040h
       WINSTA_ENUMERATE equ 0100h
       WINSTA_READSCREEN equ 0200h
-      WINSTA_ALL_ACCESS equ <(WINSTA_ENUMDESKTOPS or WINSTA_READATTRIBUTES or WINSTA_ACCESSCLIPBOARD or WINSTA_CREATEDESKTOP or WINSTA_WRITEATTRIBUTES or WINSTA_ACCESSGLOBALATOMS or WINSTA_EXITWINDOWS or WINSTA_ENUMERATE or WINSTA_READSCREEN)>
+      WINSTA_ALL_ACCESS = (WINSTA_ENUMDESKTOPS or WINSTA_READATTRIBUTES or WINSTA_ACCESSCLIPBOARD or WINSTA_CREATEDESKTOP or WINSTA_WRITEATTRIBUTES or WINSTA_ACCESSGLOBALATOMS or WINSTA_EXITWINDOWS or WINSTA_ENUMERATE or WINSTA_READSCREEN)
       CWF_CREATE_ONLY equ 00000001h
       WSF_VISIBLE equ 0001h
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
@@ -960,21 +1016,27 @@ ifndef _WINUSER_
         ifdef UNICODE
           CreateWindowStation equ <CreateWindowStationW>
         else
+          ifndef CreateWindowStation
           CreateWindowStation equ <CreateWindowStationA>
+          endif
         endif
         @DefProto DllImport, OpenWindowStationA, WIN_STD_CALL_CONV,, <:LPCSTR, :BOOL, :ACCESS_MASK>, 12
         @DefProto DllImport, OpenWindowStationW, WIN_STD_CALL_CONV,, <:LPCWSTR, :BOOL, :ACCESS_MASK>, 12
         ifdef UNICODE
           OpenWindowStation equ <OpenWindowStationW>
         else
+          ifndef OpenWindowStation
           OpenWindowStation equ <OpenWindowStationA>
+          endif
         endif
         @DefProto DllImport, EnumWindowStationsA, WIN_STD_CALL_CONV,, <:WINSTAENUMPROCA, :LPARAM>, 8
         @DefProto DllImport, EnumWindowStationsW, WIN_STD_CALL_CONV,, <:WINSTAENUMPROCW, :LPARAM>, 8
         ifdef UNICODE
           EnumWindowStations equ <EnumWindowStationsW>
         else
+          ifndef EnumWindowStations
           EnumWindowStations equ <EnumWindowStationsA>
+          endif
         endif
         @DefProto DllImport, CloseWindowStation, WIN_STD_CALL_CONV,, <:HWINSTA>, 4
         @DefProto DllImport, SetProcessWindowStation, WIN_STD_CALL_CONV,, <:HWINSTA>, 4
@@ -1008,18 +1070,22 @@ ifndef _WINUSER_
         ifdef UNICODE
           GetUserObjectInformation equ <GetUserObjectInformationW>
         else
+          ifndef GetUserObjectInformation
           GetUserObjectInformation equ <GetUserObjectInformationA>
+          endif
         endif
         @DefProto DllImport, SetUserObjectInformationA, WIN_STD_CALL_CONV,, <:HANDLE, :SDWORD, :PVOID, :DWORD>, 16
         @DefProto DllImport, SetUserObjectInformationW, WIN_STD_CALL_CONV,, <:HANDLE, :SDWORD, :PVOID, :DWORD>, 16
         ifdef UNICODE
           SetUserObjectInformation equ <SetUserObjectInformationW>
         else
+          ifndef SetUserObjectInformation
           SetUserObjectInformation equ <SetUserObjectInformationA>
+          endif
         endif
       endif
     endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       if (WINVER ge 0400h)
         WNDCLASSEXA struct
           cbSize UINT ?
@@ -1112,13 +1178,15 @@ ifndef _WINUSER_
         NPWNDCLASS typedef NPWNDCLASSA
         LPWNDCLASS typedef LPWNDCLASSA
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, IsHungAppWindow, WIN_STD_CALL_CONV,, <:HWND>, 4
       if (WINVER ge 0501h)
         @DefProto DllImport, DisableProcessWindowsGhosting, WIN_STD_CALL_CONV,, <>, 0
       endif
     endif
     ifndef NOMSG
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
         MSG struct
           hwnd HWND ?
           message UINT ?
@@ -1126,9 +1194,7 @@ ifndef _WINUSER_
           lParam LPARAM ?
           time DWORD ?
           pt POINT <>
-          ifdef _MAC
-            ;[...]
-          endif
+          ;[...]
         MSG ends
         tagMSG typedef MSG
         PMSG typedef ptr MSG
@@ -1136,7 +1202,8 @@ ifndef _WINUSER_
         LPMSG typedef ptr MSG
       endif
       POINTSTOPOINT macro pt, pts
-        exitm <{ (pt).x = LOWORD(* and pts) ; (pt).y = HIWORD(* and pts) ; }>
+        .err <POINTSTOPOINT: C code, not translated>
+        exitm <0>
       endm
       POINTTOPOINTS macro pt
         exitm <(MAKELONG(((pt).x), ((pt).y)))>
@@ -1152,42 +1219,42 @@ ifndef _WINUSER_
       endm
     endif
     ifndef NOWINOFFSETS
-      GWL_WNDPROC equ -4
-      GWL_HINSTANCE equ -6
-      GWL_HWNDPARENT equ -8
-      GWL_STYLE equ -16
-      GWL_EXSTYLE equ -20
-      GWL_USERDATA equ -21
-      GWL_ID equ -12
+      GWL_WNDPROC equ (- 4)
+      GWL_HINSTANCE equ (- 6)
+      GWL_HWNDPARENT equ (- 8)
+      GWL_STYLE equ (- 16)
+      GWL_EXSTYLE equ (- 20)
+      GWL_USERDATA equ (- 21)
+      GWL_ID equ (- 12)
       ifdef _WIN64
       endif
-      GWLP_WNDPROC equ -4
-      GWLP_HINSTANCE equ -6
-      GWLP_HWNDPARENT equ -8
-      GWLP_USERDATA equ -21
-      GWLP_ID equ -12
-      GCL_MENUNAME equ -8
-      GCL_HBRBACKGROUND equ -10
-      GCL_HCURSOR equ -12
-      GCL_HICON equ -14
-      GCL_HMODULE equ -16
-      GCL_CBWNDEXTRA equ -18
-      GCL_CBCLSEXTRA equ -20
-      GCL_WNDPROC equ -24
-      GCL_STYLE equ -26
-      GCW_ATOM equ -32
+      GWLP_WNDPROC equ (- 4)
+      GWLP_HINSTANCE equ (- 6)
+      GWLP_HWNDPARENT equ (- 8)
+      GWLP_USERDATA equ (- 21)
+      GWLP_ID equ (- 12)
+      GCL_MENUNAME equ (- 8)
+      GCL_HBRBACKGROUND equ (- 10)
+      GCL_HCURSOR equ (- 12)
+      GCL_HICON equ (- 14)
+      GCL_HMODULE equ (- 16)
+      GCL_CBWNDEXTRA equ (- 18)
+      GCL_CBCLSEXTRA equ (- 20)
+      GCL_WNDPROC equ (- 24)
+      GCL_STYLE equ (- 26)
+      GCW_ATOM equ (- 32)
       if (WINVER ge 0400h)
-        GCL_HICONSM equ -34
+        GCL_HICONSM equ (- 34)
       endif
       ifdef _WIN64
       endif
-      GCLP_MENUNAME equ -8
-      GCLP_HBRBACKGROUND equ -10
-      GCLP_HCURSOR equ -12
-      GCLP_HICON equ -14
-      GCLP_HMODULE equ -16
-      GCLP_WNDPROC equ -24
-      GCLP_HICONSM equ -34
+      GCLP_MENUNAME equ (- 8)
+      GCLP_HBRBACKGROUND equ (- 10)
+      GCLP_HCURSOR equ (- 12)
+      GCLP_HICON equ (- 14)
+      GCLP_HMODULE equ (- 16)
+      GCLP_WNDPROC equ (- 24)
+      GCLP_HICONSM equ (- 34)
     endif
     ifndef NOWINMESSAGES
       WM_NULL equ 0000h
@@ -1220,6 +1287,8 @@ ifndef _WINUSER_
       WM_WININICHANGE equ 001Ah
       if (WINVER ge 0400h)
         WM_SETTINGCHANGE equ <WM_WININICHANGE>
+      endif
+      if (NTDDI_VERSION ge NTDDI_WIN10_19H1)
       endif
       WM_DEVMODECHANGE equ 001Bh
       WM_ACTIVATEAPP equ 001Ch
@@ -1269,7 +1338,7 @@ ifndef _WINUSER_
       WM_WINDOWPOSCHANGED equ 0047h
       WM_POWER equ 0048h
       PWR_OK equ 1
-      PWR_FAIL equ -1
+      PWR_FAIL equ (- 1)
       PWR_SUSPENDREQUEST equ 1
       PWR_SUSPENDRESUME equ 2
       PWR_CRITICALRESUME equ 3
@@ -1358,7 +1427,9 @@ ifndef _WINUSER_
         WM_KEYLAST equ 0109h
         UNICODE_NOCHAR equ 0FFFFh
       else
+        ifndef WM_KEYLAST
         WM_KEYLAST equ 0108h
+        endif
       endif
       if (WINVER ge 0400h)
         WM_IME_STARTCOMPOSITION equ 010Dh
@@ -1438,11 +1509,17 @@ ifndef _WINUSER_
       if (_WIN32_WINNT ge 0600h)
         WM_MOUSELAST equ 020Eh
       elseif (_WIN32_WINNT ge 0500h)
+        ifndef WM_MOUSELAST
         WM_MOUSELAST equ 020Dh
+        endif
       elseif (_WIN32_WINNT ge 0400h) or (_WIN32_WINDOWS gt 0400h)
+        ifndef WM_MOUSELAST
         WM_MOUSELAST equ 020Ah
+        endif
       else
+        ifndef WM_MOUSELAST
         WM_MOUSELAST equ 0209h
+        endif
       endif
       if (_WIN32_WINNT ge 0400h)
         WHEEL_DELTA equ 120
@@ -1656,8 +1733,8 @@ ifndef _WINUSER_
         WMSZ_BOTTOMRIGHT equ 8
       endif
       ifndef NONCMESSAGES
-        HTERROR equ -2
-        HTTRANSPARENT equ -1
+        HTERROR equ (- 2)
+        HTTRANSPARENT equ (- 1)
         HTNOWHERE equ 0
         HTCLIENT equ 1
         HTCAPTION equ 2
@@ -1714,7 +1791,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           RegisterWindowMessage equ <RegisterWindowMessageW>
         else
+          ifndef RegisterWindowMessage
           RegisterWindowMessage equ <RegisterWindowMessageA>
+          endif
         endif
       endif
       SIZE_RESTORED equ 0
@@ -1753,7 +1832,7 @@ ifndef _WINUSER_
       WVR_ALIGNRIGHT equ 0080h
       WVR_HREDRAW equ 0100h
       WVR_VREDRAW equ 0200h
-      WVR_REDRAW equ <(WVR_HREDRAW or WVR_VREDRAW)>
+      WVR_REDRAW equ (WVR_HREDRAW or WVR_VREDRAW)
       WVR_VALIDRECTS equ 0400h
       ifndef NOKEYSTATES
         MK_LBUTTON equ 0001h
@@ -1819,8 +1898,8 @@ ifndef _WINUSER_
       WS_ICONIC equ <WS_MINIMIZE>
       WS_SIZEBOX equ <WS_THICKFRAME>
       WS_TILEDWINDOW equ <WS_OVERLAPPEDWINDOW>
-      WS_OVERLAPPEDWINDOW equ <(WS_OVERLAPPED or WS_CAPTION or WS_SYSMENU or WS_THICKFRAME or WS_MINIMIZEBOX or WS_MAXIMIZEBOX)>
-      WS_POPUPWINDOW equ <(WS_POPUP or WS_BORDER or WS_SYSMENU)>
+      WS_OVERLAPPEDWINDOW equ (WS_OVERLAPPED or WS_CAPTION or WS_SYSMENU or WS_THICKFRAME or WS_MINIMIZEBOX or WS_MAXIMIZEBOX)
+      WS_POPUPWINDOW equ (WS_POPUP or WS_BORDER or WS_SYSMENU)
       WS_CHILDWINDOW equ <(WS_CHILD)>
       WS_EX_DLGMODALFRAME equ 00000001h
       WS_EX_NOPARENTNOTIFY equ 00000004h
@@ -1844,8 +1923,8 @@ ifndef _WINUSER_
         WS_EX_CONTROLPARENT equ 00010000h
         WS_EX_STATICEDGE equ 00020000h
         WS_EX_APPWINDOW equ 00040000h
-        WS_EX_OVERLAPPEDWINDOW equ <(WS_EX_WINDOWEDGE or WS_EX_CLIENTEDGE)>
-        WS_EX_PALETTEWINDOW equ <(WS_EX_WINDOWEDGE or WS_EX_TOOLWINDOW or WS_EX_TOPMOST)>
+        WS_EX_OVERLAPPEDWINDOW equ (WS_EX_WINDOWEDGE or WS_EX_CLIENTEDGE)
+        WS_EX_PALETTEWINDOW equ (WS_EX_WINDOWEDGE or WS_EX_TOOLWINDOW or WS_EX_TOPMOST)
       endif
       if (_WIN32_WINNT ge 0500h)
         WS_EX_LAYERED equ 00080000h
@@ -1892,28 +1971,28 @@ ifndef _WINUSER_
       BDR_SUNKENOUTER equ 0002h
       BDR_RAISEDINNER equ 0004h
       BDR_SUNKENINNER equ 0008h
-      BDR_OUTER equ <(BDR_RAISEDOUTER or BDR_SUNKENOUTER)>
-      BDR_INNER equ <(BDR_RAISEDINNER or BDR_SUNKENINNER)>
-      BDR_RAISED equ <(BDR_RAISEDOUTER or BDR_RAISEDINNER)>
-      BDR_SUNKEN equ <(BDR_SUNKENOUTER or BDR_SUNKENINNER)>
-      EDGE_RAISED equ <(BDR_RAISEDOUTER or BDR_RAISEDINNER)>
-      EDGE_SUNKEN equ <(BDR_SUNKENOUTER or BDR_SUNKENINNER)>
-      EDGE_ETCHED equ <(BDR_SUNKENOUTER or BDR_RAISEDINNER)>
-      EDGE_BUMP equ <(BDR_RAISEDOUTER or BDR_SUNKENINNER)>
+      BDR_OUTER equ (BDR_RAISEDOUTER or BDR_SUNKENOUTER)
+      BDR_INNER equ (BDR_RAISEDINNER or BDR_SUNKENINNER)
+      BDR_RAISED equ (BDR_RAISEDOUTER or BDR_RAISEDINNER)
+      BDR_SUNKEN equ (BDR_SUNKENOUTER or BDR_SUNKENINNER)
+      EDGE_RAISED equ (BDR_RAISEDOUTER or BDR_RAISEDINNER)
+      EDGE_SUNKEN equ (BDR_SUNKENOUTER or BDR_SUNKENINNER)
+      EDGE_ETCHED equ (BDR_SUNKENOUTER or BDR_RAISEDINNER)
+      EDGE_BUMP equ (BDR_RAISEDOUTER or BDR_SUNKENINNER)
       BF_LEFT equ 0001h
       BF_TOP equ 0002h
       BF_RIGHT equ 0004h
       BF_BOTTOM equ 0008h
-      BF_TOPLEFT equ <(BF_TOP or BF_LEFT)>
-      BF_TOPRIGHT equ <(BF_TOP or BF_RIGHT)>
-      BF_BOTTOMLEFT equ <(BF_BOTTOM or BF_LEFT)>
-      BF_BOTTOMRIGHT equ <(BF_BOTTOM or BF_RIGHT)>
-      BF_RECT equ <(BF_LEFT or BF_TOP or BF_RIGHT or BF_BOTTOM)>
+      BF_TOPLEFT equ (BF_TOP or BF_LEFT)
+      BF_TOPRIGHT equ (BF_TOP or BF_RIGHT)
+      BF_BOTTOMLEFT equ (BF_BOTTOM or BF_LEFT)
+      BF_BOTTOMRIGHT equ (BF_BOTTOM or BF_RIGHT)
+      BF_RECT equ (BF_LEFT or BF_TOP or BF_RIGHT or BF_BOTTOM)
       BF_DIAGONAL equ 0010h
-      BF_DIAGONAL_ENDTOPRIGHT equ <(BF_DIAGONAL or BF_TOP or BF_RIGHT)>
-      BF_DIAGONAL_ENDTOPLEFT equ <(BF_DIAGONAL or BF_TOP or BF_LEFT)>
-      BF_DIAGONAL_ENDBOTTOMLEFT equ <(BF_DIAGONAL or BF_BOTTOM or BF_LEFT)>
-      BF_DIAGONAL_ENDBOTTOMRIGHT equ <(BF_DIAGONAL or BF_BOTTOM or BF_RIGHT)>
+      BF_DIAGONAL_ENDTOPRIGHT equ (BF_DIAGONAL or BF_TOP or BF_RIGHT)
+      BF_DIAGONAL_ENDTOPLEFT equ (BF_DIAGONAL or BF_TOP or BF_LEFT)
+      BF_DIAGONAL_ENDBOTTOMLEFT equ (BF_DIAGONAL or BF_BOTTOM or BF_LEFT)
+      BF_DIAGONAL_ENDBOTTOMRIGHT equ (BF_DIAGONAL or BF_BOTTOM or BF_RIGHT)
       BF_MIDDLE equ 0800h
       BF_SOFT equ 1000h
       BF_ADJUST equ 2000h
@@ -2009,9 +2088,13 @@ ifndef _WINUSER_
       if (WINVER ge 0500h)
         CF_MAX equ 18
       elseif (WINVER ge 0400h)
+        ifndef CF_MAX
         CF_MAX equ 17
+        endif
       else
+        ifndef CF_MAX
         CF_MAX equ 15
+        endif
       endif
       CF_OWNERDISPLAY equ 0080h
       CF_DSPTEXT equ 0081h
@@ -2029,14 +2112,11 @@ ifndef _WINUSER_
     FCONTROL equ 08h
     FALT equ 10h
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      ACCEL struct 2
-        ifndef _MAC
-          fVirt BYTE ?
-          key WORD ?
-          cmd WORD ?
-        else
-          ;[...]
-        endif
+      ACCEL struct
+        fVirt BYTE ?
+        key WORD ?
+        cmd WORD ?
+        ;[...]
       ACCEL ends
       tagACCEL typedef ACCEL
       LPACCEL typedef ptr ACCEL
@@ -2052,6 +2132,8 @@ ifndef _WINUSER_
       PPAINTSTRUCT typedef ptr PAINTSTRUCT
       NPPAINTSTRUCT typedef ptr PAINTSTRUCT
       LPPAINTSTRUCT typedef ptr PAINTSTRUCT
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       CREATESTRUCTA struct
         lpCreateParams LPVOID ?
         hInstance HINSTANCE ?
@@ -2091,6 +2173,8 @@ ifndef _WINUSER_
         CREATESTRUCT typedef CREATESTRUCTA
         LPCREATESTRUCT typedef LPCREATESTRUCTA
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       WINDOWPLACEMENT struct
         length_ UINT ?
         flags UINT ?
@@ -2098,9 +2182,7 @@ ifndef _WINUSER_
         ptMinPosition POINT <>
         ptMaxPosition POINT <>
         rcNormalPosition RECT <>
-        ifdef _MAC
-          ;[...]
-        endif
+        ;[...]
       WINDOWPLACEMENT ends
       tagWINDOWPLACEMENT typedef WINDOWPLACEMENT
       PWINDOWPLACEMENT typedef ptr WINDOWPLACEMENT
@@ -2116,7 +2198,11 @@ ifndef _WINUSER_
         NMHDR struct
           hwndFrom HWND ?
           idFrom UINT_PTR ?
+          if Defined(__UASM__) or (TARGET_BITNESS eq 32)
           code UINT ?
+          else
+          code_ UINT ?
+          endif
         NMHDR ends
         tagNMHDR typedef NMHDR
       endif
@@ -2208,35 +2294,41 @@ ifndef _WINUSER_
       LPCOMPAREITEMSTRUCT typedef ptr COMPAREITEMSTRUCT
     endif
     ifndef NOMSG
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
         @DefProto DllImport, GetMessageA, WIN_STD_CALL_CONV,, <:LPMSG, :HWND, :UINT, :UINT>, 16
         @DefProto DllImport, GetMessageW, WIN_STD_CALL_CONV,, <:LPMSG, :HWND, :UINT, :UINT>, 16
         ifdef UNICODE
           GetMessage equ <GetMessageW>
         else
+          ifndef GetMessage
           GetMessage equ <GetMessageA>
+          endif
         endif
-        if Defined(_M_CEE)
-          ;[...]
-        endif
+        ;[...]
         @DefProto DllImport, TranslateMessage, WIN_STD_CALL_CONV,, <:ptr MSG>, 4
         @DefProto DllImport, DispatchMessageA, WIN_STD_CALL_CONV,, <:ptr MSG>, 4
         @DefProto DllImport, DispatchMessageW, WIN_STD_CALL_CONV,, <:ptr MSG>, 4
         ifdef UNICODE
           DispatchMessage equ <DispatchMessageW>
         else
+          ifndef DispatchMessage
           DispatchMessage equ <DispatchMessageA>
+          endif
         endif
-        if Defined(_M_CEE)
-          ;[...]
-        endif
+        ;[...]
+      endif
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         @DefProto DllImport, SetMessageQueue, WIN_STD_CALL_CONV,, <:SDWORD>, 4
+      endif
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
         @DefProto DllImport, PeekMessageA, WIN_STD_CALL_CONV,, <:LPMSG, :HWND, :UINT, :UINT, :UINT>, 20
         @DefProto DllImport, PeekMessageW, WIN_STD_CALL_CONV,, <:LPMSG, :HWND, :UINT, :UINT, :UINT>, 20
         ifdef UNICODE
           PeekMessage equ <PeekMessageW>
         else
+          ifndef PeekMessage
           PeekMessage equ <PeekMessageA>
+          endif
         endif
       endif
       PM_NOREMOVE equ 0000h
@@ -2260,8 +2352,8 @@ ifndef _WINUSER_
     if (WINVER ge 0601h)
       MOD_NOREPEAT equ 4000h
     endif
-    IDHOT_SNAPWINDOW equ -1
-    IDHOT_SNAPDESKTOP equ -2
+    IDHOT_SNAPWINDOW equ (- 1)
+    IDHOT_SNAPDESKTOP equ (- 2)
     ifdef WIN_INTERNAL
       ifndef LSTRING
         NOLSTRING equ <>
@@ -2295,6 +2387,9 @@ ifndef _WINUSER_
     endif
     EWX_HYBRID_SHUTDOWN equ 00400000h
     EWX_BOOTOPTIONS equ 01000000h
+    EWX_ARSO equ 04000000h
+    EWX_CHECK_SAFE_FOR_SERVER equ 08000000h
+    EWX_SYSTEM_INITIATED equ 10000000h
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       ExitWindows macro dwReserved, Code
         exitm <ExitWindowsEx (EWX_LOGOFF, 0FFFFFFFFh)>
@@ -2313,36 +2408,46 @@ ifndef _WINUSER_
       if (WINVER ge 0400h)
         @DefProto DllImport, SetMessageExtraInfo, WIN_STD_CALL_CONV,, <:LPARAM>, 4
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, SendMessageA, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
       @DefProto DllImport, SendMessageW, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
       ifdef UNICODE
         SendMessage equ <SendMessageW>
       else
+        ifndef SendMessage
         SendMessage equ <SendMessageA>
+        endif
       endif
-      if Defined(_M_CEE)
-        ;[...]
-      endif
+      ;[...]
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, SendMessageTimeoutA, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM, :UINT, :UINT, :PDWORD_PTR>, 28
       @DefProto DllImport, SendMessageTimeoutW, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM, :UINT, :UINT, :PDWORD_PTR>, 28
       ifdef UNICODE
         SendMessageTimeout equ <SendMessageTimeoutW>
       else
+        ifndef SendMessageTimeout
         SendMessageTimeout equ <SendMessageTimeoutA>
+        endif
       endif
       @DefProto DllImport, SendNotifyMessageA, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
       @DefProto DllImport, SendNotifyMessageW, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
       ifdef UNICODE
         SendNotifyMessage equ <SendNotifyMessageW>
       else
+        ifndef SendNotifyMessage
         SendNotifyMessage equ <SendNotifyMessageA>
+        endif
       endif
-      @DefProto DllImport, SendMessageCallbackA, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM, :SENDASYNCPROC, :ULONG_PTR>, 28
-      @DefProto DllImport, SendMessageCallbackW, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM, :SENDASYNCPROC, :ULONG_PTR>, 28
+      @DefProto DllImport, SendMessageCallbackA, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM, :SENDASYNCPROC, :ULONG_PTR>, 24
+      @DefProto DllImport, SendMessageCallbackW, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM, :SENDASYNCPROC, :ULONG_PTR>, 24
       ifdef UNICODE
         SendMessageCallback equ <SendMessageCallbackW>
       else
+        ifndef SendMessageCallback
         SendMessageCallback equ <SendMessageCallbackA>
+        endif
       endif
       if (_WIN32_WINNT ge 0501h)
         BSMINFO struct
@@ -2357,7 +2462,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           BroadcastSystemMessageEx equ <BroadcastSystemMessageExW>
         else
+          ifndef BroadcastSystemMessageEx
           BroadcastSystemMessageEx equ <BroadcastSystemMessageExA>
+          endif
         endif
       endif
     endif
@@ -2369,7 +2476,9 @@ ifndef _WINUSER_
           ifdef UNICODE
             BroadcastSystemMessage equ <BroadcastSystemMessageW>
           else
+            ifndef BroadcastSystemMessage
             BroadcastSystemMessage equ <BroadcastSystemMessageA>
+            endif
           endif
         elseif Defined(_WIN32_WINDOWS)
           @DefProto DllImport, BroadcastSystemMessage, WIN_STD_CALL_CONV,, <:DWORD, :LPDWORD, :UINT, :WPARAM, :LPARAM>, 20
@@ -2412,7 +2521,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           RegisterDeviceNotification equ <RegisterDeviceNotificationW>
         else
+          ifndef RegisterDeviceNotification
           RegisterDeviceNotification equ <RegisterDeviceNotificationA>
+          endif
         endif
         @DefProto DllImport, UnregisterDeviceNotification, WIN_STD_CALL_CONV,, <:HDEVNOTIFY>, 4
         if (_WIN32_WINNT ge 0502h)
@@ -2428,20 +2539,24 @@ ifndef _WINUSER_
         endif
       endif
     endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, PostMessageA, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
       @DefProto DllImport, PostMessageW, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
       ifdef UNICODE
         PostMessage equ <PostMessageW>
       else
+        ifndef PostMessage
         PostMessage equ <PostMessageA>
+        endif
       endif
       @DefProto DllImport, PostThreadMessageA, WIN_STD_CALL_CONV,, <:DWORD, :UINT, :WPARAM, :LPARAM>, 16
       @DefProto DllImport, PostThreadMessageW, WIN_STD_CALL_CONV,, <:DWORD, :UINT, :WPARAM, :LPARAM>, 16
       ifdef UNICODE
         PostThreadMessage equ <PostThreadMessageW>
       else
+        ifndef PostThreadMessage
         PostThreadMessage equ <PostThreadMessageA>
+        endif
       endif
     endif
     PostAppMessageA macro idThread, wMsg, wParam, lParam
@@ -2453,7 +2568,9 @@ ifndef _WINUSER_
     ifdef UNICODE
       PostAppMessage equ <PostAppMessageW>
     else
+      ifndef PostAppMessage
       PostAppMessage equ <PostAppMessageA>
+      endif
     endif
     HWND_BROADCAST equ (0ffffh)
     if (WINVER ge 0500h)
@@ -2466,20 +2583,17 @@ ifndef _WINUSER_
       if (_WIN32_WINNT ge 602h)
       endif
       @DefProto DllImport, WaitForInputIdle, WIN_STD_CALL_CONV,, <:HANDLE, :DWORD>, 8
-      ifndef _MAC
-      else
-        ;[...]
-      endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
+      ;[...]
       @DefProto DllImport, DefWindowProcA, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
-      ifndef _MAC
-      else
-        ;[...]
-      endif
       @DefProto DllImport, DefWindowProcW, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
       ifdef UNICODE
         DefWindowProc equ <DefWindowProcW>
       else
+        ifndef DefWindowProc
         DefWindowProc equ <DefWindowProcA>
+        endif
       endif
       @DefProto DllImport, PostQuitMessage, WIN_STD_CALL_CONV,, <:SDWORD>, 4
       ifdef STRICT
@@ -2488,17 +2602,25 @@ ifndef _WINUSER_
         ifdef UNICODE
           CallWindowProc equ <CallWindowProcW>
         else
+          ifndef CallWindowProc
           CallWindowProc equ <CallWindowProcA>
+          endif
         endif
       else
         @DefProto DllImport, CallWindowProcA, WIN_STD_CALL_CONV,, <:FARPROC, :HWND, :UINT, :WPARAM, :LPARAM>, 20
         @DefProto DllImport, CallWindowProcW, WIN_STD_CALL_CONV,, <:FARPROC, :HWND, :UINT, :WPARAM, :LPARAM>, 20
         ifdef UNICODE
+          ifndef CallWindowProc
           CallWindowProc equ <CallWindowProcW>
+          endif
         else
+          ifndef CallWindowProc
           CallWindowProc equ <CallWindowProcA>
+          endif
         endif
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, InSendMessage, WIN_STD_CALL_CONV,, <>, 0
     endif
     if (WINVER ge 0500h)
@@ -2514,57 +2636,78 @@ ifndef _WINUSER_
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, GetDoubleClickTime, WIN_STD_CALL_CONV,, <>, 0
       @DefProto DllImport, SetDoubleClickTime, WIN_STD_CALL_CONV,, <:UINT>, 4
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, RegisterClassA, WIN_STD_CALL_CONV,, <:ptr WNDCLASSA>, 4
       @DefProto DllImport, RegisterClassW, WIN_STD_CALL_CONV,, <:ptr WNDCLASSW>, 4
       ifdef UNICODE
         RegisterClass equ <RegisterClassW>
       else
+        ifndef RegisterClass
         RegisterClass equ <RegisterClassA>
+        endif
       endif
       @DefProto DllImport, UnregisterClassA, WIN_STD_CALL_CONV,, <:LPCSTR, :HINSTANCE>, 8
       @DefProto DllImport, UnregisterClassW, WIN_STD_CALL_CONV,, <:LPCWSTR, :HINSTANCE>, 8
       ifdef UNICODE
         UnregisterClass equ <UnregisterClassW>
       else
+        ifndef UnregisterClass
         UnregisterClass equ <UnregisterClassA>
+        endif
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, GetClassInfoA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCSTR, :LPWNDCLASSA>, 12
       @DefProto DllImport, GetClassInfoW, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCWSTR, :LPWNDCLASSW>, 12
       ifdef UNICODE
         GetClassInfo equ <GetClassInfoW>
       else
+        ifndef GetClassInfo
         GetClassInfo equ <GetClassInfoA>
+        endif
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       if (WINVER ge 0400h)
         @DefProto DllImport, RegisterClassExA, WIN_STD_CALL_CONV,, <:ptr WNDCLASSEXA>, 4
         @DefProto DllImport, RegisterClassExW, WIN_STD_CALL_CONV,, <:ptr WNDCLASSEXW>, 4
         ifdef UNICODE
           RegisterClassEx equ <RegisterClassExW>
         else
+          ifndef RegisterClassEx
           RegisterClassEx equ <RegisterClassExA>
+          endif
         endif
+      endif
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         @DefProto DllImport, GetClassInfoExA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCSTR, :LPWNDCLASSEXA>, 12
         @DefProto DllImport, GetClassInfoExW, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCWSTR, :LPWNDCLASSEXW>, 12
         ifdef UNICODE
           GetClassInfoEx equ <GetClassInfoExW>
         else
+          ifndef GetClassInfoEx
           GetClassInfoEx equ <GetClassInfoExA>
+          endif
         endif
       endif
     endif
     CW_USEDEFAULT equ (80000000h)
     HWND_DESKTOP equ (0)
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       if (_WIN32_WINNT ge 0501h)
-        TYPE_REGISTERCLASSNAMEW typedef proto WIN_STD_CALL_CONV :LPCWSTR
-        PREGISTERCLASSNAMEW typedef ptr TYPE_REGISTERCLASSNAMEW
+        TYPE_PREGISTERCLASSNAMEW typedef proto WIN_STD_CALL_CONV :LPCWSTR
+        PREGISTERCLASSNAMEW typedef ptr TYPE_PREGISTERCLASSNAMEW
+
       endif
       @DefProto DllImport, CreateWindowExA, WIN_STD_CALL_CONV,, <:DWORD, :LPCSTR, :LPCSTR, :DWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :HWND, :HMENU, :HINSTANCE, :LPVOID>, 48
       @DefProto DllImport, CreateWindowExW, WIN_STD_CALL_CONV,, <:DWORD, :LPCWSTR, :LPCWSTR, :DWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :HWND, :HMENU, :HINSTANCE, :LPVOID>, 48
       ifdef UNICODE
         CreateWindowEx equ <CreateWindowExW>
       else
+        ifndef CreateWindowEx
         CreateWindowEx equ <CreateWindowExA>
+        endif
       endif
     endif
     CreateWindowA macro lpClassName, lpWindowName, dwStyle, x, y, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam
@@ -2576,14 +2719,20 @@ ifndef _WINUSER_
     ifdef UNICODE
       CreateWindow equ <CreateWindowW>
     else
+      ifndef CreateWindow
       CreateWindow equ <CreateWindowA>
+      endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, IsWindow, WIN_STD_CALL_CONV,, <:HWND>, 4
       @DefProto DllImport, IsMenu, WIN_STD_CALL_CONV,, <:HMENU>, 4
       @DefProto DllImport, IsChild, WIN_STD_CALL_CONV,, <:HWND, :HWND>, 8
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, DestroyWindow, WIN_STD_CALL_CONV,, <:HWND>, 4
       @DefProto DllImport, ShowWindow, WIN_STD_CALL_CONV,, <:HWND, :SDWORD>, 8
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       if (WINVER ge 0500h)
         @DefProto DllImport, AnimateWindow, WIN_STD_CALL_CONV,, <:HWND, :DWORD, :DWORD>, 12
       endif
@@ -2649,20 +2798,25 @@ ifndef _WINUSER_
         FLASHW_STOP equ 0
         FLASHW_CAPTION equ 00000001h
         FLASHW_TRAY equ 00000002h
-        FLASHW_ALL equ <(FLASHW_CAPTION or FLASHW_TRAY)>
+        FLASHW_ALL equ (FLASHW_CAPTION or FLASHW_TRAY)
         FLASHW_TIMER equ 00000004h
         FLASHW_TIMERNOFG equ 0000000Ch
       endif
       @DefProto DllImport, ShowOwnedPopups, WIN_STD_CALL_CONV,, <:HWND, :BOOL>, 8
       @DefProto DllImport, OpenIcon, WIN_STD_CALL_CONV,, <:HWND>, 4
       @DefProto DllImport, CloseWindow, WIN_STD_CALL_CONV,, <:HWND>, 4
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, MoveWindow, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :BOOL>, 24
       @DefProto DllImport, SetWindowPos, WIN_STD_CALL_CONV,, <:HWND, :HWND, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :UINT>, 28
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, GetWindowPlacement, WIN_STD_CALL_CONV,, <:HWND, :ptr WINDOWPLACEMENT>, 8
       @DefProto DllImport, SetWindowPlacement, WIN_STD_CALL_CONV,, <:HWND, :ptr WINDOWPLACEMENT>, 8
       if (_WIN32_WINNT ge 0601h)
         WDA_NONE equ 00000000h
         WDA_MONITOR equ 00000001h
+        WDA_EXCLUDEFROMCAPTURE equ 00000011h
         @DefProto DllImport, GetWindowDisplayAffinity, WIN_STD_CALL_CONV,, <:HWND, :ptr DWORD>, 8
         @DefProto DllImport, SetWindowDisplayAffinity, WIN_STD_CALL_CONV,, <:HWND, :DWORD>, 8
       endif
@@ -2674,8 +2828,10 @@ ifndef _WINUSER_
         @DefProto DllImport, EndDeferWindowPos, WIN_STD_CALL_CONV,, <:HDWP>, 4
       endif
     endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, IsWindowVisible, WIN_STD_CALL_CONV,, <:HWND>, 4
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, IsIconic, WIN_STD_CALL_CONV,, <:HWND>, 4
       @DefProto DllImport, AnyPopup, WIN_STD_CALL_CONV,, <>, 0
       @DefProto DllImport, BringWindowToTop, WIN_STD_CALL_CONV,, <:HWND>, 4
@@ -2703,9 +2859,9 @@ ifndef _WINUSER_
     HWND_TOPMOST equ (- 1)
     HWND_NOTOPMOST equ (- 2)
     ifndef NOCTLMGR
-      include pshpack2.inc
+      @PackPush 2
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        DLGTEMPLATE struct
+        DLGTEMPLATE struct @Align
           style DWORD ?
           dwExtendedStyle DWORD ?
           cdit WORD ?
@@ -2734,7 +2890,7 @@ ifndef _WINUSER_
         endif
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        DLGITEMTEMPLATE struct
+        DLGITEMTEMPLATE struct @Align
           style DWORD ?
           dwExtendedStyle DWORD ?
           x SWORD ?
@@ -2758,21 +2914,25 @@ ifndef _WINUSER_
           LPDLGITEMTEMPLATE typedef LPDLGITEMTEMPLATEA
         endif
       endif
-      include poppack.inc
+      @PackPop
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         @DefProto DllImport, CreateDialogParamA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCSTR, :HWND, :DLGPROC, :LPARAM>, 20
         @DefProto DllImport, CreateDialogParamW, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCWSTR, :HWND, :DLGPROC, :LPARAM>, 20
         ifdef UNICODE
           CreateDialogParam equ <CreateDialogParamW>
         else
+          ifndef CreateDialogParam
           CreateDialogParam equ <CreateDialogParamA>
+          endif
         endif
         @DefProto DllImport, CreateDialogIndirectParamA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCDLGTEMPLATEA, :HWND, :DLGPROC, :LPARAM>, 20
         @DefProto DllImport, CreateDialogIndirectParamW, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCDLGTEMPLATEW, :HWND, :DLGPROC, :LPARAM>, 20
         ifdef UNICODE
           CreateDialogIndirectParam equ <CreateDialogIndirectParamW>
         else
+          ifndef CreateDialogIndirectParam
           CreateDialogIndirectParam equ <CreateDialogIndirectParamA>
+          endif
         endif
         CreateDialogA macro hInstance, lpName, hWndParent, lpDialogFunc
           exitm <CreateDialogParamA (hInstance, lpName, hWndParent, lpDialogFunc, 0)>
@@ -2783,7 +2943,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           CreateDialog equ <CreateDialogW>
         else
+          ifndef CreateDialog
           CreateDialog equ <CreateDialogA>
+          endif
         endif
         CreateDialogIndirectA macro hInstance, lpTemplate, hWndParent, lpDialogFunc
           exitm <CreateDialogIndirectParamA (hInstance, lpTemplate, hWndParent, lpDialogFunc, 0)>
@@ -2794,21 +2956,27 @@ ifndef _WINUSER_
         ifdef UNICODE
           CreateDialogIndirect equ <CreateDialogIndirectW>
         else
+          ifndef CreateDialogIndirect
           CreateDialogIndirect equ <CreateDialogIndirectA>
+          endif
         endif
         @DefProto DllImport, DialogBoxParamA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCSTR, :HWND, :DLGPROC, :LPARAM>, 20
         @DefProto DllImport, DialogBoxParamW, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCWSTR, :HWND, :DLGPROC, :LPARAM>, 20
         ifdef UNICODE
           DialogBoxParam equ <DialogBoxParamW>
         else
+          ifndef DialogBoxParam
           DialogBoxParam equ <DialogBoxParamA>
+          endif
         endif
         @DefProto DllImport, DialogBoxIndirectParamA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCDLGTEMPLATEA, :HWND, :DLGPROC, :LPARAM>, 20
         @DefProto DllImport, DialogBoxIndirectParamW, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCDLGTEMPLATEW, :HWND, :DLGPROC, :LPARAM>, 20
         ifdef UNICODE
           DialogBoxIndirectParam equ <DialogBoxIndirectParamW>
         else
+          ifndef DialogBoxIndirectParam
           DialogBoxIndirectParam equ <DialogBoxIndirectParamA>
+          endif
         endif
         DialogBoxA macro hInstance, lpTemplate, hWndParent, lpDialogFunc
           exitm <DialogBoxParamA (hInstance, lpTemplate, hWndParent, lpDialogFunc, 0)>
@@ -2819,7 +2987,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           DialogBox equ <DialogBoxW>
         else
+          ifndef DialogBox
           DialogBox equ <DialogBoxA>
+          endif
         endif
         DialogBoxIndirectA macro hInstance, lpTemplate, hWndParent, lpDialogFunc
           exitm <DialogBoxIndirectParamA (hInstance, lpTemplate, hWndParent, lpDialogFunc, 0)>
@@ -2830,7 +3000,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           DialogBoxIndirect equ <DialogBoxIndirectW>
         else
+          ifndef DialogBoxIndirect
           DialogBoxIndirect equ <DialogBoxIndirectA>
+          endif
         endif
         @DefProto DllImport, EndDialog, WIN_STD_CALL_CONV,, <:HWND, :INT_PTR>, 8
         @DefProto DllImport, GetDlgItem, WIN_STD_CALL_CONV,, <:HWND, :SDWORD>, 8
@@ -2841,14 +3013,18 @@ ifndef _WINUSER_
         ifdef UNICODE
           SetDlgItemText equ <SetDlgItemTextW>
         else
+          ifndef SetDlgItemText
           SetDlgItemText equ <SetDlgItemTextA>
+          endif
         endif
         @DefProto DllImport, GetDlgItemTextA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LPSTR, :SDWORD>, 16
         @DefProto DllImport, GetDlgItemTextW, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LPWSTR, :SDWORD>, 16
         ifdef UNICODE
           GetDlgItemText equ <GetDlgItemTextW>
         else
+          ifndef GetDlgItemText
           GetDlgItemText equ <GetDlgItemTextA>
+          endif
         endif
         @DefProto DllImport, CheckDlgButton, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :UINT>, 12
         @DefProto DllImport, CheckRadioButton, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :SDWORD, :SDWORD>, 16
@@ -2858,34 +3034,30 @@ ifndef _WINUSER_
         ifdef UNICODE
           SendDlgItemMessage equ <SendDlgItemMessageW>
         else
+          ifndef SendDlgItemMessage
           SendDlgItemMessage equ <SendDlgItemMessageA>
+          endif
         endif
         @DefProto DllImport, GetNextDlgGroupItem, WIN_STD_CALL_CONV,, <:HWND, :HWND, :BOOL>, 12
         @DefProto DllImport, GetNextDlgTabItem, WIN_STD_CALL_CONV,, <:HWND, :HWND, :BOOL>, 12
         @DefProto DllImport, GetDlgCtrlID, WIN_STD_CALL_CONV,, <:HWND>, 4
         @DefProto DllImport, GetDialogBaseUnits, WIN_STD_CALL_CONV,, <>, 0
-        ifndef _MAC
-        else
-          ;[...]
-        endif
+        ;[...]
         @DefProto DllImport, DefDlgProcA, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
-        ifndef _MAC
-        else
-          ;[...]
-        endif
         @DefProto DllImport, DefDlgProcW, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
         ifdef UNICODE
           DefDlgProc equ <DefDlgProcW>
         else
+          ifndef DefDlgProc
           DefDlgProc equ <DefDlgProcA>
+          endif
         endif
         DIALOG_CONTROL_DPI_CHANGE_BEHAVIORS typedef SDWORD
         DCDC_DEFAULT equ 0000h
         DCDC_DISABLE_FONT_UPDATE equ 0001h
         DCDC_DISABLE_RELAYOUT equ 0002h
-        ifndef MIDL_PASS
-          DEFINE_ENUM_FLAG_OPERATORS(DIALOG_CONTROL_DPI_CHANGE_BEHAVIORS)
-        endif
+
+        DEFINE_ENUM_FLAG_OPERATORS(DIALOG_CONTROL_DPI_CHANGE_BEHAVIORS)
         SetDialogControlDpiChangeBehavior proto WIN_STD_CALL_CONV :HWND, :DIALOG_CONTROL_DPI_CHANGE_BEHAVIORS, :DIALOG_CONTROL_DPI_CHANGE_BEHAVIORS
         GetDialogControlDpiChangeBehavior proto WIN_STD_CALL_CONV :HWND
         DIALOG_DPI_CHANGE_BEHAVIORS typedef SDWORD
@@ -2893,17 +3065,13 @@ ifndef _WINUSER_
         DDC_DISABLE_ALL equ 0001h
         DDC_DISABLE_RESIZE equ 0002h
         DDC_DISABLE_CONTROL_RELAYOUT equ 0004h
-        ifndef MIDL_PASS
-          DEFINE_ENUM_FLAG_OPERATORS(DIALOG_DPI_CHANGE_BEHAVIORS)
-        endif
+
+        DEFINE_ENUM_FLAG_OPERATORS(DIALOG_DPI_CHANGE_BEHAVIORS)
         SetDialogDpiChangeBehavior proto WIN_STD_CALL_CONV :HWND, :DIALOG_DPI_CHANGE_BEHAVIORS, :DIALOG_DPI_CHANGE_BEHAVIORS
         GetDialogDpiChangeBehavior proto WIN_STD_CALL_CONV :HWND
       endif
-      ifndef _MAC
-        DLGWINDOWEXTRA equ 30
-      else
-        ;[...]
-      endif
+      DLGWINDOWEXTRA equ 30
+      ;[...]
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       ifndef NOMSG
@@ -2912,7 +3080,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           CallMsgFilter equ <CallMsgFilterW>
         else
+          ifndef CallMsgFilter
           CallMsgFilter equ <CallMsgFilterA>
+          endif
         endif
       endif
       ifndef NOCLIPBOARD
@@ -2932,7 +3102,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           RegisterClipboardFormat equ <RegisterClipboardFormatW>
         else
+          ifndef RegisterClipboardFormat
           RegisterClipboardFormat equ <RegisterClipboardFormatA>
+          endif
         endif
         @DefProto DllImport, CountClipboardFormats, WIN_STD_CALL_CONV,, <>, 0
         @DefProto DllImport, EnumClipboardFormats, WIN_STD_CALL_CONV,, <:UINT>, 4
@@ -2941,7 +3113,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           GetClipboardFormatName equ <GetClipboardFormatNameW>
         else
+          ifndef GetClipboardFormatName
           GetClipboardFormatName equ <GetClipboardFormatNameA>
+          endif
         endif
         @DefProto DllImport, EmptyClipboard, WIN_STD_CALL_CONV,, <>, 0
         @DefProto DllImport, IsClipboardFormatAvailable, WIN_STD_CALL_CONV,, <:UINT>, 4
@@ -2958,28 +3132,36 @@ ifndef _WINUSER_
       ifdef UNICODE
         CharToOem equ <CharToOemW>
       else
+        ifndef CharToOem
         CharToOem equ <CharToOemA>
+        endif
       endif
       @DefProto DllImport, OemToCharA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPSTR>, 8
       @DefProto DllImport, OemToCharW, WIN_STD_CALL_CONV,, <:LPCSTR, :LPWSTR>, 8
       ifdef UNICODE
         OemToChar equ <OemToCharW>
       else
+        ifndef OemToChar
         OemToChar equ <OemToCharA>
+        endif
       endif
       @DefProto DllImport, CharToOemBuffA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPSTR, :DWORD>, 12
       @DefProto DllImport, CharToOemBuffW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPSTR, :DWORD>, 12
       ifdef UNICODE
         CharToOemBuff equ <CharToOemBuffW>
       else
+        ifndef CharToOemBuff
         CharToOemBuff equ <CharToOemBuffA>
+        endif
       endif
       @DefProto DllImport, OemToCharBuffA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPSTR, :DWORD>, 12
       @DefProto DllImport, OemToCharBuffW, WIN_STD_CALL_CONV,, <:LPCSTR, :LPWSTR, :DWORD>, 12
       ifdef UNICODE
         OemToCharBuff equ <OemToCharBuffW>
       else
+        ifndef OemToCharBuff
         OemToCharBuff equ <OemToCharBuffA>
+        endif
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
@@ -2988,42 +3170,54 @@ ifndef _WINUSER_
       ifdef UNICODE
         CharUpper equ <CharUpperW>
       else
+        ifndef CharUpper
         CharUpper equ <CharUpperA>
+        endif
       endif
       @DefProto DllImport, CharUpperBuffA, WIN_STD_CALL_CONV,, <:LPSTR, :DWORD>, 8
       @DefProto DllImport, CharUpperBuffW, WIN_STD_CALL_CONV,, <:LPWSTR, :DWORD>, 8
       ifdef UNICODE
         CharUpperBuff equ <CharUpperBuffW>
       else
+        ifndef CharUpperBuff
         CharUpperBuff equ <CharUpperBuffA>
+        endif
       endif
       @DefProto DllImport, CharLowerA, WIN_STD_CALL_CONV,, <:LPSTR>, 4
       @DefProto DllImport, CharLowerW, WIN_STD_CALL_CONV,, <:LPWSTR>, 4
       ifdef UNICODE
         CharLower equ <CharLowerW>
       else
+        ifndef CharLower
         CharLower equ <CharLowerA>
+        endif
       endif
       @DefProto DllImport, CharLowerBuffA, WIN_STD_CALL_CONV,, <:LPSTR, :DWORD>, 8
       @DefProto DllImport, CharLowerBuffW, WIN_STD_CALL_CONV,, <:LPWSTR, :DWORD>, 8
       ifdef UNICODE
         CharLowerBuff equ <CharLowerBuffW>
       else
+        ifndef CharLowerBuff
         CharLowerBuff equ <CharLowerBuffA>
+        endif
       endif
       @DefProto DllImport, CharNextA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
       @DefProto DllImport, CharNextW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
       ifdef UNICODE
         CharNext equ <CharNextW>
       else
+        ifndef CharNext
         CharNext equ <CharNextA>
+        endif
       endif
       @DefProto DllImport, CharPrevA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR>, 8
       @DefProto DllImport, CharPrevW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR>, 8
       ifdef UNICODE
         CharPrev equ <CharPrevW>
       else
+        ifndef CharPrev
         CharPrev equ <CharPrevA>
+        endif
       endif
       if (WINVER ge 0400h)
         @DefProto DllImport, CharNextExA, WIN_STD_CALL_CONV,, <:WORD, :LPCSTR, :DWORD>, 12
@@ -3047,28 +3241,36 @@ ifndef _WINUSER_
         ifdef UNICODE
           IsCharAlpha equ <IsCharAlphaW>
         else
+          ifndef IsCharAlpha
           IsCharAlpha equ <IsCharAlphaA>
+          endif
         endif
         @DefProto DllImport, IsCharAlphaNumericA, WIN_STD_CALL_CONV,, <:CHAR>, 4
         @DefProto DllImport, IsCharAlphaNumericW, WIN_STD_CALL_CONV,, <:WCHAR>, 4
         ifdef UNICODE
           IsCharAlphaNumeric equ <IsCharAlphaNumericW>
         else
+          ifndef IsCharAlphaNumeric
           IsCharAlphaNumeric equ <IsCharAlphaNumericA>
+          endif
         endif
         @DefProto DllImport, IsCharUpperA, WIN_STD_CALL_CONV,, <:CHAR>, 4
         @DefProto DllImport, IsCharUpperW, WIN_STD_CALL_CONV,, <:WCHAR>, 4
         ifdef UNICODE
           IsCharUpper equ <IsCharUpperW>
         else
+          ifndef IsCharUpper
           IsCharUpper equ <IsCharUpperA>
+          endif
         endif
         @DefProto DllImport, IsCharLowerA, WIN_STD_CALL_CONV,, <:CHAR>, 4
         @DefProto DllImport, IsCharLowerW, WIN_STD_CALL_CONV,, <:WCHAR>, 4
         ifdef UNICODE
           IsCharLower equ <IsCharLowerW>
         else
+          ifndef IsCharLower
           IsCharLower equ <IsCharLowerA>
+          endif
         endif
       endif
     endif
@@ -3088,7 +3290,9 @@ ifndef _WINUSER_
       ifdef UNICODE
         GetKeyNameText equ <GetKeyNameTextW>
       else
+        ifndef GetKeyNameText
         GetKeyNameText equ <GetKeyNameTextA>
+        endif
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
@@ -3104,7 +3308,9 @@ ifndef _WINUSER_
       ifdef UNICODE
         VkKeyScan equ <VkKeyScanW>
       else
+        ifndef VkKeyScan
         VkKeyScan equ <VkKeyScanA>
+        endif
       endif
       if (WINVER ge 0400h)
         @DefProto DllImport, VkKeyScanExA, WIN_STD_CALL_CONV,, <:CHAR, :HKL>, 8
@@ -3112,7 +3318,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           VkKeyScanEx equ <VkKeyScanExW>
         else
+          ifndef VkKeyScanEx
           VkKeyScanEx equ <VkKeyScanExA>
+          endif
         endif
       endif
       KEYEVENTF_EXTENDEDKEY equ 0001h
@@ -3121,7 +3329,7 @@ ifndef _WINUSER_
         KEYEVENTF_UNICODE equ 0004h
         KEYEVENTF_SCANCODE equ 0008h
       endif
-      @DefProto DllImport, keybd_event, WIN_STD_CALL_CONV,, <:BYTE, :BYTE, :DWORD, :ULONG_PTR>, 20
+      @DefProto DllImport, keybd_event, WIN_STD_CALL_CONV,, <:BYTE, :BYTE, :DWORD, :ULONG_PTR>, 16
     endif
     MOUSEEVENTF_MOVE equ 0001h
     MOUSEEVENTF_LEFTDOWN equ 0002h
@@ -3142,10 +3350,10 @@ ifndef _WINUSER_
     MOUSEEVENTF_VIRTUALDESK equ 4000h
     MOUSEEVENTF_ABSOLUTE equ 8000h
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      @DefProto DllImport, mouse_event, WIN_STD_CALL_CONV,, <:DWORD, :DWORD, :DWORD, :DWORD, :ULONG_PTR>, 24
+      @DefProto DllImport, mouse_event, WIN_STD_CALL_CONV,, <:DWORD, :DWORD, :DWORD, :DWORD, :ULONG_PTR>, 20
     endif
     if (_WIN32_WINNT gt 0400h)
-      MOUSEINPUT struct
+      MOUSEINPUT struct @Align
         dx_ LONG ?
         dy LONG ?
         mouseData DWORD ?
@@ -3156,7 +3364,7 @@ ifndef _WINUSER_
       tagMOUSEINPUT typedef MOUSEINPUT
       PMOUSEINPUT typedef ptr MOUSEINPUT
       LPMOUSEINPUT typedef ptr MOUSEINPUT
-      KEYBDINPUT struct
+      KEYBDINPUT struct @Align
         wVk WORD ?
         wScan WORD ?
         dwFlags DWORD ?
@@ -3167,7 +3375,7 @@ ifndef _WINUSER_
       PKEYBDINPUT typedef ptr KEYBDINPUT
       LPKEYBDINPUT typedef ptr KEYBDINPUT
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        HARDWAREINPUT struct
+        HARDWAREINPUT struct @Align
           uMsg DWORD ?
           wParamL WORD ?
           wParamH WORD ?
@@ -3178,8 +3386,9 @@ ifndef _WINUSER_
         INPUT_MOUSE equ 0
         INPUT_KEYBOARD equ 1
         INPUT_HARDWARE equ 2
-        INPUT struct
+        INPUT struct @Align
           type_ DWORD ?
+          align TARGET_BITNESS/8
           union
             mi MOUSEINPUT <>
             ki KEYBDINPUT <>
@@ -3195,7 +3404,7 @@ ifndef _WINUSER_
     if (WINVER ge 0601h)
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         DECLARE_HANDLE HTOUCHINPUT
-        TOUCHINPUT struct
+        TOUCHINPUT struct @Align
           x LONG ?
           y LONG ?
           hSource HANDLE ?
@@ -3229,8 +3438,8 @@ ifndef _WINUSER_
         @DefProto DllImport, GetTouchInputInfo, WIN_STD_CALL_CONV,, <:HTOUCHINPUT, :UINT, :PTOUCHINPUT, :SDWORD>, 16
         @DefProto DllImport, CloseTouchInputHandle, WIN_STD_CALL_CONV,, <:HTOUCHINPUT>, 4
       endif
-      TWF_FINETOUCH equ 00000001h
-      TWF_WANTPALM equ 00000002h
+      TWF_FINETOUCH equ (00000001h)
+      TWF_WANTPALM equ (00000002h)
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         @DefProto DllImport, RegisterTouchWindow, WIN_STD_CALL_CONV,, <:HWND, :ULONG>, 8
         @DefProto DllImport, UnregisterTouchWindow, WIN_STD_CALL_CONV,, <:HWND>, 4
@@ -3248,6 +3457,7 @@ ifndef _WINUSER_
         if (WINVER ge 0603h)
           PT_TOUCHPAD equ 5
         endif
+
         POINTER_INPUT_TYPE typedef DWORD
         POINTER_FLAGS typedef UINT32
       endif
@@ -3270,8 +3480,8 @@ ifndef _WINUSER_
       POINTER_FLAG_HWHEEL equ 00100000h
       POINTER_FLAG_CAPTURECHANGED equ 00200000h
       POINTER_FLAG_HASTRANSFORM equ 00400000h
-      POINTER_MOD_SHIFT equ 0004h
-      POINTER_MOD_CTRL equ 0008h
+      POINTER_MOD_SHIFT equ (0004h)
+      POINTER_MOD_CTRL equ (0008h)
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         POINTER_BUTTON_CHANGE_TYPE typedef SDWORD
         POINTER_CHANGE_NONE equ 0
@@ -3286,7 +3496,8 @@ ifndef _WINUSER_
         POINTER_CHANGE_FIFTHBUTTON_DOWN equ 9
         POINTER_CHANGE_FIFTHBUTTON_UP equ 10
         tagPOINTER_BUTTON_CHANGE_TYPE typedef POINTER_BUTTON_CHANGE_TYPE
-        POINTER_INFO struct
+
+        POINTER_INFO struct @Align
           pointerType POINTER_INPUT_TYPE ?
           pointerId UINT32 ?
           frameId UINT32 ?
@@ -3312,7 +3523,7 @@ ifndef _WINUSER_
         TOUCH_MASK_CONTACTAREA equ 00000001h
         TOUCH_MASK_ORIENTATION equ 00000002h
         TOUCH_MASK_PRESSURE equ 00000004h
-        POINTER_TOUCH_INFO struct
+        POINTER_TOUCH_INFO struct @Align
           pointerInfo POINTER_INFO <>
           touchFlags TOUCH_FLAGS ?
           touchMask TOUCH_MASK ?
@@ -3333,7 +3544,7 @@ ifndef _WINUSER_
         PEN_MASK_ROTATION equ 00000002h
         PEN_MASK_TILT_X equ 00000004h
         PEN_MASK_TILT_Y equ 00000008h
-        POINTER_PEN_INFO struct
+        POINTER_PEN_INFO struct @Align
           pointerInfo POINTER_INFO <>
           penFlags PEN_FLAGS ?
           penMask PEN_MASK ?
@@ -3359,7 +3570,7 @@ ifndef _WINUSER_
         exitm <(LOWORD(wParam))>
       endm
       IS_POINTER_FLAG_SET_WPARAM macro wParam, flag
-        exitm <((HIWORD(wParam) and (flag)) == (flag))>
+        exitm <((HIWORD(wParam) and (flag)) eq (flag))>
       endm
       IS_POINTER_NEW_WPARAM macro wParam
         exitm <IS_POINTER_FLAG_SET_WPARAM(wParam, POINTER_MESSAGE_FLAG_NEW)>
@@ -3400,10 +3611,15 @@ ifndef _WINUSER_
       TOUCH_FEEDBACK_DEFAULT equ 1h
       TOUCH_FEEDBACK_INDIRECT equ 2h
       TOUCH_FEEDBACK_NONE equ 3h
+      POINTER_FEEDBACK_MODE typedef SDWORD
+      POINTER_FEEDBACK_DEFAULT equ 1
+      POINTER_FEEDBACK_INDIRECT equ 2
+      POINTER_FEEDBACK_NONE equ 3
+
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         @DefProto DllImport, InitializeTouchInjection, WIN_STD_CALL_CONV,, <:UINT32, :DWORD>, 8
         @DefProto DllImport, InjectTouchInput, WIN_STD_CALL_CONV,, <:UINT32, :ptr POINTER_TOUCH_INFO>, 8
-        USAGE_PROPERTIES struct
+        USAGE_PROPERTIES struct @Align
           level USHORT ?
           page_ USHORT ?
           usage USHORT ?
@@ -3417,8 +3633,9 @@ ifndef _WINUSER_
         USAGE_PROPERTIES ends
         tagUSAGE_PROPERTIES typedef USAGE_PROPERTIES
         PUSAGE_PROPERTIES typedef ptr USAGE_PROPERTIES
-        POINTER_TYPE_INFO struct
+        POINTER_TYPE_INFO struct @Align
           type_ POINTER_INPUT_TYPE ?
+          align 8
           union
             touchInfo POINTER_TOUCH_INFO <>
             penInfo POINTER_PEN_INFO <>
@@ -3426,7 +3643,7 @@ ifndef _WINUSER_
         POINTER_TYPE_INFO ends
         tagPOINTER_TYPE_INFO typedef POINTER_TYPE_INFO
         PPOINTER_TYPE_INFO typedef ptr POINTER_TYPE_INFO
-        INPUT_INJECTION_VALUE struct
+        INPUT_INJECTION_VALUE struct @Align
           page_ USHORT ?
           usage USHORT ?
           value INT32 ?
@@ -3453,6 +3670,12 @@ ifndef _WINUSER_
         @DefProto DllImport, UnregisterPointerInputTarget, WIN_STD_CALL_CONV,, <:HWND, :POINTER_INPUT_TYPE>, 8
         @DefProto DllImport, RegisterPointerInputTargetEx, WIN_STD_CALL_CONV,, <:HWND, :POINTER_INPUT_TYPE, :BOOL>, 12
         @DefProto DllImport, UnregisterPointerInputTargetEx, WIN_STD_CALL_CONV,, <:HWND, :POINTER_INPUT_TYPE>, 8
+        if (NTDDI_VERSION ge NTDDI_WIN10_RS5)
+          DECLARE_HANDLE HSYNTHETICPOINTERDEVICE
+          @DefProto DllImport, CreateSyntheticPointerDevice, WIN_STD_CALL_CONV,, <:POINTER_INPUT_TYPE, :ULONG, :POINTER_FEEDBACK_MODE>, 12
+          @DefProto DllImport, InjectSyntheticPointerInput, WIN_STD_CALL_CONV,, <:HSYNTHETICPOINTERDEVICE, :ptr POINTER_TYPE_INFO, :UINT32>, 12
+          @DefProto DllImport, DestroySyntheticPointerDevice, WIN_STD_CALL_CONV,, <:HSYNTHETICPOINTERDEVICE>, 4
+        endif
         @DefProto DllImport, EnableMouseInPointer, WIN_STD_CALL_CONV,, <:BOOL>, 4
         @DefProto DllImport, IsMouseInPointerEnabled, WIN_STD_CALL_CONV,, <>, 0
         if WDK_NTDDI_VERSION ge NTDDI_WIN10_RS3
@@ -3462,13 +3685,13 @@ ifndef _WINUSER_
         TOUCH_HIT_TESTING_CLIENT equ 1h
         TOUCH_HIT_TESTING_NONE equ 2h
         @DefProto DllImport, RegisterTouchHitTestingWindow, WIN_STD_CALL_CONV,, <:HWND, :ULONG>, 8
-        TOUCH_HIT_TESTING_PROXIMITY_EVALUATION struct
+        TOUCH_HIT_TESTING_PROXIMITY_EVALUATION struct @Align
           score UINT16 ?
           adjustedPoint POINT <>
         TOUCH_HIT_TESTING_PROXIMITY_EVALUATION ends
         tagTOUCH_HIT_TESTING_PROXIMITY_EVALUATION typedef TOUCH_HIT_TESTING_PROXIMITY_EVALUATION
         PTOUCH_HIT_TESTING_PROXIMITY_EVALUATION typedef ptr TOUCH_HIT_TESTING_PROXIMITY_EVALUATION
-        TOUCH_HIT_TESTING_INPUT struct
+        TOUCH_HIT_TESTING_INPUT struct @Align
           pointerId UINT32 ?
           point POINT <>
           boundingBox RECT <>
@@ -3496,6 +3719,7 @@ ifndef _WINUSER_
         FEEDBACK_GESTURE_PRESSANDTAP equ 11
         FEEDBACK_MAX equ 0FFFFFFFFh
         tagFEEDBACK_TYPE typedef FEEDBACK_TYPE
+
         GWFS_INCLUDE_ANCESTORS equ 00000001h
         @DefProto DllImport, GetWindowFeedbackSetting, WIN_STD_CALL_CONV,, <:HWND, :FEEDBACK_TYPE, :DWORD, :ptr UINT32, :ptr VOID>, 20
         @DefProto DllImport, SetWindowFeedbackSetting, WIN_STD_CALL_CONV,, <:HWND, :FEEDBACK_TYPE, :DWORD, :UINT32, :ptr VOID>, 20
@@ -3503,9 +3727,7 @@ ifndef _WINUSER_
     endif
     if (WINVER ge 0603h)
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        if _MSC_VER ge 1200
-        endif
-        INPUT_TRANSFORM struct
+        INPUT_TRANSFORM struct @Align
           union
             struct
               _11 REAL4 ?
@@ -3529,8 +3751,6 @@ ifndef _WINUSER_
           ends
         INPUT_TRANSFORM ends
         tagINPUT_TRANSFORM typedef INPUT_TRANSFORM
-        if _MSC_VER ge 1200
-        endif
         @DefProto DllImport, GetPointerInputTransform, WIN_STD_CALL_CONV,, <:UINT32, :UINT32, :ptr INPUT_TRANSFORM>, 12
       endif
     endif
@@ -3538,7 +3758,7 @@ ifndef _WINUSER_
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_PC_APP)
       if (_WIN32_WINNT ge 0500h)
-        LASTINPUTINFO struct
+        LASTINPUTINFO struct @Align
           cbSize UINT ?
           dwTime DWORD ?
         LASTINPUTINFO ends
@@ -3553,7 +3773,9 @@ ifndef _WINUSER_
       ifdef UNICODE
         MapVirtualKey equ <MapVirtualKeyW>
       else
+        ifndef MapVirtualKey
         MapVirtualKey equ <MapVirtualKeyA>
+        endif
       endif
       if (WINVER ge 0400h)
         @DefProto DllImport, MapVirtualKeyExA, WIN_STD_CALL_CONV,, <:UINT, :UINT, :HKL>, 12
@@ -3561,17 +3783,19 @@ ifndef _WINUSER_
         ifdef UNICODE
           MapVirtualKeyEx equ <MapVirtualKeyExW>
         else
+          ifndef MapVirtualKeyEx
           MapVirtualKeyEx equ <MapVirtualKeyExA>
+          endif
         endif
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        MAPVK_VK_TO_VSC equ 0
-        MAPVK_VSC_TO_VK equ 1
-        MAPVK_VK_TO_CHAR equ 2
-        MAPVK_VSC_TO_VK_EX equ 3
+        MAPVK_VK_TO_VSC equ (0)
+        MAPVK_VSC_TO_VK equ (1)
+        MAPVK_VK_TO_CHAR equ (2)
+        MAPVK_VSC_TO_VK_EX equ (3)
       endif
       if (WINVER ge 0600h)
-        MAPVK_VK_TO_VSC_EX equ 4
+        MAPVK_VK_TO_VSC_EX equ (4)
       endif
       @DefProto DllImport, GetInputState, WIN_STD_CALL_CONV,, <>, 0
       @DefProto DllImport, GetQueueStatus, WIN_STD_CALL_CONV,, <:UINT>, 4
@@ -3600,30 +3824,42 @@ ifndef _WINUSER_
       QS_TOUCH equ 0800h
       QS_POINTER equ 1000h
     endif
-    QS_MOUSE equ <(QS_MOUSEMOVE or QS_MOUSEBUTTON)>
+    QS_MOUSE equ (QS_MOUSEMOVE or QS_MOUSEBUTTON)
     if (_WIN32_WINNT ge 602h)
-      QS_INPUT equ <(QS_MOUSE or QS_KEY or QS_RAWINPUT or QS_TOUCH or QS_POINTER)>
+      QS_INPUT equ (QS_MOUSE or QS_KEY or QS_RAWINPUT or QS_TOUCH or QS_POINTER)
     else
       if (_WIN32_WINNT ge 0501h)
-        QS_INPUT equ <(QS_MOUSE or QS_KEY or QS_RAWINPUT)>
+        ifndef QS_INPUT
+        QS_INPUT equ (QS_MOUSE or QS_KEY or QS_RAWINPUT)
+        endif
       else
-        QS_INPUT equ <(QS_MOUSE or QS_KEY)>
+        ifndef QS_INPUT
+        QS_INPUT equ (QS_MOUSE or QS_KEY)
+        endif
       endif
     endif
-    QS_ALLEVENTS equ <(QS_INPUT or QS_POSTMESSAGE or QS_TIMER or QS_PAINT or QS_HOTKEY)>
-    QS_ALLINPUT equ <(QS_INPUT or QS_POSTMESSAGE or QS_TIMER or QS_PAINT or QS_HOTKEY or QS_SENDMESSAGE)>
-    USER_TIMER_MAXIMUM equ 7FFFFFFFh
-    USER_TIMER_MINIMUM equ 0000000Ah
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    QS_ALLEVENTS equ (QS_INPUT or QS_POSTMESSAGE or QS_TIMER or QS_PAINT or QS_HOTKEY)
+    QS_ALLINPUT equ (QS_INPUT or QS_POSTMESSAGE or QS_TIMER or QS_PAINT or QS_HOTKEY or QS_SENDMESSAGE)
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
+      USER_TIMER_MAXIMUM equ 7FFFFFFFh
+      USER_TIMER_MINIMUM equ 0000000Ah
       @DefProto DllImport, SetTimer, WIN_STD_CALL_CONV,, <:HWND, :UINT_PTR, :UINT, :TIMERPROC>, 16
       if (WINVER ge 0601h)
-        TIMERV_DEFAULT_COALESCING equ 0
-        TIMERV_NO_COALESCING equ 0FFFFFFFFh
-        TIMERV_COALESCING_MIN equ 1
-        TIMERV_COALESCING_MAX equ 7FFFFFF5h
+        TIMERV_DEFAULT_COALESCING equ (0)
+        TIMERV_NO_COALESCING equ (0FFFFFFFFh)
+        TIMERV_COALESCING_MIN equ (1)
+        TIMERV_COALESCING_MAX equ (7FFFFFF5h)
+      endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+      if (WINVER ge 0601h)
         @DefProto DllImport, SetCoalescableTimer, WIN_STD_CALL_CONV,, <:HWND, :UINT_PTR, :UINT, :TIMERPROC, :ULONG>, 20
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, KillTimer, WIN_STD_CALL_CONV,, <:HWND, :UINT_PTR>, 8
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, IsWindowUnicode, WIN_STD_CALL_CONV,, <:HWND>, 4
       @DefProto DllImport, EnableWindow, WIN_STD_CALL_CONV,, <:HWND, :BOOL>, 8
       @DefProto DllImport, IsWindowEnabled, WIN_STD_CALL_CONV,, <:HWND>, 4
@@ -3632,14 +3868,18 @@ ifndef _WINUSER_
       ifdef UNICODE
         LoadAccelerators equ <LoadAcceleratorsW>
       else
+        ifndef LoadAccelerators
         LoadAccelerators equ <LoadAcceleratorsA>
+        endif
       endif
       @DefProto DllImport, CreateAcceleratorTableA, WIN_STD_CALL_CONV,, <:LPACCEL, :SDWORD>, 8
       @DefProto DllImport, CreateAcceleratorTableW, WIN_STD_CALL_CONV,, <:LPACCEL, :SDWORD>, 8
       ifdef UNICODE
         CreateAcceleratorTable equ <CreateAcceleratorTableW>
       else
+        ifndef CreateAcceleratorTable
         CreateAcceleratorTable equ <CreateAcceleratorTableA>
+        endif
       endif
       @DefProto DllImport, DestroyAcceleratorTable, WIN_STD_CALL_CONV,, <:HACCEL>, 4
       @DefProto DllImport, CopyAcceleratorTableA, WIN_STD_CALL_CONV,, <:HACCEL, :LPACCEL, :SDWORD>, 12
@@ -3647,7 +3887,9 @@ ifndef _WINUSER_
       ifdef UNICODE
         CopyAcceleratorTable equ <CopyAcceleratorTableW>
       else
+        ifndef CopyAcceleratorTable
         CopyAcceleratorTable equ <CopyAcceleratorTableA>
+        endif
       endif
       ifndef NOMSG
         @DefProto DllImport, TranslateAcceleratorA, WIN_STD_CALL_CONV,, <:HWND, :HACCEL, :LPMSG>, 12
@@ -3655,7 +3897,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           TranslateAccelerator equ <TranslateAcceleratorW>
         else
+          ifndef TranslateAccelerator
           TranslateAccelerator equ <TranslateAcceleratorA>
+          endif
         endif
       endif
     endif
@@ -3772,16 +4016,24 @@ ifndef _WINUSER_
         SM_DIGITIZER equ 94
         SM_MAXIMUMTOUCHES equ 95
       endif
-      if (WINVER lt 0500h) and ( not Defined(_WIN32_WINNT) or (_WIN32_WINNT lt 0400h))
+      if (WINVER lt 0500h) and ( not Defined(_WIN32_WINNT) or (DefinedValue(_WIN32_WINNT) lt 0400h))
         SM_CMETRICS equ 76
       elseif WINVER eq 500h
+        ifndef SM_CMETRICS
         SM_CMETRICS equ 83
+        endif
       elseif WINVER eq 501h
+        ifndef SM_CMETRICS
         SM_CMETRICS equ 91
+        endif
       elseif WINVER eq 600h
+        ifndef SM_CMETRICS
         SM_CMETRICS equ 93
+        endif
       else
+        ifndef SM_CMETRICS
         SM_CMETRICS equ 97
+        endif
       endif
       if (WINVER ge 0500h)
         SM_REMOTESESSION equ 1000h
@@ -3813,14 +4065,18 @@ ifndef _WINUSER_
         ifdef UNICODE
           LoadMenu equ <LoadMenuW>
         else
+          ifndef LoadMenu
           LoadMenu equ <LoadMenuA>
+          endif
         endif
         @DefProto DllImport, LoadMenuIndirectA, WIN_STD_CALL_CONV,, <:ptr MENUTEMPLATEA>, 4
         @DefProto DllImport, LoadMenuIndirectW, WIN_STD_CALL_CONV,, <:ptr MENUTEMPLATEW>, 4
         ifdef UNICODE
           LoadMenuIndirect equ <LoadMenuIndirectW>
         else
+          ifndef LoadMenuIndirect
           LoadMenuIndirect equ <LoadMenuIndirectA>
+          endif
         endif
         @DefProto DllImport, GetMenu, WIN_STD_CALL_CONV,, <:HWND>, 4
         @DefProto DllImport, SetMenu, WIN_STD_CALL_CONV,, <:HWND, :HMENU>, 8
@@ -3829,7 +4085,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           ChangeMenu equ <ChangeMenuW>
         else
+          ifndef ChangeMenu
           ChangeMenu equ <ChangeMenuA>
+          endif
         endif
         @DefProto DllImport, HiliteMenuItem, WIN_STD_CALL_CONV,, <:HWND, :HMENU, :UINT, :UINT>, 16
         @DefProto DllImport, GetMenuStringA, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :LPSTR, :SDWORD, :UINT>, 20
@@ -3837,7 +4095,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           GetMenuString equ <GetMenuStringW>
         else
+          ifndef GetMenuString
           GetMenuString equ <GetMenuStringA>
+          endif
         endif
         @DefProto DllImport, GetMenuState, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :UINT>, 12
         @DefProto DllImport, DrawMenuBar, WIN_STD_CALL_CONV,, <:HWND>, 4
@@ -3858,21 +4118,27 @@ ifndef _WINUSER_
         ifdef UNICODE
           InsertMenu equ <InsertMenuW>
         else
+          ifndef InsertMenu
           InsertMenu equ <InsertMenuA>
+          endif
         endif
         @DefProto DllImport, AppendMenuA, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :UINT_PTR, :LPCSTR>, 16
         @DefProto DllImport, AppendMenuW, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :UINT_PTR, :LPCWSTR>, 16
         ifdef UNICODE
           AppendMenu equ <AppendMenuW>
         else
+          ifndef AppendMenu
           AppendMenu equ <AppendMenuA>
+          endif
         endif
         @DefProto DllImport, ModifyMenuA, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :UINT, :UINT_PTR, :LPCSTR>, 20
         @DefProto DllImport, ModifyMenuW, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :UINT, :UINT_PTR, :LPCWSTR>, 20
         ifdef UNICODE
           ModifyMenu equ <ModifyMenuW>
         else
+          ifndef ModifyMenu
           ModifyMenu equ <ModifyMenuA>
+          endif
         endif
         @DefProto DllImport, RemoveMenu, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :UINT>, 12
         @DefProto DllImport, DeleteMenu, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :UINT>, 12
@@ -3884,7 +4150,7 @@ ifndef _WINUSER_
           MNC_CLOSE equ 1
           MNC_EXECUTE equ 2
           MNC_SELECT equ 3
-          TPMPARAMS struct
+          TPMPARAMS struct @Align
             cbSize UINT ?
             rcExclude RECT <>
           TPMPARAMS ends
@@ -3908,7 +4174,7 @@ ifndef _WINUSER_
           MIM_MENUDATA equ 00000008h
           MIM_STYLE equ 00000010h
           MIM_APPLYTOSUBMENUS equ 80000000h
-          MENUINFO struct
+          MENUINFO struct @Align
             cbSize DWORD ?
             fMask DWORD ?
             dwStyle DWORD ?
@@ -3925,7 +4191,7 @@ ifndef _WINUSER_
           @DefProto DllImport, EndMenu, WIN_STD_CALL_CONV,, <>, 0
           MND_CONTINUE equ 0
           MND_ENDMENU equ 1
-          MENUGETOBJECTINFO struct
+          MENUGETOBJECTINFO struct @Align
             dwFlags DWORD ?
             uPos UINT ?
             hmenu HMENU ?
@@ -3964,7 +4230,7 @@ ifndef _WINUSER_
           HBMMENU_POPUP_MINIMIZE equ (11)
         endif
         if (WINVER ge 0400h)
-          MENUITEMINFOA struct
+          MENUITEMINFOA struct @Align
             cbSize UINT ?
             fMask UINT ?
             fType UINT ?
@@ -3982,7 +4248,7 @@ ifndef _WINUSER_
           MENUITEMINFOA ends
           tagMENUITEMINFOA typedef MENUITEMINFOA
           LPMENUITEMINFOA typedef ptr MENUITEMINFOA
-          MENUITEMINFOW struct
+          MENUITEMINFOW struct @Align
             cbSize UINT ?
             fMask UINT ?
             fType UINT ?
@@ -4019,21 +4285,27 @@ ifndef _WINUSER_
           ifdef UNICODE
             InsertMenuItem equ <InsertMenuItemW>
           else
+            ifndef InsertMenuItem
             InsertMenuItem equ <InsertMenuItemA>
+            endif
           endif
           @DefProto DllImport, GetMenuItemInfoA, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :BOOL, :LPMENUITEMINFOA>, 16
           @DefProto DllImport, GetMenuItemInfoW, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :BOOL, :LPMENUITEMINFOW>, 16
           ifdef UNICODE
             GetMenuItemInfo equ <GetMenuItemInfoW>
           else
+            ifndef GetMenuItemInfo
             GetMenuItemInfo equ <GetMenuItemInfoA>
+            endif
           endif
           @DefProto DllImport, SetMenuItemInfoA, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :BOOL, :LPCMENUITEMINFOA>, 16
           @DefProto DllImport, SetMenuItemInfoW, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :BOOL, :LPCMENUITEMINFOW>, 16
           ifdef UNICODE
             SetMenuItemInfo equ <SetMenuItemInfoW>
           else
+            ifndef SetMenuItemInfo
             SetMenuItemInfo equ <SetMenuItemInfoA>
+            endif
           endif
           GMDI_USEDISABLED equ 0001h
           GMDI_GOINTOPOPUPS equ 0002h
@@ -4076,7 +4348,7 @@ ifndef _WINUSER_
     endif
     if (WINVER ge 0400h)
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        DROPSTRUCT struct
+        DROPSTRUCT struct @Align
           hwndSource HWND ?
           hwndSink HWND ?
           wFmt DWORD ?
@@ -4097,7 +4369,7 @@ ifndef _WINUSER_
       DO_DROPFILE equ 454C4946h
       DO_PRINTFILE equ 544E5250h
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        @DefProto DllImport, DragObject, WIN_STD_CALL_CONV,, <:HWND, :HWND, :UINT, :ULONG_PTR, :HCURSOR>, 24
+        @DefProto DllImport, DragObject, WIN_STD_CALL_CONV,, <:HWND, :HWND, :UINT, :ULONG_PTR, :HCURSOR>, 20
         @DefProto DllImport, DragDetect, WIN_STD_CALL_CONV,, <:HWND, :POINT>, 12
       endif
     endif
@@ -4135,7 +4407,7 @@ ifndef _WINUSER_
           endif
         endif
         if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-          DRAWTEXTPARAMS struct
+          DRAWTEXTPARAMS struct @Align
             cbSize UINT ?
             iTabLength SDWORD ?
             iLeftMargin SDWORD ?
@@ -4148,28 +4420,30 @@ ifndef _WINUSER_
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         _In_bypassable_reads_or_z_ macro size_
-          exitm <_When_(((size_) == - 1) or (_String_length_ (_Curr_) < (size_)), _In_z_) _When_(((size_) != - 1) and (_String_length_ (_Curr_) >= (size_)), _In_reads_(size_))>
+          exitm <_When_(((size_) eq - 1) or (_String_length_ (_Curr_) lt (size_)), _In_z_) _When_(((size_) ne - 1) and (_String_length_ (_Curr_) ge (size_)), _In_reads_(size_))>
         endm
         _Inout_grows_updates_bypassable_or_z_ macro size_, grows
-          exitm <_When_(((size_) == - 1) or (_String_length_ (_Curr_) < (size_)), _Pre_z_ _Pre_valid_ _Out_writes_z_(_String_length_ (_Curr_) + (grows))) _When_(((size_) != - 1) and (_String_length_ (_Curr_) >= (size_)), _Pre_count_(size_) _Pre_valid_ _Out_writes_z_((size_) + (grows)))>
+          exitm <_When_(((size_) eq - 1) or (_String_length_ (_Curr_) lt (size_)), _Pre_z_ _Pre_valid_ _Out_writes_z_(_String_length_ (_Curr_) + (grows))) _When_(((size_) ne - 1) and (_String_length_ (_Curr_) ge (size_)), _Pre_count_(size_) _Pre_valid_ _Out_writes_z_((size_) + (grows)))>
         endm
         @DefProto DllImport, DrawTextA, WIN_STD_CALL_CONV,, <:HDC, :LPCSTR, :SDWORD, :LPRECT, :UINT>, 20
         @DefProto DllImport, DrawTextW, WIN_STD_CALL_CONV,, <:HDC, :LPCWSTR, :SDWORD, :LPRECT, :UINT>, 20
         ifdef UNICODE
           DrawText equ <DrawTextW>
         else
+          ifndef DrawText
           DrawText equ <DrawTextA>
+          endif
         endif
-        if Defined(_M_CEE)
-          ;[...]
-        endif
+        ;[...]
         if (WINVER ge 0400h)
           @DefProto DllImport, DrawTextExA, WIN_STD_CALL_CONV,, <:HDC, :LPSTR, :SDWORD, :LPRECT, :UINT, :LPDRAWTEXTPARAMS>, 24
           @DefProto DllImport, DrawTextExW, WIN_STD_CALL_CONV,, <:HDC, :LPWSTR, :SDWORD, :LPRECT, :UINT, :LPDRAWTEXTPARAMS>, 24
           ifdef UNICODE
             DrawTextEx equ <DrawTextExW>
           else
+            ifndef DrawTextEx
             DrawTextEx equ <DrawTextExA>
+            endif
           endif
         endif
       endif
@@ -4180,7 +4454,9 @@ ifndef _WINUSER_
       ifdef UNICODE
         GrayString equ <GrayStringW>
       else
+        ifndef GrayString
         GrayString equ <GrayStringA>
+        endif
       endif
     endif
     if (WINVER ge 0400h)
@@ -4204,7 +4480,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           DrawState equ <DrawStateW>
         else
+          ifndef DrawState
           DrawState equ <DrawStateA>
+          endif
         endif
       endif
     endif
@@ -4214,14 +4492,18 @@ ifndef _WINUSER_
       ifdef UNICODE
         TabbedTextOut equ <TabbedTextOutW>
       else
+        ifndef TabbedTextOut
         TabbedTextOut equ <TabbedTextOutA>
+        endif
       endif
       @DefProto DllImport, GetTabbedTextExtentA, WIN_STD_CALL_CONV,, <:HDC, :LPCSTR, :SDWORD, :SDWORD, :ptr INT_>, 20
       @DefProto DllImport, GetTabbedTextExtentW, WIN_STD_CALL_CONV,, <:HDC, :LPCWSTR, :SDWORD, :SDWORD, :ptr INT_>, 20
       ifdef UNICODE
         GetTabbedTextExtent equ <GetTabbedTextExtentW>
       else
+        ifndef GetTabbedTextExtent
         GetTabbedTextExtent equ <GetTabbedTextExtentA>
+        endif
       endif
       @DefProto DllImport, UpdateWindow, WIN_STD_CALL_CONV,, <:HWND>, 4
       @DefProto DllImport, SetActiveWindow, WIN_STD_CALL_CONV,, <:HWND>, 4
@@ -4321,61 +4603,85 @@ ifndef _WINUSER_
       ifdef UNICODE
         SetProp equ <SetPropW>
       else
+        ifndef SetProp
         SetProp equ <SetPropA>
+        endif
       endif
       @DefProto DllImport, GetPropA, WIN_STD_CALL_CONV,, <:HWND, :LPCSTR>, 8
       @DefProto DllImport, GetPropW, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR>, 8
       ifdef UNICODE
         GetProp equ <GetPropW>
       else
+        ifndef GetProp
         GetProp equ <GetPropA>
+        endif
       endif
       @DefProto DllImport, RemovePropA, WIN_STD_CALL_CONV,, <:HWND, :LPCSTR>, 8
       @DefProto DllImport, RemovePropW, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR>, 8
       ifdef UNICODE
         RemoveProp equ <RemovePropW>
       else
+        ifndef RemoveProp
         RemoveProp equ <RemovePropA>
+        endif
       endif
       @DefProto DllImport, EnumPropsExA, WIN_STD_CALL_CONV,, <:HWND, :PROPENUMPROCEXA, :LPARAM>, 12
       @DefProto DllImport, EnumPropsExW, WIN_STD_CALL_CONV,, <:HWND, :PROPENUMPROCEXW, :LPARAM>, 12
       ifdef UNICODE
         EnumPropsEx equ <EnumPropsExW>
       else
+        ifndef EnumPropsEx
         EnumPropsEx equ <EnumPropsExA>
+        endif
       endif
       @DefProto DllImport, EnumPropsA, WIN_STD_CALL_CONV,, <:HWND, :PROPENUMPROCA>, 8
       @DefProto DllImport, EnumPropsW, WIN_STD_CALL_CONV,, <:HWND, :PROPENUMPROCW>, 8
       ifdef UNICODE
         EnumProps equ <EnumPropsW>
       else
+        ifndef EnumProps
         EnumProps equ <EnumPropsA>
+        endif
       endif
       @DefProto DllImport, SetWindowTextA, WIN_STD_CALL_CONV,, <:HWND, :LPCSTR>, 8
       @DefProto DllImport, SetWindowTextW, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR>, 8
       ifdef UNICODE
         SetWindowText equ <SetWindowTextW>
       else
+        ifndef SetWindowText
         SetWindowText equ <SetWindowTextA>
+        endif
       endif
       @DefProto DllImport, GetWindowTextA, WIN_STD_CALL_CONV,, <:HWND, :LPSTR, :SDWORD>, 12
       @DefProto DllImport, GetWindowTextW, WIN_STD_CALL_CONV,, <:HWND, :LPWSTR, :SDWORD>, 12
       ifdef UNICODE
         GetWindowText equ <GetWindowTextW>
       else
+        ifndef GetWindowText
         GetWindowText equ <GetWindowTextA>
+        endif
       endif
       @DefProto DllImport, GetWindowTextLengthA, WIN_STD_CALL_CONV,, <:HWND>, 4
       @DefProto DllImport, GetWindowTextLengthW, WIN_STD_CALL_CONV,, <:HWND>, 4
       ifdef UNICODE
         GetWindowTextLength equ <GetWindowTextLengthW>
       else
+        ifndef GetWindowTextLength
         GetWindowTextLength equ <GetWindowTextLengthA>
+        endif
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, GetClientRect, WIN_STD_CALL_CONV,, <:HWND, :LPRECT>, 8
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, GetWindowRect, WIN_STD_CALL_CONV,, <:HWND, :LPRECT>, 8
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, AdjustWindowRect, WIN_STD_CALL_CONV,, <:LPRECT, :DWORD, :BOOL>, 12
       @DefProto DllImport, AdjustWindowRectEx, WIN_STD_CALL_CONV,, <:LPRECT, :DWORD, :BOOL, :DWORD>, 16
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       if (WINVER ge 0605h)
         @DefProto DllImport, AdjustWindowRectExForDpi, WIN_STD_CALL_CONV,, <:LPRECT, :DWORD, :BOOL, :DWORD, :UINT>, 20
       endif
@@ -4384,7 +4690,7 @@ ifndef _WINUSER_
       HELPINFO_WINDOW equ 0001h
       HELPINFO_MENUITEM equ 0002h
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        HELPINFO struct
+        HELPINFO struct @Align
           cbSize UINT ?
           iContextType SDWORD ?
           iCtrlId SDWORD ?
@@ -4445,7 +4751,9 @@ ifndef _WINUSER_
         if (_WIN32_WINNT ge 0400h)
           MB_SERVICE_NOTIFICATION equ 00200000h
         else
+          ifndef MB_SERVICE_NOTIFICATION
           MB_SERVICE_NOTIFICATION equ 00040000h
+          endif
         endif
         MB_SERVICE_NOTIFICATION_NT3X equ 00040000h
       endif
@@ -4460,22 +4768,25 @@ ifndef _WINUSER_
         ifdef UNICODE
           MessageBox equ <MessageBoxW>
         else
+          ifndef MessageBox
           MessageBox equ <MessageBoxA>
+          endif
         endif
-        if Defined(_M_CEE)
-          ;[...]
-        endif
+        ;[...]
         @DefProto DllImport, MessageBoxExA, WIN_STD_CALL_CONV,, <:HWND, :LPCSTR, :LPCSTR, :UINT, :WORD>, 20
         @DefProto DllImport, MessageBoxExW, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR, :LPCWSTR, :UINT, :WORD>, 20
         ifdef UNICODE
           MessageBoxEx equ <MessageBoxExW>
         else
+          ifndef MessageBoxEx
           MessageBoxEx equ <MessageBoxExA>
+          endif
         endif
         if (WINVER ge 0400h)
           TYPE_MSGBOXCALLBACK typedef proto WIN_STD_CALL_CONV :LPHELPINFO
           MSGBOXCALLBACK typedef ptr TYPE_MSGBOXCALLBACK
-          MSGBOXPARAMSA struct
+
+          MSGBOXPARAMSA struct @Align
             cbSize UINT ?
             hwndOwner HWND ?
             hInstance HINSTANCE ?
@@ -4490,7 +4801,7 @@ ifndef _WINUSER_
           tagMSGBOXPARAMSA typedef MSGBOXPARAMSA
           PMSGBOXPARAMSA typedef ptr MSGBOXPARAMSA
           LPMSGBOXPARAMSA typedef ptr MSGBOXPARAMSA
-          MSGBOXPARAMSW struct
+          MSGBOXPARAMSW struct @Align
             cbSize UINT ?
             hwndOwner HWND ?
             hInstance HINSTANCE ?
@@ -4519,7 +4830,9 @@ ifndef _WINUSER_
           ifdef UNICODE
             MessageBoxIndirect equ <MessageBoxIndirectW>
           else
+            ifndef MessageBoxIndirect
             MessageBoxIndirect equ <MessageBoxIndirectA>
+            endif
           endif
         endif
       endif
@@ -4528,13 +4841,21 @@ ifndef _WINUSER_
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, ShowCursor, WIN_STD_CALL_CONV,, <:BOOL>, 4
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, SetCursorPos, WIN_STD_CALL_CONV,, <:SDWORD, :SDWORD>, 8
       if (WINVER ge 0600h)
         @DefProto DllImport, SetPhysicalCursorPos, WIN_STD_CALL_CONV,, <:SDWORD, :SDWORD>, 8
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, SetCursor, WIN_STD_CALL_CONV,, <:HCURSOR>, 4
       @DefProto DllImport, GetCursorPos, WIN_STD_CALL_CONV,, <:LPPOINT>, 4
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       if (WINVER ge 0600h)
         @DefProto DllImport, GetPhysicalCursorPos, WIN_STD_CALL_CONV,, <:LPPOINT>, 4
       endif
@@ -4657,19 +4978,27 @@ ifndef _WINUSER_
       ifndef NOWINOFFSETS
         @DefProto DllImport, GetWindowWord, WIN_STD_CALL_CONV,, <:HWND, :SDWORD>, 8
         @DefProto DllImport, SetWindowWord, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :WORD>, 12
+      endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
+      ifndef NOWINOFFSETS
         @DefProto DllImport, GetWindowLongA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD>, 8
         @DefProto DllImport, GetWindowLongW, WIN_STD_CALL_CONV,, <:HWND, :SDWORD>, 8
         ifdef UNICODE
           GetWindowLong equ <GetWindowLongW>
         else
+          ifndef GetWindowLong
           GetWindowLong equ <GetWindowLongA>
+          endif
         endif
         @DefProto DllImport, SetWindowLongA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG>, 12
         @DefProto DllImport, SetWindowLongW, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG>, 12
         ifdef UNICODE
           SetWindowLong equ <SetWindowLongW>
         else
+          ifndef SetWindowLong
           SetWindowLong equ <SetWindowLongA>
+          endif
         endif
         ifdef _WIN64
           @DefProto DllImport, GetWindowLongPtrA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD>, 8
@@ -4677,31 +5006,55 @@ ifndef _WINUSER_
           ifdef UNICODE
             GetWindowLongPtr equ <GetWindowLongPtrW>
           else
+            ifndef GetWindowLongPtr
             GetWindowLongPtr equ <GetWindowLongPtrA>
+            endif
           endif
-          @DefProto DllImport, SetWindowLongPtrA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG_PTR>, 16
-          @DefProto DllImport, SetWindowLongPtrW, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG_PTR>, 16
+          @DefProto DllImport, SetWindowLongPtrA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG_PTR>, 12
+          @DefProto DllImport, SetWindowLongPtrW, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG_PTR>, 12
           ifdef UNICODE
             SetWindowLongPtr equ <SetWindowLongPtrW>
           else
+            ifndef SetWindowLongPtr
             SetWindowLongPtr equ <SetWindowLongPtrA>
+            endif
           endif
         else
+          ifndef GetWindowLongPtrA
           GetWindowLongPtrA equ <GetWindowLongA>
-          GetWindowLongPtrW equ <GetWindowLongW>
-          ifdef UNICODE
-            GetWindowLongPtr equ <GetWindowLongPtrW>
-          else
-            GetWindowLongPtr equ <GetWindowLongPtrA>
           endif
-          SetWindowLongPtrA equ <SetWindowLongA>
-          SetWindowLongPtrW equ <SetWindowLongW>
+          ifndef GetWindowLongPtrW
+          GetWindowLongPtrW equ <GetWindowLongW>
+          endif
           ifdef UNICODE
-            SetWindowLongPtr equ <SetWindowLongPtrW>
+            ifndef GetWindowLongPtr
+            GetWindowLongPtr equ <GetWindowLongPtrW>
+            endif
           else
+            ifndef GetWindowLongPtr
+            GetWindowLongPtr equ <GetWindowLongPtrA>
+            endif
+          endif
+          ifndef SetWindowLongPtrA
+          SetWindowLongPtrA equ <SetWindowLongA>
+          endif
+          ifndef SetWindowLongPtrW
+          SetWindowLongPtrW equ <SetWindowLongW>
+          endif
+          ifdef UNICODE
+            ifndef SetWindowLongPtr
+            SetWindowLongPtr equ <SetWindowLongPtrW>
+            endif
+          else
+            ifndef SetWindowLongPtr
             SetWindowLongPtr equ <SetWindowLongPtrA>
+            endif
           endif
         endif
+      endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+      ifndef NOWINOFFSETS
         @DefProto DllImport, GetClassWord, WIN_STD_CALL_CONV,, <:HWND, :SDWORD>, 8
         @DefProto DllImport, SetClassWord, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :WORD>, 12
         @DefProto DllImport, GetClassLongA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD>, 8
@@ -4709,14 +5062,18 @@ ifndef _WINUSER_
         ifdef UNICODE
           GetClassLong equ <GetClassLongW>
         else
+          ifndef GetClassLong
           GetClassLong equ <GetClassLongA>
+          endif
         endif
         @DefProto DllImport, SetClassLongA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG>, 12
         @DefProto DllImport, SetClassLongW, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG>, 12
         ifdef UNICODE
           SetClassLong equ <SetClassLongW>
         else
+          ifndef SetClassLong
           SetClassLong equ <SetClassLongA>
+          endif
         endif
         ifdef _WIN64
           @DefProto DllImport, GetClassLongPtrA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD>, 8
@@ -4724,29 +5081,49 @@ ifndef _WINUSER_
           ifdef UNICODE
             GetClassLongPtr equ <GetClassLongPtrW>
           else
+            ifndef GetClassLongPtr
             GetClassLongPtr equ <GetClassLongPtrA>
+            endif
           endif
-          @DefProto DllImport, SetClassLongPtrA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG_PTR>, 16
-          @DefProto DllImport, SetClassLongPtrW, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG_PTR>, 16
+          @DefProto DllImport, SetClassLongPtrA, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG_PTR>, 12
+          @DefProto DllImport, SetClassLongPtrW, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LONG_PTR>, 12
           ifdef UNICODE
             SetClassLongPtr equ <SetClassLongPtrW>
           else
+            ifndef SetClassLongPtr
             SetClassLongPtr equ <SetClassLongPtrA>
+            endif
           endif
         else
+          ifndef GetClassLongPtrA
           GetClassLongPtrA equ <GetClassLongA>
-          GetClassLongPtrW equ <GetClassLongW>
-          ifdef UNICODE
-            GetClassLongPtr equ <GetClassLongPtrW>
-          else
-            GetClassLongPtr equ <GetClassLongPtrA>
           endif
-          SetClassLongPtrA equ <SetClassLongA>
-          SetClassLongPtrW equ <SetClassLongW>
+          ifndef GetClassLongPtrW
+          GetClassLongPtrW equ <GetClassLongW>
+          endif
           ifdef UNICODE
-            SetClassLongPtr equ <SetClassLongPtrW>
+            ifndef GetClassLongPtr
+            GetClassLongPtr equ <GetClassLongPtrW>
+            endif
           else
+            ifndef GetClassLongPtr
+            GetClassLongPtr equ <GetClassLongPtrA>
+            endif
+          endif
+          ifndef SetClassLongPtrA
+          SetClassLongPtrA equ <SetClassLongA>
+          endif
+          ifndef SetClassLongPtrW
+          SetClassLongPtrW equ <SetClassLongW>
+          endif
+          ifdef UNICODE
+            ifndef SetClassLongPtr
+            SetClassLongPtr equ <SetClassLongPtrW>
+            endif
+          else
+            ifndef SetClassLongPtr
             SetClassLongPtr equ <SetClassLongPtrA>
+            endif
           endif
         endif
       endif
@@ -4763,7 +5140,9 @@ ifndef _WINUSER_
       ifdef UNICODE
         FindWindow equ <FindWindowW>
       else
+        ifndef FindWindow
         FindWindow equ <FindWindowA>
+        endif
       endif
       if (WINVER ge 0400h)
         @DefProto DllImport, FindWindowExA, WIN_STD_CALL_CONV,, <:HWND, :HWND, :LPCSTR, :LPCSTR>, 16
@@ -4771,7 +5150,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           FindWindowEx equ <FindWindowExW>
         else
+          ifndef FindWindowEx
           FindWindowEx equ <FindWindowExA>
+          endif
         endif
         @DefProto DllImport, GetShellWindow, WIN_STD_CALL_CONV,, <>, 0
       endif
@@ -4782,21 +5163,25 @@ ifndef _WINUSER_
       EnumTaskWindows macro hTask, lpfn, lParam
         exitm <EnumThreadWindows (HandleToUlong(hTask), lpfn, lParam)>
       endm
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, GetClassNameA, WIN_STD_CALL_CONV,, <:HWND, :LPSTR, :SDWORD>, 12
       @DefProto DllImport, GetClassNameW, WIN_STD_CALL_CONV,, <:HWND, :LPWSTR, :SDWORD>, 12
       ifdef UNICODE
         GetClassName equ <GetClassNameW>
       else
+        ifndef GetClassName
         GetClassName equ <GetClassNameA>
+        endif
       endif
-      if Defined(_M_CEE)
-        ;[...]
-      endif
+      ;[...]
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, GetTopWindow, WIN_STD_CALL_CONV,, <:HWND>, 4
       GetNextWindow macro hWnd, wCmd
         exitm <GetWindow (hWnd, wCmd)>
       endm
-      GetSysModalWindow macro
+      GetSysModalWindow macro 
         exitm <(NULL)>
       endm
       SetSysModalWindow macro hWnd
@@ -4820,7 +5205,9 @@ ifndef _WINUSER_
         GW_MAX equ 5
       else
         GW_ENABLEDPOPUP equ 6
+        ifndef GW_MAX
         GW_MAX equ 6
+        endif
       endif
       @DefProto DllImport, GetWindow, WIN_STD_CALL_CONV,, <:HWND, :UINT>, 8
       ifndef NOWH
@@ -4830,15 +5217,21 @@ ifndef _WINUSER_
           ifdef UNICODE
             SetWindowsHook equ <SetWindowsHookW>
           else
+            ifndef SetWindowsHook
             SetWindowsHook equ <SetWindowsHookA>
+            endif
           endif
         else
           @DefProto DllImport, SetWindowsHookA, WIN_STD_CALL_CONV,, <:SDWORD, :HOOKPROC>, 8
           @DefProto DllImport, SetWindowsHookW, WIN_STD_CALL_CONV,, <:SDWORD, :HOOKPROC>, 8
           ifdef UNICODE
+            ifndef SetWindowsHook
             SetWindowsHook equ <SetWindowsHookW>
+            endif
           else
+            ifndef SetWindowsHook
             SetWindowsHook equ <SetWindowsHookA>
+            endif
           endif
         endif
         @DefProto DllImport, UnhookWindowsHook, WIN_STD_CALL_CONV,, <:SDWORD, :HOOKPROC>, 8
@@ -4847,13 +5240,16 @@ ifndef _WINUSER_
         ifdef UNICODE
           SetWindowsHookEx equ <SetWindowsHookExW>
         else
+          ifndef SetWindowsHookEx
           SetWindowsHookEx equ <SetWindowsHookExA>
+          endif
         endif
         @DefProto DllImport, UnhookWindowsHookEx, WIN_STD_CALL_CONV,, <:HHOOK>, 4
         @DefProto DllImport, CallNextHookEx, WIN_STD_CALL_CONV,, <:HHOOK, :SDWORD, :WPARAM, :LPARAM>, 16
         ifdef STRICT
           DefHookProc macro nCode, wParam, lParam, phhk
-            exitm <CallNextHookEx (* phhk, nCode, wParam, lParam)>
+            .err <DefHookProc: C code, not translated>
+            exitm <0>
           endm
         else
           DefHookProc macro nCode, wParam, lParam, phhk
@@ -4920,18 +5316,20 @@ ifndef _WINUSER_
         if (WINVER ge 0400h)
           @DefProto DllImport, CheckMenuRadioItem, WIN_STD_CALL_CONV,, <:HMENU, :UINT, :UINT, :UINT, :UINT>, 20
         endif
-        MENUITEMTEMPLATEHEADER struct
+        MENUITEMTEMPLATEHEADER struct @Align
           versionNumber WORD ?
           offset_ WORD ?
         MENUITEMTEMPLATEHEADER ends
         PMENUITEMTEMPLATEHEADER typedef ptr MENUITEMTEMPLATEHEADER
-        MENUITEMTEMPLATE struct
+        MENUITEMTEMPLATE struct @Align
           mtOption WORD ?
           mtID WORD ?
           mtString WCHAR 1 dup (?)
         MENUITEMTEMPLATE ends
         PMENUITEMTEMPLATE typedef ptr MENUITEMTEMPLATE
+        ifndef MF_END
         MF_END equ 00000080h
+        endif
       endif
     endif
     ifndef NOSYSCOMMANDS
@@ -4972,59 +5370,70 @@ ifndef _WINUSER_
       ifdef UNICODE
         LoadBitmap equ <LoadBitmapW>
       else
+        ifndef LoadBitmap
         LoadBitmap equ <LoadBitmapA>
+        endif
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, LoadCursorA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCSTR>, 8
       @DefProto DllImport, LoadCursorW, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCWSTR>, 8
       ifdef UNICODE
         LoadCursor equ <LoadCursorW>
       else
+        ifndef LoadCursor
         LoadCursor equ <LoadCursorA>
+        endif
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, LoadCursorFromFileA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
       @DefProto DllImport, LoadCursorFromFileW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
       ifdef UNICODE
         LoadCursorFromFile equ <LoadCursorFromFileW>
       else
+        ifndef LoadCursorFromFile
         LoadCursorFromFile equ <LoadCursorFromFileA>
+        endif
       endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
       @DefProto DllImport, CreateCursor, WIN_STD_CALL_CONV,, <:HINSTANCE, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :ptr VOID, :ptr VOID>, 28
       @DefProto DllImport, DestroyCursor, WIN_STD_CALL_CONV,, <:HCURSOR>, 4
-      ifndef _MAC
-        CopyCursor macro pcur
-          exitm <((HCURSOR) CopyIcon ((HICON) (pcur)))>
-        endm
-      else
-        ;[...]
-      endif
     endif
-    IDC_ARROW equ MAKEINTRESOURCE (32512)
-    IDC_IBEAM equ MAKEINTRESOURCE (32513)
-    IDC_WAIT equ MAKEINTRESOURCE (32514)
-    IDC_CROSS equ MAKEINTRESOURCE (32515)
-    IDC_UPARROW equ MAKEINTRESOURCE (32516)
-    IDC_SIZE equ MAKEINTRESOURCE (32640)
-    IDC_ICON equ MAKEINTRESOURCE (32641)
-    IDC_SIZENWSE equ MAKEINTRESOURCE (32642)
-    IDC_SIZENESW equ MAKEINTRESOURCE (32643)
-    IDC_SIZEWE equ MAKEINTRESOURCE (32644)
-    IDC_SIZENS equ MAKEINTRESOURCE (32645)
-    IDC_SIZEALL equ MAKEINTRESOURCE (32646)
-    IDC_NO equ MAKEINTRESOURCE (32648)
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+      CopyCursor macro pcur
+        exitm <(CopyIcon ((HICON) (pcur)))>
+      endm
+      ;[...]
+    endif
+    IDC_ARROW equ <((32512) and 0FFFFh)>
+    IDC_IBEAM equ <((32513) and 0FFFFh)>
+    IDC_WAIT equ <((32514) and 0FFFFh)>
+    IDC_CROSS equ <((32515) and 0FFFFh)>
+    IDC_UPARROW equ <((32516) and 0FFFFh)>
+    IDC_SIZE equ <((32640) and 0FFFFh)>
+    IDC_ICON equ <((32641) and 0FFFFh)>
+    IDC_SIZENWSE equ <((32642) and 0FFFFh)>
+    IDC_SIZENESW equ <((32643) and 0FFFFh)>
+    IDC_SIZEWE equ <((32644) and 0FFFFh)>
+    IDC_SIZENS equ <((32645) and 0FFFFh)>
+    IDC_SIZEALL equ <((32646) and 0FFFFh)>
+    IDC_NO equ <((32648) and 0FFFFh)>
     if (WINVER ge 0500h)
-      IDC_HAND equ MAKEINTRESOURCE (32649)
+      IDC_HAND equ <((32649) and 0FFFFh)>
     endif
-    IDC_APPSTARTING equ MAKEINTRESOURCE (32650)
+    IDC_APPSTARTING equ <((32650) and 0FFFFh)>
     if (WINVER ge 0400h)
-      IDC_HELP equ MAKEINTRESOURCE (32651)
+      IDC_HELP equ <((32651) and 0FFFFh)>
     endif
     if (WINVER ge 0606h)
-      IDC_PIN equ MAKEINTRESOURCE (32671)
-      IDC_PERSON equ MAKEINTRESOURCE (32672)
+      IDC_PIN equ <((32671) and 0FFFFh)>
+      IDC_PERSON equ <((32672) and 0FFFFh)>
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, SetSystemCursor, WIN_STD_CALL_CONV,, <:HCURSOR, :DWORD>, 8
-      ICONINFO struct
+      ICONINFO struct @Align
         fIcon BOOL ?
         xHotspot DWORD ?
         yHotspot DWORD ?
@@ -5038,14 +5447,18 @@ ifndef _WINUSER_
       ifdef UNICODE
         LoadIcon equ <LoadIconW>
       else
+        ifndef LoadIcon
         LoadIcon equ <LoadIconA>
+        endif
       endif
       @DefProto DllImport, PrivateExtractIconsA, WIN_STD_CALL_CONV,, <:LPCSTR, :SDWORD, :SDWORD, :SDWORD, :ptr HICON, :ptr UINT, :UINT, :UINT>, 32
       @DefProto DllImport, PrivateExtractIconsW, WIN_STD_CALL_CONV,, <:LPCWSTR, :SDWORD, :SDWORD, :SDWORD, :ptr HICON, :ptr UINT, :UINT, :UINT>, 32
       ifdef UNICODE
         PrivateExtractIcons equ <PrivateExtractIconsW>
       else
+        ifndef PrivateExtractIcons
         PrivateExtractIcons equ <PrivateExtractIconsA>
+        endif
       endif
       @DefProto DllImport, CreateIcon, WIN_STD_CALL_CONV,, <:HINSTANCE, :SDWORD, :SDWORD, :BYTE, :BYTE, :ptr BYTE, :ptr BYTE>, 28
       @DefProto DllImport, DestroyIcon, WIN_STD_CALL_CONV,, <:HICON>, 4
@@ -5056,7 +5469,7 @@ ifndef _WINUSER_
       @DefProto DllImport, CreateIconFromResource, WIN_STD_CALL_CONV,, <:PBYTE, :DWORD, :BOOL, :DWORD>, 16
       if (WINVER ge 0400h)
         @DefProto DllImport, CreateIconFromResourceEx, WIN_STD_CALL_CONV,, <:PBYTE, :DWORD, :BOOL, :DWORD, :SDWORD, :SDWORD, :UINT>, 28
-        CURSORSHAPE struct
+        CURSORSHAPE struct @Align
           xHotSpot SDWORD ?
           yHotSpot SDWORD ?
           cx_ SDWORD ?
@@ -5067,6 +5480,13 @@ ifndef _WINUSER_
         CURSORSHAPE ends
         tagCURSORSHAPE typedef CURSORSHAPE
         LPCURSORSHAPE typedef ptr CURSORSHAPE
+      endif
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
+      if (NTDDI_VERSION ge NTDDI_WIN10_CO)
+        CURSOR_CREATION_SCALING_NONE equ 1
+        CURSOR_CREATION_SCALING_DEFAULT equ 2
+        @DefProto DllImport, SetThreadCursorCreationScaling, WIN_STD_CALL_CONV,, <:UINT>, 4
       endif
     endif
     IMAGE_BITMAP equ 0
@@ -5093,7 +5513,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           LoadImage equ <LoadImageW>
         else
+          ifndef LoadImage
           LoadImage equ <LoadImageA>
+          endif
         endif
         @DefProto DllImport, CopyImage, WIN_STD_CALL_CONV,, <:HANDLE, :UINT, :SDWORD, :SDWORD, :UINT>, 20
         DI_MASK equ 0001h
@@ -5112,7 +5534,7 @@ ifndef _WINUSER_
       @DefProto DllImport, CopyIcon, WIN_STD_CALL_CONV,, <:HICON>, 4
       @DefProto DllImport, GetIconInfo, WIN_STD_CALL_CONV,, <:HICON, :PICONINFO>, 8
       if (_WIN32_WINNT ge 0600h)
-        ICONINFOEXA struct
+        ICONINFOEXA struct @Align
           cbSize DWORD ?
           fIcon BOOL ?
           xHotspot DWORD ?
@@ -5125,7 +5547,7 @@ ifndef _WINUSER_
         ICONINFOEXA ends
         _ICONINFOEXA typedef ICONINFOEXA
         PICONINFOEXA typedef ptr ICONINFOEXA
-        ICONINFOEXW struct
+        ICONINFOEXW struct @Align
           cbSize DWORD ?
           fIcon BOOL ?
           xHotspot DWORD ?
@@ -5150,7 +5572,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           GetIconInfoEx equ <GetIconInfoExW>
         else
+          ifndef GetIconInfoEx
           GetIconInfoEx equ <GetIconInfoExA>
+          endif
         endif
       endif
       if (WINVER ge 0400h)
@@ -5230,20 +5654,17 @@ ifndef _WINUSER_
     endif
     ORD_LANGDRIVER equ 1
     ifndef NOICONS
-      ifdef RC_INVOKED
-        ;[...]
-      else
-        IDI_APPLICATION equ MAKEINTRESOURCE (32512)
-        IDI_HAND equ MAKEINTRESOURCE (32513)
-        IDI_QUESTION equ MAKEINTRESOURCE (32514)
-        IDI_EXCLAMATION equ MAKEINTRESOURCE (32515)
-        IDI_ASTERISK equ MAKEINTRESOURCE (32516)
-        if (WINVER ge 0400h)
-          IDI_WINLOGO equ MAKEINTRESOURCE (32517)
-        endif
-        if (WINVER ge 0600h)
-          IDI_SHIELD equ MAKEINTRESOURCE (32518)
-        endif
+      ;[...]
+      IDI_APPLICATION equ <((32512) and 0FFFFh)>
+      IDI_HAND equ <((32513) and 0FFFFh)>
+      IDI_QUESTION equ <((32514) and 0FFFFh)>
+      IDI_EXCLAMATION equ <((32515) and 0FFFFh)>
+      IDI_ASTERISK equ <((32516) and 0FFFFh)>
+      if (WINVER ge 0400h)
+        IDI_WINLOGO equ <((32517) and 0FFFFh)>
+      endif
+      if (WINVER ge 0600h)
+        IDI_SHIELD equ <((32518) and 0FFFFh)>
       endif
       if (WINVER ge 0400h)
         IDI_WARNING equ <IDI_EXCLAMATION>
@@ -5256,9 +5677,13 @@ ifndef _WINUSER_
         @DefProto DllImport, LoadStringA, WIN_STD_CALL_CONV,, <:HINSTANCE, :UINT, :LPSTR, :SDWORD>, 16
         @DefProto DllImport, LoadStringW, WIN_STD_CALL_CONV,, <:HINSTANCE, :UINT, :LPWSTR, :SDWORD>, 16
         ifdef UNICODE
+          ifndef LoadString
           LoadString equ <LoadStringW>
+          endif
         else
+          ifndef LoadString
           LoadString equ <LoadStringA>
+          endif
         endif
       endif
     endif
@@ -5380,6 +5805,7 @@ ifndef _WINUSER_
         EDIT_CONTROL_FEATURE typedef SDWORD
         EDIT_CONTROL_FEATURE_ENTERPRISE_DATA_PROTECTION_PASTE_SUPPORT equ 0
         EDIT_CONTROL_FEATURE_PASTE_NOTIFICATIONS equ 1
+
       endif
       WB_LEFT equ 0
       WB_RIGHT equ 1
@@ -5505,8 +5931,8 @@ ifndef _WINUSER_
       ifdef _WIN64
       endif
       DWLP_MSGRESULT equ 0
-      DWLP_DLGPROC equ <DWLP_MSGRESULT + sizeof(LRESULT)>
-      DWLP_USER equ <DWLP_DLGPROC + sizeof(DLGPROC)>
+      DWLP_DLGPROC equ DWLP_MSGRESULT + sizeof(LRESULT)
+      DWLP_USER equ DWLP_DLGPROC + sizeof(DLGPROC)
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         ifndef NOMSG
           @DefProto DllImport, IsDialogMessageA, WIN_STD_CALL_CONV,, <:HWND, :LPMSG>, 8
@@ -5514,7 +5940,9 @@ ifndef _WINUSER_
           ifdef UNICODE
             IsDialogMessage equ <IsDialogMessageW>
           else
+            ifndef IsDialogMessage
             IsDialogMessage equ <IsDialogMessageA>
+            endif
           endif
         endif
         @DefProto DllImport, MapDialogRect, WIN_STD_CALL_CONV,, <:HWND, :LPRECT>, 8
@@ -5523,7 +5951,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           DlgDirList equ <DlgDirListW>
         else
+          ifndef DlgDirList
           DlgDirList equ <DlgDirListA>
+          endif
         endif
       endif
       DDL_READWRITE equ 0000h
@@ -5541,21 +5971,27 @@ ifndef _WINUSER_
         ifdef UNICODE
           DlgDirSelectEx equ <DlgDirSelectExW>
         else
+          ifndef DlgDirSelectEx
           DlgDirSelectEx equ <DlgDirSelectExA>
+          endif
         endif
         @DefProto DllImport, DlgDirListComboBoxA, WIN_STD_CALL_CONV,, <:HWND, :LPSTR, :SDWORD, :SDWORD, :UINT>, 20
         @DefProto DllImport, DlgDirListComboBoxW, WIN_STD_CALL_CONV,, <:HWND, :LPWSTR, :SDWORD, :SDWORD, :UINT>, 20
         ifdef UNICODE
           DlgDirListComboBox equ <DlgDirListComboBoxW>
         else
+          ifndef DlgDirListComboBox
           DlgDirListComboBox equ <DlgDirListComboBoxA>
+          endif
         endif
         @DefProto DllImport, DlgDirSelectComboBoxExA, WIN_STD_CALL_CONV,, <:HWND, :LPSTR, :SDWORD, :SDWORD>, 16
         @DefProto DllImport, DlgDirSelectComboBoxExW, WIN_STD_CALL_CONV,, <:HWND, :LPWSTR, :SDWORD, :SDWORD>, 16
         ifdef UNICODE
           DlgDirSelectComboBoxEx equ <DlgDirSelectComboBoxExW>
         else
+          ifndef DlgDirSelectComboBoxEx
           DlgDirSelectComboBoxEx equ <DlgDirSelectComboBoxExA>
+          endif
         endif
       endif
       DS_ABSALIGN equ 01h
@@ -5573,12 +6009,10 @@ ifndef _WINUSER_
         DS_CENTER equ 0800h
         DS_CENTERMOUSE equ 1000h
         DS_CONTEXTHELP equ 2000h
-        DS_SHELLFONT equ <(DS_SETFONT or DS_FIXEDSYS)>
+        DS_SHELLFONT equ (DS_SETFONT or DS_FIXEDSYS)
       endif
-      if Defined(_WIN32_WCE)
-        if _WIN32_WCE ge 0500h
-          DS_USEPIXELS equ 8000h
-        endif
+      if Defined(_WIN32_WCE) and (DefinedValue(_WIN32_WCE) ge 0500h)
+        DS_USEPIXELS equ 8000h
       endif
       DM_GETDEFID equ (WM_USER + 0)
       DM_SETDEFID equ (WM_USER + 1)
@@ -5599,9 +6033,9 @@ ifndef _WINUSER_
       DLGC_BUTTON equ 2000h
       LB_CTLCODE equ 0
       LB_OKAY equ 0
-      LB_ERR equ -1
-      LB_ERRSPACE equ -2
-      LBN_ERRSPACE equ -2
+      LB_ERR equ (- 1)
+      LB_ERRSPACE equ (- 2)
+      LBN_ERRSPACE equ (- 2)
       LBN_SELCHANGE equ 1
       LBN_DBLCLK equ 2
       LBN_SELCANCEL equ 3
@@ -5650,27 +6084,25 @@ ifndef _WINUSER_
           LB_INITSTORAGE equ 01A8h
           LB_ITEMFROMPOINT equ 01A9h
         endif
-        if Defined(_WIN32_WCE)
-          if _WIN32_WCE ge 0400h
-            LB_MULTIPLEADDSTRING equ 01B1h
-          endif
+        if Defined(_WIN32_WCE) and (DefinedValue(_WIN32_WCE) ge 0400h)
+          LB_MULTIPLEADDSTRING equ 01B1h
         endif
         if (_WIN32_WINNT ge 0501h)
           LB_GETLISTBOXINFO equ 01B2h
         endif
         if (_WIN32_WINNT ge 0501h)
           LB_MSGMAX equ 01B3h
+        elseif Defined(_WIN32_WCE) and (DefinedValue(_WIN32_WCE) ge 0400h)
+          ifndef LB_MSGMAX
+          LB_MSGMAX equ 01B1h
+          endif
+        elseif (WINVER ge 0400h)
+          ifndef LB_MSGMAX
+          LB_MSGMAX equ 01B0h
+          endif
         else
-          if Defined(_WIN32_WCE)
-            if _WIN32_WCE ge 0400h
-              LB_MSGMAX equ 01B1h
-            endif
-          else
-            if (WINVER ge 0400h)
-              LB_MSGMAX equ 01B0h
-            else
-              LB_MSGMAX equ 01A8h
-            endif
+          ifndef LB_MSGMAX
+          LB_MSGMAX equ 01A8h
           endif
         endif
       endif
@@ -5693,12 +6125,12 @@ ifndef _WINUSER_
           LBS_NOSEL equ 4000h
         endif
         LBS_COMBOBOX equ 8000h
-        LBS_STANDARD equ <(LBS_NOTIFY or LBS_SORT or WS_VSCROLL or WS_BORDER)>
+        LBS_STANDARD equ (LBS_NOTIFY or LBS_SORT or WS_VSCROLL or WS_BORDER)
       endif
       CB_OKAY equ 0
-      CB_ERR equ -1
-      CB_ERRSPACE equ -2
-      CBN_ERRSPACE equ -1
+      CB_ERR equ (- 1)
+      CB_ERRSPACE equ (- 2)
+      CBN_ERRSPACE equ (- 1)
       CBN_SELCHANGE equ 1
       CBN_DBLCLK equ 2
       CBN_SETFOCUS equ 3
@@ -5762,10 +6194,8 @@ ifndef _WINUSER_
           CB_GETDROPPEDWIDTH equ 015fh
           CB_SETDROPPEDWIDTH equ 0160h
           CB_INITSTORAGE equ 0161h
-          if Defined(_WIN32_WCE)
-            if _WIN32_WCE ge 0400h
-              CB_MULTIPLEADDSTRING equ 0163h
-            endif
+          if Defined(_WIN32_WCE) and (DefinedValue(_WIN32_WCE) ge 0400h)
+            CB_MULTIPLEADDSTRING equ 0163h
           endif
         endif
         if (_WIN32_WINNT ge 0501h)
@@ -5773,17 +6203,17 @@ ifndef _WINUSER_
         endif
         if (_WIN32_WINNT ge 0501h)
           CB_MSGMAX equ 0165h
+        elseif Defined(_WIN32_WCE) and (DefinedValue(_WIN32_WCE) ge 0400h)
+          ifndef CB_MSGMAX
+          CB_MSGMAX equ 0163h
+          endif
+        elseif (WINVER ge 0400h)
+          ifndef CB_MSGMAX
+          CB_MSGMAX equ 0162h
+          endif
         else
-          if Defined(_WIN32_WCE)
-            if _WIN32_WCE ge 0400h
-              CB_MSGMAX equ 0163h
-            else
-              if (WINVER ge 0400h)
-                CB_MSGMAX equ 0162h
-              else
-                CB_MSGMAX equ 015Bh
-              endif
-            endif
+          ifndef CB_MSGMAX
+          CB_MSGMAX equ 015Bh
           endif
         endif
       endif
@@ -5821,9 +6251,9 @@ ifndef _WINUSER_
           SIF_POS equ 0004h
           SIF_DISABLENOSCROLL equ 0008h
           SIF_TRACKPOS equ 0010h
-          SIF_ALL equ <(SIF_RANGE or SIF_PAGE or SIF_POS or SIF_TRACKPOS)>
+          SIF_ALL equ (SIF_RANGE or SIF_PAGE or SIF_POS or SIF_TRACKPOS)
           if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-            SCROLLINFO struct
+            SCROLLINFO struct @Align
               cbSize UINT ?
               fMask UINT ?
               nMin SDWORD ?
@@ -5850,7 +6280,7 @@ ifndef _WINUSER_
         MDITILE_ZORDER equ 0004h
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        MDICREATESTRUCTA struct
+        MDICREATESTRUCTA struct @Align
           szClass LPCSTR ?
           szTitle LPCSTR ?
           hOwner HANDLE ?
@@ -5863,7 +6293,7 @@ ifndef _WINUSER_
         MDICREATESTRUCTA ends
         tagMDICREATESTRUCTA typedef MDICREATESTRUCTA
         LPMDICREATESTRUCTA typedef ptr MDICREATESTRUCTA
-        MDICREATESTRUCTW struct
+        MDICREATESTRUCTW struct @Align
           szClass LPCWSTR ?
           szTitle LPCWSTR ?
           hOwner HANDLE ?
@@ -5883,7 +6313,7 @@ ifndef _WINUSER_
           MDICREATESTRUCT typedef MDICREATESTRUCTA
           LPMDICREATESTRUCT typedef LPMDICREATESTRUCTA
         endif
-        CLIENTCREATESTRUCT struct
+        CLIENTCREATESTRUCT struct @Align
           hWindowMenu HANDLE ?
           idFirstChild UINT ?
         CLIENTCREATESTRUCT ends
@@ -5894,22 +6324,19 @@ ifndef _WINUSER_
         ifdef UNICODE
           DefFrameProc equ <DefFrameProcW>
         else
+          ifndef DefFrameProc
           DefFrameProc equ <DefFrameProcA>
+          endif
         endif
-        ifndef _MAC
-        else
-          ;[...]
-        endif
+        ;[...]
         @DefProto DllImport, DefMDIChildProcA, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
-        ifndef _MAC
-        else
-          ;[...]
-        endif
         @DefProto DllImport, DefMDIChildProcW, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM>, 16
         ifdef UNICODE
           DefMDIChildProc equ <DefMDIChildProcW>
         else
+          ifndef DefMDIChildProc
           DefMDIChildProc equ <DefMDIChildProcA>
+          endif
         endif
         ifndef NOMSG
           @DefProto DllImport, TranslateMDISysAccel, WIN_STD_CALL_CONV,, <:HWND, :LPMSG>, 8
@@ -5920,7 +6347,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           CreateMDIWindow equ <CreateMDIWindowW>
         else
+          ifndef CreateMDIWindow
           CreateMDIWindow equ <CreateMDIWindowA>
+          endif
         endif
         if (WINVER ge 0400h)
           @DefProto DllImport, TileWindows, WIN_STD_CALL_CONV,, <:HWND, :UINT, :ptr RECT, :UINT, :ptr HWND>, 20
@@ -5932,24 +6361,17 @@ ifndef _WINUSER_
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifndef NOHELP
       HELPPOLY typedef DWORD
-      MULTIKEYHELPA struct
-        ifndef _MAC
-          mkSize DWORD ?
-        else
-          ;[...]
-        endif
+      MULTIKEYHELPA struct @Align
+        mkSize DWORD ?
+        ;[...]
         mkKeylist CHAR ?
         szKeyphrase CHAR 1 dup (?)
       MULTIKEYHELPA ends
       tagMULTIKEYHELPA typedef MULTIKEYHELPA
       PMULTIKEYHELPA typedef ptr MULTIKEYHELPA
       LPMULTIKEYHELPA typedef ptr MULTIKEYHELPA
-      MULTIKEYHELPW struct
-        ifndef _MAC
-          mkSize DWORD ?
-        else
-          ;[...]
-        endif
+      MULTIKEYHELPW struct @Align
+        mkSize DWORD ?
         mkKeylist WCHAR ?
         szKeyphrase WCHAR 1 dup (?)
       MULTIKEYHELPW ends
@@ -5965,7 +6387,7 @@ ifndef _WINUSER_
         PMULTIKEYHELP typedef PMULTIKEYHELPA
         LPMULTIKEYHELP typedef LPMULTIKEYHELPA
       endif
-      HELPWININFOA struct
+      HELPWININFOA struct @Align
         wStructSize SDWORD ?
         x SDWORD ?
         y SDWORD ?
@@ -5977,7 +6399,7 @@ ifndef _WINUSER_
       tagHELPWININFOA typedef HELPWININFOA
       PHELPWININFOA typedef ptr HELPWININFOA
       LPHELPWININFOA typedef ptr HELPWININFOA
-      HELPWININFOW struct
+      HELPWININFOW struct @Align
         wStructSize SDWORD ?
         x SDWORD ?
         y SDWORD ?
@@ -6027,12 +6449,14 @@ ifndef _WINUSER_
         IDH_CANCEL equ 28444
         IDH_HELP equ 28445
       endif
-      @DefProto DllImport, WinHelpA, WIN_STD_CALL_CONV,, <:HWND, :LPCSTR, :UINT, :ULONG_PTR>, 20
-      @DefProto DllImport, WinHelpW, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR, :UINT, :ULONG_PTR>, 20
+      @DefProto DllImport, WinHelpA, WIN_STD_CALL_CONV,, <:HWND, :LPCSTR, :UINT, :ULONG_PTR>, 16
+      @DefProto DllImport, WinHelpW, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR, :UINT, :ULONG_PTR>, 16
       ifdef UNICODE
         WinHelp equ <WinHelpW>
       else
+        ifndef WinHelp
         WinHelp equ <WinHelpA>
+        endif
       endif
     endif
   endif
@@ -6215,7 +6639,7 @@ ifndef _WINUSER_
     if (WINVER ge 0602h)
       MAX_TOUCH_PREDICTION_FILTER_TAPS equ 3
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        TOUCHPREDICTIONPARAMETERS struct
+        TOUCHPREDICTIONPARAMETERS struct @Align
           cbSize UINT ?
           dwLatency UINT ?
           dwSampleTime UINT ?
@@ -6240,6 +6664,10 @@ ifndef _WINUSER_
       SPI_SETLOGICALDPIOVERRIDE equ 009Fh
       SPI_GETMENURECT equ 00A2h
       SPI_SETMENURECT equ 00A3h
+    endif
+    if (NTDDI_VERSION ge NTDDI_WIN10_19H1)
+    endif
+    if (NTDDI_VERSION ge NTDDI_WIN10_CO)
     endif
     if (WINVER ge 0500h)
       SPI_GETACTIVEWINDOWTRACKING equ 1000h
@@ -6400,7 +6828,7 @@ ifndef _WINUSER_
     ifdef _WINGDI_
       ifndef NOGDI
         if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-          NONCLIENTMETRICSA struct
+          NONCLIENTMETRICSA struct @Align
             cbSize UINT ?
             iBorderWidth SDWORD ?
             iScrollWidth SDWORD ?
@@ -6423,7 +6851,7 @@ ifndef _WINUSER_
           tagNONCLIENTMETRICSA typedef NONCLIENTMETRICSA
           PNONCLIENTMETRICSA typedef ptr NONCLIENTMETRICSA
           LPNONCLIENTMETRICSA typedef ptr NONCLIENTMETRICSA
-          NONCLIENTMETRICSW struct
+          NONCLIENTMETRICSW struct @Align
             cbSize UINT ?
             iBorderWidth SDWORD ?
             iScrollWidth SDWORD ?
@@ -6471,7 +6899,7 @@ ifndef _WINUSER_
     ARW_DOWN equ 0004h
     ARW_HIDE equ 0008h
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      MINIMIZEDMETRICS struct
+      MINIMIZEDMETRICS struct @Align
         cbSize UINT ?
         iWidth SDWORD ?
         iHorzGap SDWORD ?
@@ -6483,7 +6911,7 @@ ifndef _WINUSER_
       LPMINIMIZEDMETRICS typedef ptr MINIMIZEDMETRICS
       ifdef _WINGDI_
         ifndef NOGDI
-          ICONMETRICSA struct
+          ICONMETRICSA struct @Align
             cbSize UINT ?
             iHorzSpacing SDWORD ?
             iVertSpacing SDWORD ?
@@ -6493,7 +6921,7 @@ ifndef _WINUSER_
           tagICONMETRICSA typedef ICONMETRICSA
           PICONMETRICSA typedef ptr ICONMETRICSA
           LPICONMETRICSA typedef ptr ICONMETRICSA
-          ICONMETRICSW struct
+          ICONMETRICSW struct @Align
             cbSize UINT ?
             iHorzSpacing SDWORD ?
             iVertSpacing SDWORD ?
@@ -6514,13 +6942,13 @@ ifndef _WINUSER_
           endif
         endif
       endif
-      ANIMATIONINFO struct
+      ANIMATIONINFO struct @Align
         cbSize UINT ?
         iMinAnimate SDWORD ?
       ANIMATIONINFO ends
       tagANIMATIONINFO typedef ANIMATIONINFO
       LPANIMATIONINFO typedef ptr ANIMATIONINFO
-      SERIALKEYSA struct
+      SERIALKEYSA struct @Align
         cbSize UINT ?
         dwFlags DWORD ?
         lpszActivePort LPSTR ?
@@ -6531,7 +6959,7 @@ ifndef _WINUSER_
       SERIALKEYSA ends
       tagSERIALKEYSA typedef SERIALKEYSA
       LPSERIALKEYSA typedef ptr SERIALKEYSA
-      SERIALKEYSW struct
+      SERIALKEYSW struct @Align
         cbSize UINT ?
         dwFlags DWORD ?
         lpszActivePort LPWSTR ?
@@ -6552,14 +6980,14 @@ ifndef _WINUSER_
       SERKF_SERIALKEYSON equ 00000001h
       SERKF_AVAILABLE equ 00000002h
       SERKF_INDICATOR equ 00000004h
-      HIGHCONTRASTA struct
+      HIGHCONTRASTA struct @Align
         cbSize UINT ?
         dwFlags DWORD ?
         lpszDefaultScheme LPSTR ?
       HIGHCONTRASTA ends
       tagHIGHCONTRASTA typedef HIGHCONTRASTA
       LPHIGHCONTRASTA typedef ptr HIGHCONTRASTA
-      HIGHCONTRASTW struct
+      HIGHCONTRASTW struct @Align
         cbSize UINT ?
         dwFlags DWORD ?
         lpszDefaultScheme LPWSTR ?
@@ -6583,6 +7011,7 @@ ifndef _WINUSER_
     HCF_HOTKEYAVAILABLE equ 00000040h
     HCF_LOGONDESKTOP equ 00000100h
     HCF_DEFAULTDESKTOP equ 00000200h
+    HCF_OPTION_NOTHEMECHANGE equ 00001000h
     CDS_UPDATEREGISTRY equ 00000001h
     CDS_TEST equ 00000002h
     CDS_FULLSCREEN equ 00000004h
@@ -6615,14 +7044,18 @@ ifndef _WINUSER_
           ifdef UNICODE
             ChangeDisplaySettings equ <ChangeDisplaySettingsW>
           else
+            ifndef ChangeDisplaySettings
             ChangeDisplaySettings equ <ChangeDisplaySettingsA>
+            endif
           endif
           @DefProto DllImport, ChangeDisplaySettingsExA, WIN_STD_CALL_CONV,, <:LPCSTR, :ptr DEVMODEA, :HWND, :DWORD, :LPVOID>, 20
           @DefProto DllImport, ChangeDisplaySettingsExW, WIN_STD_CALL_CONV,, <:LPCWSTR, :ptr DEVMODEW, :HWND, :DWORD, :LPVOID>, 20
           ifdef UNICODE
             ChangeDisplaySettingsEx equ <ChangeDisplaySettingsExW>
           else
+            ifndef ChangeDisplaySettingsEx
             ChangeDisplaySettingsEx equ <ChangeDisplaySettingsExA>
+            endif
           endif
           ENUM_CURRENT_SETTINGS equ (- 1)
           ENUM_REGISTRY_SETTINGS equ (- 2)
@@ -6631,7 +7064,9 @@ ifndef _WINUSER_
           ifdef UNICODE
             EnumDisplaySettings equ <EnumDisplaySettingsW>
           else
+            ifndef EnumDisplaySettings
             EnumDisplaySettings equ <EnumDisplaySettingsA>
+            endif
           endif
           if (WINVER ge 0500h)
             @DefProto DllImport, EnumDisplaySettingsExA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :ptr DEVMODEA, :DWORD>, 16
@@ -6639,7 +7074,9 @@ ifndef _WINUSER_
             ifdef UNICODE
               EnumDisplaySettingsEx equ <EnumDisplaySettingsExW>
             else
+              ifndef EnumDisplaySettingsEx
               EnumDisplaySettingsEx equ <EnumDisplaySettingsExA>
+              endif
             endif
             EDS_RAWMODE equ 00000002h
             EDS_ROTATEDMODE equ 00000004h
@@ -6648,7 +7085,9 @@ ifndef _WINUSER_
             ifdef UNICODE
               EnumDisplayDevices equ <EnumDisplayDevicesW>
             else
+              ifndef EnumDisplayDevices
               EnumDisplayDevices equ <EnumDisplayDevicesA>
+              endif
             endif
             EDD_GET_DEVICE_INTERFACE_NAME equ 00000001h
           endif
@@ -6666,7 +7105,9 @@ ifndef _WINUSER_
       ifdef UNICODE
         SystemParametersInfo equ <SystemParametersInfoW>
       else
+        ifndef SystemParametersInfo
         SystemParametersInfo equ <SystemParametersInfoA>
+        endif
       endif
       if (WINVER ge 0605h)
         @DefProto DllImport, SystemParametersInfoForDpi, WIN_STD_CALL_CONV,, <:UINT, :UINT, :PVOID, :UINT, :UINT>, 20
@@ -6674,7 +7115,7 @@ ifndef _WINUSER_
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    FILTERKEYS struct
+    FILTERKEYS struct @Align
       cbSize UINT ?
       dwFlags DWORD ?
       iWaitMSec DWORD ?
@@ -6693,7 +7134,7 @@ ifndef _WINUSER_
   FKF_INDICATOR equ 00000020h
   FKF_CLICKON equ 00000040h
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    STICKYKEYS struct
+    STICKYKEYS struct @Align
       cbSize UINT ?
       dwFlags DWORD ?
     STICKYKEYS ends
@@ -6728,7 +7169,7 @@ ifndef _WINUSER_
     SKF_RWINLOCKED equ 00800000h
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    MOUSEKEYS struct
+    MOUSEKEYS struct @Align
       cbSize UINT ?
       dwFlags DWORD ?
       iMaxSpeed DWORD ?
@@ -6756,7 +7197,7 @@ ifndef _WINUSER_
     MKF_MOUSEMODE equ 80000000h
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    ACCESSTIMEOUT struct
+    ACCESSTIMEOUT struct @Align
       cbSize UINT ?
       dwFlags DWORD ?
       iTimeOutMSec DWORD ?
@@ -6778,7 +7219,7 @@ ifndef _WINUSER_
   SSWF_DISPLAY equ 3
   SSWF_CUSTOM equ 4
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    SOUNDSENTRYA struct
+    SOUNDSENTRYA struct @Align
       cbSize UINT ?
       dwFlags DWORD ?
       iFSTextEffect DWORD ?
@@ -6794,7 +7235,7 @@ ifndef _WINUSER_
     SOUNDSENTRYA ends
     tagSOUNDSENTRYA typedef SOUNDSENTRYA
     LPSOUNDSENTRYA typedef ptr SOUNDSENTRYA
-    SOUNDSENTRYW struct
+    SOUNDSENTRYW struct @Align
       cbSize UINT ?
       dwFlags DWORD ?
       iFSTextEffect DWORD ?
@@ -6827,7 +7268,7 @@ ifndef _WINUSER_
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    TOGGLEKEYS struct
+    TOGGLEKEYS struct @Align
       cbSize UINT ?
       dwFlags DWORD ?
     TOGGLEKEYS ends
@@ -6842,7 +7283,7 @@ ifndef _WINUSER_
   TKF_INDICATOR equ 00000020h
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     if (_WIN32_WINNT ge 0600h)
-      AUDIODESCRIPTION struct
+      AUDIODESCRIPTION struct @Align
         cbSize UINT ?
         Enabled BOOL ?
         Locale LCID ?
@@ -6874,10 +7315,12 @@ ifndef _WINUSER_
     endif
     MONITORINFOF_PRIMARY equ 00000001h
     ifndef CCHDEVICENAME
+      ifndef CCHDEVICENAME
       CCHDEVICENAME equ 32
+      endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      MONITORINFO struct
+      MONITORINFO struct @Align
         cbSize DWORD ?
         rcMonitor RECT <>
         rcWork RECT <>
@@ -6885,38 +7328,46 @@ ifndef _WINUSER_
       MONITORINFO ends
       tagMONITORINFO typedef MONITORINFO
       LPMONITORINFO typedef ptr MONITORINFO
-      ifdef __cplusplus
-        ;[...]
-      else
-        MONITORINFOEXA struct
-          DUMMYSTRUCTNAME MONITORINFO <>
-          szDevice CHAR CCHDEVICENAME dup (?)
-        MONITORINFOEXA ends
-        tagMONITORINFOEXA typedef MONITORINFOEXA
-        LPMONITORINFOEXA typedef ptr MONITORINFOEXA
-        MONITORINFOEXW struct
-          DUMMYSTRUCTNAME MONITORINFO <>
-          szDevice WCHAR CCHDEVICENAME dup (?)
-        MONITORINFOEXW ends
-        tagMONITORINFOEXW typedef MONITORINFOEXW
-        LPMONITORINFOEXW typedef ptr MONITORINFOEXW
-        ifdef UNICODE
-          MONITORINFOEX typedef MONITORINFOEXW
-          LPMONITORINFOEX typedef LPMONITORINFOEXW
+      ;[...]
+      MONITORINFOEXA struct @Align
+        ifdef __UASM__
+        DUMMYSTRUCTNAME MONITORINFO <>
         else
-          MONITORINFOEX typedef MONITORINFOEXA
-          LPMONITORINFOEX typedef LPMONITORINFOEXA
+        DUMMYSTRUCTNAME_ MONITORINFO <>
         endif
+        szDevice CHAR CCHDEVICENAME dup (?)
+      MONITORINFOEXA ends
+      tagMONITORINFOEXA typedef MONITORINFOEXA
+      LPMONITORINFOEXA typedef ptr MONITORINFOEXA
+      MONITORINFOEXW struct @Align
+        ifdef __UASM__
+        DUMMYSTRUCTNAME MONITORINFO <>
+        else
+        DUMMYSTRUCTNAME_ MONITORINFO <>
+        endif
+        szDevice WCHAR CCHDEVICENAME dup (?)
+      MONITORINFOEXW ends
+      tagMONITORINFOEXW typedef MONITORINFOEXW
+      LPMONITORINFOEXW typedef ptr MONITORINFOEXW
+      ifdef UNICODE
+        MONITORINFOEX typedef MONITORINFOEXW
+        LPMONITORINFOEX typedef LPMONITORINFOEXW
+      else
+        MONITORINFOEX typedef MONITORINFOEXA
+        LPMONITORINFOEX typedef LPMONITORINFOEXA
       endif
       @DefProto DllImport, GetMonitorInfoA, WIN_STD_CALL_CONV,, <:HMONITOR, :LPMONITORINFO>, 8
       @DefProto DllImport, GetMonitorInfoW, WIN_STD_CALL_CONV,, <:HMONITOR, :LPMONITORINFO>, 8
       ifdef UNICODE
         GetMonitorInfo equ <GetMonitorInfoW>
       else
+        ifndef GetMonitorInfo
         GetMonitorInfo equ <GetMonitorInfoA>
+        endif
       endif
       TYPE_MONITORENUMPROC typedef proto WIN_STD_CALL_CONV :HMONITOR, :HDC, :LPRECT, :LPARAM
       MONITORENUMPROC typedef ptr TYPE_MONITORENUMPROC
+
       @DefProto DllImport, EnumDisplayMonitors, WIN_STD_CALL_CONV,, <:HDC, :LPCRECT, :MONITORENUMPROC, :LPARAM>, 16
     endif
     ifndef NOWINABLE
@@ -6924,6 +7375,7 @@ ifndef _WINUSER_
         @DefProto DllImport, NotifyWinEvent, WIN_STD_CALL_CONV,, <:DWORD, :HWND, :LONG, :LONG>, 16
         TYPE_WINEVENTPROC typedef proto WIN_STD_CALL_CONV :HWINEVENTHOOK, :DWORD, :HWND, :LONG, :LONG, :DWORD, :DWORD
         WINEVENTPROC typedef ptr TYPE_WINEVENTPROC
+
         @DefProto DllImport, SetWinEventHook, WIN_STD_CALL_CONV,, <:DWORD, :DWORD, :HMODULE, :WINEVENTPROC, :DWORD, :DWORD, :DWORD>, 28
         if (_WIN32_WINNT ge 0501h)
           @DefProto DllImport, IsWinEventHookInstalled, WIN_STD_CALL_CONV,, <:DWORD>, 4
@@ -7010,7 +7462,9 @@ ifndef _WINUSER_
         if Defined(_WIN64)
           CONSOLE_APPLICATION_16BIT equ 0000h
         else
+          ifndef CONSOLE_APPLICATION_16BIT
           CONSOLE_APPLICATION_16BIT equ 0001h
+          endif
         endif
         CONSOLE_CARET_SELECTION equ 0001h
         CONSOLE_CARET_VISIBLE equ 0002h
@@ -7090,7 +7544,7 @@ ifndef _WINUSER_
       ALERT_SYSTEM_CRITICAL equ 5
       CALERT_SYSTEM equ 6
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        GUITHREADINFO struct
+        GUITHREADINFO struct @Align
           cbSize DWORD ?
           flags DWORD ?
           hwndActive HWND ?
@@ -7114,7 +7568,9 @@ ifndef _WINUSER_
         if Defined(_WIN64)
           GUI_16BITTASK equ 00000000h
         else
+          ifndef GUI_16BITTASK
           GUI_16BITTASK equ 00000020h
+          endif
         endif
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
@@ -7142,6 +7598,9 @@ ifndef _WINUSER_
         if (WINVER ge 0605h)
           @DefProto DllImport, SetProcessDpiAwarenessContext, WIN_STD_CALL_CONV,, <:DPI_AWARENESS_CONTEXT>, 4
         endif
+        if (NTDDI_VERSION ge NTDDI_WIN10_19H1)
+          @DefProto DllImport, GetDpiAwarenessContextForProcess, WIN_STD_CALL_CONV,, <:HANDLE>, 4
+        endif
         if (WINVER ge 0606h)
           @DefProto DllImport, SetThreadDpiHostingBehavior, WIN_STD_CALL_CONV,, <:DPI_HOSTING_BEHAVIOR>, 4
           @DefProto DllImport, GetThreadDpiHostingBehavior, WIN_STD_CALL_CONV,, <>, 0
@@ -7152,7 +7611,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           GetWindowModuleFileName equ <GetWindowModuleFileNameW>
         else
+          ifndef GetWindowModuleFileName
           GetWindowModuleFileName equ <GetWindowModuleFileNameA>
+          endif
         endif
       endif
       ifndef NO_STATE_FLAGS
@@ -7191,8 +7652,8 @@ ifndef _WINUSER_
       endif
       CCHILDREN_TITLEBAR equ 5
       CCHILDREN_SCROLLBAR equ 5
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        CURSORINFO struct
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
+        CURSORINFO struct @Align
           cbSize DWORD ?
           flags DWORD ?
           hCursor HCURSOR ?
@@ -7206,7 +7667,9 @@ ifndef _WINUSER_
           CURSOR_SUPPRESSED equ 00000002h
         endif
         @DefProto DllImport, GetCursorInfo, WIN_STD_CALL_CONV,, <:PCURSORINFO>, 4
-        WINDOWINFO struct
+      endif
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+        WINDOWINFO struct @Align
           cbSize DWORD ?
           rcWindow RECT <>
           rcClient RECT <>
@@ -7223,7 +7686,7 @@ ifndef _WINUSER_
         LPWINDOWINFO typedef ptr WINDOWINFO
         WS_ACTIVECAPTION equ 0001h
         @DefProto DllImport, GetWindowInfo, WIN_STD_CALL_CONV,, <:HWND, :PWINDOWINFO>, 8
-        TITLEBARINFO struct
+        TITLEBARINFO struct @Align
           cbSize DWORD ?
           rcTitleBar RECT <>
           rgstate DWORD CCHILDREN_TITLEBAR + 1 dup (?)
@@ -7233,7 +7696,7 @@ ifndef _WINUSER_
         LPTITLEBARINFO typedef ptr TITLEBARINFO
         @DefProto DllImport, GetTitleBarInfo, WIN_STD_CALL_CONV,, <:HWND, :PTITLEBARINFO>, 8
         if (WINVER ge 0600h)
-          TITLEBARINFOEX struct
+          TITLEBARINFOEX struct @Align
             cbSize DWORD ?
             rcTitleBar RECT <>
             rgstate DWORD CCHILDREN_TITLEBAR + 1 dup (?)
@@ -7243,19 +7706,23 @@ ifndef _WINUSER_
           PTITLEBARINFOEX typedef ptr TITLEBARINFOEX
           LPTITLEBARINFOEX typedef ptr TITLEBARINFOEX
         endif
-        MENUBARINFO struct 8
+        MENUBARINFO struct @Align
           cbSize DWORD ?
           rcBar RECT <>
           hMenu HMENU ?
           hwndMenu HWND ?
-          MENUBARINFO_??50 record fUnused_??50:30, fFocused_??50:1, fBarFocused_??50:1
-          MENUBARINFO_??50 <>
+          MENUBARINFO_REC record MENUBARINFO_REC_fUnused:30, MENUBARINFO_REC_fFocused:1, MENUBARINFO_REC_fBarFocused:1
+          ifdef __UASM__
+          MENUBARINFO_BITS MENUBARINFO_REC <>
+          else
+          MENUBARINFO_BITS DWORD ?
+          endif
         MENUBARINFO ends
         tagMENUBARINFO typedef MENUBARINFO
         PMENUBARINFO typedef ptr MENUBARINFO
         LPMENUBARINFO typedef ptr MENUBARINFO
         @DefProto DllImport, GetMenuBarInfo, WIN_STD_CALL_CONV,, <:HWND, :LONG, :LONG, :PMENUBARINFO>, 16
-        SCROLLBARINFO struct
+        SCROLLBARINFO struct @Align
           cbSize DWORD ?
           rcScrollBar RECT <>
           dxyLineButton SDWORD ?
@@ -7268,7 +7735,7 @@ ifndef _WINUSER_
         PSCROLLBARINFO typedef ptr SCROLLBARINFO
         LPSCROLLBARINFO typedef ptr SCROLLBARINFO
         @DefProto DllImport, GetScrollBarInfo, WIN_STD_CALL_CONV,, <:HWND, :LONG, :PSCROLLBARINFO>, 12
-        COMBOBOXINFO struct
+        COMBOBOXINFO struct @Align
           cbSize DWORD ?
           rcItem RECT <>
           rcButton RECT <>
@@ -7293,9 +7760,11 @@ ifndef _WINUSER_
         ifdef UNICODE
           RealGetWindowClass equ <RealGetWindowClassW>
         else
+          ifndef RealGetWindowClass
           RealGetWindowClass equ <RealGetWindowClassA>
+          endif
         endif
-        ALTTABINFO struct
+        ALTTABINFO struct @Align
           cbSize DWORD ?
           cItems SDWORD ?
           cColumns SDWORD ?
@@ -7314,7 +7783,9 @@ ifndef _WINUSER_
         ifdef UNICODE
           GetAltTabInfo equ <GetAltTabInfoW>
         else
+          ifndef GetAltTabInfo
           GetAltTabInfo equ <GetAltTabInfoA>
+          endif
         endif
         @DefProto DllImport, GetListBoxInfo, WIN_STD_CALL_CONV,, <:HWND>, 4
       endif
@@ -7338,7 +7809,7 @@ ifndef _WINUSER_
     RIM_INPUT equ 0
     RIM_INPUTSINK equ 1
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      RAWINPUTHEADER struct
+      RAWINPUTHEADER struct @Align
         dwType DWORD ?
         dwSize DWORD ?
         hDevice HANDLE ?
@@ -7353,10 +7824,9 @@ ifndef _WINUSER_
     RIM_TYPEHID equ 2
     RIM_TYPEMAX equ 2
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      if _MSC_VER ge 1200
-      endif
-      RAWMOUSE struct
+      RAWMOUSE struct @Align
         usFlags USHORT ?
+        align 4
         union
           ulButtons ULONG ?
           struct
@@ -7372,8 +7842,6 @@ ifndef _WINUSER_
       tagRAWMOUSE typedef RAWMOUSE
       PRAWMOUSE typedef ptr RAWMOUSE
       LPRAWMOUSE typedef ptr RAWMOUSE
-      if _MSC_VER ge 1200
-      endif
     endif
     RI_MOUSE_LEFT_BUTTON_DOWN equ 0001h
     RI_MOUSE_LEFT_BUTTON_UP equ 0002h
@@ -7403,7 +7871,7 @@ ifndef _WINUSER_
       MOUSE_MOVE_NOCOALESCE equ 08h
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      RAWKEYBOARD struct
+      RAWKEYBOARD struct @Align
         MakeCode USHORT ?
         Flags USHORT ?
         Reserved USHORT ?
@@ -7423,7 +7891,7 @@ ifndef _WINUSER_
     RI_KEY_TERMSRV_SET_LED equ 8
     RI_KEY_TERMSRV_SHADOW equ 10h
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      RAWHID struct
+      RAWHID struct @Align
         dwSizeHid DWORD ?
         dwCount DWORD ?
         bRawData BYTE 1 dup (?)
@@ -7433,7 +7901,7 @@ ifndef _WINUSER_
       LPRAWHID typedef ptr RAWHID
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      RAWINPUT struct
+      RAWINPUT struct @Align
         header RAWINPUTHEADER <>
         union data
           mouse RAWMOUSE <>
@@ -7455,7 +7923,8 @@ ifndef _WINUSER_
       endm
     endif
     NEXTRAWINPUTBLOCK macro ptr_
-      exitm <((PRAWINPUT) RAWINPUT_ALIGN(((ptr_) + (ptr_) - header.dwSize)))>
+      .err <NEXTRAWINPUTBLOCK: C code, not translated>
+      exitm <0>
     endm
     RID_INPUT equ 10000003h
     RID_HEADER equ 10000005h
@@ -7466,7 +7935,7 @@ ifndef _WINUSER_
     RIDI_DEVICENAME equ 20000007h
     RIDI_DEVICEINFO equ 2000000bh
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      RID_DEVICE_INFO_MOUSE struct
+      RID_DEVICE_INFO_MOUSE struct @Align
         dwId DWORD ?
         dwNumberOfButtons DWORD ?
         dwSampleRate DWORD ?
@@ -7474,7 +7943,7 @@ ifndef _WINUSER_
       RID_DEVICE_INFO_MOUSE ends
       tagRID_DEVICE_INFO_MOUSE typedef RID_DEVICE_INFO_MOUSE
       PRID_DEVICE_INFO_MOUSE typedef ptr RID_DEVICE_INFO_MOUSE
-      RID_DEVICE_INFO_KEYBOARD struct
+      RID_DEVICE_INFO_KEYBOARD struct @Align
         dwType DWORD ?
         dwSubType DWORD ?
         dwKeyboardMode DWORD ?
@@ -7484,7 +7953,7 @@ ifndef _WINUSER_
       RID_DEVICE_INFO_KEYBOARD ends
       tagRID_DEVICE_INFO_KEYBOARD typedef RID_DEVICE_INFO_KEYBOARD
       PRID_DEVICE_INFO_KEYBOARD typedef ptr RID_DEVICE_INFO_KEYBOARD
-      RID_DEVICE_INFO_HID struct
+      RID_DEVICE_INFO_HID struct @Align
         dwVendorId DWORD ?
         dwProductId DWORD ?
         dwVersionNumber DWORD ?
@@ -7493,7 +7962,7 @@ ifndef _WINUSER_
       RID_DEVICE_INFO_HID ends
       tagRID_DEVICE_INFO_HID typedef RID_DEVICE_INFO_HID
       PRID_DEVICE_INFO_HID typedef ptr RID_DEVICE_INFO_HID
-      RID_DEVICE_INFO struct
+      RID_DEVICE_INFO struct @Align
         cbSize DWORD ?
         dwType DWORD ?
         union
@@ -7510,10 +7979,12 @@ ifndef _WINUSER_
       ifdef UNICODE
         GetRawInputDeviceInfo equ <GetRawInputDeviceInfoW>
       else
+        ifndef GetRawInputDeviceInfo
         GetRawInputDeviceInfo equ <GetRawInputDeviceInfoA>
+        endif
       endif
       @DefProto DllImport, GetRawInputBuffer, WIN_STD_CALL_CONV,, <:PRAWINPUT, :PUINT, :UINT>, 12
-      RAWINPUTDEVICE struct
+      RAWINPUTDEVICE struct @Align
         usUsagePage USHORT ?
         usUsage USHORT ?
         dwFlags DWORD ?
@@ -7556,7 +8027,7 @@ ifndef _WINUSER_
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, RegisterRawInputDevices, WIN_STD_CALL_CONV,, <:PCRAWINPUTDEVICE, :UINT, :UINT>, 12
       @DefProto DllImport, GetRegisteredRawInputDevices, WIN_STD_CALL_CONV,, <:PRAWINPUTDEVICE, :PUINT, :UINT>, 12
-      RAWINPUTDEVICELIST struct
+      RAWINPUTDEVICELIST struct @Align
         hDevice HANDLE ?
         dwType DWORD ?
       RAWINPUTDEVICELIST ends
@@ -7590,7 +8061,8 @@ ifndef _WINUSER_
       endif
       POINTER_DEVICE_TYPE_MAX equ 0FFFFFFFFh
       tagPOINTER_DEVICE_TYPE typedef POINTER_DEVICE_TYPE
-      POINTER_DEVICE_INFO struct
+
+      POINTER_DEVICE_INFO struct @Align
         displayOrientation DWORD ?
         device HANDLE ?
         pointerDeviceType POINTER_DEVICE_TYPE ?
@@ -7600,7 +8072,7 @@ ifndef _WINUSER_
         productString WCHAR POINTER_DEVICE_PRODUCT_STRING_MAX dup (?)
       POINTER_DEVICE_INFO ends
       tagPOINTER_DEVICE_INFO typedef POINTER_DEVICE_INFO
-      POINTER_DEVICE_PROPERTY struct
+      POINTER_DEVICE_PROPERTY struct @Align
         logicalMin INT32 ?
         logicalMax INT32 ?
         physicalMin INT32 ?
@@ -7617,7 +8089,8 @@ ifndef _WINUSER_
       POINTER_DEVICE_CURSOR_TYPE_ERASER equ 00000002h
       POINTER_DEVICE_CURSOR_TYPE_MAX equ 0FFFFFFFFh
       tagPOINTER_DEVICE_CURSOR_TYPE typedef POINTER_DEVICE_CURSOR_TYPE
-      POINTER_DEVICE_CURSOR_INFO struct
+
+      POINTER_DEVICE_CURSOR_INFO struct @Align
         cursorId UINT32 ?
         cursor POINTER_DEVICE_CURSOR_TYPE ?
       POINTER_DEVICE_CURSOR_INFO ends
@@ -7639,21 +8112,21 @@ ifndef _WINUSER_
     endif
   endif
   if (WINVER ge 0601h)
-    MSGFLTINFO_NONE equ 0
-    MSGFLTINFO_ALREADYALLOWED_FORWND equ 1
-    MSGFLTINFO_ALREADYDISALLOWED_FORWND equ 2
-    MSGFLTINFO_ALLOWED_HIGHER equ 3
+    MSGFLTINFO_NONE equ (0)
+    MSGFLTINFO_ALREADYALLOWED_FORWND equ (1)
+    MSGFLTINFO_ALREADYDISALLOWED_FORWND equ (2)
+    MSGFLTINFO_ALLOWED_HIGHER equ (3)
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      CHANGEFILTERSTRUCT struct
+      CHANGEFILTERSTRUCT struct @Align
         cbSize DWORD ?
         ExtStatus DWORD ?
       CHANGEFILTERSTRUCT ends
       tagCHANGEFILTERSTRUCT typedef CHANGEFILTERSTRUCT
       PCHANGEFILTERSTRUCT typedef ptr CHANGEFILTERSTRUCT
     endif
-    MSGFLT_RESET equ 0
-    MSGFLT_ALLOW equ 1
-    MSGFLT_DISALLOW equ 2
+    MSGFLT_RESET equ (0)
+    MSGFLT_ALLOW equ (1)
+    MSGFLT_DISALLOW equ (2)
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       @DefProto DllImport, ChangeWindowMessageFilterEx, WIN_STD_CALL_CONV,, <:HWND, :UINT, :DWORD, :PCHANGEFILTERSTRUCT>, 16
     endif
@@ -7690,7 +8163,7 @@ ifndef _WINUSER_
       tagGESTUREINFO typedef GESTUREINFO
       PGESTUREINFO typedef ptr GESTUREINFO
       PCGESTUREINFO typedef ptr GESTUREINFO
-      GESTURENOTIFYSTRUCT struct
+      GESTURENOTIFYSTRUCT struct @Align
         cbSize UINT ?
         dwFlags DWORD ?
         hwndTarget HWND ?
@@ -7708,7 +8181,7 @@ ifndef _WINUSER_
       @DefProto DllImport, GetGestureInfo, WIN_STD_CALL_CONV,, <:HGESTUREINFO, :PGESTUREINFO>, 8
       @DefProto DllImport, GetGestureExtraArgs, WIN_STD_CALL_CONV,, <:HGESTUREINFO, :UINT, :PBYTE>, 12
       @DefProto DllImport, CloseGestureInfoHandle, WIN_STD_CALL_CONV,, <:HGESTUREINFO>, 4
-      GESTURECONFIG struct
+      GESTURECONFIG struct @Align
         dwID DWORD ?
         dwWant DWORD ?
         dwBlock DWORD ?
@@ -7760,13 +8233,15 @@ ifndef _WINUSER_
         IMDT_TOUCHPAD equ 00000010h
       endif
       tagINPUT_MESSAGE_DEVICE_TYPE typedef INPUT_MESSAGE_DEVICE_TYPE
+
       INPUT_MESSAGE_ORIGIN_ID typedef SDWORD
       IMO_UNAVAILABLE equ 00000000h
       IMO_HARDWARE equ 00000001h
       IMO_INJECTED equ 00000002h
       IMO_SYSTEM equ 00000004h
       tagINPUT_MESSAGE_ORIGIN_ID typedef INPUT_MESSAGE_ORIGIN_ID
-      INPUT_MESSAGE_SOURCE struct
+
+      INPUT_MESSAGE_SOURCE struct @Align
         deviceType INPUT_MESSAGE_DEVICE_TYPE ?
         originId INPUT_MESSAGE_ORIGIN_ID ?
       INPUT_MESSAGE_SOURCE ends
@@ -7776,7 +8251,7 @@ ifndef _WINUSER_
     endif
   endif
   if (WINVER ge 0601h)
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
       AR_STATE typedef SDWORD
       AR_ENABLED equ 0h
       AR_DISABLED equ 1h
@@ -7790,9 +8265,7 @@ ifndef _WINUSER_
       tagAR_STATE typedef AR_STATE
       PAR_STATE typedef ptr AR_STATE
     endif
-    ifndef MIDL_PASS
-      DEFINE_ENUM_FLAG_OPERATORS(AR_STATE)
-    endif
+    DEFINE_ENUM_FLAG_OPERATORS(AR_STATE)
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       ORIENTATION_PREFERENCE typedef SDWORD
       ORIENTATION_PREFERENCE_NONE equ 0h
@@ -7800,9 +8273,8 @@ ifndef _WINUSER_
       ORIENTATION_PREFERENCE_PORTRAIT equ 2h
       ORIENTATION_PREFERENCE_LANDSCAPE_FLIPPED equ 4h
       ORIENTATION_PREFERENCE_PORTRAIT_FLIPPED equ 8h
-      ifndef MIDL_PASS
-        DEFINE_ENUM_FLAG_OPERATORS(ORIENTATION_PREFERENCE)
-      endif
+
+      DEFINE_ENUM_FLAG_OPERATORS(ORIENTATION_PREFERENCE)
       @DefProto DllImport, GetAutoRotationState, WIN_STD_CALL_CONV,, <:PAR_STATE>, 4
       @DefProto DllImport, GetDisplayAutoRotationPreferences, WIN_STD_CALL_CONV,, <:ptr ORIENTATION_PREFERENCE>, 4
       @DefProto DllImport, GetDisplayAutoRotationPreferencesByProcessId, WIN_STD_CALL_CONV,, <:DWORD, :ptr ORIENTATION_PREFERENCE, :ptr BOOL>, 12
@@ -7817,14 +8289,8 @@ ifndef _WINUSER_
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   endif
-  if _MSC_VER ge 1200
+  if Defined(ISOLATION_AWARE_ENABLED) and (DefinedValue(ISOLATION_AWARE_ENABLED) ne 0)
+    include winuser.inl
   endif
-  if  not Defined(RC_INVOKED)
-    if Defined(ISOLATION_AWARE_ENABLED) and (ISOLATION_AWARE_ENABLED ne 0)
-      ;[...]
-    endif
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif

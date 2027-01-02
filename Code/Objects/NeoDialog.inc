@@ -181,6 +181,11 @@ CStrW wNeoClsToolbar,      "OAC_NeoToolbar"
 CStrW wNeoClsTextView,     "OAC_NeoTextView"
 CStrW wNeoClsTreeView,     "OAC_NeoTreeView"
 CStrW wNeoClsUpDown,       "OAC_NeoUpDown"
+CStrW wNeoClsGauge,        "OAC_NeoGauge"
+CStrW wNeoClsMeter,        "OAC_NeoMeter"
+CStrW wNeoClsLevel,        "OAC_NeoLevel"
+CStrW wNeoClsDigits,       "OAC_NeoDigits"
+CStrW wNeoClsLamp,         "OAC_NeoLamp"
 CStrW wNeoOrdinal,         "#%u"
 CStrW wNeoWinButton,        "Button"
 CStrW wNeoWinEdit,          "Edit"
@@ -259,6 +264,11 @@ NeoDlgClasses                      NEO_DLG_CLASS {offset wNeoClsBadge, NDK_PLAIN
                       NEO_DLG_CLASS {offset wNeoClsTextView, NDK_RING}
                       NEO_DLG_CLASS {offset wNeoClsTreeView, NDK_RING}
                       NEO_DLG_CLASS {offset wNeoClsUpDown, NDK_UPDOWN}
+                      NEO_DLG_CLASS {offset wNeoClsGauge, NDK_PLAIN}
+                      NEO_DLG_CLASS {offset wNeoClsMeter, NDK_PLAIN}
+                      NEO_DLG_CLASS {offset wNeoClsLevel, NDK_PLAIN}
+                      NEO_DLG_CLASS {offset wNeoClsDigits, NDK_PLAIN}
+                      NEO_DLG_CLASS {offset wNeoClsLamp, NDK_PLAIN}
 NEO_DLG_CLASSES       equ   ($ - NeoDlgClasses)/sizeof(NEO_DLG_CLASS)
 
 .code

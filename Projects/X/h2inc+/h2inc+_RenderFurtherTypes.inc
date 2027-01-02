@@ -19,6 +19,7 @@
 
 RenderFurtherTypes proc uses xdi pType:PSTRINGA, pTag:PSTRINGA, pToken:PTOKEN
   local dPtrCount:DWORD, pName:PSTRINGA, pCurrToken:PTOKEN, cTransBuffer[128]:CHRA, dEquSize:DWORD
+  local bGuard:DWORD
 
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("RenderFurtherTypes")
   mov dPtrCount, 0
@@ -81,11 +82,26 @@ RenderFurtherTypes proc uses xdi pType:PSTRINGA, pTag:PSTRINGA, pToken:PTOKEN
           .endif
           invoke SymDefine, pName, SYM_TYPE             ;Run symbol table
           invoke UseType, xdi, dPtrCount                ;-r: unresolved types
+          ;The structure itself can have this name already, e.g. rpcndr.h:
+          ;  typedef struct _X {...} X; typedef struct _X X;
+          mov bGuard, FALSE
+          .if dPtrCount == 0
+            OCall pRunStructs::List.Search, pName
+            mov bGuard, eax
+          .endif
+          .if bGuard != FALSE
+            OCall xbx::IncFile.StmWriteF, $OfsCStrA("ifndef %hs"), pName
+            OCall xbx::IncFile.StmWriteEoL
+          .endif
           OCall xbx::IncFile.StmWrite, pName
           OCall xbx::IncFile.StmWrite, $OfsCStrA(" typedef ")
           WritePtr
           OCall xbx::IncFile.StmWrite, xdi
           OCall xbx::IncFile.StmWriteEoL
+          .if bGuard != FALSE
+            OCall xbx::IncFile.StmWrite, $OfsCStrA("endif")
+            OCall xbx::IncFile.StmWriteEoL
+          .endif
         .endif
 @NextAlias:
         mov xax, pCurrToken

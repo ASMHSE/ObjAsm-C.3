@@ -99,6 +99,7 @@ SysSetup OOP, WIN64, WIDE_STRING, CPU(SSE2, FPU), DEBUG(WND, INFO);, ResGuard)  
 % includelib &LibPath&Windows\Ole32.lib
 % includelib &LibPath&Windows\OleAut32.lib
 % includelib &LibPath&Windows\Msimg32.lib
+% includelib &LibPath&Windows\GdiPlus.lib                ;NeoSpinner (pictures)
 % includelib &LibPath&Windows\shlwapi.lib
 % includelib &LibPath&Lua\release\Lua551s.lib            ;Static Lua 5.5.1, built without default libs
 % includelib &LibPath&PCRE2\PCRE2_1049S&TARGET_STR_AFFIX&.lib  ;Static PCRE2 (Find dialog). Must precede ucrt.lib
@@ -185,6 +186,7 @@ MakeObjects NeoLabel, NeoCheckBox, NeoRadioButton, NeoDialog, NeoMessageBox
 MakeObjects NeoGroupBox, NeoScrollBar, NeoMemo, NeoItems, NeoList, NeoPopup, NeoComboBox, NeoHotKey
 MakeObjects NeoScrollView, NeoHeader, NeoListView, NeoTab, NeoTreeView, NeoBar, NeoStatusBar
 MakeObjects NeoToolbar, NeoToolDialog, NeoRebar, NeoGripper, NeoSplitter
+MakeObjects NeoAnimation, NeoSpinner                    ;ADE_GitHub.inc
 MakeObjects NeoDocTab, NeoDockMark, NeoDockFrame, NeoDockBar, NeoDockSplit, NeoDock
 
 include ADE_NCStaticThemes.inc

@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\dlgs.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\dlgs.h
+;             Created on (UTC) 21/06/2021 18:01:10
+;             Last modified on (UTC) 21/06/2021 18:01:10
 
 include winapifamily.inc
 ifndef _DLGSH_INCLUDED_
@@ -188,16 +189,12 @@ ifndef _DLGSH_INCLUDED_
       NEWFORMATDLGWITHLINK equ 1591
       IDC_MANAGE_LINK equ 1592
     endif
-    ifndef RC_INVOKED
-      CRGB struct
-        bRed BYTE ?
-        bGreen BYTE ?
-        bBlue BYTE ?
-        bExtra BYTE ?
-      CRGB ends
-
-      tagCRGB typedef CRGB
-    endif
+    CRGB struct
+      bRed BYTE ?
+      bGreen BYTE ?
+      bBlue BYTE ?
+      bExtra BYTE ?
+    CRGB ends
+    tagCRGB typedef CRGB
   endif
 endif
-

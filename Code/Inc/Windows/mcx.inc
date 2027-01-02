@@ -1,14 +1,11 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\mcx.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\mcx.h
+;             Created on (UTC) 27/11/2026 12:29:22
+;             Last modified on (UTC) 21/06/2021 16:00:50
 
 ifndef _MCX_H_
   _MCX_H_ equ <>
-  if _MSC_VER gt 1000
-  endif
-  if _MSC_VER ge 1200
-  endif
   MODEMDEVCAPS struct
     dwActualSize DWORD ?
     dwRequiredSize DWORD ?
@@ -31,11 +28,9 @@ ifndef _MCX_H_
     dwMaxDCERate DWORD ?
     abVariablePortion BYTE 1 dup (?)
   MODEMDEVCAPS ends
-
   _MODEMDEVCAPS typedef MODEMDEVCAPS
   PMODEMDEVCAPS typedef ptr MODEMDEVCAPS
   LPMODEMDEVCAPS typedef ptr MODEMDEVCAPS
-  
   MODEMSETTINGS struct
     dwActualSize DWORD ?
     dwRequiredSize DWORD ?
@@ -50,11 +45,9 @@ ifndef _MCX_H_
     dwNegotiatedDCERate DWORD ?
     abVariablePortion BYTE 1 dup (?)
   MODEMSETTINGS ends
-
   _MODEMSETTINGS typedef MODEMSETTINGS
   PMODEMSETTINGS typedef ptr MODEMSETTINGS
   LPMODEMSETTINGS typedef ptr MODEMSETTINGS
-  
   DIALOPTION_BILLING equ 00000040h
   DIALOPTION_QUIET equ 00000080h
   DIALOPTION_DIALTONE equ 00000100h
@@ -90,33 +83,37 @@ ifndef _MCX_H_
   MDM_SHIFT_PROTOCOLID equ 16
   MDM_MASK_PROTOCOLDATA equ 0ff00000h
   MDM_SHIFT_PROTOCOLDATA equ 20
-  MDM_MASK_PROTOCOLINFO equ <(MDM_MASK_PROTOCOLID or MDM_MASK_PROTOCOLDATA)>
+  MDM_MASK_PROTOCOLINFO equ (MDM_MASK_PROTOCOLID or MDM_MASK_PROTOCOLDATA)
   MDM_SHIFT_PROTOCOLINFO equ <MDM_SHIFT_PROTOCOLID>
-  MDM_MASK_EXTENDEDINFO equ <(MDM_MASK_BEARERMODE or MDM_MASK_PROTOCOLINFO)>
+  MDM_MASK_EXTENDEDINFO equ (MDM_MASK_BEARERMODE or MDM_MASK_PROTOCOLINFO)
   MDM_SHIFT_EXTENDEDINFO equ <MDM_SHIFT_BEARERMODE>
   MDM_GET_BEARERMODE macro _dwOptions
     exitm <(((_dwOptions) and MDM_MASK_BEARERMODE) shr MDM_SHIFT_BEARERMODE)>
   endm
   MDM_SET_BEARERMODE macro _dwOptions, _bm
-    exitm <(((_dwOptions) and not MDM_MASK_BEARERMODE), ((_dwOptions) or (((_bm) shl MDM_SHIFT_BEARERMODE) and MDM_MASK_BEARERMODE)))>
+    .err <MDM_SET_BEARERMODE: C code, not translated>
+    exitm <0>
   endm
   MDM_GET_PROTOCOLID macro _dwOptions
     exitm <(((_dwOptions) and MDM_MASK_PROTOCOLID) shr MDM_SHIFT_PROTOCOLID)>
   endm
   MDM_SET_PROTOCOLID macro _dwOptions, _prot
-    exitm <(((_dwOptions) and not MDM_MASK_PROTOCOLID), ((_dwOptions) or (((_prot) shl MDM_SHIFT_PROTOCOLID) and MDM_MASK_PROTOCOLID)))>
+    .err <MDM_SET_PROTOCOLID: C code, not translated>
+    exitm <0>
   endm
   MDM_GET_PROTOCOLDATA macro _dwOptions
     exitm <(((_dwOptions) and MDM_MASK_PROTOCOLDATA) shr MDM_SHIFT_PROTOCOLDATA)>
   endm
   MDM_SET_PROTOCOLDATA macro _dwOptions, _pd
-    exitm <(((_dwOptions) and not MDM_MASK_PROTOCOLDATA), ((_dwOptions) or (((_pd) shl MDM_SHIFT_PROTOCOLDATA) and MDM_MASK_PROTOCOLDATA)))>
+    .err <MDM_SET_PROTOCOLDATA: C code, not translated>
+    exitm <0>
   endm
   MDM_GET_PROTOCOLINFO macro _dwOptions
     exitm <((_dwOptions) and MDM_MASK_PROTOCOLINFO)>
   endm
   MDM_SET_PROTOCOLINFO macro _dwOptions, _pinfo
-    exitm <(((_dwOptions) and not MDM_MASK_PROTOCOLINFO), ((_dwOptions) or ((_pinfo) and MDM_MASK_PROTOCOLINFO)))>
+    .err <MDM_SET_PROTOCOLINFO: C code, not translated>
+    exitm <0>
   endm
   MDM_GEN_PROTOCOLINFO macro _pid, _pdata
     exitm <((((_pid) shl MDM_SHIFT_PROTOCOLID) and MDM_MASK_PROTOCOLID) or (((_pdata) shl MDM_SHIFT_PROTOCOLDATA) and MDM_MASK_PROTOCOLDATA))>
@@ -125,7 +122,8 @@ ifndef _MCX_H_
     exitm <((_dwOptions) and MDM_MASK_EXTENDEDINFO)>
   endm
   MDM_SET_EXTENDEDINFO macro _dwOptions, _extinfo
-    exitm <(((_dwOptions) and not MDM_MASK_EXTENDEDINFO), ((_dwOptions) or ((_extinfo) and MDM_MASK_EXTENDEDINFO)))>
+    .err <MDM_SET_EXTENDEDINFO: C code, not translated>
+    exitm <0>
   endm
   MDM_GEN_EXTENDEDINFO macro _bearermode, _pinfo
     exitm <(((_pinfo) and MDM_MASK_PROTOCOLINFO) or (((_bearermode) shl MDM_SHIFT_BEARERMODE) and MDM_MASK_BEARERMODE))>
@@ -257,7 +255,4 @@ ifndef _MCX_H_
   MDM_PIAFS_OUTGOING equ 1
   MDM_PROTOCOL_PIAFS_INCOMING equ <MDM_GEN_PROTOCOLINFO(MDM_PROTOCOLID_PIAFS, MDM_PIAFS_INCOMING)>
   MDM_PROTOCOL_PIAFS_OUTGOING equ <MDM_GEN_PROTOCOLINFO(MDM_PROTOCOLID_PIAFS, MDM_PIAFS_OUTGOING)>
-  if _MSC_VER ge 1200
-  endif
 endif
-

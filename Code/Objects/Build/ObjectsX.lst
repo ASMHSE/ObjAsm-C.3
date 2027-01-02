@@ -53,6 +53,7 @@ StopWatch
 TickCounter
 WindowBackground
 HashMap
+CalcSheet
 Dictionary
 
 COM_Primers
@@ -165,6 +166,12 @@ NeoHotKey
 NeoIPAddress
 NeoMemo
 NeoProgress
+NeoIndicator
+NeoGauge
+NeoMeter
+NeoLevel
+NeoDigits
+NeoLamp
 NeoImage
 NeoLink
 NeoTooltip
@@ -172,6 +179,7 @@ NeoScrollView
 NeoHeader
 NeoListView
 NeoGrid
+NeoSheet
 NeoTreeView
 NeoTextView
 NeoMonthCal

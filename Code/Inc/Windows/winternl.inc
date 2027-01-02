@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version C.01.00, 01/10/2023 16:07
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'C:\Program Files (x86)\Windows Kits\10\Include\10.0.22621.0\um\winternl.h', last modified: 08/05/2023 18:07
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 18:28:22
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\winternl.h
+;             Created on (UTC) 27/11/2026 12:29:35
+;             Last modified on (UTC) 01/09/2021 16:14:42
 
 ifndef _WINTERNL_
   _WINTERNL_ equ <>
@@ -9,9 +10,7 @@ ifndef _WINTERNL_
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     if (_WIN32_WINNT ge 0500h)
       include windef.inc
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
       NTSTATUS typedef LONG
       PCSZ typedef ptr SBYTE
       STRING struct
@@ -48,7 +47,6 @@ ifndef _WINTERNL_
       PEB_LDR_DATA ends
       _PEB_LDR_DATA typedef PEB_LDR_DATA
       PPEB_LDR_DATA typedef ptr PEB_LDR_DATA
-      
       LDR_DATA_TABLE_ENTRY struct
         Reserved1 PVOID 2 dup (?)
         InMemoryOrderLinks LIST_ENTRY <>
@@ -66,7 +64,6 @@ ifndef _WINTERNL_
       LDR_DATA_TABLE_ENTRY ends
       _LDR_DATA_TABLE_ENTRY typedef LDR_DATA_TABLE_ENTRY
       PLDR_DATA_TABLE_ENTRY typedef ptr LDR_DATA_TABLE_ENTRY
-      
       RTL_USER_PROCESS_PARAMETERS struct
         Reserved1 BYTE 16 dup (?)
         Reserved2 PVOID 10 dup (?)
@@ -75,14 +72,14 @@ ifndef _WINTERNL_
       RTL_USER_PROCESS_PARAMETERS ends
       _RTL_USER_PROCESS_PARAMETERS typedef RTL_USER_PROCESS_PARAMETERS
       PRTL_USER_PROCESS_PARAMETERS typedef ptr RTL_USER_PROCESS_PARAMETERS
-      
-      TYPE_PPS_POST_PROCESS_INIT_ROUTINE typedef proto WIN_STD_CALL_CONV :POINTER
+      TYPE_PPS_POST_PROCESS_INIT_ROUTINE typedef proto WIN_STD_CALL_CONV
       PPS_POST_PROCESS_INIT_ROUTINE typedef ptr TYPE_PPS_POST_PROCESS_INIT_ROUTINE
+
       PEB struct
         Reserved1 BYTE 2 dup (?)
         BeingDebugged BYTE ?
         Reserved2 BYTE 1 dup (?)
-        Reserved3 POINTER 2 dup (?)
+        Reserved3 PVOID 2 dup (?)
         Ldr PPEB_LDR_DATA ?
         ProcessParameters PRTL_USER_PROCESS_PARAMETERS ?
         Reserved4 PVOID 3 dup (?)
@@ -101,7 +98,6 @@ ifndef _WINTERNL_
       PEB ends
       _PEB typedef PEB
       PPEB typedef ptr PEB
-      
       TEB struct
         Reserved1 PVOID 12 dup (?)
         ProcessEnvironmentBlock PPEB ?
@@ -116,7 +112,6 @@ ifndef _WINTERNL_
       TEB ends
       _TEB typedef TEB
       PTEB typedef ptr TEB
-      
       OBJECT_ATTRIBUTES struct
         Length_ ULONG ?
         RootDirectory HANDLE ?
@@ -136,9 +131,9 @@ ifndef _WINTERNL_
       IO_STATUS_BLOCK ends
       _IO_STATUS_BLOCK typedef IO_STATUS_BLOCK
       PIO_STATUS_BLOCK typedef ptr IO_STATUS_BLOCK
-      
       TYPE_PIO_APC_ROUTINE typedef proto WIN_STD_CALL_CONV :PVOID, :PIO_STATUS_BLOCK, :ULONG
       PIO_APC_ROUTINE typedef ptr TYPE_PIO_APC_ROUTINE
+
       PROCESS_BASIC_INFORMATION struct
         Reserved1 PVOID ?
         PebBaseAddress PPEB ?
@@ -157,7 +152,6 @@ ifndef _WINTERNL_
       SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION ends
       _SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION typedef SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION
       PSYSTEM_PROCESSOR_PERFORMANCE_INFORMATION typedef ptr SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION
-      
       SYSTEM_PROCESS_INFORMATION struct
         NextEntryOffset ULONG ?
         NumberOfThreads ULONG ?
@@ -185,7 +179,6 @@ ifndef _WINTERNL_
       SYSTEM_PROCESS_INFORMATION ends
       _SYSTEM_PROCESS_INFORMATION typedef SYSTEM_PROCESS_INFORMATION
       PSYSTEM_PROCESS_INFORMATION typedef ptr SYSTEM_PROCESS_INFORMATION
-      
       SYSTEM_THREAD_INFORMATION struct
         Reserved1 LARGE_INTEGER 3 dup (<>)
         Reserved2 ULONG ?
@@ -199,7 +192,6 @@ ifndef _WINTERNL_
       SYSTEM_THREAD_INFORMATION ends
       _SYSTEM_THREAD_INFORMATION typedef SYSTEM_THREAD_INFORMATION
       PSYSTEM_THREAD_INFORMATION typedef ptr SYSTEM_THREAD_INFORMATION
-      
       SYSTEM_REGISTRY_QUOTA_INFORMATION struct
         RegistryQuotaAllowed ULONG ?
         RegistryQuotaUsed ULONG ?
@@ -207,7 +199,6 @@ ifndef _WINTERNL_
       SYSTEM_REGISTRY_QUOTA_INFORMATION ends
       _SYSTEM_REGISTRY_QUOTA_INFORMATION typedef SYSTEM_REGISTRY_QUOTA_INFORMATION
       PSYSTEM_REGISTRY_QUOTA_INFORMATION typedef ptr SYSTEM_REGISTRY_QUOTA_INFORMATION
-      
       SYSTEM_BASIC_INFORMATION struct
         Reserved1 BYTE 24 dup (?)
         Reserved2 PVOID 4 dup (?)
@@ -215,48 +206,41 @@ ifndef _WINTERNL_
       SYSTEM_BASIC_INFORMATION ends
       _SYSTEM_BASIC_INFORMATION typedef SYSTEM_BASIC_INFORMATION
       PSYSTEM_BASIC_INFORMATION typedef ptr SYSTEM_BASIC_INFORMATION
-      
       SYSTEM_TIMEOFDAY_INFORMATION struct
         Reserved1 BYTE 48 dup (?)
       SYSTEM_TIMEOFDAY_INFORMATION ends
       _SYSTEM_TIMEOFDAY_INFORMATION typedef SYSTEM_TIMEOFDAY_INFORMATION
       PSYSTEM_TIMEOFDAY_INFORMATION typedef ptr SYSTEM_TIMEOFDAY_INFORMATION
-      
       SYSTEM_PERFORMANCE_INFORMATION struct
         Reserved1 BYTE 312 dup (?)
       SYSTEM_PERFORMANCE_INFORMATION ends
       _SYSTEM_PERFORMANCE_INFORMATION typedef SYSTEM_PERFORMANCE_INFORMATION
       PSYSTEM_PERFORMANCE_INFORMATION typedef ptr SYSTEM_PERFORMANCE_INFORMATION
-      
       SYSTEM_EXCEPTION_INFORMATION struct
         Reserved1 BYTE 16 dup (?)
       SYSTEM_EXCEPTION_INFORMATION ends
       _SYSTEM_EXCEPTION_INFORMATION typedef SYSTEM_EXCEPTION_INFORMATION
       PSYSTEM_EXCEPTION_INFORMATION typedef ptr SYSTEM_EXCEPTION_INFORMATION
-      
       SYSTEM_LOOKASIDE_INFORMATION struct
         Reserved1 BYTE 32 dup (?)
       SYSTEM_LOOKASIDE_INFORMATION ends
       _SYSTEM_LOOKASIDE_INFORMATION typedef SYSTEM_LOOKASIDE_INFORMATION
       PSYSTEM_LOOKASIDE_INFORMATION typedef ptr SYSTEM_LOOKASIDE_INFORMATION
-      
       SYSTEM_INTERRUPT_INFORMATION struct
         Reserved1 BYTE 24 dup (?)
       SYSTEM_INTERRUPT_INFORMATION ends
       _SYSTEM_INTERRUPT_INFORMATION typedef SYSTEM_INTERRUPT_INFORMATION
       PSYSTEM_INTERRUPT_INFORMATION typedef ptr SYSTEM_INTERRUPT_INFORMATION
-      
       SYSTEM_POLICY_INFORMATION struct
         Reserved1 PVOID 2 dup (?)
         Reserved2 ULONG 3 dup (?)
       SYSTEM_POLICY_INFORMATION ends
       _SYSTEM_POLICY_INFORMATION typedef SYSTEM_POLICY_INFORMATION
       PSYSTEM_POLICY_INFORMATION typedef ptr SYSTEM_POLICY_INFORMATION
-      
       FILE_INFORMATION_CLASS typedef SDWORD
       FileDirectoryInformation equ 1
       _FILE_INFORMATION_CLASS typedef FILE_INFORMATION_CLASS
-      
+
       PROCESSINFOCLASS typedef SDWORD
       ProcessBasicInformation equ 0
       ProcessDebugPort equ 7
@@ -264,18 +248,17 @@ ifndef _WINTERNL_
       ProcessImageFileName equ 27
       ProcessBreakOnTermination equ 29
       _PROCESSINFOCLASS typedef PROCESSINFOCLASS
-      
+
       THREADINFOCLASS typedef SDWORD
       ThreadIsIoPending equ 16
       ThreadNameInformation equ 38
       _THREADINFOCLASS typedef THREADINFOCLASS
-      
+
       THREAD_NAME_INFORMATION struct
         ThreadName UNICODE_STRING <>
       THREAD_NAME_INFORMATION ends
       _THREAD_NAME_INFORMATION typedef THREAD_NAME_INFORMATION
       PTHREAD_NAME_INFORMATION typedef ptr THREAD_NAME_INFORMATION
-      
       CODEINTEGRITY_OPTION_ENABLED equ 01h
       CODEINTEGRITY_OPTION_TESTSIGN equ 02h
       CODEINTEGRITY_OPTION_UMCI_ENABLED equ 04h
@@ -296,7 +279,6 @@ ifndef _WINTERNL_
       SYSTEM_CODEINTEGRITY_INFORMATION ends
       _SYSTEM_CODEINTEGRITY_INFORMATION typedef SYSTEM_CODEINTEGRITY_INFORMATION
       PSYSTEM_CODEINTEGRITY_INFORMATION typedef ptr SYSTEM_CODEINTEGRITY_INFORMATION
-      
       SYSTEM_INFORMATION_CLASS typedef SDWORD
       SystemBasicInformation equ 0
       SystemPerformanceInformation equ 2
@@ -310,12 +292,12 @@ ifndef _WINTERNL_
       SystemCodeIntegrityInformation equ 103
       SystemPolicyInformation equ 134
       _SYSTEM_INFORMATION_CLASS typedef SYSTEM_INFORMATION_CLASS
-      
+
       OBJECT_INFORMATION_CLASS typedef SDWORD
       ObjectBasicInformation equ 0
       ObjectTypeInformation equ 2
       _OBJECT_INFORMATION_CLASS typedef OBJECT_INFORMATION_CLASS
-      
+
       PUBLIC_OBJECT_BASIC_INFORMATION struct
         Attributes ULONG ?
         GrantedAccess ACCESS_MASK ?
@@ -325,26 +307,21 @@ ifndef _WINTERNL_
       PUBLIC_OBJECT_BASIC_INFORMATION ends
       _PUBLIC_OBJECT_BASIC_INFORMATION typedef PUBLIC_OBJECT_BASIC_INFORMATION
       PPUBLIC_OBJECT_BASIC_INFORMATION typedef ptr PUBLIC_OBJECT_BASIC_INFORMATION
-      
       PUBLIC_OBJECT_TYPE_INFORMATION struct
         TypeName UNICODE_STRING <>
         Reserved ULONG 22 dup (?)
       PUBLIC_OBJECT_TYPE_INFORMATION ends
       __PUBLIC_OBJECT_TYPE_INFORMATION typedef PUBLIC_OBJECT_TYPE_INFORMATION
       PPUBLIC_OBJECT_TYPE_INFORMATION typedef ptr PUBLIC_OBJECT_TYPE_INFORMATION
-      
       if (_WIN32_WINNT ge 0501h)
-        INTERNAL_TS_ACTIVE_CONSOLE_ID equ (* ((volatile ULONG *) 7ffe02d8h))
+        INTERNAL_TS_ACTIVE_CONSOLE_ID equ (* ((volatile ULONG *) (7ffe02d8h)))
       endif
-      RtlMoveMemory macro Destination, Source, Length_
-        exitm <memmove ((Destination), (Source), (Length_))>
-      endm
-      RtlFillMemory macro Destination, Length_, Fill
-        exitm <memset ((Destination), (Fill), (Length_))>
-      endm
-      RtlZeroMemory macro Destination, Length_
-        exitm <memset ((Destination), 0, (Length_))>
-      endm
+      ;RtlMoveMemory: Overrides\RtlMoveMemory.inc
+      @DefProto DllImport, RtlMoveMemory, WIN_STD_CALL_CONV,, <:PVOID, :PVOID, :SIZE_T>, 12
+      ;RtlFillMemory: Overrides\RtlFillMemory.inc
+      @DefProto DllImport, RtlFillMemory, WIN_STD_CALL_CONV,, <:PVOID, :SIZE_T, :DWORD>, 12
+      ;RtlZeroMemory: Overrides\RtlZeroMemory.inc
+      @DefProto DllImport, RtlZeroMemory, WIN_STD_CALL_CONV,, <:PVOID, :SIZE_T>, 8
       NtClose proto WIN_STD_CALL_CONV :HANDLE
       NtCreateFile proto WIN_STD_CALL_CONV :PHANDLE, :ACCESS_MASK, :POBJECT_ATTRIBUTES, :PIO_STATUS_BLOCK, :PLARGE_INTEGER, :ULONG, :ULONG, :ULONG, :ULONG, :PVOID, :ULONG
       NtOpenFile proto WIN_STD_CALL_CONV :PHANDLE, :ACCESS_MASK, :POBJECT_ATTRIBUTES, :PIO_STATUS_BLOCK, :ULONG, :ULONG
@@ -358,7 +335,6 @@ ifndef _WINTERNL_
       KEY_VALUE_ENTRY ends
       _KEY_VALUE_ENTRY typedef KEY_VALUE_ENTRY
       PKEY_VALUE_ENTRY typedef ptr KEY_VALUE_ENTRY
-      
       NtQueryMultipleValueKey proto WIN_STD_CALL_CONV :HANDLE, :PKEY_VALUE_ENTRY, :ULONG, :PVOID, :PULONG, :PULONG
       KEY_SET_INFORMATION_CLASS typedef SDWORD
       KeyWriteTimeInformation equ 0
@@ -369,7 +345,7 @@ ifndef _WINTERNL_
       KeySetHandleTagsInformation equ 5
       MaxKeySetInfoClass equ 6
       _KEY_SET_INFORMATION_CLASS typedef KEY_SET_INFORMATION_CLASS
-      
+
       NtSetInformationKey proto WIN_STD_CALL_CONV :HANDLE, :KEY_SET_INFORMATION_CLASS, :PVOID, :ULONG
       NtDeviceIoControlFile proto WIN_STD_CALL_CONV :HANDLE, :HANDLE, :PIO_APC_ROUTINE, :PVOID, :PIO_STATUS_BLOCK, :ULONG, :PVOID, :ULONG, :PVOID, :ULONG
       NtWaitForSingleObject proto WIN_STD_CALL_CONV :HANDLE, :BOOLEAN, :PLARGE_INTEGER
@@ -404,7 +380,7 @@ ifndef _WINTERNL_
       WINSTATIONINFOCLASS typedef SDWORD
       WinStationInformation equ 8
       _WINSTATIONINFOCLASS typedef WINSTATIONINFOCLASS
-      
+
       WINSTATIONINFORMATIONW struct
         Reserved2 BYTE 70 dup (?)
         LogonId ULONG ?
@@ -412,32 +388,33 @@ ifndef _WINTERNL_
       WINSTATIONINFORMATIONW ends
       _WINSTATIONINFORMATIONW typedef WINSTATIONINFORMATIONW
       PWINSTATIONINFORMATIONW typedef ptr WINSTATIONINFORMATIONW
-      
       TYPE_PWINSTATIONQUERYINFORMATIONW typedef proto WIN_STD_CALL_CONV :HANDLE, :ULONG, :WINSTATIONINFOCLASS, :PVOID, :ULONG, :PULONG
       PWINSTATIONQUERYINFORMATIONW typedef ptr TYPE_PWINSTATIONQUERYINFORMATIONW
+
       ifndef NT_SUCCESS
         NT_SUCCESS macro Status
-          exitm <(((NTSTATUS) (Status)) >= 0)>
+          exitm <(((NTSTATUS) (Status)) ge 0)>
         endm
       endif
       ifndef NT_INFORMATION
         NT_INFORMATION macro Status
-          exitm <((((Status)) shr 30) == 1)>
+          exitm <((((Status)) shr 30) eq 1)>
         endm
       endif
       ifndef NT_WARNING
         NT_WARNING macro Status
-          exitm <((((Status)) shr 30) == 2)>
+          exitm <((((Status)) shr 30) eq 2)>
         endm
       endif
       ifndef NT_ERROR
         NT_ERROR macro Status
-          exitm <((((Status)) shr 30) == 3)>
+          exitm <((((Status)) shr 30) eq 3)>
         endm
       endif
       ifndef InitializeObjectAttributes
         InitializeObjectAttributes macro p, n, a, r, s
-          exitm <{ (p) - Length = sizeof(OBJECT_ATTRIBUTES) ; (p) - RootDirectory = r ; (p) - Attributes = a ; (p) - ObjectName = n ; (p) - SecurityDescriptor = s ; (p) - SecurityQualityOfService = NULL ; }>
+          .err <InitializeObjectAttributes: C code, not translated>
+          exitm <0>
         endm
       endif
       OBJ_INHERIT equ 00000002h
@@ -497,10 +474,7 @@ ifndef _WINTERNL_
       ifndef __os_arm64x_set_x64_information
         __os_arm64x_set_x64_information equ <__os_arm64x_cpuidex>
       endif
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
     endif
   endif
 endif
- 

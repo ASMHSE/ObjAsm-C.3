@@ -130,6 +130,8 @@ $tcall
 @time
 @version
 @wordsize
+StrCatA
+StrCatW
 aaa
 aad
 aam

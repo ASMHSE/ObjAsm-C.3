@@ -1,75 +1,85 @@
-;Include file created by h2incX, Version B.01.01, 04/09/2018 20:35
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\prsht.h', last modified: 04/09/2018 20:35
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\prsht.h
+;             Created on (UTC) 11/09/2021 17:32:20
+;             Last modified on (UTC) 11/09/2021 17:32:20
 
 include winapifamily.inc
-if Defined(_MSC_VER) and (_MSC_VER ge 1200)
-endif
 ifndef _PRSHT_H_
   _PRSHT_H_ equ <>
   ifndef WINCOMMCTRLAPI
     if  not Defined(_COMCTL32_) and Defined(_WIN32)
       WINCOMMCTRLAPI equ <DECLSPEC_IMPORT>
     else
+      ifndef WINCOMMCTRLAPI
       WINCOMMCTRLAPI equ <>
+      endif
     endif
   endif
   ifndef DUMMYUNIONNAME
     ifdef NONAMELESSUNION
+      ifndef DUMMYUNIONNAME
       DUMMYUNIONNAME equ <u>
+      endif
+      ifndef DUMMYUNIONNAME2
       DUMMYUNIONNAME2 equ <u2>
+      endif
+      ifndef DUMMYUNIONNAME3
       DUMMYUNIONNAME3 equ <u3>
+      endif
+      ifndef DUMMYUNIONNAME4
       DUMMYUNIONNAME4 equ <u4>
+      endif
+      ifndef DUMMYUNIONNAME5
       DUMMYUNIONNAME5 equ <u5>
+      endif
     else
+      ifndef DUMMYUNIONNAME
       DUMMYUNIONNAME equ <>
+      endif
+      ifndef DUMMYUNIONNAME2
       DUMMYUNIONNAME2 equ <>
+      endif
+      ifndef DUMMYUNIONNAME3
       DUMMYUNIONNAME3 equ <>
+      endif
+      ifndef DUMMYUNIONNAME4
       DUMMYUNIONNAME4 equ <>
+      endif
+      ifndef DUMMYUNIONNAME5
       DUMMYUNIONNAME5 equ <>
+      endif
     endif
   endif
   ifdef _WIN64
-    include pshpack8.inc
+    @PackPush 8
   else
-    include pshpack4.inc
+    @PackPush 4
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifndef SNDMSG
-      ifdef __cplusplus
-        ;[...]
-      else
-        ifndef _MAC
-          SNDMSG equ <SendMessage>
-        else
-          ;[...]
-        endif
-      endif
+      ;[...]
+      SNDMSG equ <SendMessage>
     endif
     ifndef PSTMSG
-      ifdef __cplusplus
-        ;[...]
-      else
-        PSTMSG equ <PostMessage>
-      endif
+      ;[...]
+      PSTMSG equ <PostMessage>
     endif
     MAXPROPPAGES equ 100
     HPROPSHEETPAGE typedef ptr _PSP
-    
-    ifndef MIDL_PASS
-    endif
-    TYPE_LPFNPSPCALLBACKA typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :ptr _PROPSHEETPAGEA
+    TYPE_LPFNPSPCALLBACKA typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :ptr PROPSHEETPAGEA_V4
     LPFNPSPCALLBACKA typedef ptr TYPE_LPFNPSPCALLBACKA
-    TYPE_LPFNPSPCALLBACKW typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :ptr _PROPSHEETPAGEW
+
+    TYPE_LPFNPSPCALLBACKW typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :ptr PROPSHEETPAGEW_V4
     LPFNPSPCALLBACKW typedef ptr TYPE_LPFNPSPCALLBACKW
+
     ifdef UNICODE
       LPFNPSPCALLBACK equ <LPFNPSPCALLBACKW>
     else
+      ifndef LPFNPSPCALLBACK
       LPFNPSPCALLBACK equ <LPFNPSPCALLBACKA>
+      endif
     endif
     PSP_DEFAULT equ 00000000h
     PSP_DLGINDIRECT equ 00000001h
@@ -90,51 +100,13 @@ ifndef _PRSHT_H_
     PSPCB_ADDREF equ 0
     PSPCB_RELEASE equ 1
     PSPCB_CREATE equ 2
-    ifdef _WIN32
-      PROPSHEETPAGE_RESOURCE typedef LPCDLGTEMPLATE
-    else
-      ;[...]
-    endif
-    PROPSHEETPAGEA_V1_FIELDS macro
-      dwSize    DWORD     ?
-      dwFlags   DWORD     ?
-      hInstance HINSTANCE ? 
-      union
-        pszTemplate   LPCSTR                  ?
-        pResource     PROPSHEETPAGE_RESOURCE  ? 
-      ends
-      union
-        hIcon   HICON     ?  
-        pszIcon LPCSTR    ? 
-      ends
-      pszTitle  LPCSTR    ? 
-      pfnDlgProc DLGPROC  ? 
-      lParam    LPARAM    ? 
-      pfnCallback LPFNPSPCALLBACKA  ? 
-      pcRefParent PUINT   ? 
-    endm
-
-    PROPSHEETPAGEW_V1_FIELDS macro
-      dwSize    DWORD     ?
-      dwFlags   DWORD     ?
-      hInstance HINSTANCE ? 
-      union
-        pszTemplate   LPCWSTR                 ?
-        pResource     PROPSHEETPAGE_RESOURCE  ? 
-      ends
-      union
-        hIcon   HICON     ?  
-        pszIcon LPCWSTR   ? 
-      ends
-      pszTitle  LPCWSTR   ? 
-      pfnDlgProc DLGPROC  ? 
-      lParam    LPARAM    ? 
-      pfnCallback LPFNPSPCALLBACKA  ? 
-      pcRefParent PUINT   ? 
-    endm
+    PROPSHEETPAGE_RESOURCE typedef LPCDLGTEMPLATE
+    ;[...]
+    ;PROPSHEETPAGEA_V1_FIELDS: list of fields, inserted where it is used
+    ;PROPSHEETPAGEW_V1_FIELDS: list of fields, inserted where it is used
     if (NTDDI_VERSION ge NTDDI_VISTA)
-;      _PROPSHEETPAGEA_V4 equ <_PROPSHEETPAGEA>
-;      _PROPSHEETPAGEW_V4 equ <_PROPSHEETPAGEW>
+      _PROPSHEETPAGEA_V4 equ <_PROPSHEETPAGEA>
+      _PROPSHEETPAGEW_V4 equ <_PROPSHEETPAGEW>
     elseif (NTDDI_VERSION ge NTDDI_WINXP) or ISOLATION_AWARE_ENABLED
       _PROPSHEETPAGEA_V3 equ <_PROPSHEETPAGEA>
       _PROPSHEETPAGEW_V3 equ <_PROPSHEETPAGEW>
@@ -142,88 +114,200 @@ ifndef _PRSHT_H_
       _PROPSHEETPAGEA_V2 equ <_PROPSHEETPAGEA>
       _PROPSHEETPAGEW_V2 equ <_PROPSHEETPAGEW>
     endif
-    PROPSHEETPAGEA_V1 struct
-      PROPSHEETPAGEA_V1_FIELDS
+    PROPSHEETPAGEA_V1 struct @Align
+      dwSize DWORD ?
+      dwFlags DWORD ?
+      hInstance HINSTANCE ?
+      union
+        pszTemplate LPCSTR ?
+        pResource PROPSHEETPAGE_RESOURCE ?
+      ends
+      union
+        hIcon HICON ?
+        pszIcon LPCSTR ?
+      ends
+      pszTitle LPCSTR ?
+      pfnDlgProc DLGPROC ?
+      lParam LPARAM ?
+      pfnCallback LPFNPSPCALLBACKA ?
+      pcRefParent POINTER ?
     PROPSHEETPAGEA_V1 ends
     _PROPSHEETPAGEA_V1 typedef PROPSHEETPAGEA_V1
     LPPROPSHEETPAGEA_V1 typedef ptr PROPSHEETPAGEA_V1
-    
     LPCPROPSHEETPAGEA_V1 typedef ptr PROPSHEETPAGEA_V1
-    PROPSHEETPAGEA_V2 struct
-      PROPSHEETPAGEA_V1_FIELDS
+    PROPSHEETPAGEA_V2 struct @Align
+      dwSize DWORD ?
+      dwFlags DWORD ?
+      hInstance HINSTANCE ?
+      union
+        pszTemplate LPCSTR ?
+        pResource PROPSHEETPAGE_RESOURCE ?
+      ends
+      union
+        hIcon HICON ?
+        pszIcon LPCSTR ?
+      ends
+      pszTitle LPCSTR ?
+      pfnDlgProc DLGPROC ?
+      lParam LPARAM ?
+      pfnCallback LPFNPSPCALLBACKA ?
+      pcRefParent POINTER ?
       pszHeaderTitle LPCSTR ?
       pszHeaderSubTitle LPCSTR ?
     PROPSHEETPAGEA_V2 ends
     _PROPSHEETPAGEA_V2 typedef PROPSHEETPAGEA_V2
     LPPROPSHEETPAGEA_V2 typedef ptr PROPSHEETPAGEA_V2
-    
     LPCPROPSHEETPAGEA_V2 typedef ptr PROPSHEETPAGEA_V2
-    PROPSHEETPAGEA_V3 struct
-      PROPSHEETPAGEA_V1_FIELDS
+    PROPSHEETPAGEA_V3 struct @Align
+      dwSize DWORD ?
+      dwFlags DWORD ?
+      hInstance HINSTANCE ?
+      union
+        pszTemplate LPCSTR ?
+        pResource PROPSHEETPAGE_RESOURCE ?
+      ends
+      union
+        hIcon HICON ?
+        pszIcon LPCSTR ?
+      ends
+      pszTitle LPCSTR ?
+      pfnDlgProc DLGPROC ?
+      lParam LPARAM ?
+      pfnCallback LPFNPSPCALLBACKA ?
+      pcRefParent POINTER ?
       pszHeaderTitle LPCSTR ?
       pszHeaderSubTitle LPCSTR ?
       hActCtx HANDLE ?
     PROPSHEETPAGEA_V3 ends
     _PROPSHEETPAGEA_V3 typedef PROPSHEETPAGEA_V3
     LPPROPSHEETPAGEA_V3 typedef ptr PROPSHEETPAGEA_V3
-    
     LPCPROPSHEETPAGEA_V3 typedef ptr PROPSHEETPAGEA_V3
     if (NTDDI_VERSION ge NTDDI_VISTA)
-      PROPSHEETPAGEA_V4 struct
-        PROPSHEETPAGEA_V1_FIELDS
+      PROPSHEETPAGEA_V4 struct @Align
+        dwSize DWORD ?
+        dwFlags DWORD ?
+        hInstance HINSTANCE ?
+        union
+          pszTemplate LPCSTR ?
+          pResource PROPSHEETPAGE_RESOURCE ?
+        ends
+        union
+          hIcon HICON ?
+          pszIcon LPCSTR ?
+        ends
+        pszTitle LPCSTR ?
+        pfnDlgProc DLGPROC ?
+        lParam LPARAM ?
+        pfnCallback LPFNPSPCALLBACKA ?
+        pcRefParent POINTER ?
         pszHeaderTitle LPCSTR ?
         pszHeaderSubTitle LPCSTR ?
         hActCtx HANDLE ?
-        union DUMMYUNIONNAME3
+        union
           hbmHeader HBITMAP ?
           pszbmHeader LPCSTR ?
         ends
       PROPSHEETPAGEA_V4 ends
       _PROPSHEETPAGEA_V4 typedef PROPSHEETPAGEA_V4
       LPPROPSHEETPAGEA_V4 typedef ptr PROPSHEETPAGEA_V4
-      
       LPCPROPSHEETPAGEA_V4 typedef ptr PROPSHEETPAGEA_V4
     endif
-    PROPSHEETPAGEW_V1 struct
-      PROPSHEETPAGEW_V1_FIELDS
+    PROPSHEETPAGEW_V1 struct @Align
+      dwSize DWORD ?
+      dwFlags DWORD ?
+      hInstance HINSTANCE ?
+      union
+        pszTemplate LPCWSTR ?
+        pResource PROPSHEETPAGE_RESOURCE ?
+      ends
+      union
+        hIcon HICON ?
+        pszIcon LPCWSTR ?
+      ends
+      pszTitle LPCWSTR ?
+      pfnDlgProc DLGPROC ?
+      lParam LPARAM ?
+      pfnCallback LPFNPSPCALLBACKW ?
+      pcRefParent POINTER ?
     PROPSHEETPAGEW_V1 ends
     _PROPSHEETPAGEW_V1 typedef PROPSHEETPAGEW_V1
     LPPROPSHEETPAGEW_V1 typedef ptr PROPSHEETPAGEW_V1
-    
     LPCPROPSHEETPAGEW_V1 typedef ptr PROPSHEETPAGEW_V1
-    PROPSHEETPAGEW_V2 struct
-      PROPSHEETPAGEW_V1_FIELDS
+    PROPSHEETPAGEW_V2 struct @Align
+      dwSize DWORD ?
+      dwFlags DWORD ?
+      hInstance HINSTANCE ?
+      union
+        pszTemplate LPCWSTR ?
+        pResource PROPSHEETPAGE_RESOURCE ?
+      ends
+      union
+        hIcon HICON ?
+        pszIcon LPCWSTR ?
+      ends
+      pszTitle LPCWSTR ?
+      pfnDlgProc DLGPROC ?
+      lParam LPARAM ?
+      pfnCallback LPFNPSPCALLBACKW ?
+      pcRefParent POINTER ?
       pszHeaderTitle LPCWSTR ?
       pszHeaderSubTitle LPCWSTR ?
     PROPSHEETPAGEW_V2 ends
     _PROPSHEETPAGEW_V2 typedef PROPSHEETPAGEW_V2
     LPPROPSHEETPAGEW_V2 typedef ptr PROPSHEETPAGEW_V2
-    
     LPCPROPSHEETPAGEW_V2 typedef ptr PROPSHEETPAGEW_V2
-    PROPSHEETPAGEW_V3 struct
-      PROPSHEETPAGEW_V1_FIELDS
+    PROPSHEETPAGEW_V3 struct @Align
+      dwSize DWORD ?
+      dwFlags DWORD ?
+      hInstance HINSTANCE ?
+      union
+        pszTemplate LPCWSTR ?
+        pResource PROPSHEETPAGE_RESOURCE ?
+      ends
+      union
+        hIcon HICON ?
+        pszIcon LPCWSTR ?
+      ends
+      pszTitle LPCWSTR ?
+      pfnDlgProc DLGPROC ?
+      lParam LPARAM ?
+      pfnCallback LPFNPSPCALLBACKW ?
+      pcRefParent POINTER ?
       pszHeaderTitle LPCWSTR ?
       pszHeaderSubTitle LPCWSTR ?
       hActCtx HANDLE ?
     PROPSHEETPAGEW_V3 ends
     _PROPSHEETPAGEW_V3 typedef PROPSHEETPAGEW_V3
     LPPROPSHEETPAGEW_V3 typedef ptr PROPSHEETPAGEW_V3
-    
     LPCPROPSHEETPAGEW_V3 typedef ptr PROPSHEETPAGEW_V3
     if (NTDDI_VERSION ge NTDDI_VISTA)
-      PROPSHEETPAGEW_V4 struct
-        PROPSHEETPAGEW_V1_FIELDS
+      PROPSHEETPAGEW_V4 struct @Align
+        dwSize DWORD ?
+        dwFlags DWORD ?
+        hInstance HINSTANCE ?
+        union
+          pszTemplate LPCWSTR ?
+          pResource PROPSHEETPAGE_RESOURCE ?
+        ends
+        union
+          hIcon HICON ?
+          pszIcon LPCWSTR ?
+        ends
+        pszTitle LPCWSTR ?
+        pfnDlgProc DLGPROC ?
+        lParam LPARAM ?
+        pfnCallback LPFNPSPCALLBACKW ?
+        pcRefParent POINTER ?
         pszHeaderTitle LPCWSTR ?
         pszHeaderSubTitle LPCWSTR ?
         hActCtx HANDLE ?
-        union DUMMYUNIONNAME3
+        union
           hbmHeader HBITMAP ?
           pszbmHeader LPCWSTR ?
         ends
       PROPSHEETPAGEW_V4 ends
       _PROPSHEETPAGEW_V4 typedef PROPSHEETPAGEW_V4
       LPPROPSHEETPAGEW_V4 typedef ptr PROPSHEETPAGEW_V4
-      
       LPCPROPSHEETPAGEW_V4 typedef ptr PROPSHEETPAGEW_V4
     endif
     PROPSHEETPAGEA_V1_SIZE equ <sizeof(PROPSHEETPAGEA_V1)>
@@ -297,28 +381,68 @@ ifndef _PRSHT_H_
       LPPROPSHEETPAGE_LATEST equ <LPPROPSHEETPAGEW_LATEST>
       LPCPROPSHEETPAGE_LATEST equ <LPCPROPSHEETPAGEW_LATEST>
     else
+      ifndef PROPSHEETPAGE
       PROPSHEETPAGE equ <PROPSHEETPAGEA>
-      LPPROPSHEETPAGE equ <LPPROPSHEETPAGEA>
-      LPCPROPSHEETPAGE equ <LPCPROPSHEETPAGEA>
-      PROPSHEETPAGE_V1_SIZE equ <PROPSHEETPAGEA_V1_SIZE>
-      PROPSHEETPAGE_V2_SIZE equ <PROPSHEETPAGEA_V2_SIZE>
-      PROPSHEETPAGE_V1 equ <PROPSHEETPAGEA_V1>
-      LPPROPSHEETPAGE_V1 equ <LPPROPSHEETPAGEA_V1>
-      LPCPROPSHEETPAGE_V1 equ <LPCPROPSHEETPAGEA_V1>
-      PROPSHEETPAGE_V2 equ <PROPSHEETPAGEA_V2>
-      LPPROPSHEETPAGE_V2 equ <LPPROPSHEETPAGEA_V2>
-      LPCPROPSHEETPAGE_V2 equ <LPCPROPSHEETPAGEA_V2>
-      PROPSHEETPAGE_V3 equ <PROPSHEETPAGEA_V3>
-      LPPROPSHEETPAGE_V3 equ <LPPROPSHEETPAGEA_V3>
-      LPCPROPSHEETPAGE_V3 equ <LPCPROPSHEETPAGEA_V3>
-      if (NTDDI_VERSION ge NTDDI_VISTA)
-        PROPSHEETPAGE_V4 equ <PROPSHEETPAGEA_V4>
-        LPPROPSHEETPAGE_V4 equ <LPPROPSHEETPAGEA_V4>
-        LPCPROPSHEETPAGE_V4 equ <LPCPROPSHEETPAGEA_V4>
       endif
+      ifndef LPPROPSHEETPAGE
+      LPPROPSHEETPAGE equ <LPPROPSHEETPAGEA>
+      endif
+      ifndef LPCPROPSHEETPAGE
+      LPCPROPSHEETPAGE equ <LPCPROPSHEETPAGEA>
+      endif
+      ifndef PROPSHEETPAGE_V1_SIZE
+      PROPSHEETPAGE_V1_SIZE equ <PROPSHEETPAGEA_V1_SIZE>
+      endif
+      ifndef PROPSHEETPAGE_V2_SIZE
+      PROPSHEETPAGE_V2_SIZE equ <PROPSHEETPAGEA_V2_SIZE>
+      endif
+      ifndef PROPSHEETPAGE_V1
+      PROPSHEETPAGE_V1 equ <PROPSHEETPAGEA_V1>
+      endif
+      ifndef LPPROPSHEETPAGE_V1
+      LPPROPSHEETPAGE_V1 equ <LPPROPSHEETPAGEA_V1>
+      endif
+      ifndef LPCPROPSHEETPAGE_V1
+      LPCPROPSHEETPAGE_V1 equ <LPCPROPSHEETPAGEA_V1>
+      endif
+      ifndef PROPSHEETPAGE_V2
+      PROPSHEETPAGE_V2 equ <PROPSHEETPAGEA_V2>
+      endif
+      ifndef LPPROPSHEETPAGE_V2
+      LPPROPSHEETPAGE_V2 equ <LPPROPSHEETPAGEA_V2>
+      endif
+      ifndef LPCPROPSHEETPAGE_V2
+      LPCPROPSHEETPAGE_V2 equ <LPCPROPSHEETPAGEA_V2>
+      endif
+      ifndef PROPSHEETPAGE_V3
+      PROPSHEETPAGE_V3 equ <PROPSHEETPAGEA_V3>
+      endif
+      ifndef LPPROPSHEETPAGE_V3
+      LPPROPSHEETPAGE_V3 equ <LPPROPSHEETPAGEA_V3>
+      endif
+      ifndef LPCPROPSHEETPAGE_V3
+      LPCPROPSHEETPAGE_V3 equ <LPCPROPSHEETPAGEA_V3>
+      endif
+      if (NTDDI_VERSION ge NTDDI_VISTA)
+        ifndef PROPSHEETPAGE_V4
+        PROPSHEETPAGE_V4 equ <PROPSHEETPAGEA_V4>
+        endif
+        ifndef LPPROPSHEETPAGE_V4
+        LPPROPSHEETPAGE_V4 equ <LPPROPSHEETPAGEA_V4>
+        endif
+        ifndef LPCPROPSHEETPAGE_V4
+        LPCPROPSHEETPAGE_V4 equ <LPCPROPSHEETPAGEA_V4>
+        endif
+      endif
+      ifndef PROPSHEETPAGE_LATEST
       PROPSHEETPAGE_LATEST equ <PROPSHEETPAGEA_LATEST>
+      endif
+      ifndef LPPROPSHEETPAGE_LATEST
       LPPROPSHEETPAGE_LATEST equ <LPPROPSHEETPAGEA_LATEST>
+      endif
+      ifndef LPCPROPSHEETPAGE_LATEST
       LPCPROPSHEETPAGE_LATEST equ <LPCPROPSHEETPAGEA_LATEST>
+      endif
     endif
     PSH_DEFAULT equ 00000000h
     PSH_PROPTITLE equ 00000001h
@@ -337,7 +461,9 @@ ifndef _PRSHT_H_
     if (_WIN32_IE lt 0500h)
       PSH_WIZARD97 equ 00002000h
     else
+      ifndef PSH_WIZARD97
       PSH_WIZARD97 equ 01000000h
+      endif
     endif
     PSH_WATERMARK equ 00008000h
     PSH_USEHBMWATERMARK equ 00010000h
@@ -356,41 +482,65 @@ ifndef _PRSHT_H_
     endif
     TYPE_PFNPROPSHEETCALLBACK typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :LPARAM
     PFNPROPSHEETCALLBACK typedef ptr TYPE_PFNPROPSHEETCALLBACK
-    PROPSHEETHEADERA_V1_FIELDS macro
-      dwSize      DWORD     ?
-      dwFlags     DWORD     ?
-      hwndParent  HWND      ?
-      hInstance   HINSTANCE ?
+
+    ;PROPSHEETHEADERA_V1_FIELDS: list of fields, inserted where it is used
+    PROPSHEETHEADERA_V1 struct @Align
+      dwSize DWORD ?
+      dwFlags DWORD ?
+      hwndParent HWND ?
+      hInstance HINSTANCE ?
+      align TARGET_BITNESS/8
       union
-        hIcon   HICON       ?
-        pszIcon LPCSTR      ?
+        hIcon HICON ?
+        pszIcon LPCSTR ?
       ends
-      pszCaption  LPCSTR    ?
-      nPages      UINT      ?
+      pszCaption LPCSTR ?
+      nPages UINT ?
+      align TARGET_BITNESS/8
       union
-        nStartPage  UINT    ?
-        pStartPage  LPCSTR  ?
+        nStartPage UINT ?
+        pStartPage LPCSTR ?
       ends
+      align TARGET_BITNESS/8
       union
-        ppsp      LPCPROPSHEETPAGEA ? 
-        phpage    POINTER   ?           ;ptr HPROPSHEETPAGE
+        ppsp LPCPROPSHEETPAGEA ?
+        phpage POINTER ?
       ends
-      pfnCallback PFNPROPSHEETCALLBACK  ?
-    endm
-    PROPSHEETHEADERA_V1 struct
-      PROPSHEETHEADERA_V1_FIELDS
+      pfnCallback PFNPROPSHEETCALLBACK ?
     PROPSHEETHEADERA_V1 ends
     _PROPSHEETHEADERA_V1 typedef PROPSHEETHEADERA_V1
     LPPROPSHEETHEADERA_V1 typedef ptr PROPSHEETHEADERA_V1
-    
     LPCPROPSHEETHEADERA_V1 typedef ptr PROPSHEETHEADERA_V1
-    PROPSHEETHEADERA_V2 struct
-      PROPSHEETHEADERA_V1_FIELDS
+    PROPSHEETHEADERA_V2 struct @Align
+      dwSize DWORD ?
+      dwFlags DWORD ?
+      hwndParent HWND ?
+      hInstance HINSTANCE ?
+      align TARGET_BITNESS/8
+      union
+        hIcon HICON ?
+        pszIcon LPCSTR ?
+      ends
+      pszCaption LPCSTR ?
+      nPages UINT ?
+      align TARGET_BITNESS/8
+      union
+        nStartPage UINT ?
+        pStartPage LPCSTR ?
+      ends
+      align TARGET_BITNESS/8
+      union
+        ppsp LPCPROPSHEETPAGEA ?
+        phpage POINTER ?
+      ends
+      pfnCallback PFNPROPSHEETCALLBACK ?
+      align TARGET_BITNESS/8
       union
         hbmWatermark HBITMAP ?
         pszbmWatermark LPCSTR ?
       ends
       hplWatermark HPALETTE ?
+      align TARGET_BITNESS/8
       union
         hbmHeader HBITMAP ?
         pszbmHeader LPCSTR ?
@@ -398,43 +548,65 @@ ifndef _PRSHT_H_
     PROPSHEETHEADERA_V2 ends
     _PROPSHEETHEADERA_V2 typedef PROPSHEETHEADERA_V2
     LPPROPSHEETHEADERA_V2 typedef ptr PROPSHEETHEADERA_V2
-    
     LPCPROPSHEETHEADERA_V2 typedef ptr PROPSHEETHEADERA_V2
-    PROPSHEETHEADERW_V1_FIELDS macro 
-      dwSize      DWORD     ?
-      dwFlags     DWORD     ?
-      hwndParent  HWND      ?
-      hInstance   HINSTANCE ?
+    ;PROPSHEETHEADERW_V1_FIELDS: list of fields, inserted where it is used
+    PROPSHEETHEADERW_V1 struct @Align
+      dwSize DWORD ?
+      dwFlags DWORD ?
+      hwndParent HWND ?
+      hInstance HINSTANCE ?
+      align TARGET_BITNESS/8
       union
-        hIcon   HICON       ?
-        pszIcon LPCWSTR     ?
+        hIcon HICON ?
+        pszIcon LPCWSTR ?
       ends
-      pszCaption  LPCWSTR   ?
-      nPages      UINT      ?
+      pszCaption LPCWSTR ?
+      nPages UINT ?
+      align TARGET_BITNESS/8
       union
-        nStartPage  UINT    ?
-        pStartPage  LPCWSTR ?
+        nStartPage UINT ?
+        pStartPage LPCWSTR ?
       ends
+      align TARGET_BITNESS/8
       union
-        ppsp      LPCPROPSHEETPAGEW ? 
-        phpage    POINTER   ?           ;ptr HPROPSHEETPAGE
+        ppsp LPCPROPSHEETPAGEW ?
+        phpage POINTER ?
       ends
-      pfnCallback PFNPROPSHEETCALLBACK  ?
-    endm
-    PROPSHEETHEADERW_V1 struct
-      PROPSHEETHEADERW_V1_FIELDS
+      pfnCallback PFNPROPSHEETCALLBACK ?
     PROPSHEETHEADERW_V1 ends
     _PROPSHEETHEADERW_V1 typedef PROPSHEETHEADERW_V1
     LPPROPSHEETHEADERW_V1 typedef ptr PROPSHEETHEADERW_V1
-    
     LPCPROPSHEETHEADERW_V1 typedef ptr PROPSHEETHEADERW_V1
-    PROPSHEETHEADERW_V2 struct
-      PROPSHEETHEADERW_V1_FIELDS
+    PROPSHEETHEADERW_V2 struct @Align
+      dwSize DWORD ?
+      dwFlags DWORD ?
+      hwndParent HWND ?
+      hInstance HINSTANCE ?
+      align TARGET_BITNESS/8
+      union
+        hIcon HICON ?
+        pszIcon LPCWSTR ?
+      ends
+      pszCaption LPCWSTR ?
+      nPages UINT ?
+      align TARGET_BITNESS/8
+      union
+        nStartPage UINT ?
+        pStartPage LPCWSTR ?
+      ends
+      align TARGET_BITNESS/8
+      union
+        ppsp LPCPROPSHEETPAGEW ?
+        phpage POINTER ?
+      ends
+      pfnCallback PFNPROPSHEETCALLBACK ?
+      align TARGET_BITNESS/8
       union
         hbmWatermark HBITMAP ?
         pszbmWatermark LPCWSTR ?
       ends
       hplWatermark HPALETTE ?
+      align TARGET_BITNESS/8
       union
         hbmHeader HBITMAP ?
         pszbmHeader LPCWSTR ?
@@ -442,14 +614,13 @@ ifndef _PRSHT_H_
     PROPSHEETHEADERW_V2 ends
     _PROPSHEETHEADERW_V2 typedef PROPSHEETHEADERW_V2
     LPPROPSHEETHEADERW_V2 typedef ptr PROPSHEETHEADERW_V2
-    
     LPCPROPSHEETHEADERW_V2 typedef ptr PROPSHEETHEADERW_V2
     PROPSHEETHEADERA_V1_SIZE equ <sizeof(PROPSHEETHEADERA_V1)>
     PROPSHEETHEADERW_V1_SIZE equ <sizeof(PROPSHEETHEADERW_V1)>
     PROPSHEETHEADERA_V2_SIZE equ <sizeof(PROPSHEETHEADERA_V2)>
     PROPSHEETHEADERW_V2_SIZE equ <sizeof(PROPSHEETHEADERW_V2)>
-    _PROPSHEETHEADERA equ <PROPSHEETHEADERA_V2 ;>
-    _PROPSHEETHEADERW equ <PROPSHEETHEADERW_V2 ;>
+    ;_PROPSHEETHEADERA: C code, not translated
+    ;_PROPSHEETHEADERW: C code, not translated
     PROPSHEETHEADERA typedef PROPSHEETHEADERA_V2
     PROPSHEETHEADERW typedef PROPSHEETHEADERW_V2
     LPPROPSHEETHEADERA typedef LPPROPSHEETHEADERA_V2
@@ -463,11 +634,21 @@ ifndef _PRSHT_H_
       PROPSHEETHEADER_V1_SIZE equ <PROPSHEETHEADERW_V1_SIZE>
       PROPSHEETHEADER_V2_SIZE equ <PROPSHEETHEADERW_V2_SIZE>
     else
+      ifndef PROPSHEETHEADER
       PROPSHEETHEADER equ <PROPSHEETHEADERA>
+      endif
+      ifndef LPPROPSHEETHEADER
       LPPROPSHEETHEADER equ <LPPROPSHEETHEADERA>
+      endif
+      ifndef LPCPROPSHEETHEADER
       LPCPROPSHEETHEADER equ <LPCPROPSHEETHEADERA>
+      endif
+      ifndef PROPSHEETHEADER_V1_SIZE
       PROPSHEETHEADER_V1_SIZE equ <PROPSHEETHEADERA_V1_SIZE>
+      endif
+      ifndef PROPSHEETHEADER_V2_SIZE
       PROPSHEETHEADER_V2_SIZE equ <PROPSHEETHEADERA_V2_SIZE>
+      endif
     endif
     PSCB_INITIALIZED equ 1
     PSCB_PRECREATE equ 2
@@ -483,20 +664,25 @@ ifndef _PRSHT_H_
       CreatePropertySheetPage equ <CreatePropertySheetPageW>
       PropertySheet equ <PropertySheetW>
     else
+      ifndef CreatePropertySheetPage
       CreatePropertySheetPage equ <CreatePropertySheetPageA>
+      endif
+      ifndef PropertySheet
       PropertySheet equ <PropertySheetA>
+      endif
     endif
     TYPE_LPFNADDPROPSHEETPAGE typedef proto WIN_STD_CALL_CONV :HPROPSHEETPAGE, :LPARAM
     LPFNADDPROPSHEETPAGE typedef ptr TYPE_LPFNADDPROPSHEETPAGE
+
     TYPE_LPFNADDPROPSHEETPAGES typedef proto WIN_STD_CALL_CONV :LPVOID, :LPFNADDPROPSHEETPAGE, :LPARAM
     LPFNADDPROPSHEETPAGES typedef ptr TYPE_LPFNADDPROPSHEETPAGES
-    PSHNOTIFY struct
+
+    PSHNOTIFY struct @Align
       hdr NMHDR <>
       lParam LPARAM ?
     PSHNOTIFY ends
     _PSHNOTIFY typedef PSHNOTIFY
     LPPSHNOTIFY typedef ptr PSHNOTIFY
-    
     PSN_FIRST equ (0 - 200)
     PSN_LAST equ (0 - 299)
     PSN_SETACTIVE equ (PSN_FIRST - 0)
@@ -560,7 +746,9 @@ ifndef _PRSHT_H_
     ifdef UNICODE
       PSM_SETTITLE equ <PSM_SETTITLEW>
     else
+      ifndef PSM_SETTITLE
       PSM_SETTITLE equ <PSM_SETTITLEA>
+      endif
     endif
     PropSheet_SetTitle macro hDlg, wStyle, lpszText
       exitm <SNDMSG (hDlg, PSM_SETTITLE, wStyle, (LPCTSTR) (lpszText))>
@@ -598,7 +786,9 @@ ifndef _PRSHT_H_
     ifdef UNICODE
       PSM_SETFINISHTEXT equ <PSM_SETFINISHTEXTW>
     else
+      ifndef PSM_SETFINISHTEXT
       PSM_SETFINISHTEXT equ <PSM_SETFINISHTEXTA>
+      endif
     endif
     PropSheet_SetFinishText macro hDlg, lpszText
       exitm <SNDMSG (hDlg, PSM_SETFINISHTEXT, 0, (lpszText))>
@@ -620,14 +810,16 @@ ifndef _PRSHT_H_
       exitm <SNDMSG (hDlg, PSM_INSERTPAGE, (index), (hpage))>
     endm
     if (NTDDI_VERSION ge NTDDI_VISTA)
-      PSWIZF_SETCOLOR equ (- 1)
+      PSWIZF_SETCOLOR equ ((- 1))
     endif
     PSM_SETHEADERTITLEA equ (WM_USER + 125)
     PSM_SETHEADERTITLEW equ (WM_USER + 126)
     ifdef UNICODE
       PSM_SETHEADERTITLE equ <PSM_SETHEADERTITLEW>
     else
+      ifndef PSM_SETHEADERTITLE
       PSM_SETHEADERTITLE equ <PSM_SETHEADERTITLEA>
+      endif
     endif
     PropSheet_SetHeaderTitle macro hDlg, index, lpszText
       exitm <SNDMSG (hDlg, PSM_SETHEADERTITLE, (index), (lpszText))>
@@ -637,7 +829,9 @@ ifndef _PRSHT_H_
     ifdef UNICODE
       PSM_SETHEADERSUBTITLE equ <PSM_SETHEADERSUBTITLEW>
     else
+      ifndef PSM_SETHEADERSUBTITLE
       PSM_SETHEADERSUBTITLE equ <PSM_SETHEADERSUBTITLEA>
+      endif
     endif
     PropSheet_SetHeaderSubTitle macro hDlg, index, lpszText
       exitm <SNDMSG (hDlg, PSM_SETHEADERSUBTITLE, (index), (lpszText))>
@@ -710,15 +904,9 @@ ifndef _PRSHT_H_
     PROP_LG_CXDLG equ 252
     PROP_LG_CYDLG equ 218
   endif
-  if  not Defined(RC_INVOKED)
-    if Defined(ISOLATION_AWARE_ENABLED) and (ISOLATION_AWARE_ENABLED ne 0)
-      ;[...]
-    endif
+  if Defined(ISOLATION_AWARE_ENABLED) and (DefinedValue(ISOLATION_AWARE_ENABLED) ne 0)
+    include prsht.inl
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  include poppack.inc
-endif
-if Defined(_MSC_VER) and (_MSC_VER ge 1200)
+  ;[...]
+  @PackPop
 endif

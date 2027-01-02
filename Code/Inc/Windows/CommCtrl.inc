@@ -1,59 +1,75 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\CommCtrl.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\commctrl.h
+;             Created on (UTC) 11/09/2021 17:32:18
+;             Last modified on (UTC) 11/09/2021 17:32:18
 
 ifndef _INC_COMMCTRL
   _INC_COMMCTRL equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1200)
-  endif
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifndef _HRESULT_DEFINED
+      ifndef _HRESULT_DEFINED
       _HRESULT_DEFINED equ <>
+      endif
       HRESULT typedef SDWORD
     endif
     ifndef NOUSER
       ifndef WINCOMMCTRLAPI
         if  not Defined(_COMCTL32_) and Defined(_WIN32)
+          ifndef WINCOMMCTRLAPI
           WINCOMMCTRLAPI equ <DECLSPEC_IMPORT>
+          endif
         else
+          ifndef WINCOMMCTRLAPI
           WINCOMMCTRLAPI equ <>
+          endif
         endif
       endif
       ifndef DUMMYUNIONNAME
         ifdef NONAMELESSUNION
+          ifndef DUMMYUNIONNAME
           DUMMYUNIONNAME equ <u>
+          endif
+          ifndef DUMMYUNIONNAME2
           DUMMYUNIONNAME2 equ <u2>
+          endif
+          ifndef DUMMYUNIONNAME3
           DUMMYUNIONNAME3 equ <u3>
+          endif
+          ifndef DUMMYUNIONNAME4
           DUMMYUNIONNAME4 equ <u4>
+          endif
+          ifndef DUMMYUNIONNAME5
           DUMMYUNIONNAME5 equ <u5>
+          endif
         else
+          ifndef DUMMYUNIONNAME
           DUMMYUNIONNAME equ <>
+          endif
+          ifndef DUMMYUNIONNAME2
           DUMMYUNIONNAME2 equ <>
+          endif
+          ifndef DUMMYUNIONNAME3
           DUMMYUNIONNAME3 equ <>
+          endif
+          ifndef DUMMYUNIONNAME4
           DUMMYUNIONNAME4 equ <>
+          endif
+          ifndef DUMMYUNIONNAME5
           DUMMYUNIONNAME5 equ <>
-        endif
-      endif
-      ifdef __cplusplus
-        ;[...]
-      endif
-      include prsht.inc
-      ifndef SNDMSG
-        ifdef __cplusplus
-          ;[...]
-        else
-          ifndef _MAC
-            SNDMSG equ <SendMessage>
-          else
-            ;[...]
           endif
         endif
       endif
-      ifdef _MAC
+      ;[...]
+      include prsht.inc
+      ifndef SNDMSG
         ;[...]
+        ifndef SNDMSG
+        SNDMSG equ <SendMessage>
+        endif
       endif
+      ;[...]
       @DefProto DllImport, InitCommonControls, WIN_STD_CALL_CONV,, <>, 0
       INITCOMMONCONTROLSEX struct
         dwSize DWORD ?
@@ -61,7 +77,6 @@ ifndef _INC_COMMCTRL
       INITCOMMONCONTROLSEX ends
       tagINITCOMMONCONTROLSEX typedef INITCOMMONCONTROLSEX
       LPINITCOMMONCONTROLSEX typedef ptr INITCOMMONCONTROLSEX
-      
       ICC_LISTVIEW_CLASSES equ 00000001h
       ICC_TREEVIEW_CLASSES equ 00000002h
       ICC_BAR_CLASSES equ 00000004h
@@ -105,7 +120,6 @@ ifndef _INC_COMMCTRL
       COLORSCHEME ends
       tagCOLORSCHEME typedef COLORSCHEME
       LPCOLORSCHEME typedef ptr COLORSCHEME
-      
       CCM_SETCOLORSCHEME equ (CCM_FIRST + 2)
       CCM_GETCOLORSCHEME equ (CCM_FIRST + 3)
       CCM_GETDROPTARGET equ (CCM_FIRST + 4)
@@ -114,7 +128,9 @@ ifndef _INC_COMMCTRL
       if (NTDDI_VERSION ge NTDDI_WINXP)
         COMCTL32_VERSION equ 6
       else
+        ifndef COMCTL32_VERSION
         COMCTL32_VERSION equ 5
+        endif
       endif
       CCM_SETVERSION equ (CCM_FIRST + 7h)
       CCM_GETVERSION equ (CCM_FIRST + 8h)
@@ -125,10 +141,12 @@ ifndef _INC_COMMCTRL
       endif
       INFOTIPSIZE equ 1024
       HANDLE_WM_NOTIFY macro hwnd, wParam, lParam, fn
-        exitm <(fn) ((hwnd), (wParam), (NMHDR *) (lParam))>
+        .err <HANDLE_WM_NOTIFY: C code, not translated>
+        exitm <0>
       endm
       FORWARD_WM_NOTIFY macro hwnd, idFrom, pnmhdr, fn
-        exitm <(fn) ((hwnd), WM_NOTIFY, (idFrom), (NMHDR *) (pnmhdr))>
+        .err <FORWARD_WM_NOTIFY: C code, not translated>
+        exitm <0>
       endm
       NM_OUTOFMEMORY equ (NM_FIRST - 1)
       NM_CLICK equ (NM_FIRST - 2)
@@ -155,9 +173,10 @@ ifndef _INC_COMMCTRL
         NM_TVSTATEIMAGECHANGING equ (NM_FIRST - 24)
       endif
       ifndef CCSIZEOF_STRUCT
+        ;CCSIZEOF_STRUCT: Overrides\CCSIZEOF_STRUCT.inc
         CCSIZEOF_STRUCT macro structname, member
-          exitm <((((LPBYTE) (and ((structname *) 0) - member) - ((LPBYTE) ((structname *) 0)))) + sizeof(((structname *) 0) - member))>
-        endm
+  exitm <(structname.member + sizeof(structname.member))>
+endm
       endif
       NMTOOLTIPSCREATED struct
         hdr NMHDR <>
@@ -165,7 +184,6 @@ ifndef _INC_COMMCTRL
       NMTOOLTIPSCREATED ends
       tagNMTOOLTIPSCREATED typedef NMTOOLTIPSCREATED
       LPNMTOOLTIPSCREATED typedef ptr NMTOOLTIPSCREATED
-      
       NMMOUSE struct
         hdr NMHDR <>
         dwItemSpec DWORD_PTR ?
@@ -175,7 +193,6 @@ ifndef _INC_COMMCTRL
       NMMOUSE ends
       tagNMMOUSE typedef NMMOUSE
       LPNMMOUSE typedef ptr NMMOUSE
-      
       NMCLICK typedef NMMOUSE
       LPNMCLICK typedef LPNMMOUSE
       NMOBJECTNOTIFY struct
@@ -192,7 +209,6 @@ ifndef _INC_COMMCTRL
       NMOBJECTNOTIFY ends
       tagNMOBJECTNOTIFY typedef NMOBJECTNOTIFY
       LPNMOBJECTNOTIFY typedef ptr NMOBJECTNOTIFY
-      
       NMKEY struct
         hdr NMHDR <>
         nVKey UINT ?
@@ -200,7 +216,6 @@ ifndef _INC_COMMCTRL
       NMKEY ends
       tagNMKEY typedef NMKEY
       LPNMKEY typedef ptr NMKEY
-      
       NMCHAR struct
         hdr NMHDR <>
         ch_ UINT ?
@@ -209,7 +224,6 @@ ifndef _INC_COMMCTRL
       NMCHAR ends
       tagNMCHAR typedef NMCHAR
       LPNMCHAR typedef ptr NMCHAR
-      
       if (_WIN32_IE ge 0600h)
         NMCUSTOMTEXT struct
           hdr NMHDR <>
@@ -222,7 +236,6 @@ ifndef _INC_COMMCTRL
         NMCUSTOMTEXT ends
         tagNMCUSTOMTEXT typedef NMCUSTOMTEXT
         LPNMCUSTOMTEXT typedef ptr NMCUSTOMTEXT
-        
       endif
       NM_FIRST equ (0 - 0)
       NM_LAST equ (0 - 99)
@@ -236,8 +249,12 @@ ifndef _INC_COMMCTRL
       TTN_LAST equ (0 - 549)
       TCN_FIRST equ (0 - 550)
       TCN_LAST equ (0 - 580)
+      ifndef CDN_FIRST
       CDN_FIRST equ (0 - 601)
+      endif
+      ifndef CDN_LAST
       CDN_LAST equ (0 - 699)
+      endif
       TBN_FIRST equ (0 - 700)
       TBN_LAST equ (0 - 720)
       UDN_FIRST equ (0 - 721)
@@ -270,6 +287,10 @@ ifndef _INC_COMMCTRL
         TRBN_FIRST equ (0 - 1501)
         TRBN_LAST equ (0 - 1519)
       endif
+      if (NTDDI_VERSION ge NTDDI_WIN10_RS5)
+        EN_FIRST equ (0 - 1520)
+        EN_LAST equ (0 - 1540)
+      endif
       MSGF_COMMCTRL_BEGINDRAG equ 4200h
       MSGF_COMMCTRL_SIZEHEADER equ 4201h
       MSGF_COMMCTRL_DRAGSELECT equ 4202h
@@ -288,10 +309,10 @@ ifndef _INC_COMMCTRL
       CDDS_PREERASE equ 00000003h
       CDDS_POSTERASE equ 00000004h
       CDDS_ITEM equ 00010000h
-      CDDS_ITEMPREPAINT equ <(CDDS_ITEM or CDDS_PREPAINT)>
-      CDDS_ITEMPOSTPAINT equ <(CDDS_ITEM or CDDS_POSTPAINT)>
-      CDDS_ITEMPREERASE equ <(CDDS_ITEM or CDDS_PREERASE)>
-      CDDS_ITEMPOSTERASE equ <(CDDS_ITEM or CDDS_POSTERASE)>
+      CDDS_ITEMPREPAINT equ (CDDS_ITEM or CDDS_PREPAINT)
+      CDDS_ITEMPOSTPAINT equ (CDDS_ITEM or CDDS_POSTPAINT)
+      CDDS_ITEMPREERASE equ (CDDS_ITEM or CDDS_PREERASE)
+      CDDS_ITEMPOSTERASE equ (CDDS_ITEM or CDDS_POSTERASE)
       CDDS_SUBITEM equ 00020000h
       CDIS_SELECTED equ 0001h
       CDIS_GRAYED equ 0002h
@@ -321,14 +342,12 @@ ifndef _INC_COMMCTRL
       NMCUSTOMDRAW ends
       tagNMCUSTOMDRAWINFO typedef NMCUSTOMDRAW
       LPNMCUSTOMDRAW typedef ptr NMCUSTOMDRAW
-      
       NMTTCUSTOMDRAW struct
         nmcd NMCUSTOMDRAW <>
         uDrawFlags UINT ?
       NMTTCUSTOMDRAW ends
       tagNMTTCUSTOMDRAW typedef NMTTCUSTOMDRAW
       LPNMTTCUSTOMDRAW typedef ptr NMTTCUSTOMDRAW
-      
       NMCUSTOMSPLITRECTINFO struct
         hdr NMHDR <>
         rcClient RECT <>
@@ -337,14 +356,12 @@ ifndef _INC_COMMCTRL
       NMCUSTOMSPLITRECTINFO ends
       tagNMCUSTOMSPLITRECTINFO typedef NMCUSTOMSPLITRECTINFO
       LPNMCUSTOMSPLITRECTINFO typedef ptr NMCUSTOMSPLITRECTINFO
-      
       NM_GETCUSTOMSPLITRECT equ (BCN_FIRST + 0003h)
       ifndef NOIMAGEAPIS
         CLR_NONE equ 0FFFFFFFFh
         CLR_DEFAULT equ 0FF000000h
         ifndef HIMAGELIST
-          HIMAGELIST typedef ptr _HIMAGELIST
-          
+          HIMAGELIST typedef ptr _IMAGELIST
         endif
         ifndef IMAGELISTDRAWPARAMS
           IMAGELISTDRAWPARAMS struct
@@ -370,7 +387,6 @@ ifndef _INC_COMMCTRL
           IMAGELISTDRAWPARAMS ends
           _IMAGELISTDRAWPARAMS typedef IMAGELISTDRAWPARAMS
           LPIMAGELISTDRAWPARAMS typedef ptr IMAGELISTDRAWPARAMS
-          
           IMAGELISTDRAWPARAMS_V3_SIZE equ <CCSIZEOF_STRUCT(IMAGELISTDRAWPARAMS, dwRop)>
         endif
         ILC_MASK equ 00000001h
@@ -433,92 +449,87 @@ ifndef _INC_COMMCTRL
           ILGT_ASYNC equ 00000001h
         endif
         @DefProto DllImport, ImageList_Draw, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :HDC, :SDWORD, :SDWORD, :UINT>, 24
-        ifdef _WIN32
-          if (NTDDI_VERSION ge NTDDI_VISTA)
-            HBITMAP_CALLBACK equ (- 1)
-          endif
-          @DefProto DllImport, ImageList_Replace, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :HBITMAP, :HBITMAP>, 16
-          @DefProto DllImport, ImageList_AddMasked, WIN_STD_CALL_CONV,, <:HIMAGELIST, :HBITMAP, :COLORREF>, 12
-          @DefProto DllImport, ImageList_DrawEx, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :HDC, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :COLORREF, :COLORREF, :UINT>, 40
-          @DefProto DllImport, ImageList_DrawIndirect, WIN_STD_CALL_CONV,, <:ptr IMAGELISTDRAWPARAMS>, 4
-          @DefProto DllImport, ImageList_Remove, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD>, 8
-          @DefProto DllImport, ImageList_GetIcon, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :UINT>, 12
-          @DefProto DllImport, ImageList_LoadImageA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCSTR, :SDWORD, :SDWORD, :COLORREF, :UINT, :UINT>, 28
-          @DefProto DllImport, ImageList_LoadImageW, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCWSTR, :SDWORD, :SDWORD, :COLORREF, :UINT, :UINT>, 28
-          ifdef UNICODE
-            ImageList_LoadImage equ <ImageList_LoadImageW>
-          else
-            ImageList_LoadImage equ <ImageList_LoadImageA>
-          endif
-          ILCF_MOVE equ 00000000h
-          ILCF_SWAP equ 00000001h
-          @DefProto DllImport, ImageList_Copy, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :HIMAGELIST, :SDWORD, :UINT>, 20
-          @DefProto DllImport, ImageList_BeginDrag, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :SDWORD, :SDWORD>, 16
-          @DefProto DllImport, ImageList_EndDrag, WIN_STD_CALL_CONV,, <>, 0
-          @DefProto DllImport, ImageList_DragEnter, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :SDWORD>, 12
-          @DefProto DllImport, ImageList_DragLeave, WIN_STD_CALL_CONV,, <:HWND>, 4
-          @DefProto DllImport, ImageList_DragMove, WIN_STD_CALL_CONV,, <:SDWORD, :SDWORD>, 8
-          @DefProto DllImport, ImageList_SetDragCursorImage, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :SDWORD, :SDWORD>, 16
-          @DefProto DllImport, ImageList_DragShowNolock, WIN_STD_CALL_CONV,, <:BOOL>, 4
-          @DefProto DllImport, ImageList_GetDragImage, WIN_STD_CALL_CONV,, <:ptr POINT, :ptr POINT>, 8
-          ImageList_RemoveAll macro himl
-            exitm <ImageList_Remove (himl, - 1)>
-          endm
-          ImageList_ExtractIcon macro hi, himl, i
-            exitm <ImageList_GetIcon (himl, i, 0)>
-          endm
-          ImageList_LoadBitmap macro hi, lpbmp, cx_, cGrow, crMask
-            exitm <ImageList_LoadImage (hi, lpbmp, cx_, cGrow, crMask, IMAGE_BITMAP, 0)>
-          endm
-          @DefProto DllImport, ImageList_Read, WIN_STD_CALL_CONV,, <:ptr IStream>, 4
-          @DefProto DllImport, ImageList_Write, WIN_STD_CALL_CONV,, <:HIMAGELIST, :ptr IStream>, 8
-          if (NTDDI_VERSION ge NTDDI_WINXP)
-            ILP_NORMAL equ 0
-            ILP_DOWNLEVEL equ 1
-            @DefProto DllImport, ImageList_ReadEx, WIN_STD_CALL_CONV,, <:DWORD, :ptr IStream, :REFIID, :ptr PVOID>, 16
-            @DefProto DllImport, ImageList_WriteEx, WIN_STD_CALL_CONV,, <:HIMAGELIST, :DWORD, :ptr IStream>, 12
-          endif
-          ifndef IMAGEINFO
-            IMAGEINFO struct
-              hbmImage HBITMAP ?
-              hbmMask HBITMAP ?
-              Unused1 SDWORD ?
-              Unused2 SDWORD ?
-              rcImage RECT <>
-            IMAGEINFO ends
-            _IMAGEINFO typedef IMAGEINFO
-            LPIMAGEINFO typedef ptr IMAGEINFO
-            
-          endif
-          @DefProto DllImport, ImageList_GetIconSize, WIN_STD_CALL_CONV,, <:HIMAGELIST, :ptr SDWORD, :ptr SDWORD>, 12
-          @DefProto DllImport, ImageList_SetIconSize, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :SDWORD>, 12
-          @DefProto DllImport, ImageList_GetImageInfo, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :ptr IMAGEINFO>, 12
-          @DefProto DllImport, ImageList_Merge, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :HIMAGELIST, :SDWORD, :SDWORD, :SDWORD>, 24
-          @DefProto DllImport, ImageList_Duplicate, WIN_STD_CALL_CONV,, <:HIMAGELIST>, 4
+        if (NTDDI_VERSION ge NTDDI_VISTA)
+          HBITMAP_CALLBACK equ (- 1)
         endif
+        @DefProto DllImport, ImageList_Replace, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :HBITMAP, :HBITMAP>, 16
+        @DefProto DllImport, ImageList_AddMasked, WIN_STD_CALL_CONV,, <:HIMAGELIST, :HBITMAP, :COLORREF>, 12
+        @DefProto DllImport, ImageList_DrawEx, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :HDC, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :COLORREF, :COLORREF, :UINT>, 40
+        @DefProto DllImport, ImageList_DrawIndirect, WIN_STD_CALL_CONV,, <:ptr IMAGELISTDRAWPARAMS>, 4
+        @DefProto DllImport, ImageList_Remove, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD>, 8
+        @DefProto DllImport, ImageList_GetIcon, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :UINT>, 12
+        @DefProto DllImport, ImageList_LoadImageA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCSTR, :SDWORD, :SDWORD, :COLORREF, :UINT, :UINT>, 28
+        @DefProto DllImport, ImageList_LoadImageW, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCWSTR, :SDWORD, :SDWORD, :COLORREF, :UINT, :UINT>, 28
+        ifdef UNICODE
+          ImageList_LoadImage equ <ImageList_LoadImageW>
+        else
+          ifndef ImageList_LoadImage
+          ImageList_LoadImage equ <ImageList_LoadImageA>
+          endif
+        endif
+        ILCF_MOVE equ (00000000h)
+        ILCF_SWAP equ (00000001h)
+        @DefProto DllImport, ImageList_Copy, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :HIMAGELIST, :SDWORD, :UINT>, 20
+        @DefProto DllImport, ImageList_BeginDrag, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :SDWORD, :SDWORD>, 16
+        @DefProto DllImport, ImageList_EndDrag, WIN_STD_CALL_CONV,, <>, 0
+        @DefProto DllImport, ImageList_DragEnter, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :SDWORD>, 12
+        @DefProto DllImport, ImageList_DragLeave, WIN_STD_CALL_CONV,, <:HWND>, 4
+        @DefProto DllImport, ImageList_DragMove, WIN_STD_CALL_CONV,, <:SDWORD, :SDWORD>, 8
+        @DefProto DllImport, ImageList_SetDragCursorImage, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :SDWORD, :SDWORD>, 16
+        @DefProto DllImport, ImageList_DragShowNolock, WIN_STD_CALL_CONV,, <:BOOL>, 4
+        @DefProto DllImport, ImageList_GetDragImage, WIN_STD_CALL_CONV,, <:ptr POINT, :ptr POINT>, 8
+        ImageList_RemoveAll macro himl
+          exitm <ImageList_Remove (himl, - 1)>
+        endm
+        ImageList_ExtractIcon macro hi, himl, i
+          exitm <ImageList_GetIcon (himl, i, 0)>
+        endm
+        ImageList_LoadBitmap macro hi, lpbmp, cx_, cGrow, crMask
+          exitm <ImageList_LoadImage (hi, lpbmp, cx_, cGrow, crMask, IMAGE_BITMAP, 0)>
+        endm
+        @DefProto DllImport, ImageList_Read, WIN_STD_CALL_CONV,, <:ptr IStream>, 4
+        @DefProto DllImport, ImageList_Write, WIN_STD_CALL_CONV,, <:HIMAGELIST, :ptr IStream>, 8
+        if (NTDDI_VERSION ge NTDDI_WINXP)
+          ILP_NORMAL equ 0
+          ILP_DOWNLEVEL equ 1
+          @DefProto DllImport, ImageList_ReadEx, WIN_STD_CALL_CONV,, <:DWORD, :ptr IStream, :REFIID, :ptr PVOID>, 16
+          @DefProto DllImport, ImageList_WriteEx, WIN_STD_CALL_CONV,, <:HIMAGELIST, :DWORD, :ptr IStream>, 12
+        endif
+        ifndef IMAGEINFO
+          IMAGEINFO struct
+            hbmImage HBITMAP ?
+            hbmMask HBITMAP ?
+            Unused1 SDWORD ?
+            Unused2 SDWORD ?
+            rcImage RECT <>
+          IMAGEINFO ends
+          _IMAGEINFO typedef IMAGEINFO
+          LPIMAGEINFO typedef ptr IMAGEINFO
+        endif
+        @DefProto DllImport, ImageList_GetIconSize, WIN_STD_CALL_CONV,, <:HIMAGELIST, :ptr SDWORD, :ptr SDWORD>, 12
+        @DefProto DllImport, ImageList_SetIconSize, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :SDWORD>, 12
+        @DefProto DllImport, ImageList_GetImageInfo, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :ptr IMAGEINFO>, 12
+        @DefProto DllImport, ImageList_Merge, WIN_STD_CALL_CONV,, <:HIMAGELIST, :SDWORD, :HIMAGELIST, :SDWORD, :SDWORD, :SDWORD>, 24
+        @DefProto DllImport, ImageList_Duplicate, WIN_STD_CALL_CONV,, <:HIMAGELIST>, 4
         if (NTDDI_VERSION ge NTDDI_WINXP)
           @DefProto DllImport, HIMAGELIST_QueryInterface, WIN_STD_CALL_CONV,, <:HIMAGELIST, :REFIID, :ptr ptr>, 12
-          ifdef __cplusplus
-            ;[...]
-          else
-            IImageListToHIMAGELIST macro himl
-              exitm <((himl))>
-            endm
-          endif
+          ;[...]
+          IImageListToHIMAGELIST macro himl
+            exitm <((himl))>
+          endm
         endif
       endif
       ifndef NOHEADER
-        ifdef _WIN32
-          WC_HEADERA equ <"SysHeader32">
-          WC_HEADERW equ <L("SysHeader32")>
-          ifdef UNICODE
-            WC_HEADER equ <WC_HEADERW>
-          else
-            WC_HEADER equ <WC_HEADERA>
-          endif
+        WC_HEADERA equ <"SysHeader32">
+        WC_HEADERW equ <L("SysHeader32")>
+        ifdef UNICODE
+          WC_HEADER equ <WC_HEADERW>
         else
-          ;[...]
+          ifndef WC_HEADER
+          WC_HEADER equ <WC_HEADERA>
+          endif
         endif
+        ;[...]
         HDS_HORZ equ 0000h
         HDS_BUTTONS equ 0002h
         HDS_HOTTRACK equ 0004h
@@ -544,10 +555,18 @@ ifndef _INC_COMMCTRL
           LPHD_TEXTFILTER equ <LPHD_TEXTFILTERW>
           LPHDTEXTFILTER equ <LPHD_TEXTFILTERW>
         else
+          ifndef HD_TEXTFILTER
           HD_TEXTFILTER equ <HD_TEXTFILTERA>
+          endif
+          ifndef HDTEXTFILTER
           HDTEXTFILTER equ <HD_TEXTFILTERA>
+          endif
+          ifndef LPHD_TEXTFILTER
           LPHD_TEXTFILTER equ <LPHD_TEXTFILTERA>
+          endif
+          ifndef LPHDTEXTFILTER
           LPHDTEXTFILTER equ <LPHD_TEXTFILTERA>
+          endif
         endif
         HD_TEXTFILTERA struct
           pszText LPSTR ?
@@ -555,14 +574,12 @@ ifndef _INC_COMMCTRL
         HD_TEXTFILTERA ends
         _HD_TEXTFILTERA typedef HD_TEXTFILTERA
         LPHD_TEXTFILTERA typedef ptr HD_TEXTFILTERA
-        
         HD_TEXTFILTERW struct
           pszText LPWSTR ?
           cchTextMax INT_ ?
         HD_TEXTFILTERW ends
         _HD_TEXTFILTERW typedef HD_TEXTFILTERW
         LPHD_TEXTFILTERW typedef ptr HD_TEXTFILTERW
-        
         HD_ITEMA equ <HDITEMA>
         HD_ITEMW equ <HDITEMW>
         HD_ITEM equ <HDITEM>
@@ -584,7 +601,6 @@ ifndef _INC_COMMCTRL
         HDITEMA ends
         _HD_ITEMA typedef HDITEMA
         LPHDITEMA typedef ptr HDITEMA
-        
         HDITEMA_V1_SIZE equ <CCSIZEOF_STRUCT(HDITEMA, lParam)>
         HDITEMW_V1_SIZE equ <CCSIZEOF_STRUCT(HDITEMW, lParam)>
         HDITEMW struct
@@ -605,15 +621,20 @@ ifndef _INC_COMMCTRL
         HDITEMW ends
         _HD_ITEMW typedef HDITEMW
         LPHDITEMW typedef ptr HDITEMW
-        
         ifdef UNICODE
           HDITEM equ <HDITEMW>
           LPHDITEM equ <LPHDITEMW>
           HDITEM_V1_SIZE equ <HDITEMW_V1_SIZE>
         else
+          ifndef HDITEM
           HDITEM equ <HDITEMA>
+          endif
+          ifndef LPHDITEM
           LPHDITEM equ <LPHDITEMA>
+          endif
+          ifndef HDITEM_V1_SIZE
           HDITEM_V1_SIZE equ <HDITEMA_V1_SIZE>
+          endif
         endif
         HDI_WIDTH equ 0001h
         HDI_HEIGHT equ <HDI_WIDTH>
@@ -660,10 +681,13 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           HDM_INSERTITEM equ <HDM_INSERTITEMW>
         else
+          ifndef HDM_INSERTITEM
           HDM_INSERTITEM equ <HDM_INSERTITEMA>
+          endif
         endif
         Header_InsertItem macro hwndHD, i, phdi
-          exitm <SNDMSG ((hwndHD), HDM_INSERTITEM, (i), HD_ITEM ptr (phdi))>
+          .err <Header_InsertItem: C code, not translated>
+          exitm <0>
         endm
         HDM_DELETEITEM equ (HDM_FIRST + 2)
         Header_DeleteItem macro hwndHD, i
@@ -674,20 +698,26 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           HDM_GETITEM equ <HDM_GETITEMW>
         else
+          ifndef HDM_GETITEM
           HDM_GETITEM equ <HDM_GETITEMA>
+          endif
         endif
         Header_GetItem macro hwndHD, i, phdi
-          exitm <SNDMSG ((hwndHD), HDM_GETITEM, (i), (HD_ITEM *) (phdi))>
+          .err <Header_GetItem: C code, not translated>
+          exitm <0>
         endm
         HDM_SETITEMA equ (HDM_FIRST + 4)
         HDM_SETITEMW equ (HDM_FIRST + 12)
         ifdef UNICODE
           HDM_SETITEM equ <HDM_SETITEMW>
         else
+          ifndef HDM_SETITEM
           HDM_SETITEM equ <HDM_SETITEMA>
+          endif
         endif
         Header_SetItem macro hwndHD, i, phdi
-          exitm <SNDMSG ((hwndHD), HDM_SETITEM, (i), HD_ITEM ptr (phdi))>
+          .err <Header_SetItem: C code, not translated>
+          exitm <0>
         endm
         HD_LAYOUT equ <HDLAYOUT>
         HDLAYOUT struct
@@ -696,10 +726,10 @@ ifndef _INC_COMMCTRL
         HDLAYOUT ends
         _HD_LAYOUT typedef HDLAYOUT
         LPHDLAYOUT typedef ptr HDLAYOUT
-        
         HDM_LAYOUT equ (HDM_FIRST + 5)
         Header_Layout macro hwndHD, playout
-          exitm <SNDMSG ((hwndHD), HDM_LAYOUT, 0, (HD_LAYOUT *) (playout))>
+          .err <Header_Layout: C code, not translated>
+          exitm <0>
         endm
         HHT_NOWHERE equ 0001h
         HHT_ONHEADER equ 0002h
@@ -724,7 +754,6 @@ ifndef _INC_COMMCTRL
         HDHITTESTINFO ends
         _HD_HITTESTINFO typedef HDHITTESTINFO
         LPHDHITTESTINFO typedef ptr HDHITTESTINFO
-        
         HDSIL_NORMAL equ 0
         HDSIL_STATE equ 1
         HDM_HITTEST equ (HDM_FIRST + 6)
@@ -811,11 +840,11 @@ ifndef _INC_COMMCTRL
           endm
           HDM_GETFOCUSEDITEM equ (HDM_FIRST + 27)
           Header_GetFocusedItem macro hwnd
-            exitm <SNDMSG ((hwnd), HDM_GETFOCUSEDITEM, 0, 0)>
+            exitm <SNDMSG ((hwnd), HDM_GETFOCUSEDITEM, (0), (0))>
           endm
           HDM_SETFOCUSEDITEM equ (HDM_FIRST + 28)
           Header_SetFocusedItem macro hwnd, iItem
-            exitm <SNDMSG ((hwnd), HDM_SETFOCUSEDITEM, 0, (iItem))>
+            exitm <SNDMSG ((hwnd), HDM_SETFOCUSEDITEM, (0), (iItem))>
           endm
         endif
         HDN_ITEMCHANGINGA equ (HDN_FIRST - 0)
@@ -861,15 +890,33 @@ ifndef _INC_COMMCTRL
           HDN_TRACK equ <HDN_TRACKW>
           HDN_GETDISPINFO equ <HDN_GETDISPINFOW>
         else
+          ifndef HDN_ITEMCHANGING
           HDN_ITEMCHANGING equ <HDN_ITEMCHANGINGA>
+          endif
+          ifndef HDN_ITEMCHANGED
           HDN_ITEMCHANGED equ <HDN_ITEMCHANGEDA>
+          endif
+          ifndef HDN_ITEMCLICK
           HDN_ITEMCLICK equ <HDN_ITEMCLICKA>
+          endif
+          ifndef HDN_ITEMDBLCLICK
           HDN_ITEMDBLCLICK equ <HDN_ITEMDBLCLICKA>
+          endif
+          ifndef HDN_DIVIDERDBLCLICK
           HDN_DIVIDERDBLCLICK equ <HDN_DIVIDERDBLCLICKA>
+          endif
+          ifndef HDN_BEGINTRACK
           HDN_BEGINTRACK equ <HDN_BEGINTRACKA>
+          endif
+          ifndef HDN_ENDTRACK
           HDN_ENDTRACK equ <HDN_ENDTRACKA>
+          endif
+          ifndef HDN_TRACK
           HDN_TRACK equ <HDN_TRACKA>
+          endif
+          ifndef HDN_GETDISPINFO
           HDN_GETDISPINFO equ <HDN_GETDISPINFOA>
+          endif
         endif
         HD_NOTIFYA equ <NMHEADERA>
         HD_NOTIFYW equ <NMHEADERW>
@@ -882,7 +929,6 @@ ifndef _INC_COMMCTRL
         NMHEADERA ends
         tagNMHEADERA typedef NMHEADERA
         LPNMHEADERA typedef ptr NMHEADERA
-        
         NMHEADERW struct
           hdr NMHDR <>
           iItem SDWORD ?
@@ -891,13 +937,16 @@ ifndef _INC_COMMCTRL
         NMHEADERW ends
         tagNMHEADERW typedef NMHEADERW
         LPNMHEADERW typedef ptr NMHEADERW
-        
         ifdef UNICODE
           NMHEADER equ <NMHEADERW>
           LPNMHEADER equ <LPNMHEADERW>
         else
+          ifndef NMHEADER
           NMHEADER equ <NMHEADERA>
+          endif
+          ifndef LPNMHEADER
           LPNMHEADER equ <LPNMHEADERA>
+          endif
         endif
         NMHDDISPINFOW struct
           hdr NMHDR <>
@@ -910,7 +959,6 @@ ifndef _INC_COMMCTRL
         NMHDDISPINFOW ends
         tagNMHDDISPINFOW typedef NMHDDISPINFOW
         LPNMHDDISPINFOW typedef ptr NMHDDISPINFOW
-        
         NMHDDISPINFOA struct
           hdr NMHDR <>
           iItem SDWORD ?
@@ -922,13 +970,16 @@ ifndef _INC_COMMCTRL
         NMHDDISPINFOA ends
         tagNMHDDISPINFOA typedef NMHDDISPINFOA
         LPNMHDDISPINFOA typedef ptr NMHDDISPINFOA
-        
         ifdef UNICODE
           NMHDDISPINFO equ <NMHDDISPINFOW>
           LPNMHDDISPINFO equ <LPNMHDDISPINFOW>
         else
+          ifndef NMHDDISPINFO
           NMHDDISPINFO equ <NMHDDISPINFOA>
+          endif
+          ifndef LPNMHDDISPINFO
           LPNMHDDISPINFO equ <LPNMHDDISPINFOA>
+          endif
         endif
         NMHDFILTERBTNCLICK struct
           hdr NMHDR <>
@@ -937,20 +988,18 @@ ifndef _INC_COMMCTRL
         NMHDFILTERBTNCLICK ends
         tagNMHDFILTERBTNCLICK typedef NMHDFILTERBTNCLICK
         LPNMHDFILTERBTNCLICK typedef ptr NMHDFILTERBTNCLICK
-        
       endif
       ifndef NOTOOLBAR
-        ifdef _WIN32
-          TOOLBARCLASSNAMEW equ <L("ToolbarWindow32")>
-          TOOLBARCLASSNAMEA equ <"ToolbarWindow32">
-          ifdef UNICODE
-            TOOLBARCLASSNAME equ <TOOLBARCLASSNAMEW>
-          else
-            TOOLBARCLASSNAME equ <TOOLBARCLASSNAMEA>
-          endif
+        TOOLBARCLASSNAMEW equ <L("ToolbarWindow32")>
+        TOOLBARCLASSNAMEA equ <"ToolbarWindow32">
+        ifdef UNICODE
+          TOOLBARCLASSNAME equ <TOOLBARCLASSNAMEW>
         else
-          ;[...]
+          ifndef TOOLBARCLASSNAME
+          TOOLBARCLASSNAME equ <TOOLBARCLASSNAMEA>
+          endif
         endif
+        ;[...]
         TBBUTTON struct
           iBitmap SDWORD ?
           idCommand SDWORD ?
@@ -958,7 +1007,7 @@ ifndef _INC_COMMCTRL
           fsStyle BYTE ?
           ifdef _WIN64
             bReserved BYTE 6 dup (?)
-          elseif Defined(_WIN32)
+          else
             bReserved BYTE 2 dup (?)
           endif
           dwData DWORD_PTR ?
@@ -967,7 +1016,6 @@ ifndef _INC_COMMCTRL
         _TBBUTTON typedef TBBUTTON
         PTBBUTTON typedef ptr TBBUTTON
         LPTBBUTTON typedef ptr TBBUTTON
-        
         LPCTBBUTTON typedef ptr TBBUTTON
         COLORMAP struct
           from COLORREF ?
@@ -975,7 +1023,6 @@ ifndef _INC_COMMCTRL
         COLORMAP ends
         _COLORMAP typedef COLORMAP
         LPCOLORMAP typedef ptr COLORMAP
-        
         @DefProto DllImport, CreateToolbarEx, WIN_STD_CALL_CONV,, <:HWND, :DWORD, :UINT, :SDWORD, :HINSTANCE, :UINT_PTR, :LPCTBBUTTON, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :UINT>, 52
         @DefProto DllImport, CreateMappedBitmap, WIN_STD_CALL_CONV,, <:HINSTANCE, :INT_PTR, :UINT, :LPCOLORMAP, :SDWORD>, 20
         CMB_MASKED equ 02h
@@ -991,7 +1038,7 @@ ifndef _INC_COMMCTRL
         TBSTYLE_SEP equ 0001h
         TBSTYLE_CHECK equ 0002h
         TBSTYLE_GROUP equ 0004h
-        TBSTYLE_CHECKGROUP equ <(TBSTYLE_GROUP or TBSTYLE_CHECK)>
+        TBSTYLE_CHECKGROUP equ (TBSTYLE_GROUP or TBSTYLE_CHECK)
         TBSTYLE_DROPDOWN equ 0008h
         TBSTYLE_AUTOSIZE equ 0010h
         TBSTYLE_NOPREFIX equ 0020h
@@ -1041,7 +1088,6 @@ ifndef _INC_COMMCTRL
         NMTBCUSTOMDRAW ends
         _NMTBCUSTOMDRAW typedef NMTBCUSTOMDRAW
         LPNMTBCUSTOMDRAW typedef ptr NMTBCUSTOMDRAW
-        
         TBCDRF_NOEDGES equ 00010000h
         TBCDRF_HILITEHOTTRACK equ 00020000h
         TBCDRF_NOOFFSET equ 00040000h
@@ -1067,90 +1113,87 @@ ifndef _INC_COMMCTRL
         TB_SETSTATE equ (WM_USER + 17)
         TB_GETSTATE equ (WM_USER + 18)
         TB_ADDBITMAP equ (WM_USER + 19)
-        ifdef _WIN32
-          TBADDBITMAP struct
-            hInst HINSTANCE ?
-            nID UINT_PTR ?
-          TBADDBITMAP ends
-          tagTBADDBITMAP typedef TBADDBITMAP
-          LPTBADDBITMAP typedef ptr TBADDBITMAP
-          
-          HINST_COMMCTRL equ -1
-          IDB_STD_SMALL_COLOR equ 0
-          IDB_STD_LARGE_COLOR equ 1
-          IDB_VIEW_SMALL_COLOR equ 4
-          IDB_VIEW_LARGE_COLOR equ 5
-          IDB_HIST_SMALL_COLOR equ 8
-          IDB_HIST_LARGE_COLOR equ 9
-          if (NTDDI_VERSION ge NTDDI_VISTA)
-            IDB_HIST_NORMAL equ 12
-            IDB_HIST_HOT equ 13
-            IDB_HIST_DISABLED equ 14
-            IDB_HIST_PRESSED equ 15
-          endif
-          STD_CUT equ 0
-          STD_COPY equ 1
-          STD_PASTE equ 2
-          STD_UNDO equ 3
-          STD_REDOW equ 4
-          STD_DELETE equ 5
-          STD_FILENEW equ 6
-          STD_FILEOPEN equ 7
-          STD_FILESAVE equ 8
-          STD_PRINTPRE equ 9
-          STD_PROPERTIES equ 10
-          STD_HELP equ 11
-          STD_FIND equ 12
-          STD_REPLACE equ 13
-          STD_PRINT equ 14
-          VIEW_LARGEICONS equ 0
-          VIEW_SMALLICONS equ 1
-          VIEW_LIST equ 2
-          VIEW_DETAILS equ 3
-          VIEW_SORTNAME equ 4
-          VIEW_SORTSIZE equ 5
-          VIEW_SORTDATE equ 6
-          VIEW_SORTTYPE equ 7
-          VIEW_PARENTFOLDER equ 8
-          VIEW_NETCONNECT equ 9
-          VIEW_NETDISCONNECT equ 10
-          VIEW_NEWFOLDER equ 11
-          VIEW_VIEWMENU equ 12
-          HIST_BACK equ 0
-          HIST_FORWARD equ 1
-          HIST_FAVORITES equ 2
-          HIST_ADDTOFAVORITES equ 3
-          HIST_VIEWTREE equ 4
+        TBADDBITMAP struct
+          hInst HINSTANCE ?
+          nID UINT_PTR ?
+        TBADDBITMAP ends
+        tagTBADDBITMAP typedef TBADDBITMAP
+        LPTBADDBITMAP typedef ptr TBADDBITMAP
+        HINST_COMMCTRL equ (- 1)
+        IDB_STD_SMALL_COLOR equ 0
+        IDB_STD_LARGE_COLOR equ 1
+        IDB_VIEW_SMALL_COLOR equ 4
+        IDB_VIEW_LARGE_COLOR equ 5
+        IDB_HIST_SMALL_COLOR equ 8
+        IDB_HIST_LARGE_COLOR equ 9
+        if (NTDDI_VERSION ge NTDDI_VISTA)
+          IDB_HIST_NORMAL equ 12
+          IDB_HIST_HOT equ 13
+          IDB_HIST_DISABLED equ 14
+          IDB_HIST_PRESSED equ 15
         endif
+        STD_CUT equ 0
+        STD_COPY equ 1
+        STD_PASTE equ 2
+        STD_UNDO equ 3
+        STD_REDOW equ 4
+        STD_DELETE equ 5
+        STD_FILENEW equ 6
+        STD_FILEOPEN equ 7
+        STD_FILESAVE equ 8
+        STD_PRINTPRE equ 9
+        STD_PROPERTIES equ 10
+        STD_HELP equ 11
+        STD_FIND equ 12
+        STD_REPLACE equ 13
+        STD_PRINT equ 14
+        VIEW_LARGEICONS equ 0
+        VIEW_SMALLICONS equ 1
+        VIEW_LIST equ 2
+        VIEW_DETAILS equ 3
+        VIEW_SORTNAME equ 4
+        VIEW_SORTSIZE equ 5
+        VIEW_SORTDATE equ 6
+        VIEW_SORTTYPE equ 7
+        VIEW_PARENTFOLDER equ 8
+        VIEW_NETCONNECT equ 9
+        VIEW_NETDISCONNECT equ 10
+        VIEW_NEWFOLDER equ 11
+        VIEW_VIEWMENU equ 12
+        HIST_BACK equ 0
+        HIST_FORWARD equ 1
+        HIST_FAVORITES equ 2
+        HIST_ADDTOFAVORITES equ 3
+        HIST_VIEWTREE equ 4
         TB_ADDBUTTONSA equ (WM_USER + 20)
         TB_INSERTBUTTONA equ (WM_USER + 21)
         TB_DELETEBUTTON equ (WM_USER + 22)
         TB_GETBUTTON equ (WM_USER + 23)
         TB_BUTTONCOUNT equ (WM_USER + 24)
         TB_COMMANDTOINDEX equ (WM_USER + 25)
-        ifdef _WIN32
-          TBSAVEPARAMSA struct
-            hkr HKEY ?
-            pszSubKey LPCSTR ?
-            pszValueName LPCSTR ?
-          TBSAVEPARAMSA ends
-          tagTBSAVEPARAMSA typedef TBSAVEPARAMSA
-          LPTBSAVEPARAMSA typedef ptr TBSAVEPARAMSA
-          
-          TBSAVEPARAMSW struct
-            hkr HKEY ?
-            pszSubKey LPCWSTR ?
-            pszValueName LPCWSTR ?
-          TBSAVEPARAMSW ends
-          tagTBSAVEPARAMSW typedef TBSAVEPARAMSW
-          LPTBSAVEPARAMW typedef ptr TBSAVEPARAMSW
-          
-          ifdef UNICODE
-            TBSAVEPARAMS equ <TBSAVEPARAMSW>
-            LPTBSAVEPARAMS equ <LPTBSAVEPARAMSW>
-          else
-            TBSAVEPARAMS equ <TBSAVEPARAMSA>
-            LPTBSAVEPARAMS equ <LPTBSAVEPARAMSA>
+        TBSAVEPARAMSA struct
+          hkr HKEY ?
+          pszSubKey LPCSTR ?
+          pszValueName LPCSTR ?
+        TBSAVEPARAMSA ends
+        tagTBSAVEPARAMSA typedef TBSAVEPARAMSA
+        LPTBSAVEPARAMSA typedef ptr TBSAVEPARAMSA
+        TBSAVEPARAMSW struct
+          hkr HKEY ?
+          pszSubKey LPCWSTR ?
+          pszValueName LPCWSTR ?
+        TBSAVEPARAMSW ends
+        tagTBSAVEPARAMSW typedef TBSAVEPARAMSW
+        LPTBSAVEPARAMW typedef ptr TBSAVEPARAMSW
+        ifdef UNICODE
+          TBSAVEPARAMS equ <TBSAVEPARAMSW>
+          LPTBSAVEPARAMS equ <LPTBSAVEPARAMSW>
+        else
+          ifndef TBSAVEPARAMS
+          TBSAVEPARAMS equ <TBSAVEPARAMSA>
+          endif
+          ifndef LPTBSAVEPARAMS
+          LPTBSAVEPARAMS equ <LPTBSAVEPARAMSA>
           endif
         endif
         TB_SAVERESTOREA equ (WM_USER + 26)
@@ -1194,9 +1237,15 @@ ifndef _INC_COMMCTRL
           TB_SAVERESTORE equ <TB_SAVERESTOREW>
           TB_ADDSTRING equ <TB_ADDSTRINGW>
         else
+          ifndef TB_GETBUTTONTEXT
           TB_GETBUTTONTEXT equ <TB_GETBUTTONTEXTA>
+          endif
+          ifndef TB_SAVERESTORE
           TB_SAVERESTORE equ <TB_SAVERESTOREA>
+          endif
+          ifndef TB_ADDSTRING
           TB_ADDSTRING equ <TB_ADDSTRINGA>
+          endif
         endif
         TB_GETOBJECT equ (WM_USER + 62)
         TB_GETHOTITEM equ (WM_USER + 71)
@@ -1209,7 +1258,6 @@ ifndef _INC_COMMCTRL
           dwFlags DWORD ?
         TBINSERTMARK ends
         LPTBINSERTMARK typedef ptr TBINSERTMARK
-        
         TBIMHT_AFTER equ 00000001h
         TBIMHT_BACKGROUND equ 00000002h
         TB_GETINSERTMARK equ (WM_USER + 79)
@@ -1231,7 +1279,9 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           TB_MAPACCELERATOR equ <TB_MAPACCELERATORW>
         else
+          ifndef TB_MAPACCELERATOR
           TB_MAPACCELERATOR equ <TB_MAPACCELERATORA>
+          endif
         endif
         TBREPLACEBITMAP struct
           hInstOld HINSTANCE ?
@@ -1241,310 +1291,326 @@ ifndef _INC_COMMCTRL
           nButtons SDWORD ?
         TBREPLACEBITMAP ends
         LPTBREPLACEBITMAP typedef ptr TBREPLACEBITMAP
-        
-        ifdef _WIN32
-          TBBF_LARGE equ 0001h
-          TB_GETBITMAPFLAGS equ (WM_USER + 41)
-          TBIF_IMAGE equ 00000001h
-          TBIF_TEXT equ 00000002h
-          TBIF_STATE equ 00000004h
-          TBIF_STYLE equ 00000008h
-          TBIF_LPARAM equ 00000010h
-          TBIF_COMMAND equ 00000020h
-          TBIF_SIZE equ 00000040h
-          TBIF_BYINDEX equ 80000000h
-          TBBUTTONINFOA struct
+        TBBF_LARGE equ 0001h
+        TB_GETBITMAPFLAGS equ (WM_USER + 41)
+        TBIF_IMAGE equ 00000001h
+        TBIF_TEXT equ 00000002h
+        TBIF_STATE equ 00000004h
+        TBIF_STYLE equ 00000008h
+        TBIF_LPARAM equ 00000010h
+        TBIF_COMMAND equ 00000020h
+        TBIF_SIZE equ 00000040h
+        TBIF_BYINDEX equ 80000000h
+        TBBUTTONINFOA struct
+          cbSize UINT ?
+          dwMask DWORD ?
+          idCommand SDWORD ?
+          iImage SDWORD ?
+          fsState BYTE ?
+          fsStyle BYTE ?
+          cx_ WORD ?
+          lParam DWORD_PTR ?
+          pszText LPSTR ?
+          cchText SDWORD ?
+        TBBUTTONINFOA ends
+        LPTBBUTTONINFOA typedef ptr TBBUTTONINFOA
+        TBBUTTONINFOW struct
+          cbSize UINT ?
+          dwMask DWORD ?
+          idCommand SDWORD ?
+          iImage SDWORD ?
+          fsState BYTE ?
+          fsStyle BYTE ?
+          cx_ WORD ?
+          lParam DWORD_PTR ?
+          pszText LPWSTR ?
+          cchText SDWORD ?
+        TBBUTTONINFOW ends
+        LPTBBUTTONINFOW typedef ptr TBBUTTONINFOW
+        ifdef UNICODE
+          TBBUTTONINFO equ <TBBUTTONINFOW>
+          LPTBBUTTONINFO equ <LPTBBUTTONINFOW>
+        else
+          ifndef TBBUTTONINFO
+          TBBUTTONINFO equ <TBBUTTONINFOA>
+          endif
+          ifndef LPTBBUTTONINFO
+          LPTBBUTTONINFO equ <LPTBBUTTONINFOA>
+          endif
+        endif
+        TB_GETBUTTONINFOW equ (WM_USER + 63)
+        TB_SETBUTTONINFOW equ (WM_USER + 64)
+        TB_GETBUTTONINFOA equ (WM_USER + 65)
+        TB_SETBUTTONINFOA equ (WM_USER + 66)
+        ifdef UNICODE
+          TB_GETBUTTONINFO equ <TB_GETBUTTONINFOW>
+          TB_SETBUTTONINFO equ <TB_SETBUTTONINFOW>
+        else
+          ifndef TB_GETBUTTONINFO
+          TB_GETBUTTONINFO equ <TB_GETBUTTONINFOA>
+          endif
+          ifndef TB_SETBUTTONINFO
+          TB_SETBUTTONINFO equ <TB_SETBUTTONINFOA>
+          endif
+        endif
+        TB_INSERTBUTTONW equ (WM_USER + 67)
+        TB_ADDBUTTONSW equ (WM_USER + 68)
+        TB_HITTEST equ (WM_USER + 69)
+        ifdef UNICODE
+          TB_INSERTBUTTON equ <TB_INSERTBUTTONW>
+          TB_ADDBUTTONS equ <TB_ADDBUTTONSW>
+        else
+          ifndef TB_INSERTBUTTON
+          TB_INSERTBUTTON equ <TB_INSERTBUTTONA>
+          endif
+          ifndef TB_ADDBUTTONS
+          TB_ADDBUTTONS equ <TB_ADDBUTTONSA>
+          endif
+        endif
+        TB_SETDRAWTEXTFLAGS equ (WM_USER + 70)
+        TB_GETSTRINGW equ (WM_USER + 91)
+        TB_GETSTRINGA equ (WM_USER + 92)
+        ifdef UNICODE
+          TB_GETSTRING equ <TB_GETSTRINGW>
+        else
+          ifndef TB_GETSTRING
+          TB_GETSTRING equ <TB_GETSTRINGA>
+          endif
+        endif
+        TB_SETBOUNDINGSIZE equ (WM_USER + 93)
+        TB_SETHOTITEM2 equ (WM_USER + 94)
+        TB_HASACCELERATOR equ (WM_USER + 95)
+        TB_SETLISTGAP equ (WM_USER + 96)
+        TB_GETIMAGELISTCOUNT equ (WM_USER + 98)
+        TB_GETIDEALSIZE equ (WM_USER + 99)
+        TB_TRANSLATEACCELERATOR equ <CCM_TRANSLATEACCELERATOR>
+        if (NTDDI_VERSION ge NTDDI_WINXP)
+          TBMF_PAD equ 00000001h
+          TBMF_BARPAD equ 00000002h
+          TBMF_BUTTONSPACING equ 00000004h
+          TBMETRICS struct
             cbSize UINT ?
             dwMask DWORD ?
-            idCommand SDWORD ?
-            iImage SDWORD ?
-            fsState BYTE ?
-            fsStyle BYTE ?
-            cx_ WORD ?
-            lParam DWORD_PTR ?
-            pszText LPSTR ?
-            cchText SDWORD ?
-          TBBUTTONINFOA ends
-          LPTBBUTTONINFOA typedef ptr TBBUTTONINFOA
-          
-          TBBUTTONINFOW struct
-            cbSize UINT ?
-            dwMask DWORD ?
-            idCommand SDWORD ?
-            iImage SDWORD ?
-            fsState BYTE ?
-            fsStyle BYTE ?
-            cx_ WORD ?
-            lParam DWORD_PTR ?
-            pszText LPWSTR ?
-            cchText SDWORD ?
-          TBBUTTONINFOW ends
-          LPTBBUTTONINFOW typedef ptr TBBUTTONINFOW
-          
-          ifdef UNICODE
-            TBBUTTONINFO equ <TBBUTTONINFOW>
-            LPTBBUTTONINFO equ <LPTBBUTTONINFOW>
-          else
-            TBBUTTONINFO equ <TBBUTTONINFOA>
-            LPTBBUTTONINFO equ <LPTBBUTTONINFOA>
+            cxPad SDWORD ?
+            cyPad SDWORD ?
+            cxBarPad SDWORD ?
+            cyBarPad SDWORD ?
+            cxButtonSpacing SDWORD ?
+            cyButtonSpacing SDWORD ?
+          TBMETRICS ends
+          LPTBMETRICS typedef ptr TBMETRICS
+          TB_GETMETRICS equ (WM_USER + 101)
+          TB_SETMETRICS equ (WM_USER + 102)
+        endif
+        if (NTDDI_VERSION ge NTDDI_VISTA)
+          TB_GETITEMDROPDOWNRECT equ (WM_USER + 103)
+          TB_SETPRESSEDIMAGELIST equ (WM_USER + 104)
+          TB_GETPRESSEDIMAGELIST equ (WM_USER + 105)
+        endif
+        if (NTDDI_VERSION ge NTDDI_WINXP)
+          TB_SETWINDOWTHEME equ <CCM_SETWINDOWTHEME>
+        endif
+        TBN_GETBUTTONINFOA equ (TBN_FIRST - 0)
+        TBN_BEGINDRAG equ (TBN_FIRST - 1)
+        TBN_ENDDRAG equ (TBN_FIRST - 2)
+        TBN_BEGINADJUST equ (TBN_FIRST - 3)
+        TBN_ENDADJUST equ (TBN_FIRST - 4)
+        TBN_RESET equ (TBN_FIRST - 5)
+        TBN_QUERYINSERT equ (TBN_FIRST - 6)
+        TBN_QUERYDELETE equ (TBN_FIRST - 7)
+        TBN_TOOLBARCHANGE equ (TBN_FIRST - 8)
+        TBN_CUSTHELP equ (TBN_FIRST - 9)
+        TBN_DROPDOWN equ (TBN_FIRST - 10)
+        TBN_GETOBJECT equ (TBN_FIRST - 12)
+        NMTBHOTITEM struct
+          hdr NMHDR <>
+          idOld SDWORD ?
+          idNew SDWORD ?
+          dwFlags DWORD ?
+        NMTBHOTITEM ends
+        tagNMTBHOTITEM typedef NMTBHOTITEM
+        LPNMTBHOTITEM typedef ptr NMTBHOTITEM
+        HICF_OTHER equ 00000000h
+        HICF_MOUSE equ 00000001h
+        HICF_ARROWKEYS equ 00000002h
+        HICF_ACCELERATOR equ 00000004h
+        HICF_DUPACCEL equ 00000008h
+        HICF_ENTERING equ 00000010h
+        HICF_LEAVING equ 00000020h
+        HICF_RESELECT equ 00000040h
+        HICF_LMOUSE equ 00000080h
+        HICF_TOGGLEDROPDOWN equ 00000100h
+        TBN_HOTITEMCHANGE equ (TBN_FIRST - 13)
+        TBN_DRAGOUT equ (TBN_FIRST - 14)
+        TBN_DELETINGBUTTON equ (TBN_FIRST - 15)
+        TBN_GETDISPINFOA equ (TBN_FIRST - 16)
+        TBN_GETDISPINFOW equ (TBN_FIRST - 17)
+        TBN_GETINFOTIPA equ (TBN_FIRST - 18)
+        TBN_GETINFOTIPW equ (TBN_FIRST - 19)
+        TBN_GETBUTTONINFOW equ (TBN_FIRST - 20)
+        TBN_RESTORE equ (TBN_FIRST - 21)
+        TBN_SAVE equ (TBN_FIRST - 22)
+        TBN_INITCUSTOMIZE equ (TBN_FIRST - 23)
+        TBNRF_HIDEHELP equ 00000001h
+        TBNRF_ENDCUSTOMIZE equ 00000002h
+        TBN_WRAPHOTITEM equ (TBN_FIRST - 24)
+        TBN_DUPACCELERATOR equ (TBN_FIRST - 25)
+        TBN_WRAPACCELERATOR equ (TBN_FIRST - 26)
+        TBN_DRAGOVER equ (TBN_FIRST - 27)
+        TBN_MAPACCELERATOR equ (TBN_FIRST - 28)
+        NMTBSAVE struct
+          hdr NMHDR <>
+          pData POINTER ?
+          pCurrent POINTER ?
+          cbData UINT ?
+          iItem SDWORD ?
+          cButtons SDWORD ?
+          tbButton TBBUTTON <>
+        NMTBSAVE ends
+        tagNMTBSAVE typedef NMTBSAVE
+        LPNMTBSAVE typedef ptr NMTBSAVE
+        NMTBRESTORE struct
+          hdr NMHDR <>
+          pData POINTER ?
+          pCurrent POINTER ?
+          cbData UINT ?
+          iItem SDWORD ?
+          cButtons SDWORD ?
+          cbBytesPerRecord SDWORD ?
+          tbButton TBBUTTON <>
+        NMTBRESTORE ends
+        tagNMTBRESTORE typedef NMTBRESTORE
+        LPNMTBRESTORE typedef ptr NMTBRESTORE
+        NMTBGETINFOTIPA struct
+          hdr NMHDR <>
+          pszText LPSTR ?
+          cchTextMax SDWORD ?
+          iItem SDWORD ?
+          lParam LPARAM ?
+        NMTBGETINFOTIPA ends
+        tagNMTBGETINFOTIPA typedef NMTBGETINFOTIPA
+        LPNMTBGETINFOTIPA typedef ptr NMTBGETINFOTIPA
+        NMTBGETINFOTIPW struct
+          hdr NMHDR <>
+          pszText LPWSTR ?
+          cchTextMax SDWORD ?
+          iItem SDWORD ?
+          lParam LPARAM ?
+        NMTBGETINFOTIPW ends
+        tagNMTBGETINFOTIPW typedef NMTBGETINFOTIPW
+        LPNMTBGETINFOTIPW typedef ptr NMTBGETINFOTIPW
+        ifdef UNICODE
+          TBN_GETINFOTIP equ <TBN_GETINFOTIPW>
+          NMTBGETINFOTIP equ <NMTBGETINFOTIPW>
+          LPNMTBGETINFOTIP equ <LPNMTBGETINFOTIPW>
+        else
+          ifndef TBN_GETINFOTIP
+          TBN_GETINFOTIP equ <TBN_GETINFOTIPA>
           endif
-          TB_GETBUTTONINFOW equ (WM_USER + 63)
-          TB_SETBUTTONINFOW equ (WM_USER + 64)
-          TB_GETBUTTONINFOA equ (WM_USER + 65)
-          TB_SETBUTTONINFOA equ (WM_USER + 66)
-          ifdef UNICODE
-            TB_GETBUTTONINFO equ <TB_GETBUTTONINFOW>
-            TB_SETBUTTONINFO equ <TB_SETBUTTONINFOW>
-          else
-            TB_GETBUTTONINFO equ <TB_GETBUTTONINFOA>
-            TB_SETBUTTONINFO equ <TB_SETBUTTONINFOA>
+          ifndef NMTBGETINFOTIP
+          NMTBGETINFOTIP equ <NMTBGETINFOTIPA>
           endif
-          TB_INSERTBUTTONW equ (WM_USER + 67)
-          TB_ADDBUTTONSW equ (WM_USER + 68)
-          TB_HITTEST equ (WM_USER + 69)
-          ifdef UNICODE
-            TB_INSERTBUTTON equ <TB_INSERTBUTTONW>
-            TB_ADDBUTTONS equ <TB_ADDBUTTONSW>
-          else
-            TB_INSERTBUTTON equ <TB_INSERTBUTTONA>
-            TB_ADDBUTTONS equ <TB_ADDBUTTONSA>
+          ifndef LPNMTBGETINFOTIP
+          LPNMTBGETINFOTIP equ <LPNMTBGETINFOTIPA>
           endif
-          TB_SETDRAWTEXTFLAGS equ (WM_USER + 70)
-          TB_GETSTRINGW equ (WM_USER + 91)
-          TB_GETSTRINGA equ (WM_USER + 92)
-          ifdef UNICODE
-            TB_GETSTRING equ <TB_GETSTRINGW>
-          else
-            TB_GETSTRING equ <TB_GETSTRINGA>
+        endif
+        TBNF_IMAGE equ 00000001h
+        TBNF_TEXT equ 00000002h
+        TBNF_DI_SETITEM equ 10000000h
+        NMTBDISPINFOA struct
+          hdr NMHDR <>
+          dwMask DWORD ?
+          idCommand SDWORD ?
+          lParam DWORD_PTR ?
+          iImage SDWORD ?
+          pszText LPSTR ?
+          cchText SDWORD ?
+        NMTBDISPINFOA ends
+        LPNMTBDISPINFOA typedef ptr NMTBDISPINFOA
+        NMTBDISPINFOW struct
+          hdr NMHDR <>
+          dwMask DWORD ?
+          idCommand SDWORD ?
+          lParam DWORD_PTR ?
+          iImage SDWORD ?
+          pszText LPWSTR ?
+          cchText SDWORD ?
+        NMTBDISPINFOW ends
+        LPNMTBDISPINFOW typedef ptr NMTBDISPINFOW
+        ifdef UNICODE
+          TBN_GETDISPINFO equ <TBN_GETDISPINFOW>
+          NMTBDISPINFO equ <NMTBDISPINFOW>
+          LPNMTBDISPINFO equ <LPNMTBDISPINFOW>
+        else
+          ifndef TBN_GETDISPINFO
+          TBN_GETDISPINFO equ <TBN_GETDISPINFOA>
           endif
-          TB_SETBOUNDINGSIZE equ (WM_USER + 93)
-          TB_SETHOTITEM2 equ (WM_USER + 94)
-          TB_HASACCELERATOR equ (WM_USER + 95)
-          TB_SETLISTGAP equ (WM_USER + 96)
-          TB_GETIMAGELISTCOUNT equ (WM_USER + 98)
-          TB_GETIDEALSIZE equ (WM_USER + 99)
-          TB_TRANSLATEACCELERATOR equ <CCM_TRANSLATEACCELERATOR>
-          if (NTDDI_VERSION ge NTDDI_WINXP)
-            TBMF_PAD equ 00000001h
-            TBMF_BARPAD equ 00000002h
-            TBMF_BUTTONSPACING equ 00000004h
-            TBMETRICS struct
-              cbSize UINT ?
-              dwMask DWORD ?
-              cxPad SDWORD ?
-              cyPad SDWORD ?
-              cxBarPad SDWORD ?
-              cyBarPad SDWORD ?
-              cxButtonSpacing SDWORD ?
-              cyButtonSpacing SDWORD ?
-            TBMETRICS ends
-            LPTBMETRICS typedef ptr TBMETRICS
-            
-            TB_GETMETRICS equ (WM_USER + 101)
-            TB_SETMETRICS equ (WM_USER + 102)
+          ifndef NMTBDISPINFO
+          NMTBDISPINFO equ <NMTBDISPINFOA>
           endif
-          if (NTDDI_VERSION ge NTDDI_VISTA)
-            TB_GETITEMDROPDOWNRECT equ (WM_USER + 103)
-            TB_SETPRESSEDIMAGELIST equ (WM_USER + 104)
-            TB_GETPRESSEDIMAGELIST equ (WM_USER + 105)
+          ifndef LPNMTBDISPINFO
+          LPNMTBDISPINFO equ <LPNMTBDISPINFOA>
           endif
-          if (NTDDI_VERSION ge NTDDI_WINXP)
-            TB_SETWINDOWTHEME equ <CCM_SETWINDOWTHEME>
+        endif
+        TBDDRET_DEFAULT equ 0
+        TBDDRET_NODEFAULT equ 1
+        TBDDRET_TREATPRESSED equ 2
+        ifdef UNICODE
+          TBN_GETBUTTONINFO equ <TBN_GETBUTTONINFOW>
+        else
+          ifndef TBN_GETBUTTONINFO
+          TBN_GETBUTTONINFO equ <TBN_GETBUTTONINFOA>
           endif
-          TBN_GETBUTTONINFOA equ (TBN_FIRST - 0)
-          TBN_BEGINDRAG equ (TBN_FIRST - 1)
-          TBN_ENDDRAG equ (TBN_FIRST - 2)
-          TBN_BEGINADJUST equ (TBN_FIRST - 3)
-          TBN_ENDADJUST equ (TBN_FIRST - 4)
-          TBN_RESET equ (TBN_FIRST - 5)
-          TBN_QUERYINSERT equ (TBN_FIRST - 6)
-          TBN_QUERYDELETE equ (TBN_FIRST - 7)
-          TBN_TOOLBARCHANGE equ (TBN_FIRST - 8)
-          TBN_CUSTHELP equ (TBN_FIRST - 9)
-          TBN_DROPDOWN equ (TBN_FIRST - 10)
-          TBN_GETOBJECT equ (TBN_FIRST - 12)
-          NMTBHOTITEM struct
-            hdr NMHDR <>
-            idOld SDWORD ?
-            idNew SDWORD ?
-            dwFlags DWORD ?
-          NMTBHOTITEM ends
-          tagNMTBHOTITEM typedef NMTBHOTITEM
-          LPNMTBHOTITEM typedef ptr NMTBHOTITEM
-          
-          HICF_OTHER equ 00000000h
-          HICF_MOUSE equ 00000001h
-          HICF_ARROWKEYS equ 00000002h
-          HICF_ACCELERATOR equ 00000004h
-          HICF_DUPACCEL equ 00000008h
-          HICF_ENTERING equ 00000010h
-          HICF_LEAVING equ 00000020h
-          HICF_RESELECT equ 00000040h
-          HICF_LMOUSE equ 00000080h
-          HICF_TOGGLEDROPDOWN equ 00000100h
-          TBN_HOTITEMCHANGE equ (TBN_FIRST - 13)
-          TBN_DRAGOUT equ (TBN_FIRST - 14)
-          TBN_DELETINGBUTTON equ (TBN_FIRST - 15)
-          TBN_GETDISPINFOA equ (TBN_FIRST - 16)
-          TBN_GETDISPINFOW equ (TBN_FIRST - 17)
-          TBN_GETINFOTIPA equ (TBN_FIRST - 18)
-          TBN_GETINFOTIPW equ (TBN_FIRST - 19)
-          TBN_GETBUTTONINFOW equ (TBN_FIRST - 20)
-          TBN_RESTORE equ (TBN_FIRST - 21)
-          TBN_SAVE equ (TBN_FIRST - 22)
-          TBN_INITCUSTOMIZE equ (TBN_FIRST - 23)
-          TBNRF_HIDEHELP equ 00000001h
-          TBNRF_ENDCUSTOMIZE equ 00000002h
-          TBN_WRAPHOTITEM equ (TBN_FIRST - 24)
-          TBN_DUPACCELERATOR equ (TBN_FIRST - 25)
-          TBN_WRAPACCELERATOR equ (TBN_FIRST - 26)
-          TBN_DRAGOVER equ (TBN_FIRST - 27)
-          TBN_MAPACCELERATOR equ (TBN_FIRST - 28)
-          NMTBSAVE struct
-            hdr NMHDR <>
-            pData POINTER ?
-            pCurrent POINTER ?
-            cbData UINT ?
-            iItem SDWORD ?
-            cButtons SDWORD ?
-            tbButton TBBUTTON <>
-          NMTBSAVE ends
-          tagNMTBSAVE typedef NMTBSAVE
-          LPNMTBSAVE typedef ptr NMTBSAVE
-          
-          NMTBRESTORE struct
-            hdr NMHDR <>
-            pData POINTER ?
-            pCurrent POINTER ?
-            cbData UINT ?
-            iItem SDWORD ?
-            cButtons SDWORD ?
-            cbBytesPerRecord SDWORD ?
-            tbButton TBBUTTON <>
-          NMTBRESTORE ends
-          tagNMTBRESTORE typedef NMTBRESTORE
-          LPNMTBRESTORE typedef ptr NMTBRESTORE
-          
-          NMTBGETINFOTIPA struct
-            hdr NMHDR <>
-            pszText LPSTR ?
-            cchTextMax SDWORD ?
-            iItem SDWORD ?
-            lParam LPARAM ?
-          NMTBGETINFOTIPA ends
-          tagNMTBGETINFOTIPA typedef NMTBGETINFOTIPA
-          LPNMTBGETINFOTIPA typedef ptr NMTBGETINFOTIPA
-          
-          NMTBGETINFOTIPW struct
-            hdr NMHDR <>
-            pszText LPWSTR ?
-            cchTextMax SDWORD ?
-            iItem SDWORD ?
-            lParam LPARAM ?
-          NMTBGETINFOTIPW ends
-          tagNMTBGETINFOTIPW typedef NMTBGETINFOTIPW
-          LPNMTBGETINFOTIPW typedef ptr NMTBGETINFOTIPW
-          
-          ifdef UNICODE
-            TBN_GETINFOTIP equ <TBN_GETINFOTIPW>
-            NMTBGETINFOTIP equ <NMTBGETINFOTIPW>
-            LPNMTBGETINFOTIP equ <LPNMTBGETINFOTIPW>
-          else
-            TBN_GETINFOTIP equ <TBN_GETINFOTIPA>
-            NMTBGETINFOTIP equ <NMTBGETINFOTIPA>
-            LPNMTBGETINFOTIP equ <LPNMTBGETINFOTIPA>
+        endif
+        TBNOTIFYA equ <NMTOOLBARA>
+        TBNOTIFYW equ <NMTOOLBARW>
+        LPTBNOTIFYA equ <LPNMTOOLBARA>
+        LPTBNOTIFYW equ <LPNMTOOLBARW>
+        TBNOTIFY equ <NMTOOLBAR>
+        LPTBNOTIFY equ <LPNMTOOLBAR>
+        NMTOOLBARA struct
+          hdr NMHDR <>
+          iItem SDWORD ?
+          tbButton TBBUTTON <>
+          cchText SDWORD ?
+          pszText LPSTR ?
+          rcButton RECT <>
+        NMTOOLBARA ends
+        tagNMTOOLBARA typedef NMTOOLBARA
+        LPNMTOOLBARA typedef ptr NMTOOLBARA
+        NMTOOLBARW struct
+          hdr NMHDR <>
+          iItem SDWORD ?
+          tbButton TBBUTTON <>
+          cchText SDWORD ?
+          pszText LPWSTR ?
+          rcButton RECT <>
+        NMTOOLBARW ends
+        tagNMTOOLBARW typedef NMTOOLBARW
+        LPNMTOOLBARW typedef ptr NMTOOLBARW
+        ifdef UNICODE
+          NMTOOLBAR equ <NMTOOLBARW>
+          LPNMTOOLBAR equ <LPNMTOOLBARW>
+        else
+          ifndef NMTOOLBAR
+          NMTOOLBAR equ <NMTOOLBARA>
           endif
-          TBNF_IMAGE equ 00000001h
-          TBNF_TEXT equ 00000002h
-          TBNF_DI_SETITEM equ 10000000h
-          NMTBDISPINFOA struct
-            hdr NMHDR <>
-            dwMask DWORD ?
-            idCommand SDWORD ?
-            lParam DWORD_PTR ?
-            iImage SDWORD ?
-            pszText LPSTR ?
-            cchText SDWORD ?
-          NMTBDISPINFOA ends
-          LPNMTBDISPINFOA typedef ptr NMTBDISPINFOA
-          
-          NMTBDISPINFOW struct
-            hdr NMHDR <>
-            dwMask DWORD ?
-            idCommand SDWORD ?
-            lParam DWORD_PTR ?
-            iImage SDWORD ?
-            pszText LPWSTR ?
-            cchText SDWORD ?
-          NMTBDISPINFOW ends
-          LPNMTBDISPINFOW typedef ptr NMTBDISPINFOW
-          
-          ifdef UNICODE
-            TBN_GETDISPINFO equ <TBN_GETDISPINFOW>
-            NMTBDISPINFO equ <NMTBDISPINFOW>
-            LPNMTBDISPINFO equ <LPNMTBDISPINFOW>
-          else
-            TBN_GETDISPINFO equ <TBN_GETDISPINFOA>
-            NMTBDISPINFO equ <NMTBDISPINFOA>
-            LPNMTBDISPINFO equ <LPNMTBDISPINFOA>
-          endif
-          TBDDRET_DEFAULT equ 0
-          TBDDRET_NODEFAULT equ 1
-          TBDDRET_TREATPRESSED equ 2
-          ifdef UNICODE
-            TBN_GETBUTTONINFO equ <TBN_GETBUTTONINFOW>
-          else
-            TBN_GETBUTTONINFO equ <TBN_GETBUTTONINFOA>
-          endif
-          TBNOTIFYA equ <NMTOOLBARA>
-          TBNOTIFYW equ <NMTOOLBARW>
-          LPTBNOTIFYA equ <LPNMTOOLBARA>
-          LPTBNOTIFYW equ <LPNMTOOLBARW>
-          TBNOTIFY equ <NMTOOLBAR>
-          LPTBNOTIFY equ <LPNMTOOLBAR>
-          NMTOOLBARA struct
-            hdr NMHDR <>
-            iItem SDWORD ?
-            tbButton TBBUTTON <>
-            cchText SDWORD ?
-            pszText LPSTR ?
-            rcButton RECT <>
-          NMTOOLBARA ends
-          tagNMTOOLBARA typedef NMTOOLBARA
-          LPNMTOOLBARA typedef ptr NMTOOLBARA
-          
-          NMTOOLBARW struct
-            hdr NMHDR <>
-            iItem SDWORD ?
-            tbButton TBBUTTON <>
-            cchText SDWORD ?
-            pszText LPWSTR ?
-            rcButton RECT <>
-          NMTOOLBARW ends
-          tagNMTOOLBARW typedef NMTOOLBARW
-          LPNMTOOLBARW typedef ptr NMTOOLBARW
-          
-          ifdef UNICODE
-            NMTOOLBAR equ <NMTOOLBARW>
-            LPNMTOOLBAR equ <LPNMTOOLBARW>
-          else
-            NMTOOLBAR equ <NMTOOLBARA>
-            LPNMTOOLBAR equ <LPNMTOOLBARA>
+          ifndef LPNMTOOLBAR
+          LPNMTOOLBAR equ <LPNMTOOLBARA>
           endif
         endif
       endif
       ifndef NOREBAR
-        ifdef _WIN32
-          REBARCLASSNAMEW equ <L("ReBarWindow32")>
-          REBARCLASSNAMEA equ <"ReBarWindow32">
-          ifdef UNICODE
-            REBARCLASSNAME equ <REBARCLASSNAMEW>
-          else
-            REBARCLASSNAME equ <REBARCLASSNAMEA>
-          endif
+        REBARCLASSNAMEW equ <L("ReBarWindow32")>
+        REBARCLASSNAMEA equ <"ReBarWindow32">
+        ifdef UNICODE
+          REBARCLASSNAME equ <REBARCLASSNAMEW>
         else
-          ;[...]
+          ifndef REBARCLASSNAME
+          REBARCLASSNAME equ <REBARCLASSNAMEA>
+          endif
         endif
+        ;[...]
         RBIM_IMAGELIST equ 00000001h
         RBS_TOOLTIPS equ 00000100h
         RBS_VARHEIGHT equ 00000200h
@@ -1565,7 +1631,6 @@ ifndef _INC_COMMCTRL
         REBARINFO ends
         tagREBARINFO typedef REBARINFO
         LPREBARINFO typedef ptr REBARINFO
-        
         RBBS_BREAK equ 00000001h
         RBBS_FIXEDSIZE equ 00000002h
         RBBS_CHILDEDGE equ 00000004h
@@ -1624,7 +1689,6 @@ ifndef _INC_COMMCTRL
         REBARBANDINFOA ends
         tagREBARBANDINFOA typedef REBARBANDINFOA
         LPREBARBANDINFOA typedef ptr REBARBANDINFOA
-        
         LPCREBARBANDINFOA typedef ptr REBARBANDINFOA
         REBARBANDINFOA_V3_SIZE equ <CCSIZEOF_STRUCT(REBARBANDINFOA, wID)>
         REBARBANDINFOW_V3_SIZE equ <CCSIZEOF_STRUCT(REBARBANDINFOW, wID)>
@@ -1658,7 +1722,6 @@ ifndef _INC_COMMCTRL
         REBARBANDINFOW ends
         tagREBARBANDINFOW typedef REBARBANDINFOW
         LPREBARBANDINFOW typedef ptr REBARBANDINFOW
-        
         LPCREBARBANDINFOW typedef ptr REBARBANDINFOW
         ifdef UNICODE
           REBARBANDINFO equ <REBARBANDINFOW>
@@ -1667,11 +1730,21 @@ ifndef _INC_COMMCTRL
           REBARBANDINFO_V3_SIZE equ <REBARBANDINFOW_V3_SIZE>
           REBARBANDINFO_V6_SIZE equ <REBARBANDINFOW_V6_SIZE>
         else
+          ifndef REBARBANDINFO
           REBARBANDINFO equ <REBARBANDINFOA>
+          endif
+          ifndef LPREBARBANDINFO
           LPREBARBANDINFO equ <LPREBARBANDINFOA>
+          endif
+          ifndef LPCREBARBANDINFO
           LPCREBARBANDINFO equ <LPCREBARBANDINFOA>
+          endif
+          ifndef REBARBANDINFO_V3_SIZE
           REBARBANDINFO_V3_SIZE equ <REBARBANDINFOA_V3_SIZE>
+          endif
+          ifndef REBARBANDINFO_V6_SIZE
           REBARBANDINFO_V6_SIZE equ <REBARBANDINFOA_V6_SIZE>
+          endif
         endif
         RB_INSERTBANDA equ (WM_USER + 1)
         RB_DELETEBAND equ (WM_USER + 2)
@@ -1703,8 +1776,12 @@ ifndef _INC_COMMCTRL
           RB_INSERTBAND equ <RB_INSERTBANDW>
           RB_SETBANDINFO equ <RB_SETBANDINFOW>
         else
+          ifndef RB_INSERTBAND
           RB_INSERTBAND equ <RB_INSERTBANDA>
+          endif
+          ifndef RB_SETBANDINFO
           RB_SETBANDINFO equ <RB_SETBANDINFOA>
+          endif
         endif
         RB_BEGINDRAG equ (WM_USER + 24)
         RB_ENDDRAG equ (WM_USER + 25)
@@ -1715,7 +1792,9 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           RB_GETBANDINFO equ <RB_GETBANDINFOW>
         else
+          ifndef RB_GETBANDINFO
           RB_GETBANDINFO equ <RB_GETBANDINFOA>
+          endif
         endif
         RB_MINIMIZEBAND equ (WM_USER + 30)
         RB_MAXIMIZEBAND equ (WM_USER + 31)
@@ -1765,7 +1844,6 @@ ifndef _INC_COMMCTRL
         NMREBARCHILDSIZE ends
         tagNMREBARCHILDSIZE typedef NMREBARCHILDSIZE
         LPNMREBARCHILDSIZE typedef ptr NMREBARCHILDSIZE
-        
         NMREBAR struct
           hdr NMHDR <>
           dwMask DWORD ?
@@ -1776,7 +1854,6 @@ ifndef _INC_COMMCTRL
         NMREBAR ends
         tagNMREBAR typedef NMREBAR
         LPNMREBAR typedef ptr NMREBAR
-        
         RBNM_ID equ 00000001h
         RBNM_STYLE equ 00000002h
         RBNM_LPARAM equ 00000004h
@@ -1788,7 +1865,6 @@ ifndef _INC_COMMCTRL
         NMRBAUTOSIZE ends
         tagNMRBAUTOSIZE typedef NMRBAUTOSIZE
         LPNMRBAUTOSIZE typedef ptr NMRBAUTOSIZE
-        
         NMREBARCHEVRON struct
           hdr NMHDR <>
           uBand UINT ?
@@ -1799,7 +1875,6 @@ ifndef _INC_COMMCTRL
         NMREBARCHEVRON ends
         tagNMREBARCHEVRON typedef NMREBARCHEVRON
         LPNMREBARCHEVRON typedef ptr NMREBARCHEVRON
-        
         if (_WIN32_IE ge 0600h)
           NMREBARSPLITTER struct
             hdr NMHDR <>
@@ -1807,7 +1882,6 @@ ifndef _INC_COMMCTRL
           NMREBARSPLITTER ends
           tagNMREBARSPLITTER typedef NMREBARSPLITTER
           LPNMREBARSPLITTER typedef ptr NMREBARSPLITTER
-          
         endif
         if (NTDDI_VERSION ge NTDDI_WINXP)
           RBAB_AUTOSIZE equ 0001h
@@ -1823,7 +1897,6 @@ ifndef _INC_COMMCTRL
           NMREBARAUTOBREAK ends
           tagNMREBARAUTOBREAK typedef NMREBARAUTOBREAK
           LPNMREBARAUTOBREAK typedef ptr NMREBARAUTOBREAK
-          
         endif
         RBHT_NOWHERE equ 0001h
         RBHT_CAPTION equ 0002h
@@ -1840,20 +1913,18 @@ ifndef _INC_COMMCTRL
         RBHITTESTINFO ends
         _RB_HITTESTINFO typedef RBHITTESTINFO
         LPRBHITTESTINFO typedef ptr RBHITTESTINFO
-        
       endif
       ifndef NOTOOLTIPS
-        ifdef _WIN32
-          TOOLTIPS_CLASSW equ <L("tooltips_class32")>
-          TOOLTIPS_CLASSA equ <"tooltips_class32">
-          ifdef UNICODE
-            TOOLTIPS_CLASS equ <TOOLTIPS_CLASSW>
-          else
-            TOOLTIPS_CLASS equ <TOOLTIPS_CLASSA>
-          endif
+        TOOLTIPS_CLASSW equ <L("tooltips_class32")>
+        TOOLTIPS_CLASSA equ <"tooltips_class32">
+        ifdef UNICODE
+          TOOLTIPS_CLASS equ <TOOLTIPS_CLASSW>
         else
-          ;[...]
+          ifndef TOOLTIPS_CLASS
+          TOOLTIPS_CLASS equ <TOOLTIPS_CLASSA>
+          endif
         endif
+        ;[...]
         LPTOOLINFOA equ <LPTTTOOLINFOA>
         LPTOOLINFOW equ <LPTTTOOLINFOW>
         TOOLINFOA equ <TTTOOLINFOA>
@@ -1882,7 +1953,6 @@ ifndef _INC_COMMCTRL
         tagTOOLINFOA typedef TTTOOLINFOA
         PTOOLINFOA typedef ptr TTTOOLINFOA
         LPTTTOOLINFOA typedef ptr TTTOOLINFOA
-        
         TTTOOLINFOW struct
           cbSize UINT ?
           uFlags UINT ?
@@ -1899,17 +1969,24 @@ ifndef _INC_COMMCTRL
         tagTOOLINFOW typedef TTTOOLINFOW
         PTOOLINFOW typedef ptr TTTOOLINFOW
         LPTTTOOLINFOW typedef ptr TTTOOLINFOW
-        
         ifdef UNICODE
           TTTOOLINFO equ <TTTOOLINFOW>
           PTOOLINFO equ <PTOOLINFOW>
           LPTTTOOLINFO equ <LPTTTOOLINFOW>
           TTTOOLINFO_V1_SIZE equ <TTTOOLINFOW_V1_SIZE>
         else
+          ifndef PTOOLINFO
           PTOOLINFO equ <PTOOLINFOA>
+          endif
+          ifndef TTTOOLINFO
           TTTOOLINFO equ <TTTOOLINFOA>
+          endif
+          ifndef LPTTTOOLINFO
           LPTTTOOLINFO equ <LPTTTOOLINFOA>
+          endif
+          ifndef TTTOOLINFO_V1_SIZE
           TTTOOLINFO_V1_SIZE equ <TTTOOLINFOA_V1_SIZE>
+          endif
         endif
         TTS_ALWAYSTIP equ 01h
         TTS_NOPREFIX equ 02h
@@ -1995,7 +2072,6 @@ ifndef _INC_COMMCTRL
           TTGETTITLE ends
           _TTGETTITLE typedef TTGETTITLE
           PTTGETTITLE typedef ptr TTGETTITLE
-          
         endif
         ifdef UNICODE
           TTM_ADDTOOL equ <TTM_ADDTOOLW>
@@ -2010,17 +2086,39 @@ ifndef _INC_COMMCTRL
           TTM_GETCURRENTTOOL equ <TTM_GETCURRENTTOOLW>
           TTM_SETTITLE equ <TTM_SETTITLEW>
         else
+          ifndef TTM_ADDTOOL
           TTM_ADDTOOL equ <TTM_ADDTOOLA>
+          endif
+          ifndef TTM_DELTOOL
           TTM_DELTOOL equ <TTM_DELTOOLA>
+          endif
+          ifndef TTM_NEWTOOLRECT
           TTM_NEWTOOLRECT equ <TTM_NEWTOOLRECTA>
+          endif
+          ifndef TTM_GETTOOLINFO
           TTM_GETTOOLINFO equ <TTM_GETTOOLINFOA>
+          endif
+          ifndef TTM_SETTOOLINFO
           TTM_SETTOOLINFO equ <TTM_SETTOOLINFOA>
+          endif
+          ifndef TTM_HITTEST
           TTM_HITTEST equ <TTM_HITTESTA>
+          endif
+          ifndef TTM_GETTEXT
           TTM_GETTEXT equ <TTM_GETTEXTA>
+          endif
+          ifndef TTM_UPDATETIPTEXT
           TTM_UPDATETIPTEXT equ <TTM_UPDATETIPTEXTA>
+          endif
+          ifndef TTM_ENUMTOOLS
           TTM_ENUMTOOLS equ <TTM_ENUMTOOLSA>
+          endif
+          ifndef TTM_GETCURRENTTOOL
           TTM_GETCURRENTTOOL equ <TTM_GETCURRENTTOOLA>
+          endif
+          ifndef TTM_SETTITLE
           TTM_SETTITLE equ <TTM_SETTITLEA>
+          endif
         endif
         if (NTDDI_VERSION ge NTDDI_WINXP)
           TTM_SETWINDOWTHEME equ <CCM_SETWINDOWTHEME>
@@ -2035,7 +2133,6 @@ ifndef _INC_COMMCTRL
         TTHITTESTINFOA ends
         _TT_HITTESTINFOA typedef TTHITTESTINFOA
         LPTTHITTESTINFOA typedef ptr TTHITTESTINFOA
-        
         TTHITTESTINFOW struct
           hwnd HWND ?
           pt POINT <>
@@ -2043,13 +2140,16 @@ ifndef _INC_COMMCTRL
         TTHITTESTINFOW ends
         _TT_HITTESTINFOW typedef TTHITTESTINFOW
         LPTTHITTESTINFOW typedef ptr TTHITTESTINFOW
-        
         ifdef UNICODE
           TTHITTESTINFO equ <TTHITTESTINFOW>
           LPTTHITTESTINFO equ <LPTTHITTESTINFOW>
         else
+          ifndef TTHITTESTINFO
           TTHITTESTINFO equ <TTHITTESTINFOA>
+          endif
+          ifndef LPTTHITTESTINFO
           LPTTHITTESTINFO equ <LPTTHITTESTINFOA>
+          endif
         endif
         TTN_GETDISPINFOA equ (TTN_FIRST - 0)
         TTN_GETDISPINFOW equ (TTN_FIRST - 10)
@@ -2059,7 +2159,9 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           TTN_GETDISPINFO equ <TTN_GETDISPINFOW>
         else
+          ifndef TTN_GETDISPINFO
           TTN_GETDISPINFO equ <TTN_GETDISPINFOA>
+          endif
         endif
         TTN_NEEDTEXT equ <TTN_GETDISPINFO>
         TTN_NEEDTEXTA equ <TTN_GETDISPINFOA>
@@ -2082,7 +2184,6 @@ ifndef _INC_COMMCTRL
         NMTTDISPINFOA ends
         tagNMTTDISPINFOA typedef NMTTDISPINFOA
         LPNMTTDISPINFOA typedef ptr NMTTDISPINFOA
-        
         NMTTDISPINFOW struct
           hdr NMHDR <>
           lpszText LPWSTR ?
@@ -2093,15 +2194,20 @@ ifndef _INC_COMMCTRL
         NMTTDISPINFOW ends
         tagNMTTDISPINFOW typedef NMTTDISPINFOW
         LPNMTTDISPINFOW typedef ptr NMTTDISPINFOW
-        
         ifdef UNICODE
           NMTTDISPINFO equ <NMTTDISPINFOW>
           LPNMTTDISPINFO equ <LPNMTTDISPINFOW>
           NMTTDISPINFO_V1_SIZE equ <NMTTDISPINFOW_V1_SIZE>
         else
+          ifndef NMTTDISPINFO
           NMTTDISPINFO equ <NMTTDISPINFOA>
+          endif
+          ifndef LPNMTTDISPINFO
           LPNMTTDISPINFO equ <LPNMTTDISPINFOA>
+          endif
+          ifndef NMTTDISPINFO_V1_SIZE
           NMTTDISPINFO_V1_SIZE equ <NMTTDISPINFOA_V1_SIZE>
+          endif
         endif
       endif
       ifndef NOSTATUSBAR
@@ -2116,20 +2222,23 @@ ifndef _INC_COMMCTRL
           CreateStatusWindow equ <CreateStatusWindowW>
           DrawStatusText equ <DrawStatusTextW>
         else
+          ifndef CreateStatusWindow
           CreateStatusWindow equ <CreateStatusWindowA>
-          DrawStatusText equ <DrawStatusTextA>
-        endif
-        ifdef _WIN32
-          STATUSCLASSNAMEW equ <L("msctls_statusbar32")>
-          STATUSCLASSNAMEA equ <"msctls_statusbar32">
-          ifdef UNICODE
-            STATUSCLASSNAME equ <STATUSCLASSNAMEW>
-          else
-            STATUSCLASSNAME equ <STATUSCLASSNAMEA>
           endif
-        else
-          ;[...]
+          ifndef DrawStatusText
+          DrawStatusText equ <DrawStatusTextA>
+          endif
         endif
+        STATUSCLASSNAMEW equ <L("msctls_statusbar32")>
+        STATUSCLASSNAMEA equ <"msctls_statusbar32">
+        ifdef UNICODE
+          STATUSCLASSNAME equ <STATUSCLASSNAMEW>
+        else
+          ifndef STATUSCLASSNAME
+          STATUSCLASSNAME equ <STATUSCLASSNAMEA>
+          endif
+        endif
+        ;[...]
         SB_SETTEXTA equ (WM_USER + 1)
         SB_SETTEXTW equ (WM_USER + 11)
         SB_GETTEXTA equ (WM_USER + 2)
@@ -2143,11 +2252,21 @@ ifndef _INC_COMMCTRL
           SB_SETTIPTEXT equ <SB_SETTIPTEXTW>
           SB_GETTIPTEXT equ <SB_GETTIPTEXTW>
         else
+          ifndef SB_GETTEXT
           SB_GETTEXT equ <SB_GETTEXTA>
+          endif
+          ifndef SB_SETTEXT
           SB_SETTEXT equ <SB_SETTEXTA>
+          endif
+          ifndef SB_GETTEXTLENGTH
           SB_GETTEXTLENGTH equ <SB_GETTEXTLENGTHA>
+          endif
+          ifndef SB_SETTIPTEXT
           SB_SETTIPTEXT equ <SB_SETTIPTEXTA>
+          endif
+          ifndef SB_GETTIPTEXT
           SB_GETTIPTEXT equ <SB_GETTIPTEXTA>
+          endif
         endif
         SB_SETPARTS equ (WM_USER + 4)
         SB_GETPARTS equ (WM_USER + 6)
@@ -2180,17 +2299,16 @@ ifndef _INC_COMMCTRL
         MINSYSCOMMAND equ <SC_SIZE>
       endif
       ifndef NOTRACKBAR
-        ifdef _WIN32
-          TRACKBAR_CLASSA equ <"msctls_trackbar32">
-          TRACKBAR_CLASSW equ <L("msctls_trackbar32")>
-          ifdef UNICODE
-            TRACKBAR_CLASS equ <TRACKBAR_CLASSW>
-          else
-            TRACKBAR_CLASS equ <TRACKBAR_CLASSA>
-          endif
+        TRACKBAR_CLASSA equ <"msctls_trackbar32">
+        TRACKBAR_CLASSW equ <L("msctls_trackbar32")>
+        ifdef UNICODE
+          TRACKBAR_CLASS equ <TRACKBAR_CLASSW>
         else
-          ;[...]
+          ifndef TRACKBAR_CLASS
+          TRACKBAR_CLASS equ <TRACKBAR_CLASSA>
+          endif
         endif
+        ;[...]
         TBS_AUTOTICKS equ 0001h
         TBS_VERT equ 0002h
         TBS_HORZ equ 0000h
@@ -2282,7 +2400,6 @@ ifndef _INC_COMMCTRL
         DRAGLISTINFO ends
         tagDRAGLISTINFO typedef DRAGLISTINFO
         LPDRAGLISTINFO typedef ptr DRAGLISTINFO
-        
         DL_BEGINDRAG equ (WM_USER + 133)
         DL_DRAGGING equ (WM_USER + 134)
         DL_DROPPED equ (WM_USER + 135)
@@ -2297,26 +2414,24 @@ ifndef _INC_COMMCTRL
         @DefProto DllImport, LBItemFromPt, WIN_STD_CALL_CONV,, <:HWND, :POINT, :BOOL>, 16
       endif
       ifndef NOUPDOWN
-        ifdef _WIN32
-          UPDOWN_CLASSA equ <"msctls_updown32">
-          UPDOWN_CLASSW equ <L("msctls_updown32")>
-          ifdef UNICODE
-            UPDOWN_CLASS equ <UPDOWN_CLASSW>
-          else
-            UPDOWN_CLASS equ <UPDOWN_CLASSA>
-          endif
+        UPDOWN_CLASSA equ <"msctls_updown32">
+        UPDOWN_CLASSW equ <L("msctls_updown32")>
+        ifdef UNICODE
+          UPDOWN_CLASS equ <UPDOWN_CLASSW>
         else
-          ;[...]
+          ifndef UPDOWN_CLASS
+          UPDOWN_CLASS equ <UPDOWN_CLASSA>
+          endif
         endif
+        ;[...]
         UDACCEL struct
           nSec UINT ?
           nInc UINT ?
         UDACCEL ends
         _UDACCEL typedef UDACCEL
         LPUDACCEL typedef ptr UDACCEL
-        
         UD_MAXVAL equ 7fffh
-        UD_MINVAL equ <(- UD_MAXVAL)>
+        UD_MINVAL equ (- UD_MAXVAL)
         UDS_WRAP equ 0001h
         UDS_SETBUDDYINT equ 0002h
         UDS_ALIGNRIGHT equ 0004h
@@ -2352,21 +2467,19 @@ ifndef _INC_COMMCTRL
         NMUPDOWN ends
         _NM_UPDOWN typedef NMUPDOWN
         LPNMUPDOWN typedef ptr NMUPDOWN
-        
         UDN_DELTAPOS equ (UDN_FIRST - 1)
       endif
       ifndef NOPROGRESS
-        ifdef _WIN32
-          PROGRESS_CLASSA equ <"msctls_progress32">
-          PROGRESS_CLASSW equ <L("msctls_progress32")>
-          ifdef UNICODE
-            PROGRESS_CLASS equ <PROGRESS_CLASSW>
-          else
-            PROGRESS_CLASS equ <PROGRESS_CLASSA>
-          endif
+        PROGRESS_CLASSA equ <"msctls_progress32">
+        PROGRESS_CLASSW equ <L("msctls_progress32")>
+        ifdef UNICODE
+          PROGRESS_CLASS equ <PROGRESS_CLASSW>
         else
-          ;[...]
+          ifndef PROGRESS_CLASS
+          PROGRESS_CLASS equ <PROGRESS_CLASSA>
+          endif
         endif
+        ;[...]
         PBS_SMOOTH equ 01h
         PBS_VERTICAL equ 04h
         PBM_SETRANGE equ (WM_USER + 1)
@@ -2380,7 +2493,6 @@ ifndef _INC_COMMCTRL
           iHigh SDWORD ?
         PBRANGE ends
         PPBRANGE typedef ptr PBRANGE
-        
         PBM_GETRANGE equ (WM_USER + 7)
         PBM_GETPOS equ (WM_USER + 8)
         PBM_SETBARCOLOR equ (WM_USER + 9)
@@ -2409,11 +2521,8 @@ ifndef _INC_COMMCTRL
         HOTKEYF_SHIFT equ 01h
         HOTKEYF_CONTROL equ 02h
         HOTKEYF_ALT equ 04h
-        ifdef _MAC
-          ;[...]
-        else
-          HOTKEYF_EXT equ 08h
-        endif
+        ;[...]
+        HOTKEYF_EXT equ 08h
         HKCOMB_NONE equ 0001h
         HKCOMB_S equ 0002h
         HKCOMB_C equ 0004h
@@ -2425,17 +2534,16 @@ ifndef _INC_COMMCTRL
         HKM_SETHOTKEY equ (WM_USER + 1)
         HKM_GETHOTKEY equ (WM_USER + 2)
         HKM_SETRULES equ (WM_USER + 3)
-        ifdef _WIN32
-          HOTKEY_CLASSA equ <"msctls_hotkey32">
-          HOTKEY_CLASSW equ <L("msctls_hotkey32")>
-          ifdef UNICODE
-            HOTKEY_CLASS equ <HOTKEY_CLASSW>
-          else
-            HOTKEY_CLASS equ <HOTKEY_CLASSA>
-          endif
+        HOTKEY_CLASSA equ <"msctls_hotkey32">
+        HOTKEY_CLASSW equ <L("msctls_hotkey32")>
+        ifdef UNICODE
+          HOTKEY_CLASS equ <HOTKEY_CLASSW>
         else
-          ;[...]
+          ifndef HOTKEY_CLASS
+          HOTKEY_CLASS equ <HOTKEY_CLASSA>
+          endif
         endif
+        ;[...]
       endif
       CCS_TOP equ 00000001h
       CCS_NOMOVEY equ 00000002h
@@ -2445,78 +2553,72 @@ ifndef _INC_COMMCTRL
       CCS_ADJUSTABLE equ 00000020h
       CCS_NODIVIDER equ 00000040h
       CCS_VERT equ 00000080h
-      CCS_LEFT equ <(CCS_VERT or CCS_TOP)>
-      CCS_RIGHT equ <(CCS_VERT or CCS_BOTTOM)>
-      CCS_NOMOVEX equ <(CCS_VERT or CCS_NOMOVEY)>
-      ifdef _WIN32
-        if (NTDDI_VERSION ge NTDDI_WINXP)
-          INVALID_LINK_INDEX equ -1
-          MAX_LINKID_TEXT equ 48
-          L_MAX_URL_LENGTH equ <(2048 + 32 + 3)>      ;sizeof("://")
-          WC_LINK equ <L("SysLink")>
-          LWS_TRANSPARENT equ 0001h
-          LWS_IGNORERETURN equ 0002h
-          if (NTDDI_VERSION ge NTDDI_VISTA)
-            LWS_NOPREFIX equ 0004h
-            LWS_USEVISUALSTYLE equ 0008h
-            LWS_USECUSTOMTEXT equ 0010h
-            LWS_RIGHT equ 0020h
-          endif
-          LIF_ITEMINDEX equ 00000001h
-          LIF_STATE equ 00000002h
-          LIF_ITEMID equ 00000004h
-          LIF_URL equ 00000008h
-          LIS_FOCUSED equ 00000001h
-          LIS_ENABLED equ 00000002h
-          LIS_VISITED equ 00000004h
-          if (NTDDI_VERSION ge NTDDI_VISTA)
-            LIS_HOTTRACK equ 00000008h
-            LIS_DEFAULTCOLORS equ 00000010h
-          endif
-          LITEM struct
-            mask_ UINT ?
-            iLink SDWORD ?
-            state UINT ?
-            stateMask UINT ?
-            szID WCHAR MAX_LINKID_TEXT dup (?)
-            szUrl WCHAR L_MAX_URL_LENGTH dup (?)
-          LITEM ends
-          tagLITEM typedef LITEM
-          PLITEM typedef ptr LITEM
-          
-          LHITTESTINFO struct
-            pt POINT <>
-            item LITEM <>
-          LHITTESTINFO ends
-          tagLHITTESTINFO typedef LHITTESTINFO
-          PLHITTESTINFO typedef ptr LHITTESTINFO
-          
-          NMLINK struct
-            hdr NMHDR <>
-            item LITEM <>
-          NMLINK ends
-          tagNMLINK typedef NMLINK
-          PNMLINK typedef ptr NMLINK
-          
-          LM_HITTEST equ (WM_USER + 300h)
-          LM_GETIDEALHEIGHT equ (WM_USER + 301h)
-          LM_SETITEM equ (WM_USER + 302h)
-          LM_GETITEM equ (WM_USER + 303h)
-          LM_GETIDEALSIZE equ <(LM_GETIDEALHEIGHT)>
+      CCS_LEFT equ (CCS_VERT or CCS_TOP)
+      CCS_RIGHT equ (CCS_VERT or CCS_BOTTOM)
+      CCS_NOMOVEX equ (CCS_VERT or CCS_NOMOVEY)
+      if (NTDDI_VERSION ge NTDDI_WINXP)
+        INVALID_LINK_INDEX equ (- 1)
+        MAX_LINKID_TEXT equ 48
+        L_MAX_URL_LENGTH equ (2048 + 32 + 4)
+        WC_LINK equ <L("SysLink")>
+        LWS_TRANSPARENT equ 0001h
+        LWS_IGNORERETURN equ 0002h
+        if (NTDDI_VERSION ge NTDDI_VISTA)
+          LWS_NOPREFIX equ 0004h
+          LWS_USEVISUALSTYLE equ 0008h
+          LWS_USECUSTOMTEXT equ 0010h
+          LWS_RIGHT equ 0020h
         endif
+        LIF_ITEMINDEX equ 00000001h
+        LIF_STATE equ 00000002h
+        LIF_ITEMID equ 00000004h
+        LIF_URL equ 00000008h
+        LIS_FOCUSED equ 00000001h
+        LIS_ENABLED equ 00000002h
+        LIS_VISITED equ 00000004h
+        if (NTDDI_VERSION ge NTDDI_VISTA)
+          LIS_HOTTRACK equ 00000008h
+          LIS_DEFAULTCOLORS equ 00000010h
+        endif
+        LITEM struct
+          mask_ UINT ?
+          iLink SDWORD ?
+          state UINT ?
+          stateMask UINT ?
+          szID WCHAR MAX_LINKID_TEXT dup (?)
+          szUrl WCHAR L_MAX_URL_LENGTH dup (?)
+        LITEM ends
+        tagLITEM typedef LITEM
+        PLITEM typedef ptr LITEM
+        LHITTESTINFO struct
+          pt POINT <>
+          item LITEM <>
+        LHITTESTINFO ends
+        tagLHITTESTINFO typedef LHITTESTINFO
+        PLHITTESTINFO typedef ptr LHITTESTINFO
+        NMLINK struct
+          hdr NMHDR <>
+          item LITEM <>
+        NMLINK ends
+        tagNMLINK typedef NMLINK
+        PNMLINK typedef ptr NMLINK
+        LM_HITTEST equ (WM_USER + 300h)
+        LM_GETIDEALHEIGHT equ (WM_USER + 301h)
+        LM_SETITEM equ (WM_USER + 302h)
+        LM_GETITEM equ (WM_USER + 303h)
+        LM_GETIDEALSIZE equ <(LM_GETIDEALHEIGHT)>
       endif
       ifndef NOLISTVIEW
-        ifdef _WIN32
-          WC_LISTVIEWA equ <"SysListView32">
-          WC_LISTVIEWW equ <L("SysListView32")>
-          ifdef UNICODE
-            WC_LISTVIEW equ <WC_LISTVIEWW>
-          else
-            WC_LISTVIEW equ <WC_LISTVIEWA>
-          endif
+        WC_LISTVIEWA equ <"SysListView32">
+        WC_LISTVIEWW equ <L("SysListView32")>
+        ifdef UNICODE
+          WC_LISTVIEW equ <WC_LISTVIEWW>
         else
-          ;[...]
+          ifndef WC_LISTVIEW
+          WC_LISTVIEW equ <WC_LISTVIEWA>
+          endif
         endif
+        ;[...]
         LVS_ICON equ 0000h
         LVS_REPORT equ 0001h
         LVS_SMALLICON equ 0002h
@@ -2595,12 +2697,12 @@ ifndef _INC_COMMCTRL
         INDEXTOSTATEIMAGEMASK macro i
           exitm <((i) shl 12)>
         endm
-        I_INDENTCALLBACK equ -1
+        I_INDENTCALLBACK equ (- 1)
         LV_ITEMA equ <LVITEMA>
         LV_ITEMW equ <LVITEMW>
         if (NTDDI_VERSION ge NTDDI_WINXP)
-          I_GROUPIDCALLBACK equ -1
-          I_GROUPIDNONE equ -2
+          I_GROUPIDCALLBACK equ (- 1)
+          I_GROUPIDNONE equ (- 2)
         endif
         LV_ITEM equ <LVITEM>
         LVITEMA_V1_SIZE equ <CCSIZEOF_STRUCT(LVITEMA, lParam)>
@@ -2611,7 +2713,9 @@ ifndef _INC_COMMCTRL
           ifdef UNICODE
             LVITEM_V5_SIZE equ <LVITEMW_V5_SIZE>
           else
+            ifndef LVITEM_V5_SIZE
             LVITEM_V5_SIZE equ <LVITEMA_V5_SIZE>
+            endif
           endif
         endif
         LVITEMA struct
@@ -2637,7 +2741,6 @@ ifndef _INC_COMMCTRL
         LVITEMA ends
         tagLVITEMA typedef LVITEMA
         LPLVITEMA typedef ptr LVITEMA
-        
         LVITEMW struct
           mask_ UINT ?
           iItem SDWORD ?
@@ -2661,25 +2764,32 @@ ifndef _INC_COMMCTRL
         LVITEMW ends
         tagLVITEMW typedef LVITEMW
         LPLVITEMW typedef ptr LVITEMW
-        
         ifdef UNICODE
           LVITEM equ <LVITEMW>
           LPLVITEM equ <LPLVITEMW>
           LVITEM_V1_SIZE equ <LVITEMW_V1_SIZE>
         else
+          ifndef LVITEM
           LVITEM equ <LVITEMA>
+          endif
+          ifndef LPLVITEM
           LPLVITEM equ <LPLVITEMA>
+          endif
+          ifndef LVITEM_V1_SIZE
           LVITEM_V1_SIZE equ <LVITEMA_V1_SIZE>
+          endif
         endif
         LPSTR_TEXTCALLBACKW equ (- 1)
         LPSTR_TEXTCALLBACKA equ (- 1)
         ifdef UNICODE
           LPSTR_TEXTCALLBACK equ <LPSTR_TEXTCALLBACKW>
         else
+          ifndef LPSTR_TEXTCALLBACK
           LPSTR_TEXTCALLBACK equ <LPSTR_TEXTCALLBACKA>
+          endif
         endif
-        I_IMAGECALLBACK equ -1
-        I_IMAGENONE equ -2
+        I_IMAGECALLBACK equ (- 1)
+        I_IMAGENONE equ (- 2)
         if (NTDDI_VERSION ge NTDDI_WINXP)
           I_COLUMNSCALLBACK equ (- 1)
         endif
@@ -2688,30 +2798,39 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           LVM_GETITEM equ <LVM_GETITEMW>
         else
+          ifndef LVM_GETITEM
           LVM_GETITEM equ <LVM_GETITEMA>
+          endif
         endif
         ListView_GetItem macro hwnd, pitem
-          exitm <SNDMSG ((hwnd), LVM_GETITEM, 0, (LV_ITEM *) (pitem))>
+          .err <ListView_GetItem: C code, not translated>
+          exitm <0>
         endm
         LVM_SETITEMA equ (LVM_FIRST + 6)
         LVM_SETITEMW equ (LVM_FIRST + 76)
         ifdef UNICODE
           LVM_SETITEM equ <LVM_SETITEMW>
         else
+          ifndef LVM_SETITEM
           LVM_SETITEM equ <LVM_SETITEMA>
+          endif
         endif
         ListView_SetItem macro hwnd, pitem
-          exitm <SNDMSG ((hwnd), LVM_SETITEM, 0, LV_ITEM ptr (pitem))>
+          .err <ListView_SetItem: C code, not translated>
+          exitm <0>
         endm
         LVM_INSERTITEMA equ (LVM_FIRST + 7)
         LVM_INSERTITEMW equ (LVM_FIRST + 77)
         ifdef UNICODE
           LVM_INSERTITEM equ <LVM_INSERTITEMW>
         else
+          ifndef LVM_INSERTITEM
           LVM_INSERTITEM equ <LVM_INSERTITEMA>
+          endif
         endif
         ListView_InsertItem macro hwnd, pitem
-          exitm <SNDMSG ((hwnd), LVM_INSERTITEM, 0, LV_ITEM ptr (pitem))>
+          .err <ListView_InsertItem: C code, not translated>
+          exitm <0>
         endm
         LVM_DELETEITEM equ (LVM_FIRST + 8)
         ListView_DeleteItem macro hwnd, i
@@ -2734,7 +2853,7 @@ ifndef _INC_COMMCTRL
         LVNI_SELECTED equ 0002h
         LVNI_CUT equ 0004h
         LVNI_DROPHILITED equ 0008h
-        LVNI_STATEMASK equ <(LVNI_FOCUSED or LVNI_SELECTED or LVNI_CUT or LVNI_DROPHILITED)>
+        LVNI_STATEMASK equ (LVNI_FOCUSED or LVNI_SELECTED or LVNI_CUT or LVNI_DROPHILITED)
         LVNI_VISIBLEORDER equ 0010h
         LVNI_PREVIOUS equ 0020h
         LVNI_VISIBLEONLY equ 0040h
@@ -2743,7 +2862,7 @@ ifndef _INC_COMMCTRL
         LVNI_BELOW equ 0200h
         LVNI_TOLEFT equ 0400h
         LVNI_TORIGHT equ 0800h
-        LVNI_DIRECTIONMASK equ <(LVNI_ABOVE or LVNI_BELOW or LVNI_TOLEFT or LVNI_TORIGHT)>
+        LVNI_DIRECTIONMASK equ (LVNI_ABOVE or LVNI_BELOW or LVNI_TOLEFT or LVNI_TORIGHT)
         LVM_GETNEXTITEM equ (LVM_FIRST + 12)
         ListView_GetNextItem macro hwnd, i, flags
           exitm <SNDMSG ((hwnd), LVM_GETNEXTITEM, (i), MAKELPARAM((flags), 0))>
@@ -2766,7 +2885,6 @@ ifndef _INC_COMMCTRL
         LVFINDINFOA ends
         tagLVFINDINFOA typedef LVFINDINFOA
         LPFINDINFOA typedef ptr LVFINDINFOA
-        
         LVFINDINFOW struct
           flags UINT ?
           psz LPCWSTR ?
@@ -2776,21 +2894,25 @@ ifndef _INC_COMMCTRL
         LVFINDINFOW ends
         tagLVFINDINFOW typedef LVFINDINFOW
         LPFINDINFOW typedef ptr LVFINDINFOW
-        
         ifdef UNICODE
           LVFINDINFO equ <LVFINDINFOW>
         else
+          ifndef LVFINDINFO
           LVFINDINFO equ <LVFINDINFOA>
+          endif
         endif
         LVM_FINDITEMA equ (LVM_FIRST + 13)
         LVM_FINDITEMW equ (LVM_FIRST + 83)
         ifdef UNICODE
           LVM_FINDITEM equ <LVM_FINDITEMW>
         else
+          ifndef LVM_FINDITEM
           LVM_FINDITEM equ <LVM_FINDITEMA>
+          endif
         endif
         ListView_FindItem macro hwnd, iStart, plvfi
-          exitm <SNDMSG ((hwnd), LVM_FINDITEM, (iStart), LV_FINDINFO ptr (plvfi))>
+          .err <ListView_FindItem: C code, not translated>
+          exitm <0>
         endm
         LVIR_BOUNDS equ 0
         LVIR_ICON equ 1
@@ -2798,7 +2920,8 @@ ifndef _INC_COMMCTRL
         LVIR_SELECTBOUNDS equ 3
         LVM_GETITEMRECT equ (LVM_FIRST + 14)
         ListView_GetItemRect macro hwnd, i, prc, code
-          exitm <SNDMSG ((hwnd), LVM_GETITEMRECT, (i), ((prc) ? (((RECT *) (prc)) - left = (code), (RECT *) (prc)) : (RECT *) NULL))>
+          .err <ListView_GetItemRect: C code, not translated>
+          exitm <0>
         endm
         LVM_SETITEMPOSITION equ (LVM_FIRST + 15)
         ListView_SetItemPosition macro hwndLV, i, x, y
@@ -2806,14 +2929,17 @@ ifndef _INC_COMMCTRL
         endm
         LVM_GETITEMPOSITION equ (LVM_FIRST + 16)
         ListView_GetItemPosition macro hwndLV, i, ppt
-          exitm <SNDMSG ((hwndLV), LVM_GETITEMPOSITION, (i), (POINT *) (ppt))>
+          .err <ListView_GetItemPosition: C code, not translated>
+          exitm <0>
         endm
         LVM_GETSTRINGWIDTHA equ (LVM_FIRST + 17)
         LVM_GETSTRINGWIDTHW equ (LVM_FIRST + 87)
         ifdef UNICODE
           LVM_GETSTRINGWIDTH equ <LVM_GETSTRINGWIDTHW>
         else
+          ifndef LVM_GETSTRINGWIDTH
           LVM_GETSTRINGWIDTH equ <LVM_GETSTRINGWIDTHA>
+          endif
         endif
         ListView_GetStringWidth macro hwndLV, psz
           exitm <SNDMSG ((hwndLV), LVM_GETSTRINGWIDTH, 0, (LPCTSTR) (psz))>
@@ -2822,7 +2948,7 @@ ifndef _INC_COMMCTRL
         LVHT_ONITEMICON equ 00000002h
         LVHT_ONITEMLABEL equ 00000004h
         LVHT_ONITEMSTATEICON equ 00000008h
-        LVHT_ONITEM equ <(LVHT_ONITEMICON or LVHT_ONITEMLABEL or LVHT_ONITEMSTATEICON)>
+        LVHT_ONITEM equ (LVHT_ONITEMICON or LVHT_ONITEMLABEL or LVHT_ONITEMSTATEICON)
         LVHT_ABOVE equ 00000008h
         LVHT_BELOW equ 00000010h
         LVHT_TORIGHT equ 00000020h
@@ -2833,7 +2959,7 @@ ifndef _INC_COMMCTRL
         LVHT_EX_GROUP_BACKGROUND equ 80000000h
         LVHT_EX_GROUP_STATEICON equ 01000000h
         LVHT_EX_GROUP_SUBSETLINK equ 02000000h
-        LVHT_EX_GROUP equ <(LVHT_EX_GROUP_BACKGROUND or LVHT_EX_GROUP_COLLAPSE or LVHT_EX_GROUP_FOOTER or LVHT_EX_GROUP_HEADER or LVHT_EX_GROUP_STATEICON or LVHT_EX_GROUP_SUBSETLINK)>
+        LVHT_EX_GROUP equ (LVHT_EX_GROUP_BACKGROUND or LVHT_EX_GROUP_COLLAPSE or LVHT_EX_GROUP_FOOTER or LVHT_EX_GROUP_HEADER or LVHT_EX_GROUP_STATEICON or LVHT_EX_GROUP_SUBSETLINK)
         LVHT_EX_ONCONTENTS equ 04000000h
         LVHT_EX_FOOTER equ 08000000h
         LV_HITTESTINFO equ <LVHITTESTINFO>
@@ -2849,13 +2975,14 @@ ifndef _INC_COMMCTRL
         LVHITTESTINFO ends
         tagLVHITTESTINFO typedef LVHITTESTINFO
         LPLVHITTESTINFO typedef ptr LVHITTESTINFO
-        
         LVM_HITTEST equ (LVM_FIRST + 18)
         ListView_HitTest macro hwndLV, pinfo
-          exitm <SNDMSG ((hwndLV), LVM_HITTEST, 0, (LV_HITTESTINFO *) (pinfo))>
+          .err <ListView_HitTest: C code, not translated>
+          exitm <0>
         endm
         ListView_HitTestEx macro hwndLV, pinfo
-          exitm <SNDMSG ((hwndLV), LVM_HITTEST, - 1, (LV_HITTESTINFO *) (pinfo))>
+          .err <ListView_HitTestEx: C code, not translated>
+          exitm <0>
         endm
         LVM_ENSUREVISIBLE equ (LVM_FIRST + 19)
         ListView_EnsureVisible macro hwndLV, i, fPartialOK
@@ -2882,7 +3009,9 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           LVM_EDITLABEL equ <LVM_EDITLABELW>
         else
+          ifndef LVM_EDITLABEL
           LVM_EDITLABEL equ <LVM_EDITLABELA>
+          endif
         endif
         ListView_EditLabel macro hwndLV, i
           exitm <SNDMSG ((hwndLV), LVM_EDITLABEL, (i), 0)>
@@ -2913,7 +3042,6 @@ ifndef _INC_COMMCTRL
         LVCOLUMNA ends
         tagLVCOLUMNA typedef LVCOLUMNA
         LPLVCOLUMNA typedef ptr LVCOLUMNA
-        
         LVCOLUMNW struct
           mask_ UINT ?
           fmt SDWORD ?
@@ -2931,15 +3059,20 @@ ifndef _INC_COMMCTRL
         LVCOLUMNW ends
         tagLVCOLUMNW typedef LVCOLUMNW
         LPLVCOLUMNW typedef ptr LVCOLUMNW
-        
         ifdef UNICODE
           LVCOLUMN equ <LVCOLUMNW>
           LPLVCOLUMN equ <LPLVCOLUMNW>
           LVCOLUMN_V1_SIZE equ <LVCOLUMNW_V1_SIZE>
         else
+          ifndef LVCOLUMN
           LVCOLUMN equ <LVCOLUMNA>
+          endif
+          ifndef LPLVCOLUMN
           LPLVCOLUMN equ <LPLVCOLUMNA>
+          endif
+          ifndef LVCOLUMN_V1_SIZE
           LVCOLUMN_V1_SIZE equ <LVCOLUMNA_V1_SIZE>
+          endif
         endif
         LVCF_FMT equ 0001h
         LVCF_WIDTH equ 0002h
@@ -2967,7 +3100,7 @@ ifndef _INC_COMMCTRL
           LVCFMT_FILL equ 200000h
           LVCFMT_WRAP equ 400000h
           LVCFMT_NO_TITLE equ 800000h
-          LVCFMT_TILE_PLACEMENTMASK equ <(LVCFMT_LINE_BREAK or LVCFMT_FILL)>
+          LVCFMT_TILE_PLACEMENTMASK equ (LVCFMT_LINE_BREAK or LVCFMT_FILL)
           LVCFMT_SPLITBUTTON equ 1000000h
         endif
         LVM_GETCOLUMNA equ (LVM_FIRST + 25)
@@ -2975,30 +3108,39 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           LVM_GETCOLUMN equ <LVM_GETCOLUMNW>
         else
+          ifndef LVM_GETCOLUMN
           LVM_GETCOLUMN equ <LVM_GETCOLUMNA>
+          endif
         endif
         ListView_GetColumn macro hwnd, iCol, pcol
-          exitm <SNDMSG ((hwnd), LVM_GETCOLUMN, (iCol), (LV_COLUMN *) (pcol))>
+          .err <ListView_GetColumn: C code, not translated>
+          exitm <0>
         endm
         LVM_SETCOLUMNA equ (LVM_FIRST + 26)
         LVM_SETCOLUMNW equ (LVM_FIRST + 96)
         ifdef UNICODE
           LVM_SETCOLUMN equ <LVM_SETCOLUMNW>
         else
+          ifndef LVM_SETCOLUMN
           LVM_SETCOLUMN equ <LVM_SETCOLUMNA>
+          endif
         endif
         ListView_SetColumn macro hwnd, iCol, pcol
-          exitm <SNDMSG ((hwnd), LVM_SETCOLUMN, (iCol), LV_COLUMN ptr (pcol))>
+          .err <ListView_SetColumn: C code, not translated>
+          exitm <0>
         endm
         LVM_INSERTCOLUMNA equ (LVM_FIRST + 27)
         LVM_INSERTCOLUMNW equ (LVM_FIRST + 97)
         ifdef UNICODE
           LVM_INSERTCOLUMN equ <LVM_INSERTCOLUMNW>
         else
+          ifndef LVM_INSERTCOLUMN
           LVM_INSERTCOLUMN equ <LVM_INSERTCOLUMNA>
+          endif
         endif
         ListView_InsertColumn macro hwnd, iCol, pcol
-          exitm <SNDMSG ((hwnd), LVM_INSERTCOLUMN, (iCol), LV_COLUMN ptr (pcol))>
+          .err <ListView_InsertColumn: C code, not translated>
+          exitm <0>
         endm
         LVM_DELETECOLUMN equ (LVM_FIRST + 28)
         ListView_DeleteColumn macro hwnd, iCol
@@ -3024,7 +3166,8 @@ ifndef _INC_COMMCTRL
         endm
         LVM_GETVIEWRECT equ (LVM_FIRST + 34)
         ListView_GetViewRect macro hwnd, prc
-          exitm <SNDMSG ((hwnd), LVM_GETVIEWRECT, 0, (RECT *) (prc))>
+          .err <ListView_GetViewRect: C code, not translated>
+          exitm <0>
         endm
         LVM_GETTEXTCOLOR equ (LVM_FIRST + 35)
         ListView_GetTextColor macro hwnd
@@ -3052,7 +3195,8 @@ ifndef _INC_COMMCTRL
         endm
         LVM_GETORIGIN equ (LVM_FIRST + 41)
         ListView_GetOrigin macro hwndLV, ppt
-          exitm <SNDMSG ((hwndLV), LVM_GETORIGIN, 0, (POINT *) (ppt))>
+          .err <ListView_GetOrigin: C code, not translated>
+          exitm <0>
         endm
         LVM_UPDATE equ (LVM_FIRST + 42)
         ListView_Update macro hwndLV, i
@@ -3060,10 +3204,12 @@ ifndef _INC_COMMCTRL
         endm
         LVM_SETITEMSTATE equ (LVM_FIRST + 43)
         ListView_SetItemState macro hwndLV, i, data, mask_
-          exitm <{ LV_ITEM _macro_lvi ; _macro_lvi.stateMask = (mask_) ; _macro_lvi.state = (data) ; SNDMSG ((hwndLV), LVM_SETITEMSTATE, (i), (LV_ITEM *) and _macro_lvi) ; }>
+          .err <ListView_SetItemState: C code, not translated>
+          exitm <0>
         endm
         ListView_SetCheckState macro hwndLV, i, fCheck
-          exitm <ListView_SetItemState(hwndLV, i, INDEXTOSTATEIMAGEMASK((fCheck) ?2 : 1), LVIS_STATEIMAGEMASK)>
+          .err <ListView_SetCheckState: C code, not translated>
+          exitm <0>
         endm
         LVM_GETITEMSTATE equ (LVM_FIRST + 44)
         ListView_GetItemState macro hwndLV, i, mask_
@@ -3077,20 +3223,26 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           LVM_GETITEMTEXT equ <LVM_GETITEMTEXTW>
         else
+          ifndef LVM_GETITEMTEXT
           LVM_GETITEMTEXT equ <LVM_GETITEMTEXTA>
+          endif
         endif
         ListView_GetItemText macro hwndLV, i, iSubItem_, pszText_, cchTextMax_
-          exitm <{ LV_ITEM _macro_lvi ; _macro_lvi.iSubItem = (iSubItem_) ; _macro_lvi.cchTextMax = (cchTextMax_) ; _macro_lvi.pszText = (pszText_) ; SNDMSG ((hwndLV), LVM_GETITEMTEXT, (i), (LV_ITEM *) and _macro_lvi) ; }>
+          .err <ListView_GetItemText: C code, not translated>
+          exitm <0>
         endm
         LVM_SETITEMTEXTA equ (LVM_FIRST + 46)
         LVM_SETITEMTEXTW equ (LVM_FIRST + 116)
         ifdef UNICODE
           LVM_SETITEMTEXT equ <LVM_SETITEMTEXTW>
         else
+          ifndef LVM_SETITEMTEXT
           LVM_SETITEMTEXT equ <LVM_SETITEMTEXTA>
+          endif
         endif
         ListView_SetItemText macro hwndLV, i, iSubItem_, pszText_
-          exitm <{ LV_ITEM _macro_lvi ; _macro_lvi.iSubItem = (iSubItem_) ; _macro_lvi.pszText = (pszText_) ; SNDMSG ((hwndLV), LVM_SETITEMTEXT, (i), (LV_ITEM *) and _macro_lvi) ; }>
+          .err <ListView_SetItemText: C code, not translated>
+          exitm <0>
         endm
         LVSICF_NOINVALIDATEALL equ 00000001h
         LVSICF_NOSCROLL equ 00000002h
@@ -3103,13 +3255,15 @@ ifndef _INC_COMMCTRL
         endm
         TYPE_PFNLVCOMPARE typedef proto WIN_STD_CALL_CONV :LPARAM, :LPARAM, :LPARAM
         PFNLVCOMPARE typedef ptr TYPE_PFNLVCOMPARE
+
         LVM_SORTITEMS equ (LVM_FIRST + 48)
         ListView_SortItems macro hwndLV, _pfnCompare, _lPrm
           exitm <SNDMSG ((hwndLV), LVM_SORTITEMS, (_lPrm), (PFNLVCOMPARE) (_pfnCompare))>
         endm
         LVM_SETITEMPOSITION32 equ (LVM_FIRST + 49)
         ListView_SetItemPosition32 macro hwndLV, i, x0, y0
-          exitm <{ POINT ptNewPos ; ptNewPos.x = (x0) ; ptNewPos.y = (y0) ; SNDMSG ((hwndLV), LVM_SETITEMPOSITION32, (i), and ptNewPos) ; }>
+          .err <ListView_SetItemPosition32: C code, not translated>
+          exitm <0>
         endm
         LVM_GETSELECTEDCOUNT equ (LVM_FIRST + 50)
         ListView_GetSelectedCount macro hwndLV
@@ -3124,10 +3278,12 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           LVM_GETISEARCHSTRING equ <LVM_GETISEARCHSTRINGW>
         else
+          ifndef LVM_GETISEARCHSTRING
           LVM_GETISEARCHSTRING equ <LVM_GETISEARCHSTRINGA>
+          endif
         endif
         ListView_GetISearchString macro hwndLV, lpsz
-          exitm <SNDMSG ((hwndLV), LVM_GETISEARCHSTRING, 0, (LPTSTR) (lpsz))>
+          exitm <SNDMSG ((hwndLV), LVM_GETISEARCHSTRING, 0, (lpsz))>
         endm
         LVM_SETICONSPACING equ (LVM_FIRST + 53)
         ListView_SetIconSpacing macro hwndLV, cx_, cy
@@ -3180,7 +3336,8 @@ ifndef _INC_COMMCTRL
         endif
         LVM_GETSUBITEMRECT equ (LVM_FIRST + 56)
         ListView_GetSubItemRect macro hwnd, iItem, iSubItem, code, prc
-          exitm <SNDMSG ((hwnd), LVM_GETSUBITEMRECT, (iItem), ((prc) ? ((((LPRECT) (prc)) - top = (iSubItem)), (((LPRECT) (prc)) - left = (code)), (prc)) : (LPRECT) NULL))>
+          .err <ListView_GetSubItemRect: C code, not translated>
+          exitm <0>
         endm
         LVM_SUBITEMHITTEST equ (LVM_FIRST + 57)
         ListView_SubItemHitTest macro hwnd, plvhti
@@ -3207,11 +3364,11 @@ ifndef _INC_COMMCTRL
         endm
         LVM_SETHOTCURSOR equ (LVM_FIRST + 62)
         ListView_SetHotCursor macro hwnd, hcur
-          exitm <(HCURSOR) SNDMSG ((hwnd), LVM_SETHOTCURSOR, 0, (hcur))>
+          exitm <SNDMSG ((hwnd), LVM_SETHOTCURSOR, 0, (hcur))>
         endm
         LVM_GETHOTCURSOR equ (LVM_FIRST + 63)
         ListView_GetHotCursor macro hwnd
-          exitm <(HCURSOR) SNDMSG ((hwnd), LVM_GETHOTCURSOR, 0, 0)>
+          exitm <SNDMSG ((hwnd), LVM_GETHOTCURSOR, 0, 0)>
         endm
         LVM_APPROXIMATEVIEWRECT equ (LVM_FIRST + 64)
         ListView_ApproximateViewRect macro hwnd, iWidth, iHeight, iCount
@@ -3220,11 +3377,13 @@ ifndef _INC_COMMCTRL
         LV_MAX_WORKAREAS equ 16
         LVM_SETWORKAREAS equ (LVM_FIRST + 65)
         ListView_SetWorkAreas macro hwnd, nWorkAreas, prc
-          exitm <SNDMSG ((hwnd), LVM_SETWORKAREAS, (nWorkAreas), (RECT *) (prc))>
+          .err <ListView_SetWorkAreas: C code, not translated>
+          exitm <0>
         endm
         LVM_GETWORKAREAS equ (LVM_FIRST + 70)
         ListView_GetWorkAreas macro hwnd, nWorkAreas, prc
-          exitm <SNDMSG ((hwnd), LVM_GETWORKAREAS, (nWorkAreas), (RECT *) (prc))>
+          .err <ListView_GetWorkAreas: C code, not translated>
+          exitm <0>
         endm
         LVM_GETNUMBEROFWORKAREAS equ (LVM_FIRST + 73)
         ListView_GetNumberOfWorkAreas macro hwnd, pnWorkAreas
@@ -3268,7 +3427,6 @@ ifndef _INC_COMMCTRL
         LVBKIMAGEA ends
         tagLVBKIMAGEA typedef LVBKIMAGEA
         LPLVBKIMAGEA typedef ptr LVBKIMAGEA
-        
         LVBKIMAGEW struct
           ulFlags ULONG ?
           hbm HBITMAP ?
@@ -3279,7 +3437,6 @@ ifndef _INC_COMMCTRL
         LVBKIMAGEW ends
         tagLVBKIMAGEW typedef LVBKIMAGEW
         LPLVBKIMAGEW typedef ptr LVBKIMAGEW
-        
         LVBKIF_SOURCE_NONE equ 00000000h
         LVBKIF_SOURCE_HBITMAP equ 00000001h
         LVBKIF_SOURCE_URL equ 00000002h
@@ -3378,7 +3535,6 @@ ifndef _INC_COMMCTRL
           LVGROUP ends
           tagLVGROUP typedef LVGROUP
           PLVGROUP typedef ptr LVGROUP
-          
           LVM_INSERTGROUP equ (LVM_FIRST + 145)
           ListView_InsertGroup macro hwnd, index, pgrp
             exitm <SNDMSG ((hwnd), LVM_INSERTGROUP, (index), (pgrp))>
@@ -3417,7 +3573,8 @@ ifndef _INC_COMMCTRL
           LVGGR_SUBSETLINK equ 3
           LVM_GETGROUPRECT equ (LVM_FIRST + 98)
           ListView_GetGroupRect macro hwnd, iGroupId, type_, prc
-            exitm <SNDMSG ((hwnd), LVM_GETGROUPRECT, (iGroupId), ((prc) ? (((RECT *) (prc)) - top = (type_)), (RECT *) (prc) : (RECT *) NULL))>
+            .err <ListView_GetGroupRect: C code, not translated>
+            exitm <0>
           endm
           LVGMF_NONE equ 00000000h
           LVGMF_BORDERSIZE equ 00000001h
@@ -3439,7 +3596,6 @@ ifndef _INC_COMMCTRL
           LVGROUPMETRICS ends
           tagLVGROUPMETRICS typedef LVGROUPMETRICS
           PLVGROUPMETRICS typedef ptr LVGROUPMETRICS
-          
           LVM_SETGROUPMETRICS equ (LVM_FIRST + 155)
           ListView_SetGroupMetrics macro hwnd, pGroupMetrics
             exitm <SNDMSG ((hwnd), LVM_SETGROUPMETRICS, 0, (pGroupMetrics))>
@@ -3454,6 +3610,7 @@ ifndef _INC_COMMCTRL
           endm
           TYPE_PFNLVGROUPCOMPARE typedef proto WIN_STD_CALL_CONV :SDWORD, :SDWORD, :ptr
           PFNLVGROUPCOMPARE typedef ptr TYPE_PFNLVGROUPCOMPARE
+
           LVM_SORTGROUPS equ (LVM_FIRST + 158)
           ListView_SortGroups macro hwnd, _pfnGroupCompate, _plv
             exitm <SNDMSG ((hwnd), LVM_SORTGROUPS, (_pfnGroupCompate), (_plv))>
@@ -3465,7 +3622,6 @@ ifndef _INC_COMMCTRL
           LVINSERTGROUPSORTED ends
           tagLVINSERTGROUPSORTED typedef LVINSERTGROUPSORTED
           PLVINSERTGROUPSORTED typedef ptr LVINSERTGROUPSORTED
-          
           LVM_INSERTGROUPSORTED equ (LVM_FIRST + 159)
           ListView_InsertGroupSorted macro hwnd, structInsert
             exitm <SNDMSG ((hwnd), LVM_INSERTGROUPSORTED, (structInsert), 0)>
@@ -3479,7 +3635,8 @@ ifndef _INC_COMMCTRL
             exitm <SNDMSG ((hwnd), LVM_HASGROUP, dwGroupId, 0)>
           endm
           ListView_SetGroupState macro hwnd, dwGroupId, dwMask, dwState
-            exitm <{ LVGROUP _macro_lvg ; _macro_lvg.cbSize = sizeof(_macro_lvg) ; _macro_lvg.mask = LVGF_STATE ; _macro_lvg.stateMask = dwMask ; _macro_lvg.state = dwState ; SNDMSG ((hwnd), LVM_SETGROUPINFO, (dwGroupId), (LVGROUP *) and _macro_lvg) ; }>
+            .err <ListView_SetGroupState: C code, not translated>
+            exitm <0>
           endm
           LVM_GETGROUPSTATE equ (LVM_FIRST + 92)
           ListView_GetGroupState macro hwnd, dwGroupId, dwMask
@@ -3509,7 +3666,6 @@ ifndef _INC_COMMCTRL
           LVTILEVIEWINFO ends
           tagLVTILEVIEWINFO typedef LVTILEVIEWINFO
           PLVTILEVIEWINFO typedef ptr LVTILEVIEWINFO
-          
           LVTILEINFO struct
             cbSize UINT ?
             iItem SDWORD ?
@@ -3521,7 +3677,6 @@ ifndef _INC_COMMCTRL
           LVTILEINFO ends
           tagLVTILEINFO typedef LVTILEINFO
           PLVTILEINFO typedef ptr LVTILEINFO
-          
           LVTILEINFO_V5_SIZE equ <CCSIZEOF_STRUCT(LVTILEINFO, puColumns)>
           LVM_SETTILEVIEWINFO equ (LVM_FIRST + 162)
           ListView_SetTileViewInfo macro hwnd, ptvi
@@ -3546,7 +3701,6 @@ ifndef _INC_COMMCTRL
             dwReserved DWORD ?
           LVINSERTMARK ends
           LPLVINSERTMARK typedef ptr LVINSERTMARK
-          
           LVIM_AFTER equ 00000001h
           LVM_SETINSERTMARK equ (LVM_FIRST + 166)
           ListView_SetInsertMark macro hwnd, lvim
@@ -3581,7 +3735,6 @@ ifndef _INC_COMMCTRL
           LVSETINFOTIP ends
           tagLVSETINFOTIP typedef LVSETINFOTIP
           PLVSETINFOTIP typedef ptr LVSETINFOTIP
-          
           LVM_SETINFOTIP equ (LVM_FIRST + 173)
           ListView_SetInfoTip macro hwndLV, plvInfoTip
             exitm <SNDMSG ((hwndLV), LVM_SETINFOTIP, 0, (plvInfoTip))>
@@ -3604,7 +3757,7 @@ ifndef _INC_COMMCTRL
           endm
           LVM_CANCELEDITLABEL equ (LVM_FIRST + 179)
           ListView_CancelEditLabel macro hwnd
-            exitm <(VOID) SNDMSG ((hwnd), LVM_CANCELEDITLABEL, 0, 0)>
+            exitm <SNDMSG ((hwnd), LVM_CANCELEDITLABEL, 0, 0)>
           endm
           LVM_MAPINDEXTOID equ (LVM_FIRST + 180)
           ListView_MapIndexToID macro hwnd, index
@@ -3631,7 +3784,7 @@ ifndef _INC_COMMCTRL
             endm
             LVM_GETFOOTERRECT equ (LVM_FIRST + 205)
             ListView_GetFooterRect macro hwnd, prc
-              exitm <SNDMSG ((hwnd), LVM_GETFOOTERRECT, 0, (prc))>
+              exitm <SNDMSG ((hwnd), LVM_GETFOOTERRECT, (0), (prc))>
             endm
             LVFF_ITEMCOUNT equ 00000001h
             LVFOOTERINFO struct
@@ -3642,10 +3795,9 @@ ifndef _INC_COMMCTRL
             LVFOOTERINFO ends
             tagLVFOOTERINFO typedef LVFOOTERINFO
             LPLVFOOTERINFO typedef ptr LVFOOTERINFO
-            
             LVM_GETFOOTERINFO equ (LVM_FIRST + 206)
             ListView_GetFooterInfo macro hwnd, plvfi
-              exitm <SNDMSG ((hwnd), LVM_GETFOOTERINFO, 0, (plvfi))>
+              exitm <SNDMSG ((hwnd), LVM_GETFOOTERINFO, (0), (plvfi))>
             endm
             LVM_GETFOOTERITEMRECT equ (LVM_FIRST + 207)
             ListView_GetFooterItemRect macro hwnd, iItem, prc
@@ -3664,7 +3816,6 @@ ifndef _INC_COMMCTRL
             LVFOOTERITEM ends
             tagLVFOOTERITEM typedef LVFOOTERITEM
             LPLVFOOTERITEM typedef ptr LVFOOTERITEM
-            
             LVM_GETFOOTERITEM equ (LVM_FIRST + 208)
             ListView_GetFooterItem macro hwnd, iItem, pfi
               exitm <SNDMSG ((hwnd), LVM_GETFOOTERITEM, (iItem), (pfi))>
@@ -3675,18 +3826,20 @@ ifndef _INC_COMMCTRL
             LVITEMINDEX ends
             tagLVITEMINDEX typedef LVITEMINDEX
             PLVITEMINDEX typedef ptr LVITEMINDEX
-            
             LVM_GETITEMINDEXRECT equ (LVM_FIRST + 209)
             ListView_GetItemIndexRect macro hwnd, plvii, iSubItem, code, prc
-              exitm <SNDMSG ((hwnd), LVM_GETITEMINDEXRECT, (LVITEMINDEX *) (plvii), ((prc) ? ((((LPRECT) (prc)) - top = (iSubItem)), (((LPRECT) (prc)) - left = (code)), (prc)) : (LPRECT) NULL))>
+              .err <ListView_GetItemIndexRect: C code, not translated>
+              exitm <0>
             endm
             LVM_SETITEMINDEXSTATE equ (LVM_FIRST + 210)
             ListView_SetItemIndexState macro hwndLV, plvii, data, mask_
-              exitm <{ LV_ITEM _macro_lvi ; _macro_lvi.stateMask = (mask_) ; _macro_lvi.state = (data) ; SNDMSG ((hwndLV), LVM_SETITEMINDEXSTATE, (LVITEMINDEX *) (plvii), (LV_ITEM *) and _macro_lvi) ; }>
+              .err <ListView_SetItemIndexState: C code, not translated>
+              exitm <0>
             endm
             LVM_GETNEXTITEMINDEX equ (LVM_FIRST + 211)
             ListView_GetNextItemIndex macro hwnd, plvii, flags
-              exitm <SNDMSG ((hwnd), LVM_GETNEXTITEMINDEX, (LVITEMINDEX *) (plvii), MAKELPARAM((flags), 0))>
+              .err <ListView_GetNextItemIndex: C code, not translated>
+              exitm <0>
             endm
           endif
         endif
@@ -3696,10 +3849,18 @@ ifndef _INC_COMMCTRL
           LVM_SETBKIMAGE equ <LVM_SETBKIMAGEW>
           LVM_GETBKIMAGE equ <LVM_GETBKIMAGEW>
         else
+          ifndef LVBKIMAGE
           LVBKIMAGE equ <LVBKIMAGEA>
+          endif
+          ifndef LPLVBKIMAGE
           LPLVBKIMAGE equ <LPLVBKIMAGEA>
+          endif
+          ifndef LVM_SETBKIMAGE
           LVM_SETBKIMAGE equ <LVM_SETBKIMAGEA>
+          endif
+          ifndef LVM_GETBKIMAGE
           LVM_GETBKIMAGE equ <LVM_GETBKIMAGEA>
+          endif
         endif
         ListView_SetBkImage macro hwnd, plvbki
           exitm <SNDMSG ((hwnd), LVM_SETBKIMAGE, 0, (plvbki))>
@@ -3721,7 +3882,6 @@ ifndef _INC_COMMCTRL
         NMLISTVIEW ends
         tagNMLISTVIEW typedef NMLISTVIEW
         LPNMLISTVIEW typedef ptr NMLISTVIEW
-        
         NMITEMACTIVATE struct
           hdr NMHDR <>
           iItem SDWORD ?
@@ -3735,7 +3895,6 @@ ifndef _INC_COMMCTRL
         NMITEMACTIVATE ends
         tagNMITEMACTIVATE typedef NMITEMACTIVATE
         LPNMITEMACTIVATE typedef ptr NMITEMACTIVATE
-        
         LVKF_ALT equ 0001h
         LVKF_CONTROL equ 0002h
         LVKF_SHIFT equ 0004h
@@ -3758,7 +3917,6 @@ ifndef _INC_COMMCTRL
         NMLVCUSTOMDRAW ends
         tagNMLVCUSTOMDRAW typedef NMLVCUSTOMDRAW
         LPNMLVCUSTOMDRAW typedef ptr NMLVCUSTOMDRAW
-        
         LVCDI_ITEM equ 00000000h
         LVCDI_GROUP equ 00000001h
         LVCDI_ITEMSLIST equ 00000002h
@@ -3771,7 +3929,6 @@ ifndef _INC_COMMCTRL
         NMLVCACHEHINT ends
         tagNMLVCACHEHINT typedef NMLVCACHEHINT
         LPNMLVCACHEHINT typedef ptr NMLVCACHEHINT
-        
         LPNM_CACHEHINT equ <LPNMLVCACHEHINT>
         PNM_CACHEHINT equ <LPNMLVCACHEHINT>
         NM_CACHEHINT equ <NMLVCACHEHINT>
@@ -3782,7 +3939,6 @@ ifndef _INC_COMMCTRL
         NMLVFINDITEMA ends
         tagNMLVFINDITEMA typedef NMLVFINDITEMA
         LPNMLVFINDITEMA typedef ptr NMLVFINDITEMA
-        
         NMLVFINDITEMW struct
           hdr NMHDR <>
           iStart SDWORD ?
@@ -3790,7 +3946,6 @@ ifndef _INC_COMMCTRL
         NMLVFINDITEMW ends
         tagNMLVFINDITEMW typedef NMLVFINDITEMW
         LPNMLVFINDITEMW typedef ptr NMLVFINDITEMW
-        
         PNM_FINDITEMA equ <LPNMLVFINDITEMA>
         LPNM_FINDITEMA equ <LPNMLVFINDITEMA>
         NM_FINDITEMA equ <NMLVFINDITEMA>
@@ -3804,11 +3959,21 @@ ifndef _INC_COMMCTRL
           NMLVFINDITEM equ <NMLVFINDITEMW>
           LPNMLVFINDITEM equ <LPNMLVFINDITEMW>
         else
+          ifndef PNM_FINDITEM
           PNM_FINDITEM equ <PNM_FINDITEMA>
+          endif
+          ifndef LPNM_FINDITEM
           LPNM_FINDITEM equ <LPNM_FINDITEMA>
+          endif
+          ifndef NM_FINDITEM
           NM_FINDITEM equ <NM_FINDITEMA>
+          endif
+          ifndef NMLVFINDITEM
           NMLVFINDITEM equ <NMLVFINDITEMA>
+          endif
+          ifndef LPNMLVFINDITEM
           LPNMLVFINDITEM equ <LPNMLVFINDITEMA>
+          endif
         endif
         NMLVODSTATECHANGE struct
           hdr NMHDR <>
@@ -3819,7 +3984,6 @@ ifndef _INC_COMMCTRL
         NMLVODSTATECHANGE ends
         tagNMLVODSTATECHANGE typedef NMLVODSTATECHANGE
         LPNMLVODSTATECHANGE typedef ptr NMLVODSTATECHANGE
-        
         PNM_ODSTATECHANGE equ <LPNMLVODSTATECHANGE>
         LPNM_ODSTATECHANGE equ <LPNMLVODSTATECHANGE>
         NM_ODSTATECHANGE equ <NMLVODSTATECHANGE>
@@ -3843,7 +4007,9 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           LVN_ODFINDITEM equ <LVN_ODFINDITEMW>
         else
+          ifndef LVN_ODFINDITEM
           LVN_ODFINDITEM equ <LVN_ODFINDITEMA>
+          endif
         endif
         LVN_HOTTRACK equ (LVN_FIRST - 21)
         LVN_GETDISPINFOA equ (LVN_FIRST - 50)
@@ -3856,10 +4022,18 @@ ifndef _INC_COMMCTRL
           LVN_GETDISPINFO equ <LVN_GETDISPINFOW>
           LVN_SETDISPINFO equ <LVN_SETDISPINFOW>
         else
+          ifndef LVN_BEGINLABELEDIT
           LVN_BEGINLABELEDIT equ <LVN_BEGINLABELEDITA>
+          endif
+          ifndef LVN_ENDLABELEDIT
           LVN_ENDLABELEDIT equ <LVN_ENDLABELEDITA>
+          endif
+          ifndef LVN_GETDISPINFO
           LVN_GETDISPINFO equ <LVN_GETDISPINFOA>
+          endif
+          ifndef LVN_SETDISPINFO
           LVN_SETDISPINFO equ <LVN_SETDISPINFOA>
+          endif
         endif
         LVIF_DI_SETITEM equ 1000h
         LV_DISPINFOA equ <NMLVDISPINFOA>
@@ -3871,38 +4045,33 @@ ifndef _INC_COMMCTRL
         NMLVDISPINFOA ends
         tagLVDISPINFO typedef NMLVDISPINFOA
         LPNMLVDISPINFOA typedef ptr NMLVDISPINFOA
-        
         NMLVDISPINFOW struct
           hdr NMHDR <>
           item LVITEMW <>
         NMLVDISPINFOW ends
         tagLVDISPINFOW typedef NMLVDISPINFOW
         LPNMLVDISPINFOW typedef ptr NMLVDISPINFOW
-        
         ifdef UNICODE
           NMLVDISPINFO equ <NMLVDISPINFOW>
         else
+          ifndef NMLVDISPINFO
           NMLVDISPINFO equ <NMLVDISPINFOA>
+          endif
         endif
         LVN_KEYDOWN equ (LVN_FIRST - 55)
         LV_KEYDOWN equ <NMLVKEYDOWN>
-        ifdef _WIN32
-          include pshpack1.inc
-        endif
-        NMLVKEYDOWN struct
+        @PackPush 1
+        NMLVKEYDOWN struct @Align
           hdr NMHDR <>
           wVKey WORD ?
           flags UINT ?
         NMLVKEYDOWN ends
         tagLVKEYDOWN typedef NMLVKEYDOWN
         LPNMLVKEYDOWN typedef ptr NMLVKEYDOWN
-        
-        ifdef _WIN32
-          include poppack.inc
-        endif
+        @PackPop
         LVN_MARQUEEBEGIN equ (LVN_FIRST - 56)
         if (NTDDI_VERSION ge NTDDI_VISTA)
-          NMLVLINK struct
+          NMLVLINK struct @Align
             hdr NMHDR <>
             link LITEM <>
             iItem SDWORD ?
@@ -3910,9 +4079,8 @@ ifndef _INC_COMMCTRL
           NMLVLINK ends
           tagNMLVLINK typedef NMLVLINK
           PNMLVLINK typedef ptr NMLVLINK
-          
         endif
-        NMLVGETINFOTIPA struct
+        NMLVGETINFOTIPA struct @Align
           hdr NMHDR <>
           dwFlags DWORD ?
           pszText LPSTR ?
@@ -3923,8 +4091,7 @@ ifndef _INC_COMMCTRL
         NMLVGETINFOTIPA ends
         tagNMLVGETINFOTIPA typedef NMLVGETINFOTIPA
         LPNMLVGETINFOTIPA typedef ptr NMLVGETINFOTIPA
-        
-        NMLVGETINFOTIPW struct
+        NMLVGETINFOTIPW struct @Align
           hdr NMHDR <>
           dwFlags DWORD ?
           pszText LPWSTR ?
@@ -3935,7 +4102,6 @@ ifndef _INC_COMMCTRL
         NMLVGETINFOTIPW ends
         tagNMLVGETINFOTIPW typedef NMLVGETINFOTIPW
         LPNMLVGETINFOTIPW typedef ptr NMLVGETINFOTIPW
-        
         LVGIT_UNFOLDED equ 0001h
         LVN_GETINFOTIPA equ (LVN_FIRST - 57)
         LVN_GETINFOTIPW equ (LVN_FIRST - 58)
@@ -3944,9 +4110,15 @@ ifndef _INC_COMMCTRL
           NMLVGETINFOTIP equ <NMLVGETINFOTIPW>
           LPNMLVGETINFOTIP equ <LPNMLVGETINFOTIPW>
         else
+          ifndef LVN_GETINFOTIP
           LVN_GETINFOTIP equ <LVN_GETINFOTIPA>
+          endif
+          ifndef NMLVGETINFOTIP
           NMLVGETINFOTIP equ <NMLVGETINFOTIPA>
+          endif
+          ifndef LPNMLVGETINFOTIP
           LPNMLVGETINFOTIP equ <LPNMLVGETINFOTIPA>
+          endif
         endif
         LVNSCH_DEFAULT equ -1
         LVNSCH_ERROR equ -2
@@ -3956,28 +4128,29 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           LVN_INCREMENTALSEARCH equ <LVN_INCREMENTALSEARCHW>
         else
+          ifndef LVN_INCREMENTALSEARCH
           LVN_INCREMENTALSEARCH equ <LVN_INCREMENTALSEARCHA>
+          endif
         endif
         if (NTDDI_VERSION ge NTDDI_VISTA)
           LVN_COLUMNDROPDOWN equ (LVN_FIRST - 64)
           LVN_COLUMNOVERFLOWCLICK equ (LVN_FIRST - 66)
         endif
         if (NTDDI_VERSION ge NTDDI_WINXP)
-          NMLVSCROLL struct
+          NMLVSCROLL struct @Align
             hdr NMHDR <>
             dx_ SDWORD ?
             dy SDWORD ?
           NMLVSCROLL ends
           tagNMLVSCROLL typedef NMLVSCROLL
           LPNMLVSCROLL typedef ptr NMLVSCROLL
-          
           LVN_BEGINSCROLL equ (LVN_FIRST - 80)
           LVN_ENDSCROLL equ (LVN_FIRST - 81)
         endif
         if (NTDDI_VERSION ge NTDDI_VISTA)
           LVN_LINKCLICK equ (LVN_FIRST - 84)
           EMF_CENTERED equ 00000001h
-          NMLVEMPTYMARKUP struct
+          NMLVEMPTYMARKUP struct @Align
             hdr NMHDR <>
             dwFlags DWORD ?
             szMarkup WCHAR L_MAX_URL_LENGTH dup (?)
@@ -3987,17 +4160,16 @@ ifndef _INC_COMMCTRL
         endif
       endif
       ifndef NOTREEVIEW
-        ifdef _WIN32
-          WC_TREEVIEWA equ <"SysTreeView32">
-          WC_TREEVIEWW equ <L("SysTreeView32")>
-          ifdef UNICODE
-            WC_TREEVIEW equ <WC_TREEVIEWW>
-          else
-            WC_TREEVIEW equ <WC_TREEVIEWA>
-          endif
+        WC_TREEVIEWA equ <"SysTreeView32">
+        WC_TREEVIEWW equ <L("SysTreeView32")>
+        ifdef UNICODE
+          WC_TREEVIEW equ <WC_TREEVIEWW>
         else
-          ;[...]
+          ifndef WC_TREEVIEW
+          WC_TREEVIEW equ <WC_TREEVIEWA>
+          endif
         endif
+        ;[...]
         TVS_HASBUTTONS equ 0001h
         TVS_HASLINES equ 0002h
         TVS_LINESATROOT equ 0004h
@@ -4032,7 +4204,6 @@ ifndef _INC_COMMCTRL
         if (NTDDI_VERSION ge NTDDI_WINTHRESHOLD)
         endif
         HTREEITEM typedef ptr _TREEITEM
-        
         TVIF_TEXT equ 0001h
         TVIF_IMAGE equ 0002h
         TVIF_PARAM equ 0004h
@@ -4061,7 +4232,7 @@ ifndef _INC_COMMCTRL
             TVIS_EX_DISABLED equ 0002h
           endif
           TVIS_EX_ALL equ 0002h
-          NMTVSTATEIMAGECHANGING struct
+          NMTVSTATEIMAGECHANGING struct @Align
             hdr NMHDR <>
             hti HTREEITEM ?
             iOldStateImageIndex SDWORD ?
@@ -4069,17 +4240,16 @@ ifndef _INC_COMMCTRL
           NMTVSTATEIMAGECHANGING ends
           tagNMTVSTATEIMAGECHANGING typedef NMTVSTATEIMAGECHANGING
           LPNMTVSTATEIMAGECHANGING typedef ptr NMTVSTATEIMAGECHANGING
-          
         endif
-        I_CHILDRENCALLBACK equ -1
-        I_CHILDRENAUTO equ -2
+        I_CHILDRENCALLBACK equ (- 1)
+        I_CHILDRENAUTO equ (- 2)
         LPTV_ITEMW equ <LPTVITEMW>
         LPTV_ITEMA equ <LPTVITEMA>
         TV_ITEMW equ <TVITEMW>
         TV_ITEMA equ <TVITEMA>
         LPTV_ITEM equ <LPTVITEM>
         TV_ITEM equ <TVITEM>
-        TVITEMA struct
+        TVITEMA struct @Align
           mask_ UINT ?
           hItem HTREEITEM ?
           state UINT ?
@@ -4093,8 +4263,7 @@ ifndef _INC_COMMCTRL
         TVITEMA ends
         tagTVITEMA typedef TVITEMA
         LPTVITEMA typedef ptr TVITEMA
-        
-        TVITEMW struct
+        TVITEMW struct @Align
           mask_ UINT ?
           hItem HTREEITEM ?
           state UINT ?
@@ -4108,8 +4277,7 @@ ifndef _INC_COMMCTRL
         TVITEMW ends
         tagTVITEMW typedef TVITEMW
         LPTVITEMW typedef ptr TVITEMW
-        
-        TVITEMEXA struct
+        TVITEMEXA struct @Align
           mask_ UINT ?
           hItem HTREEITEM ?
           state UINT ?
@@ -4132,8 +4300,7 @@ ifndef _INC_COMMCTRL
         TVITEMEXA ends
         tagTVITEMEXA typedef TVITEMEXA
         LPTVITEMEXA typedef ptr TVITEMEXA
-        
-        TVITEMEXW struct
+        TVITEMEXW struct @Align
           mask_ UINT ?
           hItem HTREEITEM ?
           state UINT ?
@@ -4156,7 +4323,6 @@ ifndef _INC_COMMCTRL
         TVITEMEXW ends
         tagTVITEMEXW typedef TVITEMEXW
         LPTVITEMEXW typedef ptr TVITEMEXW
-        
         ifdef UNICODE
           TVITEMEX typedef TVITEMEXW
           LPTVITEMEX typedef LPTVITEMEXW
@@ -4168,8 +4334,12 @@ ifndef _INC_COMMCTRL
           TVITEM equ <TVITEMW>
           LPTVITEM equ <LPTVITEMW>
         else
+          ifndef TVITEM
           TVITEM equ <TVITEMA>
+          endif
+          ifndef LPTVITEM
           LPTVITEM equ <LPTVITEMA>
+          endif
         endif
         TVI_ROOT equ (- 10000h)
         TVI_FIRST equ (- 0FFFFh)
@@ -4183,7 +4353,7 @@ ifndef _INC_COMMCTRL
         LPTV_INSERTSTRUCT equ <LPTVINSERTSTRUCT>
         TVINSERTSTRUCTA_V1_SIZE equ <CCSIZEOF_STRUCT(TVINSERTSTRUCTA, item)>
         TVINSERTSTRUCTW_V1_SIZE equ <CCSIZEOF_STRUCT(TVINSERTSTRUCTW, item)>
-        TVINSERTSTRUCTA struct
+        TVINSERTSTRUCTA struct @Align
           hParent HTREEITEM ?
           hInsertAfter HTREEITEM ?
           union
@@ -4193,8 +4363,7 @@ ifndef _INC_COMMCTRL
         TVINSERTSTRUCTA ends
         tagTVINSERTSTRUCTA typedef TVINSERTSTRUCTA
         LPTVINSERTSTRUCTA typedef ptr TVINSERTSTRUCTA
-        
-        TVINSERTSTRUCTW struct
+        TVINSERTSTRUCTW struct @Align
           hParent HTREEITEM ?
           hInsertAfter HTREEITEM ?
           union
@@ -4204,22 +4373,29 @@ ifndef _INC_COMMCTRL
         TVINSERTSTRUCTW ends
         tagTVINSERTSTRUCTW typedef TVINSERTSTRUCTW
         LPTVINSERTSTRUCTW typedef ptr TVINSERTSTRUCTW
-        
         ifdef UNICODE
           TVINSERTSTRUCT equ <TVINSERTSTRUCTW>
           LPTVINSERTSTRUCT equ <LPTVINSERTSTRUCTW>
           TVINSERTSTRUCT_V1_SIZE equ <TVINSERTSTRUCTW_V1_SIZE>
         else
+          ifndef TVINSERTSTRUCT
           TVINSERTSTRUCT equ <TVINSERTSTRUCTA>
+          endif
+          ifndef LPTVINSERTSTRUCT
           LPTVINSERTSTRUCT equ <LPTVINSERTSTRUCTA>
+          endif
+          ifndef TVINSERTSTRUCT_V1_SIZE
           TVINSERTSTRUCT_V1_SIZE equ <TVINSERTSTRUCTA_V1_SIZE>
+          endif
         endif
         TVM_INSERTITEMA equ (TV_FIRST + 0)
         TVM_INSERTITEMW equ (TV_FIRST + 50)
         ifdef UNICODE
           TVM_INSERTITEM equ <TVM_INSERTITEMW>
         else
+          ifndef TVM_INSERTITEM
           TVM_INSERTITEM equ <TVM_INSERTITEMA>
+          endif
         endif
         TreeView_InsertItem macro hwnd, lpis
           exitm <SNDMSG ((hwnd), TVM_INSERTITEM, 0, (LPTV_INSERTSTRUCT) (lpis))>
@@ -4242,7 +4418,8 @@ ifndef _INC_COMMCTRL
         TVE_COLLAPSERESET equ 8000h
         TVM_GETITEMRECT equ (TV_FIRST + 4)
         TreeView_GetItemRect macro hwnd, hitem, prc, code
-          exitm <(* (prc) = (hitem), SNDMSG ((hwnd), TVM_GETITEMRECT, (code), (RECT *) (prc)))>
+          .err <TreeView_GetItemRect: C code, not translated>
+          exitm <0>
         endm
         TVM_GETCOUNT equ (TV_FIRST + 5)
         TreeView_GetCount macro hwnd
@@ -4343,27 +4520,35 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           TVM_GETITEM equ <TVM_GETITEMW>
         else
+          ifndef TVM_GETITEM
           TVM_GETITEM equ <TVM_GETITEMA>
+          endif
         endif
         TreeView_GetItem macro hwnd, pitem
-          exitm <SNDMSG ((hwnd), TVM_GETITEM, 0, (TV_ITEM *) (pitem))>
+          .err <TreeView_GetItem: C code, not translated>
+          exitm <0>
         endm
         TVM_SETITEMA equ (TV_FIRST + 13)
         TVM_SETITEMW equ (TV_FIRST + 63)
         ifdef UNICODE
           TVM_SETITEM equ <TVM_SETITEMW>
         else
+          ifndef TVM_SETITEM
           TVM_SETITEM equ <TVM_SETITEMA>
+          endif
         endif
         TreeView_SetItem macro hwnd, pitem
-          exitm <SNDMSG ((hwnd), TVM_SETITEM, 0, TV_ITEM ptr (pitem))>
+          .err <TreeView_SetItem: C code, not translated>
+          exitm <0>
         endm
         TVM_EDITLABELA equ (TV_FIRST + 14)
         TVM_EDITLABELW equ (TV_FIRST + 65)
         ifdef UNICODE
           TVM_EDITLABEL equ <TVM_EDITLABELW>
         else
+          ifndef TVM_EDITLABEL
           TVM_EDITLABEL equ <TVM_EDITLABELA>
+          endif
         endif
         TreeView_EditLabel macro hwnd, hitem
           exitm <SNDMSG ((hwnd), TVM_EDITLABEL, 0, (hitem))>
@@ -4382,18 +4567,17 @@ ifndef _INC_COMMCTRL
         endm
         LPTV_HITTESTINFO equ <LPTVHITTESTINFO>
         TV_HITTESTINFO equ <TVHITTESTINFO>
-        TVHITTESTINFO struct
+        TVHITTESTINFO struct @Align
           pt POINT <>
           flags UINT ?
           hItem HTREEITEM ?
         TVHITTESTINFO ends
         tagTVHITTESTINFO typedef TVHITTESTINFO
         LPTVHITTESTINFO typedef ptr TVHITTESTINFO
-        
         TVHT_NOWHERE equ 0001h
         TVHT_ONITEMICON equ 0002h
         TVHT_ONITEMLABEL equ 0004h
-        TVHT_ONITEM equ <(TVHT_ONITEMICON or TVHT_ONITEMLABEL or TVHT_ONITEMSTATEICON)>
+        TVHT_ONITEM equ (TVHT_ONITEMICON or TVHT_ONITEMLABEL or TVHT_ONITEMSTATEICON)
         TVHT_ONITEMINDENT equ 0008h
         TVHT_ONITEMBUTTON equ 0010h
         TVHT_ONITEMRIGHT equ 0020h
@@ -4427,7 +4611,9 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           TVM_GETISEARCHSTRING equ <TVM_GETISEARCHSTRINGW>
         else
+          ifndef TVM_GETISEARCHSTRING
           TVM_GETISEARCHSTRING equ <TVM_GETISEARCHSTRINGA>
+          endif
         endif
         TVM_SETTOOLTIPS equ (TV_FIRST + 24)
         TreeView_SetToolTips macro hwnd, hwndTT
@@ -4438,7 +4624,7 @@ ifndef _INC_COMMCTRL
           exitm <SNDMSG ((hwnd), TVM_GETTOOLTIPS, 0, 0)>
         endm
         TreeView_GetISearchString macro hwndTV, lpsz
-          exitm <SNDMSG ((hwndTV), TVM_GETISEARCHSTRING, 0, (LPTSTR) (lpsz))>
+          exitm <SNDMSG ((hwndTV), TVM_GETISEARCHSTRING, 0, (lpsz))>
         endm
         TVM_SETINSERTMARK equ (TV_FIRST + 26)
         TreeView_SetInsertMark macro hwnd, hItem, fAfter
@@ -4499,10 +4685,12 @@ ifndef _INC_COMMCTRL
         TVSBF_XBORDER equ 00000001h
         TVSBF_YBORDER equ 00000002h
         TreeView_SetItemState macro hwndTV, hti, data, _mask
-          exitm <{ TVITEM _ms_TVi ; _ms_TVi.mask = TVIF_STATE ; _ms_TVi.hItem = (hti) ; _ms_TVi.stateMask = (_mask) ; _ms_TVi.state = (data) ; SNDMSG ((hwndTV), TVM_SETITEM, 0, (TV_ITEM *) and _ms_TVi) ; }>
+          .err <TreeView_SetItemState: C code, not translated>
+          exitm <0>
         endm
         TreeView_SetCheckState macro hwndTV, hti, fCheck
-          exitm <TreeView_SetItemState(hwndTV, hti, INDEXTOSTATEIMAGEMASK((fCheck) ?2 : 1), TVIS_STATEIMAGEMASK)>
+          .err <TreeView_SetCheckState: C code, not translated>
+          exitm <0>
         endm
         TVM_GETITEMSTATE equ (TV_FIRST + 39)
         TreeView_GetItemState macro hwndTV, hti, mask_
@@ -4557,8 +4745,8 @@ ifndef _INC_COMMCTRL
           TVITEMPART typedef SDWORD
           TVGIPR_BUTTON equ 0001h
           _TVITEMPART typedef TVITEMPART
-          
-          TVGETITEMPARTRECTINFO struct
+
+          TVGETITEMPARTRECTINFO struct @Align
             hti HTREEITEM ?
             prc POINTER ?
             partID TVITEMPART ?
@@ -4566,28 +4754,29 @@ ifndef _INC_COMMCTRL
           tagTVGETITEMPARTRECTINFO typedef TVGETITEMPARTRECTINFO
           TVM_GETITEMPARTRECT equ (TV_FIRST + 72)
           TreeView_GetItemPartRect macro hwnd, hitem, prc, partid
-            exitm <{ TVGETITEMPARTRECTINFO info ; info.hti = (hitem) ; info.prc = (prc) ; info.partID = (partid) ; SNDMSG ((hwnd), TVM_GETITEMPARTRECT, 0, and info) ; }>
+            .err <TreeView_GetItemPartRect: C code, not translated>
+            exitm <0>
           endm
         endif
         TYPE_PFNTVCOMPARE typedef proto WIN_STD_CALL_CONV :LPARAM, :LPARAM, :LPARAM
         PFNTVCOMPARE typedef ptr TYPE_PFNTVCOMPARE
+
         LPTV_SORTCB equ <LPTVSORTCB>
         TV_SORTCB equ <TVSORTCB>
-        TVSORTCB struct
+        TVSORTCB struct @Align
           hParent HTREEITEM ?
           lpfnCompare PFNTVCOMPARE ?
           lParam LPARAM ?
         TVSORTCB ends
         tagTVSORTCB typedef TVSORTCB
         LPTVSORTCB typedef ptr TVSORTCB
-        
         LPNM_TREEVIEWA equ <LPNMTREEVIEWA>
         LPNM_TREEVIEWW equ <LPNMTREEVIEWW>
         NM_TREEVIEWW equ <NMTREEVIEWW>
         NM_TREEVIEWA equ <NMTREEVIEWA>
         LPNM_TREEVIEW equ <LPNMTREEVIEW>
         NM_TREEVIEW equ <NMTREEVIEW>
-        NMTREEVIEWA struct
+        NMTREEVIEWA struct @Align
           hdr NMHDR <>
           action UINT ?
           itemOld TVITEMA <>
@@ -4596,8 +4785,7 @@ ifndef _INC_COMMCTRL
         NMTREEVIEWA ends
         tagNMTREEVIEWA typedef NMTREEVIEWA
         LPNMTREEVIEWA typedef ptr NMTREEVIEWA
-        
-        NMTREEVIEWW struct
+        NMTREEVIEWW struct @Align
           hdr NMHDR <>
           action UINT ?
           itemOld TVITEMW <>
@@ -4606,13 +4794,16 @@ ifndef _INC_COMMCTRL
         NMTREEVIEWW ends
         tagNMTREEVIEWW typedef NMTREEVIEWW
         LPNMTREEVIEWW typedef ptr NMTREEVIEWW
-        
         ifdef UNICODE
           NMTREEVIEW equ <NMTREEVIEWW>
           LPNMTREEVIEW equ <LPNMTREEVIEWW>
         else
+          ifndef NMTREEVIEW
           NMTREEVIEW equ <NMTREEVIEWA>
+          endif
+          ifndef LPNMTREEVIEW
           LPNMTREEVIEW equ <LPNMTREEVIEWA>
+          endif
         endif
         TVN_SELCHANGINGA equ (TVN_FIRST - 1)
         TVN_SELCHANGINGW equ (TVN_FIRST - 50)
@@ -4629,48 +4820,52 @@ ifndef _INC_COMMCTRL
         TV_DISPINFOA equ <NMTVDISPINFOA>
         TV_DISPINFOW equ <NMTVDISPINFOW>
         TV_DISPINFO equ <NMTVDISPINFO>
-        NMTVDISPINFOA struct
+        NMTVDISPINFOA struct @Align
           hdr NMHDR <>
           item TVITEMA <>
         NMTVDISPINFOA ends
         tagTVDISPINFOA typedef NMTVDISPINFOA
         LPNMTVDISPINFOA typedef ptr NMTVDISPINFOA
-        
-        NMTVDISPINFOW struct
+        NMTVDISPINFOW struct @Align
           hdr NMHDR <>
           item TVITEMW <>
         NMTVDISPINFOW ends
         tagTVDISPINFOW typedef NMTVDISPINFOW
         LPNMTVDISPINFOW typedef ptr NMTVDISPINFOW
-        
         ifdef UNICODE
           NMTVDISPINFO equ <NMTVDISPINFOW>
           LPNMTVDISPINFO equ <LPNMTVDISPINFOW>
         else
+          ifndef NMTVDISPINFO
           NMTVDISPINFO equ <NMTVDISPINFOA>
+          endif
+          ifndef LPNMTVDISPINFO
           LPNMTVDISPINFO equ <LPNMTVDISPINFOA>
+          endif
         endif
         if (_WIN32_IE ge 0600h)
-          NMTVDISPINFOEXA struct
+          NMTVDISPINFOEXA struct @Align
             hdr NMHDR <>
             item TVITEMEXA <>
           NMTVDISPINFOEXA ends
           tagTVDISPINFOEXA typedef NMTVDISPINFOEXA
           LPNMTVDISPINFOEXA typedef ptr NMTVDISPINFOEXA
-          
-          NMTVDISPINFOEXW struct
+          NMTVDISPINFOEXW struct @Align
             hdr NMHDR <>
             item TVITEMEXW <>
           NMTVDISPINFOEXW ends
           tagTVDISPINFOEXW typedef NMTVDISPINFOEXW
           LPNMTVDISPINFOEXW typedef ptr NMTVDISPINFOEXW
-          
           ifdef UNICODE
             NMTVDISPINFOEX equ <NMTVDISPINFOEXW>
             LPNMTVDISPINFOEX equ <LPNMTVDISPINFOEXW>
           else
+            ifndef NMTVDISPINFOEX
             NMTVDISPINFOEX equ <NMTVDISPINFOEXA>
+            endif
+            ifndef LPNMTVDISPINFOEX
             LPNMTVDISPINFOEX equ <LPNMTVDISPINFOEXA>
+            endif
           endif
           TV_DISPINFOEXA equ <NMTVDISPINFOEXA>
           TV_DISPINFOEXW equ <NMTVDISPINFOEXW>
@@ -4705,20 +4900,15 @@ ifndef _INC_COMMCTRL
           TVN_ASYNCDRAW equ (TVN_FIRST - 20)
         endif
         TV_KEYDOWN equ <NMTVKEYDOWN>
-        ifdef _WIN32
-          include pshpack1.inc
-        endif
-        NMTVKEYDOWN struct
+        @PackPush 1
+        NMTVKEYDOWN struct @Align
           hdr NMHDR <>
           wVKey WORD ?
           flags UINT ?
         NMTVKEYDOWN ends
         tagTVKEYDOWN typedef NMTVKEYDOWN
         LPNMTVKEYDOWN typedef ptr NMTVKEYDOWN
-        
-        ifdef _WIN32
-          include poppack.inc
-        endif
+        @PackPop
         ifdef UNICODE
           TVN_SELCHANGING equ <TVN_SELCHANGINGW>
           TVN_SELCHANGED equ <TVN_SELCHANGEDW>
@@ -4732,20 +4922,42 @@ ifndef _INC_COMMCTRL
           TVN_BEGINLABELEDIT equ <TVN_BEGINLABELEDITW>
           TVN_ENDLABELEDIT equ <TVN_ENDLABELEDITW>
         else
+          ifndef TVN_SELCHANGING
           TVN_SELCHANGING equ <TVN_SELCHANGINGA>
+          endif
+          ifndef TVN_SELCHANGED
           TVN_SELCHANGED equ <TVN_SELCHANGEDA>
+          endif
+          ifndef TVN_GETDISPINFO
           TVN_GETDISPINFO equ <TVN_GETDISPINFOA>
+          endif
+          ifndef TVN_SETDISPINFO
           TVN_SETDISPINFO equ <TVN_SETDISPINFOA>
+          endif
+          ifndef TVN_ITEMEXPANDING
           TVN_ITEMEXPANDING equ <TVN_ITEMEXPANDINGA>
+          endif
+          ifndef TVN_ITEMEXPANDED
           TVN_ITEMEXPANDED equ <TVN_ITEMEXPANDEDA>
+          endif
+          ifndef TVN_BEGINDRAG
           TVN_BEGINDRAG equ <TVN_BEGINDRAGA>
+          endif
+          ifndef TVN_BEGINRDRAG
           TVN_BEGINRDRAG equ <TVN_BEGINRDRAGA>
+          endif
+          ifndef TVN_DELETEITEM
           TVN_DELETEITEM equ <TVN_DELETEITEMA>
+          endif
+          ifndef TVN_BEGINLABELEDIT
           TVN_BEGINLABELEDIT equ <TVN_BEGINLABELEDITA>
+          endif
+          ifndef TVN_ENDLABELEDIT
           TVN_ENDLABELEDIT equ <TVN_ENDLABELEDITA>
+          endif
         endif
         NMTVCUSTOMDRAW_V3_SIZE equ <CCSIZEOF_STRUCT(NMTVCUSTOMDRAW, clrTextBk)>
-        NMTVCUSTOMDRAW struct
+        NMTVCUSTOMDRAW struct @Align
           nmcd NMCUSTOMDRAW <>
           clrText COLORREF ?
           clrTextBk COLORREF ?
@@ -4753,8 +4965,7 @@ ifndef _INC_COMMCTRL
         NMTVCUSTOMDRAW ends
         tagNMTVCUSTOMDRAW typedef NMTVCUSTOMDRAW
         LPNMTVCUSTOMDRAW typedef ptr NMTVCUSTOMDRAW
-        
-        NMTVGETINFOTIPA struct
+        NMTVGETINFOTIPA struct @Align
           hdr NMHDR <>
           pszText LPSTR ?
           cchTextMax SDWORD ?
@@ -4763,8 +4974,7 @@ ifndef _INC_COMMCTRL
         NMTVGETINFOTIPA ends
         tagNMTVGETINFOTIPA typedef NMTVGETINFOTIPA
         LPNMTVGETINFOTIPA typedef ptr NMTVGETINFOTIPA
-        
-        NMTVGETINFOTIPW struct
+        NMTVGETINFOTIPW struct @Align
           hdr NMHDR <>
           pszText LPWSTR ?
           cchTextMax SDWORD ?
@@ -4773,19 +4983,24 @@ ifndef _INC_COMMCTRL
         NMTVGETINFOTIPW ends
         tagNMTVGETINFOTIPW typedef NMTVGETINFOTIPW
         LPNMTVGETINFOTIPW typedef ptr NMTVGETINFOTIPW
-        
         ifdef UNICODE
           TVN_GETINFOTIP equ <TVN_GETINFOTIPW>
           NMTVGETINFOTIP equ <NMTVGETINFOTIPW>
           LPNMTVGETINFOTIP equ <LPNMTVGETINFOTIPW>
         else
+          ifndef TVN_GETINFOTIP
           TVN_GETINFOTIP equ <TVN_GETINFOTIPA>
+          endif
+          ifndef NMTVGETINFOTIP
           NMTVGETINFOTIP equ <NMTVGETINFOTIPA>
+          endif
+          ifndef LPNMTVGETINFOTIP
           LPNMTVGETINFOTIP equ <LPNMTVGETINFOTIPA>
+          endif
         endif
         TVCDRF_NOIMAGES equ 00010000h
         if (_WIN32_IE gt 0600h)
-          NMTVITEMCHANGE struct
+          NMTVITEMCHANGE struct @Align
             hdr NMHDR <>
             uChanged UINT ?
             hItem HTREEITEM ?
@@ -4794,7 +5009,7 @@ ifndef _INC_COMMCTRL
             lParam LPARAM ?
           NMTVITEMCHANGE ends
           tagTVITEMCHANGE typedef NMTVITEMCHANGE
-          NMTVASYNCDRAW struct
+          NMTVASYNCDRAW struct @Align
             hdr NMHDR <>
             pimldp POINTER ?
             hr HRESULT ?
@@ -4808,8 +5023,12 @@ ifndef _INC_COMMCTRL
             TVN_ITEMCHANGING equ <TVN_ITEMCHANGINGW>
             TVN_ITEMCHANGED equ <TVN_ITEMCHANGEDW>
           else
+            ifndef TVN_ITEMCHANGING
             TVN_ITEMCHANGING equ <TVN_ITEMCHANGINGA>
+            endif
+            ifndef TVN_ITEMCHANGED
             TVN_ITEMCHANGED equ <TVN_ITEMCHANGEDA>
+            endif
           endif
         endif
       endif
@@ -4819,7 +5038,9 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           WC_COMBOBOXEX equ <WC_COMBOBOXEXW>
         else
+          ifndef WC_COMBOBOXEX
           WC_COMBOBOXEX equ <WC_COMBOBOXEXA>
+          endif
         endif
         CBEIF_TEXT equ 00000001h
         CBEIF_IMAGE equ 00000002h
@@ -4828,7 +5049,7 @@ ifndef _INC_COMMCTRL
         CBEIF_INDENT equ 00000010h
         CBEIF_LPARAM equ 00000020h
         CBEIF_DI_SETITEM equ 10000000h
-        COMBOBOXEXITEMA struct
+        COMBOBOXEXITEMA struct @Align
           mask_ UINT ?
           iItem INT_PTR ?
           pszText LPSTR ?
@@ -4841,9 +5062,8 @@ ifndef _INC_COMMCTRL
         COMBOBOXEXITEMA ends
         tagCOMBOBOXEXITEMA typedef COMBOBOXEXITEMA
         PCOMBOBOXEXITEMA typedef ptr COMBOBOXEXITEMA
-        
         PCCOMBOEXITEMA typedef ptr COMBOBOXEXITEMA
-        COMBOBOXEXITEMW struct
+        COMBOBOXEXITEMW struct @Align
           mask_ UINT ?
           iItem INT_PTR ?
           pszText LPWSTR ?
@@ -4856,16 +5076,21 @@ ifndef _INC_COMMCTRL
         COMBOBOXEXITEMW ends
         tagCOMBOBOXEXITEMW typedef COMBOBOXEXITEMW
         PCOMBOBOXEXITEMW typedef ptr COMBOBOXEXITEMW
-        
         PCCOMBOEXITEMW typedef ptr COMBOBOXEXITEMW
         ifdef UNICODE
           COMBOBOXEXITEM equ <COMBOBOXEXITEMW>
           PCOMBOBOXEXITEM equ <PCOMBOBOXEXITEMW>
           PCCOMBOBOXEXITEM equ <PCCOMBOBOXEXITEMW>
         else
+          ifndef COMBOBOXEXITEM
           COMBOBOXEXITEM equ <COMBOBOXEXITEMA>
+          endif
+          ifndef PCOMBOBOXEXITEM
           PCOMBOBOXEXITEM equ <PCOMBOBOXEXITEMA>
+          endif
+          ifndef PCCOMBOBOXEXITEM
           PCCOMBOBOXEXITEM equ <PCCOMBOBOXEXITEMA>
+          endif
         endif
         CBEM_INSERTITEMA equ (WM_USER + 1)
         CBEM_SETIMAGELIST equ (WM_USER + 2)
@@ -4890,9 +5115,15 @@ ifndef _INC_COMMCTRL
           CBEM_SETITEM equ <CBEM_SETITEMW>
           CBEM_GETITEM equ <CBEM_GETITEMW>
         else
+          ifndef CBEM_INSERTITEM
           CBEM_INSERTITEM equ <CBEM_INSERTITEMA>
+          endif
+          ifndef CBEM_SETITEM
           CBEM_SETITEM equ <CBEM_SETITEMA>
+          endif
+          ifndef CBEM_GETITEM
           CBEM_GETITEM equ <CBEM_GETITEMA>
+          endif
         endif
         if (NTDDI_VERSION ge NTDDI_WINXP)
           CBEM_SETWINDOWTHEME equ <CCM_SETWINDOWTHEME>
@@ -4905,26 +5136,30 @@ ifndef _INC_COMMCTRL
         if (NTDDI_VERSION ge NTDDI_VISTA)
           CBES_EX_TEXTENDELLIPSIS equ 00000020h
         endif
-        NMCOMBOBOXEXA struct
+        NMCOMBOBOXEXA struct @Align
           hdr NMHDR <>
           ceItem COMBOBOXEXITEMA <>
         NMCOMBOBOXEXA ends
         PNMCOMBOBOXEXA typedef ptr NMCOMBOBOXEXA
-        
-        NMCOMBOBOXEXW struct
+        NMCOMBOBOXEXW struct @Align
           hdr NMHDR <>
           ceItem COMBOBOXEXITEMW <>
         NMCOMBOBOXEXW ends
         PNMCOMBOBOXEXW typedef ptr NMCOMBOBOXEXW
-        
         ifdef UNICODE
           NMCOMBOBOXEX equ <NMCOMBOBOXEXW>
           PNMCOMBOBOXEX equ <PNMCOMBOBOXEXW>
           CBEN_GETDISPINFO equ <CBEN_GETDISPINFOW>
         else
+          ifndef NMCOMBOBOXEX
           NMCOMBOBOXEX equ <NMCOMBOBOXEXA>
+          endif
+          ifndef PNMCOMBOBOXEX
           PNMCOMBOBOXEX equ <PNMCOMBOBOXEXA>
+          endif
+          ifndef CBEN_GETDISPINFO
           CBEN_GETDISPINFO equ <CBEN_GETDISPINFOA>
+          endif
         endif
         CBEN_GETDISPINFOA equ (CBEN_FIRST - 0)
         CBEN_INSERTITEM equ (CBEN_FIRST - 1)
@@ -4938,44 +5173,52 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           CBEN_DRAGBEGIN equ <CBEN_DRAGBEGINW>
         else
+          ifndef CBEN_DRAGBEGIN
           CBEN_DRAGBEGIN equ <CBEN_DRAGBEGINA>
+          endif
         endif
         ifdef UNICODE
           CBEN_ENDEDIT equ <CBEN_ENDEDITW>
         else
+          ifndef CBEN_ENDEDIT
           CBEN_ENDEDIT equ <CBEN_ENDEDITA>
+          endif
         endif
         CBENF_KILLFOCUS equ 1
         CBENF_RETURN equ 2
         CBENF_ESCAPE equ 3
         CBENF_DROPDOWN equ 4
         CBEMAXSTRLEN equ 260
-        NMCBEDRAGBEGINW struct
+        NMCBEDRAGBEGINW struct @Align
           hdr NMHDR <>
           iItemid SDWORD ?
           szText WCHAR CBEMAXSTRLEN dup (?)
         NMCBEDRAGBEGINW ends
         LPNMCBEDRAGBEGINW typedef ptr NMCBEDRAGBEGINW
         PNMCBEDRAGBEGINW typedef ptr NMCBEDRAGBEGINW
-        
-        NMCBEDRAGBEGINA struct
+        NMCBEDRAGBEGINA struct @Align
           hdr NMHDR <>
           iItemid SDWORD ?
           szText SBYTE CBEMAXSTRLEN dup (?)
         NMCBEDRAGBEGINA ends
         LPNMCBEDRAGBEGINA typedef ptr NMCBEDRAGBEGINA
         PNMCBEDRAGBEGINA typedef ptr NMCBEDRAGBEGINA
-        
         ifdef UNICODE
           NMCBEDRAGBEGIN equ <NMCBEDRAGBEGINW>
           LPNMCBEDRAGBEGIN equ <LPNMCBEDRAGBEGINW>
           PNMCBEDRAGBEGIN equ <PNMCBEDRAGBEGINW>
         else
+          ifndef NMCBEDRAGBEGIN
           NMCBEDRAGBEGIN equ <NMCBEDRAGBEGINA>
+          endif
+          ifndef LPNMCBEDRAGBEGIN
           LPNMCBEDRAGBEGIN equ <LPNMCBEDRAGBEGINA>
+          endif
+          ifndef PNMCBEDRAGBEGIN
           PNMCBEDRAGBEGIN equ <PNMCBEDRAGBEGINA>
+          endif
         endif
-        NMCBEENDEDITW struct
+        NMCBEENDEDITW struct @Align
           hdr NMHDR <>
           fChanged BOOL ?
           iNewSelection SDWORD ?
@@ -4984,8 +5227,7 @@ ifndef _INC_COMMCTRL
         NMCBEENDEDITW ends
         LPNMCBEENDEDITW typedef ptr NMCBEENDEDITW
         PNMCBEENDEDITW typedef ptr NMCBEENDEDITW
-        
-        NMCBEENDEDITA struct
+        NMCBEENDEDITA struct @Align
           hdr NMHDR <>
           fChanged BOOL ?
           iNewSelection SDWORD ?
@@ -4994,29 +5236,33 @@ ifndef _INC_COMMCTRL
         NMCBEENDEDITA ends
         LPNMCBEENDEDITA typedef ptr NMCBEENDEDITA
         PNMCBEENDEDITA typedef ptr NMCBEENDEDITA
-        
         ifdef UNICODE
           NMCBEENDEDIT equ <NMCBEENDEDITW>
           LPNMCBEENDEDIT equ <LPNMCBEENDEDITW>
           PNMCBEENDEDIT equ <PNMCBEENDEDITW>
         else
+          ifndef NMCBEENDEDIT
           NMCBEENDEDIT equ <NMCBEENDEDITA>
+          endif
+          ifndef LPNMCBEENDEDIT
           LPNMCBEENDEDIT equ <LPNMCBEENDEDITA>
+          endif
+          ifndef PNMCBEENDEDIT
           PNMCBEENDEDIT equ <PNMCBEENDEDITA>
+          endif
         endif
       endif
       ifndef NOTABCONTROL
-        ifdef _WIN32
-          WC_TABCONTROLA equ <"SysTabControl32">
-          WC_TABCONTROLW equ <L("SysTabControl32")>
-          ifdef UNICODE
-            WC_TABCONTROL equ <WC_TABCONTROLW>
-          else
-            WC_TABCONTROL equ <WC_TABCONTROLA>
-          endif
+        WC_TABCONTROLA equ <"SysTabControl32">
+        WC_TABCONTROLW equ <L("SysTabControl32")>
+        ifdef UNICODE
+          WC_TABCONTROL equ <WC_TABCONTROLW>
         else
-          ;[...]
+          ifndef WC_TABCONTROL
+          WC_TABCONTROL equ <WC_TABCONTROLA>
+          endif
         endif
+        ;[...]
         TCS_SCROLLOPPOSITE equ 0001h
         TCS_BOTTOM equ 0002h
         TCS_RIGHT equ 0002h
@@ -5061,7 +5307,7 @@ ifndef _INC_COMMCTRL
         TC_ITEMHEADERA equ <TCITEMHEADERA>
         TC_ITEMHEADERW equ <TCITEMHEADERW>
         TC_ITEMHEADER equ <TCITEMHEADER>
-        TCITEMHEADERA struct
+        TCITEMHEADERA struct @Align
           mask_ UINT ?
           lpReserved1 UINT ?
           lpReserved2 UINT ?
@@ -5071,8 +5317,7 @@ ifndef _INC_COMMCTRL
         TCITEMHEADERA ends
         tagTCITEMHEADERA typedef TCITEMHEADERA
         LPTCITEMHEADERA typedef ptr TCITEMHEADERA
-        
-        TCITEMHEADERW struct
+        TCITEMHEADERW struct @Align
           mask_ UINT ?
           lpReserved1 UINT ?
           lpReserved2 UINT ?
@@ -5082,18 +5327,21 @@ ifndef _INC_COMMCTRL
         TCITEMHEADERW ends
         tagTCITEMHEADERW typedef TCITEMHEADERW
         LPTCITEMHEADERW typedef ptr TCITEMHEADERW
-        
         ifdef UNICODE
           TCITEMHEADER equ <TCITEMHEADERW>
           LPTCITEMHEADER equ <LPTCITEMHEADERW>
         else
+          ifndef TCITEMHEADER
           TCITEMHEADER equ <TCITEMHEADERA>
+          endif
+          ifndef LPTCITEMHEADER
           LPTCITEMHEADER equ <LPTCITEMHEADERA>
+          endif
         endif
         TC_ITEMA equ <TCITEMA>
         TC_ITEMW equ <TCITEMW>
         TC_ITEM equ <TCITEM>
-        TCITEMA struct
+        TCITEMA struct @Align
           mask_ UINT ?
           dwState DWORD ?
           dwStateMask DWORD ?
@@ -5104,8 +5352,7 @@ ifndef _INC_COMMCTRL
         TCITEMA ends
         tagTCITEMA typedef TCITEMA
         LPTCITEMA typedef ptr TCITEMA
-        
-        TCITEMW struct
+        TCITEMW struct @Align
           mask_ UINT ?
           dwState DWORD ?
           dwStateMask DWORD ?
@@ -5116,43 +5363,55 @@ ifndef _INC_COMMCTRL
         TCITEMW ends
         tagTCITEMW typedef TCITEMW
         LPTCITEMW typedef ptr TCITEMW
-        
         ifdef UNICODE
           TCITEM equ <TCITEMW>
           LPTCITEM equ <LPTCITEMW>
         else
+          ifndef TCITEM
           TCITEM equ <TCITEMA>
+          endif
+          ifndef LPTCITEM
           LPTCITEM equ <LPTCITEMA>
+          endif
         endif
         TCM_GETITEMA equ (TCM_FIRST + 5)
         TCM_GETITEMW equ (TCM_FIRST + 60)
         ifdef UNICODE
           TCM_GETITEM equ <TCM_GETITEMW>
         else
+          ifndef TCM_GETITEM
           TCM_GETITEM equ <TCM_GETITEMA>
+          endif
         endif
         TabCtrl_GetItem macro hwnd, iItem, pitem
-          exitm <SNDMSG ((hwnd), TCM_GETITEM, (iItem), (TC_ITEM *) (pitem))>
+          .err <TabCtrl_GetItem: C code, not translated>
+          exitm <0>
         endm
         TCM_SETITEMA equ (TCM_FIRST + 6)
         TCM_SETITEMW equ (TCM_FIRST + 61)
         ifdef UNICODE
           TCM_SETITEM equ <TCM_SETITEMW>
         else
+          ifndef TCM_SETITEM
           TCM_SETITEM equ <TCM_SETITEMA>
+          endif
         endif
         TabCtrl_SetItem macro hwnd, iItem, pitem
-          exitm <SNDMSG ((hwnd), TCM_SETITEM, (iItem), (TC_ITEM *) (pitem))>
+          .err <TabCtrl_SetItem: C code, not translated>
+          exitm <0>
         endm
         TCM_INSERTITEMA equ (TCM_FIRST + 7)
         TCM_INSERTITEMW equ (TCM_FIRST + 62)
         ifdef UNICODE
           TCM_INSERTITEM equ <TCM_INSERTITEMW>
         else
+          ifndef TCM_INSERTITEM
           TCM_INSERTITEM equ <TCM_INSERTITEMA>
+          endif
         endif
         TabCtrl_InsertItem macro hwnd, iItem, pitem
-          exitm <SNDMSG ((hwnd), TCM_INSERTITEM, (iItem), TC_ITEM ptr (pitem))>
+          .err <TabCtrl_InsertItem: C code, not translated>
+          exitm <0>
         endm
         TCM_DELETEITEM equ (TCM_FIRST + 8)
         TabCtrl_DeleteItem macro hwnd, i
@@ -5164,7 +5423,8 @@ ifndef _INC_COMMCTRL
         endm
         TCM_GETITEMRECT equ (TCM_FIRST + 10)
         TabCtrl_GetItemRect macro hwnd, i, prc
-          exitm <SNDMSG ((hwnd), TCM_GETITEMRECT, (i), (RECT *) (prc))>
+          .err <TabCtrl_GetItemRect: C code, not translated>
+          exitm <0>
         endm
         TCM_GETCURSEL equ (TCM_FIRST + 11)
         TabCtrl_GetCurSel macro hwnd
@@ -5177,19 +5437,19 @@ ifndef _INC_COMMCTRL
         TCHT_NOWHERE equ 0001h
         TCHT_ONITEMICON equ 0002h
         TCHT_ONITEMLABEL equ 0004h
-        TCHT_ONITEM equ <(TCHT_ONITEMICON or TCHT_ONITEMLABEL)>
+        TCHT_ONITEM equ (TCHT_ONITEMICON or TCHT_ONITEMLABEL)
         LPTC_HITTESTINFO equ <LPTCHITTESTINFO>
         TC_HITTESTINFO equ <TCHITTESTINFO>
-        TCHITTESTINFO struct
+        TCHITTESTINFO struct @Align
           pt POINT <>
           flags UINT ?
         TCHITTESTINFO ends
         tagTCHITTESTINFO typedef TCHITTESTINFO
         LPTCHITTESTINFO typedef ptr TCHITTESTINFO
-        
         TCM_HITTEST equ (TCM_FIRST + 13)
         TabCtrl_HitTest macro hwndTC, pinfo
-          exitm <SNDMSG ((hwndTC), TCM_HITTEST, 0, (TC_HITTESTINFO *) (pinfo))>
+          .err <TabCtrl_HitTest: C code, not translated>
+          exitm <0>
         endm
         TCM_SETITEMEXTRA equ (TCM_FIRST + 14)
         TabCtrl_SetItemExtra macro hwndTC, cb
@@ -5197,7 +5457,8 @@ ifndef _INC_COMMCTRL
         endm
         TCM_ADJUSTRECT equ (TCM_FIRST + 40)
         TabCtrl_AdjustRect macro hwnd, bLarger, prc
-          exitm <SNDMSG (hwnd, TCM_ADJUSTRECT, (bLarger), (RECT *) (prc))>
+          .err <TabCtrl_AdjustRect: C code, not translated>
+          exitm <0>
         endm
         TCM_SETITEMSIZE equ (TCM_FIRST + 41)
         TabCtrl_SetItemSize macro hwnd, x, y
@@ -5261,572 +5522,581 @@ ifndef _INC_COMMCTRL
         endm
         TCN_KEYDOWN equ (TCN_FIRST - 0)
         TC_KEYDOWN equ <NMTCKEYDOWN>
-        ifdef _WIN32
-          include pshpack1.inc
-        endif
-        NMTCKEYDOWN struct
+        @PackPush 1
+        NMTCKEYDOWN struct @Align
           hdr NMHDR <>
           wVKey WORD ?
           flags UINT ?
         NMTCKEYDOWN ends
         tagTCKEYDOWN typedef NMTCKEYDOWN
-        ifdef _WIN32
-          include poppack.inc
-        endif
+        @PackPop
         TCN_SELCHANGE equ (TCN_FIRST - 1)
         TCN_SELCHANGING equ (TCN_FIRST - 2)
         TCN_GETOBJECT equ (TCN_FIRST - 3)
         TCN_FOCUSCHANGE equ (TCN_FIRST - 4)
       endif
       ifndef NOANIMATE
-        ifdef _WIN32
-          ANIMATE_CLASSW equ <L("SysAnimate32")>
-          ANIMATE_CLASSA equ <"SysAnimate32">
-          ifdef UNICODE
-            ANIMATE_CLASS equ <ANIMATE_CLASSW>
-          else
-            ANIMATE_CLASS equ <ANIMATE_CLASSA>
+        ANIMATE_CLASSW equ <L("SysAnimate32")>
+        ANIMATE_CLASSA equ <"SysAnimate32">
+        ifdef UNICODE
+          ANIMATE_CLASS equ <ANIMATE_CLASSW>
+        else
+          ifndef ANIMATE_CLASS
+          ANIMATE_CLASS equ <ANIMATE_CLASSA>
           endif
-          ACS_CENTER equ 0001h
-          ACS_TRANSPARENT equ 0002h
-          ACS_AUTOPLAY equ 0004h
-          ACS_TIMER equ 0008h
-          ACM_OPENA equ (WM_USER + 100)
-          ACM_OPENW equ (WM_USER + 103)
-          ifdef UNICODE
-            ACM_OPEN equ <ACM_OPENW>
-          else
-            ACM_OPEN equ <ACM_OPENA>
-          endif
-          ACM_PLAY equ (WM_USER + 101)
-          ACM_STOP equ (WM_USER + 102)
-          ACM_ISPLAYING equ (WM_USER + 104)
-          ACN_START equ 1
-          ACN_STOP equ 2
-          Animate_Create macro hwndP, id, dwStyle, hInstance
-            exitm <CreateWindow (ANIMATE_CLASS, NULL, dwStyle, 0, 0, 0, 0, hwndP, (HMENU) (id), hInstance, NULL)>
-          endm
-          Animate_Open macro hwnd, szName
-            exitm <SNDMSG (hwnd, ACM_OPEN, 0, (LPTSTR) (szName))>
-          endm
-          Animate_OpenEx macro hwnd, hInst, szName
-            exitm <SNDMSG (hwnd, ACM_OPEN, (hInst), (LPTSTR) (szName))>
-          endm
-          Animate_Play macro hwnd, from, to, rep_
-            exitm <SNDMSG (hwnd, ACM_PLAY, (rep_), MAKELONG(from, to))>
-          endm
-          Animate_Stop macro hwnd
-            exitm <SNDMSG (hwnd, ACM_STOP, 0, 0)>
-          endm
-          Animate_IsPlaying macro hwnd
-            exitm <SNDMSG (hwnd, ACM_ISPLAYING, 0, 0)>
-          endm
-          Animate_Close macro hwnd
-            exitm <Animate_Open(hwnd, NULL)>
-          endm
-          Animate_Seek macro hwnd, frame_
-            exitm <Animate_Play(hwnd, frame_, frame_, 1)>
-          endm
         endif
+        ACS_CENTER equ 0001h
+        ACS_TRANSPARENT equ 0002h
+        ACS_AUTOPLAY equ 0004h
+        ACS_TIMER equ 0008h
+        ACM_OPENA equ (WM_USER + 100)
+        ACM_OPENW equ (WM_USER + 103)
+        ifdef UNICODE
+          ACM_OPEN equ <ACM_OPENW>
+        else
+          ifndef ACM_OPEN
+          ACM_OPEN equ <ACM_OPENA>
+          endif
+        endif
+        ACM_PLAY equ (WM_USER + 101)
+        ACM_STOP equ (WM_USER + 102)
+        ACM_ISPLAYING equ (WM_USER + 104)
+        ACN_START equ 1
+        ACN_STOP equ 2
+        Animate_Create macro hwndP, id, dwStyle, hInstance
+          exitm <CreateWindow (ANIMATE_CLASS, NULL, dwStyle, 0, 0, 0, 0, hwndP, (HMENU) (id), hInstance, NULL)>
+        endm
+        Animate_Open macro hwnd, szName
+          exitm <SNDMSG (hwnd, ACM_OPEN, 0, (szName))>
+        endm
+        Animate_OpenEx macro hwnd, hInst, szName
+          exitm <SNDMSG (hwnd, ACM_OPEN, (hInst), (szName))>
+        endm
+        Animate_Play macro hwnd, from, to, rep_
+          exitm <SNDMSG (hwnd, ACM_PLAY, (rep_), MAKELONG(from, to))>
+        endm
+        Animate_Stop macro hwnd
+          exitm <SNDMSG (hwnd, ACM_STOP, 0, 0)>
+        endm
+        Animate_IsPlaying macro hwnd
+          exitm <SNDMSG (hwnd, ACM_ISPLAYING, 0, 0)>
+        endm
+        Animate_Close macro hwnd
+          exitm <Animate_Open(hwnd, NULL)>
+        endm
+        Animate_Seek macro hwnd, frame_
+          exitm <Animate_Play(hwnd, frame_, frame_, 1)>
+        endm
       endif
       ifndef NOMONTHCAL
-        ifdef _WIN32
-          MONTHCAL_CLASSW equ <L("SysMonthCal32")>
-          MONTHCAL_CLASSA equ <"SysMonthCal32">
-          ifdef UNICODE
-            MONTHCAL_CLASS equ <MONTHCAL_CLASSW>
-          else
-            MONTHCAL_CLASS equ <MONTHCAL_CLASSA>
+        MONTHCAL_CLASSW equ <L("SysMonthCal32")>
+        MONTHCAL_CLASSA equ <"SysMonthCal32">
+        ifdef UNICODE
+          MONTHCAL_CLASS equ <MONTHCAL_CLASSW>
+        else
+          ifndef MONTHCAL_CLASS
+          MONTHCAL_CLASS equ <MONTHCAL_CLASSA>
           endif
-          MONTHDAYSTATE typedef DWORD
-          LPMONTHDAYSTATE typedef ptr DWORD
-          MCM_FIRST equ 1000h
-          MCM_GETCURSEL equ (MCM_FIRST + 1)
-          MonthCal_GetCurSel macro hmc, pst
-            exitm <SNDMSG (hmc, MCM_GETCURSEL, 0, (pst))>
-          endm
-          MCM_SETCURSEL equ (MCM_FIRST + 2)
-          MonthCal_SetCurSel macro hmc, pst
-            exitm <SNDMSG (hmc, MCM_SETCURSEL, 0, (pst))>
-          endm
-          MCM_GETMAXSELCOUNT equ (MCM_FIRST + 3)
-          MonthCal_GetMaxSelCount macro hmc
-            exitm <SNDMSG (hmc, MCM_GETMAXSELCOUNT, 0, 0)>
-          endm
-          MCM_SETMAXSELCOUNT equ (MCM_FIRST + 4)
-          MonthCal_SetMaxSelCount macro hmc, n
-            exitm <SNDMSG (hmc, MCM_SETMAXSELCOUNT, (n), 0)>
-          endm
-          MCM_GETSELRANGE equ (MCM_FIRST + 5)
-          MonthCal_GetSelRange macro hmc, rgst
-            exitm <SNDMSG (hmc, MCM_GETSELRANGE, 0, (rgst))>
-          endm
-          MCM_SETSELRANGE equ (MCM_FIRST + 6)
-          MonthCal_SetSelRange macro hmc, rgst
-            exitm <SNDMSG (hmc, MCM_SETSELRANGE, 0, (rgst))>
-          endm
-          MCM_GETMONTHRANGE equ (MCM_FIRST + 7)
-          MonthCal_GetMonthRange macro hmc, gmr, rgst
-            exitm <SNDMSG (hmc, MCM_GETMONTHRANGE, (gmr), (rgst))>
-          endm
-          MCM_SETDAYSTATE equ (MCM_FIRST + 8)
-          MonthCal_SetDayState macro hmc, cbds, rgds
-            exitm <SNDMSG (hmc, MCM_SETDAYSTATE, (cbds), (rgds))>
-          endm
-          MCM_GETMINREQRECT equ (MCM_FIRST + 9)
-          MonthCal_GetMinReqRect macro hmc, prc
-            exitm <SNDMSG (hmc, MCM_GETMINREQRECT, 0, (prc))>
-          endm
-          MCM_SETCOLOR equ (MCM_FIRST + 10)
-          MonthCal_SetColor macro hmc, iColor, clr
-            exitm <SNDMSG (hmc, MCM_SETCOLOR, iColor, clr)>
-          endm
-          MCM_GETCOLOR equ (MCM_FIRST + 11)
-          MonthCal_GetColor macro hmc, iColor
-            exitm <SNDMSG (hmc, MCM_GETCOLOR, iColor, 0)>
-          endm
-          MCSC_BACKGROUND equ 0
-          MCSC_TEXT equ 1
-          MCSC_TITLEBK equ 2
-          MCSC_TITLETEXT equ 3
-          MCSC_MONTHBK equ 4
-          MCSC_TRAILINGTEXT equ 5
-          MCM_SETTODAY equ (MCM_FIRST + 12)
-          MonthCal_SetToday macro hmc, pst
-            exitm <SNDMSG (hmc, MCM_SETTODAY, 0, (pst))>
-          endm
-          MCM_GETTODAY equ (MCM_FIRST + 13)
-          MonthCal_GetToday macro hmc, pst
-            exitm <SNDMSG (hmc, MCM_GETTODAY, 0, (pst))>
-          endm
-          MCM_HITTEST equ (MCM_FIRST + 14)
-          MonthCal_HitTest macro hmc, pinfo
-            exitm <SNDMSG (hmc, MCM_HITTEST, 0, (PMCHITTESTINFO) (pinfo))>
-          endm
-          MCHITTESTINFO struct
-            cbSize UINT ?
-            pt POINT <>
-            uHit UINT ?
-            st_ SYSTEMTIME <>
-            if (NTDDI_VERSION ge NTDDI_VISTA)
-              rc RECT <>
-              iOffset SDWORD ?
-              iRow SDWORD ?
-              iCol SDWORD ?
-            endif
-          MCHITTESTINFO ends
-          PMCHITTESTINFO typedef ptr MCHITTESTINFO
-          
-          MCHITTESTINFO_V1_SIZE equ <CCSIZEOF_STRUCT(MCHITTESTINFO, st)>
-          MCHT_TITLE equ 00010000h
-          MCHT_CALENDAR equ 00020000h
-          MCHT_TODAYLINK equ 00030000h
-          if (NTDDI_VERSION ge NTDDI_VISTA)
-            MCHT_CALENDARCONTROL equ 00100000h
-          endif
-          MCHT_NEXT equ 01000000h
-          MCHT_PREV equ 02000000h
-          MCHT_NOWHERE equ 00000000h
-          MCHT_TITLEBK equ <(MCHT_TITLE)>
-          MCHT_TITLEMONTH equ (MCHT_TITLE or 0001h)
-          MCHT_TITLEYEAR equ (MCHT_TITLE or 0002h)
-          MCHT_TITLEBTNNEXT equ (MCHT_TITLE or MCHT_NEXT or 0003h)
-          MCHT_TITLEBTNPREV equ (MCHT_TITLE or MCHT_PREV or 0003h)
-          MCHT_CALENDARBK equ <(MCHT_CALENDAR)>
-          MCHT_CALENDARDATE equ (MCHT_CALENDAR or 0001h)
-          MCHT_CALENDARDATENEXT equ <(MCHT_CALENDARDATE or MCHT_NEXT)>
-          MCHT_CALENDARDATEPREV equ <(MCHT_CALENDARDATE or MCHT_PREV)>
-          MCHT_CALENDARDAY equ (MCHT_CALENDAR or 0002h)
-          MCHT_CALENDARWEEKNUM equ (MCHT_CALENDAR or 0003h)
-          MCHT_CALENDARDATEMIN equ (MCHT_CALENDAR or 0004h)
-          MCHT_CALENDARDATEMAX equ (MCHT_CALENDAR or 0005h)
-          MCM_SETFIRSTDAYOFWEEK equ (MCM_FIRST + 15)
-          MonthCal_SetFirstDayOfWeek macro hmc, iDay
-            exitm <SNDMSG (hmc, MCM_SETFIRSTDAYOFWEEK, 0, iDay)>
-          endm
-          MCM_GETFIRSTDAYOFWEEK equ (MCM_FIRST + 16)
-          MonthCal_GetFirstDayOfWeek macro hmc
-            exitm <SNDMSG (hmc, MCM_GETFIRSTDAYOFWEEK, 0, 0)>
-          endm
-          MCM_GETRANGE equ (MCM_FIRST + 17)
-          MonthCal_GetRange macro hmc, rgst
-            exitm <SNDMSG (hmc, MCM_GETRANGE, 0, (rgst))>
-          endm
-          MCM_SETRANGE equ (MCM_FIRST + 18)
-          MonthCal_SetRange macro hmc, gd, rgst
-            exitm <SNDMSG (hmc, MCM_SETRANGE, (gd), (rgst))>
-          endm
-          MCM_GETMONTHDELTA equ (MCM_FIRST + 19)
-          MonthCal_GetMonthDelta macro hmc
-            exitm <SNDMSG (hmc, MCM_GETMONTHDELTA, 0, 0)>
-          endm
-          MCM_SETMONTHDELTA equ (MCM_FIRST + 20)
-          MonthCal_SetMonthDelta macro hmc, n
-            exitm <SNDMSG (hmc, MCM_SETMONTHDELTA, n, 0)>
-          endm
-          MCM_GETMAXTODAYWIDTH equ (MCM_FIRST + 21)
-          MonthCal_GetMaxTodayWidth macro hmc
-            exitm <SNDMSG (hmc, MCM_GETMAXTODAYWIDTH, 0, 0)>
-          endm
-          MCM_SETUNICODEFORMAT equ <CCM_SETUNICODEFORMAT>
-          MonthCal_SetUnicodeFormat macro hwnd, fUnicode
-            exitm <SNDMSG ((hwnd), MCM_SETUNICODEFORMAT, (fUnicode), 0)>
-          endm
-          MCM_GETUNICODEFORMAT equ <CCM_GETUNICODEFORMAT>
-          MonthCal_GetUnicodeFormat macro hwnd
-            exitm <SNDMSG ((hwnd), MCM_GETUNICODEFORMAT, 0, 0)>
-          endm
-          if (NTDDI_VERSION ge NTDDI_VISTA)
-            MCMV_MONTH equ 0
-            MCMV_YEAR equ 1
-            MCMV_DECADE equ 2
-            MCMV_CENTURY equ 3
-            MCMV_MAX equ <MCMV_CENTURY>
-            MCM_GETCURRENTVIEW equ (MCM_FIRST + 22)
-            MonthCal_GetCurrentView macro hmc
-              exitm <SNDMSG (hmc, MCM_GETCURRENTVIEW, 0, 0)>
-            endm
-            MCM_GETCALENDARCOUNT equ (MCM_FIRST + 23)
-            MonthCal_GetCalendarCount macro hmc
-              exitm <SNDMSG (hmc, MCM_GETCALENDARCOUNT, 0, 0)>
-            endm
-            MCGIP_CALENDARCONTROL equ 0
-            MCGIP_NEXT equ 1
-            MCGIP_PREV equ 2
-            MCGIP_FOOTER equ 3
-            MCGIP_CALENDAR equ 4
-            MCGIP_CALENDARHEADER equ 5
-            MCGIP_CALENDARBODY equ 6
-            MCGIP_CALENDARROW equ 7
-            MCGIP_CALENDARCELL equ 8
-            MCGIF_DATE equ 00000001h
-            MCGIF_RECT equ 00000002h
-            MCGIF_NAME equ 00000004h
-            MCGRIDINFO struct
-              cbSize UINT ?
-              dwPart DWORD ?
-              dwFlags DWORD ?
-              iCalendar SDWORD ?
-              iRow SDWORD ?
-              iCol SDWORD ?
-              bSelected BOOL ?
-              stStart SYSTEMTIME <>
-              stEnd SYSTEMTIME <>
-              rc RECT <>
-              pszName PWSTR ?
-              cchName size_t ?
-            MCGRIDINFO ends
-            tagMCGRIDINFO typedef MCGRIDINFO
-            PMCGRIDINFO typedef ptr MCGRIDINFO
-            
-            MCM_GETCALENDARGRIDINFO equ (MCM_FIRST + 24)
-            MonthCal_GetCalendarGridInfo macro hmc, pmcGridInfo
-              exitm <SNDMSG (hmc, MCM_GETCALENDARGRIDINFO, 0, (PMCGRIDINFO) (pmcGridInfo))>
-            endm
-            MCM_GETCALID equ (MCM_FIRST + 27)
-            MonthCal_GetCALID macro hmc
-              exitm <(CALID) SNDMSG (hmc, MCM_GETCALID, 0, 0)>
-            endm
-            MCM_SETCALID equ (MCM_FIRST + 28)
-            MonthCal_SetCALID macro hmc, calid
-              exitm <SNDMSG (hmc, MCM_SETCALID, (calid), 0)>
-            endm
-            MCM_SIZERECTTOMIN equ (MCM_FIRST + 29)
-            MonthCal_SizeRectToMin macro hmc, prc
-              exitm <SNDMSG (hmc, MCM_SIZERECTTOMIN, 0, (prc))>
-            endm
-            MCM_SETCALENDARBORDER equ (MCM_FIRST + 30)
-            MonthCal_SetCalendarBorder macro hmc, fset, xyborder
-              exitm <SNDMSG (hmc, MCM_SETCALENDARBORDER, (fset), (xyborder))>
-            endm
-            MCM_GETCALENDARBORDER equ (MCM_FIRST + 31)
-            MonthCal_GetCalendarBorder macro hmc
-              exitm <SNDMSG (hmc, MCM_GETCALENDARBORDER, 0, 0)>
-            endm
-            MCM_SETCURRENTVIEW equ (MCM_FIRST + 32)
-            MonthCal_SetCurrentView macro hmc, dwNewView
-              exitm <SNDMSG (hmc, MCM_SETCURRENTVIEW, 0, (dwNewView))>
-            endm
-          endif
-          NMSELCHANGE struct
-            nmhdr NMHDR <>
-            stSelStart SYSTEMTIME <>
-            stSelEnd SYSTEMTIME <>
-          NMSELCHANGE ends
-          tagNMSELCHANGE typedef NMSELCHANGE
-          LPNMSELCHANGE typedef ptr NMSELCHANGE
-          
-          MCN_SELCHANGE equ (MCN_FIRST - 3)
-          NMDAYSTATE struct
-            nmhdr NMHDR <>
-            stStart SYSTEMTIME <>
-            cDayState SDWORD ?
-            prgDayState LPMONTHDAYSTATE ?
-          NMDAYSTATE ends
-          tagNMDAYSTATE typedef NMDAYSTATE
-          LPNMDAYSTATE typedef ptr NMDAYSTATE
-          
-          MCN_GETDAYSTATE equ (MCN_FIRST - 1)
-          NMSELECT typedef NMSELCHANGE
-          LPNMSELECT typedef ptr NMSELCHANGE
-          MCN_SELECT equ <(MCN_FIRST)>
-          NMVIEWCHANGE struct
-            nmhdr NMHDR <>
-            dwOldView DWORD ?
-            dwNewView DWORD ?
-          NMVIEWCHANGE ends
-          tagNMVIEWCHANGE typedef NMVIEWCHANGE
-          LPNMVIEWCHANGE typedef ptr NMVIEWCHANGE
-          
-          MCN_VIEWCHANGE equ (MCN_FIRST - 4)
-          MCS_DAYSTATE equ 0001h
-          MCS_MULTISELECT equ 0002h
-          MCS_WEEKNUMBERS equ 0004h
-          MCS_NOTODAYCIRCLE equ 0008h
-          MCS_NOTODAY equ 0010h
-          if (NTDDI_VERSION ge NTDDI_VISTA)
-            MCS_NOTRAILINGDATES equ 0040h
-            MCS_SHORTDAYSOFWEEK equ 0080h
-            MCS_NOSELCHANGEONNAV equ 0100h
-          endif
-          GMR_VISIBLE equ 0
-          GMR_DAYSTATE equ 1
         endif
+        MONTHDAYSTATE typedef DWORD
+        LPMONTHDAYSTATE typedef ptr DWORD
+        MCM_FIRST equ 1000h
+        MCM_GETCURSEL equ (MCM_FIRST + 1)
+        MonthCal_GetCurSel macro hmc, pst
+          exitm <SNDMSG (hmc, MCM_GETCURSEL, 0, (pst))>
+        endm
+        MCM_SETCURSEL equ (MCM_FIRST + 2)
+        MonthCal_SetCurSel macro hmc, pst
+          exitm <SNDMSG (hmc, MCM_SETCURSEL, 0, (pst))>
+        endm
+        MCM_GETMAXSELCOUNT equ (MCM_FIRST + 3)
+        MonthCal_GetMaxSelCount macro hmc
+          exitm <SNDMSG (hmc, MCM_GETMAXSELCOUNT, 0, 0)>
+        endm
+        MCM_SETMAXSELCOUNT equ (MCM_FIRST + 4)
+        MonthCal_SetMaxSelCount macro hmc, n
+          exitm <SNDMSG (hmc, MCM_SETMAXSELCOUNT, (n), 0)>
+        endm
+        MCM_GETSELRANGE equ (MCM_FIRST + 5)
+        MonthCal_GetSelRange macro hmc, rgst
+          exitm <SNDMSG (hmc, MCM_GETSELRANGE, 0, (rgst))>
+        endm
+        MCM_SETSELRANGE equ (MCM_FIRST + 6)
+        MonthCal_SetSelRange macro hmc, rgst
+          exitm <SNDMSG (hmc, MCM_SETSELRANGE, 0, (rgst))>
+        endm
+        MCM_GETMONTHRANGE equ (MCM_FIRST + 7)
+        MonthCal_GetMonthRange macro hmc, gmr, rgst
+          exitm <SNDMSG (hmc, MCM_GETMONTHRANGE, (gmr), (rgst))>
+        endm
+        MCM_SETDAYSTATE equ (MCM_FIRST + 8)
+        MonthCal_SetDayState macro hmc, cbds, rgds
+          exitm <SNDMSG (hmc, MCM_SETDAYSTATE, (cbds), (rgds))>
+        endm
+        MCM_GETMINREQRECT equ (MCM_FIRST + 9)
+        MonthCal_GetMinReqRect macro hmc, prc
+          exitm <SNDMSG (hmc, MCM_GETMINREQRECT, 0, (prc))>
+        endm
+        MCM_SETCOLOR equ (MCM_FIRST + 10)
+        MonthCal_SetColor macro hmc, iColor, clr
+          exitm <SNDMSG (hmc, MCM_SETCOLOR, iColor, clr)>
+        endm
+        MCM_GETCOLOR equ (MCM_FIRST + 11)
+        MonthCal_GetColor macro hmc, iColor
+          exitm <SNDMSG (hmc, MCM_GETCOLOR, iColor, 0)>
+        endm
+        MCSC_BACKGROUND equ 0
+        MCSC_TEXT equ 1
+        MCSC_TITLEBK equ 2
+        MCSC_TITLETEXT equ 3
+        MCSC_MONTHBK equ 4
+        MCSC_TRAILINGTEXT equ 5
+        MCM_SETTODAY equ (MCM_FIRST + 12)
+        MonthCal_SetToday macro hmc, pst
+          exitm <SNDMSG (hmc, MCM_SETTODAY, 0, (pst))>
+        endm
+        MCM_GETTODAY equ (MCM_FIRST + 13)
+        MonthCal_GetToday macro hmc, pst
+          exitm <SNDMSG (hmc, MCM_GETTODAY, 0, (pst))>
+        endm
+        MCM_HITTEST equ (MCM_FIRST + 14)
+        MonthCal_HitTest macro hmc, pinfo
+          exitm <SNDMSG (hmc, MCM_HITTEST, 0, (PMCHITTESTINFO) (pinfo))>
+        endm
+        MCHITTESTINFO struct @Align
+          cbSize UINT ?
+          pt POINT <>
+          uHit UINT ?
+          st_ SYSTEMTIME <>
+          if (NTDDI_VERSION ge NTDDI_VISTA)
+            rc RECT <>
+            iOffset SDWORD ?
+            iRow SDWORD ?
+            iCol SDWORD ?
+          endif
+        MCHITTESTINFO ends
+        PMCHITTESTINFO typedef ptr MCHITTESTINFO
+        MCHITTESTINFO_V1_SIZE equ <CCSIZEOF_STRUCT(MCHITTESTINFO, st)>
+        MCHT_TITLE equ 00010000h
+        MCHT_CALENDAR equ 00020000h
+        MCHT_TODAYLINK equ 00030000h
+        if (NTDDI_VERSION ge NTDDI_VISTA)
+          MCHT_CALENDARCONTROL equ 00100000h
+        endif
+        MCHT_NEXT equ 01000000h
+        MCHT_PREV equ 02000000h
+        MCHT_NOWHERE equ 00000000h
+        MCHT_TITLEBK equ <(MCHT_TITLE)>
+        MCHT_TITLEMONTH equ (MCHT_TITLE or 0001h)
+        MCHT_TITLEYEAR equ (MCHT_TITLE or 0002h)
+        MCHT_TITLEBTNNEXT equ (MCHT_TITLE or MCHT_NEXT or 0003h)
+        MCHT_TITLEBTNPREV equ (MCHT_TITLE or MCHT_PREV or 0003h)
+        MCHT_CALENDARBK equ <(MCHT_CALENDAR)>
+        MCHT_CALENDARDATE equ (MCHT_CALENDAR or 0001h)
+        MCHT_CALENDARDATENEXT equ (MCHT_CALENDARDATE or MCHT_NEXT)
+        MCHT_CALENDARDATEPREV equ (MCHT_CALENDARDATE or MCHT_PREV)
+        MCHT_CALENDARDAY equ (MCHT_CALENDAR or 0002h)
+        MCHT_CALENDARWEEKNUM equ (MCHT_CALENDAR or 0003h)
+        MCHT_CALENDARDATEMIN equ (MCHT_CALENDAR or 0004h)
+        MCHT_CALENDARDATEMAX equ (MCHT_CALENDAR or 0005h)
+        MCM_SETFIRSTDAYOFWEEK equ (MCM_FIRST + 15)
+        MonthCal_SetFirstDayOfWeek macro hmc, iDay
+          exitm <SNDMSG (hmc, MCM_SETFIRSTDAYOFWEEK, 0, iDay)>
+        endm
+        MCM_GETFIRSTDAYOFWEEK equ (MCM_FIRST + 16)
+        MonthCal_GetFirstDayOfWeek macro hmc
+          exitm <SNDMSG (hmc, MCM_GETFIRSTDAYOFWEEK, 0, 0)>
+        endm
+        MCM_GETRANGE equ (MCM_FIRST + 17)
+        MonthCal_GetRange macro hmc, rgst
+          exitm <SNDMSG (hmc, MCM_GETRANGE, 0, (rgst))>
+        endm
+        MCM_SETRANGE equ (MCM_FIRST + 18)
+        MonthCal_SetRange macro hmc, gd, rgst
+          exitm <SNDMSG (hmc, MCM_SETRANGE, (gd), (rgst))>
+        endm
+        MCM_GETMONTHDELTA equ (MCM_FIRST + 19)
+        MonthCal_GetMonthDelta macro hmc
+          exitm <SNDMSG (hmc, MCM_GETMONTHDELTA, 0, 0)>
+        endm
+        MCM_SETMONTHDELTA equ (MCM_FIRST + 20)
+        MonthCal_SetMonthDelta macro hmc, n
+          exitm <SNDMSG (hmc, MCM_SETMONTHDELTA, n, 0)>
+        endm
+        MCM_GETMAXTODAYWIDTH equ (MCM_FIRST + 21)
+        MonthCal_GetMaxTodayWidth macro hmc
+          exitm <SNDMSG (hmc, MCM_GETMAXTODAYWIDTH, 0, 0)>
+        endm
+        MCM_SETUNICODEFORMAT equ <CCM_SETUNICODEFORMAT>
+        MonthCal_SetUnicodeFormat macro hwnd, fUnicode
+          exitm <SNDMSG ((hwnd), MCM_SETUNICODEFORMAT, (fUnicode), 0)>
+        endm
+        MCM_GETUNICODEFORMAT equ <CCM_GETUNICODEFORMAT>
+        MonthCal_GetUnicodeFormat macro hwnd
+          exitm <SNDMSG ((hwnd), MCM_GETUNICODEFORMAT, 0, 0)>
+        endm
+        if (NTDDI_VERSION ge NTDDI_VISTA)
+          MCMV_MONTH equ 0
+          MCMV_YEAR equ 1
+          MCMV_DECADE equ 2
+          MCMV_CENTURY equ 3
+          MCMV_MAX equ <MCMV_CENTURY>
+          MCM_GETCURRENTVIEW equ (MCM_FIRST + 22)
+          MonthCal_GetCurrentView macro hmc
+            exitm <SNDMSG (hmc, MCM_GETCURRENTVIEW, 0, 0)>
+          endm
+          MCM_GETCALENDARCOUNT equ (MCM_FIRST + 23)
+          MonthCal_GetCalendarCount macro hmc
+            exitm <SNDMSG (hmc, MCM_GETCALENDARCOUNT, 0, 0)>
+          endm
+          MCGIP_CALENDARCONTROL equ 0
+          MCGIP_NEXT equ 1
+          MCGIP_PREV equ 2
+          MCGIP_FOOTER equ 3
+          MCGIP_CALENDAR equ 4
+          MCGIP_CALENDARHEADER equ 5
+          MCGIP_CALENDARBODY equ 6
+          MCGIP_CALENDARROW equ 7
+          MCGIP_CALENDARCELL equ 8
+          MCGIF_DATE equ 00000001h
+          MCGIF_RECT equ 00000002h
+          MCGIF_NAME equ 00000004h
+          MCGRIDINFO struct @Align
+            cbSize UINT ?
+            dwPart DWORD ?
+            dwFlags DWORD ?
+            iCalendar SDWORD ?
+            iRow SDWORD ?
+            iCol SDWORD ?
+            bSelected BOOL ?
+            stStart SYSTEMTIME <>
+            stEnd SYSTEMTIME <>
+            rc RECT <>
+            pszName PWSTR ?
+            cchName size_t ?
+          MCGRIDINFO ends
+          tagMCGRIDINFO typedef MCGRIDINFO
+          PMCGRIDINFO typedef ptr MCGRIDINFO
+          MCM_GETCALENDARGRIDINFO equ (MCM_FIRST + 24)
+          MonthCal_GetCalendarGridInfo macro hmc, pmcGridInfo
+            exitm <SNDMSG (hmc, MCM_GETCALENDARGRIDINFO, 0, (PMCGRIDINFO) (pmcGridInfo))>
+          endm
+          MCM_GETCALID equ (MCM_FIRST + 27)
+          MonthCal_GetCALID macro hmc
+            exitm <(CALID) SNDMSG (hmc, MCM_GETCALID, 0, 0)>
+          endm
+          MCM_SETCALID equ (MCM_FIRST + 28)
+          MonthCal_SetCALID macro hmc, calid
+            exitm <SNDMSG (hmc, MCM_SETCALID, (calid), 0)>
+          endm
+          MCM_SIZERECTTOMIN equ (MCM_FIRST + 29)
+          MonthCal_SizeRectToMin macro hmc, prc
+            exitm <SNDMSG (hmc, MCM_SIZERECTTOMIN, 0, (prc))>
+          endm
+          MCM_SETCALENDARBORDER equ (MCM_FIRST + 30)
+          MonthCal_SetCalendarBorder macro hmc, fset, xyborder
+            exitm <SNDMSG (hmc, MCM_SETCALENDARBORDER, (fset), (xyborder))>
+          endm
+          MCM_GETCALENDARBORDER equ (MCM_FIRST + 31)
+          MonthCal_GetCalendarBorder macro hmc
+            exitm <SNDMSG (hmc, MCM_GETCALENDARBORDER, 0, 0)>
+          endm
+          MCM_SETCURRENTVIEW equ (MCM_FIRST + 32)
+          MonthCal_SetCurrentView macro hmc, dwNewView
+            exitm <SNDMSG (hmc, MCM_SETCURRENTVIEW, 0, (dwNewView))>
+          endm
+        endif
+        NMSELCHANGE struct @Align
+          nmhdr NMHDR <>
+          stSelStart SYSTEMTIME <>
+          stSelEnd SYSTEMTIME <>
+        NMSELCHANGE ends
+        tagNMSELCHANGE typedef NMSELCHANGE
+        LPNMSELCHANGE typedef ptr NMSELCHANGE
+        MCN_SELCHANGE equ (MCN_FIRST - 3)
+        NMDAYSTATE struct @Align
+          nmhdr NMHDR <>
+          stStart SYSTEMTIME <>
+          cDayState SDWORD ?
+          prgDayState LPMONTHDAYSTATE ?
+        NMDAYSTATE ends
+        tagNMDAYSTATE typedef NMDAYSTATE
+        LPNMDAYSTATE typedef ptr NMDAYSTATE
+        MCN_GETDAYSTATE equ (MCN_FIRST - 1)
+        NMSELECT typedef NMSELCHANGE
+        LPNMSELECT typedef ptr NMSELCHANGE
+        MCN_SELECT equ <(MCN_FIRST)>
+        NMVIEWCHANGE struct @Align
+          nmhdr NMHDR <>
+          dwOldView DWORD ?
+          dwNewView DWORD ?
+        NMVIEWCHANGE ends
+        tagNMVIEWCHANGE typedef NMVIEWCHANGE
+        LPNMVIEWCHANGE typedef ptr NMVIEWCHANGE
+        MCN_VIEWCHANGE equ (MCN_FIRST - 4)
+        MCS_DAYSTATE equ 0001h
+        MCS_MULTISELECT equ 0002h
+        MCS_WEEKNUMBERS equ 0004h
+        MCS_NOTODAYCIRCLE equ 0008h
+        MCS_NOTODAY equ 0010h
+        if (NTDDI_VERSION ge NTDDI_VISTA)
+          MCS_NOTRAILINGDATES equ 0040h
+          MCS_SHORTDAYSOFWEEK equ 0080h
+          MCS_NOSELCHANGEONNAV equ 0100h
+        endif
+        GMR_VISIBLE equ 0
+        GMR_DAYSTATE equ 1
       endif
       ifndef NODATETIMEPICK
-        ifdef _WIN32
-          DATETIMEPICK_CLASSW equ <L("SysDateTimePick32")>
-          DATETIMEPICK_CLASSA equ <"SysDateTimePick32">
-          ifdef UNICODE
-            DATETIMEPICK_CLASS equ <DATETIMEPICK_CLASSW>
-          else
-            DATETIMEPICK_CLASS equ <DATETIMEPICK_CLASSA>
+        DATETIMEPICK_CLASSW equ <L("SysDateTimePick32")>
+        DATETIMEPICK_CLASSA equ <"SysDateTimePick32">
+        ifdef UNICODE
+          DATETIMEPICK_CLASS equ <DATETIMEPICK_CLASSW>
+        else
+          ifndef DATETIMEPICK_CLASS
+          DATETIMEPICK_CLASS equ <DATETIMEPICK_CLASSA>
           endif
-          if (NTDDI_VERSION ge NTDDI_VISTA)
-            DATETIMEPICKERINFO struct
-              cbSize DWORD ?
-              rcCheck RECT <>
-              stateCheck DWORD ?
-              rcButton RECT <>
-              stateButton DWORD ?
-              hwndEdit HWND ?
-              hwndUD HWND ?
-              hwndDropDown HWND ?
-            DATETIMEPICKERINFO ends
-            tagDATETIMEPICKERINFO typedef DATETIMEPICKERINFO
-            LPDATETIMEPICKERINFO typedef ptr DATETIMEPICKERINFO
-            
-          endif
-          DTM_FIRST equ 1000h
-          DTM_GETSYSTEMTIME equ (DTM_FIRST + 1)
-          DateTime_GetSystemtime macro hdp, pst
-            exitm <SNDMSG (hdp, DTM_GETSYSTEMTIME, 0, (pst))>
-          endm
-          DTM_SETSYSTEMTIME equ (DTM_FIRST + 2)
-          DateTime_SetSystemtime macro hdp, gd, pst
-            exitm <SNDMSG (hdp, DTM_SETSYSTEMTIME, (gd), (pst))>
-          endm
-          DTM_GETRANGE equ (DTM_FIRST + 3)
-          DateTime_GetRange macro hdp, rgst
-            exitm <SNDMSG (hdp, DTM_GETRANGE, 0, (rgst))>
-          endm
-          DTM_SETRANGE equ (DTM_FIRST + 4)
-          DateTime_SetRange macro hdp, gd, rgst
-            exitm <SNDMSG (hdp, DTM_SETRANGE, (gd), (rgst))>
-          endm
-          DTM_SETFORMATA equ (DTM_FIRST + 5)
-          DTM_SETFORMATW equ (DTM_FIRST + 50)
-          ifdef UNICODE
-            DTM_SETFORMAT equ <DTM_SETFORMATW>
-          else
-            DTM_SETFORMAT equ <DTM_SETFORMATA>
-          endif
-          DateTime_SetFormat macro hdp, sz
-            exitm <SNDMSG (hdp, DTM_SETFORMAT, 0, (sz))>
-          endm
-          DTM_SETMCCOLOR equ (DTM_FIRST + 6)
-          DateTime_SetMonthCalColor macro hdp, iColor, clr
-            exitm <SNDMSG (hdp, DTM_SETMCCOLOR, iColor, clr)>
-          endm
-          DTM_GETMCCOLOR equ (DTM_FIRST + 7)
-          DateTime_GetMonthCalColor macro hdp, iColor
-            exitm <SNDMSG (hdp, DTM_GETMCCOLOR, iColor, 0)>
-          endm
-          DTM_GETMONTHCAL equ (DTM_FIRST + 8)
-          DateTime_GetMonthCal macro hdp
-            exitm <SNDMSG (hdp, DTM_GETMONTHCAL, 0, 0)>
-          endm
-          DTM_SETMCFONT equ (DTM_FIRST + 9)
-          DateTime_SetMonthCalFont macro hdp, hfont, fRedraw
-            exitm <SNDMSG (hdp, DTM_SETMCFONT, (hfont), (fRedraw))>
-          endm
-          DTM_GETMCFONT equ (DTM_FIRST + 10)
-          DateTime_GetMonthCalFont macro hdp
-            exitm <SNDMSG (hdp, DTM_GETMCFONT, 0, 0)>
-          endm
-          if (NTDDI_VERSION ge NTDDI_VISTA)
-            DTM_SETMCSTYLE equ (DTM_FIRST + 11)
-            DateTime_SetMonthCalStyle macro hdp, dwStyle
-              exitm <SNDMSG (hdp, DTM_SETMCSTYLE, 0, dwStyle)>
-            endm
-            DTM_GETMCSTYLE equ (DTM_FIRST + 12)
-            DateTime_GetMonthCalStyle macro hdp
-              exitm <SNDMSG (hdp, DTM_GETMCSTYLE, 0, 0)>
-            endm
-            DTM_CLOSEMONTHCAL equ (DTM_FIRST + 13)
-            DateTime_CloseMonthCal macro hdp
-              exitm <SNDMSG (hdp, DTM_CLOSEMONTHCAL, 0, 0)>
-            endm
-            DTM_GETDATETIMEPICKERINFO equ (DTM_FIRST + 14)
-            DateTime_GetDateTimePickerInfo macro hdp, pdtpi
-              exitm <SNDMSG (hdp, DTM_GETDATETIMEPICKERINFO, 0, (pdtpi))>
-            endm
-            DTM_GETIDEALSIZE equ (DTM_FIRST + 15)
-            DateTime_GetIdealSize macro hdp, psize
-              exitm <SNDMSG ((hdp), DTM_GETIDEALSIZE, 0, (psize))>
-            endm
-          endif
-          DTS_UPDOWN equ 0001h
-          DTS_SHOWNONE equ 0002h
-          DTS_SHORTDATEFORMAT equ 0000h
-          DTS_LONGDATEFORMAT equ 0004h
-          DTS_SHORTDATECENTURYFORMAT equ 000Ch
-          DTS_TIMEFORMAT equ 0009h
-          DTS_APPCANPARSE equ 0010h
-          DTS_RIGHTALIGN equ 0020h
-          DTN_DATETIMECHANGE equ (DTN_FIRST2 - 6)
-          NMDATETIMECHANGE struct
-            nmhdr NMHDR <>
-            dwFlags DWORD ?
-            st_ SYSTEMTIME <>
-          NMDATETIMECHANGE ends
-          tagNMDATETIMECHANGE typedef NMDATETIMECHANGE
-          LPNMDATETIMECHANGE typedef ptr NMDATETIMECHANGE
-          
-          DTN_USERSTRINGA equ (DTN_FIRST2 - 5)
-          DTN_USERSTRINGW equ (DTN_FIRST - 5)
-          NMDATETIMESTRINGA struct
-            nmhdr NMHDR <>
-            pszUserString LPCSTR ?
-            st_ SYSTEMTIME <>
-            dwFlags DWORD ?
-          NMDATETIMESTRINGA ends
-          tagNMDATETIMESTRINGA typedef NMDATETIMESTRINGA
-          LPNMDATETIMESTRINGA typedef ptr NMDATETIMESTRINGA
-          
-          NMDATETIMESTRINGW struct
-            nmhdr NMHDR <>
-            pszUserString LPCWSTR ?
-            st_ SYSTEMTIME <>
-            dwFlags DWORD ?
-          NMDATETIMESTRINGW ends
-          tagNMDATETIMESTRINGW typedef NMDATETIMESTRINGW
-          LPNMDATETIMESTRINGW typedef ptr NMDATETIMESTRINGW
-          
-          ifdef UNICODE
-            DTN_USERSTRING equ <DTN_USERSTRINGW>
-            NMDATETIMESTRING equ <NMDATETIMESTRINGW>
-            LPNMDATETIMESTRING equ <LPNMDATETIMESTRINGW>
-          else
-            DTN_USERSTRING equ <DTN_USERSTRINGA>
-            NMDATETIMESTRING equ <NMDATETIMESTRINGA>
-            LPNMDATETIMESTRING equ <LPNMDATETIMESTRINGA>
-          endif
-          DTN_WMKEYDOWNA equ (DTN_FIRST2 - 4)
-          DTN_WMKEYDOWNW equ (DTN_FIRST - 4)
-          NMDATETIMEWMKEYDOWNA struct
-            nmhdr NMHDR <>
-            nVirtKey SDWORD ?
-            pszFormat LPCSTR ?
-            st_ SYSTEMTIME <>
-          NMDATETIMEWMKEYDOWNA ends
-          tagNMDATETIMEWMKEYDOWNA typedef NMDATETIMEWMKEYDOWNA
-          LPNMDATETIMEWMKEYDOWNA typedef ptr NMDATETIMEWMKEYDOWNA
-          
-          NMDATETIMEWMKEYDOWNW struct
-            nmhdr NMHDR <>
-            nVirtKey SDWORD ?
-            pszFormat LPCWSTR ?
-            st_ SYSTEMTIME <>
-          NMDATETIMEWMKEYDOWNW ends
-          tagNMDATETIMEWMKEYDOWNW typedef NMDATETIMEWMKEYDOWNW
-          LPNMDATETIMEWMKEYDOWNW typedef ptr NMDATETIMEWMKEYDOWNW
-          
-          ifdef UNICODE
-            DTN_WMKEYDOWN equ <DTN_WMKEYDOWNW>
-            NMDATETIMEWMKEYDOWN equ <NMDATETIMEWMKEYDOWNW>
-            LPNMDATETIMEWMKEYDOWN equ <LPNMDATETIMEWMKEYDOWNW>
-          else
-            DTN_WMKEYDOWN equ <DTN_WMKEYDOWNA>
-            NMDATETIMEWMKEYDOWN equ <NMDATETIMEWMKEYDOWNA>
-            LPNMDATETIMEWMKEYDOWN equ <LPNMDATETIMEWMKEYDOWNA>
-          endif
-          DTN_FORMATA equ (DTN_FIRST2 - 3)
-          DTN_FORMATW equ (DTN_FIRST - 3)
-          NMDATETIMEFORMATA struct
-            nmhdr NMHDR <>
-            pszFormat LPCSTR ?
-            st_ SYSTEMTIME <>
-            pszDisplay LPCSTR ?
-            szDisplay CHAR 64 dup (?)
-          NMDATETIMEFORMATA ends
-          tagNMDATETIMEFORMATA typedef NMDATETIMEFORMATA
-          LPNMDATETIMEFORMATA typedef ptr NMDATETIMEFORMATA
-          
-          NMDATETIMEFORMATW struct
-            nmhdr NMHDR <>
-            pszFormat LPCWSTR ?
-            st_ SYSTEMTIME <>
-            pszDisplay LPCWSTR ?
-            szDisplay WCHAR 64 dup (?)
-          NMDATETIMEFORMATW ends
-          tagNMDATETIMEFORMATW typedef NMDATETIMEFORMATW
-          LPNMDATETIMEFORMATW typedef ptr NMDATETIMEFORMATW
-          
-          ifdef UNICODE
-            DTN_FORMAT equ <DTN_FORMATW>
-            NMDATETIMEFORMAT equ <NMDATETIMEFORMATW>
-            LPNMDATETIMEFORMAT equ <LPNMDATETIMEFORMATW>
-          else
-            DTN_FORMAT equ <DTN_FORMATA>
-            NMDATETIMEFORMAT equ <NMDATETIMEFORMATA>
-            LPNMDATETIMEFORMAT equ <LPNMDATETIMEFORMATA>
-          endif
-          DTN_FORMATQUERYA equ (DTN_FIRST2 - 2)
-          DTN_FORMATQUERYW equ (DTN_FIRST - 2)
-          NMDATETIMEFORMATQUERYA struct
-            nmhdr NMHDR <>
-            pszFormat LPCSTR ?
-            szMax SIZE_ <>
-          NMDATETIMEFORMATQUERYA ends
-          tagNMDATETIMEFORMATQUERYA typedef NMDATETIMEFORMATQUERYA
-          LPNMDATETIMEFORMATQUERYA typedef ptr NMDATETIMEFORMATQUERYA
-          
-          NMDATETIMEFORMATQUERYW struct
-            nmhdr NMHDR <>
-            pszFormat LPCWSTR ?
-            szMax SIZE_ <>
-          NMDATETIMEFORMATQUERYW ends
-          tagNMDATETIMEFORMATQUERYW typedef NMDATETIMEFORMATQUERYW
-          LPNMDATETIMEFORMATQUERYW typedef ptr NMDATETIMEFORMATQUERYW
-          
-          ifdef UNICODE
-            DTN_FORMATQUERY equ <DTN_FORMATQUERYW>
-            NMDATETIMEFORMATQUERY equ <NMDATETIMEFORMATQUERYW>
-            LPNMDATETIMEFORMATQUERY equ <LPNMDATETIMEFORMATQUERYW>
-          else
-            DTN_FORMATQUERY equ <DTN_FORMATQUERYA>
-            NMDATETIMEFORMATQUERY equ <NMDATETIMEFORMATQUERYA>
-            LPNMDATETIMEFORMATQUERY equ <LPNMDATETIMEFORMATQUERYA>
-          endif
-          DTN_DROPDOWN equ (DTN_FIRST2 - 1)
-          DTN_CLOSEUP equ <(DTN_FIRST2)>
-          GDTR_MIN equ 0001h
-          GDTR_MAX equ 0002h
-          GDT_ERROR equ -1
-          GDT_VALID equ 0
-          GDT_NONE equ 1
         endif
+        if (NTDDI_VERSION ge NTDDI_VISTA)
+          DATETIMEPICKERINFO struct @Align
+            cbSize DWORD ?
+            rcCheck RECT <>
+            stateCheck DWORD ?
+            rcButton RECT <>
+            stateButton DWORD ?
+            hwndEdit HWND ?
+            hwndUD HWND ?
+            hwndDropDown HWND ?
+          DATETIMEPICKERINFO ends
+          tagDATETIMEPICKERINFO typedef DATETIMEPICKERINFO
+          LPDATETIMEPICKERINFO typedef ptr DATETIMEPICKERINFO
+        endif
+        DTM_FIRST equ 1000h
+        DTM_GETSYSTEMTIME equ (DTM_FIRST + 1)
+        DateTime_GetSystemtime macro hdp, pst
+          exitm <SNDMSG (hdp, DTM_GETSYSTEMTIME, 0, (pst))>
+        endm
+        DTM_SETSYSTEMTIME equ (DTM_FIRST + 2)
+        DateTime_SetSystemtime macro hdp, gd, pst
+          exitm <SNDMSG (hdp, DTM_SETSYSTEMTIME, (gd), (pst))>
+        endm
+        DTM_GETRANGE equ (DTM_FIRST + 3)
+        DateTime_GetRange macro hdp, rgst
+          exitm <SNDMSG (hdp, DTM_GETRANGE, 0, (rgst))>
+        endm
+        DTM_SETRANGE equ (DTM_FIRST + 4)
+        DateTime_SetRange macro hdp, gd, rgst
+          exitm <SNDMSG (hdp, DTM_SETRANGE, (gd), (rgst))>
+        endm
+        DTM_SETFORMATA equ (DTM_FIRST + 5)
+        DTM_SETFORMATW equ (DTM_FIRST + 50)
+        ifdef UNICODE
+          DTM_SETFORMAT equ <DTM_SETFORMATW>
+        else
+          ifndef DTM_SETFORMAT
+          DTM_SETFORMAT equ <DTM_SETFORMATA>
+          endif
+        endif
+        DateTime_SetFormat macro hdp, sz
+          exitm <SNDMSG (hdp, DTM_SETFORMAT, 0, (sz))>
+        endm
+        DTM_SETMCCOLOR equ (DTM_FIRST + 6)
+        DateTime_SetMonthCalColor macro hdp, iColor, clr
+          exitm <SNDMSG (hdp, DTM_SETMCCOLOR, iColor, clr)>
+        endm
+        DTM_GETMCCOLOR equ (DTM_FIRST + 7)
+        DateTime_GetMonthCalColor macro hdp, iColor
+          exitm <SNDMSG (hdp, DTM_GETMCCOLOR, iColor, 0)>
+        endm
+        DTM_GETMONTHCAL equ (DTM_FIRST + 8)
+        DateTime_GetMonthCal macro hdp
+          exitm <SNDMSG (hdp, DTM_GETMONTHCAL, 0, 0)>
+        endm
+        DTM_SETMCFONT equ (DTM_FIRST + 9)
+        DateTime_SetMonthCalFont macro hdp, hfont, fRedraw
+          exitm <SNDMSG (hdp, DTM_SETMCFONT, (hfont), (fRedraw))>
+        endm
+        DTM_GETMCFONT equ (DTM_FIRST + 10)
+        DateTime_GetMonthCalFont macro hdp
+          exitm <SNDMSG (hdp, DTM_GETMCFONT, 0, 0)>
+        endm
+        if (NTDDI_VERSION ge NTDDI_VISTA)
+          DTM_SETMCSTYLE equ (DTM_FIRST + 11)
+          DateTime_SetMonthCalStyle macro hdp, dwStyle
+            exitm <SNDMSG (hdp, DTM_SETMCSTYLE, 0, dwStyle)>
+          endm
+          DTM_GETMCSTYLE equ (DTM_FIRST + 12)
+          DateTime_GetMonthCalStyle macro hdp
+            exitm <SNDMSG (hdp, DTM_GETMCSTYLE, 0, 0)>
+          endm
+          DTM_CLOSEMONTHCAL equ (DTM_FIRST + 13)
+          DateTime_CloseMonthCal macro hdp
+            exitm <SNDMSG (hdp, DTM_CLOSEMONTHCAL, 0, 0)>
+          endm
+          DTM_GETDATETIMEPICKERINFO equ (DTM_FIRST + 14)
+          DateTime_GetDateTimePickerInfo macro hdp, pdtpi
+            exitm <SNDMSG (hdp, DTM_GETDATETIMEPICKERINFO, 0, (pdtpi))>
+          endm
+          DTM_GETIDEALSIZE equ (DTM_FIRST + 15)
+          DateTime_GetIdealSize macro hdp, psize
+            exitm <SNDMSG ((hdp), DTM_GETIDEALSIZE, 0, (psize))>
+          endm
+        endif
+        DTS_UPDOWN equ 0001h
+        DTS_SHOWNONE equ 0002h
+        DTS_SHORTDATEFORMAT equ 0000h
+        DTS_LONGDATEFORMAT equ 0004h
+        DTS_SHORTDATECENTURYFORMAT equ 000Ch
+        DTS_TIMEFORMAT equ 0009h
+        DTS_APPCANPARSE equ 0010h
+        DTS_RIGHTALIGN equ 0020h
+        DTN_DATETIMECHANGE equ (DTN_FIRST2 - 6)
+        NMDATETIMECHANGE struct @Align
+          nmhdr NMHDR <>
+          dwFlags DWORD ?
+          st_ SYSTEMTIME <>
+        NMDATETIMECHANGE ends
+        tagNMDATETIMECHANGE typedef NMDATETIMECHANGE
+        LPNMDATETIMECHANGE typedef ptr NMDATETIMECHANGE
+        DTN_USERSTRINGA equ (DTN_FIRST2 - 5)
+        DTN_USERSTRINGW equ (DTN_FIRST - 5)
+        NMDATETIMESTRINGA struct @Align
+          nmhdr NMHDR <>
+          pszUserString LPCSTR ?
+          st_ SYSTEMTIME <>
+          dwFlags DWORD ?
+        NMDATETIMESTRINGA ends
+        tagNMDATETIMESTRINGA typedef NMDATETIMESTRINGA
+        LPNMDATETIMESTRINGA typedef ptr NMDATETIMESTRINGA
+        NMDATETIMESTRINGW struct @Align
+          nmhdr NMHDR <>
+          pszUserString LPCWSTR ?
+          st_ SYSTEMTIME <>
+          dwFlags DWORD ?
+        NMDATETIMESTRINGW ends
+        tagNMDATETIMESTRINGW typedef NMDATETIMESTRINGW
+        LPNMDATETIMESTRINGW typedef ptr NMDATETIMESTRINGW
+        ifdef UNICODE
+          DTN_USERSTRING equ <DTN_USERSTRINGW>
+          NMDATETIMESTRING equ <NMDATETIMESTRINGW>
+          LPNMDATETIMESTRING equ <LPNMDATETIMESTRINGW>
+        else
+          ifndef DTN_USERSTRING
+          DTN_USERSTRING equ <DTN_USERSTRINGA>
+          endif
+          ifndef NMDATETIMESTRING
+          NMDATETIMESTRING equ <NMDATETIMESTRINGA>
+          endif
+          ifndef LPNMDATETIMESTRING
+          LPNMDATETIMESTRING equ <LPNMDATETIMESTRINGA>
+          endif
+        endif
+        DTN_WMKEYDOWNA equ (DTN_FIRST2 - 4)
+        DTN_WMKEYDOWNW equ (DTN_FIRST - 4)
+        NMDATETIMEWMKEYDOWNA struct @Align
+          nmhdr NMHDR <>
+          nVirtKey SDWORD ?
+          pszFormat LPCSTR ?
+          st_ SYSTEMTIME <>
+        NMDATETIMEWMKEYDOWNA ends
+        tagNMDATETIMEWMKEYDOWNA typedef NMDATETIMEWMKEYDOWNA
+        LPNMDATETIMEWMKEYDOWNA typedef ptr NMDATETIMEWMKEYDOWNA
+        NMDATETIMEWMKEYDOWNW struct @Align
+          nmhdr NMHDR <>
+          nVirtKey SDWORD ?
+          pszFormat LPCWSTR ?
+          st_ SYSTEMTIME <>
+        NMDATETIMEWMKEYDOWNW ends
+        tagNMDATETIMEWMKEYDOWNW typedef NMDATETIMEWMKEYDOWNW
+        LPNMDATETIMEWMKEYDOWNW typedef ptr NMDATETIMEWMKEYDOWNW
+        ifdef UNICODE
+          DTN_WMKEYDOWN equ <DTN_WMKEYDOWNW>
+          NMDATETIMEWMKEYDOWN equ <NMDATETIMEWMKEYDOWNW>
+          LPNMDATETIMEWMKEYDOWN equ <LPNMDATETIMEWMKEYDOWNW>
+        else
+          ifndef DTN_WMKEYDOWN
+          DTN_WMKEYDOWN equ <DTN_WMKEYDOWNA>
+          endif
+          ifndef NMDATETIMEWMKEYDOWN
+          NMDATETIMEWMKEYDOWN equ <NMDATETIMEWMKEYDOWNA>
+          endif
+          ifndef LPNMDATETIMEWMKEYDOWN
+          LPNMDATETIMEWMKEYDOWN equ <LPNMDATETIMEWMKEYDOWNA>
+          endif
+        endif
+        DTN_FORMATA equ (DTN_FIRST2 - 3)
+        DTN_FORMATW equ (DTN_FIRST - 3)
+        NMDATETIMEFORMATA struct @Align
+          nmhdr NMHDR <>
+          pszFormat LPCSTR ?
+          st_ SYSTEMTIME <>
+          pszDisplay LPCSTR ?
+          szDisplay CHAR 64 dup (?)
+        NMDATETIMEFORMATA ends
+        tagNMDATETIMEFORMATA typedef NMDATETIMEFORMATA
+        LPNMDATETIMEFORMATA typedef ptr NMDATETIMEFORMATA
+        NMDATETIMEFORMATW struct @Align
+          nmhdr NMHDR <>
+          pszFormat LPCWSTR ?
+          st_ SYSTEMTIME <>
+          pszDisplay LPCWSTR ?
+          szDisplay WCHAR 64 dup (?)
+        NMDATETIMEFORMATW ends
+        tagNMDATETIMEFORMATW typedef NMDATETIMEFORMATW
+        LPNMDATETIMEFORMATW typedef ptr NMDATETIMEFORMATW
+        ifdef UNICODE
+          DTN_FORMAT equ <DTN_FORMATW>
+          NMDATETIMEFORMAT equ <NMDATETIMEFORMATW>
+          LPNMDATETIMEFORMAT equ <LPNMDATETIMEFORMATW>
+        else
+          ifndef DTN_FORMAT
+          DTN_FORMAT equ <DTN_FORMATA>
+          endif
+          ifndef NMDATETIMEFORMAT
+          NMDATETIMEFORMAT equ <NMDATETIMEFORMATA>
+          endif
+          ifndef LPNMDATETIMEFORMAT
+          LPNMDATETIMEFORMAT equ <LPNMDATETIMEFORMATA>
+          endif
+        endif
+        DTN_FORMATQUERYA equ (DTN_FIRST2 - 2)
+        DTN_FORMATQUERYW equ (DTN_FIRST - 2)
+        NMDATETIMEFORMATQUERYA struct @Align
+          nmhdr NMHDR <>
+          pszFormat LPCSTR ?
+          szMax SIZE_ <>
+        NMDATETIMEFORMATQUERYA ends
+        tagNMDATETIMEFORMATQUERYA typedef NMDATETIMEFORMATQUERYA
+        LPNMDATETIMEFORMATQUERYA typedef ptr NMDATETIMEFORMATQUERYA
+        NMDATETIMEFORMATQUERYW struct @Align
+          nmhdr NMHDR <>
+          pszFormat LPCWSTR ?
+          szMax SIZE_ <>
+        NMDATETIMEFORMATQUERYW ends
+        tagNMDATETIMEFORMATQUERYW typedef NMDATETIMEFORMATQUERYW
+        LPNMDATETIMEFORMATQUERYW typedef ptr NMDATETIMEFORMATQUERYW
+        ifdef UNICODE
+          DTN_FORMATQUERY equ <DTN_FORMATQUERYW>
+          NMDATETIMEFORMATQUERY equ <NMDATETIMEFORMATQUERYW>
+          LPNMDATETIMEFORMATQUERY equ <LPNMDATETIMEFORMATQUERYW>
+        else
+          ifndef DTN_FORMATQUERY
+          DTN_FORMATQUERY equ <DTN_FORMATQUERYA>
+          endif
+          ifndef NMDATETIMEFORMATQUERY
+          NMDATETIMEFORMATQUERY equ <NMDATETIMEFORMATQUERYA>
+          endif
+          ifndef LPNMDATETIMEFORMATQUERY
+          LPNMDATETIMEFORMATQUERY equ <LPNMDATETIMEFORMATQUERYA>
+          endif
+        endif
+        DTN_DROPDOWN equ (DTN_FIRST2 - 1)
+        DTN_CLOSEUP equ <(DTN_FIRST2)>
+        GDTR_MIN equ 0001h
+        GDTR_MAX equ 0002h
+        GDT_ERROR equ -1
+        GDT_VALID equ 0
+        GDT_NONE equ 1
       endif
       ifndef NOIPADDRESS
         IPM_CLEARADDRESS equ (WM_USER + 100)
@@ -5840,17 +6110,18 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           WC_IPADDRESS equ <WC_IPADDRESSW>
         else
+          ifndef WC_IPADDRESS
           WC_IPADDRESS equ <WC_IPADDRESSA>
+          endif
         endif
         IPN_FIELDCHANGED equ (IPN_FIRST - 0)
-        NMIPADDRESS struct
+        NMIPADDRESS struct @Align
           hdr NMHDR <>
           iField SDWORD ?
           iValue SDWORD ?
         NMIPADDRESS ends
         tagNMIPADDRESS typedef NMIPADDRESS
         LPNMIPADDRESS typedef ptr NMIPADDRESS
-        
         MAKEIPRANGE macro low_, high_
           exitm <((((high_) shl 8) + (low_)))>
         endm
@@ -5876,7 +6147,9 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           WC_PAGESCROLLER equ <WC_PAGESCROLLERW>
         else
+          ifndef WC_PAGESCROLLER
           WC_PAGESCROLLER equ <WC_PAGESCROLLERA>
+          endif
         endif
         PGS_VERT equ 00000000h
         PGS_HORZ equ 00000001h
@@ -5953,10 +6226,8 @@ ifndef _INC_COMMCTRL
         PGK_SHIFT equ 1
         PGK_CONTROL equ 2
         PGK_MENU equ 4
-        ifdef _WIN32
-          include pshpack1.inc
-        endif
-        NMPGSCROLL struct 1
+        @PackPush 1
+        NMPGSCROLL struct @Align
           hdr NMHDR <>
           fwKeys WORD ?
           rcParent RECT <>
@@ -5966,23 +6237,19 @@ ifndef _INC_COMMCTRL
           iScroll SDWORD ?
         NMPGSCROLL ends
         LPNMPGSCROLL typedef ptr NMPGSCROLL
-        
-        ifdef _WIN32
-          include poppack.inc
-        endif
+        @PackPop
         PGN_CALCSIZE equ (PGN_FIRST - 2)
         PGF_CALCWIDTH equ 1
         PGF_CALCHEIGHT equ 2
-        NMPGCALCSIZE struct
+        NMPGCALCSIZE struct @Align
           hdr NMHDR <>
           dwFlag DWORD ?
           iWidth SDWORD ?
           iHeight SDWORD ?
         NMPGCALCSIZE ends
         LPNMPGCALCSIZE typedef ptr NMPGCALCSIZE
-        
         PGN_HOTITEMCHANGE equ (PGN_FIRST - 3)
-        NMPGHOTITEM struct
+        NMPGHOTITEM struct @Align
           hdr NMHDR <>
           idOld SDWORD ?
           idNew SDWORD ?
@@ -5990,7 +6257,6 @@ ifndef _INC_COMMCTRL
         NMPGHOTITEM ends
         tagNMPGHOTITEM typedef NMPGHOTITEM
         LPNMPGHOTITEM typedef ptr NMPGHOTITEM
-        
       endif
       ifndef NONATIVEFONTCTL
         WC_NATIVEFONTCTLW equ <L("NativeFontCtl")>
@@ -5998,7 +6264,9 @@ ifndef _INC_COMMCTRL
         ifdef UNICODE
           WC_NATIVEFONTCTL equ <WC_NATIVEFONTCTLW>
         else
+          ifndef WC_NATIVEFONTCTL
           WC_NATIVEFONTCTL equ <WC_NATIVEFONTCTLA>
+          endif
         endif
         NFS_EDIT equ 0001h
         NFS_STATIC equ 0002h
@@ -6008,30 +6276,28 @@ ifndef _INC_COMMCTRL
         NFS_USEFONTASSOC equ 0020h
       endif
       ifndef NOBUTTON
-        ifdef _WIN32
-          WC_BUTTONA equ <"Button">
-          WC_BUTTONW equ <L("Button")>
-          ifdef UNICODE
-            WC_BUTTON equ <WC_BUTTONW>
-          else
-            WC_BUTTON equ <WC_BUTTONA>
-          endif
+        WC_BUTTONA equ <"Button">
+        WC_BUTTONW equ <L("Button")>
+        ifdef UNICODE
+          WC_BUTTON equ <WC_BUTTONW>
         else
-          ;[...]
+          ifndef WC_BUTTON
+          WC_BUTTON equ <WC_BUTTONA>
+          endif
         endif
+        ;[...]
         if (NTDDI_VERSION ge NTDDI_WINXP)
           BUTTON_IMAGELIST_ALIGN_LEFT equ 0
           BUTTON_IMAGELIST_ALIGN_RIGHT equ 1
           BUTTON_IMAGELIST_ALIGN_TOP equ 2
           BUTTON_IMAGELIST_ALIGN_BOTTOM equ 3
           BUTTON_IMAGELIST_ALIGN_CENTER equ 4
-          BUTTON_IMAGELIST struct
+          BUTTON_IMAGELIST struct @Align
             himl HIMAGELIST ?
             margin RECT <>
             uAlign UINT ?
           BUTTON_IMAGELIST ends
           PBUTTON_IMAGELIST typedef ptr BUTTON_IMAGELIST
-          
           BCM_GETIDEALSIZE equ (BCM_FIRST + 0001h)
           Button_GetIdealSize macro hwnd, psize
             exitm <SNDMSG ((hwnd), BCM_GETIDEALSIZE, 0, (psize))>
@@ -6052,13 +6318,12 @@ ifndef _INC_COMMCTRL
           Button_GetTextMargin macro hwnd, pmargin
             exitm <SNDMSG ((hwnd), BCM_GETTEXTMARGIN, 0, (pmargin))>
           endm
-          NMBCHOTITEM struct
+          NMBCHOTITEM struct @Align
             hdr NMHDR <>
             dwFlags DWORD ?
           NMBCHOTITEM ends
           tagNMBCHOTITEM typedef NMBCHOTITEM
           LPNMBCHOTITEM typedef ptr NMBCHOTITEM
-          
           BCN_HOTITEMCHANGE equ (BCN_FIRST + 0001h)
           BST_HOT equ 0200h
         endif
@@ -6076,7 +6341,7 @@ ifndef _INC_COMMCTRL
           BCSS_STRETCH equ 0002h
           BCSS_ALIGNLEFT equ 0004h
           BCSS_IMAGE equ 0008h
-          BUTTON_SPLITINFO struct
+          BUTTON_SPLITINFO struct @Align
             mask_ UINT ?
             himlGlyph HIMAGELIST ?
             uSplitStyle UINT ?
@@ -6084,7 +6349,6 @@ ifndef _INC_COMMCTRL
           BUTTON_SPLITINFO ends
           tagBUTTON_SPLITINFO typedef BUTTON_SPLITINFO
           PBUTTON_SPLITINFO typedef ptr BUTTON_SPLITINFO
-          
           BCM_SETDROPDOWNSTATE equ (BCM_FIRST + 0006h)
           Button_SetDropDownState macro hwnd, fDropDown
             exitm <SNDMSG ((hwnd), BCM_SETDROPDOWNSTATE, (fDropDown), 0)>
@@ -6115,41 +6379,45 @@ ifndef _INC_COMMCTRL
               exitm <SNDMSG ((hwnd), BCM_SETSHIELD, 0, fRequired)>
             endm
           endif
-          BCCL_NOGLYPH equ -1
-          NMBCDROPDOWN struct
+          BCCL_NOGLYPH equ (- 1)
+          NMBCDROPDOWN struct @Align
             hdr NMHDR <>
             rcButton RECT <>
           NMBCDROPDOWN ends
           tagNMBCDROPDOWN typedef NMBCDROPDOWN
           LPNMBCDROPDOWN typedef ptr NMBCDROPDOWN
-          
           BCN_DROPDOWN equ (BCN_FIRST + 0002h)
         endif
       endif
       ifndef NOSTATIC
-        ifdef _WIN32
-          WC_STATICA equ <"Static">
-          WC_STATICW equ <L("Static")>
-          ifdef UNICODE
-            WC_STATIC equ <WC_STATICW>
-          else
-            WC_STATIC equ <WC_STATICA>
-          endif
+        WC_STATICA equ <"Static">
+        WC_STATICW equ <L("Static")>
+        ifdef UNICODE
+          WC_STATIC equ <WC_STATICW>
         else
-          ;[...]
+          ifndef WC_STATIC
+          WC_STATIC equ <WC_STATICA>
+          endif
         endif
+        ;[...]
       endif
       ifndef NOEDIT
-        ifdef _WIN32
-          WC_EDITA equ <"Edit">
-          WC_EDITW equ <L("Edit")>
-          ifdef UNICODE
-            WC_EDIT equ <WC_EDITW>
-          else
-            WC_EDIT equ <WC_EDITA>
-          endif
+        WC_EDITA equ <"Edit">
+        WC_EDITW equ <L("Edit")>
+        ifdef UNICODE
+          WC_EDIT equ <WC_EDITW>
         else
-          ;[...]
+          ifndef WC_EDIT
+          WC_EDIT equ <WC_EDITA>
+          endif
+        endif
+        ;[...]
+        if (NTDDI_VERSION ge NTDDI_WIN10_RS5)
+          ES_EX_ALLOWEOL_CR equ 0001h
+          ES_EX_ALLOWEOL_LF equ 0002h
+          ES_EX_ALLOWEOL_ALL equ (ES_EX_ALLOWEOL_CR or ES_EX_ALLOWEOL_LF)
+          ES_EX_CONVERT_EOL_ON_PASTE equ 0004h
+          ES_EX_ZOOMABLE equ 0010h
         endif
         if (NTDDI_VERSION ge NTDDI_WINXP)
           EM_SETCUEBANNER equ (ECM_FIRST + 1)
@@ -6163,7 +6431,7 @@ ifndef _INC_COMMCTRL
           Edit_GetCueBannerText macro hwnd, lpwText, cchText
             exitm <SNDMSG ((hwnd), EM_GETCUEBANNER, (lpwText), (cchText))>
           endm
-          EDITBALLOONTIP struct
+          EDITBALLOONTIP struct @Align
             cbStruct DWORD ?
             pszTitle LPCWSTR ?
             pszText LPCWSTR ?
@@ -6171,7 +6439,6 @@ ifndef _INC_COMMCTRL
           EDITBALLOONTIP ends
           _tagEDITBALLOONTIP typedef EDITBALLOONTIP
           PEDITBALLOONTIP typedef ptr EDITBALLOONTIP
-          
           EM_SHOWBALLOONTIP equ (ECM_FIRST + 3)
           Edit_ShowBalloonTip macro hwnd, peditballoontip
             exitm <SNDMSG ((hwnd), EM_SHOWBALLOONTIP, 0, (peditballoontip))>
@@ -6199,32 +6466,109 @@ ifndef _INC_COMMCTRL
         Edit_TakeFocus macro hwndCtl
           exitm <(SNDMSG ((hwndCtl), EM_TAKEFOCUS, 0, 0))>
         endm
+        if (NTDDI_VERSION ge NTDDI_WIN10_RS5)
+          EC_ENDOFLINE typedef SDWORD
+          EC_ENDOFLINE_DETECTFROMCONTENT equ 0
+          EC_ENDOFLINE_CRLF equ 1
+          EC_ENDOFLINE_CR equ 2
+          EC_ENDOFLINE_LF equ 3
+
+          EM_SETEXTENDEDSTYLE equ (ECM_FIRST + 10)
+          Edit_SetExtendedStyle macro hwndCtl, dw_, dwMask
+            exitm <SNDMSG ((hwndCtl), EM_SETEXTENDEDSTYLE, (dwMask), (dw_))>
+          endm
+          EM_GETEXTENDEDSTYLE equ (ECM_FIRST + 11)
+          Edit_GetExtendedStyle macro hwndCtl
+            exitm <SNDMSG ((hwndCtl), EM_GETEXTENDEDSTYLE, 0, 0)>
+          endm
+          EM_SETENDOFLINE equ (ECM_FIRST + 12)
+          Edit_SetEndOfLine macro hwndCtl, eolType
+            exitm <SNDMSG ((hwndCtl), EM_SETENDOFLINE, (eolType), 0)>
+          endm
+          EM_GETENDOFLINE equ (ECM_FIRST + 13)
+          Edit_GetEndOfLine macro hwndCtl
+            exitm <(EC_ENDOFLINE) SNDMSG ((hwndCtl), EM_GETENDOFLINE, 0, 0)>
+          endm
+          EM_ENABLESEARCHWEB equ (ECM_FIRST + 14)
+          Edit_EnableSearchWeb macro hwndCtl, enable
+            exitm <SNDMSG ((hwndCtl), EM_ENABLESEARCHWEB, (enable), 0)>
+          endm
+          EM_SEARCHWEB equ (ECM_FIRST + 15)
+          Edit_SearchWeb macro hwndCtl
+            exitm <SNDMSG ((hwndCtl), EM_SEARCHWEB, 0, 0)>
+          endm
+          EM_SETCARETINDEX equ (ECM_FIRST + 17)
+          Edit_SetCaretIndex macro hwndCtl, newCaretPosition
+            exitm <SNDMSG ((hwndCtl), EM_SETCARETINDEX, (newCaretIndex), 0)>
+          endm
+          EM_GETCARETINDEX equ (ECM_FIRST + 18)
+          Edit_GetCaretIndex macro hwndCtl
+            exitm <SNDMSG ((hwndCtl), EM_GETCARETINDEX, 0, 0)>
+          endm
+          EM_GETZOOM equ (WM_USER + 224)
+          Edit_GetZoom macro hwndCtl, numerator, denominator
+            exitm <SNDMSG ((hwndCtl), EM_GETZOOM, (numerator), (denominator))>
+          endm
+          EM_SETZOOM equ (WM_USER + 225)
+          Edit_SetZoom macro hwndCtl, numerator, denominator
+            exitm <SNDMSG ((hwndCtl), EM_SETZOOM, (numerator), (denominator))>
+          endm
+          EM_FILELINEFROMCHAR equ (ECM_FIRST + 19)
+          Edit_GetFileLineFromChar macro hwndCtl, characterIndex
+            exitm <SNDMSG ((hwndCtl), EM_FILELINEFROMCHAR, (characterIndex), 0)>
+          endm
+          EM_FILELINEINDEX equ (ECM_FIRST + 20)
+          Edit_GetFileLineIndex macro hwndCtl, lineNumber
+            exitm <SNDMSG ((hwndCtl), EM_FILELINEINDEX, (lineNumber), 0)>
+          endm
+          EM_FILELINELENGTH equ (ECM_FIRST + 21)
+          Edit_GetFileLineLength macro hwndCtl, characterIndex
+            exitm <SNDMSG ((hwndCtl), EM_FILELINELENGTH, (characterIndex), 0)>
+          endm
+          EM_GETFILELINE equ (ECM_FIRST + 22)
+          Edit_GetFileLine macro hwndCtl, lineNumber, textBuffer
+            exitm <SNDMSG ((hwndCtl), EM_GETFILELINE, (lineNumber), (textBuffer))>
+          endm
+          EM_GETFILELINECOUNT equ (ECM_FIRST + 23)
+          Edit_GetFileLineCount macro hwndCtl
+            exitm <SNDMSG ((hwndCtl), EM_GETFILELINECOUNT, 0, 0)>
+          endm
+          EN_SEARCHWEB equ (EN_FIRST - 0)
+          EC_SEARCHWEB_ENTRYPOINT typedef SDWORD
+          EC_SEARCHWEB_ENTRYPOINT_EXTERNAL equ 0
+          EC_SEARCHWEB_ENTRYPOINT_CONTEXTMENU equ 1
+
+          NMSEARCHWEB struct @Align
+            hdr NMHDR <>
+            entrypoint EC_SEARCHWEB_ENTRYPOINT ?
+            hasQueryText BOOL ?
+            invokeSucceeded BOOL ?
+          NMSEARCHWEB ends
+        endif
       endif
       ifndef NOLISTBOX
-        ifdef _WIN32
-          WC_LISTBOXA equ <"ListBox">
-          WC_LISTBOXW equ <L("ListBox")>
-          ifdef UNICODE
-            WC_LISTBOX equ <WC_LISTBOXW>
-          else
-            WC_LISTBOX equ <WC_LISTBOXA>
-          endif
+        WC_LISTBOXA equ <"ListBox">
+        WC_LISTBOXW equ <L("ListBox")>
+        ifdef UNICODE
+          WC_LISTBOX equ <WC_LISTBOXW>
         else
-          ;[...]
+          ifndef WC_LISTBOX
+          WC_LISTBOX equ <WC_LISTBOXA>
+          endif
         endif
+        ;[...]
       endif
       ifndef NOCOMBOBOX
-        ifdef _WIN32
-          WC_COMBOBOXA equ <"ComboBox">
-          WC_COMBOBOXW equ <L("ComboBox")>
-          ifdef UNICODE
-            WC_COMBOBOX equ <WC_COMBOBOXW>
-          else
-            WC_COMBOBOX equ <WC_COMBOBOXA>
-          endif
+        WC_COMBOBOXA equ <"ComboBox">
+        WC_COMBOBOXW equ <L("ComboBox")>
+        ifdef UNICODE
+          WC_COMBOBOX equ <WC_COMBOBOXW>
         else
-          ;[...]
+          ifndef WC_COMBOBOX
+          WC_COMBOBOX equ <WC_COMBOBOXA>
+          endif
         endif
+        ;[...]
       endif
       if (NTDDI_VERSION ge NTDDI_WINXP)
         CB_SETMINVISIBLE equ (CBM_FIRST + 1)
@@ -6245,25 +6589,23 @@ ifndef _INC_COMMCTRL
         endm
       endif
       ifndef NOSCROLLBAR
-        ifdef _WIN32
-          WC_SCROLLBARA equ <"ScrollBar">
-          WC_SCROLLBARW equ <L("ScrollBar")>
-          ifdef UNICODE
-            WC_SCROLLBAR equ <WC_SCROLLBARW>
-          else
-            WC_SCROLLBAR equ <WC_SCROLLBARA>
-          endif
+        WC_SCROLLBARA equ <"ScrollBar">
+        WC_SCROLLBARW equ <L("ScrollBar")>
+        ifdef UNICODE
+          WC_SCROLLBAR equ <WC_SCROLLBARW>
         else
-          ;[...]
+          ifndef WC_SCROLLBAR
+          WC_SCROLLBAR equ <WC_SCROLLBARA>
+          endif
         endif
+        ;[...]
       endif
       ifndef NOTASKDIALOG
         if (NTDDI_VERSION ge NTDDI_VISTA)
-          ifdef _WIN32
-            include pshpack1.inc
-          endif
+          @PackPush 1
           TYPE_PFTASKDIALOGCALLBACK typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM, :LONG_PTR
           PFTASKDIALOGCALLBACK typedef ptr TYPE_PFTASKDIALOGCALLBACK
+
           _TASKDIALOG_FLAGS typedef SDWORD
           TDF_ENABLE_HYPERLINKS equ 0001h
           TDF_USE_HICON_MAIN equ 0002h
@@ -6285,7 +6627,7 @@ ifndef _INC_COMMCTRL
             TDF_NO_SET_FOREGROUND equ 00010000h
           endif
           TDF_SIZE_TO_CONTENT equ 01000000h
-          
+
           TASKDIALOG_FLAGS typedef SDWORD
           TASKDIALOG_MESSAGES typedef SDWORD
           TDM_NAVIGATE_PAGE equ WM_USER + 101
@@ -6304,7 +6646,7 @@ ifndef _INC_COMMCTRL
           TDM_SET_BUTTON_ELEVATION_REQUIRED_STATE equ WM_USER + 115
           TDM_UPDATE_ICON equ WM_USER + 116
           _TASKDIALOG_MESSAGES typedef TASKDIALOG_MESSAGES
-          
+
           TASKDIALOG_NOTIFICATIONS typedef SDWORD
           TDN_CREATED equ 0
           TDN_NAVIGATED equ 1
@@ -6318,8 +6660,8 @@ ifndef _INC_COMMCTRL
           TDN_HELP equ 9
           TDN_EXPANDO_BUTTON_CLICKED equ 10
           _TASKDIALOG_NOTIFICATIONS typedef TASKDIALOG_NOTIFICATIONS
-          
-          TASKDIALOG_BUTTON struct 1
+
+          TASKDIALOG_BUTTON struct @Align
             nButtonID SDWORD ?
             pszButtonText PCWSTR ?
           TASKDIALOG_BUTTON ends
@@ -6330,16 +6672,16 @@ ifndef _INC_COMMCTRL
           TDE_FOOTER equ 2
           TDE_MAIN_INSTRUCTION equ 3
           _TASKDIALOG_ELEMENTS typedef TASKDIALOG_ELEMENTS
-          
+
           TASKDIALOG_ICON_ELEMENTS typedef SDWORD
           TDIE_ICON_MAIN equ 0
           TDIE_ICON_FOOTER equ 1
           _TASKDIALOG_ICON_ELEMENTS typedef TASKDIALOG_ICON_ELEMENTS
-          
-          TD_WARNING_ICON equ MAKEINTRESOURCEW(0FFFFh)
-          TD_ERROR_ICON equ MAKEINTRESOURCEW(0FFFEh)
-          TD_INFORMATION_ICON equ MAKEINTRESOURCEW(0FFFDh)
-          TD_SHIELD_ICON equ MAKEINTRESOURCEW(0FFFCh)
+
+          TD_WARNING_ICON equ MAKEINTRESOURCEW(- 1)
+          TD_ERROR_ICON equ MAKEINTRESOURCEW(- 2)
+          TD_INFORMATION_ICON equ MAKEINTRESOURCEW(- 3)
+          TD_SHIELD_ICON equ MAKEINTRESOURCEW(- 4)
         endif
         if (NTDDI_VERSION ge NTDDI_VISTA)
           _TASKDIALOG_COMMON_BUTTON_FLAGS typedef SDWORD
@@ -6349,9 +6691,9 @@ ifndef _INC_COMMCTRL
           TDCBF_CANCEL_BUTTON equ 0008h
           TDCBF_RETRY_BUTTON equ 0010h
           TDCBF_CLOSE_BUTTON equ 0020h
-          
+
           TASKDIALOG_COMMON_BUTTON_FLAGS typedef SDWORD
-          TASKDIALOGCONFIG struct 1
+          TASKDIALOGCONFIG struct @Align
             cbSize UINT ?
             hwndParent HWND ?
             hInstance HINSTANCE ?
@@ -6374,7 +6716,7 @@ ifndef _INC_COMMCTRL
             pszExpandedInformation PCWSTR ?
             pszExpandedControlText PCWSTR ?
             pszCollapsedControlText PCWSTR ?
-            union DUMMYUNIONNAME2
+            union
               hFooterIcon HICON ?
               pszFooterIcon PCWSTR ?
             ends
@@ -6386,9 +6728,7 @@ ifndef _INC_COMMCTRL
           _TASKDIALOGCONFIG typedef TASKDIALOGCONFIG
           @DefProto DllImport, TaskDialogIndirect, WIN_STD_CALL_CONV,, <:ptr TASKDIALOGCONFIG, :ptr SDWORD, :ptr SDWORD, :ptr BOOL>, 16
           @DefProto DllImport, TaskDialog, WIN_STD_CALL_CONV,, <:HWND, :HINSTANCE, :PCWSTR, :PCWSTR, :PCWSTR, :TASKDIALOG_COMMON_BUTTON_FLAGS, :PCWSTR, :ptr SDWORD>, 32
-          ifdef _WIN32
-            include poppack.inc
-          endif
+          @PackPop
         endif
       endif
       ifndef NOMUI
@@ -6396,73 +6736,89 @@ ifndef _INC_COMMCTRL
         GetMUILanguage proto WIN_STD_CALL_CONV
       endif
       include dpa_dsa.inc
-      ifdef _WIN32
-        ifndef NOTRACKMOUSEEVENT
+      ifndef NOTRACKMOUSEEVENT
+        ifndef WM_MOUSEHOVER
           ifndef WM_MOUSEHOVER
-            WM_MOUSEHOVER equ 02A1h
-            WM_MOUSELEAVE equ 02A3h
+          WM_MOUSEHOVER equ 02A1h
           endif
+          ifndef WM_MOUSELEAVE
+          WM_MOUSELEAVE equ 02A3h
+          endif
+        endif
+        ifndef TME_HOVER
           ifndef TME_HOVER
-            TME_HOVER equ 00000001h
-            TME_LEAVE equ 00000002h
-            if (WINVER ge 0500h)
-              TME_NONCLIENT equ 00000010h
+          TME_HOVER equ 00000001h
+          endif
+          ifndef TME_LEAVE
+          TME_LEAVE equ 00000002h
+          endif
+          if (WINVER ge 0500h)
+            ifndef TME_NONCLIENT
+            TME_NONCLIENT equ 00000010h
             endif
-            TME_QUERY equ 40000000h
-            TME_CANCEL equ 80000000h
-            HOVER_DEFAULT equ 0FFFFFFFFh
-            TRACKMOUSEEVENT struct
-              cbSize DWORD ?
-              dwFlags DWORD ?
-              hwndTrack HWND ?
-              dwHoverTime DWORD ?
-            TRACKMOUSEEVENT ends
-            tagTRACKMOUSEEVENT typedef TRACKMOUSEEVENT
-            LPTRACKMOUSEEVENT typedef ptr TRACKMOUSEEVENT
-            
           endif
-          @DefProto DllImport, _TrackMouseEvent, WIN_STD_CALL_CONV,, <:LPTRACKMOUSEEVENT>, 4
-        endif
-        ifndef NOFLATSBAPIS
-          WSB_PROP_CYVSCROLL equ 00000001h
-          WSB_PROP_CXHSCROLL equ 00000002h
-          WSB_PROP_CYHSCROLL equ 00000004h
-          WSB_PROP_CXVSCROLL equ 00000008h
-          WSB_PROP_CXHTHUMB equ 00000010h
-          WSB_PROP_CYVTHUMB equ 00000020h
-          WSB_PROP_VBKGCOLOR equ 00000040h
-          WSB_PROP_HBKGCOLOR equ 00000080h
-          WSB_PROP_VSTYLE equ 00000100h
-          WSB_PROP_HSTYLE equ 00000200h
-          WSB_PROP_WINSTYLE equ 00000400h
-          WSB_PROP_PALETTE equ 00000800h
-          WSB_PROP_MASK equ 00000FFFh
-          FSB_FLAT_MODE equ 2
-          FSB_ENCARTA_MODE equ 1
-          FSB_REGULAR_MODE equ 0
-          @DefProto DllImport, FlatSB_EnableScrollBar, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :UINT>, 12
-          @DefProto DllImport, FlatSB_ShowScrollBar, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :BOOL>, 12
-          @DefProto DllImport, FlatSB_GetScrollRange, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LPINT, :LPINT>, 16
-          @DefProto DllImport, FlatSB_GetScrollInfo, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LPSCROLLINFO>, 12
-          @DefProto DllImport, FlatSB_GetScrollPos, WIN_STD_CALL_CONV,, <:HWND, :SDWORD>, 8
-          @DefProto DllImport, FlatSB_GetScrollProp, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LPINT>, 12
-          ifdef _WIN64
-            @DefProto DllImport, FlatSB_GetScrollPropPtr, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :PINT_PTR>, 12
-          else
-            FlatSB_GetScrollPropPtr equ <FlatSB_GetScrollProp>
+          ifndef TME_QUERY
+          TME_QUERY equ 40000000h
           endif
-          @DefProto DllImport, FlatSB_SetScrollPos, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :SDWORD, :BOOL>, 16
-          @DefProto DllImport, FlatSB_SetScrollInfo, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LPSCROLLINFO, :BOOL>, 16
-          @DefProto DllImport, FlatSB_SetScrollRange, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :SDWORD, :SDWORD, :BOOL>, 20
-          @DefProto DllImport, FlatSB_SetScrollProp, WIN_STD_CALL_CONV,, <:HWND, :UINT, :INT_PTR, :BOOL>, 16
-          FlatSB_SetScrollPropPtr equ <FlatSB_SetScrollProp>
-          @DefProto DllImport, InitializeFlatSB, WIN_STD_CALL_CONV,, <:HWND>, 4
-          @DefProto DllImport, UninitializeFlatSB, WIN_STD_CALL_CONV,, <:HWND>, 4
+          ifndef TME_CANCEL
+          TME_CANCEL equ 80000000h
+          endif
+          ifndef HOVER_DEFAULT
+          HOVER_DEFAULT equ 0FFFFFFFFh
+          endif
+          TRACKMOUSEEVENT struct @Align
+            cbSize DWORD ?
+            dwFlags DWORD ?
+            hwndTrack HWND ?
+            dwHoverTime DWORD ?
+          TRACKMOUSEEVENT ends
+          tagTRACKMOUSEEVENT typedef TRACKMOUSEEVENT
+          LPTRACKMOUSEEVENT typedef ptr TRACKMOUSEEVENT
         endif
+        @DefProto DllImport, _TrackMouseEvent, WIN_STD_CALL_CONV,, <:LPTRACKMOUSEEVENT>, 4
+      endif
+      ifndef NOFLATSBAPIS
+        WSB_PROP_CYVSCROLL equ 00000001h
+        WSB_PROP_CXHSCROLL equ 00000002h
+        WSB_PROP_CYHSCROLL equ 00000004h
+        WSB_PROP_CXVSCROLL equ 00000008h
+        WSB_PROP_CXHTHUMB equ 00000010h
+        WSB_PROP_CYVTHUMB equ 00000020h
+        WSB_PROP_VBKGCOLOR equ 00000040h
+        WSB_PROP_HBKGCOLOR equ 00000080h
+        WSB_PROP_VSTYLE equ 00000100h
+        WSB_PROP_HSTYLE equ 00000200h
+        WSB_PROP_WINSTYLE equ 00000400h
+        WSB_PROP_PALETTE equ 00000800h
+        WSB_PROP_MASK equ 00000FFFh
+        FSB_FLAT_MODE equ 2
+        FSB_ENCARTA_MODE equ 1
+        FSB_REGULAR_MODE equ 0
+        @DefProto DllImport, FlatSB_EnableScrollBar, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :UINT>, 12
+        @DefProto DllImport, FlatSB_ShowScrollBar, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :BOOL>, 12
+        @DefProto DllImport, FlatSB_GetScrollRange, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LPINT, :LPINT>, 16
+        @DefProto DllImport, FlatSB_GetScrollInfo, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LPSCROLLINFO>, 12
+        @DefProto DllImport, FlatSB_GetScrollPos, WIN_STD_CALL_CONV,, <:HWND, :SDWORD>, 8
+        @DefProto DllImport, FlatSB_GetScrollProp, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LPINT>, 12
+        ifdef _WIN64
+          @DefProto DllImport, FlatSB_GetScrollPropPtr, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :PINT_PTR>, 12
+        else
+          ifndef FlatSB_GetScrollPropPtr
+          FlatSB_GetScrollPropPtr equ <FlatSB_GetScrollProp>
+          endif
+        endif
+        @DefProto DllImport, FlatSB_SetScrollPos, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :SDWORD, :BOOL>, 16
+        @DefProto DllImport, FlatSB_SetScrollInfo, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :LPSCROLLINFO, :BOOL>, 16
+        @DefProto DllImport, FlatSB_SetScrollRange, WIN_STD_CALL_CONV,, <:HWND, :SDWORD, :SDWORD, :SDWORD, :BOOL>, 20
+        @DefProto DllImport, FlatSB_SetScrollProp, WIN_STD_CALL_CONV,, <:HWND, :UINT, :INT_PTR, :BOOL>, 16
+        FlatSB_SetScrollPropPtr equ <FlatSB_SetScrollProp>
+        @DefProto DllImport, InitializeFlatSB, WIN_STD_CALL_CONV,, <:HWND>, 4
+        @DefProto DllImport, UninitializeFlatSB, WIN_STD_CALL_CONV,, <:HWND>, 4
       endif
       if (NTDDI_VERSION ge NTDDI_WINXP)
         TYPE_SUBCLASSPROC typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM, :UINT_PTR, :DWORD_PTR
         SUBCLASSPROC typedef ptr TYPE_SUBCLASSPROC
+
         SetWindowSubclass proto WIN_STD_CALL_CONV :HWND, :SUBCLASSPROC, :UINT_PTR, :DWORD_PTR
         GetWindowSubclass proto WIN_STD_CALL_CONV :HWND, :SUBCLASSPROC, :UINT_PTR, :ptr DWORD_PTR
         RemoveWindowSubclass proto WIN_STD_CALL_CONV :HWND, :SUBCLASSPROC, :UINT_PTR
@@ -6472,24 +6828,17 @@ ifndef _INC_COMMCTRL
         _LI_METRIC typedef SDWORD
         LIM_SMALL equ 0
         LIM_LARGE equ 1
-        
+
         @DefProto DllImport, LoadIconMetric, WIN_STD_CALL_CONV,, <:HINSTANCE, :PCWSTR, :SDWORD, :ptr HICON>, 16
         @DefProto DllImport, LoadIconWithScaleDown, WIN_STD_CALL_CONV,, <:HINSTANCE, :PCWSTR, :SDWORD, :SDWORD, :ptr HICON>, 20
       endif
       if (NTDDI_VERSION ge NTDDI_WINXP)
         DrawShadowText proto WIN_STD_CALL_CONV :HDC, :LPCWSTR, :UINT, :ptr RECT, :DWORD, :COLORREF, :COLORREF, :SDWORD, :SDWORD
       endif
-      if  not Defined(RC_INVOKED)
-        if Defined(ISOLATION_AWARE_ENABLED) and (ISOLATION_AWARE_ENABLED ne 0)
-          ;[...]
-        endif
+      if Defined(ISOLATION_AWARE_ENABLED) and (DefinedValue(ISOLATION_AWARE_ENABLED) ne 0)
+        include commctrl.inl
       endif
-      ifdef __cplusplus
-        ;[...]
-      endif
-    endif
-    if Defined(_MSC_VER) and (_MSC_VER ge 1200)
+      ;[...]
     endif
   endif
 endif
-

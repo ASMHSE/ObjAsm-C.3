@@ -1,11 +1,10 @@
-;Include file created by h2incX, Version B.01.01, 19/04/2018 10:43
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\commdlg.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\commdlg.h
+;             Created on (UTC) 27/11/2026 12:29:14
+;             Last modified on (UTC) 11/09/2021 15:32:18
 
 include winapifamily.inc
-if _MSC_VER ge 1200
-endif
 ifndef _INC_COMMDLG
   _INC_COMMDLG equ <>
   if (WINVER ge 0500h)
@@ -17,48 +16,45 @@ ifndef _INC_COMMDLG
   ifndef GUID_DEFS_ONLY
     include prsht.inc
     if  not Defined(_WIN64)
-      include pshpack1.inc
+      @PackPush 1
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       ifndef WINCOMMDLGAPI
         if  not Defined(_COMDLG32_)
           WINCOMMDLGAPI equ <DECLSPEC_IMPORT>
         else
+          ifndef WINCOMMDLGAPI
           WINCOMMDLGAPI equ <>
+          endif
         endif
       endif
       if (WINVER ge 0400h)
         ifndef SNDMSG
-          ifdef __cplusplus
-            ;[...]
-          else
-            ifndef _MAC
-              SNDMSG equ <SendMessage>
-            else
-              ;[...]
-            endif
+          ;[...]
+          ifndef SNDMSG
+          SNDMSG equ <SendMessage>
           endif
         endif
       endif
-      ifdef _MAC
-        ;[...]
-      endif
+      ;[...]
       TYPE_LPOFNHOOKPROC typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM
       LPOFNHOOKPROC typedef ptr TYPE_LPOFNHOOKPROC
+
       ifndef CDSIZEOF_STRUCT
+        ;CDSIZEOF_STRUCT: Overrides\CDSIZEOF_STRUCT.inc
         CDSIZEOF_STRUCT macro structname, member
-          exitm <((((LPBYTE) (and ((structname *) 0) - member) - ((LPBYTE) ((structname *) 0)))) + sizeof(((structname *) 0) - member))>
-        endm
+  exitm <(structname.member + sizeof(structname.member))>
+endm
       endif
       ifndef DUMMYUNIONNAME
         ifdef NONAMELESSUNION
+          ifndef DUMMYUNIONNAME
           DUMMYUNIONNAME equ <u>
+          endif
         endif
       endif
-      OPENFILENAME_NT4A struct
+      OPENFILENAME_NT4A struct @Align
         lStructSize DWORD ?
         hwndOwner HWND ?
         hInstance HINSTANCE ?
@@ -82,8 +78,7 @@ ifndef _INC_COMMDLG
       OPENFILENAME_NT4A ends
       tagOFN_NT4A typedef OPENFILENAME_NT4A
       LPOPENFILENAME_NT4A typedef ptr OPENFILENAME_NT4A
-      
-      OPENFILENAME_NT4W struct
+      OPENFILENAME_NT4W struct @Align
         lStructSize DWORD ?
         hwndOwner HWND ?
         hInstance HINSTANCE ?
@@ -107,7 +102,6 @@ ifndef _INC_COMMDLG
       OPENFILENAME_NT4W ends
       tagOFN_NT4W typedef OPENFILENAME_NT4W
       LPOPENFILENAME_NT4W typedef ptr OPENFILENAME_NT4W
-      
       ifdef UNICODE
         OPENFILENAME_NT4 typedef OPENFILENAME_NT4W
         LPOPENFILENAME_NT4 typedef LPOPENFILENAME_NT4W
@@ -115,7 +109,7 @@ ifndef _INC_COMMDLG
         OPENFILENAME_NT4 typedef OPENFILENAME_NT4A
         LPOPENFILENAME_NT4 typedef LPOPENFILENAME_NT4A
       endif
-      OPENFILENAMEA struct
+      OPENFILENAMEA struct @Align
         lStructSize DWORD ?
         hwndOwner HWND ?
         hInstance HINSTANCE ?
@@ -136,9 +130,7 @@ ifndef _INC_COMMDLG
         lCustData LPARAM ?
         lpfnHook LPOFNHOOKPROC ?
         lpTemplateName LPCSTR ?
-        ifdef _MAC
-          ;[...]
-        endif
+        ;[...]
         if (_WIN32_WINNT ge 0500h)
           pvReserved POINTER ?
           dwReserved DWORD ?
@@ -147,8 +139,7 @@ ifndef _INC_COMMDLG
       OPENFILENAMEA ends
       tagOFNA typedef OPENFILENAMEA
       LPOPENFILENAMEA typedef ptr OPENFILENAMEA
-      
-      OPENFILENAMEW struct
+      OPENFILENAMEW struct @Align
         lStructSize DWORD ?
         hwndOwner HWND ?
         hInstance HINSTANCE ?
@@ -169,9 +160,7 @@ ifndef _INC_COMMDLG
         lCustData LPARAM ?
         lpfnHook LPOFNHOOKPROC ?
         lpTemplateName LPCWSTR ?
-        ifdef _MAC
-          ;[...]
-        endif
+        ;[...]
         if (_WIN32_WINNT ge 0500h)
           pvReserved POINTER ?
           dwReserved DWORD ?
@@ -180,7 +169,6 @@ ifndef _INC_COMMDLG
       OPENFILENAMEW ends
       tagOFNW typedef OPENFILENAMEW
       LPOPENFILENAMEW typedef ptr OPENFILENAMEW
-      
       ifdef UNICODE
         OPENFILENAME typedef OPENFILENAMEW
         LPOPENFILENAME typedef LPOPENFILENAMEW
@@ -194,7 +182,9 @@ ifndef _INC_COMMDLG
         ifdef UNICODE
           OPENFILENAME_SIZE_VERSION_400 equ <OPENFILENAME_SIZE_VERSION_400W>
         else
+          ifndef OPENFILENAME_SIZE_VERSION_400
           OPENFILENAME_SIZE_VERSION_400 equ <OPENFILENAME_SIZE_VERSION_400A>
+          endif
         endif
       endif
       @DefProto DllImport, GetOpenFileNameA, WIN_STD_CALL_CONV,, <:LPOPENFILENAMEA>, 4
@@ -202,21 +192,27 @@ ifndef _INC_COMMDLG
       ifdef UNICODE
         GetOpenFileName equ <GetOpenFileNameW>
       else
+        ifndef GetOpenFileName
         GetOpenFileName equ <GetOpenFileNameA>
+        endif
       endif
       @DefProto DllImport, GetSaveFileNameA, WIN_STD_CALL_CONV,, <:LPOPENFILENAMEA>, 4
       @DefProto DllImport, GetSaveFileNameW, WIN_STD_CALL_CONV,, <:LPOPENFILENAMEW>, 4
       ifdef UNICODE
         GetSaveFileName equ <GetSaveFileNameW>
       else
+        ifndef GetSaveFileName
         GetSaveFileName equ <GetSaveFileNameA>
+        endif
       endif
       @DefProto DllImport, GetFileTitleA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPSTR, :WORD>, 12
       @DefProto DllImport, GetFileTitleW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPWSTR, :WORD>, 12
       ifdef UNICODE
         GetFileTitle equ <GetFileTitleW>
       else
+        ifndef GetFileTitle
         GetFileTitle equ <GetFileTitleA>
+        endif
       endif
       OFN_READONLY equ 00000001h
       OFN_OVERWRITEPROMPT equ 00000002h
@@ -256,23 +252,22 @@ ifndef _INC_COMMDLG
       OFN_SHAREWARN equ 0
       TYPE_LPCCHOOKPROC typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM
       LPCCHOOKPROC typedef ptr TYPE_LPCCHOOKPROC
+
       if (WINVER ge 0400h)
-        OFNOTIFYA struct
+        OFNOTIFYA struct @Align
           hdr NMHDR <>
           lpOFN LPOPENFILENAMEA ?
           pszFile LPSTR ?
         OFNOTIFYA ends
         _OFNOTIFYA typedef OFNOTIFYA
         LPOFNOTIFYA typedef ptr OFNOTIFYA
-        
-        OFNOTIFYW struct
+        OFNOTIFYW struct @Align
           hdr NMHDR <>
           lpOFN LPOPENFILENAMEW ?
           pszFile LPWSTR ?
         OFNOTIFYW ends
         _OFNOTIFYW typedef OFNOTIFYW
         LPOFNOTIFYW typedef ptr OFNOTIFYW
-        
         ifdef UNICODE
           OFNOTIFY typedef OFNOTIFYW
           LPOFNOTIFY typedef LPOFNOTIFYW
@@ -280,7 +275,7 @@ ifndef _INC_COMMDLG
           OFNOTIFY typedef OFNOTIFYA
           LPOFNOTIFY typedef LPOFNOTIFYA
         endif
-        OFNOTIFYEXA struct
+        OFNOTIFYEXA struct @Align
           hdr NMHDR <>
           lpOFN LPOPENFILENAMEA ?
           psf LPVOID ?
@@ -288,8 +283,7 @@ ifndef _INC_COMMDLG
         OFNOTIFYEXA ends
         _OFNOTIFYEXA typedef OFNOTIFYEXA
         LPOFNOTIFYEXA typedef ptr OFNOTIFYEXA
-        
-        OFNOTIFYEXW struct
+        OFNOTIFYEXW struct @Align
           hdr NMHDR <>
           lpOFN LPOPENFILENAMEW ?
           psf LPVOID ?
@@ -297,7 +291,6 @@ ifndef _INC_COMMDLG
         OFNOTIFYEXW ends
         _OFNOTIFYEXW typedef OFNOTIFYEXW
         LPOFNOTIFYEXW typedef ptr OFNOTIFYEXW
-        
         ifdef UNICODE
           OFNOTIFYEX typedef OFNOTIFYEXW
           LPOFNOTIFYEX typedef LPOFNOTIFYEXW
@@ -329,7 +322,9 @@ ifndef _INC_COMMDLG
         ifdef UNICODE
           CommDlg_OpenSave_GetSpec equ <CommDlg_OpenSave_GetSpecW>
         else
+          ifndef CommDlg_OpenSave_GetSpec
           CommDlg_OpenSave_GetSpec equ <CommDlg_OpenSave_GetSpecA>
+          endif
         endif
         CDM_GETFILEPATH equ (CDM_FIRST + 0001h)
         CommDlg_OpenSave_GetFilePathA macro _hdlg, _psz, _cbmax
@@ -341,7 +336,9 @@ ifndef _INC_COMMDLG
         ifdef UNICODE
           CommDlg_OpenSave_GetFilePath equ <CommDlg_OpenSave_GetFilePathW>
         else
+          ifndef CommDlg_OpenSave_GetFilePath
           CommDlg_OpenSave_GetFilePath equ <CommDlg_OpenSave_GetFilePathA>
+          endif
         endif
         CDM_GETFOLDERPATH equ (CDM_FIRST + 0002h)
         CommDlg_OpenSave_GetFolderPathA macro _hdlg, _psz, _cbmax
@@ -353,7 +350,9 @@ ifndef _INC_COMMDLG
         ifdef UNICODE
           CommDlg_OpenSave_GetFolderPath equ <CommDlg_OpenSave_GetFolderPathW>
         else
+          ifndef CommDlg_OpenSave_GetFolderPath
           CommDlg_OpenSave_GetFolderPath equ <CommDlg_OpenSave_GetFolderPathA>
+          endif
         endif
         CDM_GETFOLDERIDLIST equ (CDM_FIRST + 0003h)
         CommDlg_OpenSave_GetFolderIDList macro _hdlg, _pidl, _cbmax
@@ -372,51 +371,48 @@ ifndef _INC_COMMDLG
           exitm <SNDMSG (_hdlg, CDM_SETDEFEXT, 0, (_pszext))>
         endm
       endif
-      ifndef _MAC
-        CHOOSECOLORA struct
-          lStructSize DWORD ?
-          hwndOwner HWND ?
-          hInstance HWND ?
-          rgbResult COLORREF ?
-          lpCustColors POINTER ?
-          Flags DWORD ?
-          lCustData LPARAM ?
-          lpfnHook LPCCHOOKPROC ?
-          lpTemplateName LPCSTR ?
-        CHOOSECOLORA ends
-        tagCHOOSECOLORA typedef CHOOSECOLORA
-        LPCHOOSECOLORA typedef ptr CHOOSECOLORA
-        
-        CHOOSECOLORW struct
-          lStructSize DWORD ?
-          hwndOwner HWND ?
-          hInstance HWND ?
-          rgbResult COLORREF ?
-          lpCustColors POINTER ?
-          Flags DWORD ?
-          lCustData LPARAM ?
-          lpfnHook LPCCHOOKPROC ?
-          lpTemplateName LPCWSTR ?
-        CHOOSECOLORW ends
-        tagCHOOSECOLORW typedef CHOOSECOLORW
-        LPCHOOSECOLORW typedef ptr CHOOSECOLORW
-        
-        ifdef UNICODE
-          CHOOSECOLOR typedef CHOOSECOLORW
-          LPCHOOSECOLOR typedef LPCHOOSECOLORW
-        else
-          CHOOSECOLOR typedef CHOOSECOLORA
-          LPCHOOSECOLOR typedef LPCHOOSECOLORA
-        endif
+      CHOOSECOLORA struct @Align
+        lStructSize DWORD ?
+        hwndOwner HWND ?
+        hInstance HWND ?
+        rgbResult COLORREF ?
+        lpCustColors POINTER ?
+        Flags DWORD ?
+        lCustData LPARAM ?
+        lpfnHook LPCCHOOKPROC ?
+        lpTemplateName LPCSTR ?
+      CHOOSECOLORA ends
+      tagCHOOSECOLORA typedef CHOOSECOLORA
+      LPCHOOSECOLORA typedef ptr CHOOSECOLORA
+      CHOOSECOLORW struct @Align
+        lStructSize DWORD ?
+        hwndOwner HWND ?
+        hInstance HWND ?
+        rgbResult COLORREF ?
+        lpCustColors POINTER ?
+        Flags DWORD ?
+        lCustData LPARAM ?
+        lpfnHook LPCCHOOKPROC ?
+        lpTemplateName LPCWSTR ?
+      CHOOSECOLORW ends
+      tagCHOOSECOLORW typedef CHOOSECOLORW
+      LPCHOOSECOLORW typedef ptr CHOOSECOLORW
+      ifdef UNICODE
+        CHOOSECOLOR typedef CHOOSECOLORW
+        LPCHOOSECOLOR typedef LPCHOOSECOLORW
       else
-        ;[...]
+        CHOOSECOLOR typedef CHOOSECOLORA
+        LPCHOOSECOLOR typedef LPCHOOSECOLORA
       endif
+      ;[...]
       @DefProto DllImport, ChooseColorA, WIN_STD_CALL_CONV,, <:LPCHOOSECOLORA>, 4
       @DefProto DllImport, ChooseColorW, WIN_STD_CALL_CONV,, <:LPCHOOSECOLORW>, 4
       ifdef UNICODE
         ChooseColor equ <ChooseColorW>
       else
+        ifndef ChooseColor
         ChooseColor equ <ChooseColorA>
+        endif
       endif
       CC_RGBINIT equ 00000001h
       CC_FULLOPEN equ 00000002h
@@ -431,7 +427,8 @@ ifndef _INC_COMMDLG
       endif
       TYPE_LPFRHOOKPROC typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM
       LPFRHOOKPROC typedef ptr TYPE_LPFRHOOKPROC
-      FINDREPLACEA struct
+
+      FINDREPLACEA struct @Align
         lStructSize DWORD ?
         hwndOwner HWND ?
         hInstance HINSTANCE ?
@@ -446,8 +443,7 @@ ifndef _INC_COMMDLG
       FINDREPLACEA ends
       tagFINDREPLACEA typedef FINDREPLACEA
       LPFINDREPLACEA typedef ptr FINDREPLACEA
-      
-      FINDREPLACEW struct
+      FINDREPLACEW struct @Align
         lStructSize DWORD ?
         hwndOwner HWND ?
         hInstance HINSTANCE ?
@@ -462,7 +458,6 @@ ifndef _INC_COMMDLG
       FINDREPLACEW ends
       tagFINDREPLACEW typedef FINDREPLACEW
       LPFINDREPLACEW typedef ptr FINDREPLACEW
-      
       ifdef UNICODE
         FINDREPLACE typedef FINDREPLACEW
         LPFINDREPLACE typedef LPFINDREPLACEW
@@ -489,6 +484,11 @@ ifndef _INC_COMMDLG
       FR_HIDEWHOLEWORD equ 00010000h
       if (NTDDI_VERSION ge NTDDI_WIN2K)
         FR_RAW equ 00020000h
+        if (NTDDI_VERSION ge NTDDI_WIN10_RS5)
+          FR_SHOWWRAPAROUND equ 00040000h
+          FR_NOWRAPAROUND equ 00080000h
+          FR_WRAPAROUND equ 00100000h
+        endif
         FR_MATCHDIAC equ 20000000h
         FR_MATCHKASHIDA equ 40000000h
         FR_MATCHALEFHAMZA equ 80000000h
@@ -498,19 +498,20 @@ ifndef _INC_COMMDLG
       ifdef UNICODE
         FindText equ <FindTextW>
       else
+        ifndef FindText
         FindText equ <FindTextA>
-      endif
-      ifndef _MAC
-        @DefProto DllImport, ReplaceTextA, WIN_STD_CALL_CONV,, <:LPFINDREPLACEA>, 4
-        @DefProto DllImport, ReplaceTextW, WIN_STD_CALL_CONV,, <:LPFINDREPLACEW>, 4
-        ifdef UNICODE
-          ReplaceText equ <ReplaceTextW>
-        else
-          ReplaceText equ <ReplaceTextA>
         endif
-      else
-        ;[...]
       endif
+      @DefProto DllImport, ReplaceTextA, WIN_STD_CALL_CONV,, <:LPFINDREPLACEA>, 4
+      @DefProto DllImport, ReplaceTextW, WIN_STD_CALL_CONV,, <:LPFINDREPLACEW>, 4
+      ifdef UNICODE
+        ReplaceText equ <ReplaceTextW>
+      else
+        ifndef ReplaceText
+        ReplaceText equ <ReplaceTextA>
+        endif
+      endif
+      ;[...]
       FRM_FIRST equ (WM_USER + 100)
       FRM_LAST equ (WM_USER + 200)
       FRM_SETOPERATIONRESULT equ (FRM_FIRST + 0000h)
@@ -523,7 +524,8 @@ ifndef _INC_COMMDLG
       endm
       TYPE_LPCFHOOKPROC typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM
       LPCFHOOKPROC typedef ptr TYPE_LPCFHOOKPROC
-      CHOOSEFONTA struct
+
+      CHOOSEFONTA struct @Align
         lStructSize DWORD ?
         hwndOwner HWND ?
         hDC HDC ?
@@ -542,7 +544,7 @@ ifndef _INC_COMMDLG
         nSizeMax INT_ ?
       CHOOSEFONTA ends
       tagCHOOSEFONTA typedef CHOOSEFONTA
-      CHOOSEFONTW struct
+      CHOOSEFONTW struct @Align
         lStructSize DWORD ?
         hwndOwner HWND ?
         hDC HDC ?
@@ -587,11 +589,13 @@ ifndef _INC_COMMDLG
       ifdef UNICODE
         ChooseFont equ <ChooseFontW>
       else
+        ifndef ChooseFont
         ChooseFont equ <ChooseFontA>
+        endif
       endif
       CF_SCREENFONTS equ 00000001h
       CF_PRINTERFONTS equ 00000002h
-      CF_BOTH equ <(CF_SCREENFONTS or CF_PRINTERFONTS)>
+      CF_BOTH equ (CF_SCREENFONTS or CF_PRINTERFONTS)
       CF_SHOWHELP equ 00000004h
       CF_ENABLEHOOK equ 00000008h
       CF_ENABLETEMPLATE equ 00000010h
@@ -666,13 +670,27 @@ ifndef _INC_COMMDLG
         HELPMSGSTRING equ <HELPMSGSTRINGW>
         FINDMSGSTRING equ <FINDMSGSTRINGW>
       else
+        ifndef LBSELCHSTRING
         LBSELCHSTRING equ <LBSELCHSTRINGA>
+        endif
+        ifndef SHAREVISTRING
         SHAREVISTRING equ <SHAREVISTRINGA>
+        endif
+        ifndef FILEOKSTRING
         FILEOKSTRING equ <FILEOKSTRINGA>
+        endif
+        ifndef COLOROKSTRING
         COLOROKSTRING equ <COLOROKSTRINGA>
+        endif
+        ifndef SETRGBSTRING
         SETRGBSTRING equ <SETRGBSTRINGA>
+        endif
+        ifndef HELPMSGSTRING
         HELPMSGSTRING equ <HELPMSGSTRINGA>
+        endif
+        ifndef FINDMSGSTRING
         FINDMSGSTRING equ <FINDMSGSTRINGA>
+        endif
       endif
       CD_LBSELNOITEMS equ -1
       CD_LBSELCHANGE equ 0
@@ -680,9 +698,11 @@ ifndef _INC_COMMDLG
       CD_LBSELADD equ 2
       TYPE_LPPRINTHOOKPROC typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM
       LPPRINTHOOKPROC typedef ptr TYPE_LPPRINTHOOKPROC
+
       TYPE_LPSETUPHOOKPROC typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM
       LPSETUPHOOKPROC typedef ptr TYPE_LPSETUPHOOKPROC
-      PRINTDLGA struct
+
+      PRINTDLGA struct @Align
         lStructSize DWORD ?
         hwndOwner HWND ?
         hDevMode HGLOBAL ?
@@ -705,8 +725,7 @@ ifndef _INC_COMMDLG
       PRINTDLGA ends
       tagPDA typedef PRINTDLGA
       LPPRINTDLGA typedef ptr PRINTDLGA
-      
-      PRINTDLGW struct
+      PRINTDLGW struct @Align
         lStructSize DWORD ?
         hwndOwner HWND ?
         hDevMode HGLOBAL ?
@@ -729,7 +748,6 @@ ifndef _INC_COMMDLG
       PRINTDLGW ends
       tagPDW typedef PRINTDLGW
       LPPRINTDLGW typedef ptr PRINTDLGW
-      
       ifdef UNICODE
         PRINTDLG typedef PRINTDLGW
         LPPRINTDLG typedef LPPRINTDLGW
@@ -742,36 +760,36 @@ ifndef _INC_COMMDLG
       ifdef UNICODE
         PrintDlg equ <PrintDlgW>
       else
+        ifndef PrintDlg
         PrintDlg equ <PrintDlgA>
+        endif
       endif
       if (WINVER ge 0500h)
         ifdef STDMETHOD
-;          INTERFACE equ <IPrintDialogCallback>
-;          _DECLARE_INTERFACE_IID_ IPrintDialogCallback, IUnknown, "5852A2C3-6530-11D1-B6A3-0000F8757BF9"
-;            STD_METHOD QueryInterface, :THIS_, :ptr ptr
-;            STD_METHOD AddRef, :THIS_
-;            STD_METHOD Release, :THIS_
-;            STD_METHOD InitDone, :THIS_
-;            STD_METHOD SelectionChange, :THIS_
-;            STD_METHOD HandleMessage, :THIS_, :UINT, :WPARAM, :LPARAM, :ptr LRESULT
-;          END_DECLARE_INTERFACE_IID_
-;          INTERFACE equ <IPrintDialogServices>
-;          _DECLARE_INTERFACE_IID_ IPrintDialogServices, IUnknown, "509AAEDA-5639-11D1-B6A1-0000F8757BF9"
-;            STD_METHOD QueryInterface, :THIS_, :ptr ptr
-;            STD_METHOD AddRef, :THIS_
-;            STD_METHOD Release, :THIS_
-;            STD_METHOD GetCurrentDevMode, :THIS_, :ptr UINT
-;            STD_METHOD GetCurrentPrinterName, :THIS_, :ptr UINT
-;            STD_METHOD GetCurrentPortName, :THIS_, :ptr UINT
-;          END_DECLARE_INTERFACE_IID_
-          PRINTPAGERANGE struct
+          INTERFACE equ <IPrintDialogCallback>
+          COM_INTERFACE_BEG IPrintDialogCallback, IUnknown, <5852A2C3-6530-11D1-B6A3-0000F8757BF9>
+            COM_MTD_STD InitDone
+            COM_MTD_STD SelectionChange
+            COM_MTD_STD HandleMessage, HWND, UINT, WPARAM, LPARAM, ptr LRESULT
+          COM_INTERFACE_END
+
+          ifndef INTERFACE
+          INTERFACE equ <IPrintDialogServices>
+          endif
+          COM_INTERFACE_BEG IPrintDialogServices, IUnknown, <509AAEDA-5639-11D1-B6A1-0000F8757BF9>
+            COM_MTD_STD GetCurrentDevMode, LPDEVMODE, ptr UINT
+            COM_MTD_STD GetCurrentPrinterName, LPWSTR, ptr UINT
+            COM_MTD_STD GetCurrentPortName, LPWSTR, ptr UINT
+          COM_INTERFACE_END
+
+          PRINTPAGERANGE struct @Align
             nFromPage DWORD ?
             nToPage DWORD ?
           PRINTPAGERANGE ends
           tagPRINTPAGERANGE typedef PRINTPAGERANGE
           LPPRINTPAGERANGE typedef ptr PRINTPAGERANGE
           PCPRINTPAGERANGE typedef ptr PRINTPAGERANGE
-          PRINTDLGEXA struct
+          PRINTDLGEXA struct @Align
             lStructSize DWORD ?
             hwndOwner HWND ?
             hDevMode HGLOBAL ?
@@ -796,8 +814,7 @@ ifndef _INC_COMMDLG
           PRINTDLGEXA ends
           tagPDEXA typedef PRINTDLGEXA
           LPPRINTDLGEXA typedef ptr PRINTDLGEXA
-          
-          PRINTDLGEXW struct
+          PRINTDLGEXW struct @Align
             lStructSize DWORD ?
             hwndOwner HWND ?
             hDevMode HGLOBAL ?
@@ -822,7 +839,6 @@ ifndef _INC_COMMDLG
           PRINTDLGEXW ends
           tagPDEXW typedef PRINTDLGEXW
           LPPRINTDLGEXW typedef ptr PRINTDLGEXW
-          
           ifdef UNICODE
             PRINTDLGEX typedef PRINTDLGEXW
             LPPRINTDLGEX typedef LPPRINTDLGEXW
@@ -835,7 +851,9 @@ ifndef _INC_COMMDLG
           ifdef UNICODE
             PrintDlgEx equ <PrintDlgExW>
           else
+            ifndef PrintDlgEx
             PrintDlgEx equ <PrintDlgExA>
+            endif
           endif
         endif
       endif
@@ -870,13 +888,13 @@ ifndef _INC_COMMDLG
         PD_USELARGETEMPLATE equ 10000000h
       endif
       if (WINVER ge 0500h)
-        PD_EXCL_COPIESANDCOLLATE equ <(DM_COPIES or DM_COLLATE)>
+        PD_EXCL_COPIESANDCOLLATE equ (DM_COPIES or DM_COLLATE)
         START_PAGE_GENERAL equ 0ffffffffh
         PD_RESULT_CANCEL equ 0
         PD_RESULT_PRINT equ 1
         PD_RESULT_APPLY equ 2
       endif
-      DEVNAMES struct
+      DEVNAMES struct @Align
         wDriverOffset WORD ?
         wDeviceOffset WORD ?
         wOutputOffset WORD ?
@@ -897,9 +915,11 @@ ifndef _INC_COMMDLG
         WM_PSD_YAFULLPAGERECT equ (WM_USER + 6)
         TYPE_LPPAGEPAINTHOOK typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM
         LPPAGEPAINTHOOK typedef ptr TYPE_LPPAGEPAINTHOOK
+
         TYPE_LPPAGESETUPHOOK typedef proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM
         LPPAGESETUPHOOK typedef ptr TYPE_LPPAGESETUPHOOK
-        PAGESETUPDLGA struct
+
+        PAGESETUPDLGA struct @Align
           lStructSize DWORD ?
           hwndOwner HWND ?
           hDevMode HGLOBAL ?
@@ -917,8 +937,7 @@ ifndef _INC_COMMDLG
         PAGESETUPDLGA ends
         tagPSDA typedef PAGESETUPDLGA
         LPPAGESETUPDLGA typedef ptr PAGESETUPDLGA
-        
-        PAGESETUPDLGW struct
+        PAGESETUPDLGW struct @Align
           lStructSize DWORD ?
           hwndOwner HWND ?
           hDevMode HGLOBAL ?
@@ -936,7 +955,6 @@ ifndef _INC_COMMDLG
         PAGESETUPDLGW ends
         tagPSDW typedef PAGESETUPDLGW
         LPPAGESETUPDLGW typedef ptr PAGESETUPDLGW
-        
         ifdef UNICODE
           PAGESETUPDLG typedef PAGESETUPDLGW
           LPPAGESETUPDLG typedef LPPAGESETUPDLGW
@@ -949,7 +967,9 @@ ifndef _INC_COMMDLG
         ifdef UNICODE
           PageSetupDlg equ <PageSetupDlgW>
         else
+          ifndef PageSetupDlg
           PageSetupDlg equ <PageSetupDlgA>
+          endif
         endif
         PSD_DEFAULTMINMARGINS equ 00000000h
         PSD_INWININIINTLMEASURE equ 00000000h
@@ -972,18 +992,12 @@ ifndef _INC_COMMDLG
         PSD_NONETWORKBUTTON equ 00200000h
       endif
     endif
-    if  not Defined(RC_INVOKED)
-      if Defined(ISOLATION_AWARE_ENABLED) and (ISOLATION_AWARE_ENABLED ne 0)
-        ;[...]
-      endif
+    if Defined(ISOLATION_AWARE_ENABLED) and (DefinedValue(ISOLATION_AWARE_ENABLED) ne 0)
+      include commdlg.inl
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     if  not Defined(_WIN64)
-      include poppack.inc
+      @PackPop
     endif
   endif
-endif
-if _MSC_VER ge 1200
 endif

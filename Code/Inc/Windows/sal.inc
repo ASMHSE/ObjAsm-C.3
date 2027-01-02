@@ -1,7 +1,11 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\sal.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\sal.h
+;             Created on (UTC) 28/07/2021 17:33:50
+;             Last modified on (UTC) 28/07/2021 17:33:50
+
+ifndef H2I_ONCE_sal_h
+H2I_ONCE_sal_h equ 1
 
 __ATTR_SAL equ <>
 ifndef _SAL_VERSION
@@ -10,21 +14,22 @@ endif
 ifndef __SAL_H_VERSION
   __SAL_H_VERSION equ 180000000
 endif
-ifdef _PREFAST_
-  ;[...]
-else
-  ifndef _USE_DECLSPECS_FOR_SAL
-    _USE_DECLSPECS_FOR_SAL equ 0
-  endif
-  ifndef _USE_ATTRIBUTES_FOR_SAL
-    _USE_ATTRIBUTES_FOR_SAL equ 0
-  endif
-endif
-if _USE_DECLSPECS_FOR_SAL and (Defined(MIDL_PASS) or Defined(__midl) or Defined(RC_INVOKED) or  not Defined(_PREFAST_))
+;[...]
+ifndef _USE_DECLSPECS_FOR_SAL
   _USE_DECLSPECS_FOR_SAL equ 0
 endif
-if _USE_ATTRIBUTES_FOR_SAL and ( not Defined(_MSC_EXTENSIONS) or Defined(MIDL_PASS) or Defined(__midl) or Defined(RC_INVOKED))
+ifndef _USE_ATTRIBUTES_FOR_SAL
   _USE_ATTRIBUTES_FOR_SAL equ 0
+endif
+if _USE_DECLSPECS_FOR_SAL and (Defined(MIDL_PASS) or Defined(__midl) or Defined(RC_INVOKED) or  not Defined(_PREFAST_))
+  ifndef _USE_DECLSPECS_FOR_SAL
+  _USE_DECLSPECS_FOR_SAL equ 0
+  endif
+endif
+if _USE_ATTRIBUTES_FOR_SAL and ( not Defined(_MSC_EXTENSIONS) or Defined(MIDL_PASS) or Defined(__midl) or Defined(RC_INVOKED))
+  ifndef _USE_ATTRIBUTES_FOR_SAL
+  _USE_ATTRIBUTES_FOR_SAL equ 0
+  endif
 endif
 if _USE_DECLSPECS_FOR_SAL or _USE_ATTRIBUTES_FOR_SAL
   __SAL_YesNo typedef SDWORD
@@ -33,42 +38,52 @@ if _USE_DECLSPECS_FOR_SAL or _USE_ATTRIBUTES_FOR_SAL
   _SAL_maybe equ 2
   _SAL_yes equ 3
   _SAL_default equ 4
-  
+
 endif
-if Defined(BUILD_WINDOWS) and  not _USE_ATTRIBUTES_FOR_SAL
+if Defined(UNDOCKED_WINDOWS_UCRT) and  0 eq _USE_ATTRIBUTES_FOR_SAL
   _SAL1_Source_ macro Name_, args, annotes
-    exitm <_SA_annotes3(SAL_name, # Name_,, "1") _GrouP_(annotes _SAL_nop_impl_)>
+    .err <_SAL1_Source_: C code, not translated>
+    exitm <0>
   endm
   _SAL1_1_Source_ macro Name_, args, annotes
-    exitm <_SA_annotes3(SAL_name, # Name_,, "1.1") _GrouP_(annotes _SAL_nop_impl_)>
+    .err <_SAL1_1_Source_: C code, not translated>
+    exitm <0>
   endm
   _SAL1_2_Source_ macro Name_, args, annotes
-    exitm <_SA_annotes3(SAL_name, # Name_,, "1.2") _GrouP_(annotes _SAL_nop_impl_)>
+    .err <_SAL1_2_Source_: C code, not translated>
+    exitm <0>
   endm
   _SAL2_Source_ macro Name_, args, annotes
-    exitm <_SA_annotes3(SAL_name, # Name_,, "2") _GrouP_(annotes _SAL_nop_impl_)>
+    .err <_SAL2_Source_: C code, not translated>
+    exitm <0>
   endm
   ifndef _SAL_L_Source_
     _SAL_L_Source_ macro Name_, args, annotes
-      exitm <_SA_annotes3(SAL_name, # Name_,, "2") _GrouP_(annotes _SAL_nop_impl_)>
+      .err <_SAL_L_Source_: C code, not translated>
+      exitm <0>
     endm
   endif
 else
   _SAL1_Source_ macro Name_, args, annotes
-    exitm <_SA_annotes3(SAL_name, # Name_,, "1") _Group_(annotes _SAL_nop_impl_)>
+    .err <_SAL1_Source_: C code, not translated>
+    exitm <0>
   endm
   _SAL1_1_Source_ macro Name_, args, annotes
-    exitm <_SA_annotes3(SAL_name, # Name_,, "1.1") _Group_(annotes _SAL_nop_impl_)>
+    .err <_SAL1_1_Source_: C code, not translated>
+    exitm <0>
   endm
   _SAL1_2_Source_ macro Name_, args, annotes
-    exitm <_SA_annotes3(SAL_name, # Name_,, "1.2") _Group_(annotes _SAL_nop_impl_)>
+    .err <_SAL1_2_Source_: C code, not translated>
+    exitm <0>
   endm
   _SAL2_Source_ macro Name_, args, annotes
-    exitm <_SA_annotes3(SAL_name, # Name_,, "2") _Group_(annotes _SAL_nop_impl_)>
+    .err <_SAL2_Source_: C code, not translated>
+    exitm <0>
   endm
   ifndef _SAL_L_Source_
     _SAL_L_Source_ macro Name_, args, annotes
-      exitm <_SA_annotes3(SAL_name, # Name_,, "2") _Group_(annotes _SAL_nop_impl_)>
+      .err <_SAL_L_Source_: C code, not translated>
+      exitm <0>
     endm
   endif
 endif
@@ -104,13 +119,13 @@ _Notref_ equ <_Notref_impl_>
 _Pre_defensive_ equ <_SA_annotes0(SAL_pre_defensive)>
 _Post_defensive_ equ <_SA_annotes0(SAL_post_defensive)>
 _In_defensive_ macro annotes
-  exitm <_Pre_defensive_ _Group_(annotes _SAL_nop_impl_)>
+  exitm <_Pre_defensive_ _Group_(annotes)>
 endm
 _Out_defensive_ macro annotes
-  exitm <_Post_defensive_ _Group_(annotes _SAL_nop_impl_)>
+  exitm <_Post_defensive_ _Group_(annotes)>
 endm
 _Inout_defensive_ macro annotes
-  exitm <_Pre_defensive_ _Post_defensive_ _Group_(annotes _SAL_nop_impl_)>
+  exitm <_Pre_defensive_ _Post_defensive_ _Group_(annotes)>
 endm
 _Reserved_ equ <_SAL2_Source_(_Reserved_,, _Pre1_impl_(__null_impl))>
 _Const_ equ <_SAL2_Source_(_Const_,, _Pre1_impl_(__readaccess_impl_notref))>
@@ -137,10 +152,10 @@ _In_reads_opt_z_ macro size_
   exitm <_SAL2_Source_(_In_reads_opt_z_, (size_), _Pre_opt_count_(size_) _Deref_pre_readonly_ _Pre_opt_z_)>
 endm
 _In_reads_or_z_ macro size_
-  exitm <_SAL2_Source_(_In_reads_or_z_, (size_), _In_ _When_(_String_length_ (_Curr_) < (size_), _Pre_z_) _When_(_String_length_ (_Curr_) >= (size_), _Pre1_impl_(__count_impl(size_))))>
+  exitm <_SAL2_Source_(_In_reads_or_z_, (size_), _In_ _When_(_String_length_ (_Curr_) lt (size_), _Pre_z_) _When_(_String_length_ (_Curr_) ge (size_), _Pre1_impl_(__count_impl(size_))))>
 endm
 _In_reads_or_z_opt_ macro size_
-  exitm <_SAL2_Source_(_In_reads_or_z_opt_, (size_), _In_opt_ _When_(_String_length_ (_Curr_) < (size_), _Pre_z_) _When_(_String_length_ (_Curr_) >= (size_), _Pre1_impl_(__count_impl(size_))))>
+  exitm <_SAL2_Source_(_In_reads_or_z_opt_, (size_), _In_opt_ _When_(_String_length_ (_Curr_) lt (size_), _Pre_z_) _When_(_String_length_ (_Curr_) ge (size_), _Pre1_impl_(__count_impl(size_))))>
 endm
 _In_reads_to_ptr_ macro ptr_
   exitm <_SAL2_Source_(_In_reads_to_ptr_, (ptr_), _Pre_ptrdiff_count_(ptr_) _Deref_pre_readonly_)>
@@ -458,10 +473,10 @@ _Deref_ret_range_ macro lb, ub
   exitm <_SAL2_Source_(_Deref_ret_range_, (lb, ub), _Deref_ret_range_impl_(lb, ub))>
 endm
 _Pre_equal_to_ macro expr
-  exitm <_SAL2_Source_(_Pre_equal_to_, (expr), _In_range_(==, expr))>
+  exitm <_SAL2_Source_(_Pre_equal_to_, (expr), _In_range_(eq, expr))>
 endm
 _Post_equal_to_ macro expr
-  exitm <_SAL2_Source_(_Post_equal_to_, (expr), _Out_range_(==, expr))>
+  exitm <_SAL2_Source_(_Post_equal_to_, (expr), _Out_range_(eq, expr))>
 endm
 _Unchanged_ macro e
   exitm <_SAL2_Source_(_Unchanged_, (e), _At_(e, _Post_equal_to_(_Old_ (e)) _Const_))>
@@ -1730,7 +1745,7 @@ if _USE_ATTRIBUTES_FOR_SAL or _USE_DECLSPECS_FOR_SAL
   _Null_terminated_impl_ equ <_SA_annotes1(SAL_nullTerminated, __yes)>
   _Out_impl_ equ <_Pre1_impl_(__notnull_impl_notref) _Pre1_impl_(__cap_c_one_notref_impl) _Post_valid_impl_>
   _Out_opt_impl_ equ <_Pre1_impl_(__maybenull_impl_notref) _Pre1_impl_(__cap_c_one_notref_impl) _Post_valid_impl_>
-  _Points_to_data_impl_ equ <_At_(* _Curr_, _SA_annotes1(SAL_mayBePointer, __no))>
+  _Points_to_data_impl_ equ _At_(* _Curr_, _SA_annotes1(SAL_mayBePointer, __no))
   _Post_satisfies_impl_ macro cond
     exitm <_Post_impl_ _Satisfies_impl_(cond)>
   endm
@@ -1782,7 +1797,8 @@ if _USE_ATTRIBUTES_FOR_SAL or _USE_DECLSPECS_FOR_SAL
   __AuToQuOtE equ <_SA_annotes0(SAL_AuToQuOtE)>
   __deferTypecheck equ <_SA_annotes0(SAL_deferTypecheck)>
   _SA_SPECSTRIZE macro x
-    exitm <# x>
+    .err <_SA_SPECSTRIZE: C code, not translated>
+    exitm <0>
   endm
   _SAL_nop_impl_ equ <>
   __nop_impl macro x
@@ -1790,58 +1806,80 @@ if _USE_ATTRIBUTES_FOR_SAL or _USE_DECLSPECS_FOR_SAL
   endm
 endif
 if _USE_ATTRIBUTES_FOR_SAL
-  include codeanalysissourceannotations.inc
+  include CodeAnalysis/sourceannotations.inc
   _SA_annotes0 macro n
-    exitm <[ SAL_annotes (Name = # n) ]>
+    .err <_SA_annotes0: C code, not translated>
+    exitm <0>
   endm
   _SA_annotes1 macro n, pp1
-    exitm <[ SAL_annotes (Name = # n, p1 = _SA_SPECSTRIZE(pp1)) ]>
+    .err <_SA_annotes1: C code, not translated>
+    exitm <0>
   endm
   _SA_annotes2 macro n, pp1, pp2
-    exitm <[ SAL_annotes (Name = # n, p1 = _SA_SPECSTRIZE(pp1), p2 = _SA_SPECSTRIZE(pp2)) ]>
+    .err <_SA_annotes2: C code, not translated>
+    exitm <0>
   endm
   _SA_annotes3 macro n, pp1, pp2, pp3
-    exitm <[ SAL_annotes (Name = # n, p1 = _SA_SPECSTRIZE(pp1), p2 = _SA_SPECSTRIZE(pp2), p3 = _SA_SPECSTRIZE(pp3)) ]>
+    .err <_SA_annotes3: C code, not translated>
+    exitm <0>
   endm
   _Pre_impl_ equ <[ SAL_pre ]>
   _Post_impl_ equ <[ SAL_post ]>
   _Deref_impl_ equ <[ SAL_deref ]>
   _Notref_impl_ equ <[ SAL_notref ]>
   __ANNOTATION macro fun
-    exitm <_SA_annotes0(SAL_annotation) void __SA_ ## fun ;>
+    .err <__ANNOTATION: C code, not translated>
+    exitm <0>
   endm
   __PRIMOP macro type_, fun
-    exitm <_SA_annotes0(SAL_primop) type_ __SA_ ## fun ;>
+    .err <__PRIMOP: C code, not translated>
+    exitm <0>
   endm
   __QUALIFIER macro fun
-    exitm <_SA_annotes0(SAL_qualifier) void __SA_ ## fun ;>
+    .err <__QUALIFIER: C code, not translated>
+    exitm <0>
   endm
-  __In_impl_ equ <[ SA_Pre (Valid = SA_Yes) ] [ SA_Pre (Deref = 1, Notref = 1, Access = SA_Read) ] __declspec("SAL_pre SAL_valid")>
+  ;__In_impl_: C code, not translated
 elseif _USE_DECLSPECS_FOR_SAL
   _SA_annotes0 macro n
-    exitm <__declspec(# n)>
+    .err <_SA_annotes0: C code, not translated>
+    exitm <0>
   endm
   _SA_annotes1 macro n, pp1
-    exitm <__declspec(# n "(" _SA_SPECSTRIZE(pp1) ")")>
+    .err <_SA_annotes1: C code, not translated>
+    exitm <0>
   endm
   _SA_annotes2 macro n, pp1, pp2
-    exitm <__declspec(# n "(" _SA_SPECSTRIZE(pp1) "," _SA_SPECSTRIZE(pp2) ")")>
+    .err <_SA_annotes2: C code, not translated>
+    exitm <0>
   endm
   _SA_annotes3 macro n, pp1, pp2, pp3
-    exitm <__declspec(# n "(" _SA_SPECSTRIZE(pp1) "," _SA_SPECSTRIZE(pp2) "," _SA_SPECSTRIZE(pp3) ")")>
+    .err <_SA_annotes3: C code, not translated>
+    exitm <0>
   endm
+  ifndef _Pre_impl_
   _Pre_impl_ equ <_SA_annotes0(SAL_pre)>
+  endif
+  ifndef _Post_impl_
   _Post_impl_ equ <_SA_annotes0(SAL_post)>
+  endif
+  ifndef _Deref_impl_
   _Deref_impl_ equ <_SA_annotes0(SAL_deref)>
+  endif
+  ifndef _Notref_impl_
   _Notref_impl_ equ <_SA_annotes0(SAL_notref)>
+  endif
   __ANNOTATION macro fun
-    exitm <_SA_annotes0(SAL_annotation) void __SA_ ## fun>
+    .err <__ANNOTATION: C code, not translated>
+    exitm <0>
   endm
   __PRIMOP macro type_, fun
-    exitm <_SA_annotes0(SAL_primop) type_ __SA_ ## fun>
+    .err <__PRIMOP: C code, not translated>
+    exitm <0>
   endm
   __QUALIFIER macro fun
-    exitm <_SA_annotes0(SAL_qualifier) void __SA_ ## fun ;>
+    .err <__QUALIFIER: C code, not translated>
+    exitm <0>
   endm
   __In_impl_ equ <_Pre_impl_ _SA_annotes0(SAL_valid) _Pre_impl_ _Deref_impl_ _Notref_impl_ _SA_annotes0(SAL_readonly)>
 else
@@ -1870,107 +1908,110 @@ endif
 if _USE_ATTRIBUTES_FOR_SAL or _USE_DECLSPECS_FOR_SAL
 endif
 if _USE_ATTRIBUTES_FOR_SAL
-  _Check_return_impl_ equ <[ SA_Post (MustCheck = SA_Yes) ]>
+  ;_Check_return_impl_: C code, not translated
   _Success_impl_ macro expr
-    exitm <[ SA_Success (Condition = # expr) ]>
+    .err <_Success_impl_: C code, not translated>
+    exitm <0>
   endm
   _On_failure_impl_ macro annos
-    exitm <[ SAL_context (p1 = "SAL_failed") ] _Group_(_Post_impl_ _Group_(annos _SAL_nop_impl_))>
+    .err <_On_failure_impl_: C code, not translated>
+    exitm <0>
   endm
-  _Printf_format_string_impl_ equ <[ SA_FormatString (Style = "printf") ]>
-  _Scanf_format_string_impl_ equ <[ SA_FormatString (Style = "scanf") ]>
-  _Scanf_s_format_string_impl_ equ <[ SA_FormatString (Style = "scanf_s") ]>
-  _In_bound_impl_ equ [ SA_PreBound (Deref = 0) ]
-  _Out_bound_impl_ equ [ SA_PostBound (Deref = 0) ]
-  _Ret_bound_impl_ equ [ SA_PostBound (Deref = 0) ]
-  _Deref_in_bound_impl_ equ [ SA_PreBound (Deref = 1) ]
-  _Deref_out_bound_impl_ equ [ SA_PostBound (Deref = 1) ]
-  _Deref_ret_bound_impl_ equ [ SA_PostBound (Deref = 1) ]
-  __valid_impl equ <Valid = SA_Yes>
-  __maybevalid_impl equ <Valid = SA_Maybe>
-  __notvalid_impl equ <Valid = SA_No>
-  __null_impl equ <Null = SA_Yes>
-  __maybenull_impl equ <Null = SA_Maybe>
-  __notnull_impl equ <Null = SA_No>
-  __null_impl_notref equ Null = SA_Yes, Notref = 1
-  __maybenull_impl_notref equ Null = SA_Maybe, Notref = 1
-  __notnull_impl_notref equ Null = SA_No, Notref = 1
-  __zterm_impl equ <NullTerminated = SA_Yes>
-  __maybezterm_impl equ <NullTerminated = SA_Maybe>
-  __maybzterm_impl equ <NullTerminated = SA_Maybe>
-  __notzterm_impl equ <NullTerminated = SA_No>
-  __readaccess_impl equ <Access = SA_Read>
-  __writeaccess_impl equ <Access = SA_Write>
-  __allaccess_impl equ <Access = SA_ReadWrite>
-  __readaccess_impl_notref equ Access = SA_Read, Notref = 1
-  __writeaccess_impl_notref equ Access = SA_Write, Notref = 1
-  __allaccess_impl_notref equ Access = SA_ReadWrite, Notref = 1
-  if _MSC_VER ge 1610
-    __cap_impl macro size_
-      exitm <WritableElements = 0Ah # size_>
-    endm
-    __bytecap_impl macro size_
-      exitm <WritableBytes = 0Ah # size_>
-    endm
-    __bytecount_impl macro size_
-      exitm <ValidBytes = 0Ah # size_>
-    endm
-    __count_impl macro size_
-      exitm <ValidElements = 0Ah # size_>
-    endm
-  else
-    __cap_impl macro size_
-      exitm <WritableElements = # size_>
-    endm
-    __bytecap_impl macro size_
-      exitm <WritableBytes = # size_>
-    endm
-    __bytecount_impl macro size_
-      exitm <ValidBytes = # size_>
-    endm
-    __count_impl macro size_
-      exitm <ValidElements = # size_>
-    endm
-  endif
+  ;_Printf_format_string_impl_: C code, not translated
+  ;_Scanf_format_string_impl_: C code, not translated
+  ;_Scanf_s_format_string_impl_: C code, not translated
+  ;_In_bound_impl_: C code, not translated
+  ;_Out_bound_impl_: C code, not translated
+  ;_Ret_bound_impl_: C code, not translated
+  ;_Deref_in_bound_impl_: C code, not translated
+  ;_Deref_out_bound_impl_: C code, not translated
+  ;_Deref_ret_bound_impl_: C code, not translated
+  ;__valid_impl: C code, not translated
+  ;__maybevalid_impl: C code, not translated
+  ;__notvalid_impl: C code, not translated
+  ;__null_impl: C code, not translated
+  ;__maybenull_impl: C code, not translated
+  ;__notnull_impl: C code, not translated
+  ;__null_impl_notref: C code, not translated
+  ;__maybenull_impl_notref: C code, not translated
+  ;__notnull_impl_notref: C code, not translated
+  ;__zterm_impl: C code, not translated
+  ;__maybezterm_impl: C code, not translated
+  ;__maybzterm_impl: C code, not translated
+  ;__notzterm_impl: C code, not translated
+  ;__readaccess_impl: C code, not translated
+  ;__writeaccess_impl: C code, not translated
+  ;__allaccess_impl: C code, not translated
+  ;__readaccess_impl_notref: C code, not translated
+  ;__writeaccess_impl_notref: C code, not translated
+  ;__allaccess_impl_notref: C code, not translated
+  __cap_impl macro size_
+    .err <__cap_impl: C code, not translated>
+    exitm <0>
+  endm
+  __bytecap_impl macro size_
+    .err <__bytecap_impl: C code, not translated>
+    exitm <0>
+  endm
+  __bytecount_impl macro size_
+    .err <__bytecount_impl: C code, not translated>
+    exitm <0>
+  endm
+  __count_impl macro size_
+    .err <__count_impl: C code, not translated>
+    exitm <0>
+  endm
   __cap_c_impl macro size_
-    exitm <WritableElementsConst = size_>
+    .err <__cap_c_impl: C code, not translated>
+    exitm <0>
   endm
-  __cap_c_one_notref_impl equ WritableElementsConst = 1, Notref = 1
+  ;__cap_c_one_notref_impl: C code, not translated
   __cap_for_impl macro param
-    exitm <WritableElementsLength = # param>
+    .err <__cap_for_impl: C code, not translated>
+    exitm <0>
   endm
   __cap_x_impl macro size_
-    exitm <WritableElements = 0Ah,"@" # size_>
+    .err <__cap_x_impl: C code, not translated>
+    exitm <0>
   endm
   __bytecap_c_impl macro size_
-    exitm <WritableBytesConst = size_>
+    .err <__bytecap_c_impl: C code, not translated>
+    exitm <0>
   endm
   __bytecap_x_impl macro size_
-    exitm <WritableBytes = 0Ah,"@" # size_>
+    .err <__bytecap_x_impl: C code, not translated>
+    exitm <0>
   endm
   __mult_impl macro mult, size_
     exitm <__cap_impl((mult) * (size_))>
   endm
   __count_c_impl macro size_
-    exitm <ValidElementsConst = size_>
+    .err <__count_c_impl: C code, not translated>
+    exitm <0>
   endm
   __count_x_impl macro size_
-    exitm <ValidElements = 0Ah,"@" # size_>
+    .err <__count_x_impl: C code, not translated>
+    exitm <0>
   endm
   __bytecount_c_impl macro size_
-    exitm <ValidBytesConst = size_>
+    .err <__bytecount_c_impl: C code, not translated>
+    exitm <0>
   endm
   __bytecount_x_impl macro size_
-    exitm <ValidBytes = 0Ah,"@" # size_>
+    .err <__bytecount_x_impl: C code, not translated>
+    exitm <0>
   endm
   _At_impl_ macro target, annos
-    exitm <[ SAL_at (p1 = # target) ] _Group_(annos)>
+    .err <_At_impl_: C code, not translated>
+    exitm <0>
   endm
   _At_buffer_impl_ macro target, iter, bound_, annos
-    exitm <[ SAL_at_buffer (p1 = # target, p2 = # iter, p3 = # bound_) ] _Group_(annos)>
+    .err <_At_buffer_impl_: C code, not translated>
+    exitm <0>
   endm
   _When_impl_ macro expr, annos
-    exitm <[ SAL_when (p1 = # expr) ] _Group_(annos)>
+    .err <_When_impl_: C code, not translated>
+    exitm <0>
   endm
   _Group_impl_ macro annos
     exitm <[ SAL_begin ] annos [ SAL_end ]>
@@ -2007,43 +2048,56 @@ if _USE_ATTRIBUTES_FOR_SAL
     exitm <[ SA_Post (p1, p2, p3) ]>
   endm
   _Deref_pre1_impl_ macro p1
-    exitm <[ SA_Pre (Deref = 1, p1) ]>
+    .err <_Deref_pre1_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_pre2_impl_ macro p1, p2
-    exitm <[ SA_Pre (Deref = 1, p1, p2) ]>
+    .err <_Deref_pre2_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_pre3_impl_ macro p1, p2, p3
-    exitm <[ SA_Pre (Deref = 1, p1, p2, p3) ]>
+    .err <_Deref_pre3_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_post1_impl_ macro p1
-    exitm <[ SA_Post (Deref = 1, p1) ]>
+    .err <_Deref_post1_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_post2_impl_ macro p1, p2
-    exitm <[ SA_Post (Deref = 1, p1, p2) ]>
+    .err <_Deref_post2_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_post3_impl_ macro p1, p2, p3
-    exitm <[ SA_Post (Deref = 1, p1, p2, p3) ]>
+    .err <_Deref_post3_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_ret1_impl_ macro p1
-    exitm <[ SA_Post (Deref = 1, p1) ]>
+    .err <_Deref_ret1_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_ret2_impl_ macro p1, p2
-    exitm <[ SA_Post (Deref = 1, p1, p2) ]>
+    .err <_Deref_ret2_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_ret3_impl_ macro p1, p2, p3
-    exitm <[ SA_Post (Deref = 1, p1, p2, p3) ]>
+    .err <_Deref_ret3_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref2_pre1_impl_ macro p1
-    exitm <[ SA_Pre (Deref = 2, Notref = 1, p1) ]>
+    .err <_Deref2_pre1_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref2_post1_impl_ macro p1
-    exitm <[ SA_Post (Deref = 2, Notref = 1, p1) ]>
+    .err <_Deref2_post1_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref2_ret1_impl_ macro p1
-    exitm <[ SA_Post (Deref = 2, Notref = 1, p1) ]>
+    .err <_Deref2_ret1_impl_: C code, not translated>
+    exitm <0>
   endm
   __inner_typefix macro ctype
-    exitm <[ SAL_typefix (p1 = _SA_SPECSTRIZE(ctype)) ]>
+    .err <__inner_typefix: C code, not translated>
+    exitm <0>
   endm
   __inner_exceptthat equ <[ SAL_except ]>
 elseif _USE_DECLSPECS_FOR_SAL
@@ -2093,7 +2147,8 @@ elseif _USE_DECLSPECS_FOR_SAL
     exitm <_SA_annotes1(SAL_writableTo, inexpressibleCount (sizeof(param)))>
   endm
   __cap_x_impl macro size_
-    exitm <_SA_annotes1(SAL_writableTo, inexpressibleCount (# size_))>
+    .err <__cap_x_impl: C code, not translated>
+    exitm <0>
   endm
   __bytecap_impl macro size_
     exitm <_SA_annotes1(SAL_writableTo, byteCount (size_))>
@@ -2102,7 +2157,8 @@ elseif _USE_DECLSPECS_FOR_SAL
     exitm <_SA_annotes1(SAL_writableTo, byteCount (size_))>
   endm
   __bytecap_x_impl macro size_
-    exitm <_SA_annotes1(SAL_writableTo, inexpressibleCount (# size_))>
+    .err <__bytecap_x_impl: C code, not translated>
+    exitm <0>
   endm
   __mult_impl macro mult, size_
     exitm <_SA_annotes1(SAL_writableTo, (mult) * (size_))>
@@ -2114,7 +2170,8 @@ elseif _USE_DECLSPECS_FOR_SAL
     exitm <_SA_annotes1(SAL_readableTo, elementCount (size_))>
   endm
   __count_x_impl macro size_
-    exitm <_SA_annotes1(SAL_readableTo, inexpressibleCount (# size_))>
+    .err <__count_x_impl: C code, not translated>
+    exitm <0>
   endm
   __bytecount_impl macro size_
     exitm <_SA_annotes1(SAL_readableTo, byteCount (size_))>
@@ -2123,7 +2180,8 @@ elseif _USE_DECLSPECS_FOR_SAL
     exitm <_SA_annotes1(SAL_readableTo, byteCount (size_))>
   endm
   __bytecount_x_impl macro size_
-    exitm <_SA_annotes1(SAL_readableTo, inexpressibleCount (# size_))>
+    .err <__bytecount_x_impl: C code, not translated>
+    exitm <0>
   endm
   _At_impl_ macro target, annos
     exitm <_SA_annotes0(SAL_at (target)) _Group_(annos)>
@@ -2140,7 +2198,9 @@ elseif _USE_DECLSPECS_FOR_SAL
   _When_impl_ macro expr, annos
     exitm <_SA_annotes0(SAL_when (expr)) _Group_(annos)>
   endm
+  ifndef _Use_decl_anno_impl_
   _Use_decl_anno_impl_ equ <__declspec("SAL_useHeader()")>
+  endif
   _Pre1_impl_ macro p1
     exitm <_Pre_impl_ p1>
   endm
@@ -2207,72 +2267,46 @@ elseif _USE_DECLSPECS_FOR_SAL
   __inner_typefix macro ctype
     exitm <_SA_annotes1(SAL_typefix, ctype)>
   endm
+  ifndef __inner_exceptthat
   __inner_exceptthat equ <_SA_annotes0(SAL_except)>
-elseif Defined(_MSC_EXTENSIONS) and  not Defined(MIDL_PASS) and  not Defined(__midl) and  not Defined(RC_INVOKED) and Defined(_PFT_VER) and _MSC_VER ge 1400
-  ifdef __cplusplus
-    ;[...]
-  else
-    SA macro id
-      exitm <SA_ ## id>
-    endm
-    REPEATABLE equ <>
   endif
-  source_annotation_attribute proto WIN_STD_CALL_CONV :SA
+elseif Defined(_MSC_EXTENSIONS) and  not Defined(MIDL_PASS) and  not Defined(__midl) and  not Defined(RC_INVOKED) and Defined(_PFT_VER)
+  ;[...]
+  SA macro id
+    .err <SA: C code, not translated>
+    exitm <0>
+  endm
+  REPEATABLE equ <>
+  @ProtoOnce source_annotation_attribute, <WIN_STD_CALL_CONV :SA>
   __P_impl struct
-    ifdef __cplusplus
-      ;[...]
-    endif
     __d_ SDWORD ?
   __P_impl ends
-
-  ;__P_impl typedef __P_impl
-  
-  source_annotation_attribute proto WIN_STD_CALL_CONV :SA
+  @ProtoOnce source_annotation_attribute, <WIN_STD_CALL_CONV :SA>
   __R_impl struct
-    ifdef __cplusplus
-      ;[...]
-    endif
     __d_ SDWORD ?
   __R_impl ends
-
-  ;__R_impl typedef __R_impl
-  
-  source_annotation_attribute proto WIN_STD_CALL_CONV :SA
+  @ProtoOnce source_annotation_attribute, <WIN_STD_CALL_CONV :SA>
   __M_ struct
-    ifdef __cplusplus
-      ;[...]
-    endif
     __d_ SDWORD ?
   __M_ ends
-
-  ;__M_ typedef __M_
-  
-  source_annotation_attribute proto WIN_STD_CALL_CONV :SA
+  @ProtoOnce source_annotation_attribute, <WIN_STD_CALL_CONV :SA>
   __A_ struct
-    ifdef __cplusplus
-      ;[...]
-    endif
     __d_ SDWORD ?
   __A_ ends
-
-  ;__A_ typedef __A_
-  
-  source_annotation_attribute proto WIN_STD_CALL_CONV :SA
+  @ProtoOnce source_annotation_attribute, <WIN_STD_CALL_CONV :SA>
   __F_ struct
-    ifdef __cplusplus
-      ;[...]
-    endif
     __d_ SDWORD ?
   __F_ ends
-
-  ;__F_ typedef __F_
-  
+  ifndef _SAL_nop_impl_
   _SAL_nop_impl_ equ <>
+  endif
   _At_impl_ macro target, annos
-    exitm <[ __A_ (__d_ = 0) ]>
+    .err <_At_impl_: C code, not translated>
+    exitm <0>
   endm
   _At_buffer_impl_ macro target, iter, bound_, annos
-    exitm <[ __A_ (__d_ = 0) ]>
+    .err <_At_buffer_impl_: C code, not translated>
+    exitm <0>
   endm
   _When_impl_ macro expr, annos
     exitm <annos>
@@ -2283,143 +2317,179 @@ elseif Defined(_MSC_EXTENSIONS) and  not Defined(MIDL_PASS) and  not Defined(__m
   _GrouP_impl_ macro annos
     exitm <annos>
   endm
-  _Use_decl_anno_impl_ equ [ __M_ (__d_ = 0) ]
-  _Points_to_data_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Literal_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Notliteral_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Pre_valid_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Post_valid_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Ret_valid_impl_ equ [ __R_impl (__d_ = 0) ]
-  _Check_return_impl_ equ [ __R_impl (__d_ = 0) ]
-  _Must_inspect_impl_ equ [ __R_impl (__d_ = 0) ]
+  ;_Use_decl_anno_impl_: C code, not translated
+  ;_Points_to_data_impl_: C code, not translated
+  ;_Literal_impl_: C code, not translated
+  ;_Notliteral_impl_: C code, not translated
+  ;_Pre_valid_impl_: C code, not translated
+  ;_Post_valid_impl_: C code, not translated
+  ;_Ret_valid_impl_: C code, not translated
+  ;_Check_return_impl_: C code, not translated
+  ;_Must_inspect_impl_: C code, not translated
   _Success_impl_ macro expr
-    exitm <[ __M_ (__d_ = 0) ]>
+    .err <_Success_impl_: C code, not translated>
+    exitm <0>
   endm
   _On_failure_impl_ macro expr
-    exitm <[ __M_ (__d_ = 0) ]>
+    .err <_On_failure_impl_: C code, not translated>
+    exitm <0>
   endm
   _Always_impl_ macro expr
-    exitm <[ __M_ (__d_ = 0) ]>
+    .err <_Always_impl_: C code, not translated>
+    exitm <0>
   endm
-  _Printf_format_string_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Scanf_format_string_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Scanf_s_format_string_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Raises_SEH_exception_impl_ equ [ __M_ (__d_ = 0) ]
-  _Maybe_raises_SEH_exception_impl_ equ [ __M_ (__d_ = 0) ]
-  _In_bound_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Out_bound_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Ret_bound_impl_ equ [ __R_impl (__d_ = 0) ]
-  _Deref_in_bound_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Deref_out_bound_impl_ equ [ __P_impl (__d_ = 0) ]
-  _Deref_ret_bound_impl_ equ [ __R_impl (__d_ = 0) ]
+  ;_Printf_format_string_impl_: C code, not translated
+  ;_Scanf_format_string_impl_: C code, not translated
+  ;_Scanf_s_format_string_impl_: C code, not translated
+  ;_Raises_SEH_exception_impl_: C code, not translated
+  ;_Maybe_raises_SEH_exception_impl_: C code, not translated
+  ;_In_bound_impl_: C code, not translated
+  ;_Out_bound_impl_: C code, not translated
+  ;_Ret_bound_impl_: C code, not translated
+  ;_Deref_in_bound_impl_: C code, not translated
+  ;_Deref_out_bound_impl_: C code, not translated
+  ;_Deref_ret_bound_impl_: C code, not translated
   _Range_impl_ macro min, max
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Range_impl_: C code, not translated>
+    exitm <0>
   endm
   _In_range_impl_ macro min, max
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_In_range_impl_: C code, not translated>
+    exitm <0>
   endm
   _Out_range_impl_ macro min, max
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Out_range_impl_: C code, not translated>
+    exitm <0>
   endm
   _Ret_range_impl_ macro min, max
-    exitm <[ __R_impl (__d_ = 0) ]>
+    .err <_Ret_range_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_in_range_impl_ macro min, max
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Deref_in_range_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_out_range_impl_ macro min, max
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Deref_out_range_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_ret_range_impl_ macro min, max
-    exitm <[ __R_impl (__d_ = 0) ]>
+    .err <_Deref_ret_range_impl_: C code, not translated>
+    exitm <0>
   endm
   _Field_range_impl_ macro min, max
-    exitm <[ __F_ (__d_ = 0) ]>
+    .err <_Field_range_impl_: C code, not translated>
+    exitm <0>
   endm
   _Pre_satisfies_impl_ macro cond
-    exitm <[ __A_ (__d_ = 0) ]>
+    .err <_Pre_satisfies_impl_: C code, not translated>
+    exitm <0>
   endm
   _Post_satisfies_impl_ macro cond
-    exitm <[ __A_ (__d_ = 0) ]>
+    .err <_Post_satisfies_impl_: C code, not translated>
+    exitm <0>
   endm
   _Satisfies_impl_ macro cond
-    exitm <[ __A_ (__d_ = 0) ]>
+    .err <_Satisfies_impl_: C code, not translated>
+    exitm <0>
   endm
-  _Null_impl_ equ [ __A_ (__d_ = 0) ]
-  _Notnull_impl_ equ [ __A_ (__d_ = 0) ]
-  _Maybenull_impl_ equ [ __A_ (__d_ = 0) ]
-  _Valid_impl_ equ [ __A_ (__d_ = 0) ]
-  _Notvalid_impl_ equ [ __A_ (__d_ = 0) ]
-  _Maybevalid_impl_ equ [ __A_ (__d_ = 0) ]
+  ;_Null_impl_: C code, not translated
+  ;_Notnull_impl_: C code, not translated
+  ;_Maybenull_impl_: C code, not translated
+  ;_Valid_impl_: C code, not translated
+  ;_Notvalid_impl_: C code, not translated
+  ;_Maybevalid_impl_: C code, not translated
   _Readable_bytes_impl_ macro size_
-    exitm <[ __A_ (__d_ = 0) ]>
+    .err <_Readable_bytes_impl_: C code, not translated>
+    exitm <0>
   endm
   _Readable_elements_impl_ macro size_
-    exitm <[ __A_ (__d_ = 0) ]>
+    .err <_Readable_elements_impl_: C code, not translated>
+    exitm <0>
   endm
   _Writable_bytes_impl_ macro size_
-    exitm <[ __A_ (__d_ = 0) ]>
+    .err <_Writable_bytes_impl_: C code, not translated>
+    exitm <0>
   endm
   _Writable_elements_impl_ macro size_
-    exitm <[ __A_ (__d_ = 0) ]>
+    .err <_Writable_elements_impl_: C code, not translated>
+    exitm <0>
   endm
-  _Null_terminated_impl_ equ [ __A_ (__d_ = 0) ]
-  _NullNull_terminated_impl_ equ [ __A_ (__d_ = 0) ]
-  _Pre_impl_ equ [ __P_impl (__d_ = 0) ]
+  ;_Null_terminated_impl_: C code, not translated
+  ;_NullNull_terminated_impl_: C code, not translated
+  ;_Pre_impl_: C code, not translated
   _Pre1_impl_ macro p1
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Pre1_impl_: C code, not translated>
+    exitm <0>
   endm
   _Pre2_impl_ macro p1, p2
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Pre2_impl_: C code, not translated>
+    exitm <0>
   endm
   _Pre3_impl_ macro p1, p2, p3
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Pre3_impl_: C code, not translated>
+    exitm <0>
   endm
-  _Post_impl_ equ [ __P_impl (__d_ = 0) ]
+  ;_Post_impl_: C code, not translated
   _Post1_impl_ macro p1
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Post1_impl_: C code, not translated>
+    exitm <0>
   endm
   _Post2_impl_ macro p1, p2
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Post2_impl_: C code, not translated>
+    exitm <0>
   endm
   _Post3_impl_ macro p1, p2, p3
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Post3_impl_: C code, not translated>
+    exitm <0>
   endm
   _Ret1_impl_ macro p1
-    exitm <[ __R_impl (__d_ = 0) ]>
+    .err <_Ret1_impl_: C code, not translated>
+    exitm <0>
   endm
   _Ret2_impl_ macro p1, p2
-    exitm <[ __R_impl (__d_ = 0) ]>
+    .err <_Ret2_impl_: C code, not translated>
+    exitm <0>
   endm
   _Ret3_impl_ macro p1, p2, p3
-    exitm <[ __R_impl (__d_ = 0) ]>
+    .err <_Ret3_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_pre1_impl_ macro p1
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Deref_pre1_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_pre2_impl_ macro p1, p2
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Deref_pre2_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_pre3_impl_ macro p1, p2, p3
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Deref_pre3_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_post1_impl_ macro p1
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Deref_post1_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_post2_impl_ macro p1, p2
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Deref_post2_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_post3_impl_ macro p1, p2, p3
-    exitm <[ __P_impl (__d_ = 0) ]>
+    .err <_Deref_post3_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_ret1_impl_ macro p1
-    exitm <[ __R_impl (__d_ = 0) ]>
+    .err <_Deref_ret1_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_ret2_impl_ macro p1, p2
-    exitm <[ __R_impl (__d_ = 0) ]>
+    .err <_Deref_ret2_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref_ret3_impl_ macro p1, p2, p3
-    exitm <[ __R_impl (__d_ = 0) ]>
+    .err <_Deref_ret3_impl_: C code, not translated>
+    exitm <0>
   endm
   _Deref2_pre1_impl_ macro p1
     exitm <>
@@ -2431,7 +2501,9 @@ elseif Defined(_MSC_EXTENSIONS) and  not Defined(MIDL_PASS) and  not Defined(__m
     exitm <>
   endm
 else
+  ifndef _SAL_nop_impl_
   _SAL_nop_impl_ equ <X>
+  endif
   _At_impl_ macro target, annos
     exitm <>
   endm
@@ -2447,16 +2519,36 @@ else
   _At_buffer_impl_ macro target, iter, bound_, annos
     exitm <>
   endm
+  ifndef _Use_decl_anno_impl_
   _Use_decl_anno_impl_ equ <>
+  endif
+  ifndef _Points_to_data_impl_
   _Points_to_data_impl_ equ <>
+  endif
+  ifndef _Literal_impl_
   _Literal_impl_ equ <>
+  endif
+  ifndef _Notliteral_impl_
   _Notliteral_impl_ equ <>
+  endif
+  ifndef _Notref_impl_
   _Notref_impl_ equ <>
+  endif
+  ifndef _Pre_valid_impl_
   _Pre_valid_impl_ equ <>
+  endif
+  ifndef _Post_valid_impl_
   _Post_valid_impl_ equ <>
+  endif
+  ifndef _Ret_valid_impl_
   _Ret_valid_impl_ equ <>
+  endif
+  ifndef _Check_return_impl_
   _Check_return_impl_ equ <>
+  endif
+  ifndef _Must_inspect_impl_
   _Must_inspect_impl_ equ <>
+  endif
   _Success_impl_ macro expr
     exitm <>
   endm
@@ -2466,15 +2558,33 @@ else
   _Always_impl_ macro annos
     exitm <>
   endm
+  ifndef _Printf_format_string_impl_
   _Printf_format_string_impl_ equ <>
+  endif
+  ifndef _Scanf_format_string_impl_
   _Scanf_format_string_impl_ equ <>
+  endif
+  ifndef _Scanf_s_format_string_impl_
   _Scanf_s_format_string_impl_ equ <>
+  endif
+  ifndef _In_bound_impl_
   _In_bound_impl_ equ <>
+  endif
+  ifndef _Out_bound_impl_
   _Out_bound_impl_ equ <>
+  endif
+  ifndef _Ret_bound_impl_
   _Ret_bound_impl_ equ <>
+  endif
+  ifndef _Deref_in_bound_impl_
   _Deref_in_bound_impl_ equ <>
+  endif
+  ifndef _Deref_out_bound_impl_
   _Deref_out_bound_impl_ equ <>
+  endif
+  ifndef _Deref_ret_bound_impl_
   _Deref_ret_bound_impl_ equ <>
+  endif
   _Range_impl_ macro min, max
     exitm <>
   endm
@@ -2505,16 +2615,30 @@ else
   _Post_satisfies_impl_ macro expr
     exitm <>
   endm
+  ifndef _Null_impl_
   _Null_impl_ equ <>
+  endif
+  ifndef _Notnull_impl_
   _Notnull_impl_ equ <>
+  endif
+  ifndef _Maybenull_impl_
   _Maybenull_impl_ equ <>
+  endif
+  ifndef _Valid_impl_
   _Valid_impl_ equ <>
+  endif
+  ifndef _Notvalid_impl_
   _Notvalid_impl_ equ <>
+  endif
+  ifndef _Maybevalid_impl_
   _Maybevalid_impl_ equ <>
+  endif
   _Field_range_impl_ macro min, max
     exitm <>
   endm
+  ifndef _Pre_impl_
   _Pre_impl_ equ <>
+  endif
   _Pre1_impl_ macro p1
     exitm <>
   endm
@@ -2524,7 +2648,9 @@ else
   _Pre3_impl_ macro p1, p2, p3
     exitm <>
   endm
+  ifndef _Post_impl_
   _Post_impl_ equ <>
+  endif
   _Post1_impl_ macro p1
     exitm <>
   endm
@@ -2591,86 +2717,86 @@ else
   _Writable_elements_impl_ macro size_
     exitm <>
   endm
+  ifndef _Null_terminated_impl_
   _Null_terminated_impl_ equ <>
+  endif
+  ifndef _NullNull_terminated_impl_
   _NullNull_terminated_impl_ equ <>
+  endif
   __inner_typefix macro ctype
     exitm <>
   endm
+  ifndef __inner_exceptthat
   __inner_exceptthat equ <>
-endif
-__specstrings equ <>
-ifdef __cplusplus
-  ;[...]
-else
-  ifndef __nothrow
-    __nothrow equ <>
   endif
 endif
-if  not Defined(__midl) and Defined(_PREFAST_)
-  ;[...]
-else
-  __null equ <>
-  __notnull equ <>
-  __maybenull equ <>
-  __readonly equ <>
-  __notreadonly equ <>
-  __maybereadonly equ <>
-  __valid equ <>
-  __notvalid equ <>
-  __maybevalid equ <>
-  __readableTo macro extent
-    exitm <>
-  endm
-  __elem_readableTo macro size_
-    exitm <>
-  endm
-  __byte_readableTo macro size_
-    exitm <>
-  endm
-  __writableTo macro size_
-    exitm <>
-  endm
-  __elem_writableTo macro size_
-    exitm <>
-  endm
-  __byte_writableTo macro size_
-    exitm <>
-  endm
-  __deref equ <>
-  __pre equ <>
-  __post equ <>
-  __precond macro expr
-    exitm <>
-  endm
-  __postcond macro expr
-    exitm <>
-  endm
-  __exceptthat equ <>
-  __inner_override equ <>
-  __inner_callback equ <>
-  __inner_blocksOn macro resource
-    exitm <>
-  endm
-  __inner_fallthrough_dec equ <>
-  __inner_fallthrough equ <>
-  __refparam equ <>
-  __inner_control_entrypoint macro category
-    exitm <>
-  endm
-  __inner_data_entrypoint macro category
-    exitm <>
-  endm
-  __post_except_maybenull equ <>
-  __pre_except_maybenull equ <>
-  __post_deref_except_maybenull equ <>
-  __pre_deref_except_maybenull equ <>
-  __inexpressible_readableTo macro size_
-    exitm <>
-  endm
-  __inexpressible_writableTo macro size_
-    exitm <>
-  endm
+__specstrings equ <>
+;[...]
+ifndef __nothrow
+  __nothrow equ <>
 endif
+;[...]
+__null equ <>
+__notnull equ <>
+__maybenull equ <>
+__readonly equ <>
+__notreadonly equ <>
+__maybereadonly equ <>
+__valid equ <>
+__notvalid equ <>
+__maybevalid equ <>
+__readableTo macro extent
+  exitm <>
+endm
+__elem_readableTo macro size_
+  exitm <>
+endm
+__byte_readableTo macro size_
+  exitm <>
+endm
+__writableTo macro size_
+  exitm <>
+endm
+__elem_writableTo macro size_
+  exitm <>
+endm
+__byte_writableTo macro size_
+  exitm <>
+endm
+__deref equ <>
+__pre equ <>
+__post equ <>
+__precond macro expr
+  exitm <>
+endm
+__postcond macro expr
+  exitm <>
+endm
+__exceptthat equ <>
+__inner_override equ <>
+__inner_callback equ <>
+__inner_blocksOn macro resource
+  exitm <>
+endm
+__inner_fallthrough_dec equ <>
+__inner_fallthrough equ <>
+__refparam equ <>
+__inner_control_entrypoint macro category
+  exitm <>
+endm
+__inner_data_entrypoint macro category
+  exitm <>
+endm
+__post_except_maybenull equ <>
+__pre_except_maybenull equ <>
+__post_deref_except_maybenull equ <>
+__pre_deref_except_maybenull equ <>
+__inexpressible_readableTo macro size_
+  exitm <>
+endm
+__inexpressible_writableTo macro size_
+  exitm <>
+endm
 __ecount macro size_
   exitm <_SAL1_Source_(__ecount, (size_), __notnull __elem_writableTo(size_))>
 endm
@@ -2885,10 +3011,10 @@ __inout_bcount_nz_opt macro size_
   exitm <_SAL1_Source_(__inout_bcount_nz_opt, (size_), __inout_bcount_opt(size_))>
 endm
 __deref_ecount macro size_
-  exitm <_SAL1_Source_(__deref_ecount, (size_), _Notref_ __ecount 1 __post _Notref_ __elem_readableTo 1 __post _Notref_ __deref _Notref_ __notnull __post __deref __elem_writableTo(size_))>
+  exitm <_SAL1_Source_(__deref_ecount, (size_), _Notref_ __ecount(1) __post _Notref_ __elem_readableTo(1) __post _Notref_ __deref _Notref_ __notnull __post __deref __elem_writableTo(size_))>
 endm
 __deref_bcount macro size_
-  exitm <_SAL1_Source_(__deref_bcount, (size_), _Notref_ __ecount 1 __post _Notref_ __elem_readableTo 1 __post _Notref_ __deref _Notref_ __notnull __post __deref __byte_writableTo(size_))>
+  exitm <_SAL1_Source_(__deref_bcount, (size_), _Notref_ __ecount(1) __post _Notref_ __elem_readableTo(1) __post _Notref_ __deref _Notref_ __notnull __post __deref __byte_writableTo(size_))>
 endm
 __deref_out equ <_SAL1_Source_(__deref_out,, _Outptr_)>
 __deref_out_ecount macro size_
@@ -2923,7 +3049,7 @@ endm
 __deref_out_bcount_nz macro size_
   exitm <_SAL1_Source_(__deref_out_bcount_nz, (size_), __deref_out_ecount(size_))>
 endm
-__deref_inout equ _SAL1_Source_(__deref_inout,, _Notref_ __notnull _Notref_ __elem_readableTo1 __pre __deref __valid __post _Notref_ __deref __valid __refparam)
+__deref_inout equ _SAL1_Source_(__deref_inout,, _Notref_ __notnull _Notref_ __elem_readableTo(1) __pre __deref __valid __post _Notref_ __deref __valid __refparam)
 __deref_inout_z equ <_SAL1_Source_(__deref_inout_z,, __deref_inout __pre __deref __nullterminated __post _Notref_ __deref __nullterminated)>
 __deref_inout_ecount macro size_
   exitm <_SAL1_Source_(__deref_inout_ecount, (size_), __deref_inout __pre __deref __elem_writableTo(size_) __post _Notref_ __deref __elem_writableTo(size_))>
@@ -3182,22 +3308,18 @@ __data_entrypoint macro category
   exitm <_SAL_L_Source_(__data_entrypoint, (category), __inner_data_entrypoint(category))>
 endm
 ifdef _USING_V110_SDK71_
-  ifndef _PREFAST_
-    __useHeader equ <>
-  else
-    ;[...]
-  endif
+  __useHeader equ <>
+  ;[...]
 else
+  ifndef __useHeader
   __useHeader equ <_Use_decl_anno_impl_>
+  endif
 endif
 ifdef _USING_V110_SDK71_
-  ifndef _PREFAST_
-    __on_failure macro annotes
-      exitm <>
-    endm
-  else
-    ;[...]
-  endif
+  __on_failure macro annotes
+    exitm <>
+  endm
+  ;[...]
 else
   __on_failure macro annotes
     exitm <_SAL1_1_Source_(__on_failure, (annotes), _On_failure_impl_(annotes _SAL_nop_impl_))>
@@ -3205,35 +3327,28 @@ else
 endif
 ifndef __fallthrough
   __fallthrough equ <__inner_fallthrough>
+  ;[...]
 endif
 ifndef __analysis_assume
-  ifdef _PREFAST_
-    ;[...]
-  else
-    __analysis_assume macro expr
-      exitm <>
-    endm
-  endif
-endif
-ifndef _Analysis_assume_
-  ifdef _PREFAST_
-    ;[...]
-  else
-    _Analysis_assume_ macro expr
-      exitm <>
-    endm
-  endif
-endif
-_Analysis_noreturn_ equ <_SAL2_Source_(_Analysis_noreturn_,, _SA_annotes0(SAL_terminates))>
-ifdef _PREFAST_
   ;[...]
-else
-  _Analysis_assume_nullterminated_ macro x
+  __analysis_assume macro expr
     exitm <>
   endm
 endif
+ifndef _Analysis_assume_
+  ;[...]
+  _Analysis_assume_ macro expr
+    exitm <>
+  endm
+endif
+_Analysis_noreturn_ equ <_SAL2_Source_(_Analysis_noreturn_,, _SA_annotes0(SAL_terminates))>
+;[...]
+_Analysis_assume_nullterminated_ macro x
+  exitm <>
+endm
 ___MKID macro x, y
-  exitm <x ## y>
+  .err <___MKID: C code, not translated>
+  exitm <0>
 endm
 __MKID macro x, y
   exitm <___MKID(x, y)>
@@ -3242,19 +3357,23 @@ __GENSYM macro x
   exitm <__MKID(x, __COUNTER__)>
 endm
 _Analysis_mode_impl_ macro mode
-  exitm <_SAL2_Source_(_Analysis_mode_impl_, (mode), _SA_annotes1(SAL_analysisMode, # mode))>
+  .err <_Analysis_mode_impl_: C code, not translated>
+  exitm <0>
 endm
 ifndef _M_IX86
   _Analysis_mode_ macro mode
-    exitm <__pragma (warning (disable : 28110 28111 28161 28162)) typedef _Analysis_mode_impl_(mode) int __GENSYM(__prefast_analysis_mode_flag) ;>
+    .err <_Analysis_mode_: C code, not translated>
+    exitm <0>
   endm
 else
   _Analysis_mode_ macro mode
-    exitm <typedef _Analysis_mode_impl_(mode) int __GENSYM(__prefast_analysis_mode_flag) ;>
+    .err <_Analysis_mode_: C code, not translated>
+    exitm <0>
   endm
 endif
 _In_function_class_ macro x
-  exitm <_In_function_class_(# x)>
+  .err <_In_function_class_: C code, not translated>
+  exitm <0>
 endm
 _Called_from_function_class_ macro x
   exitm <_In_function_class_(x)>
@@ -3266,9 +3385,7 @@ _Enum_is_bitflag_ equ <_SAL2_Source_(_Enum_is_bitflag_,, _SA_annotes0(SAL_enumIs
 _Strict_type_match_ equ <_SAL2_Source_(_Strict_type_match,, _SA_annotes0(SAL_strictType2))>
 _Maybe_raises_SEH_exception_ equ <_SAL2_Source_(_Maybe_raises_SEH_exception_, (x), _Pre_ _SA_annotes1(SAL_inTry, __yes))>
 _Raises_SEH_exception_ equ <_SAL2_Source_(_Raises_SEH_exception_, (x), _Maybe_raises_SEH_exception_ _Analysis_noreturn_)>
-_Published_ equ <_SAL2_Source_(_Published_,, _SA_annotes0(SAL_externalIntf))>
-ifdef __cplusplus
-  ;[...]
-endif
-include ConcurrencySal.inc
+;[...]
+include concurrencysal.inc
 
+endif

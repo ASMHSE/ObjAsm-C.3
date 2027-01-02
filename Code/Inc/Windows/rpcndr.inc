@@ -1,33 +1,28 @@
-;Include file created by h2incX, Version B.01.01, 19/04/2018 10:46
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\rpcndr.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\rpcndr.h
+;             Created on (UTC) 01/09/2021 18:14:12
+;             Last modified on (UTC) 01/09/2021 18:14:12
 
-if _MSC_VER ge 1200
-endif
 ifndef __RPCNDR_H_VERSION__
-  __RPCNDR_H_VERSION__ equ 500
+  __RPCNDR_H_VERSION__ equ (500)
 endif
 ifndef __RPCNDR_H__
   __RPCNDR_H__ equ <>
-  if _MSC_VER gt 1000
-  endif
   ifdef __REQUIRED_RPCNDR_H_VERSION__
     if (__RPCNDR_H_VERSION__ lt __REQUIRED_RPCNDR_H_VERSION__)
       .err <incorrect < rpcndr.h > version. Use the header that matches with the MIDL compiler.>
     endif
   endif
   include winapifamily.inc
-  include pshpack8.inc
+  @PackPush 8
   include basetsd.inc
   if  not Defined(_KRPCENV_)
     include rpcnsip.inc
   endif
   include rpcsal.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  ;[...]
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     NDR_CHAR_REP_MASK equ 0000000Fh
     NDR_INT_REP_MASK equ 000000F0h
     NDR_FLOAT_REP_MASK equ 0000FF00h
@@ -42,65 +37,88 @@ ifndef __RPCNDR_H__
       NDR_LOCAL_DATA_REPRESENTATION equ 00000000h
       NDR_LOCAL_ENDIAN equ <NDR_BIG_ENDIAN>
     else
+      ifndef NDR_LOCAL_DATA_REPRESENTATION
       NDR_LOCAL_DATA_REPRESENTATION equ 00000010h
+      endif
+      ifndef NDR_LOCAL_ENDIAN
       NDR_LOCAL_ENDIAN equ <NDR_LITTLE_ENDIAN>
+      endif
     endif
     if (0A00h le _WIN32_WINNT)
       TARGET_IS_NT100_OR_LATER equ 1
     else
+      ifndef TARGET_IS_NT100_OR_LATER
       TARGET_IS_NT100_OR_LATER equ 0
+      endif
     endif
     if (603h le _WIN32_WINNT)
       TARGET_IS_NT63_OR_LATER equ 1
     else
+      ifndef TARGET_IS_NT63_OR_LATER
       TARGET_IS_NT63_OR_LATER equ 0
+      endif
     endif
     if (602h le _WIN32_WINNT)
       TARGET_IS_NT62_OR_LATER equ 1
     else
+      ifndef TARGET_IS_NT62_OR_LATER
       TARGET_IS_NT62_OR_LATER equ 0
+      endif
     endif
     if (601h le _WIN32_WINNT)
       TARGET_IS_NT61_OR_LATER equ 1
     else
+      ifndef TARGET_IS_NT61_OR_LATER
       TARGET_IS_NT61_OR_LATER equ 0
+      endif
     endif
     if (600h le _WIN32_WINNT)
       TARGET_IS_NT60_OR_LATER equ 1
     else
+      ifndef TARGET_IS_NT60_OR_LATER
       TARGET_IS_NT60_OR_LATER equ 0
+      endif
     endif
     if (501h le _WIN32_WINNT)
       TARGET_IS_NT51_OR_LATER equ 1
     else
+      ifndef TARGET_IS_NT51_OR_LATER
       TARGET_IS_NT51_OR_LATER equ 0
+      endif
     endif
     if (500h le _WIN32_WINNT)
       TARGET_IS_NT50_OR_LATER equ 1
     else
+      ifndef TARGET_IS_NT50_OR_LATER
       TARGET_IS_NT50_OR_LATER equ 0
+      endif
     endif
     if (Defined(_WIN32_DCOM) or 400h le _WIN32_WINNT)
       TARGET_IS_NT40_OR_LATER equ 1
     else
+      ifndef TARGET_IS_NT40_OR_LATER
       TARGET_IS_NT40_OR_LATER equ 0
+      endif
     endif
     if (400h le WINVER)
       TARGET_IS_NT351_OR_WIN95_OR_LATER equ 1
     else
+      ifndef TARGET_IS_NT351_OR_WIN95_OR_LATER
       TARGET_IS_NT351_OR_WIN95_OR_LATER equ 0
+      endif
     endif
-;    small equ <char>
-;    byte typedef BYTE
+    small_ equ <SBYTE>
+    ;byte: Overrides\byte.inc
+    ;"byte" is a reserved word of the assembler (= BYTE)
     cs_byte typedef byte
     boolean typedef BYTE
     ifndef _HYPER_DEFINED
       _HYPER_DEFINED equ <>
-      if ( not Defined(_M_IX86) or (Defined(_INTEGRAL_MAX_BITS) and _INTEGRAL_MAX_BITS ge 64))
-        hyper equ <__int64>
-        MIDL_uhyper equ <>
+      if ( not Defined(_M_IX86) or (Defined(_INTEGRAL_MAX_BITS) and DefinedValue(_INTEGRAL_MAX_BITS) ge 64))
+        hyper equ <SQWORD>
+        MIDL_uhyper equ <QWORD>
       else
-        hyper equ <QWORD>
+        hyper typedef REAL8
         MIDL_uhyper typedef REAL8
       endif
     endif
@@ -117,53 +135,62 @@ ifndef __RPCNDR_H__
       _SIZE_T_DEFINED equ <>
     endif
     ifdef __RPC_WIN32__
-      if (_MSC_VER ge 800) or Defined(_STDCALL_SUPPORTED)
-        __RPC_CALLEE equ <__stdcall>
-      else
-        __RPC_CALLEE equ <>
-      endif
+      __RPC_CALLEE equ <__stdcall>
+      ;[...]
     endif
     ifndef __MIDL_USER_DEFINED
+      ifndef midl_user_allocate
       midl_user_allocate equ <MIDL_user_allocate>
+      endif
+      ifndef midl_user_free
       midl_user_free equ <MIDL_user_free>
+      endif
+      ifndef __MIDL_USER_DEFINED
       __MIDL_USER_DEFINED equ <>
+      endif
     endif
     MIDL_user_allocate proto WIN_STD_CALL_CONV :size_t
     MIDL_user_free proto WIN_STD_CALL_CONV :ptr
-    I_RpcDefaultAllocate proto WIN_STD_CALL_CONV :handle_t, :size_t, :ptr
-    I_RpcDefaultFree proto WIN_STD_CALL_CONV :handle_t, :ptr, :ptr
+    I_RpcDefaultAllocate proto WIN_STD_CALL_CONV :handle_t, :size_t, :POINTER
+    I_RpcDefaultFree proto WIN_STD_CALL_CONV :handle_t, :ptr, :POINTER
     RPC_VAR_ENTRY equ <__cdecl>
     if Defined(_M_IX86) or Defined(_M_AMD64) or Defined(_M_IA64)
       __MIDL_DECLSPEC_DLLIMPORT equ <__declspec(dllimport)>
       __MIDL_DECLSPEC_DLLEXPORT equ <__declspec(dllexport)>
     else
+      ifndef __MIDL_DECLSPEC_DLLIMPORT
       __MIDL_DECLSPEC_DLLIMPORT equ <>
+      endif
+      ifndef __MIDL_DECLSPEC_DLLEXPORT
       __MIDL_DECLSPEC_DLLEXPORT equ <>
+      endif
     endif
     NDR_CCONTEXT typedef ptr
-    STRUCT_0 struct
+    _NDR_SCONTEXT struct @Align
       pad POINTER 2 dup (?)
       userContext POINTER ?
-    STRUCT_0 ends
-    NDR_SCONTEXT typedef ptr STRUCT_0
-    
+    _NDR_SCONTEXT ends
+    NDR_SCONTEXT typedef ptr _NDR_SCONTEXT
     NDRSContextValue macro hContext
-      exitm <(and (hContext) - userContext)>
+      .err <NDRSContextValue: C code, not translated>
+      exitm <0>
     endm
     cbNDRContext equ 20
     TYPE_NDR_RUNDOWN typedef proto WIN_STD_CALL_CONV :ptr
     NDR_RUNDOWN typedef ptr TYPE_NDR_RUNDOWN
+
     TYPE_NDR_NOTIFY_ROUTINE typedef proto WIN_STD_CALL_CONV
     NDR_NOTIFY_ROUTINE typedef ptr TYPE_NDR_NOTIFY_ROUTINE
+
     TYPE_NDR_NOTIFY2_ROUTINE typedef proto WIN_STD_CALL_CONV :boolean
     NDR_NOTIFY2_ROUTINE typedef ptr TYPE_NDR_NOTIFY2_ROUTINE
-    SCONTEXT_QUEUE struct
+
+    SCONTEXT_QUEUE struct @Align
       NumberOfObjects DWORD ?
       ArrayOfObjects POINTER ?
     SCONTEXT_QUEUE ends
     _SCONTEXT_QUEUE typedef SCONTEXT_QUEUE
     PSCONTEXT_QUEUE typedef ptr SCONTEXT_QUEUE
-    
     @DefProto DllImport, NDRCContextBinding, WIN_STD_CALL_CONV,, <:NDR_CCONTEXT>, 4
     @DefProto DllImport, NDRCContextMarshall, WIN_STD_CALL_CONV,, <:NDR_CCONTEXT, :ptr>, 8
     @DefProto DllImport, NDRCContextUnmarshall, WIN_STD_CALL_CONV,, <:ptr NDR_CCONTEXT, :RPC_BINDING_HANDLE, :ptr, :DWORD>, 16
@@ -176,25 +203,32 @@ ifndef __RPCNDR_H__
     @DefProto DllImport, NDRSContextUnmarshall2, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr, :DWORD, :ptr, :DWORD>, 20
     @DefProto DllImport, RpcSsDestroyClientContext, WIN_STD_CALL_CONV,, <:ptr ptr>, 4
     byte_from_ndr macro source, target
-      exitm <{ * (target) = * (* and (source) - Buffer) + ; }>
+      .err <byte_from_ndr: C code, not translated>
+      exitm <0>
     endm
     byte_array_from_ndr macro Source, LowerIndex, UpperIndex, Target
-      exitm <{ NDRcopy ((((Target)) + (LowerIndex)), (Source) - Buffer, ((UpperIndex) - (LowerIndex))) ; * and (Source) - Buffer + ((UpperIndex) - (LowerIndex)) ; }>
+      .err <byte_array_from_ndr: C code, not translated>
+      exitm <0>
     endm
     boolean_from_ndr macro source, target
-      exitm <{ * (target) = * (* and (source) - Buffer) + ; }>
+      .err <boolean_from_ndr: C code, not translated>
+      exitm <0>
     endm
     boolean_array_from_ndr macro Source, LowerIndex, UpperIndex, Target
-      exitm <{ NDRcopy ((((Target)) + (LowerIndex)), (Source) - Buffer, ((UpperIndex) - (LowerIndex))) ; * and (Source) - Buffer + ((UpperIndex) - (LowerIndex)) ; }>
+      .err <boolean_array_from_ndr: C code, not translated>
+      exitm <0>
     endm
     small_from_ndr macro source, target
-      exitm <{ * (target) = * (* and (source) - Buffer) + ; }>
+      .err <small_from_ndr: C code, not translated>
+      exitm <0>
     endm
     small_from_ndr_temp macro source, target, format
-      exitm <{ * (target) = * (* (source)) + ; }>
+      .err <small_from_ndr_temp: C code, not translated>
+      exitm <0>
     endm
     small_array_from_ndr macro Source, LowerIndex, UpperIndex, Target
-      exitm <{ NDRcopy ((((Target)) + (LowerIndex)), (Source) - Buffer, ((UpperIndex) - (LowerIndex))) ; * and (Source) - Buffer + ((UpperIndex) - (LowerIndex)) ; }>
+      .err <small_array_from_ndr: C code, not translated>
+      exitm <0>
     endm
     if Defined(__RPC_WIN32__) or Defined(__RPC_WIN64__) or Defined(__RPC_ARM32__) or Defined(__RPC_ARM64__)
       MIDL_ascii_strlen macro string
@@ -209,58 +243,76 @@ ifndef __RPCNDR_H__
     endif
     error_status_t typedef DWORD
     _midl_ma1 macro p, cast
-      exitm <* (* (cast * *) and p) +>
+      .err <_midl_ma1: C code, not translated>
+      exitm <0>
     endm
     _midl_ma2 macro p, cast
-      exitm <* (* (cast * *) and p) +>
+      .err <_midl_ma2: C code, not translated>
+      exitm <0>
     endm
     _midl_ma4 macro p, cast
-      exitm <* (* (cast * *) and p) +>
+      .err <_midl_ma4: C code, not translated>
+      exitm <0>
     endm
     _midl_ma8 macro p, cast
-      exitm <* (* (cast * *) and p) +>
+      .err <_midl_ma8: C code, not translated>
+      exitm <0>
     endm
     _midl_unma1 macro p, cast
-      exitm <* ((cast *) p) +>
+      .err <_midl_unma1: C code, not translated>
+      exitm <0>
     endm
     _midl_unma2 macro p, cast
-      exitm <* ((cast *) p) +>
+      .err <_midl_unma2: C code, not translated>
+      exitm <0>
     endm
     _midl_unma3 macro p, cast
-      exitm <* ((cast *) p) +>
+      .err <_midl_unma3: C code, not translated>
+      exitm <0>
     endm
     _midl_unma4 macro p, cast
-      exitm <* ((cast *) p) +>
+      .err <_midl_unma4: C code, not translated>
+      exitm <0>
     endm
     _midl_fa2 macro p
-      exitm <(p = (RPC_BUFPTR) ((p + 1) and not 1h))>
+      .err <_midl_fa2: C code, not translated>
+      exitm <0>
     endm
     _midl_fa4 macro p
-      exitm <(p = (RPC_BUFPTR) ((p + 3) and not 3h))>
+      .err <_midl_fa4: C code, not translated>
+      exitm <0>
     endm
     _midl_fa8 macro p
-      exitm <(p = (RPC_BUFPTR) ((p + 7) and not 7h))>
+      .err <_midl_fa8: C code, not translated>
+      exitm <0>
     endm
     _midl_addp macro p, n
-      exitm <(p + n)>
+      .err <_midl_addp: C code, not translated>
+      exitm <0>
     endm
     _midl_marsh_lhs macro p, cast
-      exitm <* (* (cast * *) and p) +>
+      .err <_midl_marsh_lhs: C code, not translated>
+      exitm <0>
     endm
     _midl_marsh_up macro mp, p
-      exitm <* (* and mp) + = p>
+      .err <_midl_marsh_up: C code, not translated>
+      exitm <0>
     endm
     _midl_advmp macro mp
-      exitm <* (* and mp) +>
+      .err <_midl_advmp: C code, not translated>
+      exitm <0>
     endm
     _midl_unmarsh_up macro p
-      exitm <(* (* and p) +)>
+      .err <_midl_unmarsh_up: C code, not translated>
+      exitm <0>
     endm
     NdrMarshConfStringHdr macro p, s, l
-      exitm <(_midl_ma4(p, unsigned long) = s, _midl_ma4(p, unsigned long) = 0, _midl_ma4(p, unsigned long) = l)>
+      .err <NdrMarshConfStringHdr: C code, not translated>
+      exitm <0>
     endm
     NdrUnMarshConfStringHdr macro p, s, l
-      exitm <((s = _midl_unma4(p, unsigned long), (_midl_addp(p, 4)), (l = _midl_unma4(p, unsigned long))>
+      .err <NdrUnMarshConfStringHdr: C code, not translated>
+      exitm <0>
     endm
     NdrMarshCCtxtHdl macro pc, p
       exitm <(NDRCContextMarshall ((NDR_CCONTEXT) pc, p), p + 20)>
@@ -269,13 +321,15 @@ ifndef __RPCNDR_H__
       exitm <(NDRCContextUnmarshall ((NDR_CONTEXT) pc, h, p, drep), p + 20)>
     endm
     NdrUnMarshSCtxtHdl macro pc, p, drep
-      exitm <(pc = NdrSContextUnMarshall (p, drep))>
+      .err <NdrUnMarshSCtxtHdl: C code, not translated>
+      exitm <0>
     endm
     NdrMarshSCtxtHdl macro pc, p, rd
       exitm <(NdrSContextMarshall ((NDR_SCONTEXT) pc, p, (NDR_RUNDOWN) rd)>
     endm
     NdrFieldOffset macro s, f
-      exitm <(and (((s *) 0) - f))>
+      .err <NdrFieldOffset: C code, not translated>
+      exitm <0>
     endm
     NdrFieldPad macro s, f, p, t
       exitm <((NdrFieldOffset(s, f) - NdrFieldOffset(s, p)) - sizeof(t))>
@@ -289,10 +343,11 @@ ifndef __RPCNDR_H__
     RPC_BAD_STUB_DATA_EXCEPTION_FILTER equ ((RpcExceptionCode () eq STATUS_ACCESS_VIOLATION) or (RpcExceptionCode () eq STATUS_DATATYPE_MISALIGNMENT) or (RpcExceptionCode () eq RPC_X_BAD_STUB_DATA) or (RpcExceptionCode () eq RPC_S_INVALID_BOUND))
     RPC_BUFPTR typedef ptr BYTE
     RPC_LENGTH typedef DWORD
-    TYPE_EXPR_EVAL typedef proto WIN_STD_CALL_CONV :ptr _MIDL_STUB_MESSAGE
+    TYPE_EXPR_EVAL typedef proto WIN_STD_CALL_CONV :ptr MIDL_STUB_MESSAGE
     EXPR_EVAL typedef ptr TYPE_EXPR_EVAL
+
     PFORMAT_STRING typedef ptr BYTE
-    ARRAY_INFO struct
+    ARRAY_INFO struct @Align
       Dimension SDWORD ?
       BufferConformanceMark POINTER ?
       BufferVarianceMark POINTER ?
@@ -301,14 +356,12 @@ ifndef __RPCNDR_H__
       ActualCountArray POINTER ?
     ARRAY_INFO ends
     PARRAY_INFO typedef ptr ARRAY_INFO
-    
     PNDR_ASYNC_MESSAGE typedef ptr _NDR_ASYNC_MESSAGE
-    
     PNDR_CORRELATION_INFO typedef ptr _NDR_CORRELATION_INFO
-    
     PFORMAT_STRING typedef ptr BYTE
-
-    MIDL_STUB_MESSAGE struct
+    ;MIDL_SYNTAX_INFO typedef _MIDL_SYNTAX_INFO (written after _MIDL_SYNTAX_INFO)
+    PMIDL_SYNTAX_INFO typedef ptr MIDL_SYNTAX_INFO
+    MIDL_STUB_MESSAGE struct @Align
       RpcMsg PRPC_MESSAGE ?
       Buffer POINTER ?
       BufferStart POINTER ?
@@ -331,10 +384,12 @@ ifndef __RPCNDR_H__
       MaxCount ULONG_PTR ?
       Offset_ DWORD ?
       ActualCount DWORD ?
-      TYPE_pfnAllocate typedef proto WIN_STD_CALL_CONV :size_t
-      pfnAllocate typedef ptr TYPE_pfnAllocate
-      TYPE_pfnFree typedef proto WIN_STD_CALL_CONV :ptr
-      pfnFree typedef ptr TYPE_pfnFree
+      TYPE_MIDL_STUB_MESSAGE_pfnAllocate typedef proto WIN_STD_CALL_CONV :size_t
+      PMIDL_STUB_MESSAGE_pfnAllocate typedef ptr TYPE_MIDL_STUB_MESSAGE_pfnAllocate
+      pfnAllocate PMIDL_STUB_MESSAGE_pfnAllocate ?
+      TYPE_MIDL_STUB_MESSAGE_pfnFree typedef proto WIN_STD_CALL_CONV :ptr
+      PMIDL_STUB_MESSAGE_pfnFree typedef ptr TYPE_MIDL_STUB_MESSAGE_pfnFree
+      pfnFree PMIDL_STUB_MESSAGE_pfnFree ?
       StackTop POINTER ?
       pPresentedType POINTER ?
       pTransmitType POINTER ?
@@ -343,8 +398,26 @@ ifndef __RPCNDR_H__
       FullPtrXlatTables POINTER ?
       FullPtrRefId DWORD ?
       PointerLength DWORD ?
-      MIDL_STUB_MESSAGE_??59 record fInDontFree_??59:1, fDontCallFreeInst_??59:1, fUnused1_??59:1, fHasReturn_??59:1, fHasExtensions_??59:1, fHasNewCorrDesc_??59:1, fIsIn_??59:1, fIsOut_??59:1, fIsOicf_??59:1, fBufferValid_??59:1, fHasMemoryValidateCallback_??59:1, fInFree_??59:1, fNeedMCCP_??59:1, fUnused2_??59:3, fUnused3_??59:16
-      MIDL_STUB_MESSAGE_??59 <>
+      ifdef __UASM__
+      MIDL_STUB_MESSAGE_REC record MIDL_STUB_MESSAGE_REC_fUnused3:16, \
+MIDL_STUB_MESSAGE_REC_fUnused2:3, \
+MIDL_STUB_MESSAGE_REC_fNeedMCCP:1, \
+MIDL_STUB_MESSAGE_REC_fInFree:1, \
+MIDL_STUB_MESSAGE_REC_fHasMemoryValidateCallback:1, \
+MIDL_STUB_MESSAGE_REC_fBufferValid:1, \
+MIDL_STUB_MESSAGE_REC_fIsOicf:1, \
+MIDL_STUB_MESSAGE_REC_fIsOut:1, \
+MIDL_STUB_MESSAGE_REC_fIsIn:1, \
+MIDL_STUB_MESSAGE_REC_fHasNewCorrDesc:1, \
+MIDL_STUB_MESSAGE_REC_fHasExtensions:1, \
+MIDL_STUB_MESSAGE_REC_fHasReturn:1, \
+MIDL_STUB_MESSAGE_REC_fUnused1:1, \
+MIDL_STUB_MESSAGE_REC_fDontCallFreeInst:1, \
+MIDL_STUB_MESSAGE_REC_fInDontFree:1
+      MIDL_STUB_MESSAGE_BITS MIDL_STUB_MESSAGE_REC <>
+      else
+      MIDL_STUB_MESSAGE_BITS DWORD ?
+      endif
       dwDestContext DWORD ?
       pvDestContext POINTER ?
       SavedContextHandles POINTER ?
@@ -372,21 +445,25 @@ ifndef __RPCNDR_H__
       Reserved51_4 INT_PTR ?
       Reserved51_5 INT_PTR ?
     MIDL_STUB_MESSAGE ends
-;    _MIDL_STUB_MESSAGE typedef MIDL_STUB_MESSAGE
+    _MIDL_STUB_MESSAGE typedef MIDL_STUB_MESSAGE
     PMIDL_STUB_MESSAGE typedef ptr MIDL_STUB_MESSAGE
-
-    TYPE_GENERIC_BINDING_ROUTINE typedef proto WIN_STD_CALL_CONV :ptr 
+    ifndef MIDL_STUB_MESSAGE
+    MIDL_STUB_MESSAGE typedef MIDL_STUB_MESSAGE
+    endif
+    PMIDL_STUB_MESSAGE typedef ptr MIDL_STUB_MESSAGE
+    TYPE_GENERIC_BINDING_ROUTINE typedef proto WIN_STD_CALL_CONV :ptr
     GENERIC_BINDING_ROUTINE typedef ptr TYPE_GENERIC_BINDING_ROUTINE
+
     TYPE_GENERIC_UNBIND_ROUTINE typedef proto WIN_STD_CALL_CONV :ptr, :ptr BYTE
     GENERIC_UNBIND_ROUTINE typedef ptr TYPE_GENERIC_UNBIND_ROUTINE
-    GENERIC_BINDING_ROUTINE_PAIR struct
+
+    GENERIC_BINDING_ROUTINE_PAIR struct @Align
       pfnBind GENERIC_BINDING_ROUTINE ?
       pfnUnbind GENERIC_UNBIND_ROUTINE ?
     GENERIC_BINDING_ROUTINE_PAIR ends
     _GENERIC_BINDING_ROUTINE_PAIR typedef GENERIC_BINDING_ROUTINE_PAIR
     PGENERIC_BINDING_ROUTINE_PAIR typedef ptr GENERIC_BINDING_ROUTINE_PAIR
-    
-    GENERIC_BINDING_INFO struct
+    GENERIC_BINDING_INFO struct @Align
       pObj POINTER ?
       Size_ DWORD ?
       pfnBind GENERIC_BINDING_ROUTINE ?
@@ -394,15 +471,12 @@ ifndef __RPCNDR_H__
     GENERIC_BINDING_INFO ends
     __GENERIC_BINDING_INFO typedef GENERIC_BINDING_INFO
     PGENERIC_BINDING_INFO typedef ptr GENERIC_BINDING_INFO
-    
-    if (Defined(_MSC_VER)) and  not Defined(MIDL_PASS)
-      NDR_SHAREABLE equ <__inline>
-    else
-      NDR_SHAREABLE equ <static>
-    endif
+    NDR_SHAREABLE equ <__inline>
+    ;[...]
     TYPE_XMIT_HELPER_ROUTINE typedef proto WIN_STD_CALL_CONV :PMIDL_STUB_MESSAGE
     XMIT_HELPER_ROUTINE typedef ptr TYPE_XMIT_HELPER_ROUTINE
-    XMIT_ROUTINE_QUINTUPLE struct
+
+    XMIT_ROUTINE_QUINTUPLE struct @Align
       pfnTranslateToXmit XMIT_HELPER_ROUTINE ?
       pfnTranslateFromXmit XMIT_HELPER_ROUTINE ?
       pfnFreeXmit XMIT_HELPER_ROUTINE ?
@@ -410,31 +484,34 @@ ifndef __RPCNDR_H__
     XMIT_ROUTINE_QUINTUPLE ends
     _XMIT_ROUTINE_QUINTUPLE typedef XMIT_ROUTINE_QUINTUPLE
     PXMIT_ROUTINE_QUINTUPLE typedef ptr XMIT_ROUTINE_QUINTUPLE
-    
     TYPE_USER_MARSHAL_SIZING_ROUTINE typedef proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr
     USER_MARSHAL_SIZING_ROUTINE typedef ptr TYPE_USER_MARSHAL_SIZING_ROUTINE
+
     TYPE_USER_MARSHAL_MARSHALLING_ROUTINE typedef proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr
     USER_MARSHAL_MARSHALLING_ROUTINE typedef ptr TYPE_USER_MARSHAL_MARSHALLING_ROUTINE
+
     TYPE_USER_MARSHAL_UNMARSHALLING_ROUTINE typedef proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr
     USER_MARSHAL_UNMARSHALLING_ROUTINE typedef ptr TYPE_USER_MARSHAL_UNMARSHALLING_ROUTINE
+
     TYPE_USER_MARSHAL_FREEING_ROUTINE typedef proto WIN_STD_CALL_CONV :ptr DWORD, :ptr
     USER_MARSHAL_FREEING_ROUTINE typedef ptr TYPE_USER_MARSHAL_FREEING_ROUTINE
-    USER_MARSHAL_ROUTINE_QUADRUPLE struct
+
+    USER_MARSHAL_ROUTINE_QUADRUPLE struct @Align
       pfnBufferSize USER_MARSHAL_SIZING_ROUTINE ?
       pfnMarshall USER_MARSHAL_MARSHALLING_ROUTINE ?
       pfnUnmarshall USER_MARSHAL_UNMARSHALLING_ROUTINE ?
-      pfnFree_ USER_MARSHAL_FREEING_ROUTINE ?
+      pfnFree USER_MARSHAL_FREEING_ROUTINE ?
     USER_MARSHAL_ROUTINE_QUADRUPLE ends
     _USER_MARSHAL_ROUTINE_QUADRUPLE typedef USER_MARSHAL_ROUTINE_QUADRUPLE
-    USER_MARSHAL_CB_SIGNATURE equ <'USRC'>
+    USER_MARSHAL_CB_SIGNATURE equ 055535243h
     USER_MARSHAL_CB_TYPE typedef SDWORD
     USER_MARSHAL_CB_BUFFER_SIZE equ 0
     USER_MARSHAL_CB_MARSHALL equ 1
     USER_MARSHAL_CB_UNMARSHALL equ 2
     USER_MARSHAL_CB_FREE equ 3
     _USER_MARSHAL_CB_TYPE typedef USER_MARSHAL_CB_TYPE
-    
-    USER_MARSHAL_CB struct
+
+    USER_MARSHAL_CB struct @Align
       Flags DWORD ?
       pStubMsg PMIDL_STUB_MESSAGE ?
       pReserve PFORMAT_STRING ?
@@ -455,14 +532,16 @@ ifndef __RPCNDR_H__
     endm
     USER_CALL_IS_ASYNC equ 0100h
     USER_CALL_NEW_CORRELATION_DESC equ 0200h
-    MALLOC_FREE_STRUCT struct
-      TYPE_pfnAllocate typedef proto WIN_STD_CALL_CONV :size_t
-      pfnAllocate typedef ptr TYPE_pfnAllocate
-      TYPE_pfnFree typedef proto WIN_STD_CALL_CONV :ptr
-      pfnFree typedef ptr TYPE_pfnFree
+    MALLOC_FREE_STRUCT struct @Align
+      TYPE_MALLOC_FREE_STRUCT_pfnAllocate typedef proto WIN_STD_CALL_CONV :size_t
+      PMALLOC_FREE_STRUCT_pfnAllocate typedef ptr TYPE_MALLOC_FREE_STRUCT_pfnAllocate
+      pfnAllocate PMALLOC_FREE_STRUCT_pfnAllocate ?
+      TYPE_MALLOC_FREE_STRUCT_pfnFree typedef proto WIN_STD_CALL_CONV :ptr
+      PMALLOC_FREE_STRUCT_pfnFree typedef ptr TYPE_MALLOC_FREE_STRUCT_pfnFree
+      pfnFree PMALLOC_FREE_STRUCT_pfnFree ?
     MALLOC_FREE_STRUCT ends
     _MALLOC_FREE_STRUCT typedef MALLOC_FREE_STRUCT
-    COMM_FAULT_OFFSETS struct
+    COMM_FAULT_OFFSETS struct @Align
       CommOffset SWORD ?
       FaultOffset SWORD ?
     COMM_FAULT_OFFSETS ends
@@ -472,41 +551,48 @@ ifndef __RPCNDR_H__
     IDL_CS_IN_PLACE_CONVERT equ 1
     IDL_CS_NEW_BUFFER_CONVERT equ 2
     _IDL_CS_CONVERT typedef IDL_CS_CONVERT
-    
+
     TYPE_CS_TYPE_NET_SIZE_ROUTINE typedef proto WIN_STD_CALL_CONV :RPC_BINDING_HANDLE, :DWORD, :DWORD, :ptr IDL_CS_CONVERT, :ptr DWORD, :ptr error_status_t
     CS_TYPE_NET_SIZE_ROUTINE typedef ptr TYPE_CS_TYPE_NET_SIZE_ROUTINE
+
     TYPE_CS_TYPE_LOCAL_SIZE_ROUTINE typedef proto WIN_STD_CALL_CONV :RPC_BINDING_HANDLE, :DWORD, :DWORD, :ptr IDL_CS_CONVERT, :ptr DWORD, :ptr error_status_t
     CS_TYPE_LOCAL_SIZE_ROUTINE typedef ptr TYPE_CS_TYPE_LOCAL_SIZE_ROUTINE
+
     TYPE_CS_TYPE_TO_NETCS_ROUTINE typedef proto WIN_STD_CALL_CONV :RPC_BINDING_HANDLE, :DWORD, :ptr, :DWORD, :ptr byte, :ptr DWORD, :ptr error_status_t
     CS_TYPE_TO_NETCS_ROUTINE typedef ptr TYPE_CS_TYPE_TO_NETCS_ROUTINE
+
     TYPE_CS_TYPE_FROM_NETCS_ROUTINE typedef proto WIN_STD_CALL_CONV :RPC_BINDING_HANDLE, :DWORD, :ptr byte, :DWORD, :DWORD, :ptr, :ptr DWORD, :ptr error_status_t
     CS_TYPE_FROM_NETCS_ROUTINE typedef ptr TYPE_CS_TYPE_FROM_NETCS_ROUTINE
+
     TYPE_CS_TAG_GETTING_ROUTINE typedef proto WIN_STD_CALL_CONV :RPC_BINDING_HANDLE, :SDWORD, :ptr DWORD, :ptr DWORD, :ptr DWORD, :ptr error_status_t
     CS_TAG_GETTING_ROUTINE typedef ptr TYPE_CS_TAG_GETTING_ROUTINE
+
     RpcCsGetTags proto WIN_STD_CALL_CONV :RPC_BINDING_HANDLE, :SDWORD, :ptr DWORD, :ptr DWORD, :ptr DWORD, :ptr error_status_t
-    NDR_CS_SIZE_CONVERT_ROUTINES struct
+    NDR_CS_SIZE_CONVERT_ROUTINES struct @Align
       pfnNetSize CS_TYPE_NET_SIZE_ROUTINE ?
       pfnToNetCs CS_TYPE_TO_NETCS_ROUTINE ?
       pfnLocalSize CS_TYPE_LOCAL_SIZE_ROUTINE ?
       pfnFromNetCs CS_TYPE_FROM_NETCS_ROUTINE ?
     NDR_CS_SIZE_CONVERT_ROUTINES ends
     _NDR_CS_SIZE_CONVERT_ROUTINES typedef NDR_CS_SIZE_CONVERT_ROUTINES
-    NDR_CS_ROUTINES struct
+    NDR_CS_ROUTINES struct @Align
       pSizeConvertRoutines POINTER ?
       pTagGettingRoutines POINTER ?
     NDR_CS_ROUTINES ends
     _NDR_CS_ROUTINES typedef NDR_CS_ROUTINES
-    NDR_EXPR_DESC struct
+    NDR_EXPR_DESC struct @Align
       pOffset POINTER ?
       pFormatExpr PFORMAT_STRING ?
     NDR_EXPR_DESC ends
     _NDR_EXPR_DESC typedef NDR_EXPR_DESC
-    MIDL_STUB_DESC struct
+    MIDL_STUB_DESC struct @Align
       RpcInterfaceInformation POINTER ?
-      TYPE_pfnAllocate typedef proto WIN_STD_CALL_CONV :size_t
-      pfnAllocate typedef ptr TYPE_pfnAllocate
-      TYPE_pfnFree typedef proto WIN_STD_CALL_CONV :ptr
-      pfnFree typedef ptr TYPE_pfnFree
+      TYPE_MIDL_STUB_DESC_pfnAllocate typedef proto WIN_STD_CALL_CONV :size_t
+      PMIDL_STUB_DESC_pfnAllocate typedef ptr TYPE_MIDL_STUB_DESC_pfnAllocate
+      pfnAllocate PMIDL_STUB_DESC_pfnAllocate ?
+      TYPE_MIDL_STUB_DESC_pfnFree typedef proto WIN_STD_CALL_CONV :ptr
+      PMIDL_STUB_DESC_pfnFree typedef ptr TYPE_MIDL_STUB_DESC_pfnFree
+      pfnFree PMIDL_STUB_DESC_pfnFree ?
       union IMPLICIT_HANDLE_INFO
         pAutoHandle POINTER ?
         pPrimitiveHandle POINTER ?
@@ -533,63 +619,38 @@ ifndef __RPCNDR_H__
     PMIDL_STUB_DESC typedef ptr MIDL_STUB_DESC
     PMIDL_XMIT_TYPE typedef ptr
     if Defined(_MSC_EXTENSIONS)
-      if  not Defined(RC_INVOKED)
-        if _MSC_VER ge 1200
-        endif
-      endif
-      MIDL_FORMAT_STRING struct
+      MIDL_FORMAT_STRING struct @Align
         Pad SWORD ?
         Format BYTE 0 dup (?)
       MIDL_FORMAT_STRING ends
       _MIDL_FORMAT_STRING typedef MIDL_FORMAT_STRING
-      if  not Defined(RC_INVOKED)
-        if _MSC_VER ge 1200
-        else
-        endif
-      endif
+      ;[...]
     endif
     TYPE_STUB_THUNK typedef proto WIN_STD_CALL_CONV :PMIDL_STUB_MESSAGE
     STUB_THUNK typedef ptr TYPE_STUB_THUNK
-    ifndef _MANAGED
-      TYPE_SERVER_ROUTINE typedef proto WIN_STD_CALL_CONV
-      SERVER_ROUTINE typedef ptr TYPE_SERVER_ROUTINE
-    else
-      ;[...]
-    endif
-    MIDL_METHOD_PROPERTY struct
+
+    TYPE_SERVER_ROUTINE typedef proto WIN_STD_CALL_CONV
+    SERVER_ROUTINE typedef ptr TYPE_SERVER_ROUTINE
+
+    ;[...]
+    MIDL_METHOD_PROPERTY struct @Align
       Id DWORD ?
       Value ULONG_PTR ?
     MIDL_METHOD_PROPERTY ends
     _MIDL_METHOD_PROPERTY typedef MIDL_METHOD_PROPERTY
     PMIDL_METHOD_PROPERTY typedef ptr MIDL_METHOD_PROPERTY
-    
-    MIDL_METHOD_PROPERTY_MAP struct
+    MIDL_METHOD_PROPERTY_MAP struct @Align
       Count DWORD ?
       Properties POINTER ?
     MIDL_METHOD_PROPERTY_MAP ends
     _MIDL_METHOD_PROPERTY_MAP typedef MIDL_METHOD_PROPERTY_MAP
     PMIDL_METHOD_PROPERTY_MAP typedef ptr MIDL_METHOD_PROPERTY_MAP
-    
-    MIDL_INTERFACE_METHOD_PROPERTIES struct
+    MIDL_INTERFACE_METHOD_PROPERTIES struct @Align
       MethodCount WORD ?
       MethodProperties POINTER ?
     MIDL_INTERFACE_METHOD_PROPERTIES ends
     _MIDL_INTERFACE_METHOD_PROPERTIES typedef MIDL_INTERFACE_METHOD_PROPERTIES
-
-    MIDL_SYNTAX_INFO struct
-      TransferSyntax RPC_SYNTAX_IDENTIFIER <>
-      DispatchTable POINTER ?
-      ProcString PFORMAT_STRING ?
-      FmtStringOffset POINTER ?
-      TypeString PFORMAT_STRING ?
-      aUserMarshalQuadruple POINTER ?
-      pMethodProperties POINTER ?
-      pReserved2 ULONG_PTR ?
-    MIDL_SYNTAX_INFO ends
-    _MIDL_SYNTAX_INFO typedef MIDL_SYNTAX_INFO
-    PMIDL_SYNTAX_INFO typedef ptr MIDL_SYNTAX_INFO
-   
-    MIDL_SERVER_INFO struct
+    MIDL_SERVER_INFO struct @Align
       pStubDesc PMIDL_STUB_DESC ?
       DispatchTable POINTER ?
       ProcString PFORMAT_STRING ?
@@ -601,8 +662,7 @@ ifndef __RPCNDR_H__
     MIDL_SERVER_INFO ends
     _MIDL_SERVER_INFO_ typedef MIDL_SERVER_INFO
     PMIDL_SERVER_INFO typedef ptr MIDL_SERVER_INFO
-    
-    MIDL_STUBLESS_PROXY_INFO struct
+    MIDL_STUBLESS_PROXY_INFO struct @Align
       pStubDesc PMIDL_STUB_DESC ?
       ProcFormatString PFORMAT_STRING ?
       FormatStringOffset POINTER ?
@@ -612,19 +672,33 @@ ifndef __RPCNDR_H__
     MIDL_STUBLESS_PROXY_INFO ends
     _MIDL_STUBLESS_PROXY_INFO typedef MIDL_STUBLESS_PROXY_INFO
     PMIDL_STUBLESS_PROXY_INFO typedef ptr MIDL_STUBLESS_PROXY_INFO
-
+    MIDL_SYNTAX_INFO struct @Align
+      TransferSyntax RPC_SYNTAX_IDENTIFIER <>
+      DispatchTable POINTER ?
+      ProcString PFORMAT_STRING ?
+      FmtStringOffset POINTER ?
+      TypeString PFORMAT_STRING ?
+      aUserMarshalQuadruple POINTER ?
+      pMethodProperties POINTER ?
+      pReserved2 ULONG_PTR ?
+    MIDL_SYNTAX_INFO ends
+    _MIDL_SYNTAX_INFO typedef MIDL_SYNTAX_INFO
+    ifndef MIDL_SYNTAX_INFO
+    MIDL_SYNTAX_INFO typedef MIDL_SYNTAX_INFO
+    endif
+    PMIDL_SYNTAX_INFO typedef ptr MIDL_SYNTAX_INFO
     PARAM_OFFSETTABLE typedef ptr WORD
     PPARAM_OFFSETTABLE typedef ptr WORD
-    CLIENT_CALL_RETURN union
-      Pointer_ POINTER ?
+    CLIENT_CALL_RETURN union @Align
+      Pointer POINTER ?
       Simple LONG_PTR ?
     CLIENT_CALL_RETURN ends
     _CLIENT_CALL_RETURN typedef CLIENT_CALL_RETURN
     XLAT_SIDE typedef SDWORD
     XLAT_SERVER equ 1
     XLAT_CLIENT equ 2
-    
-    FULL_PTR_XLAT_TABLES struct
+
+    FULL_PTR_XLAT_TABLES struct @Align
       RefIdToPointer POINTER ?
       PointerToRefId POINTER ?
       NextRefId DWORD ?
@@ -632,7 +706,6 @@ ifndef __RPCNDR_H__
     FULL_PTR_XLAT_TABLES ends
     _FULL_PTR_XLAT_TABLES typedef FULL_PTR_XLAT_TABLES
     PFULL_PTR_XLAT_TABLES typedef ptr FULL_PTR_XLAT_TABLES
-    
     system_handle_t typedef SDWORD
     SYSTEM_HANDLE_FILE equ 0
     SYSTEM_HANDLE_SEMAPHORE equ 1
@@ -650,13 +723,13 @@ ifndef __RPCNDR_H__
     SYSTEM_HANDLE_MAX equ 12
     SYSTEM_HANDLE_INVALID equ 0FFh
     _system_handle_t typedef system_handle_t
-    
+
     MidlInterceptionInfoVersionOne equ 1
-    
+
     MidlWinrtTypeSerializationInfoVersionOne equ 1
-    
+
     MIDL_WINRT_TYPE_SERIALIZATION_INFO_CURRENT_VERSION equ <MidlWinrtTypeSerializationInfoVersionOne>
-    MIDL_INTERCEPTION_INFO struct
+    MIDL_INTERCEPTION_INFO struct @Align
       Version DWORD ?
       ProcString PFORMAT_STRING ?
       ProcFormatOffsetTable POINTER ?
@@ -665,8 +738,7 @@ ifndef __RPCNDR_H__
     MIDL_INTERCEPTION_INFO ends
     _MIDL_INTERCEPTION_INFO typedef MIDL_INTERCEPTION_INFO
     PMIDL_INTERCEPTION_INFO typedef ptr MIDL_INTERCEPTION_INFO
-    
-    MIDL_WINRT_TYPE_SERIALIZATION_INFO struct
+    MIDL_WINRT_TYPE_SERIALIZATION_INFO struct @Align
       Version DWORD ?
       TypeFormatString PFORMAT_STRING ?
       FormatStringSize WORD ?
@@ -675,7 +747,6 @@ ifndef __RPCNDR_H__
     MIDL_WINRT_TYPE_SERIALIZATION_INFO ends
     _MIDL_WINRT_TYPE_SERIALIZATION_INFO typedef MIDL_WINRT_TYPE_SERIALIZATION_INFO
     PMIDL_WINRT_TYPE_SERIALIZATION_INFO typedef ptr MIDL_WINRT_TYPE_SERIALIZATION_INFO
-    
     NdrClientGetSupportedSyntaxes proto WIN_STD_CALL_CONV :ptr RPC_CLIENT_INTERFACE, :ptr DWORD, :ptr ptr MIDL_SYNTAX_INFO
     NdrServerGetSupportedSyntaxes proto WIN_STD_CALL_CONV :ptr RPC_SERVER_INTERFACE, :ptr DWORD, :ptr ptr MIDL_SYNTAX_INFO, :ptr DWORD
     @DefProto DllImport, NdrSimpleTypeMarshall, WIN_STD_CALL_CONV,, <:PMIDL_STUB_MESSAGE, :ptr BYTE, :BYTE>, 12
@@ -838,21 +909,21 @@ ifndef __RPCNDR_H__
     STUB_CALL_SERVER equ 1
     STUB_MARSHAL equ 2
     STUB_CALL_SERVER_NO_HRESULT equ 3
-    
+
     PROXY_PHASE typedef SDWORD
     PROXY_CALCSIZE equ 0
     PROXY_GETBUFFER equ 1
     PROXY_MARSHAL equ 2
     PROXY_SENDRECEIVE equ 3
     PROXY_UNMARSHAL equ 4
-    
+
     @DefProto DllImport, NdrAsyncServerCall, WIN_STD_CALL_CONV,, <:PRPC_MESSAGE>, 4
     @DefProto DllImport, NdrAsyncStubCall, WIN_STD_CALL_CONV,, <:ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>, 16
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, NdrDcomAsyncStubCall, WIN_STD_CALL_CONV,, <:ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>, 16
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, NdrStubCall2, WIN_STD_CALL_CONV,, <:ptr, :ptr, :PRPC_MESSAGE, :ptr DWORD>, 16
     @DefProto DllImport, NdrServerCall2, WIN_STD_CALL_CONV,, <:PRPC_MESSAGE>, 4
     @DefProto DllImport, NdrStubCall, WIN_STD_CALL_CONV,, <:ptr, :ptr, :PRPC_MESSAGE, :ptr DWORD>, 16
@@ -861,7 +932,7 @@ ifndef __RPCNDR_H__
     @DefProto DllImport, NdrServerMarshall, WIN_STD_CALL_CONV,, <:ptr, :ptr, :PMIDL_STUB_MESSAGE, :PFORMAT_STRING>, 16
     @DefProto DllImport, NdrMapCommAndFaultStatus, WIN_STD_CALL_CONV,, <:PMIDL_STUB_MESSAGE, :ptr DWORD, :ptr DWORD, :RPC_STATUS>, 16
     RPC_SS_THREAD_HANDLE typedef ptr
-    _Size_ typedef ptr
+    Size_ typedef ptr
     RPC_CLIENT_FREE typedef proto :ptr
     @DefProto DllImport, RpcSsAllocate, WIN_STD_CALL_CONV,, <:size_t>, 4
     @DefProto DllImport, RpcSsDisableAllocate, WIN_STD_CALL_CONV,, <>, 0
@@ -895,72 +966,72 @@ ifndef __RPCNDR_H__
     @DefProto DllImport, NdrOleAllocate, WIN_STD_CALL_CONV,, <:size_t>, 4
     @DefProto DllImport, NdrOleFree, WIN_STD_CALL_CONV,, <:ptr>, 4
     ifdef CONST_VTABLE
-      CONST_VTBL equ <>
+      CONST_VTBL equ <const>
     else
+      ifndef CONST_VTBL
       CONST_VTBL equ <>
-    endif
-    ifndef DECLSPEC_SELECTANY
-      if (_MSC_VER ge 1100)
-        DECLSPEC_SELECTANY equ <__declspec(selectany)>
-      else
-        DECLSPEC_SELECTANY equ <>
       endif
     endif
+    ifndef DECLSPEC_SELECTANY
+      ifndef DECLSPEC_SELECTANY
+      DECLSPEC_SELECTANY equ <__declspec(selectany)>
+      endif
+      ;[...]
+    endif
     ifndef DECLSPEC_NOVTABLE
-      if (_MSC_VER ge 1100) and Defined(__cplusplus)
-        ;[...]
-      else
-        DECLSPEC_NOVTABLE equ <>
+      ;[...]
+      ifndef DECLSPEC_NOVTABLE
+      DECLSPEC_NOVTABLE equ <>
       endif
     endif
     ifndef DECLSPEC_UUID
-      if (_MSC_VER ge 1100) and Defined(__cplusplus)
-        ;[...]
-      else
-        DECLSPEC_UUID macro x
-          exitm <>
-        endm
-      endif
+      ;[...]
+      DECLSPEC_UUID macro x
+        exitm <>
+      endm
+    endif
+    ifndef DECLSPEC_XFGVIRT
+      ;[...]
+      DECLSPEC_XFGVIRT macro base, func
+        exitm <>
+      endm
+    endif
+    ifndef DECLSPEC_XFGREUSE
+      ;[...]
+      DECLSPEC_XFGREUSE macro vtbl, func
+        exitm <>
+      endm
     endif
     MIDL_INTERFACE macro x
-      exitm <struct DECLSPEC_UUID(x) DECLSPEC_NOVTABLE>
+      .err <MIDL_INTERFACE: C code, not translated>
+      exitm <0>
     endm
-    if _MSC_VER ge 1100
-      EXTERN_GUID macro itf, l1, s1, s2, c1, c2, c3, c4, c5, c6, c7, c8
-        itf IID { l1, s1, s2, { c1, c2, c3, c4, c5, c6, c7, c8 } }
-      endm
-    else
-      EXTERN_GUID macro itf, l1, s1, s2, c1, c2, c3, c4, c5, c6, c7, c8
-        itf IID {}
-      endm
-    endif
-    NDR_USER_MARSHAL_INFO_LEVEL1 struct
+    EXTERN_GUID macro itf, l1, s1, s2, c1, c2, c3, c4, c5, c6, c7, c8
+      .err <EXTERN_GUID: C code, not translated>
+      exitm <0>
+    endm
+    ;[...]
+    NDR_USER_MARSHAL_INFO_LEVEL1 struct @Align
       Buffer POINTER ?
       BufferSize DWORD ?
-      TYPE_pfnAllocate typedef proto WIN_STD_CALL_CONV :size_t
-      pfnAllocate typedef ptr TYPE_pfnAllocate
-      TYPE_pfnFree typedef proto WIN_STD_CALL_CONV :ptr
-      pfnFree typedef ptr TYPE_pfnFree
+      TYPE_NDR_USER_MARSHAL_INFO_LEVEL1_pfnAllocate typedef proto WIN_STD_CALL_CONV :size_t
+      PNDR_USER_MARSHAL_INFO_LEVEL1_pfnAllocate typedef ptr TYPE_NDR_USER_MARSHAL_INFO_LEVEL1_pfnAllocate
+      pfnAllocate PNDR_USER_MARSHAL_INFO_LEVEL1_pfnAllocate ?
+      TYPE_NDR_USER_MARSHAL_INFO_LEVEL1_pfnFree typedef proto WIN_STD_CALL_CONV :ptr
+      PNDR_USER_MARSHAL_INFO_LEVEL1_pfnFree typedef ptr TYPE_NDR_USER_MARSHAL_INFO_LEVEL1_pfnFree
+      pfnFree PNDR_USER_MARSHAL_INFO_LEVEL1_pfnFree ?
       pRpcChannelBuffer POINTER ?
       Reserved ULONG_PTR 5 dup (?)
     NDR_USER_MARSHAL_INFO_LEVEL1 ends
     _NDR_USER_MARSHAL_INFO_LEVEL1 typedef NDR_USER_MARSHAL_INFO_LEVEL1
-    if  not Defined(RC_INVOKED)
-      if _MSC_VER ge 1200
-      endif
-    endif
-    NDR_USER_MARSHAL_INFO struct
+    NDR_USER_MARSHAL_INFO struct @Align
       InformationLevel DWORD ?
+      align TARGET_BITNESS/8
       union
         Level1 NDR_USER_MARSHAL_INFO_LEVEL1 <>
       ends
     NDR_USER_MARSHAL_INFO ends
     _NDR_USER_MARSHAL_INFO typedef NDR_USER_MARSHAL_INFO
-    if  not Defined(RC_INVOKED)
-      if _MSC_VER ge 1200
-      else
-      endif
-    endif
     NdrGetUserMarshalInfo proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr NDR_USER_MARSHAL_INFO
     NdrCreateServerInterfaceFromStub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr RPC_SERVER_INTERFACE
     NdrClientCall3 proto c :ptr MIDL_STUBLESS_PROXY_INFO, :DWORD, :ptr, :vararg
@@ -989,10 +1060,6 @@ ifndef __RPCNDR_H__
     @DefProto DllImport, NdrPartialIgnoreServerInitialize, WIN_STD_CALL_CONV,, <:PMIDL_STUB_MESSAGE, :ptr ptr, :PFORMAT_STRING>, 12
     RpcUserFree proto WIN_STD_CALL_CONV :handle_t, :ptr
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  include poppack.inc
-endif
-if _MSC_VER ge 1200
+  ;[...]
+  @PackPop
 endif

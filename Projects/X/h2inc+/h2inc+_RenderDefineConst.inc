@@ -6,6 +6,8 @@
 ; ==================================================================================================
 
 
+ADDSPACE_MACRO    equ 2                                 ;bAddSpace: add a space if no '(' follows
+
 .code
 
 ; --------------------------------------------------------------------------------------------------
@@ -109,7 +111,9 @@ RenderDefineConst proc uses xdi xsi pName:PSTRINGA
 
       mov eax, $GetCount@Stacklist(pItems)
       .if eax != 0 && CHRA ptr [xdi] != ')' && CHRA ptr [xdi] != ',' && bAddSpace != FALSE
-        OCall xbx::IncFile.StmWriteChar, SPC
+        .if bAddSpace != ADDSPACE_MACRO || CHRA ptr [xdi] != '('
+          OCall xbx::IncFile.StmWriteChar, SPC
+        .endif
       .endif
       invoke IsMacro?, xdi                              ;If it is a macro, check if it has params
       .if eax != 0
@@ -127,8 +131,10 @@ RenderDefineConst proc uses xdi xsi pName:PSTRINGA
           mov eax, TRUE
         .endif
       .endif
-      .if CHRA ptr [xdi] == '(' || eax != FALSE
+      .if CHRA ptr [xdi] == '('
         mov bAddSpace, FALSE
+      .elseif eax != FALSE                              ;No space only if the arguments follow
+        mov bAddSpace, ADDSPACE_MACRO                   ;  e.g. not for "MACRO || X"
       .else
         mov eax, $GetCount@Stacklist(pItems)
         .if eax == 0 && (CHRA ptr [xdi] == '-' || CHRA ptr [xdi] == '+')
@@ -148,7 +154,37 @@ RenderDefineConst proc uses xdi xsi pName:PSTRINGA
         .endif
       .endif
 
-      OCall xbx::IncFile.StmWrite, xax
+      mov pNextToken, xax
+      .if bExpression == FALSE
+        invoke IsString?, xdi
+      .else
+        xor eax, eax
+      .endif
+      .if eax != FALSE                                  ;Text in angle brackets: '!', '<' and '>'
+        mov xsi, pNextToken                             ;  must be preceded by '!'
+        .while CHRA ptr [xsi] != 0
+          .if CHRA ptr [xsi] == '!' || CHRA ptr [xsi] == 3Ch || CHRA ptr [xsi] == 3Eh
+            OCall xbx::IncFile.StmWriteChar, '!'
+          .endif
+          OCall xbx::IncFile.StmWriteChar, CHRA ptr [xsi]
+          inc xsi
+        .endw
+      .else
+        OCall xbx::IncFile.StmWrite, pNextToken
+        ;Member names with a "_" suffix, e.g. "#define s6_bytes u.Byte" (see TranslateReservedWord)
+        mov xsi, pNextToken
+        mov xax, xsi
+        .while CHRA ptr [xax] != 0
+          .if CHRA ptr [xax] == '.'
+            lea xsi, [xax + 1]                          ;xsi -> last name
+          .endif
+          inc xax
+        .endw
+        invoke IsInNameList?, addr TypeLikeNames, xsi
+        .if eax != FALSE
+          OCall xbx::IncFile.StmWriteChar, '_'
+        .endif
+      .endif
 
 @NextTokenPP:
       OCall xbx::IncFile.GetNextTokenPP

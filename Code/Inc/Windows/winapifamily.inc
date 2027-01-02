@@ -1,12 +1,12 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\winapifamily.h', last modified: 19/04/2018 10:43
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\shared\winapifamily.h
+;             Created on (UTC) 27/11/2026 12:29:08
+;             Last modified on (UTC) 01/09/2021 16:10:52
 
 ifndef _INC_WINAPIFAMILY
   _INC_WINAPIFAMILY equ <>
   if Defined(_MSC_VER) and  not Defined(MOFCOMP_PASS)
-    if _MSC_VER ge 1200
-    endif
   endif
   include winpackagefamily.inc
   WINAPI_FAMILY_PC_APP equ 2
@@ -19,7 +19,7 @@ ifndef _INC_WINAPIFAMILY
   ifndef WINAPI_FAMILY
     WINAPI_FAMILY equ <WINAPI_FAMILY_DESKTOP_APP>
   endif
-  if WINAPI_FAMILY ne WINAPI_FAMILY_DESKTOP_APP and WINAPI_FAMILY ne WINAPI_FAMILY_PC_APP and WINAPI_FAMILY ne WINAPI_FAMILY_PHONE_APP and WINAPI_FAMILY ne WINAPI_FAMILY_SYSTEM and WINAPI_FAMILY ne WINAPI_FAMILY_SERVER
+  if WINAPI_FAMILY ne WINAPI_FAMILY_DESKTOP_APP and WINAPI_FAMILY ne WINAPI_FAMILY_PC_APP and WINAPI_FAMILY ne WINAPI_FAMILY_PHONE_APP and WINAPI_FAMILY ne WINAPI_FAMILY_SYSTEM and WINAPI_FAMILY ne WINAPI_FAMILY_GAMES and WINAPI_FAMILY ne WINAPI_FAMILY_SERVER
     .err <Unknown WINAPI_FAMILY value. Was it defined in terms of a WINAPI_PARTITION_ * value?>
   endif
   ifndef WINAPI_PARTITION_DESKTOP
@@ -45,12 +45,9 @@ ifndef _INC_WINAPIFAMILY
     exitm <(Partitions)>
   endm
   _WINAPI_DEPRECATED_DECLARATION equ <__declspec(deprecated ("This API cannot be used in the context of the caller's application type."))>
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP) and  not WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP) and  0 eq WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     APP_DEPRECATED_HRESULT equ <HRESULT _WINAPI_DEPRECATED_DECLARATION>
   endif
   if Defined(_MSC_VER) and  not Defined(MOFCOMP_PASS)
-    if _MSC_VER ge 1200
-    endif
   endif
 endif
-

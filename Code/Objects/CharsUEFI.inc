@@ -34,9 +34,9 @@ if IMPLEMENT
     .data
 
         ;only one of this
-        ;% include &ObjPath&Tamsyn8x15b.inc
-        % include &ObjPath&Tamsyn8x16r.inc
-        ;% include &ObjPath&Tamsyn8x16b.inc
+        ;% include &ResPath&Font\UEFI_Font_8x15b.inc
+        % include &ResPath&Font\UEFI_Font_8x16r.inc
+        ;% include &ResPath&Font\UEFI_Font_8x16b.inc
            
         unicode qword 0
 

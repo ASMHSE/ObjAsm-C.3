@@ -1,18 +1,16 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\verrsrc.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\verrsrc.h
+;             Created on (UTC) 27/11/2026 12:29:32
+;             Last modified on (UTC) 01/09/2021 16:14:10
 
 include winapifamily.inc
-if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
   VS_FILE_INFO equ <RT_VERSION>
   VS_VERSION_INFO equ 1
   VS_USER_DEFINED equ 100
-  ifndef _MAC
-    VS_FFI_SIGNATURE equ 0FEEF04BDh
-  else
-    ;[...]
-  endif
+  VS_FFI_SIGNATURE equ 0FEEF04BDh
+  ;[...]
   VS_FFI_STRUCVERSION equ 00010000h
   VS_FFI_FILEFLAGSMASK equ 0000003Fh
   VS_FF_DEBUG equ 00000001h
@@ -61,7 +59,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
   VFT2_FONT_VECTOR equ 00000002h
   VFT2_FONT_TRUETYPE equ 00000003h
 endif
-if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
   VFFF_ISSHAREDFILE equ 0001h
   VFF_CURNEDEST equ 0001h
   VFF_FILEINUSE equ 0002h
@@ -89,33 +87,24 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
   VIF_BUFFTOOSMALL equ 00040000h
   VIF_CANNOTLOADLZ32 equ 00080000h
   VIF_CANNOTLOADCABINET equ 00100000h
-  ifndef RC_INVOKED
-    ifdef __cplusplus
-      ;[...]
-    endif
-    FILE_VER_GET_LOCALISED equ 01h
-    FILE_VER_GET_NEUTRAL equ 02h
-    FILE_VER_GET_PREFETCHED equ 04h
-    VS_FIXEDFILEINFO struct
-      dwSignature DWORD ?
-      dwStrucVersion DWORD ?
-      dwFileVersionMS DWORD ?
-      dwFileVersionLS DWORD ?
-      dwProductVersionMS DWORD ?
-      dwProductVersionLS DWORD ?
-      dwFileFlagsMask DWORD ?
-      dwFileFlags DWORD ?
-      dwFileOS DWORD ?
-      dwFileType DWORD ?
-      dwFileSubtype DWORD ?
-      dwFileDateMS DWORD ?
-      dwFileDateLS DWORD ?
-    VS_FIXEDFILEINFO ends
-
-    tagVS_FIXEDFILEINFO typedef VS_FIXEDFILEINFO
-    ifdef __cplusplus
-      ;[...]
-    endif
-  endif
+  ;[...]
+  FILE_VER_GET_LOCALISED equ 01h
+  FILE_VER_GET_NEUTRAL equ 02h
+  FILE_VER_GET_PREFETCHED equ 04h
+  VS_FIXEDFILEINFO struct
+    dwSignature DWORD ?
+    dwStrucVersion DWORD ?
+    dwFileVersionMS DWORD ?
+    dwFileVersionLS DWORD ?
+    dwProductVersionMS DWORD ?
+    dwProductVersionLS DWORD ?
+    dwFileFlagsMask DWORD ?
+    dwFileFlags DWORD ?
+    dwFileOS DWORD ?
+    dwFileType DWORD ?
+    dwFileSubtype DWORD ?
+    dwFileDateMS DWORD ?
+    dwFileDateLS DWORD ?
+  VS_FIXEDFILEINFO ends
+  tagVS_FIXEDFILEINFO typedef VS_FIXEDFILEINFO
 endif
-

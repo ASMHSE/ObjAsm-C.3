@@ -1,16 +1,13 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\winnetwk.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\winnetwk.h
+;             Created on (UTC) 11/09/2021 17:27:40
+;             Last modified on (UTC) 11/09/2021 17:27:40
 
 include winapifamily.inc
 ifndef _WINNETWK_
   _WINNETWK_ equ <>
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     include wnnc.inc
     RESOURCE_CONNECTED equ 00000001h
@@ -33,7 +30,7 @@ ifndef _WINNETWK_
       RESOURCEUSAGE_NOLOCALDEVICE equ 00000004h
       RESOURCEUSAGE_SIBLING equ 00000008h
       RESOURCEUSAGE_ATTACHED equ 00000010h
-      RESOURCEUSAGE_ALL equ <(RESOURCEUSAGE_CONNECTABLE or RESOURCEUSAGE_CONTAINER or RESOURCEUSAGE_ATTACHED)>
+      RESOURCEUSAGE_ALL equ (RESOURCEUSAGE_CONNECTABLE or RESOURCEUSAGE_CONTAINER or RESOURCEUSAGE_ATTACHED)
     endif
     RESOURCEUSAGE_RESERVED equ 80000000h
     RESOURCEDISPLAYTYPE_GENERIC equ 00000000h
@@ -62,10 +59,8 @@ ifndef _WINNETWK_
       lpComment LPSTR ?
       lpProvider LPSTR ?
     NETRESOURCEA ends
-
     _NETRESOURCEA typedef NETRESOURCEA
     LPNETRESOURCEA typedef ptr NETRESOURCEA
-    
     NETRESOURCEW struct
       dwScope DWORD ?
       dwType DWORD ?
@@ -76,10 +71,8 @@ ifndef _WINNETWK_
       lpComment LPWSTR ?
       lpProvider LPWSTR ?
     NETRESOURCEW ends
-
     _NETRESOURCEW typedef NETRESOURCEW
     LPNETRESOURCEW typedef ptr NETRESOURCEW
-    
     ifdef UNICODE
       NETRESOURCE typedef NETRESOURCEW
       LPNETRESOURCE typedef LPNETRESOURCEW
@@ -112,48 +105,73 @@ ifndef _WINNETWK_
     if (_WIN32_WINNT ge _WIN32_WINNT_WIN10)
       CONNECT_REQUIRE_INTEGRITY equ 00004000h
       CONNECT_REQUIRE_PRIVACY equ 00008000h
+      CONNECT_WRITE_THROUGH_SEMANTICS equ 00010000h
+      CONNECT_GLOBAL_MAPPING equ 00040000h
     endif
     WNetAddConnectionA proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR
     WNetAddConnectionW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR
     ifdef UNICODE
       WNetAddConnection equ <WNetAddConnectionW>
     else
+      ifndef WNetAddConnection
       WNetAddConnection equ <WNetAddConnectionA>
+      endif
     endif
     WNetAddConnection2A proto WIN_STD_CALL_CONV :LPNETRESOURCEA, :LPCSTR, :LPCSTR, :DWORD
     WNetAddConnection2W proto WIN_STD_CALL_CONV :LPNETRESOURCEW, :LPCWSTR, :LPCWSTR, :DWORD
     ifdef UNICODE
       WNetAddConnection2 equ <WNetAddConnection2W>
     else
+      ifndef WNetAddConnection2
       WNetAddConnection2 equ <WNetAddConnection2A>
+      endif
     endif
     WNetAddConnection3A proto WIN_STD_CALL_CONV :HWND, :LPNETRESOURCEA, :LPCSTR, :LPCSTR, :DWORD
     WNetAddConnection3W proto WIN_STD_CALL_CONV :HWND, :LPNETRESOURCEW, :LPCWSTR, :LPCWSTR, :DWORD
     ifdef UNICODE
       WNetAddConnection3 equ <WNetAddConnection3W>
     else
+      ifndef WNetAddConnection3
       WNetAddConnection3 equ <WNetAddConnection3A>
+      endif
+    endif
+    if (_WIN32_WINNT ge _WIN32_WINNT_WIN10)
+      WNetAddConnection4A proto WIN_STD_CALL_CONV :HWND, :LPNETRESOURCEA, :PVOID, :DWORD, :DWORD, :PBYTE, :DWORD
+      WNetAddConnection4W proto WIN_STD_CALL_CONV :HWND, :LPNETRESOURCEW, :PVOID, :DWORD, :DWORD, :PBYTE, :DWORD
+      ifdef UNICODE
+        WNetAddConnection4 equ <WNetAddConnection4W>
+      else
+        ifndef WNetAddConnection4
+        WNetAddConnection4 equ <WNetAddConnection4A>
+        endif
+      endif
     endif
     WNetCancelConnectionA proto WIN_STD_CALL_CONV :LPCSTR, :BOOL
     WNetCancelConnectionW proto WIN_STD_CALL_CONV :LPCWSTR, :BOOL
     ifdef UNICODE
       WNetCancelConnection equ <WNetCancelConnectionW>
     else
+      ifndef WNetCancelConnection
       WNetCancelConnection equ <WNetCancelConnectionA>
+      endif
     endif
     WNetCancelConnection2A proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :BOOL
     WNetCancelConnection2W proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD, :BOOL
     ifdef UNICODE
       WNetCancelConnection2 equ <WNetCancelConnection2W>
     else
+      ifndef WNetCancelConnection2
       WNetCancelConnection2 equ <WNetCancelConnection2A>
+      endif
     endif
     WNetGetConnectionA proto WIN_STD_CALL_CONV :LPCSTR, :LPSTR, :LPDWORD
     WNetGetConnectionW proto WIN_STD_CALL_CONV :LPCWSTR, :LPWSTR, :LPDWORD
     ifdef UNICODE
       WNetGetConnection equ <WNetGetConnectionW>
     else
+      ifndef WNetGetConnection
       WNetGetConnection equ <WNetGetConnectionA>
+      endif
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
@@ -170,7 +188,20 @@ ifndef _WINNETWK_
       ifdef UNICODE
         WNetUseConnection equ <WNetUseConnectionW>
       else
+        ifndef WNetUseConnection
         WNetUseConnection equ <WNetUseConnectionA>
+        endif
+      endif
+    endif
+    if (_WIN32_WINNT ge _WIN32_WINNT_WIN10)
+      WNetUseConnection4A proto WIN_STD_CALL_CONV :HWND, :LPNETRESOURCEA, :PVOID, :DWORD, :DWORD, :PBYTE, :DWORD, :LPSTR, :LPDWORD, :LPDWORD
+      WNetUseConnection4W proto WIN_STD_CALL_CONV :HWND, :LPNETRESOURCEW, :PVOID, :DWORD, :DWORD, :PBYTE, :DWORD, :LPWSTR, :LPDWORD, :LPDWORD
+      ifdef UNICODE
+        WNetUseConnection4 equ <WNetUseConnection4W>
+      else
+        ifndef WNetUseConnection4
+        WNetUseConnection4 equ <WNetUseConnection4A>
+        endif
       endif
     endif
     WNetConnectionDialog proto WIN_STD_CALL_CONV :HWND, :DWORD
@@ -183,10 +214,8 @@ ifndef _WINNETWK_
         dwFlags DWORD ?
         dwDevNum DWORD ?
       CONNECTDLGSTRUCTA ends
-
       _CONNECTDLGSTRUCTA typedef CONNECTDLGSTRUCTA
       LPCONNECTDLGSTRUCTA typedef ptr CONNECTDLGSTRUCTA
-      
       CONNECTDLGSTRUCTW struct
         cbStructure DWORD ?
         hwndOwner HWND ?
@@ -194,10 +223,8 @@ ifndef _WINNETWK_
         dwFlags DWORD ?
         dwDevNum DWORD ?
       CONNECTDLGSTRUCTW ends
-
       _CONNECTDLGSTRUCTW typedef CONNECTDLGSTRUCTW
       LPCONNECTDLGSTRUCTW typedef ptr CONNECTDLGSTRUCTW
-      
       ifdef UNICODE
         CONNECTDLGSTRUCT typedef CONNECTDLGSTRUCTW
         LPCONNECTDLGSTRUCT typedef LPCONNECTDLGSTRUCTW
@@ -216,7 +243,9 @@ ifndef _WINNETWK_
       ifdef UNICODE
         WNetConnectionDialog1 equ <WNetConnectionDialog1W>
       else
+        ifndef WNetConnectionDialog1
         WNetConnectionDialog1 equ <WNetConnectionDialog1A>
+        endif
       endif
       DISCDLGSTRUCTA struct
         cbStructure DWORD ?
@@ -225,10 +254,8 @@ ifndef _WINNETWK_
         lpRemoteName LPSTR ?
         dwFlags DWORD ?
       DISCDLGSTRUCTA ends
-
       _DISCDLGSTRUCTA typedef DISCDLGSTRUCTA
       LPDISCDLGSTRUCTA typedef ptr DISCDLGSTRUCTA
-      
       DISCDLGSTRUCTW struct
         cbStructure DWORD ?
         hwndOwner HWND ?
@@ -236,10 +263,8 @@ ifndef _WINNETWK_
         lpRemoteName LPWSTR ?
         dwFlags DWORD ?
       DISCDLGSTRUCTW ends
-
       _DISCDLGSTRUCTW typedef DISCDLGSTRUCTW
       LPDISCDLGSTRUCTW typedef ptr DISCDLGSTRUCTW
-      
       ifdef UNICODE
         DISCDLGSTRUCT typedef DISCDLGSTRUCTW
         LPDISCDLGSTRUCT typedef LPDISCDLGSTRUCTW
@@ -254,7 +279,9 @@ ifndef _WINNETWK_
       ifdef UNICODE
         WNetDisconnectDialog1 equ <WNetDisconnectDialog1W>
       else
+        ifndef WNetDisconnectDialog1
         WNetDisconnectDialog1 equ <WNetDisconnectDialog1A>
+        endif
       endif
     endif
     WNetOpenEnumA proto WIN_STD_CALL_CONV :DWORD, :DWORD, :DWORD, :LPNETRESOURCEA, :LPHANDLE
@@ -262,14 +289,18 @@ ifndef _WINNETWK_
     ifdef UNICODE
       WNetOpenEnum equ <WNetOpenEnumW>
     else
+      ifndef WNetOpenEnum
       WNetOpenEnum equ <WNetOpenEnumA>
+      endif
     endif
     WNetEnumResourceA proto WIN_STD_CALL_CONV :HANDLE, :LPDWORD, :LPVOID, :LPDWORD
     WNetEnumResourceW proto WIN_STD_CALL_CONV :HANDLE, :LPDWORD, :LPVOID, :LPDWORD
     ifdef UNICODE
       WNetEnumResource equ <WNetEnumResourceW>
     else
+      ifndef WNetEnumResource
       WNetEnumResource equ <WNetEnumResourceA>
+      endif
     endif
     WNetCloseEnum proto WIN_STD_CALL_CONV :HANDLE
     if (WINVER ge 0400h)
@@ -278,14 +309,18 @@ ifndef _WINNETWK_
       ifdef UNICODE
         WNetGetResourceParent equ <WNetGetResourceParentW>
       else
+        ifndef WNetGetResourceParent
         WNetGetResourceParent equ <WNetGetResourceParentA>
+        endif
       endif
       WNetGetResourceInformationA proto WIN_STD_CALL_CONV :LPNETRESOURCEA, :LPVOID, :LPDWORD, :ptr LPSTR
       WNetGetResourceInformationW proto WIN_STD_CALL_CONV :LPNETRESOURCEW, :LPVOID, :LPDWORD, :ptr LPWSTR
       ifdef UNICODE
         WNetGetResourceInformation equ <WNetGetResourceInformationW>
       else
+        ifndef WNetGetResourceInformation
         WNetGetResourceInformation equ <WNetGetResourceInformationA>
+        endif
       endif
     endif
     UNIVERSAL_NAME_INFO_LEVEL equ 00000001h
@@ -293,17 +328,13 @@ ifndef _WINNETWK_
     UNIVERSAL_NAME_INFOA struct
       lpUniversalName LPSTR ?
     UNIVERSAL_NAME_INFOA ends
-
     _UNIVERSAL_NAME_INFOA typedef UNIVERSAL_NAME_INFOA
     LPUNIVERSAL_NAME_INFOA typedef ptr UNIVERSAL_NAME_INFOA
-    
     UNIVERSAL_NAME_INFOW struct
       lpUniversalName LPWSTR ?
     UNIVERSAL_NAME_INFOW ends
-
     _UNIVERSAL_NAME_INFOW typedef UNIVERSAL_NAME_INFOW
     LPUNIVERSAL_NAME_INFOW typedef ptr UNIVERSAL_NAME_INFOW
-    
     ifdef UNICODE
       UNIVERSAL_NAME_INFO typedef UNIVERSAL_NAME_INFOW
       LPUNIVERSAL_NAME_INFO typedef LPUNIVERSAL_NAME_INFOW
@@ -316,19 +347,15 @@ ifndef _WINNETWK_
       lpConnectionName LPSTR ?
       lpRemainingPath LPSTR ?
     REMOTE_NAME_INFOA ends
-
     _REMOTE_NAME_INFOA typedef REMOTE_NAME_INFOA
     LPREMOTE_NAME_INFOA typedef ptr REMOTE_NAME_INFOA
-    
     REMOTE_NAME_INFOW struct
       lpUniversalName LPWSTR ?
       lpConnectionName LPWSTR ?
       lpRemainingPath LPWSTR ?
     REMOTE_NAME_INFOW ends
-
     _REMOTE_NAME_INFOW typedef REMOTE_NAME_INFOW
     LPREMOTE_NAME_INFOW typedef ptr REMOTE_NAME_INFOW
-    
     ifdef UNICODE
       REMOTE_NAME_INFO typedef REMOTE_NAME_INFOW
       LPREMOTE_NAME_INFO typedef LPREMOTE_NAME_INFOW
@@ -341,14 +368,18 @@ ifndef _WINNETWK_
     ifdef UNICODE
       WNetGetUniversalName equ <WNetGetUniversalNameW>
     else
+      ifndef WNetGetUniversalName
       WNetGetUniversalName equ <WNetGetUniversalNameA>
+      endif
     endif
     WNetGetUserA proto WIN_STD_CALL_CONV :LPCSTR, :LPSTR, :LPDWORD
     WNetGetUserW proto WIN_STD_CALL_CONV :LPCWSTR, :LPWSTR, :LPDWORD
     ifdef UNICODE
       WNetGetUser equ <WNetGetUserW>
     else
+      ifndef WNetGetUser
       WNetGetUser equ <WNetGetUserA>
+      endif
     endif
     if (WINVER ge 0400h)
       WNFMT_MULTILINE equ 01h
@@ -362,7 +393,9 @@ ifndef _WINNETWK_
       ifdef UNICODE
         WNetGetProviderName equ <WNetGetProviderNameW>
       else
+        ifndef WNetGetProviderName
         WNetGetProviderName equ <WNetGetProviderNameA>
+        endif
       endif
       NETINFOSTRUCT struct
         cbStructure DWORD ?
@@ -374,10 +407,8 @@ ifndef _WINNETWK_
         dwPrinters DWORD ?
         dwDrives DWORD ?
       NETINFOSTRUCT ends
-
       _NETINFOSTRUCT typedef NETINFOSTRUCT
       LPNETINFOSTRUCT typedef ptr NETINFOSTRUCT
-      
       NETINFO_DLL16 equ 00000001h
       NETINFO_DISKRED equ 00000004h
       NETINFO_PRINTERRED equ 00000008h
@@ -386,7 +417,9 @@ ifndef _WINNETWK_
       ifdef UNICODE
         WNetGetNetworkInformation equ <WNetGetNetworkInformationW>
       else
+        ifndef WNetGetNetworkInformation
         WNetGetNetworkInformation equ <WNetGetNetworkInformationA>
+        endif
       endif
     endif
     WNetGetLastErrorA proto WIN_STD_CALL_CONV :LPDWORD, :LPSTR, :DWORD, :LPSTR, :DWORD
@@ -394,7 +427,9 @@ ifndef _WINNETWK_
     ifdef UNICODE
       WNetGetLastError equ <WNetGetLastErrorW>
     else
+      ifndef WNetGetLastError
       WNetGetLastError equ <WNetGetLastErrorA>
+      endif
     endif
     WN_SUCCESS equ <NO_ERROR>
     WN_NO_ERROR equ <NO_ERROR>
@@ -452,10 +487,8 @@ ifndef _WINNETWK_
         dwDelay DWORD ?
         dwOptDataSize DWORD ?
       NETCONNECTINFOSTRUCT ends
-
       _NETCONNECTINFOSTRUCT typedef NETCONNECTINFOSTRUCT
       LPNETCONNECTINFOSTRUCT typedef ptr NETCONNECTINFOSTRUCT
-      
       WNCON_FORNETCARD equ 00000001h
       WNCON_NOTROUTED equ 00000002h
       WNCON_SLOWLINK equ 00000004h
@@ -465,14 +498,11 @@ ifndef _WINNETWK_
       ifdef UNICODE
         MultinetGetConnectionPerformance equ <MultinetGetConnectionPerformanceW>
       else
+        ifndef MultinetGetConnectionPerformance
         MultinetGetConnectionPerformance equ <MultinetGetConnectionPerformanceA>
+        endif
       endif
     endif
   endif
-  if _MSC_VER ge 1200
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

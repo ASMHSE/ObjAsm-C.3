@@ -1,11 +1,10 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\shellapi.h', last modified: 19/04/2018 10:49
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 02/01/2027 07:15:01
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\n22\header\10.0.22000.0\um\shellapi.h
+;             Created on (UTC) 11/09/2021 17:37:54
+;             Last modified on (UTC) 11/09/2021 17:37:54
 
 include winapifamily.inc
-if Defined(_MSC_VER) and (_MSC_VER ge 1200)
-endif
 ifndef _INC_SHELLAPI
   _INC_SHELLAPI equ <>
   include SpecStrings.inc
@@ -13,7 +12,9 @@ ifndef _INC_SHELLAPI
     if  not Defined(_SHELL32_)
       WINSHELLAPI equ <DECLSPEC_IMPORT>
     else
+      ifndef WINSHELLAPI
       WINSHELLAPI equ <>
+      endif
     endif
   endif
   ifndef SHSTDAPI
@@ -23,7 +24,9 @@ ifndef _INC_SHELLAPI
         exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
       endm
     else
+      ifndef SHSTDAPI
       SHSTDAPI equ <STDAPI>
+      endif
       SHSTDAPI_ macro type_
         exitm <STDAPI_(type_)>
       endm
@@ -36,17 +39,20 @@ ifndef _INC_SHELLAPI
         exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
       endm
     else
+      ifndef SHDOCAPI
       SHDOCAPI equ <STDAPI>
+      endif
       SHDOCAPI_ macro type_
         exitm <STDAPI_(type_)>
       endm
     endif
   endif
   if  not Defined(_WIN64)
-    include pshpack1.inc
+    @PackPush 1
   endif
-  ifdef __cplusplus
-    ;[...]
+  ;[...]
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_GAMES)
+    @DefProto DllImport, CommandLineToArgvW, WIN_STD_CALL_CONV,, <:LPCWSTR, :ptr SDWORD>, 8
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     DECLARE_HANDLE HDROP
@@ -55,7 +61,9 @@ ifndef _INC_SHELLAPI
     ifdef UNICODE
       DragQueryFile equ <DragQueryFileW>
     else
+      ifndef DragQueryFile
       DragQueryFile equ <DragQueryFileA>
+      endif
     endif
     @DefProto DllImport, DragQueryPoint, WIN_STD_CALL_CONV,, <:HDROP, :ptr POINT>, 8
     @DefProto DllImport, DragFinish, WIN_STD_CALL_CONV,, <:HDROP>, 4
@@ -65,22 +73,27 @@ ifndef _INC_SHELLAPI
     ifdef UNICODE
       ShellExecute equ <ShellExecuteW>
     else
+      ifndef ShellExecute
       ShellExecute equ <ShellExecuteA>
+      endif
     endif
     @DefProto DllImport, FindExecutableA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :LPSTR>, 12
     @DefProto DllImport, FindExecutableW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :LPWSTR>, 12
     ifdef UNICODE
       FindExecutable equ <FindExecutableW>
     else
+      ifndef FindExecutable
       FindExecutable equ <FindExecutableA>
+      endif
     endif
-    @DefProto DllImport, CommandLineToArgvW, WIN_STD_CALL_CONV,, <:LPCWSTR, :ptr SDWORD>, 8
     @DefProto DllImport, ShellAboutA, WIN_STD_CALL_CONV,, <:HWND, :LPCSTR, :LPCSTR, :HICON>, 16
     @DefProto DllImport, ShellAboutW, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR, :LPCWSTR, :HICON>, 16
     ifdef UNICODE
       ShellAbout equ <ShellAboutW>
     else
+      ifndef ShellAbout
       ShellAbout equ <ShellAboutA>
+      endif
     endif
     @DefProto DllImport, DuplicateIcon, WIN_STD_CALL_CONV,, <:HINSTANCE, :HICON>, 8
     @DefProto DllImport, ExtractAssociatedIconA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPSTR, :ptr WORD>, 12
@@ -88,45 +101,47 @@ ifndef _INC_SHELLAPI
     ifdef UNICODE
       ExtractAssociatedIcon equ <ExtractAssociatedIconW>
     else
+      ifndef ExtractAssociatedIcon
       ExtractAssociatedIcon equ <ExtractAssociatedIconA>
+      endif
     endif
     @DefProto DllImport, ExtractAssociatedIconExA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPSTR, :ptr WORD, :ptr WORD>, 16
     @DefProto DllImport, ExtractAssociatedIconExW, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPWSTR, :ptr WORD, :ptr WORD>, 16
     ifdef UNICODE
       ExtractAssociatedIconEx equ <ExtractAssociatedIconExW>
     else
+      ifndef ExtractAssociatedIconEx
       ExtractAssociatedIconEx equ <ExtractAssociatedIconExA>
+      endif
     endif
     @DefProto DllImport, ExtractIconA, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCSTR, :UINT>, 12
     @DefProto DllImport, ExtractIconW, WIN_STD_CALL_CONV,, <:HINSTANCE, :LPCWSTR, :UINT>, 12
     ifdef UNICODE
       ExtractIcon equ <ExtractIconW>
     else
+      ifndef ExtractIcon
       ExtractIcon equ <ExtractIconA>
+      endif
     endif
     if (WINVER ge 0400h)
-      DRAGINFOA struct
+      DRAGINFOA struct @Align
         uSize UINT ?
         pt POINT <>
         fNC BOOL ?
         lpFileList PZZSTR ?
         grfKeyState DWORD ?
       DRAGINFOA ends
-
       _DRAGINFOA typedef DRAGINFOA
       LPDRAGINFOA typedef ptr DRAGINFOA
-      
-      DRAGINFOW struct
+      DRAGINFOW struct @Align
         uSize UINT ?
         pt POINT <>
         fNC BOOL ?
         lpFileList PZZWSTR ?
         grfKeyState DWORD ?
       DRAGINFOW ends
-
       _DRAGINFOW typedef DRAGINFOW
       LPDRAGINFOW typedef ptr DRAGINFOW
-      
       ifdef UNICODE
         DRAGINFO typedef DRAGINFOW
         LPDRAGINFO typedef LPDRAGINFOW
@@ -161,7 +176,7 @@ ifndef _INC_SHELLAPI
       ABE_TOP equ 1
       ABE_RIGHT equ 2
       ABE_BOTTOM equ 3
-      APPBARDATA struct
+      APPBARDATA struct @Align
         cbSize DWORD ?
         hWnd HWND ?
         uCallbackMessage UINT ?
@@ -169,17 +184,17 @@ ifndef _INC_SHELLAPI
         rc RECT <>
         lParam LPARAM ?
       APPBARDATA ends
-
       _AppBarData typedef APPBARDATA
       PAPPBARDATA typedef ptr APPBARDATA
-      
       @DefProto DllImport, SHAppBarMessage, WIN_STD_CALL_CONV,, <:DWORD, :PAPPBARDATA>, 8
       @DefProto DllImport, DoEnvironmentSubstA, WIN_STD_CALL_CONV,, <:LPSTR, :UINT>, 8
       @DefProto DllImport, DoEnvironmentSubstW, WIN_STD_CALL_CONV,, <:LPWSTR, :UINT>, 8
       ifdef UNICODE
         DoEnvironmentSubst equ <DoEnvironmentSubstW>
       else
+        ifndef DoEnvironmentSubst
         DoEnvironmentSubst equ <DoEnvironmentSubstA>
+        endif
       endif
       EIRESID macro x
         exitm <(- 1 * (x))>
@@ -189,7 +204,9 @@ ifndef _INC_SHELLAPI
       ifdef UNICODE
         ExtractIconEx equ <ExtractIconExW>
       else
+        ifndef ExtractIconEx
         ExtractIconEx equ <ExtractIconExA>
+        endif
       endif
       FO_MOVE equ 0001h
       FO_COPY equ 0002h
@@ -213,14 +230,14 @@ ifndef _INC_SHELLAPI
       if (NTDDI_VERSION ge NTDDI_WINXP)
         FOF_NORECURSEREPARSE equ 8000h
       endif
-      FOF_NO_UI equ <(FOF_SILENT or FOF_NOCONFIRMATION or FOF_NOERRORUI or FOF_NOCONFIRMMKDIR)>
+      FOF_NO_UI equ (FOF_SILENT or FOF_NOCONFIRMATION or FOF_NOERRORUI or FOF_NOCONFIRMMKDIR)
       FILEOP_FLAGS typedef WORD
       PO_DELETE equ 0013h
       PO_RENAME equ 0014h
       PO_PORTCHANGE equ 0020h
       PO_REN_PORT equ 0034h
       PRINTEROP_FLAGS typedef WORD
-      SHFILEOPSTRUCTA struct
+      SHFILEOPSTRUCTA struct @Align
         hwnd HWND ?
         wFunc UINT ?
         pFrom PCZZSTR ?
@@ -230,11 +247,9 @@ ifndef _INC_SHELLAPI
         hNameMappings LPVOID ?
         lpszProgressTitle PCSTR ?
       SHFILEOPSTRUCTA ends
-
       _SHFILEOPSTRUCTA typedef SHFILEOPSTRUCTA
       LPSHFILEOPSTRUCTA typedef ptr SHFILEOPSTRUCTA
-      
-      SHFILEOPSTRUCTW struct
+      SHFILEOPSTRUCTW struct @Align
         hwnd HWND ?
         wFunc UINT ?
         pFrom PCZZWSTR ?
@@ -244,10 +259,8 @@ ifndef _INC_SHELLAPI
         hNameMappings LPVOID ?
         lpszProgressTitle PCWSTR ?
       SHFILEOPSTRUCTW ends
-
       _SHFILEOPSTRUCTW typedef SHFILEOPSTRUCTW
       LPSHFILEOPSTRUCTW typedef ptr SHFILEOPSTRUCTW
-      
       ifdef UNICODE
         SHFILEOPSTRUCT typedef SHFILEOPSTRUCTW
         LPSHFILEOPSTRUCT typedef LPSHFILEOPSTRUCTW
@@ -260,29 +273,27 @@ ifndef _INC_SHELLAPI
       ifdef UNICODE
         SHFileOperation equ <SHFileOperationW>
       else
+        ifndef SHFileOperation
         SHFileOperation equ <SHFileOperationA>
+        endif
       endif
       @DefProto DllImport, SHFreeNameMappings, WIN_STD_CALL_CONV,, <:HANDLE>, 4
-      SHNAMEMAPPINGA struct
+      SHNAMEMAPPINGA struct @Align
         pszOldPath LPSTR ?
         pszNewPath LPSTR ?
         cchOldPath SDWORD ?
         cchNewPath SDWORD ?
       SHNAMEMAPPINGA ends
-
       _SHNAMEMAPPINGA typedef SHNAMEMAPPINGA
       LPSHNAMEMAPPINGA typedef ptr SHNAMEMAPPINGA
-      
-      SHNAMEMAPPINGW struct
+      SHNAMEMAPPINGW struct @Align
         pszOldPath LPWSTR ?
         pszNewPath LPWSTR ?
         cchOldPath SDWORD ?
         cchNewPath SDWORD ?
       SHNAMEMAPPINGW ends
-
       _SHNAMEMAPPINGW typedef SHNAMEMAPPINGW
       LPSHNAMEMAPPINGW typedef ptr SHNAMEMAPPINGW
-      
       ifdef UNICODE
         SHNAMEMAPPING typedef SHNAMEMAPPINGW
         LPSHNAMEMAPPING typedef LPSHNAMEMAPPINGW
@@ -339,20 +350,40 @@ ifndef _INC_SHELLAPI
       endif
       ifndef DUMMYUNIONNAME
         ifdef NONAMELESSUNION
+          ifndef DUMMYUNIONNAME
           DUMMYUNIONNAME equ <u>
+          endif
+          ifndef DUMMYUNIONNAME2
           DUMMYUNIONNAME2 equ <u2>
+          endif
+          ifndef DUMMYUNIONNAME3
           DUMMYUNIONNAME3 equ <u3>
+          endif
+          ifndef DUMMYUNIONNAME4
           DUMMYUNIONNAME4 equ <u4>
+          endif
+          ifndef DUMMYUNIONNAME5
           DUMMYUNIONNAME5 equ <u5>
+          endif
         else
+          ifndef DUMMYUNIONNAME
           DUMMYUNIONNAME equ <>
+          endif
+          ifndef DUMMYUNIONNAME2
           DUMMYUNIONNAME2 equ <>
+          endif
+          ifndef DUMMYUNIONNAME3
           DUMMYUNIONNAME3 equ <>
+          endif
+          ifndef DUMMYUNIONNAME4
           DUMMYUNIONNAME4 equ <>
+          endif
+          ifndef DUMMYUNIONNAME5
           DUMMYUNIONNAME5 equ <>
+          endif
         endif
       endif
-      SHELLEXECUTEINFOA struct
+      SHELLEXECUTEINFOA struct @Align
         cbSize DWORD ?
         fMask ULONG ?
         hwnd HWND ?
@@ -366,6 +397,7 @@ ifndef _INC_SHELLAPI
         lpClass LPCSTR ?
         hkeyClass HKEY ?
         dwHotKey DWORD ?
+        align TARGET_BITNESS/8
         union
           hIcon HANDLE ?
           if (NTDDI_VERSION ge NTDDI_WIN2K)
@@ -374,11 +406,9 @@ ifndef _INC_SHELLAPI
         ends
         hProcess HANDLE ?
       SHELLEXECUTEINFOA ends
-
       _SHELLEXECUTEINFOA typedef SHELLEXECUTEINFOA
       LPSHELLEXECUTEINFOA typedef ptr SHELLEXECUTEINFOA
-      
-      SHELLEXECUTEINFOW struct
+      SHELLEXECUTEINFOW struct @Align
         cbSize DWORD ?
         fMask ULONG ?
         hwnd HWND ?
@@ -392,6 +422,7 @@ ifndef _INC_SHELLAPI
         lpClass LPCWSTR ?
         hkeyClass HKEY ?
         dwHotKey DWORD ?
+        align TARGET_BITNESS/8
         union
           hIcon HANDLE ?
           if (NTDDI_VERSION ge NTDDI_WIN2K)
@@ -400,10 +431,8 @@ ifndef _INC_SHELLAPI
         ends
         hProcess HANDLE ?
       SHELLEXECUTEINFOW ends
-
       _SHELLEXECUTEINFOW typedef SHELLEXECUTEINFOW
       LPSHELLEXECUTEINFOW typedef ptr SHELLEXECUTEINFOW
-      
       ifdef UNICODE
         SHELLEXECUTEINFO typedef SHELLEXECUTEINFOW
         LPSHELLEXECUTEINFO typedef LPSHELLEXECUTEINFOW
@@ -416,10 +445,12 @@ ifndef _INC_SHELLAPI
       ifdef UNICODE
         ShellExecuteEx equ <ShellExecuteExW>
       else
+        ifndef ShellExecuteEx
         ShellExecuteEx equ <ShellExecuteExA>
+        endif
       endif
       if (NTDDI_VERSION ge NTDDI_WIN2K)
-        SHCREATEPROCESSINFOW struct
+        SHCREATEPROCESSINFOW struct @Align
           cbSize DWORD ?
           fMask ULONG ?
           hwnd HWND ?
@@ -434,10 +465,8 @@ ifndef _INC_SHELLAPI
           lpStartupInfo LPSTARTUPINFOW ?
           lpProcessInformation LPPROCESS_INFORMATION ?
         SHCREATEPROCESSINFOW ends
-
         _SHCREATEPROCESSINFOW typedef SHCREATEPROCESSINFOW
         PSHCREATEPROCESSINFOW typedef ptr SHCREATEPROCESSINFOW
-        
         @DefProto DllImport, SHCreateProcessAsUserW, WIN_STD_CALL_CONV,, <:PSHCREATEPROCESSINFOW>, 4
       endif
       if (NTDDI_VERSION ge NTDDI_VISTA)
@@ -457,29 +486,23 @@ ifndef _INC_SHELLAPI
           ASSOCCLASS_FIXED_PROGID_STR equ 10
           ASSOCCLASS_PROTOCOL_STR equ 11
         endif
-        
-        ASSOCIATIONELEMENT struct
+
+        ASSOCIATIONELEMENT struct @Align
           ac ASSOCCLASS ?
           hkClass HKEY ?
           pszClass PCWSTR ?
         ASSOCIATIONELEMENT ends
-
         @DefProto DllImport, AssocCreateForClasses, WIN_STD_CALL_CONV,, <:ptr ASSOCIATIONELEMENT, :ULONG, :REFIID, :ptr ptr>, 16
       endif
       if (NTDDI_VERSION ge NTDDI_WIN2K)
-        SHQUERYRBINFO struct
+        SHQUERYRBINFO struct @Align
           cbSize DWORD ?
-          if  not Defined(_MAC) or Defined(_MAC_INT_64)
-            i64Size SQWORD ?
-            i64NumItems SQWORD ?
-          else
-            ;[...]
-          endif
+          i64Size SQWORD ?
+          i64NumItems SQWORD ?
+          ;[...]
         SHQUERYRBINFO ends
-
         _SHQUERYRBINFO typedef SHQUERYRBINFO
         LPSHQUERYRBINFO typedef ptr SHQUERYRBINFO
-        
         SHERB_NOCONFIRMATION equ 00000001h
         SHERB_NOPROGRESSUI equ 00000002h
         SHERB_NOSOUND equ 00000004h
@@ -488,14 +511,18 @@ ifndef _INC_SHELLAPI
         ifdef UNICODE
           SHQueryRecycleBin equ <SHQueryRecycleBinW>
         else
+          ifndef SHQueryRecycleBin
           SHQueryRecycleBin equ <SHQueryRecycleBinA>
+          endif
         endif
         @DefProto DllImport, SHEmptyRecycleBinA, WIN_STD_CALL_CONV,, <:HWND, :LPCSTR, :DWORD>, 12
         @DefProto DllImport, SHEmptyRecycleBinW, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR, :DWORD>, 12
         ifdef UNICODE
           SHEmptyRecycleBin equ <SHEmptyRecycleBinW>
         else
+          ifndef SHEmptyRecycleBin
           SHEmptyRecycleBin equ <SHEmptyRecycleBinA>
+          endif
         endif
       endif
       if (NTDDI_VERSION ge NTDDI_VISTA)
@@ -511,13 +538,13 @@ ifndef _INC_SHELLAPI
         if (NTDDI_VERSION ge NTDDI_WIN8)
           QUNS_APP equ 7
         endif
-        
+
         @DefProto DllImport, SHQueryUserNotificationState, WIN_STD_CALL_CONV,, <:ptr QUERY_USER_NOTIFICATION_STATE>, 4
       endif
       if (NTDDI_VERSION ge NTDDI_WIN7)
         @DefProto DllImport, SHGetPropertyStoreForWindow, WIN_STD_CALL_CONV,, <:HWND, :REFIID, :ptr ptr>, 12
       endif
-      NOTIFYICONDATAA struct
+      NOTIFYICONDATAA struct @Align
         cbSize DWORD ?
         hWnd HWND ?
         uID UINT ?
@@ -548,11 +575,9 @@ ifndef _INC_SHELLAPI
           hBalloonIcon HICON ?
         endif
       NOTIFYICONDATAA ends
-
       _NOTIFYICONDATAA typedef NOTIFYICONDATAA
       PNOTIFYICONDATAA typedef ptr NOTIFYICONDATAA
-      
-      NOTIFYICONDATAW struct
+      NOTIFYICONDATAW struct @Align
         cbSize DWORD ?
         hWnd HWND ?
         uID UINT ?
@@ -583,10 +608,8 @@ ifndef _INC_SHELLAPI
           hBalloonIcon HICON ?
         endif
       NOTIFYICONDATAW ends
-
       _NOTIFYICONDATAW typedef NOTIFYICONDATAW
       PNOTIFYICONDATAW typedef ptr NOTIFYICONDATAW
-      
       ifdef UNICODE
         NOTIFYICONDATA typedef NOTIFYICONDATAW
         PNOTIFYICONDATA typedef PNOTIFYICONDATAW
@@ -595,29 +618,36 @@ ifndef _INC_SHELLAPI
         PNOTIFYICONDATA typedef PNOTIFYICONDATAA
       endif
       NOTIFYICONDATAA_V1_SIZE equ FIELD_OFFSET (NOTIFYICONDATAA, szTip [ 64 ])
-      NOTIFYICONDATAW_V1_SIZE equ FIELD_OFFSET (NOTIFYICONDATAW, szTip [ 64 ])
+      ;NOTIFYICONDATAW_V1_SIZE: Overrides\NOTIFYICONDATAW_V1_SIZE.inc
+      NOTIFYICONDATAW_V1_SIZE equ (NOTIFYICONDATAW.szTip + 64*sizeof(WCHAR))
       ifdef UNICODE
         NOTIFYICONDATA_V1_SIZE equ <NOTIFYICONDATAW_V1_SIZE>
       else
+        ifndef NOTIFYICONDATA_V1_SIZE
         NOTIFYICONDATA_V1_SIZE equ <NOTIFYICONDATAA_V1_SIZE>
+        endif
       endif
       NOTIFYICONDATAA_V2_SIZE equ <FIELD_OFFSET (NOTIFYICONDATAA, guidItem)>
       NOTIFYICONDATAW_V2_SIZE equ <FIELD_OFFSET (NOTIFYICONDATAW, guidItem)>
       ifdef UNICODE
         NOTIFYICONDATA_V2_SIZE equ <NOTIFYICONDATAW_V2_SIZE>
       else
+        ifndef NOTIFYICONDATA_V2_SIZE
         NOTIFYICONDATA_V2_SIZE equ <NOTIFYICONDATAA_V2_SIZE>
+        endif
       endif
       NOTIFYICONDATAA_V3_SIZE equ <FIELD_OFFSET (NOTIFYICONDATAA, hBalloonIcon)>
       NOTIFYICONDATAW_V3_SIZE equ <FIELD_OFFSET (NOTIFYICONDATAW, hBalloonIcon)>
       ifdef UNICODE
         NOTIFYICONDATA_V3_SIZE equ <NOTIFYICONDATAW_V3_SIZE>
       else
+        ifndef NOTIFYICONDATA_V3_SIZE
         NOTIFYICONDATA_V3_SIZE equ <NOTIFYICONDATAA_V3_SIZE>
+        endif
       endif
       NIN_SELECT equ (WM_USER + 0)
       NINF_KEY equ 1h
-      NIN_KEYSELECT equ <(NIN_SELECT or NINF_KEY)>
+      NIN_KEYSELECT equ (NIN_SELECT or NINF_KEY)
       NIN_BALLOONSHOW equ (WM_USER + 2)
       NIN_BALLOONHIDE equ (WM_USER + 3)
       NIN_BALLOONTIMEOUT equ (WM_USER + 4)
@@ -666,45 +696,43 @@ ifndef _INC_SHELLAPI
       if (NTDDI_VERSION ge NTDDI_WIN7)
         NIIF_RESPECT_QUIET_TIME equ 00000080h
       endif
-      NOTIFYICONIDENTIFIER struct
+      NOTIFYICONIDENTIFIER struct @Align
         cbSize DWORD ?
         hWnd HWND ?
         uID UINT ?
         guidItem GUID <>
       NOTIFYICONIDENTIFIER ends
-
       _NOTIFYICONIDENTIFIER typedef NOTIFYICONIDENTIFIER
       PNOTIFYICONIDENTIFIER typedef ptr NOTIFYICONIDENTIFIER
-      
       @DefProto DllImport, Shell_NotifyIconA, WIN_STD_CALL_CONV,, <:DWORD, :PNOTIFYICONDATAA>, 8
       @DefProto DllImport, Shell_NotifyIconW, WIN_STD_CALL_CONV,, <:DWORD, :PNOTIFYICONDATAW>, 8
       ifdef UNICODE
         Shell_NotifyIcon equ <Shell_NotifyIconW>
       else
+        ifndef Shell_NotifyIcon
         Shell_NotifyIcon equ <Shell_NotifyIconA>
+        endif
       endif
       if (NTDDI_VERSION ge NTDDI_WIN7)
         @DefProto DllImport, Shell_NotifyIconGetRect, WIN_STD_CALL_CONV,, <:ptr NOTIFYICONIDENTIFIER, :ptr RECT>, 8
       endif
       ifndef SHFILEINFO_DEFINED
         SHFILEINFO_DEFINED equ <>
-        SHFILEINFOA struct
+        SHFILEINFOA struct @Align
           hIcon HICON ?
           iIcon SDWORD ?
           dwAttributes DWORD ?
           szDisplayName CHAR MAX_PATH dup (?)
           szTypeName CHAR 80 dup (?)
         SHFILEINFOA ends
-
         _SHFILEINFOA typedef SHFILEINFOA
-        SHFILEINFOW struct
+        SHFILEINFOW struct @Align
           hIcon HICON ?
           iIcon SDWORD ?
           dwAttributes DWORD ?
           szDisplayName WCHAR MAX_PATH dup (?)
           szTypeName WCHAR 80 dup (?)
         SHFILEINFOW ends
-
         _SHFILEINFOW typedef SHFILEINFOW
         ifdef UNICODE
           SHFILEINFO typedef SHFILEINFOW
@@ -737,17 +765,18 @@ ifndef _INC_SHELLAPI
       ifdef UNICODE
         SHGetFileInfo equ <SHGetFileInfoW>
       else
+        ifndef SHGetFileInfo
         SHGetFileInfo equ <SHGetFileInfoA>
+        endif
       endif
       if (NTDDI_VERSION ge NTDDI_VISTA)
-        SHSTOCKICONINFO struct
+        SHSTOCKICONINFO struct @Align
           cbSize DWORD ?
           hIcon HICON ?
           iSysImageIndex SDWORD ?
           iIcon SDWORD ?
           szPath WCHAR MAX_PATH dup (?)
         SHSTOCKICONINFO ends
-
         _SHSTOCKICONINFO typedef SHSTOCKICONINFO
         SHGSI_ICONLOCATION equ 0
         SHGSI_ICON equ <SHGFI_ICON>
@@ -852,8 +881,8 @@ ifndef _INC_SHELLAPI
         SIID_MEDIABDRE equ 139
         SIID_CLUSTEREDDRIVE equ 140
         SIID_MAX_ICONS equ 181
-        
-        SIID_INVALID equ -1
+
+        SIID_INVALID equ (- 1)
         @DefProto DllImport, SHGetStockIconInfo, WIN_STD_CALL_CONV,, <:SHSTOCKICONID, :UINT, :ptr SHSTOCKICONINFO>, 12
       endif
       if (NTDDI_VERSION ge NTDDI_WIN2K)
@@ -863,14 +892,18 @@ ifndef _INC_SHELLAPI
         ifdef UNICODE
           SHGetDiskFreeSpaceEx equ <SHGetDiskFreeSpaceExW>
         else
+          ifndef SHGetDiskFreeSpaceEx
           SHGetDiskFreeSpaceEx equ <SHGetDiskFreeSpaceExA>
+          endif
         endif
         @DefProto DllImport, SHGetNewLinkInfoA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :LPSTR, :ptr BOOL, :UINT>, 20
         @DefProto DllImport, SHGetNewLinkInfoW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :LPWSTR, :ptr BOOL, :UINT>, 20
         ifdef UNICODE
           SHGetNewLinkInfo equ <SHGetNewLinkInfoW>
         else
+          ifndef SHGetNewLinkInfo
           SHGetNewLinkInfo equ <SHGetNewLinkInfoA>
+          endif
         endif
         SHGNLI_PIDL equ 000000001h
         SHGNLI_PREFIXNAME equ 000000002h
@@ -897,32 +930,30 @@ ifndef _INC_SHELLAPI
         ifdef UNICODE
           SHInvokePrinterCommand equ <SHInvokePrinterCommandW>
         else
+          ifndef SHInvokePrinterCommand
           SHInvokePrinterCommand equ <SHInvokePrinterCommandA>
+          endif
         endif
       endif
       if (NTDDI_VERSION ge NTDDI_VISTA)
-        OPEN_PRINTER_PROPS_INFOA struct
+        OPEN_PRINTER_PROPS_INFOA struct @Align
           dwSize DWORD ?
           pszSheetName LPSTR ?
           uSheetIndex UINT ?
           dwFlags DWORD ?
           bModal BOOL ?
         OPEN_PRINTER_PROPS_INFOA ends
-
         _OPEN_PRINTER_PROPS_INFOA typedef OPEN_PRINTER_PROPS_INFOA
         POPEN_PRINTER_PROPS_INFOA typedef ptr OPEN_PRINTER_PROPS_INFOA
-        
-        OPEN_PRINTER_PROPS_INFOW struct
+        OPEN_PRINTER_PROPS_INFOW struct @Align
           dwSize DWORD ?
           pszSheetName LPWSTR ?
           uSheetIndex UINT ?
           dwFlags DWORD ?
           bModal BOOL ?
         OPEN_PRINTER_PROPS_INFOW ends
-
         _OPEN_PRINTER_PROPS_INFOW typedef OPEN_PRINTER_PROPS_INFOW
         POPEN_PRINTER_PROPS_INFOW typedef ptr OPEN_PRINTER_PROPS_INFOW
-        
         ifdef UNICODE
           OPEN_PRINTER_PROPS_INFO typedef OPEN_PRINTER_PROPS_INFOW
           POPEN_PRINTER_PROPS_INFO typedef POPEN_PRINTER_PROPS_INFOW
@@ -961,7 +992,9 @@ ifndef _INC_SHELLAPI
     ifdef UNICODE
       ShellMessageBox equ <ShellMessageBoxW>
     else
+      ifndef ShellMessageBox
       ShellMessageBox equ <ShellMessageBoxA>
+      endif
     endif
     if (NTDDI_VERSION ge NTDDI_WIN2K)
       @DefProto DllImport, IsLFNDriveA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
@@ -969,7 +1002,9 @@ ifndef _INC_SHELLAPI
       ifdef UNICODE
         IsLFNDrive equ <IsLFNDriveW>
       else
+        ifndef IsLFNDrive
         IsLFNDrive equ <IsLFNDriveA>
+        endif
       endif
     endif
     if _WIN32_IE ge 0600h
@@ -978,21 +1013,27 @@ ifndef _INC_SHELLAPI
       ifdef UNICODE
         SHEnumerateUnreadMailAccounts equ <SHEnumerateUnreadMailAccountsW>
       else
+        ifndef SHEnumerateUnreadMailAccounts
         SHEnumerateUnreadMailAccounts equ <SHEnumerateUnreadMailAccountsA>
+        endif
       endif
       @DefProto DllImport, SHGetUnreadMailCountA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :ptr DWORD, :ptr FILETIME, :LPSTR, :SDWORD>, 24
       @DefProto DllImport, SHGetUnreadMailCountW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :ptr DWORD, :ptr FILETIME, :LPWSTR, :SDWORD>, 24
       ifdef UNICODE
         SHGetUnreadMailCount equ <SHGetUnreadMailCountW>
       else
+        ifndef SHGetUnreadMailCount
         SHGetUnreadMailCount equ <SHGetUnreadMailCountA>
+        endif
       endif
       @DefProto DllImport, SHSetUnreadMailCountA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :LPCSTR>, 12
       @DefProto DllImport, SHSetUnreadMailCountW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :LPCWSTR>, 12
       ifdef UNICODE
         SHSetUnreadMailCount equ <SHSetUnreadMailCountW>
       else
+        ifndef SHSetUnreadMailCount
         SHSetUnreadMailCount equ <SHSetUnreadMailCountA>
+        endif
       endif
     endif
     if (_WIN32_IE ge 0601h)
@@ -1011,20 +1052,22 @@ ifndef _INC_SHELLAPI
           SHIL_JUMBO equ 4
           SHIL_LAST equ <SHIL_JUMBO>
         else
+          ifndef SHIL_LAST
           SHIL_LAST equ <SHIL_SYSSMALL>
+          endif
         endif
       endif
       TYPE_PFNCANSHAREFOLDERW typedef proto WIN_STD_CALL_CONV :PCWSTR
       PFNCANSHAREFOLDERW typedef ptr TYPE_PFNCANSHAREFOLDERW
+
       TYPE_PFNSHOWSHAREFOLDERUIW typedef proto WIN_STD_CALL_CONV :HWND, :PCWSTR
       PFNSHOWSHAREFOLDERUIW typedef ptr TYPE_PFNSHOWSHAREFOLDERUIW
+
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if  not Defined(_WIN64)
-    include poppack.inc
+    @PackPop
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     if (NTDDI_VERSION ge NTDDI_VISTA)
@@ -1034,15 +1077,13 @@ ifndef _INC_SHELLAPI
       NetAddr_GetAddress macro hwnd, pv
         exitm <SNDMSG (hwnd, NCM_GETADDRESS, 0, pv)>
       endm
-      NC_ADDRESS struct
+      NC_ADDRESS struct @Align
         pAddrInfo POINTER ?
         PortNumber USHORT ?
         PrefixLength BYTE ?
       NC_ADDRESS ends
-
       tagNC_ADDRESS typedef NC_ADDRESS
       PNC_ADDRESS typedef ptr NC_ADDRESS
-      
       NCM_SETALLOWTYPE equ (WM_USER + 2)
       NetAddr_SetAllowType macro hwnd, addrMask
         exitm <SNDMSG (hwnd, NCM_SETALLOWTYPE, addrMask, 0)>
@@ -1063,6 +1104,3 @@ ifndef _INC_SHELLAPI
     endif
   endif
 endif
-if Defined(_MSC_VER) and (_MSC_VER ge 1200)
-endif
-

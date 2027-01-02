@@ -299,6 +299,7 @@ include h2inc+_IncFile_Mac.inc
 include h2inc+_IncFile.inc
 include h2inc+_IncFile_Proc.inc
 include h2inc+_IncFile_Render.inc
+include h2inc+_MlCompat.inc                             ;Corrections for ML/ML64
 include h2inc+_PPCHandler.inc                           ;Pre-Processor Command Handler
 include h2inc+_Main.inc
 

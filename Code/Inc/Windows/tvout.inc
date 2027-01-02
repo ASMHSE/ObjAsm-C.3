@@ -1,18 +1,17 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\tvout.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\tvout.h
+;             Created on (UTC) 21/06/2021 18:00:18
+;             Last modified on (UTC) 21/06/2021 18:00:18
 
 include winapifamily.inc
 ifndef __TVOUT__
   __TVOUT__ equ <>
-  if _MSC_VER gt 1000
-  endif
   ifndef GUID_DEFINED
     include guiddef.inc
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    VIDEOPARAMETERS struct
+    VIDEOPARAMETERS struct @Align
       Guid GUID <>
       dwOffset ULONG ?
       dwCommand ULONG ?
@@ -37,11 +36,9 @@ ifndef __TVOUT__
       bCP_APSTriggerBits ULONG ?
       bOEMCopyProtection UCHAR 256 dup (?)
     VIDEOPARAMETERS ends
-
     _VIDEOPARAMETERS typedef VIDEOPARAMETERS
     PVIDEOPARAMETERS typedef ptr VIDEOPARAMETERS
     LPVIDEOPARAMETERS typedef ptr VIDEOPARAMETERS
-    
     VP_COMMAND_GET equ 0001h
     VP_COMMAND_SET equ 0002h
     VP_FLAGS_TV_MODE equ 0001h
@@ -82,4 +79,3 @@ ifndef __TVOUT__
     VP_CP_CMD_CHANGE equ 0004h
   endif
 endif
-

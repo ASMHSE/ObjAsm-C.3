@@ -1,16 +1,13 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\wincon.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\wincon.h
+;             Created on (UTC) 11/09/2021 17:27:42
+;             Last modified on (UTC) 11/09/2021 17:27:42
 
 include winapifamily.inc
 ifndef _WINCON_
   _WINCON_ equ <>
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
   include wincontypes.inc
   ifndef NOGDI
     include wingdi.inc
@@ -25,10 +22,5 @@ ifndef _WINCON_
   CONSOLE_TEXTMODE_BUFFER equ 1
   if (_WIN32_WINNT ge 0500h)
   endif
-  if _MSC_VER ge 1200
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

@@ -1,6 +1,8 @@
-;Include file created by h2incX, Version C.01.00, 15/01/2023 09:18
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'dwmapi.h', last modified: 19/10/2022 13:01
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\dwmapi.h
+;             Created on (UTC) 11/09/2021 17:34:58
+;             Last modified on (UTC) 11/09/2021 17:34:58
 
 ifndef _DWMAPI_H_
   _DWMAPI_H_ equ <>
@@ -13,7 +15,9 @@ ifndef _DWMAPI_H_
           exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
         endm
       else
+        ifndef DWMAPI
         DWMAPI equ <STDAPI>
+        endif
         DWMAPI_ macro type_
           exitm <STDAPI_(type_)>
         endm
@@ -23,11 +27,11 @@ ifndef _DWMAPI_H_
       include wtypes.inc
       include uxtheme.inc
     endif
-    include pshpack1.inc
+    @PackPush 1
     DWM_BB_ENABLE equ 00000001h
     DWM_BB_BLURREGION equ 00000002h
     DWM_BB_TRANSITIONONMAXIMIZED equ 00000004h
-    DWM_BLURBEHIND struct
+    DWM_BLURBEHIND struct @Align
       dwFlags DWORD ?
       fEnable BOOL ?
       hRgnBlur HRGN ?
@@ -35,7 +39,6 @@ ifndef _DWMAPI_H_
     DWM_BLURBEHIND ends
     _DWM_BLURBEHIND typedef DWM_BLURBEHIND
     PDWM_BLURBEHIND typedef ptr DWM_BLURBEHIND
-    
     DWMWINDOWATTRIBUTE typedef SDWORD
     DWMWA_NCRENDERING_ENABLED equ 1
     DWMWA_NCRENDERING_POLICY equ 2
@@ -60,36 +63,28 @@ ifndef _DWMAPI_H_
     DWMWA_CAPTION_COLOR equ 35
     DWMWA_TEXT_COLOR equ 36
     DWMWA_VISIBLE_FRAME_BORDER_THICKNESS equ 37
-    DWMWA_SYSTEMBACKDROP_TYPE equ 38
-    DWMWA_LAST equ 39
-    
+    DWMWA_LAST equ 38
+
     DWM_WINDOW_CORNER_PREFERENCE typedef SDWORD
     DWMWCP_DEFAULT equ 0
     DWMWCP_DONOTROUND equ 1
     DWMWCP_ROUND equ 2
     DWMWCP_ROUNDSMALL equ 3
-    
+
     DWMWA_COLOR_DEFAULT equ 0FFFFFFFFh
     DWMWA_COLOR_NONE equ 0FFFFFFFEh
-    DWM_SYSTEMBACKDROP_TYPE typedef SDWORD
-    DWMSBT_AUTO equ 0
-    DWMSBT_NONE equ 1
-    DWMSBT_MAINWINDOW equ 2
-    DWMSBT_TRANSIENTWINDOW equ 3
-    DWMSBT_TABBEDWINDOW equ 4
-    
     DWMNCRENDERINGPOLICY typedef SDWORD
     DWMNCRP_USEWINDOWSTYLE equ 0
     DWMNCRP_DISABLED equ 1
     DWMNCRP_ENABLED equ 2
     DWMNCRP_LAST equ 3
-    
+
     DWMFLIP3DWINDOWPOLICY typedef SDWORD
     DWMFLIP3D_DEFAULT equ 0
     DWMFLIP3D_EXCLUDEBELOW equ 1
     DWMFLIP3D_EXCLUDEABOVE equ 2
     DWMFLIP3D_LAST equ 3
-    
+
     DWM_CLOAKED_APP equ 00000001h
     DWM_CLOAKED_SHELL equ 00000002h
     DWM_CLOAKED_INHERITED equ 00000004h
@@ -100,7 +95,7 @@ ifndef _DWMAPI_H_
     DWM_TNP_OPACITY equ 00000004h
     DWM_TNP_VISIBLE equ 00000008h
     DWM_TNP_SOURCECLIENTAREAONLY equ 00000010h
-    DWM_THUMBNAIL_PROPERTIES struct
+    DWM_THUMBNAIL_PROPERTIES struct @Align
       dwFlags DWORD ?
       rcDestination RECT <>
       rcSource RECT <>
@@ -110,15 +105,14 @@ ifndef _DWMAPI_H_
     DWM_THUMBNAIL_PROPERTIES ends
     _DWM_THUMBNAIL_PROPERTIES typedef DWM_THUMBNAIL_PROPERTIES
     PDWM_THUMBNAIL_PROPERTIES typedef ptr DWM_THUMBNAIL_PROPERTIES
-    
     DWM_FRAME_COUNT typedef ULONGLONG
     QPC_TIME typedef ULONGLONG
-    UNSIGNED_RATIO struct
+    UNSIGNED_RATIO struct @Align
       uiNumerator UINT32 ?
       uiDenominator UINT32 ?
     UNSIGNED_RATIO ends
     _UNSIGNED_RATIO typedef UNSIGNED_RATIO
-    DWM_TIMING_INFO struct
+    DWM_TIMING_INFO struct @Align
       cbSize UINT32 ?
       rateRefresh UNSIGNED_RATIO <>
       qpcRefreshPeriod QPC_TIME ?
@@ -165,8 +159,11 @@ ifndef _DWMAPI_H_
     DWM_SOURCE_FRAME_SAMPLING_POINT equ 0
     DWM_SOURCE_FRAME_SAMPLING_COVERAGE equ 1
     DWM_SOURCE_FRAME_SAMPLING_LAST equ 2
-    
-    DWM_PRESENT_PARAMETERS struct
+
+    c_DwmMaxQueuedBuffers equ 8
+    c_DwmMaxMonitors equ 16
+    c_DwmMaxAdapters equ 16
+    DWM_PRESENT_PARAMETERS struct @Align
       cbSize UINT32 ?
       fQueue BOOL ?
       cRefreshStart DWM_FRAME_COUNT ?
@@ -178,39 +175,39 @@ ifndef _DWMAPI_H_
     DWM_PRESENT_PARAMETERS ends
     _DWM_PRESENT_PARAMETERS typedef DWM_PRESENT_PARAMETERS
     DWM_FRAME_DURATION_DEFAULT equ -1
-    DwmDefWindowProc proto WIN_STD_CALL_CONV :HWND, :UINT, :WPARAM, :LPARAM, :ptr LRESULT
-    @DefProto DllImport, DwmEnableBlurBehindWindow, WIN_STD_CALL_CONV,, <:HWND, :ptr DWM_BLURBEHIND>, 8
+    @DefProto DllImport, DwmDefWindowProc, WIN_STD_CALL_CONV,, <:HWND, :UINT, :WPARAM, :LPARAM, :ptr LRESULT>, 20
+    DwmEnableBlurBehindWindow proto WIN_STD_CALL_CONV :HWND, :ptr DWM_BLURBEHIND
     DWM_EC_DISABLECOMPOSITION equ 0
     DWM_EC_ENABLECOMPOSITION equ 1
-    @DefProto DllImport, DwmEnableComposition, WIN_STD_CALL_CONV,, <:UINT>, 4
+    DwmEnableComposition proto WIN_STD_CALL_CONV :UINT
     if NTDDI_VERSION ge NTDDI_WIN8
     endif
-    @DefProto DllImport, DwmEnableMMCSS, WIN_STD_CALL_CONV,, <:BOOL>, 4
-    @DefProto DllImport, DwmExtendFrameIntoClientArea, WIN_STD_CALL_CONV,, <:HWND, :ptr MARGINS>, 8
-    @DefProto DllImport, DwmGetColorizationColor, WIN_STD_CALL_CONV,, <:ptr DWORD, :ptr BOOL>, 8
-    @DefProto DllImport, DwmGetCompositionTimingInfo, WIN_STD_CALL_CONV,, <:HWND, :ptr DWM_TIMING_INFO>, 8
-    @DefProto DllImport, DwmGetWindowAttribute, WIN_STD_CALL_CONV,, <:HWND, :DWORD, :PVOID, :DWORD>, 16
-    @DefProto DllImport, DwmIsCompositionEnabled, WIN_STD_CALL_CONV,, <:ptr BOOL>, 4
-    @DefProto DllImport, DwmModifyPreviousDxFrameDuration, WIN_STD_CALL_CONV,, <:HWND, :INT_, :BOOL>, 12
-    @DefProto DllImport, DwmQueryThumbnailSourceSize, WIN_STD_CALL_CONV,, <:HTHUMBNAIL, :PSIZE>, 8
-    @DefProto DllImport, DwmRegisterThumbnail, WIN_STD_CALL_CONV,, <:HWND, :HWND, :PHTHUMBNAIL>, 12
-    @DefProto DllImport, DwmSetDxFrameDuration, WIN_STD_CALL_CONV,, <:HWND, :INT_>, 8
-    @DefProto DllImport, DwmSetPresentParameters, WIN_STD_CALL_CONV,, <:HWND, :ptr DWM_PRESENT_PARAMETERS>, 8
-    @DefProto DllImport, DwmSetWindowAttribute, WIN_STD_CALL_CONV,, <:HWND, :DWORD, :LPCVOID, :DWORD>, 16
-    @DefProto DllImport, DwmUnregisterThumbnail, WIN_STD_CALL_CONV,, <:HTHUMBNAIL>, 4
-    @DefProto DllImport, DwmUpdateThumbnailProperties, WIN_STD_CALL_CONV,, <:HTHUMBNAIL, :ptr DWM_THUMBNAIL_PROPERTIES>, 8
+    DwmEnableMMCSS proto WIN_STD_CALL_CONV :BOOL
+    DwmExtendFrameIntoClientArea proto WIN_STD_CALL_CONV :HWND, :ptr MARGINS
+    DwmGetColorizationColor proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BOOL
+    DwmGetCompositionTimingInfo proto WIN_STD_CALL_CONV :HWND, :ptr DWM_TIMING_INFO
+    DwmGetWindowAttribute proto WIN_STD_CALL_CONV :HWND, :DWORD, :PVOID, :DWORD
+    DwmIsCompositionEnabled proto WIN_STD_CALL_CONV :ptr BOOL
+    DwmModifyPreviousDxFrameDuration proto WIN_STD_CALL_CONV :HWND, :INT_, :BOOL
+    DwmQueryThumbnailSourceSize proto WIN_STD_CALL_CONV :HTHUMBNAIL, :PSIZE
+    DwmRegisterThumbnail proto WIN_STD_CALL_CONV :HWND, :HWND, :PHTHUMBNAIL
+    DwmSetDxFrameDuration proto WIN_STD_CALL_CONV :HWND, :INT_
+    DwmSetPresentParameters proto WIN_STD_CALL_CONV :HWND, :ptr DWM_PRESENT_PARAMETERS
+    DwmSetWindowAttribute proto WIN_STD_CALL_CONV :HWND, :DWORD, :LPCVOID, :DWORD
+    DwmUnregisterThumbnail proto WIN_STD_CALL_CONV :HTHUMBNAIL
+    DwmUpdateThumbnailProperties proto WIN_STD_CALL_CONV :HTHUMBNAIL, :ptr DWM_THUMBNAIL_PROPERTIES
     if (_WIN32_WINNT ge 0601h)
       DWM_SIT_DISPLAYFRAME equ 00000001h
-      @DefProto DllImport, DwmSetIconicThumbnail, WIN_STD_CALL_CONV,, <:HWND, :HBITMAP, :DWORD>, 12
-      @DefProto DllImport, DwmSetIconicLivePreviewBitmap, WIN_STD_CALL_CONV,, <:HWND, :HBITMAP, :ptr POINT, :DWORD>, 16
-      @DefProto DllImport, DwmInvalidateIconicBitmaps, WIN_STD_CALL_CONV,, <:HWND>, 4
+      DwmSetIconicThumbnail proto WIN_STD_CALL_CONV :HWND, :HBITMAP, :DWORD
+      DwmSetIconicLivePreviewBitmap proto WIN_STD_CALL_CONV :HWND, :HBITMAP, :ptr POINT, :DWORD
+      DwmInvalidateIconicBitmaps proto WIN_STD_CALL_CONV :HWND
     endif
-    @DefProto DllImport, DwmAttachMilContent, WIN_STD_CALL_CONV,, <:HWND>, 4
-    @DefProto DllImport, DwmDetachMilContent, WIN_STD_CALL_CONV,, <:HWND>, 4
-    @DefProto DllImport, DwmFlush, WIN_STD_CALL_CONV,, <>, 0
+    DwmAttachMilContent proto WIN_STD_CALL_CONV :HWND
+    DwmDetachMilContent proto WIN_STD_CALL_CONV :HWND
+    DwmFlush proto WIN_STD_CALL_CONV
     ifndef MILCORE_KERNEL_COMPONENT
       ifndef _MIL_MATRIX3X2D_DEFINED
-        MilMatrix3x2D struct
+        MilMatrix3x2D struct @Align
           S_11 DOUBLE ?
           S_12 DOUBLE ?
           S_21 DOUBLE ?
@@ -225,15 +222,15 @@ ifndef _DWMAPI_H_
         MIL_MATRIX3X2D typedef MilMatrix3x2D
         MILCORE_MIL_MATRIX3X2D_COMPAT_TYPEDEF equ <>
       endif
-      @DefProto DllImport, DwmGetGraphicsStreamTransformHint, WIN_STD_CALL_CONV,, <:UINT, :ptr MilMatrix3x2D>, 8
-      @DefProto DllImport, DwmGetGraphicsStreamClient, WIN_STD_CALL_CONV,, <:UINT, :ptr UUID>, 8
+      DwmGetGraphicsStreamTransformHint proto WIN_STD_CALL_CONV :UINT, :ptr MilMatrix3x2D
+      DwmGetGraphicsStreamClient proto WIN_STD_CALL_CONV :UINT, :ptr UUID
     endif
-    @DefProto DllImport, DwmGetTransportAttributes, WIN_STD_CALL_CONV,, <:ptr BOOL, :ptr BOOL, :ptr DWORD>, 12
+    DwmGetTransportAttributes proto WIN_STD_CALL_CONV :ptr BOOL, :ptr BOOL, :ptr DWORD
     DWMTRANSITION_OWNEDWINDOW_TARGET typedef SDWORD
     DWMTRANSITION_OWNEDWINDOW_NULL equ -1
     DWMTRANSITION_OWNEDWINDOW_REPOSITION equ 0
-    
-    @DefProto DllImport, DwmTransitionOwnedWindow, WIN_STD_CALL_CONV,, <:HWND, :DWMTRANSITION_OWNEDWINDOW_TARGET>, 8
+
+    DwmTransitionOwnedWindow proto WIN_STD_CALL_CONV :HWND, :DWMTRANSITION_OWNEDWINDOW_TARGET
     if (NTDDI_VERSION ge NTDDI_WIN8)
       GESTURE_TYPE typedef SDWORD
       GT_PEN_TAP equ 0
@@ -247,9 +244,9 @@ ifndef _DWMAPI_H_
       GT_TOUCH_PRESSANDHOLD equ 8
       GT_TOUCH_PRESSANDHOLDABORT equ 9
       GT_TOUCH_PRESSANDTAP equ 10
-      
-      @DefProto DllImport, DwmRenderGesture, WIN_STD_CALL_CONV,, <:GESTURE_TYPE, :UINT, :ptr DWORD, :ptr POINT>, 16
-      @DefProto DllImport, DwmTetherContact, WIN_STD_CALL_CONV,, <:DWORD, :BOOL, :POINT>, 16
+
+      DwmRenderGesture proto WIN_STD_CALL_CONV :GESTURE_TYPE, :UINT, :ptr DWORD, :ptr POINT
+      DwmTetherContact proto WIN_STD_CALL_CONV :DWORD, :BOOL, :POINT
       DWM_SHOWCONTACT typedef SDWORD
       DWMSC_DOWN equ 00000001h
       DWMSC_UP equ 00000002h
@@ -258,9 +255,9 @@ ifndef _DWMAPI_H_
       DWMSC_PENBARREL equ 00000010h
       DWMSC_NONE equ 00000000h
       DWMSC_ALL equ 0FFFFFFFFh
-      
+
       DEFINE_ENUM_FLAG_OPERATORS(DWM_SHOWCONTACT)
-      @DefProto DllImport, DwmShowContact, WIN_STD_CALL_CONV,, <:DWORD, :DWM_SHOWCONTACT>, 8
+      DwmShowContact proto WIN_STD_CALL_CONV :DWORD, :DWM_SHOWCONTACT
     endif
     if (NTDDI_VERSION ge NTDDI_WIN10_RS4)
       DWM_TAB_WINDOW_REQUIREMENTS typedef SDWORD
@@ -275,11 +272,10 @@ ifndef _DWMAPI_H_
       DWMTWR_USER_POLICY equ 0080h
       DWMTWR_GROUP_POLICY equ 0100h
       DWMTWR_APP_COMPAT equ 0200h
-      
+
       DEFINE_ENUM_FLAG_OPERATORS(DWM_TAB_WINDOW_REQUIREMENTS)
-      @DefProto DllImport, DwmGetUnmetTabRequirements, WIN_STD_CALL_CONV,, <:HWND, :ptr DWM_TAB_WINDOW_REQUIREMENTS>, 8
+      DwmGetUnmetTabRequirements proto WIN_STD_CALL_CONV :HWND, :ptr DWM_TAB_WINDOW_REQUIREMENTS
     endif
-    include poppack.inc
+    @PackPop
   endif
 endif
- 

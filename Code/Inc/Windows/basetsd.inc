@@ -1,52 +1,52 @@
-;Include file created by h2incX, Version B.01.01, 19/04/2018 10:43
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\basetsd.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\basetsd.h
+;             Created on (UTC) 01/09/2021 18:14:10
+;             Last modified on (UTC) 01/09/2021 18:14:10
 
 ifndef _BASETSD_H_
   _BASETSD_H_ equ <>
-  if _MSC_VER ge 1200
-  endif
-  if  not Defined(_MAC) and (Defined(_M_MRX000) or Defined(_WIN64)) and (_MSC_VER ge 1100) and  not (Defined(MIDL_PASS) or Defined(RC_INVOKED))
+  if  not Defined(_MAC) and (Defined(_M_MRX000) or Defined(_WIN64)) and (_MSC_VER ge 1100) and  0 eq (Defined(MIDL_PASS) or Defined(RC_INVOKED))
     POINTER_64 equ <__ptr64>
     POINTER_64_INT typedef QWORD
     if Defined(_WIN64)
       POINTER_32 equ <__ptr32>
     else
+      ifndef POINTER_32
       POINTER_32 equ <>
+      endif
     endif
   else
-    if Defined(_MAC) and Defined(_MAC_INT_64)
-      ;[...]
-    else
-      if (_MSC_VER ge 1300) and  not (Defined(MIDL_PASS) or Defined(RC_INVOKED))
-        POINTER_64 equ <__ptr64>
-      else
-        POINTER_64 equ <>
-      endif
-      POINTER_64_INT typedef DWORD
+    ;[...]
+    ifndef POINTER_64
+    POINTER_64 equ <__ptr64>
     endif
+    POINTER_64_INT typedef DWORD
+    ifndef POINTER_32
     POINTER_32 equ <>
+    endif
   endif
   if Defined(_WIN64)
     FIRMWARE_PTR equ <>
   else
+    ifndef FIRMWARE_PTR
     FIRMWARE_PTR equ <POINTER_32>
+    endif
   endif
   if (_MSC_FULL_VER ge 140041204) and  not Defined(MIDL_PASS) and  not Defined(RC_INVOKED)
     POINTER_SIGNED equ <__sptr>
     POINTER_UNSIGNED equ <__uptr>
   else
+    ifndef POINTER_SIGNED
     POINTER_SIGNED equ <>
+    endif
+    ifndef POINTER_UNSIGNED
     POINTER_UNSIGNED equ <>
+    endif
   endif
   SPOINTER_32 equ <POINTER_SIGNED POINTER_32>
   UPOINTER_32 equ <POINTER_UNSIGNED POINTER_32>
-  if _MSC_VER gt 1000
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   INT8 typedef SBYTE
   PINT8 typedef ptr SBYTE
   INT16 typedef SWORD
@@ -73,33 +73,39 @@ ifndef _BASETSD_H_
     if  not Defined(__midl) and (Defined(_X86_) or Defined(_M_IX86) or Defined(_ARM_) or Defined(_M_ARM)) and _MSC_VER ge 1300
       _W64 equ <__w64>
     else
+      ifndef _W64
       _W64 equ <>
+      endif
     endif
   endif
-  if Defined(__midl);and (501 lt __midl))
-    ;[...]
+  ;[...]
+  if Defined(_WIN64)
+    INT_PTR typedef SQWORD
+    PINT_PTR typedef ptr SQWORD
+    UINT_PTR typedef QWORD
+    PUINT_PTR typedef ptr QWORD
+    LONG_PTR typedef SQWORD
+    PLONG_PTR typedef ptr SQWORD
+    ULONG_PTR typedef QWORD
+    PULONG_PTR typedef ptr QWORD
+    __int3264 equ <SQWORD>
   else
-    if Defined(_WIN64)
-      INT_PTR typedef SQWORD
-      PINT_PTR typedef ptr SQWORD
-      UINT_PTR typedef QWORD
-      PUINT_PTR typedef ptr QWORD
-      LONG_PTR typedef SQWORD
-      PLONG_PTR typedef ptr SQWORD
-      ULONG_PTR typedef QWORD
-      PULONG_PTR typedef ptr QWORD
-      __int3264 equ <__int64>
-    else
-      INT_PTR typedef _W64
-      PINT_PTR typedef ptr _W64
-      UINT_PTR typedef _W64
-      PUINT_PTR typedef ptr _W64
-      LONG_PTR typedef _W64
-      PLONG_PTR typedef ptr _W64
-      ULONG_PTR typedef _W64
-      PULONG_PTR typedef ptr _W64
-      __int3264 equ <__int32>
+    INT_PTR typedef _W64
+    PINT_PTR typedef ptr _W64
+    UINT_PTR typedef _W64
+    PUINT_PTR typedef ptr _W64
+    LONG_PTR typedef _W64
+    PLONG_PTR typedef ptr _W64
+    ULONG_PTR typedef _W64
+    PULONG_PTR typedef ptr _W64
+    ifndef __int3264
+    __int3264 equ <SDWORD>
     endif
+  endif
+  ifndef __HANDLE64_DEFINED__
+    __HANDLE64_DEFINED__ equ <>
+    HANDLE64 typedef ptr
+    PHANDLE64 typedef ptr HANDLE64
   endif
   ifdef _WIN64
     ADDRESS_TAG_BIT equ 40000000000h
@@ -109,105 +115,137 @@ ifndef _BASETSD_H_
     PUHALF_PTR typedef ptr DWORD
     HALF_PTR typedef SDWORD
     PHALF_PTR typedef ptr SDWORD
-    if  not Defined(__midl)
-      HandleToULong proto WIN_STD_CALL_CONV :ptr
-      HandleToLong proto WIN_STD_CALL_CONV :ptr
-      ULongToHandle proto WIN_STD_CALL_CONV :DWORD
-      LongToHandle proto WIN_STD_CALL_CONV :SDWORD
-      PtrToUlong proto WIN_STD_CALL_CONV :ptr
-      PtrToUint proto WIN_STD_CALL_CONV :ptr
-      PtrToUshort proto WIN_STD_CALL_CONV :ptr
-      PtrToLong proto WIN_STD_CALL_CONV :ptr
-      PtrToInt proto WIN_STD_CALL_CONV :ptr
-      PtrToShort proto WIN_STD_CALL_CONV :ptr
-      IntToPtr proto WIN_STD_CALL_CONV :SDWORD
-      UIntToPtr proto WIN_STD_CALL_CONV :DWORD
-      LongToPtr proto WIN_STD_CALL_CONV :SDWORD
-      ULongToPtr proto WIN_STD_CALL_CONV :DWORD
-      PtrToPtr64 macro p
-        exitm <((void * POINTER_64) p)>
-      endm
-      Ptr64ToPtr macro p
-        exitm <(p)>
-      endm
-      HandleToHandle64 macro h
-        exitm <(PtrToPtr64(h))>
-      endm
-      Handle64ToHandle macro h
-        exitm <(Ptr64ToPtr(h))>
-      endm
-      Ptr32ToPtr proto WIN_STD_CALL_CONV :ptr
-      Handle32ToHandle proto WIN_STD_CALL_CONV :ptr
-      PtrToPtr32 proto WIN_STD_CALL_CONV :ptr
-      HandleToHandle32 macro h
-        exitm <(PtrToPtr32(h))>
-      endm
-    endif
+    HandleToULong proto WIN_STD_CALL_CONV :ptr
+    HandleToLong proto WIN_STD_CALL_CONV :ptr
+    ULongToHandle proto WIN_STD_CALL_CONV :DWORD
+    LongToHandle proto WIN_STD_CALL_CONV :SDWORD
+    PtrToUlong proto WIN_STD_CALL_CONV :ptr
+    PtrToUint proto WIN_STD_CALL_CONV :ptr
+    PtrToUshort proto WIN_STD_CALL_CONV :ptr
+    PtrToLong proto WIN_STD_CALL_CONV :ptr
+    PtrToInt proto WIN_STD_CALL_CONV :ptr
+    PtrToShort proto WIN_STD_CALL_CONV :ptr
+    IntToPtr proto WIN_STD_CALL_CONV :SDWORD
+    UIntToPtr proto WIN_STD_CALL_CONV :DWORD
+    LongToPtr proto WIN_STD_CALL_CONV :SDWORD
+    ULongToPtr proto WIN_STD_CALL_CONV :DWORD
+    PtrToPtr64 macro p
+      exitm <((void * POINTER_64) p)>
+    endm
+    Ptr64ToPtr macro p
+      exitm <(p)>
+    endm
+    HandleToHandle64 macro h
+      exitm <(PtrToPtr64(h))>
+    endm
+    Handle64ToHandle macro h
+      exitm <(Ptr64ToPtr(h))>
+    endm
+    Ptr32ToPtr proto WIN_STD_CALL_CONV :ptr
+    Handle32ToHandle proto WIN_STD_CALL_CONV :ptr
+    PtrToPtr32 proto WIN_STD_CALL_CONV :ptr
+    HandleToHandle32 macro h
+      exitm <(PtrToPtr32(h))>
+    endm
   else
+    ifndef ADDRESS_TAG_BIT
     ADDRESS_TAG_BIT equ 80000000h
+    endif
     UHALF_PTR typedef WORD
     PUHALF_PTR typedef ptr WORD
     HALF_PTR typedef SWORD
     PHALF_PTR typedef ptr SWORD
     SHANDLE_PTR typedef _W64
     HANDLE_PTR typedef _W64
+    ifndef HandleToULong
     HandleToULong macro h
       exitm <((h))>
     endm
+    endif
+    ifndef HandleToLong
     HandleToLong macro h
       exitm <((h))>
     endm
+    endif
+    ifndef ULongToHandle
     ULongToHandle macro ul
       exitm <((ul))>
     endm
+    endif
+    ifndef LongToHandle
     LongToHandle macro h
       exitm <((h))>
     endm
+    endif
+    ifndef PtrToUlong
     PtrToUlong macro p
       exitm <((p))>
     endm
+    endif
+    ifndef PtrToLong
     PtrToLong macro p
       exitm <((p))>
     endm
+    endif
+    ifndef PtrToUint
     PtrToUint macro p
       exitm <((p))>
     endm
+    endif
+    ifndef PtrToInt
     PtrToInt macro p
-      exitm <((INT) (p))>
+      exitm <((p))>
     endm
+    endif
+    ifndef PtrToUshort
     PtrToUshort macro p
       exitm <((p))>
     endm
+    endif
+    ifndef PtrToShort
     PtrToShort macro p
       exitm <((p))>
     endm
-    IntToPtr macro i
-      exitm <((VOID *) (i))>
-    endm
-    UIntToPtr macro ui
-      exitm <((VOID *) (ui))>
-    endm
-    LongToPtr macro l
-      exitm <((VOID *) (l))>
-    endm
-    ULongToPtr macro ul
-      exitm <((VOID *) (ul))>
-    endm
-    if  not Defined(__midl)
-      PtrToPtr64 proto WIN_STD_CALL_CONV :ptr
-      Ptr64ToPtr proto WIN_STD_CALL_CONV :ptr
-      HandleToHandle64 proto WIN_STD_CALL_CONV :ptr
-      Handle64ToHandle proto WIN_STD_CALL_CONV :ptr
     endif
+    ifndef IntToPtr
+    IntToPtr macro i
+      exitm <((i))>
+    endm
+    endif
+    ifndef UIntToPtr
+    UIntToPtr macro ui
+      exitm <((ui))>
+    endm
+    endif
+    ifndef LongToPtr
+    LongToPtr macro l
+      exitm <((l))>
+    endm
+    endif
+    ifndef ULongToPtr
+    ULongToPtr macro ul
+      exitm <((ul))>
+    endm
+    endif
+    PtrToPtr64 proto WIN_STD_CALL_CONV :ptr
+    Ptr64ToPtr proto WIN_STD_CALL_CONV :ptr
+    HandleToHandle64 proto WIN_STD_CALL_CONV :ptr
+    Handle64ToHandle proto WIN_STD_CALL_CONV :HANDLE64
+    ifndef Ptr32ToPtr
     Ptr32ToPtr macro p
       exitm <(p)>
     endm
+    endif
+    ifndef Handle32ToHandle
     Handle32ToHandle macro h
       exitm <(Ptr32ToPtr(h))>
     endm
+    endif
+    ifndef PtrToPtr32
     PtrToPtr32 macro p
       exitm <((void * POINTER_32) p)>
     endm
+    endif
     HandleToHandle32 macro h
       exitm <(PtrToPtr32(h))>
     endm
@@ -241,9 +279,9 @@ ifndef _BASETSD_H_
     MAXUINT8 equ (not (0))
     MAXINT8 equ ((MAXUINT8 shr 1))
     MININT8 equ <(not MAXINT8)>
-    MAXUINT16 equ ((UINT16) not ((UINT16) 0))
-    MAXINT16 equ ((INT16) (MAXUINT16 shr 1))
-    MININT16 equ <((INT16) not MAXINT16)>
+    MAXUINT16 equ (not (0))
+    MAXINT16 equ ((MAXUINT16 shr 1))
+    MININT16 equ <(not MAXINT16)>
     MAXUINT32 equ (not (0))
     MAXINT32 equ ((MAXUINT32 shr 1))
     MININT32 equ <(not MAXINT32)>
@@ -259,11 +297,11 @@ ifndef _BASETSD_H_
     MAXULONGLONG equ (not (0))
     MINLONGLONG equ <(not MAXLONGLONG)>
     MAXSIZE_T equ (not (0))
-    MAXSSIZE_T equ ((SSIZE_T) (MAXSIZE_T shr 1))
-    MINSSIZE_T equ <((SSIZE_T) not MAXSSIZE_T)>
+    MAXSSIZE_T equ ((MAXSIZE_T shr 1))
+    MINSSIZE_T equ <(not MAXSSIZE_T)>
     MAXUINT equ (not (0))
-    MAXINT equ ((INT) (MAXUINT shr 1))
-    MININT equ <((INT) not MAXINT)>
+    MAXINT equ ((MAXUINT shr 1))
+    MININT equ <(not MAXINT)>
     MAXDWORD32 equ (not (0))
     MAXDWORD64 equ (not (0))
   endif
@@ -277,9 +315,5 @@ ifndef _BASETSD_H_
   PDWORD64 typedef ptr QWORD
   KAFFINITY typedef ULONG_PTR
   PKAFFINITY typedef ptr KAFFINITY
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
 endif

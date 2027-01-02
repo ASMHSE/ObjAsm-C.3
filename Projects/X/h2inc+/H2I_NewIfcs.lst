@@ -486,6 +486,7 @@ IHttpNegotiate3=7
 IHttpSecurity=5
 IIOCancelInformation=5
 IIdentityName=5
+IImageBytes=6
 IImageRecompress=4
 IImgCtx=13
 IInitializeCommand=4

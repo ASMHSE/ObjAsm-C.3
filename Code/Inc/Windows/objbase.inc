@@ -1,16 +1,15 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\objbase.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 18:28:22
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\objbase.h
+;             Created on (UTC) 11/09/2021 17:27:36
+;             Last modified on (UTC) 11/09/2021 17:27:36
 
 include winapifamily.inc
 include rpc.inc
 include rpcndr.inc
 if  not Defined(_OBJBASE_H_)
   _OBJBASE_H_ equ <>
-  if _MSC_VER gt 1000
-  endif
-  include pshpack8.inc
+  @PackPush 8
   include combaseapi.inc
   include coml2api.inc
   COINIT typedef SDWORD
@@ -21,7 +20,7 @@ if  not Defined(_OBJBASE_H_)
     COINIT_SPEED_OVER_MEMORY equ 8h
   endif
   tagCOINIT typedef COINIT
-  
+
   MARSHALINTERFACE_MIN equ 500
   ASYNC_MODE_COMPATIBILITY equ 00000001h
   ASYNC_MODE_DEFAULT equ 00000000h
@@ -33,9 +32,11 @@ if  not Defined(_OBJBASE_H_)
   ifdef _OLE32_
     ifdef _OLE32PRIV_
       wIsEqualGUID proto WIN_STD_CALL_CONV :REFGUID, :REFGUID
+      ifndef IsEqualGUID
       IsEqualGUID macro rguid1, rguid2
         exitm <wIsEqualGUID (rguid1, rguid2)>
       endm
+      endif
     else
       __INLINE_ISEQUAL_GUID equ <>
     endif
@@ -49,14 +50,14 @@ if  not Defined(_OBJBASE_H_)
     @DefProto DllImport, CoCreateStandardMalloc, WIN_STD_CALL_CONV,, <:DWORD, :ptr ptr IMalloc>, 8
     if (_WIN32_WINNT ge 0501h)
       @DefProto DllImport, CoRegisterInitializeSpy, WIN_STD_CALL_CONV,, <:ptr IInitializeSpy, :ptr ULARGE_INTEGER>, 8
-      @DefProto DllImport, CoRevokeInitializeSpy, WIN_STD_CALL_CONV,, <:ULARGE_INTEGER>, 4
+      @DefProto DllImport, CoRevokeInitializeSpy, WIN_STD_CALL_CONV,, <:ULARGE_INTEGER>, 8
       COMSD typedef SDWORD
       SD_LAUNCHPERMISSIONS equ 0
       SD_ACCESSPERMISSIONS equ 1
       SD_LAUNCHRESTRICTIONS equ 2
       SD_ACCESSRESTRICTIONS equ 3
       tagCOMSD typedef COMSD
-      
+
       @DefProto DllImport, CoGetSystemSecurityPermissions, WIN_STD_CALL_CONV,, <:COMSD, :ptr PSECURITY_DESCRIPTOR>, 8
     endif
     @DefProto DllImport, CoLoadLibrary, WIN_STD_CALL_CONV,, <:LPOLESTR, :BOOL>, 8
@@ -71,10 +72,10 @@ if  not Defined(_OBJBASE_H_)
       @DefProto DllImport, DcomChannelSetHResult, WIN_STD_CALL_CONV,, <:LPVOID, :ptr ULONG, :HRESULT>, 12
     endif
     @DefProto DllImport, CoIsOle1Class, WIN_STD_CALL_CONV,, <:REFCLSID>, 4
-;    @DefProto DllImport, CLSIDFromProgIDEx, WIN_STD_CALL_CONV,, <:LPCOLESTR, :LPCLSID>, 8
+    @DefProto DllImport, CLSIDFromProgIDEx, WIN_STD_CALL_CONV,, <:LPCOLESTR, :LPCLSID>, 8
     @DefProto DllImport, CoFileTimeToDosDateTime, WIN_STD_CALL_CONV,, <:ptr FILETIME, :LPWORD, :LPWORD>, 12
     @DefProto DllImport, CoDosDateTimeToFileTime, WIN_STD_CALL_CONV,, <:WORD, :WORD, :ptr FILETIME>, 12
-;    @DefProto DllImport, CoFileTimeNow, WIN_STD_CALL_CONV,, <:ptr FILETIME>, 4
+    @DefProto DllImport, CoFileTimeNow, WIN_STD_CALL_CONV,, <:ptr FILETIME>, 4
     @DefProto DllImport, CoRegisterMessageFilter, WIN_STD_CALL_CONV,, <:LPMESSAGEFILTER, :ptr LPMESSAGEFILTER>, 8
     if (_WIN32_WINNT ge 0400h) or Defined(_WIN32_DCOM)
       @DefProto DllImport, CoRegisterChannelHook, WIN_STD_CALL_CONV,, <:REFGUID, :ptr IChannelHook>, 8
@@ -114,8 +115,5 @@ if  not Defined(_OBJBASE_H_)
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     @DefProto DllImport, CreateStdProgressIndicator, WIN_STD_CALL_CONV,, <:HWND, :LPCOLESTR, :ptr IBindStatusCallback, :ptr ptr IBindStatusCallback>, 16
   endif
-  ifndef RC_INVOKED
-    include poppack.inc
-  endif
+  @PackPop
 endif
-

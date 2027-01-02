@@ -1,23 +1,20 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\dmemmgr.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\dmemmgr.h
+;             Created on (UTC) 21/06/2021 18:00:24
+;             Last modified on (UTC) 21/06/2021 18:00:24
 
 ifndef __DMEMMGR_INCLUDED__
   __DMEMMGR_INCLUDED__ equ <>
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     ifndef __NTDDKCOMP__
       FLATPTR typedef ULONG_PTR
-      LPVIDMEM typedef ptr _VIDMEM
-      
+      LPVIDMEM typedef ptr VIDMEM
     else
       FLATPTR typedef ULONG_PTR
       LPVIDMEM typedef ptr _VIDEOMEMORY
-      
     endif
     SURFACEALIGNMENT struct
       union
@@ -35,10 +32,8 @@ ifndef __DMEMMGR_INCLUDED__
         ends
       ends
     SURFACEALIGNMENT ends
-
     _SURFACEALIGNMENT typedef SURFACEALIGNMENT
-    LPSURFACEALIGNMENT typedef ptr _SURFACEALIGNMENT
-    
+    LPSURFACEALIGNMENT typedef ptr SURFACEALIGNMENT
     SURFACEALIGN_DISCARDABLE equ 00000001h
     HEAPALIGNMENT struct
       dwSize DWORD ?
@@ -52,10 +47,8 @@ ifndef __DMEMMGR_INCLUDED__
       Offscreen SURFACEALIGNMENT <>
       FlipTarget SURFACEALIGNMENT <>
     HEAPALIGNMENT ends
-
     _HEAPALIGNMENT typedef HEAPALIGNMENT
-    LPHEAPALIGNMENT typedef ptr _HEAPALIGNMENT
-    
+    LPHEAPALIGNMENT typedef ptr HEAPALIGNMENT
     DD_GETHEAPALIGNMENTDATA struct
       dwInstance ULONG_PTR ?
       dwHeap DWORD ?
@@ -63,21 +56,17 @@ ifndef __DMEMMGR_INCLUDED__
       GetHeapAlignment POINTER ?
       Alignment HEAPALIGNMENT <>
     DD_GETHEAPALIGNMENTDATA ends
-
     _DD_GETHEAPALIGNMENTDATA typedef DD_GETHEAPALIGNMENTDATA
-    PDD_GETHEAPALIGNMENTDATA typedef ptr _DD_GETHEAPALIGNMENTDATA
-    
+    PDD_GETHEAPALIGNMENTDATA typedef ptr DD_GETHEAPALIGNMENTDATA
     VMEML struct
       next POINTER ?
       ptr_ FLATPTR ?
       size_ DWORD ?
       bDiscardable BOOL ?
     VMEML ends
-
     _VMEML typedef VMEML
     LPVMEML typedef ptr VMEML
     LPLPVMEML typedef ptr ptr VMEML
-    
     VMEMR struct
       next POINTER ?
       prev POINTER ?
@@ -95,11 +84,9 @@ ifndef __DMEMMGR_INCLUDED__
       pBits FLATPTR ?
       bDiscardable BOOL ?
     VMEMR ends
-
     _VMEMR typedef VMEMR
     LPVMEMR typedef ptr VMEMR
     LPLPVMEMR typedef ptr ptr VMEMR
-    
     VMEMHEAP struct
       dwFlags DWORD ?
       stride DWORD ?
@@ -123,7 +110,6 @@ ifndef __DMEMMGR_INCLUDED__
         dwAgpCommitMaskSize DWORD ?
       endif
     VMEMHEAP ends
-
     _VMEMHEAP typedef VMEMHEAP
     LPVMEMHEAP typedef ptr VMEMHEAP
     VMEMHEAP_LINEAR equ 00000001h
@@ -134,9 +120,6 @@ ifndef __DMEMMGR_INCLUDED__
     endif
     HeapVidMemAllocAligned proto WIN_STD_CALL_CONV :LPVIDMEM, :DWORD, :DWORD, :LPSURFACEALIGNMENT, :LPLONG
     VidMemFree proto WIN_STD_CALL_CONV :LPVMEMHEAP, :FLATPTR
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
   endif
 endif
-

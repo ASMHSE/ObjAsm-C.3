@@ -1,31 +1,26 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\sysinfoapi.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\sysinfoapi.h
+;             Created on (UTC) 27/11/2026 12:29:30
+;             Last modified on (UTC) 11/09/2021 15:27:42
 
-ifdef _MSC_VER
-endif
 ifndef _SYSINFOAPI_H_
   _SYSINFOAPI_H_ equ <>
   include apiset.inc
   include apisetcconv.inc
   include minwindef.inc
   include minwinbase.inc
-  if (_MSC_VER ge 800)
-    ifndef __WINDOWS_DONT_DISABLE_PRAGMA_PACK_WARNING__
-    endif
-    if _MSC_VER ge 1200
-    endif
+  ifndef __WINDOWS_DONT_DISABLE_PRAGMA_PACK_WARNING__
   endif
   if Defined(FKG_FORCED_USAGE) or Defined(WINPHONE) or Defined(BUILD_WINDOWS)
     NOT_BUILD_WINDOWS_DEPRECATE equ <>
   else
+    ifndef NOT_BUILD_WINDOWS_DEPRECATE
     NOT_BUILD_WINDOWS_DEPRECATE equ <__declspec(deprecated)>
+    endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  ;[...]
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     SYSTEM_INFO struct
       union
         dwOemId DWORD ?
@@ -44,12 +39,8 @@ ifndef _SYSINFOAPI_H_
       wProcessorLevel WORD ?
       wProcessorRevision WORD ?
     SYSTEM_INFO ends
-
     _SYSTEM_INFO typedef SYSTEM_INFO
     LPSYSTEM_INFO typedef ptr SYSTEM_INFO
-    
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     MEMORYSTATUSEX struct
       dwLength DWORD ?
       dwMemoryLoad DWORD ?
@@ -61,56 +52,76 @@ ifndef _SYSINFOAPI_H_
       ullAvailVirtual DWORDLONG ?
       ullAvailExtendedVirtual DWORDLONG ?
     MEMORYSTATUSEX ends
-
     _MEMORYSTATUSEX typedef MEMORYSTATUSEX
     LPMEMORYSTATUSEX typedef ptr MEMORYSTATUSEX
-    
+    USER_CET_ENVIRONMENT_WIN32_PROCESS equ 00000000h
+    USER_CET_ENVIRONMENT_SGX2_ENCLAVE equ 00000002h
+    USER_CET_ENVIRONMENT_VBS_ENCLAVE equ 00000010h
+    USER_CET_ENVIRONMENT_VBS_BASIC_ENCLAVE equ 00000011h
     @DefProto DllImport, GlobalMemoryStatusEx, WIN_STD_CALL_CONV,, <:LPMEMORYSTATUSEX>, 4
     @DefProto DllImport, GetSystemInfo, WIN_STD_CALL_CONV,, <:LPSYSTEM_INFO>, 4
     @DefProto DllImport, GetSystemTime, WIN_STD_CALL_CONV,, <:LPSYSTEMTIME>, 4
     @DefProto DllImport, GetSystemTimeAsFileTime, WIN_STD_CALL_CONV,, <:LPFILETIME>, 4
     @DefProto DllImport, GetLocalTime, WIN_STD_CALL_CONV,, <:LPSYSTEMTIME>, 4
+    if (NTDDI_VERSION ge NTDDI_WIN10_VB)
+      @DefProto DllImport, IsUserCetAvailableInEnvironment, WIN_STD_CALL_CONV,, <:DWORD>, 4
+    endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+    if (NTDDI_VERSION ge NTDDI_WIN10_19H1)
+      @DefProto DllImport, GetSystemLeapSecondInformation, WIN_STD_CALL_CONV,, <:PBOOL, :PDWORD>, 8
+    endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, GetVersion, WIN_STD_CALL_CONV,, <>, 0
     @DefProto DllImport, SetLocalTime, WIN_STD_CALL_CONV,, <:ptr SYSTEMTIME>, 4
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, GetTickCount, WIN_STD_CALL_CONV,, <>, 0
     if (_WIN32_WINNT ge 0600h)
       @DefProto DllImport, GetTickCount64, WIN_STD_CALL_CONV,, <>, 0
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, GetSystemTimeAdjustment, WIN_STD_CALL_CONV,, <:PDWORD, :PDWORD, :PBOOL>, 12
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, GetSystemTimeAdjustmentPrecise, WIN_STD_CALL_CONV,, <:PDWORD64, :PDWORD64, :PBOOL>, 12
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, GetSystemDirectoryA, WIN_STD_CALL_CONV,, <:LPSTR, :UINT>, 8
     @DefProto DllImport, GetSystemDirectoryW, WIN_STD_CALL_CONV,, <:LPWSTR, :UINT>, 8
     ifdef UNICODE
       GetSystemDirectory equ <GetSystemDirectoryW>
     else
+      ifndef GetSystemDirectory
       GetSystemDirectory equ <GetSystemDirectoryA>
+      endif
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, GetWindowsDirectoryA, WIN_STD_CALL_CONV,, <:LPSTR, :UINT>, 8
     @DefProto DllImport, GetWindowsDirectoryW, WIN_STD_CALL_CONV,, <:LPWSTR, :UINT>, 8
     ifdef UNICODE
       GetWindowsDirectory equ <GetWindowsDirectoryW>
     else
+      ifndef GetWindowsDirectory
       GetWindowsDirectory equ <GetWindowsDirectoryA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, GetSystemWindowsDirectoryA, WIN_STD_CALL_CONV,, <:LPSTR, :UINT>, 8
     @DefProto DllImport, GetSystemWindowsDirectoryW, WIN_STD_CALL_CONV,, <:LPWSTR, :UINT>, 8
     ifdef UNICODE
       GetSystemWindowsDirectory equ <GetSystemWindowsDirectoryW>
     else
+      ifndef GetSystemWindowsDirectory
       GetSystemWindowsDirectory equ <GetSystemWindowsDirectoryA>
+      endif
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     COMPUTER_NAME_FORMAT typedef SDWORD
     ComputerNameNetBIOS equ 0
     ComputerNameDnsHostname equ 1
@@ -122,15 +133,15 @@ ifndef _SYSINFOAPI_H_
     ComputerNamePhysicalDnsFullyQualified equ 7
     ComputerNameMax equ 8
     _COMPUTER_NAME_FORMAT typedef COMPUTER_NAME_FORMAT
-    
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+
     @DefProto DllImport, GetComputerNameExA, WIN_STD_CALL_CONV,, <:COMPUTER_NAME_FORMAT, :LPSTR, :LPDWORD>, 12
     @DefProto DllImport, GetComputerNameExW, WIN_STD_CALL_CONV,, <:COMPUTER_NAME_FORMAT, :LPWSTR, :LPDWORD>, 12
     ifdef UNICODE
       GetComputerNameEx equ <GetComputerNameExW>
     else
+      ifndef GetComputerNameEx
       GetComputerNameEx equ <GetComputerNameExA>
+      endif
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
@@ -140,20 +151,20 @@ ifndef _SYSINFOAPI_H_
     endif
     @DefProto DllImport, SetSystemTime, WIN_STD_CALL_CONV,, <:ptr SYSTEMTIME>, 4
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, GetVersionExA, WIN_STD_CALL_CONV,, <:LPOSVERSIONINFOA>, 4
     @DefProto DllImport, GetVersionExW, WIN_STD_CALL_CONV,, <:LPOSVERSIONINFOW>, 4
     ifdef UNICODE
       GetVersionEx equ <GetVersionExW>
     else
+      ifndef GetVersionEx
       GetVersionEx equ <GetVersionExA>
+      endif
     endif
     @DefProto DllImport, GetLogicalProcessorInformation, WIN_STD_CALL_CONV,, <:PSYSTEM_LOGICAL_PROCESSOR_INFORMATION, :PDWORD>, 8
     if (_WIN32_WINNT ge _WIN32_WINNT_WIN7)
       @DefProto DllImport, GetLogicalProcessorInformationEx, WIN_STD_CALL_CONV,, <:LOGICAL_PROCESSOR_RELATIONSHIP, :PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX, :PDWORD>, 12
     endif
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     if (_WIN32_WINNT ge _WIN32_WINNT_WINXP)
       @DefProto DllImport, GetNativeSystemInfo, WIN_STD_CALL_CONV,, <:LPSYSTEM_INFO>, 4
     endif
@@ -161,10 +172,12 @@ ifndef _SYSINFOAPI_H_
       @DefProto DllImport, GetSystemTimePreciseAsFileTime, WIN_STD_CALL_CONV,, <:LPFILETIME>, 4
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     if (_WIN32_WINNT ge _WIN32_WINNT_VISTA)
       @DefProto DllImport, GetProductInfo, WIN_STD_CALL_CONV,, <:DWORD, :DWORD, :DWORD, :DWORD, :PDWORD>, 20
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     if (NTDDI_VERSION ge NTDDI_WIN2K)
       @DefProto DllImport, VerSetConditionMask, WIN_STD_CALL_CONV,, <:ULONGLONG, :ULONG, :UCHAR>, 16
     endif
@@ -207,20 +220,16 @@ ifndef _SYSINFOAPI_H_
     ifdef UNICODE
       SetComputerName equ <SetComputerNameW>
     else
+      ifndef SetComputerName
       SetComputerName equ <SetComputerNameA>
+      endif
     endif
     @DefProto DllImport, SetComputerNameExA, WIN_STD_CALL_CONV,, <:COMPUTER_NAME_FORMAT, :LPCSTR>, 8
     ifndef UNICODE
+      ifndef SetComputerNameEx
       SetComputerNameEx equ <SetComputerNameExA>
+      endif
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if (_MSC_VER ge 800)
-    if _MSC_VER ge 1200
-    else
-    endif
-  endif
+  ;[...]
 endif
-

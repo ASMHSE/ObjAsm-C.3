@@ -755,7 +755,6 @@ CY.?1=struct: Lo:ULONG, Hi:LONG
 ColorBalanceParams=struct: cyanRed:INT_, magentaGreen:INT_, yellowBlue:INT_
 ColorCurveParams=struct: adjustment:CurveAdjustments, channel:CurveChannel, adjustValue:INT_
 ColorLUTParams=struct: lutB:ColorChannelLUT, lutG:ColorChannelLUT, lutR:ColorChannelLUT, lutA:ColorChannelLUT
-ColorMap=struct: oldColor:Color, newColor:Color
 ColorMatrix=struct: m:REAL[5 * 5]
 ColorPalette=struct: Flags:UINT, Count:UINT, Entries:ARGB[1]
 ContextProperty=struct: policyId:GUID, flags:CPFLAGS, pUnk:ptr IUnknown

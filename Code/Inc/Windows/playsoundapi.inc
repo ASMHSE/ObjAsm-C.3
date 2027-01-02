@@ -1,31 +1,27 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\playsoundapi.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\playsoundapi.h
+;             Created on (UTC) 27/11/2026 12:29:27
+;             Last modified on (UTC) 11/09/2021 15:27:52
 
-ifdef _MSC_VER
-endif
 ifndef _PLAYSOUNDAPI_H_
   _PLAYSOUNDAPI_H_ equ <>
   include apiset.inc
   include apisetcconv.inc
   include mmsyscom.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifndef MMNOSOUND
-      ifdef _WIN32
-        @DefProto DllImport, sndPlaySoundA, WIN_STD_CALL_CONV,, <:LPCSTR, :UINT>, 8
-        @DefProto DllImport, sndPlaySoundW, WIN_STD_CALL_CONV,, <:LPCWSTR, :UINT>, 8
-        ifdef UNICODE
-          sndPlaySound equ <sndPlaySoundW>
-        else
-          sndPlaySound equ <sndPlaySoundA>
-        endif
+      @DefProto DllImport, sndPlaySoundA, WIN_STD_CALL_CONV,, <:LPCSTR, :UINT>, 8
+      @DefProto DllImport, sndPlaySoundW, WIN_STD_CALL_CONV,, <:LPCWSTR, :UINT>, 8
+      ifdef UNICODE
+        sndPlaySound equ <sndPlaySoundW>
       else
-        ;[...]
+        ifndef sndPlaySound
+        sndPlaySound equ <sndPlaySoundA>
+        endif
       endif
+      ;[...]
       SND_SYNC equ 0000h
       SND_ASYNC equ 0001h
       SND_NODEFAULT equ 0002h
@@ -45,32 +41,28 @@ ifndef _PLAYSOUNDAPI_H_
       SND_RING equ 00100000h
       SND_SYSTEM equ 00200000h
       SND_ALIAS_START equ 0
-      ifdef _WIN32
-        sndAlias macro ch0, ch1
-          exitm <(SND_ALIAS_START + (ch0) or ((ch1) shl 8))>
-        endm
-        SND_ALIAS_SYSTEMASTERISK equ <sndAlias('S', ' * ')>
-        SND_ALIAS_SYSTEMQUESTION equ <sndAlias('S', '?')>
-        SND_ALIAS_SYSTEMHAND equ <sndAlias('S', 'H')>
-        SND_ALIAS_SYSTEMEXIT equ <sndAlias('S', 'E')>
-        SND_ALIAS_SYSTEMSTART equ <sndAlias('S', 'S')>
-        SND_ALIAS_SYSTEMWELCOME equ <sndAlias('S', 'W')>
-        SND_ALIAS_SYSTEMEXCLAMATION equ sndAlias('S', ' not ')
-        SND_ALIAS_SYSTEMDEFAULT equ <sndAlias('S', 'D')>
-        @DefProto DllImport, PlaySoundA, WIN_STD_CALL_CONV,, <:LPCSTR, :HMODULE, :DWORD>, 12
-        @DefProto DllImport, PlaySoundW, WIN_STD_CALL_CONV,, <:LPCWSTR, :HMODULE, :DWORD>, 12
-        ifdef UNICODE
-          PlaySound equ <PlaySoundW>
-        else
-          PlaySound equ <PlaySoundA>
-        endif
+      sndAlias macro ch0, ch1
+        exitm <(SND_ALIAS_START + (ch0) or ((ch1) shl 8))>
+      endm
+      SND_ALIAS_SYSTEMASTERISK equ sndAlias(053h, 02Ah)
+      SND_ALIAS_SYSTEMQUESTION equ sndAlias(053h, 03Fh)
+      SND_ALIAS_SYSTEMHAND equ sndAlias(053h, 048h)
+      SND_ALIAS_SYSTEMEXIT equ sndAlias(053h, 045h)
+      SND_ALIAS_SYSTEMSTART equ sndAlias(053h, 053h)
+      SND_ALIAS_SYSTEMWELCOME equ sndAlias(053h, 057h)
+      SND_ALIAS_SYSTEMEXCLAMATION equ sndAlias(053h, 021h)
+      SND_ALIAS_SYSTEMDEFAULT equ sndAlias(053h, 044h)
+      @DefProto DllImport, PlaySoundA, WIN_STD_CALL_CONV,, <:LPCSTR, :HMODULE, :DWORD>, 12
+      @DefProto DllImport, PlaySoundW, WIN_STD_CALL_CONV,, <:LPCWSTR, :HMODULE, :DWORD>, 12
+      ifdef UNICODE
+        PlaySound equ <PlaySoundW>
       else
-        ;[...]
+        ifndef PlaySound
+        PlaySound equ <PlaySoundA>
+        endif
       endif
+      ;[...]
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

@@ -760,8 +760,26 @@
       "Group":9
     },
     {
+      "DispName":"ADE_GitFilter.inc",
+      "FileName":".\\ADE_GitFilter.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
       "DispName":"ADE_GitHub.inc",
       "FileName":".\\ADE_GitHub.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ADE_GitText.inc",
+      "FileName":".\\ADE_GitText.inc",
+      "Type":2,
+      "Group":9
+    },
+    {
+      "DispName":"ADE_GitTicked.inc",
+      "FileName":".\\ADE_GitTicked.inc",
       "Type":2,
       "Group":9
     },

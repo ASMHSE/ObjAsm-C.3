@@ -1,34 +1,34 @@
-;Include file created by h2incX, Version B.01.01, 01/10/2012 08:50
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\rpcdce.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 18:28:22
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\rpcdce.h
+;             Created on (UTC) 01/09/2021 18:14:12
+;             Last modified on (UTC) 01/09/2021 18:14:12
 
 include winapifamily.inc
 ifndef __RPCDCE_H__
   __RPCDCE_H__ equ <>
-  if _MSC_VER gt 1000
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  ;[...]
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     ifndef IN_
+      ifndef IN_
       IN_ equ <>
+      endif
     endif
     ifndef OUT_
+      ifndef OUT_
       OUT_ equ <>
+      endif
     endif
     ifndef OPTIONAL
+      ifndef OPTIONAL
       OPTIONAL equ <>
+      endif
     endif
     ifndef DECLSPEC_NORETURN
-      if (_MSC_VER ge 1200) and  not Defined(MIDL_PASS)
-        DECLSPEC_NORETURN equ <__declspec(noreturn)>
-      else
-        DECLSPEC_NORETURN equ <>
+      ifndef DECLSPEC_NORETURN
+      DECLSPEC_NORETURN equ <__declspec(noreturn)>
       endif
+      ;[...]
     endif
     include specstrings.inc
     RPC_CSTR typedef ptr BYTE
@@ -54,7 +54,7 @@ ifndef __RPCDCE_H__
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    RPC_BINDING_VECTOR struct
+    RPC_BINDING_VECTOR struct @Align
       Count DWORD ?
       BindingH RPC_BINDING_HANDLE 1 dup (?)
     RPC_BINDING_VECTOR ends
@@ -62,7 +62,7 @@ ifndef __RPCDCE_H__
     ifndef rpc_binding_vector_t
       rpc_binding_vector_t equ <RPC_BINDING_VECTOR>
     endif
-    UUID_VECTOR struct
+    UUID_VECTOR struct @Align
       Count DWORD ?
       Uuid POINTER 1 dup (?)
     UUID_VECTOR ends
@@ -71,11 +71,11 @@ ifndef __RPCDCE_H__
       uuid_vector_t equ <UUID_VECTOR>
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     RPC_IF_HANDLE typedef ptr
     ifndef IFID_DEFINED
       IFID_DEFINED equ <>
-      RPC_IF_ID struct
+      RPC_IF_ID struct @Align
         Uuid UUID <>
         VersMajor WORD ?
         VersMinor WORD ?
@@ -96,6 +96,7 @@ ifndef __RPCDCE_H__
     RPC_C_USE_INTRANET_PORT equ 2h
     RPC_C_DONT_FAIL equ 4h
     RPC_C_RPCHTTP_USE_LOAD_BALANCE equ 8h
+    RPC_C_TRY_ENFORCE_MAX_CALLS equ 10h
     if (NTDDI_VERSION lt NTDDI_VISTA)
       RPC_C_MQ_TEMPORARY equ 0000h
       RPC_C_MQ_PERMANENT equ 0001h
@@ -126,24 +127,32 @@ ifndef __RPCDCE_H__
     elseif (NTDDI_VERSION le NTDDI_WS03)
       RPC_C_OPT_CALL_TIMEOUT equ 12
       RPC_C_OPT_DONT_LINGER equ 13
+      ifndef RPC_C_OPT_MAX_OPTIONS
       RPC_C_OPT_MAX_OPTIONS equ 14
+      endif
     else
       RPC_C_OPT_TRANS_SEND_BUFFER_SIZE equ 5
+      ifndef RPC_C_OPT_CALL_TIMEOUT
       RPC_C_OPT_CALL_TIMEOUT equ 12
+      endif
+      ifndef RPC_C_OPT_DONT_LINGER
       RPC_C_OPT_DONT_LINGER equ 13
+      endif
       RPC_C_OPT_TRUST_PEER equ 14
       RPC_C_OPT_ASYNC_BLOCK equ 15
       RPC_C_OPT_OPTIMIZE_TIME equ 16
+      ifndef RPC_C_OPT_MAX_OPTIONS
       RPC_C_OPT_MAX_OPTIONS equ 17
+      endif
     endif
     RPC_C_FULL_CERT_CHAIN equ 0001h
     ifdef RPC_UNICODE_SUPPORTED
-      RPC_PROTSEQ_VECTORA struct
+      RPC_PROTSEQ_VECTORA struct @Align
         Count DWORD ?
         Protseq POINTER 1 dup (?)
       RPC_PROTSEQ_VECTORA ends
       _RPC_PROTSEQ_VECTORA typedef RPC_PROTSEQ_VECTORA
-      RPC_PROTSEQ_VECTORW struct
+      RPC_PROTSEQ_VECTORW struct @Align
         Count DWORD ?
         Protseq POINTER 1 dup (?)
       RPC_PROTSEQ_VECTORW ends
@@ -151,30 +160,31 @@ ifndef __RPCDCE_H__
       ifdef UNICODE
         RPC_PROTSEQ_VECTOR equ <RPC_PROTSEQ_VECTORW>
       else
+        ifndef RPC_PROTSEQ_VECTOR
         RPC_PROTSEQ_VECTOR equ <RPC_PROTSEQ_VECTORA>
+        endif
       endif
     else
-      RPC_PROTSEQ_VECTOR struct
+      RPC_PROTSEQ_VECTOR struct @Align
         Count DWORD ?
         Protseq POINTER 1 dup (?)
       RPC_PROTSEQ_VECTOR ends
       _RPC_PROTSEQ_VECTOR typedef RPC_PROTSEQ_VECTOR
     endif
-    RPC_POLICY struct
+    RPC_POLICY struct @Align
       Length_ DWORD ?
       EndpointFlags DWORD ?
       NICFlags DWORD ?
     RPC_POLICY ends
     _RPC_POLICY typedef RPC_POLICY
     PRPC_POLICY typedef ptr RPC_POLICY
-    
     RPC_OBJECT_INQ_FN typedef proto :ptr UUID, :ptr UUID, :ptr RPC_STATUS
     RPC_IF_CALLBACK_FN typedef proto :RPC_IF_HANDLE, :ptr
     RPC_SECURITY_CALLBACK_FN typedef proto :ptr
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    RPC_MGR_EPV equ <void>
-    RPC_STATS_VECTOR struct
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
+    RPC_MGR_EPV equ <>
+    RPC_STATS_VECTOR struct @Align
       Count DWORD ?
       Stats DWORD 1 dup (?)
     RPC_STATS_VECTOR ends
@@ -182,13 +192,13 @@ ifndef __RPCDCE_H__
     RPC_C_STATS_CALLS_OUT equ 1
     RPC_C_STATS_PKTS_IN equ 2
     RPC_C_STATS_PKTS_OUT equ 3
-    RPC_IF_ID_VECTOR struct
+    RPC_IF_ID_VECTOR struct @Align
       Count DWORD ?
       IfId POINTER 1 dup (?)
     RPC_IF_ID_VECTOR ends
     @DefProto DllImport, RpcBindingCopy, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_BINDING_HANDLE>, 8
     @DefProto DllImport, RpcBindingFree, WIN_STD_CALL_CONV,, <:ptr RPC_BINDING_HANDLE>, 4
-    @DefProto DllImport, RpcBindingSetOption, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :DWORD, :ULONG_PTR>, 16
+    @DefProto DllImport, RpcBindingSetOption, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :DWORD, :ULONG_PTR>, 12
     @DefProto DllImport, RpcBindingInqOption, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :DWORD, :ptr ULONG_PTR>, 12
     if  not Defined(_KRPCENV_)
       ifdef RPC_UNICODE_SUPPORTED
@@ -197,7 +207,9 @@ ifndef __RPCDCE_H__
         ifdef UNICODE
           RpcBindingFromStringBinding equ <RpcBindingFromStringBindingW>
         else
+          ifndef RpcBindingFromStringBinding
           RpcBindingFromStringBinding equ <RpcBindingFromStringBindingA>
+          endif
         endif
       else
         @DefProto DllImport, RpcBindingFromStringBinding, WIN_STD_CALL_CONV,, <:RPC_CSTR, :ptr RPC_BINDING_HANDLE>, 8
@@ -208,6 +220,7 @@ ifndef __RPCDCE_H__
     @DefProto DllImport, RpcSsGetContextBinding, WIN_STD_CALL_CONV,, <:ptr, :ptr RPC_BINDING_HANDLE>, 8
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+    @DefProto DllImport, RpcBindingInqMaxCalls, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr DWORD>, 8
     @DefProto DllImport, RpcBindingInqObject, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr UUID>, 8
     @DefProto DllImport, RpcBindingReset, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE>, 4
     @DefProto DllImport, RpcBindingSetObject, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr UUID>, 8
@@ -215,86 +228,96 @@ ifndef __RPCDCE_H__
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RpcMgmtInqDefaultProtectLevel, WIN_STD_CALL_CONV,, <:DWORD, :ptr DWORD>, 8
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    ifdef RPC_UNICODE_SUPPORTED
+  ifdef RPC_UNICODE_SUPPORTED
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
       @DefProto DllImport, RpcBindingToStringBindingA, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_CSTR>, 8
       @DefProto DllImport, RpcBindingToStringBindingW, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_WSTR>, 8
       ifdef UNICODE
         RpcBindingToStringBinding equ <RpcBindingToStringBindingW>
       else
+        ifndef RpcBindingToStringBinding
         RpcBindingToStringBinding equ <RpcBindingToStringBindingA>
+        endif
       endif
-    else
-      @DefProto DllImport, RpcBindingToStringBinding, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_CSTR>, 8
     endif
+  else
+    @DefProto DllImport, RpcBindingToStringBinding, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_CSTR>, 8
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RpcBindingVectorFree, WIN_STD_CALL_CONV,, <:ptr ptr RPC_BINDING_VECTOR>, 4
-    if  not Defined(_KRPCENV_)
-      ifdef RPC_UNICODE_SUPPORTED
-      endif
+  endif
+  if  not Defined(_KRPCENV_)
+    ifdef RPC_UNICODE_SUPPORTED
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
         @DefProto DllImport, RpcStringBindingComposeA, WIN_STD_CALL_CONV,, <:RPC_CSTR, :RPC_CSTR, :RPC_CSTR, :RPC_CSTR, :RPC_CSTR, :ptr RPC_CSTR>, 24
         @DefProto DllImport, RpcStringBindingComposeW, WIN_STD_CALL_CONV,, <:RPC_WSTR, :RPC_WSTR, :RPC_WSTR, :RPC_WSTR, :RPC_WSTR, :ptr RPC_WSTR>, 24
         ifdef UNICODE
           RpcStringBindingCompose equ <RpcStringBindingComposeW>
         else
+          ifndef RpcStringBindingCompose
           RpcStringBindingCompose equ <RpcStringBindingComposeA>
+          endif
         endif
       endif
+    else
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      else
         @DefProto DllImport, RpcStringBindingCompose, WIN_STD_CALL_CONV,, <:RPC_CSTR, :RPC_CSTR, :RPC_CSTR, :RPC_CSTR, :RPC_CSTR, :ptr RPC_CSTR>, 24
       endif
-      ifdef RPC_UNICODE_SUPPORTED
-      endif
+    endif
+    ifdef RPC_UNICODE_SUPPORTED
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
         @DefProto DllImport, RpcStringBindingParseA, WIN_STD_CALL_CONV,, <:RPC_CSTR, :ptr RPC_CSTR, :ptr RPC_CSTR, :ptr RPC_CSTR, :ptr RPC_CSTR, :ptr RPC_CSTR>, 24
         @DefProto DllImport, RpcStringBindingParseW, WIN_STD_CALL_CONV,, <:RPC_WSTR, :ptr RPC_WSTR, :ptr RPC_WSTR, :ptr RPC_WSTR, :ptr RPC_WSTR, :ptr RPC_WSTR>, 24
         ifdef UNICODE
           RpcStringBindingParse equ <RpcStringBindingParseW>
         else
+          ifndef RpcStringBindingParse
           RpcStringBindingParse equ <RpcStringBindingParseA>
+          endif
         endif
       endif
+    else
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      else
         @DefProto DllImport, RpcStringBindingParse, WIN_STD_CALL_CONV,, <:RPC_CSTR, :ptr RPC_CSTR, :ptr RPC_CSTR, :ptr RPC_CSTR, :ptr RPC_CSTR, :ptr RPC_CSTR>, 24
       endif
     endif
-    ifdef RPC_UNICODE_SUPPORTED
-    endif
+  endif
+  ifdef RPC_UNICODE_SUPPORTED
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
       @DefProto DllImport, RpcStringFreeA, WIN_STD_CALL_CONV,, <:ptr RPC_CSTR>, 4
       @DefProto DllImport, RpcStringFreeW, WIN_STD_CALL_CONV,, <:ptr RPC_WSTR>, 4
       ifdef UNICODE
         RpcStringFree equ <RpcStringFreeW>
       else
+        ifndef RpcStringFree
         RpcStringFree equ <RpcStringFreeA>
+        endif
       endif
     endif
+  else
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    else
       @DefProto DllImport, RpcStringFree, WIN_STD_CALL_CONV,, <:ptr RPC_CSTR>, 4
     endif
-    @DefProto DllImport, RpcIfInqId, WIN_STD_CALL_CONV,, <:RPC_IF_HANDLE, :ptr RPC_IF_ID>, 8
-    ifdef RPC_UNICODE_SUPPORTED
-    endif
+  endif
+  @DefProto DllImport, RpcIfInqId, WIN_STD_CALL_CONV,, <:RPC_IF_HANDLE, :ptr RPC_IF_ID>, 8
+  ifdef RPC_UNICODE_SUPPORTED
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
       @DefProto DllImport, RpcNetworkIsProtseqValidA, WIN_STD_CALL_CONV,, <:RPC_CSTR>, 4
       @DefProto DllImport, RpcNetworkIsProtseqValidW, WIN_STD_CALL_CONV,, <:RPC_WSTR>, 4
       ifdef UNICODE
         RpcNetworkIsProtseqValid equ <RpcNetworkIsProtseqValidW>
       else
+        ifndef RpcNetworkIsProtseqValid
         RpcNetworkIsProtseqValid equ <RpcNetworkIsProtseqValidA>
+        endif
       endif
     endif
+  else
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    else
       @DefProto DllImport, RpcNetworkIsProtseqValid, WIN_STD_CALL_CONV,, <:RPC_CSTR>, 4
     endif
-    @DefProto DllImport, RpcMgmtInqComTimeout, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr DWORD>, 8
   endif
+  @DefProto DllImport, RpcMgmtInqComTimeout, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr DWORD>, 8
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RpcMgmtSetComTimeout, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :DWORD>, 8
     @DefProto DllImport, RpcMgmtSetCancelTimeout, WIN_STD_CALL_CONV,, <:SDWORD>, 4
@@ -306,7 +329,9 @@ ifndef __RPCDCE_H__
       ifdef UNICODE
         RpcNetworkInqProtseqs equ <RpcNetworkInqProtseqsW>
       else
+        ifndef RpcNetworkInqProtseqs
         RpcNetworkInqProtseqs equ <RpcNetworkInqProtseqsA>
+        endif
       endif
     else
       @DefProto DllImport, RpcNetworkInqProtseqs, WIN_STD_CALL_CONV,, <:ptr ptr RPC_PROTSEQ_VECTOR>, 4
@@ -320,7 +345,9 @@ ifndef __RPCDCE_H__
       ifdef UNICODE
         RpcProtseqVectorFree equ <RpcProtseqVectorFreeW>
       else
+        ifndef RpcProtseqVectorFree
         RpcProtseqVectorFree equ <RpcProtseqVectorFreeA>
+        endif
       endif
     else
       @DefProto DllImport, RpcProtseqVectorFree, WIN_STD_CALL_CONV,, <:ptr ptr RPC_PROTSEQ_VECTOR>, 4
@@ -352,8 +379,12 @@ ifndef __RPCDCE_H__
         RpcServerUseProtseq equ <RpcServerUseProtseqW>
         RpcServerUseProtseqEx equ <RpcServerUseProtseqExW>
       else
+        ifndef RpcServerUseProtseq
         RpcServerUseProtseq equ <RpcServerUseProtseqA>
+        endif
+        ifndef RpcServerUseProtseqEx
         RpcServerUseProtseqEx equ <RpcServerUseProtseqExA>
+        endif
       endif
     else
       @DefProto DllImport, RpcServerUseProtseq, WIN_STD_CALL_CONV,, <:RPC_CSTR, :DWORD, :ptr>, 12
@@ -368,8 +399,12 @@ ifndef __RPCDCE_H__
         RpcServerUseProtseqEp equ <RpcServerUseProtseqEpW>
         RpcServerUseProtseqEpEx equ <RpcServerUseProtseqEpExW>
       else
+        ifndef RpcServerUseProtseqEp
         RpcServerUseProtseqEp equ <RpcServerUseProtseqEpA>
+        endif
+        ifndef RpcServerUseProtseqEpEx
         RpcServerUseProtseqEpEx equ <RpcServerUseProtseqEpExA>
+        endif
       endif
     else
       @DefProto DllImport, RpcServerUseProtseqEp, WIN_STD_CALL_CONV,, <:RPC_CSTR, :DWORD, :RPC_CSTR, :ptr>, 16
@@ -384,8 +419,12 @@ ifndef __RPCDCE_H__
         RpcServerUseProtseqIf equ <RpcServerUseProtseqIfW>
         RpcServerUseProtseqIfEx equ <RpcServerUseProtseqIfExW>
       else
+        ifndef RpcServerUseProtseqIf
         RpcServerUseProtseqIf equ <RpcServerUseProtseqIfA>
+        endif
+        ifndef RpcServerUseProtseqIfEx
         RpcServerUseProtseqIfEx equ <RpcServerUseProtseqIfExA>
+        endif
       endif
     else
       @DefProto DllImport, RpcServerUseProtseqIf, WIN_STD_CALL_CONV,, <:RPC_CSTR, :DWORD, :RPC_IF_HANDLE, :ptr>, 16
@@ -406,28 +445,34 @@ ifndef __RPCDCE_H__
     @DefProto DllImport, RpcMgmtEnableIdleCleanup, WIN_STD_CALL_CONV,, <>, 0
     @DefProto DllImport, RpcMgmtInqIfIds, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr ptr RPC_IF_ID_VECTOR>, 8
     @DefProto DllImport, RpcIfIdVectorFree, WIN_STD_CALL_CONV,, <:ptr ptr RPC_IF_ID_VECTOR>, 4
-    ifdef RPC_UNICODE_SUPPORTED
-    endif
+  endif
+  ifdef RPC_UNICODE_SUPPORTED
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
       @DefProto DllImport, RpcMgmtInqServerPrincNameA, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :DWORD, :ptr RPC_CSTR>, 12
       @DefProto DllImport, RpcMgmtInqServerPrincNameW, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :DWORD, :ptr RPC_WSTR>, 12
       ifdef UNICODE
         RpcMgmtInqServerPrincName equ <RpcMgmtInqServerPrincNameW>
       else
+        ifndef RpcMgmtInqServerPrincName
         RpcMgmtInqServerPrincName equ <RpcMgmtInqServerPrincNameA>
+        endif
       endif
     endif
+  else
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    else
       @DefProto DllImport, RpcMgmtInqServerPrincName, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :DWORD, :ptr RPC_WSTR>, 12
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     ifdef RPC_UNICODE_SUPPORTED
       @DefProto DllImport, RpcServerInqDefaultPrincNameA, WIN_STD_CALL_CONV,, <:DWORD, :ptr RPC_CSTR>, 8
       @DefProto DllImport, RpcServerInqDefaultPrincNameW, WIN_STD_CALL_CONV,, <:DWORD, :ptr RPC_WSTR>, 8
       ifdef UNICODE
         RpcServerInqDefaultPrincName equ <RpcServerInqDefaultPrincNameW>
       else
+        ifndef RpcServerInqDefaultPrincName
         RpcServerInqDefaultPrincName equ <RpcServerInqDefaultPrincNameA>
+        endif
       endif
     else
       @DefProto DllImport, RpcServerInqDefaultPrincName, WIN_STD_CALL_CONV,, <:DWORD, :ptr RPC_WSTR>, 8
@@ -443,7 +488,9 @@ ifndef __RPCDCE_H__
       ifdef UNICODE
         RpcNsBindingInqEntryName equ <RpcNsBindingInqEntryNameW>
       else
+        ifndef RpcNsBindingInqEntryName
         RpcNsBindingInqEntryName equ <RpcNsBindingInqEntryNameA>
+        endif
       endif
     else
       @DefProto DllImport, RpcNsBindingInqEntryName, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :DWORD, :ptr RPC_CSTR>, 12
@@ -511,7 +558,7 @@ ifndef __RPCDCE_H__
     RPC_C_NO_CREDENTIALS equ <((RPC_AUTH_IDENTITY_HANDLE) MAXUINT_PTR)>
     RPC_C_SECURITY_QOS_VERSION equ 1
     RPC_C_SECURITY_QOS_VERSION_1 equ 1
-    RPC_SECURITY_QOS struct
+    RPC_SECURITY_QOS struct @Align
       Version DWORD ?
       Capabilities DWORD ?
       IdentityTracking DWORD ?
@@ -519,12 +566,11 @@ ifndef __RPCDCE_H__
     RPC_SECURITY_QOS ends
     _RPC_SECURITY_QOS typedef RPC_SECURITY_QOS
     PRPC_SECURITY_QOS typedef ptr RPC_SECURITY_QOS
-    
     ifndef _AUTH_IDENTITY_DEFINED
       _AUTH_IDENTITY_DEFINED equ <>
       SEC_WINNT_AUTH_IDENTITY_ANSI equ 1h
       SEC_WINNT_AUTH_IDENTITY_UNICODE equ 2h
-      SEC_WINNT_AUTH_IDENTITY_W struct
+      SEC_WINNT_AUTH_IDENTITY_W struct @Align
         User POINTER ?
         UserLength DWORD ?
         Domain POINTER ?
@@ -535,11 +581,10 @@ ifndef __RPCDCE_H__
       SEC_WINNT_AUTH_IDENTITY_W ends
       _SEC_WINNT_AUTH_IDENTITY_W typedef SEC_WINNT_AUTH_IDENTITY_W
       PSEC_WINNT_AUTH_IDENTITY_W typedef ptr SEC_WINNT_AUTH_IDENTITY_W
-      
       if (NTDDI_VERSION ge NTDDI_VISTA)
         _AUTH_IDENTITY_A_DEFINED equ <>
       endif
-      SEC_WINNT_AUTH_IDENTITY_A struct
+      SEC_WINNT_AUTH_IDENTITY_A struct @Align
         User POINTER ?
         UserLength DWORD ?
         Domain POINTER ?
@@ -550,15 +595,20 @@ ifndef __RPCDCE_H__
       SEC_WINNT_AUTH_IDENTITY_A ends
       _SEC_WINNT_AUTH_IDENTITY_A typedef SEC_WINNT_AUTH_IDENTITY_A
       PSEC_WINNT_AUTH_IDENTITY_A typedef ptr SEC_WINNT_AUTH_IDENTITY_A
-      
       ifdef UNICODE
         SEC_WINNT_AUTH_IDENTITY equ <SEC_WINNT_AUTH_IDENTITY_W>
         PSEC_WINNT_AUTH_IDENTITY equ <PSEC_WINNT_AUTH_IDENTITY_W>
         _SEC_WINNT_AUTH_IDENTITY equ <_SEC_WINNT_AUTH_IDENTITY_W>
       else
+        ifndef SEC_WINNT_AUTH_IDENTITY
         SEC_WINNT_AUTH_IDENTITY equ <SEC_WINNT_AUTH_IDENTITY_A>
+        endif
+        ifndef PSEC_WINNT_AUTH_IDENTITY
         PSEC_WINNT_AUTH_IDENTITY equ <PSEC_WINNT_AUTH_IDENTITY_A>
+        endif
+        ifndef _SEC_WINNT_AUTH_IDENTITY
         _SEC_WINNT_AUTH_IDENTITY equ <_SEC_WINNT_AUTH_IDENTITY_A>
+        endif
       endif
       if (NTDDI_VERSION ge NTDDI_WINXP)
         RPC_C_SECURITY_QOS_VERSION_2 equ 2
@@ -583,7 +633,7 @@ ifndef __RPCDCE_H__
         if (NTDDI_VERSION ge NTDDI_VISTASP1)
           RPC_C_HTTP_FLAG_ENABLE_CERT_REVOCATION_CHECK equ 16
         endif
-        RPC_HTTP_TRANSPORT_CREDENTIALS_W struct
+        RPC_HTTP_TRANSPORT_CREDENTIALS_W struct @Align
           TransportCredentials POINTER ?
           Flags DWORD ?
           AuthenticationTarget DWORD ?
@@ -593,8 +643,7 @@ ifndef __RPCDCE_H__
         RPC_HTTP_TRANSPORT_CREDENTIALS_W ends
         _RPC_HTTP_TRANSPORT_CREDENTIALS_W typedef RPC_HTTP_TRANSPORT_CREDENTIALS_W
         PRPC_HTTP_TRANSPORT_CREDENTIALS_W typedef ptr RPC_HTTP_TRANSPORT_CREDENTIALS_W
-        
-        RPC_HTTP_TRANSPORT_CREDENTIALS_A struct
+        RPC_HTTP_TRANSPORT_CREDENTIALS_A struct @Align
           TransportCredentials POINTER ?
           Flags DWORD ?
           AuthenticationTarget DWORD ?
@@ -604,9 +653,8 @@ ifndef __RPCDCE_H__
         RPC_HTTP_TRANSPORT_CREDENTIALS_A ends
         _RPC_HTTP_TRANSPORT_CREDENTIALS_A typedef RPC_HTTP_TRANSPORT_CREDENTIALS_A
         PRPC_HTTP_TRANSPORT_CREDENTIALS_A typedef ptr RPC_HTTP_TRANSPORT_CREDENTIALS_A
-        
         if (NTDDI_VERSION ge NTDDI_VISTA)
-          RPC_HTTP_TRANSPORT_CREDENTIALS_V2_W struct
+          RPC_HTTP_TRANSPORT_CREDENTIALS_V2_W struct @Align
             TransportCredentials POINTER ?
             Flags DWORD ?
             AuthenticationTarget DWORD ?
@@ -619,8 +667,7 @@ ifndef __RPCDCE_H__
           RPC_HTTP_TRANSPORT_CREDENTIALS_V2_W ends
           _RPC_HTTP_TRANSPORT_CREDENTIALS_V2_W typedef RPC_HTTP_TRANSPORT_CREDENTIALS_V2_W
           PRPC_HTTP_TRANSPORT_CREDENTIALS_V2_W typedef ptr RPC_HTTP_TRANSPORT_CREDENTIALS_V2_W
-          
-          RPC_HTTP_TRANSPORT_CREDENTIALS_V2_A struct
+          RPC_HTTP_TRANSPORT_CREDENTIALS_V2_A struct @Align
             TransportCredentials POINTER ?
             Flags DWORD ?
             AuthenticationTarget DWORD ?
@@ -633,10 +680,9 @@ ifndef __RPCDCE_H__
           RPC_HTTP_TRANSPORT_CREDENTIALS_V2_A ends
           _RPC_HTTP_TRANSPORT_CREDENTIALS_V2_A typedef RPC_HTTP_TRANSPORT_CREDENTIALS_V2_A
           PRPC_HTTP_TRANSPORT_CREDENTIALS_V2_A typedef ptr RPC_HTTP_TRANSPORT_CREDENTIALS_V2_A
-          
         endif
         if (NTDDI_VERSION ge NTDDI_WIN7)
-          RPC_HTTP_TRANSPORT_CREDENTIALS_V3_W struct
+          RPC_HTTP_TRANSPORT_CREDENTIALS_V3_W struct @Align
             TransportCredentials RPC_AUTH_IDENTITY_HANDLE ?
             Flags DWORD ?
             AuthenticationTarget DWORD ?
@@ -649,8 +695,7 @@ ifndef __RPCDCE_H__
           RPC_HTTP_TRANSPORT_CREDENTIALS_V3_W ends
           _RPC_HTTP_TRANSPORT_CREDENTIALS_V3_W typedef RPC_HTTP_TRANSPORT_CREDENTIALS_V3_W
           PRPC_HTTP_TRANSPORT_CREDENTIALS_V3_W typedef ptr RPC_HTTP_TRANSPORT_CREDENTIALS_V3_W
-          
-          RPC_HTTP_TRANSPORT_CREDENTIALS_V3_A struct
+          RPC_HTTP_TRANSPORT_CREDENTIALS_V3_A struct @Align
             TransportCredentials RPC_AUTH_IDENTITY_HANDLE ?
             Flags DWORD ?
             AuthenticationTarget DWORD ?
@@ -663,42 +708,42 @@ ifndef __RPCDCE_H__
           RPC_HTTP_TRANSPORT_CREDENTIALS_V3_A ends
           _RPC_HTTP_TRANSPORT_CREDENTIALS_V3_A typedef RPC_HTTP_TRANSPORT_CREDENTIALS_V3_A
           PRPC_HTTP_TRANSPORT_CREDENTIALS_V3_A typedef ptr RPC_HTTP_TRANSPORT_CREDENTIALS_V3_A
-          
         endif
-        RPC_SECURITY_QOS_V2_W struct
+        RPC_SECURITY_QOS_V2_W struct @Align
           Version DWORD ?
           Capabilities DWORD ?
           IdentityTracking DWORD ?
           ImpersonationType DWORD ?
           AdditionalSecurityInfoType DWORD ?
+          align TARGET_BITNESS/8
           union u
             HttpCredentials POINTER ?
           ends
         RPC_SECURITY_QOS_V2_W ends
         _RPC_SECURITY_QOS_V2_W typedef RPC_SECURITY_QOS_V2_W
         PRPC_SECURITY_QOS_V2_W typedef ptr RPC_SECURITY_QOS_V2_W
-        
-        RPC_SECURITY_QOS_V2_A struct
+        RPC_SECURITY_QOS_V2_A struct @Align
           Version DWORD ?
           Capabilities DWORD ?
           IdentityTracking DWORD ?
           ImpersonationType DWORD ?
           AdditionalSecurityInfoType DWORD ?
+          align TARGET_BITNESS/8
           union u
             HttpCredentials POINTER ?
           ends
         RPC_SECURITY_QOS_V2_A ends
         _RPC_SECURITY_QOS_V2_A typedef RPC_SECURITY_QOS_V2_A
         PRPC_SECURITY_QOS_V2_A typedef ptr RPC_SECURITY_QOS_V2_A
-        
         if (NTDDI_VERSION ge NTDDI_WS03)
           RPC_C_SECURITY_QOS_VERSION_3 equ 3
-          RPC_SECURITY_QOS_V3_W struct
+          RPC_SECURITY_QOS_V3_W struct @Align
             Version DWORD ?
             Capabilities DWORD ?
             IdentityTracking DWORD ?
             ImpersonationType DWORD ?
             AdditionalSecurityInfoType DWORD ?
+            align TARGET_BITNESS/8
             union u
               HttpCredentials POINTER ?
             ends
@@ -706,13 +751,13 @@ ifndef __RPCDCE_H__
           RPC_SECURITY_QOS_V3_W ends
           _RPC_SECURITY_QOS_V3_W typedef RPC_SECURITY_QOS_V3_W
           PRPC_SECURITY_QOS_V3_W typedef ptr RPC_SECURITY_QOS_V3_W
-          
-          RPC_SECURITY_QOS_V3_A struct
+          RPC_SECURITY_QOS_V3_A struct @Align
             Version DWORD ?
             Capabilities DWORD ?
             IdentityTracking DWORD ?
             ImpersonationType DWORD ?
             AdditionalSecurityInfoType DWORD ?
+            align TARGET_BITNESS/8
             union u
               HttpCredentials POINTER ?
             ends
@@ -720,16 +765,16 @@ ifndef __RPCDCE_H__
           RPC_SECURITY_QOS_V3_A ends
           _RPC_SECURITY_QOS_V3_A typedef RPC_SECURITY_QOS_V3_A
           PRPC_SECURITY_QOS_V3_A typedef ptr RPC_SECURITY_QOS_V3_A
-          
         endif
         if (NTDDI_VERSION ge NTDDI_VISTA)
           RPC_C_SECURITY_QOS_VERSION_4 equ 4
-          RPC_SECURITY_QOS_V4_W struct
+          RPC_SECURITY_QOS_V4_W struct @Align
             Version DWORD ?
             Capabilities DWORD ?
             IdentityTracking DWORD ?
             ImpersonationType DWORD ?
             AdditionalSecurityInfoType DWORD ?
+            align TARGET_BITNESS/8
             union u
               HttpCredentials POINTER ?
             ends
@@ -738,13 +783,13 @@ ifndef __RPCDCE_H__
           RPC_SECURITY_QOS_V4_W ends
           _RPC_SECURITY_QOS_V4_W typedef RPC_SECURITY_QOS_V4_W
           PRPC_SECURITY_QOS_V4_W typedef ptr RPC_SECURITY_QOS_V4_W
-          
-          RPC_SECURITY_QOS_V4_A struct
+          RPC_SECURITY_QOS_V4_A struct @Align
             Version DWORD ?
             Capabilities DWORD ?
             IdentityTracking DWORD ?
             ImpersonationType DWORD ?
             AdditionalSecurityInfoType DWORD ?
+            align TARGET_BITNESS/8
             union u
               HttpCredentials POINTER ?
             ends
@@ -753,16 +798,16 @@ ifndef __RPCDCE_H__
           RPC_SECURITY_QOS_V4_A ends
           _RPC_SECURITY_QOS_V4_A typedef RPC_SECURITY_QOS_V4_A
           PRPC_SECURITY_QOS_V4_A typedef ptr RPC_SECURITY_QOS_V4_A
-          
         endif
         if (NTDDI_VERSION ge NTDDI_WIN8)
           RPC_C_SECURITY_QOS_VERSION_5 equ 5
-          RPC_SECURITY_QOS_V5_W struct
+          RPC_SECURITY_QOS_V5_W struct @Align
             Version DWORD ?
             Capabilities DWORD ?
             IdentityTracking DWORD ?
             ImpersonationType DWORD ?
             AdditionalSecurityInfoType DWORD ?
+            align TARGET_BITNESS/8
             union u
               HttpCredentials POINTER ?
             ends
@@ -772,13 +817,13 @@ ifndef __RPCDCE_H__
           RPC_SECURITY_QOS_V5_W ends
           _RPC_SECURITY_QOS_V5_W typedef RPC_SECURITY_QOS_V5_W
           PRPC_SECURITY_QOS_V5_W typedef ptr RPC_SECURITY_QOS_V5_W
-          
-          RPC_SECURITY_QOS_V5_A struct
+          RPC_SECURITY_QOS_V5_A struct @Align
             Version DWORD ?
             Capabilities DWORD ?
             IdentityTracking DWORD ?
             ImpersonationType DWORD ?
             AdditionalSecurityInfoType DWORD ?
+            align TARGET_BITNESS/8
             union u
               HttpCredentials POINTER ?
             ends
@@ -788,7 +833,6 @@ ifndef __RPCDCE_H__
           RPC_SECURITY_QOS_V5_A ends
           _RPC_SECURITY_QOS_V5_A typedef RPC_SECURITY_QOS_V5_A
           PRPC_SECURITY_QOS_V5_A typedef ptr RPC_SECURITY_QOS_V5_A
-          
         endif
       endif
     endif
@@ -828,50 +872,92 @@ ifndef __RPCDCE_H__
           _RPC_SECURITY_QOS_V5 equ <_RPC_SECURITY_QOS_V5_W>
         endif
       else
+        ifndef RPC_SECURITY_QOS_V2
         RPC_SECURITY_QOS_V2 equ <RPC_SECURITY_QOS_V2_A>
+        endif
+        ifndef PRPC_SECURITY_QOS_V2
         PRPC_SECURITY_QOS_V2 equ <PRPC_SECURITY_QOS_V2_A>
+        endif
+        ifndef _RPC_SECURITY_QOS_V2
         _RPC_SECURITY_QOS_V2 equ <_RPC_SECURITY_QOS_V2_A>
+        endif
+        ifndef RPC_HTTP_TRANSPORT_CREDENTIALS
         RPC_HTTP_TRANSPORT_CREDENTIALS equ <RPC_HTTP_TRANSPORT_CREDENTIALS_A>
+        endif
+        ifndef PRPC_HTTP_TRANSPORT_CREDENTIALS
         PRPC_HTTP_TRANSPORT_CREDENTIALS equ <PRPC_HTTP_TRANSPORT_CREDENTIALS_A>
+        endif
+        ifndef _RPC_HTTP_TRANSPORT_CREDENTIALS
         _RPC_HTTP_TRANSPORT_CREDENTIALS equ <_RPC_HTTP_TRANSPORT_CREDENTIALS_A>
+        endif
         if (NTDDI_VERSION ge NTDDI_VISTA)
+          ifndef RPC_HTTP_TRANSPORT_CREDENTIALS_V2
           RPC_HTTP_TRANSPORT_CREDENTIALS_V2 equ <RPC_HTTP_TRANSPORT_CREDENTIALS_V2_A>
+          endif
+          ifndef PRPC_HTTP_TRANSPORT_CREDENTIALS_V2
           PRPC_HTTP_TRANSPORT_CREDENTIALS_V2 equ <PRPC_HTTP_TRANSPORT_CREDENTIALS_V2_A>
+          endif
+          ifndef _RPC_HTTP_TRANSPORT_CREDENTIALS_V2
           _RPC_HTTP_TRANSPORT_CREDENTIALS_V2 equ <_RPC_HTTP_TRANSPORT_CREDENTIALS_V2_A>
+          endif
         endif
         if (NTDDI_VERSION ge NTDDI_WIN7)
+          ifndef RPC_HTTP_TRANSPORT_CREDENTIALS_V3
           RPC_HTTP_TRANSPORT_CREDENTIALS_V3 equ <RPC_HTTP_TRANSPORT_CREDENTIALS_V3_A>
+          endif
+          ifndef PRPC_HTTP_TRANSPORT_CREDENTIALS_V3
           PRPC_HTTP_TRANSPORT_CREDENTIALS_V3 equ <PRPC_HTTP_TRANSPORT_CREDENTIALS_V3_A>
+          endif
+          ifndef _RPC_HTTP_TRANSPORT_CREDENTIALS_V3
           _RPC_HTTP_TRANSPORT_CREDENTIALS_V3 equ <_RPC_HTTP_TRANSPORT_CREDENTIALS_V3_A>
+          endif
         endif
         if (NTDDI_VERSION ge NTDDI_WS03)
+          ifndef RPC_SECURITY_QOS_V3
           RPC_SECURITY_QOS_V3 equ <RPC_SECURITY_QOS_V3_A>
+          endif
+          ifndef PRPC_SECURITY_QOS_V3
           PRPC_SECURITY_QOS_V3 equ <PRPC_SECURITY_QOS_V3_A>
+          endif
+          ifndef _RPC_SECURITY_QOS_V3
           _RPC_SECURITY_QOS_V3 equ <_RPC_SECURITY_QOS_V3_A>
+          endif
         endif
         if (NTDDI_VERSION ge NTDDI_VISTA)
+          ifndef RPC_SECURITY_QOS_V4
           RPC_SECURITY_QOS_V4 equ <RPC_SECURITY_QOS_V4_A>
+          endif
+          ifndef PRPC_SECURITY_QOS_V4
           PRPC_SECURITY_QOS_V4 equ <PRPC_SECURITY_QOS_V4_A>
+          endif
+          ifndef _RPC_SECURITY_QOS_V4
           _RPC_SECURITY_QOS_V4 equ <_RPC_SECURITY_QOS_V4_A>
+          endif
         endif
         if (NTDDI_VERSION ge NTDDI_WIN8)
+          ifndef RPC_SECURITY_QOS_V5
           RPC_SECURITY_QOS_V5 equ <RPC_SECURITY_QOS_V5_A>
+          endif
+          ifndef PRPC_SECURITY_QOS_V5
           PRPC_SECURITY_QOS_V5 equ <PRPC_SECURITY_QOS_V5_A>
+          endif
+          ifndef _RPC_SECURITY_QOS_V5
           _RPC_SECURITY_QOS_V5 equ <_RPC_SECURITY_QOS_V5_A>
+          endif
         endif
       endif
     endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      if (NTDDI_VERSION ge NTDDI_VISTA)
-        RPC_PROTSEQ_TCP equ 1h
-        RPC_PROTSEQ_NMP equ 2h
-        RPC_PROTSEQ_LRPC equ 3h
-        RPC_PROTSEQ_HTTP equ 4h
-        RPC_BHT_OBJECT_UUID_VALID equ 1h
-        RPC_BHO_NONCAUSAL equ 1h
-        RPC_BHO_DONTLINGER equ 2h
-        RPC_BHO_EXCLUSIVE_AND_GUARANTEED equ 4h
-        RPC_BINDING_HANDLE_TEMPLATE_V1_W struct
+    if (NTDDI_VERSION ge NTDDI_VISTA)
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+        RPC_PROTSEQ_TCP equ (1h)
+        RPC_PROTSEQ_NMP equ (2h)
+        RPC_PROTSEQ_LRPC equ (3h)
+        RPC_PROTSEQ_HTTP equ (4h)
+        RPC_BHT_OBJECT_UUID_VALID equ (1h)
+        RPC_BHO_NONCAUSAL equ (1h)
+        RPC_BHO_DONTLINGER equ (2h)
+        RPC_BHO_EXCLUSIVE_AND_GUARANTEED equ (4h)
+        RPC_BINDING_HANDLE_TEMPLATE_V1_W struct @Align
           Version DWORD ?
           Flags DWORD ?
           ProtocolSequence DWORD ?
@@ -884,8 +970,7 @@ ifndef __RPCDCE_H__
         RPC_BINDING_HANDLE_TEMPLATE_V1_W ends
         _RPC_BINDING_HANDLE_TEMPLATE_V1_W typedef RPC_BINDING_HANDLE_TEMPLATE_V1_W
         PRPC_BINDING_HANDLE_TEMPLATE_V1_W typedef ptr RPC_BINDING_HANDLE_TEMPLATE_V1_W
-        
-        RPC_BINDING_HANDLE_TEMPLATE_V1_A struct
+        RPC_BINDING_HANDLE_TEMPLATE_V1_A struct @Align
           Version DWORD ?
           Flags DWORD ?
           ProtocolSequence DWORD ?
@@ -898,8 +983,7 @@ ifndef __RPCDCE_H__
         RPC_BINDING_HANDLE_TEMPLATE_V1_A ends
         _RPC_BINDING_HANDLE_TEMPLATE_V1_A typedef RPC_BINDING_HANDLE_TEMPLATE_V1_A
         PRPC_BINDING_HANDLE_TEMPLATE_V1_A typedef ptr RPC_BINDING_HANDLE_TEMPLATE_V1_A
-        
-        RPC_BINDING_HANDLE_SECURITY_V1_W struct
+        RPC_BINDING_HANDLE_SECURITY_V1_W struct @Align
           Version DWORD ?
           ServerPrincName POINTER ?
           AuthnLevel DWORD ?
@@ -909,9 +993,8 @@ ifndef __RPCDCE_H__
         RPC_BINDING_HANDLE_SECURITY_V1_W ends
         _RPC_BINDING_HANDLE_SECURITY_V1_W typedef RPC_BINDING_HANDLE_SECURITY_V1_W
         PRPC_BINDING_HANDLE_SECURITY_V1_W typedef ptr RPC_BINDING_HANDLE_SECURITY_V1_W
-        
         ifdef _AUTH_IDENTITY_A_DEFINED
-          RPC_BINDING_HANDLE_SECURITY_V1_A struct
+          RPC_BINDING_HANDLE_SECURITY_V1_A struct @Align
             Version DWORD ?
             ServerPrincName POINTER ?
             AuthnLevel DWORD ?
@@ -921,9 +1004,8 @@ ifndef __RPCDCE_H__
           RPC_BINDING_HANDLE_SECURITY_V1_A ends
           _RPC_BINDING_HANDLE_SECURITY_V1_A typedef RPC_BINDING_HANDLE_SECURITY_V1_A
           PRPC_BINDING_HANDLE_SECURITY_V1_A typedef ptr RPC_BINDING_HANDLE_SECURITY_V1_A
-          
         endif
-        RPC_BINDING_HANDLE_OPTIONS_V1 struct
+        RPC_BINDING_HANDLE_OPTIONS_V1 struct @Align
           Version DWORD ?
           Flags DWORD ?
           ComTimeout DWORD ?
@@ -931,7 +1013,6 @@ ifndef __RPCDCE_H__
         RPC_BINDING_HANDLE_OPTIONS_V1 ends
         _RPC_BINDING_HANDLE_OPTIONS_V1 typedef RPC_BINDING_HANDLE_OPTIONS_V1
         PRPC_BINDING_HANDLE_OPTIONS_V1 typedef ptr RPC_BINDING_HANDLE_OPTIONS_V1
-        
         ifdef UNICODE
           RPC_BINDING_HANDLE_TEMPLATE_V1 equ <RPC_BINDING_HANDLE_TEMPLATE_V1_W>
           PRPC_BINDING_HANDLE_TEMPLATE_V1 equ <PRPC_BINDING_HANDLE_TEMPLATE_V1_W>
@@ -940,12 +1021,24 @@ ifndef __RPCDCE_H__
           PRPC_BINDING_HANDLE_SECURITY_V1 equ <PRPC_BINDING_HANDLE_SECURITY_V1_W>
           _RPC_BINDING_HANDLE_SECURITY_V1 equ <_RPC_BINDING_HANDLE_SECURITY_V1_W>
         else
+          ifndef RPC_BINDING_HANDLE_TEMPLATE_V1
           RPC_BINDING_HANDLE_TEMPLATE_V1 equ <RPC_BINDING_HANDLE_TEMPLATE_V1_A>
+          endif
+          ifndef PRPC_BINDING_HANDLE_TEMPLATE_V1
           PRPC_BINDING_HANDLE_TEMPLATE_V1 equ <PRPC_BINDING_HANDLE_TEMPLATE_V1_A>
+          endif
+          ifndef _RPC_BINDING_HANDLE_TEMPLATE_V1
           _RPC_BINDING_HANDLE_TEMPLATE_V1 equ <_RPC_BINDING_HANDLE_TEMPLATE_V1_A>
+          endif
+          ifndef RPC_BINDING_HANDLE_SECURITY_V1
           RPC_BINDING_HANDLE_SECURITY_V1 equ <RPC_BINDING_HANDLE_SECURITY_V1_A>
+          endif
+          ifndef PRPC_BINDING_HANDLE_SECURITY_V1
           PRPC_BINDING_HANDLE_SECURITY_V1 equ <PRPC_BINDING_HANDLE_SECURITY_V1_A>
+          endif
+          ifndef _RPC_BINDING_HANDLE_SECURITY_V1
           _RPC_BINDING_HANDLE_SECURITY_V1 equ <_RPC_BINDING_HANDLE_SECURITY_V1_A>
+          endif
         endif
         ifdef _AUTH_IDENTITY_A_DEFINED
           @DefProto DllImport, RpcBindingCreateA, WIN_STD_CALL_CONV,, <:ptr RPC_BINDING_HANDLE_TEMPLATE_V1_A, :ptr RPC_BINDING_HANDLE_SECURITY_V1_A, :ptr RPC_BINDING_HANDLE_OPTIONS_V1, :ptr RPC_BINDING_HANDLE>, 16
@@ -954,7 +1047,9 @@ ifndef __RPCDCE_H__
         ifdef UNICODE
           RpcBindingCreate equ <RpcBindingCreateW>
         else
+          ifndef RpcBindingCreate
           RpcBindingCreate equ <RpcBindingCreateA>
+          endif
         endif
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
@@ -971,19 +1066,22 @@ ifndef __RPCDCE_H__
         RPCHTTP_RS_ACCESS_2 equ 4
         RPCHTTP_RS_INTERFACE equ 5
         _RPC_HTTP_REDIRECTOR_STAGE typedef RPC_HTTP_REDIRECTOR_STAGE
-        
+
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
       if (NTDDI_VERSION ge NTDDI_WS03)
         TYPE_RPC_NEW_HTTP_PROXY_CHANNEL typedef proto WIN_STD_CALL_CONV :RPC_HTTP_REDIRECTOR_STAGE, :RPC_WSTR, :RPC_WSTR, :RPC_WSTR, :RPC_WSTR, :ptr, :ptr, :ptr, :ptr, :DWORD, :ptr RPC_WSTR, :ptr RPC_WSTR
         RPC_NEW_HTTP_PROXY_CHANNEL typedef ptr TYPE_RPC_NEW_HTTP_PROXY_CHANNEL
+
       else
         TYPE_RPC_NEW_HTTP_PROXY_CHANNEL typedef proto WIN_STD_CALL_CONV :ptr WORD, :ptr WORD, :ptr BYTE, :ptr ptr WORD
         RPC_NEW_HTTP_PROXY_CHANNEL typedef ptr TYPE_RPC_NEW_HTTP_PROXY_CHANNEL
+
       endif
       TYPE_RPC_HTTP_PROXY_FREE_STRING typedef proto WIN_STD_CALL_CONV :RPC_WSTR
       RPC_HTTP_PROXY_FREE_STRING typedef ptr TYPE_RPC_HTTP_PROXY_FREE_STRING
+
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
@@ -999,7 +1097,9 @@ ifndef __RPCDCE_H__
     @DefProto DllImport, RpcRevertToSelf, WIN_STD_CALL_CONV,, <>, 0
     @DefProto DllImport, RpcImpersonateClientContainer, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE>, 4
     @DefProto DllImport, RpcRevertContainerImpersonation, WIN_STD_CALL_CONV,, <>, 0
-    ifdef RPC_UNICODE_SUPPORTED
+  endif
+  ifdef RPC_UNICODE_SUPPORTED
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
       @DefProto DllImport, RpcBindingInqAuthClientA, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_AUTHZ_HANDLE, :ptr RPC_CSTR, :ptr DWORD, :ptr DWORD, :ptr DWORD>, 24
       @DefProto DllImport, RpcBindingInqAuthClientW, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_AUTHZ_HANDLE, :ptr RPC_WSTR, :ptr DWORD, :ptr DWORD, :ptr DWORD>, 24
       @DefProto DllImport, RpcBindingInqAuthClientExA, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_AUTHZ_HANDLE, :ptr RPC_CSTR, :ptr DWORD, :ptr DWORD, :ptr DWORD, :DWORD>, 28
@@ -1018,6 +1118,7 @@ ifndef __RPCDCE_H__
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
       TYPE_RPC_AUTH_KEY_RETRIEVAL_FN typedef proto WIN_STD_CALL_CONV :ptr, :RPC_WSTR, :DWORD, :ptr ptr, :ptr RPC_STATUS
       RPC_AUTH_KEY_RETRIEVAL_FN typedef ptr TYPE_RPC_AUTH_KEY_RETRIEVAL_FN
+
       @DefProto DllImport, RpcServerCompleteSecurityCallback, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :RPC_STATUS>, 8
       @DefProto DllImport, RpcServerRegisterAuthInfoA, WIN_STD_CALL_CONV,, <:RPC_CSTR, :DWORD, :RPC_AUTH_KEY_RETRIEVAL_FN, :ptr>, 16
       @DefProto DllImport, RpcServerRegisterAuthInfoW, WIN_STD_CALL_CONV,, <:RPC_WSTR, :DWORD, :RPC_AUTH_KEY_RETRIEVAL_FN, :ptr>, 16
@@ -1032,36 +1133,50 @@ ifndef __RPCDCE_H__
         RpcBindingInqAuthInfoEx equ <RpcBindingInqAuthInfoExW>
         RpcBindingSetAuthInfoEx equ <RpcBindingSetAuthInfoExW>
       else
+        ifndef RpcBindingInqAuthClient
         RpcBindingInqAuthClient equ <RpcBindingInqAuthClientA>
+        endif
+        ifndef RpcBindingInqAuthClientEx
         RpcBindingInqAuthClientEx equ <RpcBindingInqAuthClientExA>
+        endif
+        ifndef RpcBindingInqAuthInfo
         RpcBindingInqAuthInfo equ <RpcBindingInqAuthInfoA>
+        endif
+        ifndef RpcBindingSetAuthInfo
         RpcBindingSetAuthInfo equ <RpcBindingSetAuthInfoA>
+        endif
+        ifndef RpcServerRegisterAuthInfo
         RpcServerRegisterAuthInfo equ <RpcServerRegisterAuthInfoA>
+        endif
+        ifndef RpcBindingInqAuthInfoEx
         RpcBindingInqAuthInfoEx equ <RpcBindingInqAuthInfoExA>
+        endif
+        ifndef RpcBindingSetAuthInfoEx
         RpcBindingSetAuthInfoEx equ <RpcBindingSetAuthInfoExA>
+        endif
       endif
     endif
+  else
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    else
       @DefProto DllImport, RpcBindingInqAuthClient, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_AUTHZ_HANDLE, :ptr RPC_WSTR, :ptr DWORD, :ptr DWORD, :ptr DWORD>, 24
       @DefProto DllImport, RpcBindingInqAuthClientEx, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_AUTHZ_HANDLE, :ptr RPC_CSTR, :ptr DWORD, :ptr DWORD, :ptr DWORD, :DWORD>, 28
       @DefProto DllImport, RpcBindingInqAuthInfo, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_CSTR, :ptr DWORD, :ptr DWORD, :ptr RPC_AUTH_IDENTITY_HANDLE, :ptr DWORD>, 24
       @DefProto DllImport, RpcBindingSetAuthInfo, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :RPC_CSTR, :DWORD, :DWORD, :RPC_AUTH_IDENTITY_HANDLE, :DWORD>, 24
       TYPE_RPC_AUTH_KEY_RETRIEVAL_FN typedef proto WIN_STD_CALL_CONV :ptr, :ptr BYTE, :DWORD, :ptr ptr, :ptr RPC_STATUS
       RPC_AUTH_KEY_RETRIEVAL_FN typedef ptr TYPE_RPC_AUTH_KEY_RETRIEVAL_FN
+
       @DefProto DllImport, RpcServerRegisterAuthInfo, WIN_STD_CALL_CONV,, <:RPC_CSTR, :DWORD, :RPC_AUTH_KEY_RETRIEVAL_FN, :ptr>, 16
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     if (NTDDI_VERSION ge NTDDI_WINXP)
-      if  not Defined(_M_IA64)
-        RPC_CLIENT_INFORMATION1 struct
-          UserName POINTER ?
-          ComputerName POINTER ?
-          Privilege WORD ?
-          AuthFlags DWORD ?
-        RPC_CLIENT_INFORMATION1 ends
-        PRPC_CLIENT_INFORMATION1 typedef ptr RPC_CLIENT_INFORMATION1
-        
-      endif
+      RPC_CLIENT_INFORMATION1 struct @Align
+        UserName POINTER ?
+        ComputerName POINTER ?
+        Privilege WORD ?
+        AuthFlags DWORD ?
+      RPC_CLIENT_INFORMATION1 ends
+      PRPC_CLIENT_INFORMATION1 typedef ptr RPC_CLIENT_INFORMATION1
     endif
     @DefProto DllImport, RpcBindingServerFromClient, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_BINDING_HANDLE>, 8
   endif
@@ -1086,8 +1201,12 @@ ifndef __RPCDCE_H__
         UuidFromString equ <UuidFromStringW>
         UuidToString equ <UuidToStringW>
       else
+        ifndef UuidFromString
         UuidFromString equ <UuidFromStringA>
+        endif
+        ifndef UuidToString
         UuidToString equ <UuidToStringA>
+        endif
       endif
     else
       @DefProto DllImport, UuidToString, WIN_STD_CALL_CONV,, <:ptr UUID, :ptr RPC_CSTR>, 8
@@ -1109,30 +1228,38 @@ ifndef __RPCDCE_H__
         RpcEpRegisterNoReplace equ <RpcEpRegisterNoReplaceW>
         RpcEpRegister equ <RpcEpRegisterW>
       else
+        ifndef RpcEpRegisterNoReplace
         RpcEpRegisterNoReplace equ <RpcEpRegisterNoReplaceA>
+        endif
+        ifndef RpcEpRegister
         RpcEpRegister equ <RpcEpRegisterA>
+        endif
       endif
     else
       @DefProto DllImport, RpcEpRegisterNoReplace, WIN_STD_CALL_CONV,, <:RPC_IF_HANDLE, :ptr RPC_BINDING_VECTOR, :ptr UUID_VECTOR, :RPC_CSTR>, 16
       @DefProto DllImport, RpcEpRegister, WIN_STD_CALL_CONV,, <:RPC_IF_HANDLE, :ptr RPC_BINDING_VECTOR, :ptr UUID_VECTOR, :RPC_CSTR>, 16
     endif
     @DefProto DllImport, RpcEpUnregister, WIN_STD_CALL_CONV,, <:RPC_IF_HANDLE, :ptr RPC_BINDING_VECTOR, :ptr UUID_VECTOR>, 12
-    DCE_C_ERROR_STRING_LEN equ 256
-    ifdef RPC_UNICODE_SUPPORTED
-    endif
+  endif
+  DCE_C_ERROR_STRING_LEN equ 256
+  ifdef RPC_UNICODE_SUPPORTED
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
       @DefProto DllImport, DceErrorInqTextA, WIN_STD_CALL_CONV,, <:RPC_STATUS, :RPC_CSTR>, 8
       @DefProto DllImport, DceErrorInqTextW, WIN_STD_CALL_CONV,, <:RPC_STATUS, :RPC_WSTR>, 8
       ifdef UNICODE
         DceErrorInqText equ <DceErrorInqTextW>
       else
+        ifndef DceErrorInqText
         DceErrorInqText equ <DceErrorInqTextA>
+        endif
       endif
     endif
+  else
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    else
       @DefProto DllImport, DceErrorInqText, WIN_STD_CALL_CONV,, <:RPC_STATUS, :RPC_CSTR>, 8
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     RPC_EP_INQ_HANDLE typedef ptr I_RPC_HANDLE
     RPC_C_EP_ALL_ELTS equ 0
     RPC_C_EP_MATCH_BY_IF equ 1
@@ -1151,7 +1278,9 @@ ifndef __RPCDCE_H__
       ifdef UNICODE
         RpcMgmtEpEltInqNext equ <RpcMgmtEpEltInqNextW>
       else
+        ifndef RpcMgmtEpEltInqNext
         RpcMgmtEpEltInqNext equ <RpcMgmtEpEltInqNextA>
+        endif
       endif
     else
       @DefProto DllImport, RpcMgmtEpEltInqNext, WIN_STD_CALL_CONV,, <:RPC_EP_INQ_HANDLE, :ptr RPC_IF_ID, :ptr RPC_BINDING_HANDLE, :ptr RPC_CSTR>, 16
@@ -1159,6 +1288,7 @@ ifndef __RPCDCE_H__
     @DefProto DllImport, RpcMgmtEpUnregister, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr RPC_IF_ID, :RPC_BINDING_HANDLE, :ptr UUID>, 16
     TYPE_RPC_MGMT_AUTHORIZATION_FN typedef proto WIN_STD_CALL_CONV :RPC_BINDING_HANDLE, :DWORD, :ptr RPC_STATUS
     RPC_MGMT_AUTHORIZATION_FN typedef ptr TYPE_RPC_MGMT_AUTHORIZATION_FN
+
     RPC_C_MGMT_INQ_IF_IDS equ 0
     RPC_C_MGMT_INQ_PRINC_NAME equ 1
     RPC_C_MGMT_INQ_STATS equ 2
@@ -1192,7 +1322,7 @@ ifndef __RPCDCE_H__
       RPC_INTERFACE_GROUP typedef ptr
       PRPC_INTERFACE_GROUP typedef ptr ptr
       ifdef RPC_UNICODE_SUPPORTED
-        RPC_ENDPOINT_TEMPLATEW struct
+        RPC_ENDPOINT_TEMPLATEW struct @Align
           Version DWORD ?
           ProtSeq RPC_WSTR ?
           Endpoint RPC_WSTR ?
@@ -1200,8 +1330,7 @@ ifndef __RPCDCE_H__
           Backlog DWORD ?
         RPC_ENDPOINT_TEMPLATEW ends
         PRPC_ENDPOINT_TEMPLATEW typedef ptr RPC_ENDPOINT_TEMPLATEW
-        
-        RPC_ENDPOINT_TEMPLATEA struct
+        RPC_ENDPOINT_TEMPLATEA struct @Align
           Version DWORD ?
           ProtSeq RPC_CSTR ?
           Endpoint RPC_CSTR ?
@@ -1209,16 +1338,19 @@ ifndef __RPCDCE_H__
           Backlog DWORD ?
         RPC_ENDPOINT_TEMPLATEA ends
         PRPC_ENDPOINT_TEMPLATEA typedef ptr RPC_ENDPOINT_TEMPLATEA
-        
         ifdef UNICODE
           RPC_ENDPOINT_TEMPLATE equ <RPC_ENDPOINT_TEMPLATEW>
           PRPC_ENDPOINT_TEMPLATE equ <PRPC_ENDPOINT_TEMPLATEW>
         else
+          ifndef RPC_ENDPOINT_TEMPLATE
           RPC_ENDPOINT_TEMPLATE equ <RPC_ENDPOINT_TEMPLATEA>
+          endif
+          ifndef PRPC_ENDPOINT_TEMPLATE
           PRPC_ENDPOINT_TEMPLATE equ <PRPC_ENDPOINT_TEMPLATEA>
+          endif
         endif
       else
-        RPC_ENDPOINT_TEMPLATE struct
+        RPC_ENDPOINT_TEMPLATE struct @Align
           Version DWORD ?
           ProtSeq RPC_CSTR ?
           Endpoint RPC_CSTR ?
@@ -1226,10 +1358,9 @@ ifndef __RPCDCE_H__
           Backlog DWORD ?
         RPC_ENDPOINT_TEMPLATE ends
         PRPC_ENDPOINT_TEMPLATE typedef ptr RPC_ENDPOINT_TEMPLATE
-        
       endif
       ifdef RPC_UNICODE_SUPPORTED
-        RPC_INTERFACE_TEMPLATEA struct
+        RPC_INTERFACE_TEMPLATEA struct @Align
           Version DWORD ?
           IfSpec RPC_IF_HANDLE ?
           MgrTypeUuid POINTER ?
@@ -1243,8 +1374,7 @@ ifndef __RPCDCE_H__
           SecurityDescriptor POINTER ?
         RPC_INTERFACE_TEMPLATEA ends
         PRPC_INTERFACE_TEMPLATEA typedef ptr RPC_INTERFACE_TEMPLATEA
-        
-        RPC_INTERFACE_TEMPLATEW struct
+        RPC_INTERFACE_TEMPLATEW struct @Align
           Version DWORD ?
           IfSpec RPC_IF_HANDLE ?
           MgrTypeUuid POINTER ?
@@ -1258,16 +1388,19 @@ ifndef __RPCDCE_H__
           SecurityDescriptor POINTER ?
         RPC_INTERFACE_TEMPLATEW ends
         PRPC_INTERFACE_TEMPLATEW typedef ptr RPC_INTERFACE_TEMPLATEW
-        
         ifdef UNICODE
           RPC_INTERFACE_TEMPLATE equ <RPC_INTERFACE_TEMPLATEW>
           PRPC_INTERFACE_TEMPLATE equ <PRPC_INTERFACE_TEMPLATEW>
         else
+          ifndef RPC_INTERFACE_TEMPLATE
           RPC_INTERFACE_TEMPLATE equ <RPC_INTERFACE_TEMPLATEA>
+          endif
+          ifndef PRPC_INTERFACE_TEMPLATE
           PRPC_INTERFACE_TEMPLATE equ <PRPC_INTERFACE_TEMPLATEA>
+          endif
         endif
       else
-        RPC_INTERFACE_TEMPLATE struct
+        RPC_INTERFACE_TEMPLATE struct @Align
           Version DWORD ?
           IfSpec RPC_IF_HANDLE ?
           MgrTypeUuid POINTER ?
@@ -1281,7 +1414,6 @@ ifndef __RPCDCE_H__
           SecurityDescriptor POINTER ?
         RPC_INTERFACE_TEMPLATE ends
         PRPC_INTERFACE_TEMPLATE typedef ptr RPC_INTERFACE_TEMPLATE
-        
       endif
       RPC_INTERFACE_GROUP_IDLE_CALLBACK_FN typedef proto :RPC_INTERFACE_GROUP, :ptr, :DWORD
       ifdef RPC_UNICODE_SUPPORTED
@@ -1290,7 +1422,9 @@ ifndef __RPCDCE_H__
         ifdef UNICODE
           RpcServerInterfaceGroupCreate equ <RpcServerInterfaceGroupCreateW>
         else
+          ifndef RpcServerInterfaceGroupCreate
           RpcServerInterfaceGroupCreate equ <RpcServerInterfaceGroupCreateA>
+          endif
         endif
       else
         @DefProto DllImport, RpcServerInterfaceGroupCreate, WIN_STD_CALL_CONV,, <:ptr RPC_INTERFACE_TEMPLATE, :DWORD, :ptr RPC_ENDPOINT_TEMPLATE, :DWORD, :DWORD, :RPC_INTERFACE_GROUP_IDLE_CALLBACK_FN, :ptr, :PRPC_INTERFACE_GROUP>, 32
@@ -1301,10 +1435,6 @@ ifndef __RPCDCE_H__
       @DefProto DllImport, RpcServerInterfaceGroupInqBindings, WIN_STD_CALL_CONV,, <:RPC_INTERFACE_GROUP, :ptr ptr RPC_BINDING_VECTOR>, 8
     endif
   endif
-  if _MSC_VER ge 1200
-  endif
   include rpcdcep.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif

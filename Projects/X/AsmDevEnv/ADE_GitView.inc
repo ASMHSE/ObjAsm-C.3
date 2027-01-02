@@ -13,6 +13,9 @@
 
 
 ;Content
+GV_BOX              equ   16                            ;Size of a check box at 96 DPI
+GV_BOX_GAP          equ   6                             ;Space at both sides of a check box at 96 DPI
+
 GVK_CHANGES         equ   0                             ;Changed files with check boxes
 GVK_DIFF            equ   1                             ;Changes of a file
 GVK_LOG             equ   2                             ;Commits
@@ -30,11 +33,14 @@ GVR_COMMIT          equ   7
 
 ;State of a row
 GVS_CHECKED         equ   BIT00
-GVS_BINARY          equ   BIT01
+GVS_BINARY          equ   BIT01                         ;No numbers of lines
 GVS_UNPUSHED        equ   BIT02                         ;Commit that is not on the server
 GVS_MERGE           equ   BIT03                         ;Commit with several parents
 GVS_COUNTED         equ   BIT04                         ;dNum1 and dNum2 are valid
 GVS_UNTRACKED       equ   BIT05                         ;File that is taken out of the index
+GVS_HIDDEN          equ   BIT06                         ;Not shown, see ADE_GitFilter.inc
+GVS_BLOCKED         equ   BIT07                         ;File in a folder that never goes to GitHub
+GVS_UNSURE          equ   BIT08                         ;Git calls it binary, ADE looks itself (ADE_GitText.inc)
 
 ;Groups of changed files
 GVG_CONFLICT        equ   0
@@ -52,8 +58,8 @@ GVROW struct
   dState            DWORD     ?                         ;GVS_xxx
   dGroup            DWORD     ?                         ;GVG_xxx
   dMark             DWORD     ?                         ;M, A, D, T, U or ?
-  dNum1             DWORD     ?                         ;Lines added, old line number
-  dNum2             DWORD     ?                         ;Lines removed, new line number
+  dNum1             DWORD     ?                         ;Lines added, old line number. Group: shown files
+  dNum2             DWORD     ?                         ;Lines removed, new line number. Group: all files
   dLane             DWORD     ?                         ;Commit: column of the graph
   dLanesUp          DWORD     ?                         ;Bits: lanes that come from above
   dLanesDown        DWORD     ?                         ;Bits: lanes that go on below
@@ -78,9 +84,11 @@ GvTipOff            proto :POINTER
 GvGroupCheck        proto :POINTER, :DWORD
 
 CStr szGitViewClass, "ADE_GitView"
+CStr szGitCheckClass, "ADE_GitCheck"
 
 Object GitView,, NeoScrollView
   RedefineMethod    Done
+  RedefineMethod    DrawCheckMark,      PRECT, DWORD, COLORREF
   RedefineMethod    GetExtent
   RedefineMethod    GetRowCount
   RedefineMethod    GetRowHeight
@@ -117,8 +125,22 @@ Object GitView,, NeoScrollView
   RedefineVariable  pClassName,         offset szGitViewClass
 ObjectEnd
 
+; --------------------------------------------------------------------------------------------------
+; Object:     GitCheck
+; Purpose:    Check box without text above the list. Size and look are those of the boxes in the list.
+
+Object GitCheck,, NeoCheckBox
+  RedefineMethod    DrawCheckMark,      PRECT, DWORD, COLORREF
+  RedefineMethod    Paint,              PRECT
+  RedefineMethod    WndProc,            DWORD, WPARAM, LPARAM
+  RedefineMethod    Startup
+
+  RedefineVariable  pClassName,         offset szGitCheckClass
+ObjectEnd
+
 .data
 align ALIGN_DATA
+dGvLeftOut          DWORD     0                         ;Files that the last "all" has not ticked
 GvUserColors        DWORD     6 dup(0)                  ;Setup > GitHub, bit 24 = set, otherwise automatic
 
 .const
@@ -335,6 +357,26 @@ GvRow proc pView:POINTER, dRow:DWORD
 GvRow endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  GvRowAll
+; Purpose:    Get a row, also one that is hidden by a filter.
+; Arguments:  Arg1: -> GitView.
+;             Arg2: Index of the row in the whole list.
+; Return:     xax -> GVROW or NULL.
+
+GvRowAll proc pView:POINTER, dRow:DWORD
+  mov xcx, pView
+  mov eax, dRow
+  .if eax >= [xcx].$Obj(GitView).dCount
+    xor eax, eax
+    ret
+  .endif
+  mov edx, sizeof(GVROW)
+  mul edx
+  add xax, [xcx].$Obj(GitView).pRows
+  ret
+GvRowAll endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  GvSelRow
 ; Purpose:    Get the selected row.
 ; Arguments:  Arg1: -> GitView.
@@ -377,7 +419,8 @@ GvSelect endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  GvToggle
-; Purpose:    Change the check box of a file or of all files of a group.
+; Purpose:    Change the check box of a file or of all shown files of a group. Files in blocked folders
+;             are only ticked one by one.
 ; Arguments:  Arg1: -> GitView.
 ;             Arg2: Position in the view.
 ; Return:     Nothing.
@@ -390,6 +433,7 @@ GvToggle proc uses xbx xdi xsi pView:POINTER, dRow:DWORD
     invoke GvRow, xsi, dRow
     .if xax != NULL && [xax].GVROW.dGroup != GVG_CONFLICT
       mov xdi, xax
+      mov dGvLeftOut, 0
       .if [xdi].GVROW.dType == GVR_FILE
         xor [xdi].GVROW.dState, GVS_CHECKED
       .else
@@ -405,9 +449,12 @@ GvToggle proc uses xbx xdi xsi pView:POINTER, dRow:DWORD
           invoke GvRow, xsi, ebx
           .break .if xax == NULL
           .break .if [xax].GVROW.dType != GVR_FILE
-          and [xax].GVROW.dState, not GVS_CHECKED
-          .if dSet != FALSE
+          .if dSet == FALSE
+            and [xax].GVROW.dState, not GVS_CHECKED
+          .elseif !([xax].GVROW.dState & GVS_BLOCKED)
             or [xax].GVROW.dState, GVS_CHECKED
+          .elseif !([xax].GVROW.dState & GVS_CHECKED)
+            inc dGvLeftOut
           .endif
         .endw
       .endif
@@ -435,7 +482,7 @@ GvGroupCheck proc uses xbx xdi pView:POINTER, dRow:DWORD
     .break .if [xax].GVROW.dType != GVR_FILE
     .if [xax].GVROW.dState & GVS_CHECKED
       or edi, 1
-    .else
+    .elseif !([xax].GVROW.dState & GVS_BLOCKED)
       or edi, 2
     .endif
   .endw
@@ -639,6 +686,77 @@ GvCheckZone proc pView:POINTER
 GvCheckZone endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  GvBoxLeft
+; Purpose:    Get the left side of the check boxes in the window of the list, see GvPaintFile.
+; Arguments:  Arg1: -> GitView.
+; Return:     eax = Pixel.
+
+GvBoxLeft proc uses xbx xsi pView:POINTER
+  mov xsi, pView
+  mov ebx, $32($OCall(xsi::GitView.Scale, -(NEO_VIEW_RING + 1)))  ;View.left, see NeoScrollView
+  OCall xsi::GitView.Scale, GV_BOX_GAP
+  sub eax, ebx
+  ret
+GvBoxLeft endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GvBoxRect
+; Purpose:    Get the place of a check box: in the middle of the row.
+; Arguments:  Arg1: -> NeoControl (GitView or GitCheck).
+;             Arg2: Left side of the box.
+;             Arg3: -> RECT of the row.
+;             Arg4: -> RECT that receives the place.
+; Return:     Nothing.
+
+GvBoxRect proc uses xbx xdi pControl:POINTER, dLeft:DWORD, pRow:PRECT, pBox:PRECT
+  mov xcx, pControl
+  mov edi, $32($OCall(xcx::NeoControl.Scale, GV_BOX))
+  mov xbx, pBox
+  mov xcx, pRow
+  mov eax, [xcx].RECT.top
+  add eax, [xcx].RECT.bottom
+  sub eax, edi
+  sar eax, 1
+  mov [xbx].RECT.top, eax
+  add eax, edi
+  mov [xbx].RECT.bottom, eax
+  mov eax, dLeft
+  mov [xbx].RECT.left, eax
+  add eax, edi
+  mov [xbx].RECT.right, eax
+  ret
+GvBoxRect endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GvPaintDash
+; Purpose:    Paint the dash of a partly ticked box: 2 pixels high at 96 DPI, in the middle.
+; Arguments:  Arg1: -> NeoControl (GitView or GitCheck).
+;             Arg2: -> RECT of the box.
+;             Arg3: COLORREF.
+; Return:     Nothing.
+
+GvPaintDash proc uses xbx xdi xsi pControl:POINTER, pBox:PRECT, dColor:COLORREF
+  local Dash:RECT
+
+  mov xsi, pControl
+  mov xbx, pBox
+  CloneRect Dash, RECT ptr [xbx], xax
+  OCall xsi::NeoControl.Scale, 4                        ;Space at the left and the right side
+  add Dash.left, eax
+  sub Dash.right, eax
+  mov edi, $32($OCall(xsi::NeoControl.Scale, 1))        ;Half of the height
+  mov eax, [xbx].RECT.top
+  add eax, [xbx].RECT.bottom
+  sar eax, 1
+  mov Dash.top, eax
+  mov Dash.bottom, eax
+  sub Dash.top, edi
+  add Dash.bottom, edi
+  OCall xsi::NeoControl.FillBox, addr Dash, 0, dColor
+  ret
+GvPaintDash endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  GvPaintFile
 ; Purpose:    Paint a group or a file.
 ; Arguments:  Arg1: -> GitView.
@@ -656,7 +774,7 @@ GvPaintFile proc uses xbx xdi xsi pView:POINTER, dRow:DWORD, pRow:PGVROW, pRect:
   mov xbx, pRow
   invoke CopyRect, addr Rct, pRect
   m2m hDC, [xsi].$Obj(GitView).Canvas.hDC, xax
-  mov dGap, $32($OCall(xsi::GitView.Scale, 6))
+  mov dGap, $32($OCall(xsi::GitView.Scale, GV_BOX_GAP))
   mov dCell, $32($OCall(xsi::GitView.Scale, 44))
 
   mov dState, 0
@@ -691,17 +809,7 @@ GvPaintFile proc uses xbx xdi xsi pView:POINTER, dRow:DWORD, pRow:PGVROW, pRect:
   mov dLeft, eax
   .if [xsi].$Obj(GitView).dContent == GVK_CHANGES
     ;Check box
-    mov edi, $32($OCall(xsi::GitView.Scale, 16))
-    m2m Box.left, dLeft, eax
-    add eax, edi
-    mov Box.right, eax
-    mov eax, Rct.top
-    add eax, Rct.bottom
-    sub eax, edi
-    sar eax, 1
-    mov Box.top, eax
-    add eax, edi
-    mov Box.bottom, eax
+    invoke GvBoxRect, xsi, dLeft, addr Rct, addr Box
     .if [xbx].GVROW.dGroup != GVG_CONFLICT
       mov dMark, BST_UNCHECKED
       .if [xbx].GVROW.dType == GVR_GROUP
@@ -726,6 +834,17 @@ GvPaintFile proc uses xbx xdi xsi pView:POINTER, dRow:DWORD, pRow:PGVROW, pRect:
     OCall [xsi].$Obj(GitView).pTheme::NeoTheme.GetBoldFont, dDpi
     mov hPrev, $invoke(SelectObject, hDC, xax)
     invoke GvPut, hDC, dLeft, Rct.top, dRight, Rct.bottom, [xbx].GVROW.pText, dColor, DT_LEFT
+    add eax, dLeft
+    mov dPosX, eax
+    mov eax, [xbx].GVROW.dNum2
+    .if eax != 0                                        ;Number of files
+      .if eax == [xbx].GVROW.dNum1
+        invoke wsprintf, addr cNum, $OfsCStr(" (%u)"), [xbx].GVROW.dNum2
+      .else
+        invoke wsprintf, addr cNum, $OfsCStr(" (%u of %u)"), [xbx].GVROW.dNum1, [xbx].GVROW.dNum2
+      .endif
+      invoke GvPut, hDC, dPosX, Rct.top, dRight, Rct.bottom, addr cNum, dColor, DT_LEFT
+    .endif
     invoke SelectObject, hDC, hPrev
     ret
   .endif
@@ -1224,9 +1343,9 @@ GvTipText proc uses xbx xdi xsi pView:POINTER, pRow:PGVROW
     .if [xbx].GVROW.dGroup == GVG_CONFLICT
       invoke StrCCopy, xdi, $OfsCStr("Both sides changed these files. Open them and solve the conflicts first."), GV_TIP_CHARS - 1
     .elseif [xbx].GVROW.dGroup == GVG_NEW
-      invoke StrCCopy, xdi, $OfsCStr("Files that Git does not know yet. The check box chooses all of them."), GV_TIP_CHARS - 1
+      invoke StrCCopy, xdi, $OfsCStr("Files that Git does not know yet. The check box ticks all shown ones, but not the files in blocked folders."), GV_TIP_CHARS - 1
     .else
-      invoke StrCCopy, xdi, $OfsCStr("The check box chooses all files of this group for the commit."), GV_TIP_CHARS - 1
+      invoke StrCCopy, xdi, $OfsCStr("The check box ticks all shown files of this group for the commit, but not the files in blocked folders."), GV_TIP_CHARS - 1
     .endif
   .elseif [xbx].GVROW.dType == GVR_FILE
     invoke StrCCopy, xdi, [xbx].GVROW.pText, GV_TIP_CHARS - 200
@@ -1605,6 +1724,23 @@ Method GitView.PartRelease, uses xbx xsi, dPart:DWORD, dInside:DWORD
 MethodEnd
 
 ; --------------------------------------------------------------------------------------------------
+; Method:     GitView.DrawCheckMark
+; Purpose:    Paint the symbol of a check box. The dash of NeoControl has no height in a box of GV_BOX.
+; Arguments:  Arg1: -> RECT of the box.
+;             Arg2: BST_xxx.
+;             Arg3: COLORREF.
+; Return:     Nothing.
+
+Method GitView.DrawCheckMark, uses xsi, pRect:PRECT, dMark:DWORD, dMarkColor:COLORREF
+  SetObject xsi
+  .if dMark == BST_INDETERMINATE
+    invoke GvPaintDash, xsi, pRect, dMarkColor
+  .else
+    ACall xsi.DrawCheckMark, pRect, dMark, dMarkColor
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
 ; Method:     GitView.Startup
 ; Purpose:    Register the window class.
 ; Arguments:  None.
@@ -1625,6 +1761,94 @@ MethodEnd
 Method GitView.WndProc,, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM
   DCall pSelf::NeoControl.WndProc, uMsg, wParam, lParam
 MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     GitCheck.DrawCheckMark
+; Purpose:    Paint the symbol of a check box. The dash of NeoControl has no height in a box of GV_BOX.
+; Arguments:  Arg1: -> RECT of the box.
+;             Arg2: BST_xxx.
+;             Arg3: COLORREF.
+; Return:     Nothing.
+
+Method GitCheck.DrawCheckMark, uses xsi, pRect:PRECT, dMark:DWORD, dMarkColor:COLORREF
+  SetObject xsi
+  .if dMark == BST_INDETERMINATE
+    invoke GvPaintDash, xsi, pRect, dMarkColor
+  .else
+    ACall xsi.DrawCheckMark, pRect, dMark, dMarkColor
+  .endif
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     GitCheck.Paint
+; Purpose:    Paint the box like NeoScrollView.PaintCheck, with the colors of the mouse and a focus mark
+;             around it.
+; Arguments:  Arg1: -> Client RECT.
+; Return:     Nothing.
+
+Method GitCheck.Paint, uses xbx xsi, pRect:PRECT
+  local Box:RECT, Focus:RECT
+
+  SetObject xsi
+  mov xcx, pRect
+  mov ebx, [xcx].RECT.left
+  OCall xsi.Scale, NEO_FOCUS_SPACE
+  add ebx, eax
+  invoke GvBoxRect, xsi, ebx, pRect, addr Box
+  CloneRect Focus, Box, xax
+  mov ebx, $32($OCall(xsi.Scale, NEO_FOCUS_SPACE))
+  GrowRect Focus, ebx
+  OCall xsi.PaintFocus, addr Focus
+  mov ebx, $32($OCall(xsi.Scale, NEO_RADIUS - 1))
+  OCall xsi.PaintMarkFace, addr Box, ebx, [xsi].dCheck
+  OCall xsi.DrawCheckMark, addr Box, [xsi].dCheck, eax
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     GitCheck.Startup
+; Purpose:    Register the window class.
+; Arguments:  None.
+; Return:     Nothing.
+
+Method GitCheck.Startup
+  DCall NULL::NeoControl.RegisterClass, offset szGitCheckClass, $MethodAddr(GitCheck.WndProc)
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Method:     GitCheck.WndProc
+; Purpose:    Processing of window messages.
+; Arguments:  Arg1: Message identifier.
+;             Arg2: First message parameter.
+;             Arg3: Second message parameter.
+; Return:     xax = Result.
+
+Method GitCheck.WndProc,, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM
+  DCall pSelf::NeoControl.WndProc, uMsg, wParam, lParam
+MethodEnd
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GvCheckCreate
+; Purpose:    Create the check box above the list. Its owner destroys the object.
+; Arguments:  Arg1: Parent window HANDLE.
+;             Arg2: Control ID.
+;             Arg3: BS_xxx.
+; Return:     xax -> GitCheck.
+
+GvCheckCreate proc uses xsi hParent:HWND, dCtlID:DWORD, dStyle:DWORD
+  local Def:DEF_NEOCONTROL
+
+  New GitCheck
+  mov xsi, xax
+  invoke MemZero, addr Def, sizeof(DEF_NEOCONTROL)
+  mov eax, dCtlID
+  mov Def.xCtlID, xax
+  mov eax, dStyle
+  or eax, WS_TABSTOP or WS_CLIPSIBLINGS
+  mov Def.dStyle, eax
+  OCall xsi::GitCheck.Init, NULL, hParent, addr Def
+  mov xax, xsi
+  ret
+GvCheckCreate endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  GvCreate

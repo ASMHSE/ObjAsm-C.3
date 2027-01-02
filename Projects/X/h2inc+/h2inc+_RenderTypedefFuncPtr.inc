@@ -138,14 +138,16 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA, bMember:DWORD
         .endif
       .endif
       mov bComMethod, TRUE
-      invoke TranslateReservedWord, pName, addr cTransBuffer
+      invoke TranslateMethodName, pName, addr cTransBuffer
       mov pInnerName, xax
       .ifBitSet dQualifier, PTQ_CDECL
         invoke wsprintfA, xdi, $OfsCStrA("COM_MTD_CDECL %hs"), pInnerName
       .else
         invoke wsprintfA, xdi, $OfsCStrA("COM_MTD_STD %hs"), pInnerName
       .endif
-      invoke IL_MethodBegin, pInnerName                 ;-f interface list
+      add xdi, xax                                      ;Move pointer to the end now, because
+      invoke IL_MethodBegin, pInnerName                 ;  IL_MethodBegin (-f interface list)
+      xor eax, eax                                      ;  destroys xax. Nothing more to add below
     .elseif ([xbx].$Obj(IncFile).bInsideInterface != FALSE);&& (dQualifier & PTQ_STDCALL || dQualifier & PTQ_FASTCALL)
       invoke TranslateReservedWord, pName, addr cTransBuffer
       invoke wsprintfA, xdi, $OfsCStrA("STD_METHOD %hs, "), xax ;Use asm adhoc macro
@@ -259,6 +261,10 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA, bMember:DWORD
         mov xcx, pType
         .break .if CHRA ptr [xcx] == 0 && dPtrCount == 0
         .break .if CHRA ptr [xcx] == ')'                ;We have no argument => name()
+        .if dPtrCount == 0
+          DoesStringMatchA? [xcx], <VOID>               ;name(VOID) has no argument too
+          .break .if ZERO?
+        .endif
         mov bFirstParam, FALSE
         .if bComMethod != FALSE                         ;COM: skip the "This" argument
           mov xax, pToken
@@ -285,6 +291,10 @@ RenderTypedefFuncPtr proc uses xdi pParent:PSTRINGA, bMember:DWORD
       .endif
 
       invoke UseType, pType, dPtrCount                  ;-r: unresolved types
+      mov xax, pType
+      .if xax != NULL && $ObjTmpl(Application).Options.bUntypedParams != FALSE  ;-p switch
+        mov pType, $invoke(TranslateType, xax)
+      .endif
       .while dPtrCount != 0
         FillStringA [xdi], <ptr >
         add xdi, ??StrLen

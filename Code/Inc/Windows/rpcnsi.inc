@@ -1,13 +1,12 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\rpcnsi.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\rpcnsi.h
+;             Created on (UTC) 21/06/2021 18:00:18
+;             Last modified on (UTC) 21/06/2021 18:00:18
 
 include winapifamily.inc
 ifndef __RPCNSI_H__
   __RPCNSI_H__ equ <>
-  if _MSC_VER gt 1000
-  endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     RPC_NS_HANDLE typedef ptr
     RPC_C_NS_SYNTAX_DEFAULT equ 0
@@ -115,29 +114,72 @@ ifndef __RPCNSI_H__
       RpcNsBindingExportPnP equ <RpcNsBindingExportPnPW>
       RpcNsBindingUnexportPnP equ <RpcNsBindingUnexportPnPW>
     else
+      ifndef RpcNsBindingLookupBegin
       RpcNsBindingLookupBegin equ <RpcNsBindingLookupBeginA>
+      endif
+      ifndef RpcNsBindingImportBegin
       RpcNsBindingImportBegin equ <RpcNsBindingImportBeginA>
+      endif
+      ifndef RpcNsBindingExport
       RpcNsBindingExport equ <RpcNsBindingExportA>
+      endif
+      ifndef RpcNsBindingUnexport
       RpcNsBindingUnexport equ <RpcNsBindingUnexportA>
+      endif
+      ifndef RpcNsGroupDelete
       RpcNsGroupDelete equ <RpcNsGroupDeleteA>
+      endif
+      ifndef RpcNsGroupMbrAdd
       RpcNsGroupMbrAdd equ <RpcNsGroupMbrAddA>
+      endif
+      ifndef RpcNsGroupMbrRemove
       RpcNsGroupMbrRemove equ <RpcNsGroupMbrRemoveA>
+      endif
+      ifndef RpcNsGroupMbrInqBegin
       RpcNsGroupMbrInqBegin equ <RpcNsGroupMbrInqBeginA>
+      endif
+      ifndef RpcNsGroupMbrInqNext
       RpcNsGroupMbrInqNext equ <RpcNsGroupMbrInqNextA>
+      endif
+      ifndef RpcNsEntryExpandName
       RpcNsEntryExpandName equ <RpcNsEntryExpandNameA>
+      endif
+      ifndef RpcNsEntryObjectInqBegin
       RpcNsEntryObjectInqBegin equ <RpcNsEntryObjectInqBeginA>
+      endif
+      ifndef RpcNsMgmtBindingUnexport
       RpcNsMgmtBindingUnexport equ <RpcNsMgmtBindingUnexportA>
+      endif
+      ifndef RpcNsMgmtEntryCreate
       RpcNsMgmtEntryCreate equ <RpcNsMgmtEntryCreateA>
+      endif
+      ifndef RpcNsMgmtEntryDelete
       RpcNsMgmtEntryDelete equ <RpcNsMgmtEntryDeleteA>
+      endif
+      ifndef RpcNsMgmtEntryInqIfIds
       RpcNsMgmtEntryInqIfIds equ <RpcNsMgmtEntryInqIfIdsA>
+      endif
+      ifndef RpcNsProfileDelete
       RpcNsProfileDelete equ <RpcNsProfileDeleteA>
+      endif
+      ifndef RpcNsProfileEltAdd
       RpcNsProfileEltAdd equ <RpcNsProfileEltAddA>
+      endif
+      ifndef RpcNsProfileEltRemove
       RpcNsProfileEltRemove equ <RpcNsProfileEltRemoveA>
+      endif
+      ifndef RpcNsProfileEltInqBegin
       RpcNsProfileEltInqBegin equ <RpcNsProfileEltInqBeginA>
+      endif
+      ifndef RpcNsProfileEltInqNext
       RpcNsProfileEltInqNext equ <RpcNsProfileEltInqNextA>
+      endif
+      ifndef RpcNsBindingExportPnP
       RpcNsBindingExportPnP equ <RpcNsBindingExportPnPA>
+      endif
+      ifndef RpcNsBindingUnexportPnP
       RpcNsBindingUnexportPnP equ <RpcNsBindingUnexportPnPA>
+      endif
     endif
   endif
 endif
-

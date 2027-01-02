@@ -1,13 +1,18 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\shtypes.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\shtypes.h
+;             Created on (UTC) 11/09/2021 17:32:34
+;             Last modified on (UTC) 11/09/2021 17:32:34
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
+  ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
+  endif
 endif
 ifndef __REQUIRED_RPCSAL_H_VERSION__
+  ifndef __REQUIRED_RPCSAL_H_VERSION__
   __REQUIRED_RPCSAL_H_VERSION__ equ 100
+  endif
 endif
 include rpc.inc
 include rpcndr.inc
@@ -16,91 +21,100 @@ ifndef __RPCNDR_H_VERSION__
 endif
 ifndef __shtypes_h__
   __shtypes_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   include wtypes.inc
   include unknwn.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
   ifndef DUMMYUNIONNAME
     ifdef NONAMELESSUNION
+      ifndef DUMMYUNIONNAME
       DUMMYUNIONNAME equ <u>
+      endif
+      ifndef DUMMYUNIONNAME2
       DUMMYUNIONNAME2 equ <u2>
+      endif
+      ifndef DUMMYUNIONNAME3
       DUMMYUNIONNAME3 equ <u3>
+      endif
+      ifndef DUMMYUNIONNAME4
       DUMMYUNIONNAME4 equ <u4>
+      endif
+      ifndef DUMMYUNIONNAME5
       DUMMYUNIONNAME5 equ <u5>
+      endif
     else
+      ifndef DUMMYUNIONNAME
       DUMMYUNIONNAME equ <>
+      endif
+      ifndef DUMMYUNIONNAME2
       DUMMYUNIONNAME2 equ <>
+      endif
+      ifndef DUMMYUNIONNAME3
       DUMMYUNIONNAME3 equ <>
+      endif
+      ifndef DUMMYUNIONNAME4
       DUMMYUNIONNAME4 equ <>
+      endif
+      ifndef DUMMYUNIONNAME5
       DUMMYUNIONNAME5 equ <>
+      endif
     endif
   endif
-  include pshpack1.inc
-  SHITEMID struct
+  @PackPush 1
+  SHITEMID struct @Align
     cb USHORT ?
     abID BYTE 1 dup (?)
   SHITEMID ends
   _SHITEMID typedef SHITEMID
-  include poppack.inc
+  @PackPop
   if Defined(_M_IX86)
     __unaligned equ <>
   endif
   LPSHITEMID typedef ptr SHITEMID
   LPCSHITEMID typedef ptr SHITEMID
-  include pshpack1.inc
-  ITEMIDLIST struct
+  @PackPush 1
+  ITEMIDLIST struct @Align
     mkid SHITEMID <>
   ITEMIDLIST ends
   _ITEMIDLIST typedef ITEMIDLIST
-  if Defined(STRICT_TYPED_ITEMIDS) and Defined(__cplusplus)
-    ;[...]
-  else
-    ITEMIDLIST_RELATIVE typedef ITEMIDLIST
-    ITEMID_CHILD typedef ITEMIDLIST
-    ITEMIDLIST_ABSOLUTE typedef ITEMIDLIST
-  endif
-  include poppack.inc
+  ;[...]
+  ITEMIDLIST_RELATIVE typedef ITEMIDLIST
+  ITEMID_CHILD typedef ITEMIDLIST
+  ITEMIDLIST_ABSOLUTE typedef ITEMIDLIST
+  @PackPop
   wirePIDL typedef ptr BYTE_BLOB
   LPITEMIDLIST typedef ptr ITEMIDLIST
   LPCITEMIDLIST typedef ptr ITEMIDLIST
-  if Defined(STRICT_TYPED_ITEMIDS) and Defined(__cplusplus)
-    ;[...]
-  else
-    PIDLIST_ABSOLUTE equ <LPITEMIDLIST>
-    PCIDLIST_ABSOLUTE equ <LPCITEMIDLIST>
-    PCUIDLIST_ABSOLUTE equ <LPCITEMIDLIST>
-    PIDLIST_RELATIVE equ <LPITEMIDLIST>
-    PCIDLIST_RELATIVE equ <LPCITEMIDLIST>
-    PUIDLIST_RELATIVE equ <LPITEMIDLIST>
-    PCUIDLIST_RELATIVE equ <LPCITEMIDLIST>
-    PITEMID_CHILD equ <LPITEMIDLIST>
-    PCITEMID_CHILD equ <LPCITEMIDLIST>
-    PUITEMID_CHILD equ <LPITEMIDLIST>
-    PCUITEMID_CHILD equ <LPCITEMIDLIST>
-    PCUITEMID_CHILD_ARRAY equ <ptr LPCITEMIDLIST>
-    PCUIDLIST_RELATIVE_ARRAY equ <ptr LPCITEMIDLIST>
-    PCIDLIST_ABSOLUTE_ARRAY equ <ptr LPCITEMIDLIST>
-    PCUIDLIST_ABSOLUTE_ARRAY equ <ptr LPCITEMIDLIST>
-  endif
-  ifdef MIDL_PASS
-    ;[...]
-  endif
+  PIDLIST_ABSOLUTE equ <LPITEMIDLIST>
+  PCIDLIST_ABSOLUTE equ <LPCITEMIDLIST>
+  PCUIDLIST_ABSOLUTE equ <LPCITEMIDLIST>
+  PIDLIST_RELATIVE equ <LPITEMIDLIST>
+  PCIDLIST_RELATIVE equ <LPCITEMIDLIST>
+  PUIDLIST_RELATIVE equ <LPITEMIDLIST>
+  PCUIDLIST_RELATIVE equ <LPCITEMIDLIST>
+  PITEMID_CHILD equ <LPITEMIDLIST>
+  PCITEMID_CHILD equ <LPCITEMIDLIST>
+  PUITEMID_CHILD equ <LPITEMIDLIST>
+  PCUITEMID_CHILD equ <LPCITEMIDLIST>
+  PCUITEMID_CHILD_ARRAY typedef ptr LPCITEMIDLIST
+  PCUIDLIST_RELATIVE_ARRAY typedef ptr LPCITEMIDLIST
+  PCIDLIST_ABSOLUTE_ARRAY typedef ptr LPCITEMIDLIST
+  PCUIDLIST_ABSOLUTE_ARRAY typedef ptr LPCITEMIDLIST
   STRRET_TYPE typedef SDWORD
   STRRET_WSTR equ 0
   STRRET_OFFSET equ 1h
   STRRET_CSTR equ 2h
   tagSTRRET_TYPE typedef STRRET_TYPE
-  
-  if Defined(_MSC_VER) and (_MSC_VER ge 1200)
-  endif
-  include pshpack8.inc
-  STRRET struct
+
+  @PackPush 8
+  STRRET struct @Align
     uType UINT ?
+    align TARGET_BITNESS/8
     union
       pOleStr LPWSTR ?
       uOffset UINT ?
@@ -108,20 +122,17 @@ ifndef __shtypes_h__
     ends
   STRRET ends
   _STRRET typedef STRRET
-  include poppack.inc
-  if Defined(_MSC_VER) and (_MSC_VER ge 1200)
-  endif
+  @PackPop
   LPSTRRET typedef ptr STRRET
-  include pshpack1.inc
-  SHELLDETAILS struct
+  @PackPush 1
+  SHELLDETAILS struct @Align
     fmt SDWORD ?
     cxChar SDWORD ?
     str_ STRRET <>
   SHELLDETAILS ends
   _SHELLDETAILS typedef SHELLDETAILS
-  LPSHELLDETAILS typedef ptr _SHELLDETAILS
-  
-  include poppack.inc
+  LPSHELLDETAILS typedef ptr SHELLDETAILS
+  @PackPop
   if (_WIN32_IE ge _WIN32_IE_IE60SP2)
     PERCEIVED typedef SDWORD
     PERCEIVED_TYPE_FIRST equ -3
@@ -141,7 +152,7 @@ ifndef __shtypes_h__
     PERCEIVED_TYPE_CONTACTS equ 10
     PERCEIVED_TYPE_LAST equ 10
     tagPERCEIVED typedef PERCEIVED
-    
+
     PERCEIVEDFLAG_UNDEFINED equ 0000h
     PERCEIVEDFLAG_SOFTCODED equ 0001h
     PERCEIVEDFLAG_HARDCODED equ 0002h
@@ -152,51 +163,24 @@ ifndef __shtypes_h__
     PERCEIVEDFLAG typedef DWORD
   endif
   if (NTDDI_VERSION ge NTDDI_VISTA)
-    COMDLG_FILTERSPEC struct
+    COMDLG_FILTERSPEC struct @Align
       pszName LPCWSTR ?
       pszSpec LPCWSTR ?
     COMDLG_FILTERSPEC ends
     _COMDLG_FILTERSPEC typedef COMDLG_FILTERSPEC
   endif
   KNOWNFOLDERID typedef GUID
-  if 0
-    ;[...]
-  endif
-  ifdef __cplusplus
-    ;[...]
-  else
-    REFKNOWNFOLDERID equ <ptr KNOWNFOLDERID>
-  endif
+  ;[...]
+  REFKNOWNFOLDERID typedef ptr KNOWNFOLDERID
   KF_REDIRECT_FLAGS typedef DWORD
   FOLDERTYPEID typedef GUID
-  if 0
-    ;[...]
-  endif
-  ifdef __cplusplus
-    ;[...]
-  else
-    REFFOLDERTYPEID equ <ptr FOLDERTYPEID>
-  endif
+  REFFOLDERTYPEID typedef ptr FOLDERTYPEID
   TASKOWNERID typedef GUID
-  if 0
-    ;[...]
-  endif
-  ifdef __cplusplus
-    ;[...]
-  else
-    REFTASKOWNERID equ <ptr TASKOWNERID>
-  endif
+  REFTASKOWNERID typedef ptr TASKOWNERID
   ELEMENTID typedef GUID
-  if 0
-    ;[...]
-  endif
-  ifdef __cplusplus
-    ;[...]
-  else
-    REFELEMENTID equ <ptr ELEMENTID>
-  endif
+  REFELEMENTID typedef ptr ELEMENTID
   ifndef LF_FACESIZE
-    LOGFONTA struct
+    LOGFONTA struct @Align
       lfHeight LONG ?
       lfWidth LONG ?
       lfEscapement LONG ?
@@ -213,7 +197,7 @@ ifndef __shtypes_h__
       lfFaceName CHAR 32 dup (?)
     LOGFONTA ends
     tagLOGFONTA typedef LOGFONTA
-    LOGFONTW struct
+    LOGFONTW struct @Align
       lfHeight LONG ?
       lfWidth LONG ?
       lfEscapement LONG ?
@@ -254,7 +238,7 @@ ifndef __shtypes_h__
   SHCOLSTATE_FIXED_RATIO equ 4000h
   SHCOLSTATE_DISPLAYMASK equ 0f000h
   tagSHCOLSTATE typedef SHCOLSTATE
-  
+
   SHCOLSTATEF typedef DWORD
   SHCOLUMNID typedef PROPERTYKEY
   LPCSHCOLUMNID typedef ptr SHCOLUMNID
@@ -276,13 +260,8 @@ ifndef __shtypes_h__
   SCALE_400_PERCENT equ 400
   SCALE_450_PERCENT equ 450
   SCALE_500_PERCENT equ 500
-  
-  if _MSC_VER ge 1200
-  endif
+
   externdef __MIDL_itf_shtypes_0000_0000_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_shtypes_0000_0000_v0_0_s_ifspec:RPC_IF_HANDLE
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

@@ -1,209 +1,207 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\dvp.h', last modified: 19/04/2018 10:47
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\dvp.h
+;             Created on (UTC) 11/09/2021 17:29:48
+;             Last modified on (UTC) 11/09/2021 17:29:48
 
 ifndef __DVP_INCLUDED__
   __DVP_INCLUDED__ equ <>
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    if Defined(_WIN32) and ( not Defined(_NO_COM) or Defined(DEFINE_GUID))
-      DEFINE_GUID IID_IDDVideoPortContainer, 6C142760h, 0A733h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
-      DEFINE_GUID IID_IDirectDrawVideoPort, 0B36D93E0h, 2B43h, 11CFh, 0A2h, 0DEh, 00h, 0AAh, 00h, 0B9h, 33h, 56h
-      DEFINE_GUID IID_IDirectDrawVideoPortNotify, 0A655FB94h, 0589h, 4E57h, 0B3h, 33h, 56h, 7Ah, 89h, 46h, 8Ch, 88h
-      DEFINE_GUID DDVPTYPE_E_HREFH_VREFH, 54F39980h, 0DA60h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
-      DEFINE_GUID DDVPTYPE_E_HREFH_VREFL, 92783220h, 0DA60h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
-      DEFINE_GUID DDVPTYPE_E_HREFL_VREFH, 0A07A02E0h, 0DA60h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
-      DEFINE_GUID DDVPTYPE_E_HREFL_VREFL, 0E09C77E0h, 0DA60h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
-      DEFINE_GUID DDVPTYPE_CCIR656, 0FCA326A0h, 0DA60h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
-      DEFINE_GUID DDVPTYPE_BROOKTREE, 1352A560h, 0DA61h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
-      DEFINE_GUID DDVPTYPE_PHILIPS, 332CF160h, 0DA61h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
-    endif
+    DEFINE_GUID IID_IDDVideoPortContainer, 6C142760h, 0A733h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
+    DEFINE_GUID IID_IDirectDrawVideoPort, 0B36D93E0h, 2B43h, 11CFh, 0A2h, 0DEh, 00h, 0AAh, 00h, 0B9h, 33h, 56h
+    DEFINE_GUID IID_IDirectDrawVideoPortNotify, 0A655FB94h, 0589h, 4E57h, 0B3h, 33h, 56h, 7Ah, 89h, 46h, 8Ch, 88h
+    DEFINE_GUID DDVPTYPE_E_HREFH_VREFH, 54F39980h, 0DA60h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
+    DEFINE_GUID DDVPTYPE_E_HREFH_VREFL, 92783220h, 0DA60h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
+    DEFINE_GUID DDVPTYPE_E_HREFL_VREFH, 0A07A02E0h, 0DA60h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
+    DEFINE_GUID DDVPTYPE_E_HREFL_VREFL, 0E09C77E0h, 0DA60h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
+    DEFINE_GUID DDVPTYPE_CCIR656, 0FCA326A0h, 0DA60h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
+    DEFINE_GUID DDVPTYPE_BROOKTREE, 1352A560h, 0DA61h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
+    DEFINE_GUID DDVPTYPE_PHILIPS, 332CF160h, 0DA61h, 11CFh, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
     ifndef GUID_DEFS_ONLY
-      if Defined(_WIN32) and  not Defined(_NO_COM)
-        COM_NO_WINDOWS_H equ <>
-        include objbase.inc
-      else
-        ;[...]
+      ifndef COM_NO_WINDOWS_H
+      COM_NO_WINDOWS_H equ <>
       endif
+      include objbase.inc
+      ;[...]
       ifndef MAXULONG_PTR
+        ifndef ULONG_PTR
         ULONG_PTR equ <DWORD>
+        endif
       endif
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
       LPDDVIDEOPORTCONTAINER typedef ptr IDDVideoPortContainer
-      
       LPDIRECTDRAWVIDEOPORT typedef ptr IDirectDrawVideoPort
-      
       LPDIRECTDRAWVIDEOPORTNOTIFY typedef ptr IDirectDrawVideoPortNotify
-      
-      LPDDVIDEOPORTCONNECT typedef ptr _DDVIDEOPORTCONNECT
-      
-      LPDDVIDEOPORTCAPS typedef ptr _DDVIDEOPORTCAPS
-      
-      LPDDVIDEOPORTDESC typedef ptr _DDVIDEOPORTDESC
-      
-      LPDDVIDEOPORTINFO typedef ptr _DDVIDEOPORTINFO
-      
-      LPDDVIDEOPORTBANDWIDTH typedef ptr _DDVIDEOPORTBANDWIDTH
-      
-      LPDDVIDEOPORTSTATUS typedef ptr _DDVIDEOPORTSTATUS
-      
-      LPDDVIDEOPORTNOTIFY typedef ptr _DDVIDEOPORTNOTIFY
-      
-      DDVIDEOPORTCONTAINERCALLBACKS typedef IDDVideoPortContainerVtbl
-      
-      DIRECTDRAWVIDEOPORTCALLBACKS typedef IDirectDrawVideoPortVtbl
-      
-      DIRECTDRAWVIDEOPORTNOTIFYCALLBACKS typedef IDirectDrawVideoPortNotifyVtbl
-      
+      LPDDVIDEOPORTCONNECT typedef ptr DDVIDEOPORTCONNECT
+      LPDDVIDEOPORTCAPS typedef ptr DDVIDEOPORTCAPS
+      LPDDVIDEOPORTDESC typedef ptr DDVIDEOPORTDESC
+      LPDDVIDEOPORTINFO typedef ptr DDVIDEOPORTINFO
+      LPDDVIDEOPORTBANDWIDTH typedef ptr DDVIDEOPORTBANDWIDTH
+      LPDDVIDEOPORTSTATUS typedef ptr DDVIDEOPORTSTATUS
+      LPDDVIDEOPORTNOTIFY typedef ptr DDVIDEOPORTNOTIFY
+      ;DDVIDEOPORTCONTAINERCALLBACKS typedef IDDVideoPortContainerVtbl (written after IDDVideoPortContainerVtbl)
+      ;DIRECTDRAWVIDEOPORTCALLBACKS typedef IDirectDrawVideoPortVtbl (written after IDirectDrawVideoPortVtbl)
+      ;DIRECTDRAWVIDEOPORTNOTIFYCALLBACKS typedef IDirectDrawVideoPortNotifyVtbl (written after IDirectDrawVideoPortNotifyVtbl)
       TYPE_LPDDENUMVIDEOCALLBACK typedef proto WIN_STD_CALL_CONV :LPDDVIDEOPORTCAPS, :LPVOID
       LPDDENUMVIDEOCALLBACK typedef ptr TYPE_LPDDENUMVIDEOCALLBACK
-      if Defined(_WIN32) and  not Defined(_NO_COM)
-        INTERFACE equ <IDDVideoPortContainer>
-        DECLARE_INTERFACE_ IDDVideoPortContainer, IUnknown
-          STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-          STD_METHOD AddRef, :THIS_
-          STD_METHOD Release, :THIS_
-          STD_METHOD CreateVideoPort, :THIS_, :LPDDVIDEOPORTDESC, :ptr LPDIRECTDRAWVIDEOPORT, :ptr IUnknown
-          STD_METHOD EnumVideoPorts, :THIS_, :LPDDVIDEOPORTCAPS, :LPVOID, :LPDDENUMVIDEOCALLBACK
-          STD_METHOD GetVideoPortConnectInfo, :THIS_, :LPDWORD, :LPDDVIDEOPORTCONNECT
-          STD_METHOD QueryVideoPortStatus, :THIS_, :LPDDVIDEOPORTSTATUS
-        END_DECLARE_INTERFACE_
-        if  not Defined(__cplusplus) or Defined(CINTERFACE)
-          IVideoPortContainer_QueryInterface macro p, a, b
-            exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-          endm
-          IVideoPortContainer_AddRef macro p
-            exitm <(p) - lpVtbl - AddRef (p)>
-          endm
-          IVideoPortContainer_Release macro p
-            exitm <(p) - lpVtbl - Release (p)>
-          endm
-          IVideoPortContainer_CreateVideoPort macro p, a, b, c_, d
-            exitm <(p) - lpVtbl - CreateVideoPort (p, a, b, c_, d)>
-          endm
-          IVideoPortContainer_EnumVideoPorts macro p, a, b, c_, d
-            exitm <(p) - lpVtbl - EnumVideoPorts (p, a, b, c_, d)>
-          endm
-          IVideoPortContainer_GetVideoPortConnectInfo macro p, a, b, c_
-            exitm <(p) - lpVtbl - GetVideoPortConnectInfo (p, a, b, c_)>
-          endm
-          IVideoPortContainer_QueryVideoPortStatus macro p, a, b
-            exitm <(p) - lpVtbl - QueryVideoPortStatus (p, a, b)>
-          endm
-        else
-          ;[...]
-        endif
+
+      ifndef INTERFACE
+      INTERFACE equ <IDDVideoPortContainer>
       endif
-      if Defined(_WIN32) and  not Defined(_NO_COM)
-        INTERFACE equ <IDirectDrawVideoPort>
-        DECLARE_INTERFACE_ IDirectDrawVideoPort, IUnknown
-          STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-          STD_METHOD AddRef, :THIS_
-          STD_METHOD Release, :THIS_
-          STD_METHOD Flip, :THIS_, :DWORD
-          STD_METHOD GetBandwidthInfo, :THIS_, :DWORD, :DWORD, :DWORD, :LPDDVIDEOPORTBANDWIDTH
-          STD_METHOD GetColorControls, :THIS_
-          STD_METHOD GetInputFormats, :THIS_, :LPDDPIXELFORMAT, :DWORD
-          STD_METHOD GetOutputFormats, :THIS_, :LPDWORD, :LPDDPIXELFORMAT, :DWORD
-          STD_METHOD GetFieldPolarity, :THIS_
-          STD_METHOD GetVideoLine, :THIS_
-          STD_METHOD GetVideoSignalStatus, :THIS_
-          STD_METHOD SetColorControls, :THIS_
-          STD_METHOD SetTargetSurface, :THIS_, :DWORD
-          STD_METHOD StartVideo, :THIS_
-          STD_METHOD StopVideo, :THIS_
-          STD_METHOD UpdateVideo, :THIS_
-          STD_METHOD WaitForSync, :THIS_, :DWORD, :DWORD
-        END_DECLARE_INTERFACE_
-        if  not Defined(__cplusplus) or Defined(CINTERFACE)
-          IVideoPort_QueryInterface macro p, a, b
-            exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-          endm
-          IVideoPort_AddRef macro p
-            exitm <(p) - lpVtbl - AddRef (p)>
-          endm
-          IVideoPort_Release macro p
-            exitm <(p) - lpVtbl - Release (p)>
-          endm
-          IVideoPort_SetTargetSurface macro p, a, b
-            exitm <(p) - lpVtbl - SetTargetSurface (p, a, b)>
-          endm
-          IVideoPort_Flip macro p, a, b
-            exitm <(p) - lpVtbl - Flip (p, a, b)>
-          endm
-          IVideoPort_GetBandwidthInfo macro p, a, b, c_, d, e
-            exitm <(p) - lpVtbl - GetBandwidthInfo (p, a, b, c_, d, e)>
-          endm
-          IVideoPort_GetColorControls macro p, a
-            exitm <(p) - lpVtbl - GetColorControls (p, a)>
-          endm
-          IVideoPort_GetInputFormats macro p, a, b, c_
-            exitm <(p) - lpVtbl - GetInputFormats (p, a, b, c_)>
-          endm
-          IVideoPort_GetOutputFormats macro p, a, b, c_, d
-            exitm <(p) - lpVtbl - GetOutputFormats (p, a, b, c_, d)>
-          endm
-          IVideoPort_GetFieldPolarity macro p, a
-            exitm <(p) - lpVtbl - GetFieldPolarity (p, a)>
-          endm
-          IVideoPort_GetVideoLine macro p, a
-            exitm <(p) - lpVtbl - GetVideoLine (p, a)>
-          endm
-          IVideoPort_GetVideoSignalStatus macro p, a
-            exitm <(p) - lpVtbl - GetVideoSignalStatus (p, a)>
-          endm
-          IVideoPort_SetColorControls macro p, a
-            exitm <(p) - lpVtbl - SetColorControls (p, a)>
-          endm
-          IVideoPort_StartVideo macro p, a
-            exitm <(p) - lpVtbl - StartVideo (p, a)>
-          endm
-          IVideoPort_StopVideo macro p
-            exitm <(p) - lpVtbl - StopVideo (p)>
-          endm
-          IVideoPort_UpdateVideo macro p, a
-            exitm <(p) - lpVtbl - UpdateVideo (p, a)>
-          endm
-          IVideoPort_WaitForSync macro p, a, b, c_
-            exitm <(p) - lpVtbl - WaitForSync (p, a, b, c_)>
-          endm
-        else
-          ;[...]
-        endif
+      COM_INTERFACE_BEG IDDVideoPortContainer, IUnknown, <6C142760-A733-11CE-A521-0020AF0BE560>
+        COM_MTD_STD CreateVideoPort, DWORD, LPDDVIDEOPORTDESC, ptr LPDIRECTDRAWVIDEOPORT, ptr IUnknown
+        COM_MTD_STD EnumVideoPorts, DWORD, LPDDVIDEOPORTCAPS, LPVOID, LPDDENUMVIDEOCALLBACK
+        COM_MTD_STD GetVideoPortConnectInfo, DWORD, LPDWORD, LPDDVIDEOPORTCONNECT
+        COM_MTD_STD QueryVideoPortStatus, DWORD, LPDDVIDEOPORTSTATUS
+      COM_INTERFACE_END
+
+      IVideoPortContainer_QueryInterface macro p, a, b
+        .err <IVideoPortContainer_QueryInterface: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPortContainer_AddRef macro p
+        .err <IVideoPortContainer_AddRef: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPortContainer_Release macro p
+        .err <IVideoPortContainer_Release: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPortContainer_CreateVideoPort macro p, a, b, c_, d
+        .err <IVideoPortContainer_CreateVideoPort: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPortContainer_EnumVideoPorts macro p, a, b, c_, d
+        .err <IVideoPortContainer_EnumVideoPorts: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPortContainer_GetVideoPortConnectInfo macro p, a, b, c_
+        .err <IVideoPortContainer_GetVideoPortConnectInfo: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPortContainer_QueryVideoPortStatus macro p, a, b
+        .err <IVideoPortContainer_QueryVideoPortStatus: C code, not translated>
+        exitm <0>
+      endm
+      ifndef INTERFACE
+      INTERFACE equ <IDirectDrawVideoPort>
       endif
+      COM_INTERFACE_BEG IDirectDrawVideoPort, IUnknown, <B36D93E0-2B43-11CF-A2DE-00AA00B93356>
+        COM_MTD_STD Flip, LPDIRECTDRAWSURFACE, DWORD
+        COM_MTD_STD GetBandwidthInfo, LPDDPIXELFORMAT, DWORD, DWORD, DWORD, LPDDVIDEOPORTBANDWIDTH
+        COM_MTD_STD GetColorControls, LPDDCOLORCONTROL
+        COM_MTD_STD GetInputFormats, LPDWORD, LPDDPIXELFORMAT, DWORD
+        COM_MTD_STD GetOutputFormats, LPDDPIXELFORMAT, LPDWORD, LPDDPIXELFORMAT, DWORD
+        COM_MTD_STD GetFieldPolarity, LPBOOL
+        COM_MTD_STD GetVideoLine, LPDWORD
+        COM_MTD_STD GetVideoSignalStatus, LPDWORD
+        COM_MTD_STD SetColorControls, LPDDCOLORCONTROL
+        COM_MTD_STD SetTargetSurface, LPDIRECTDRAWSURFACE, DWORD
+        COM_MTD_STD StartVideo, LPDDVIDEOPORTINFO
+        COM_MTD_STD StopVideo
+        COM_MTD_STD UpdateVideo, LPDDVIDEOPORTINFO
+        COM_MTD_STD WaitForSync, DWORD, DWORD, DWORD
+      COM_INTERFACE_END
+
+      IVideoPort_QueryInterface macro p, a, b
+        .err <IVideoPort_QueryInterface: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_AddRef macro p
+        .err <IVideoPort_AddRef: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_Release macro p
+        .err <IVideoPort_Release: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_SetTargetSurface macro p, a, b
+        .err <IVideoPort_SetTargetSurface: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_Flip macro p, a, b
+        .err <IVideoPort_Flip: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_GetBandwidthInfo macro p, a, b, c_, d, e
+        .err <IVideoPort_GetBandwidthInfo: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_GetColorControls macro p, a
+        .err <IVideoPort_GetColorControls: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_GetInputFormats macro p, a, b, c_
+        .err <IVideoPort_GetInputFormats: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_GetOutputFormats macro p, a, b, c_, d
+        .err <IVideoPort_GetOutputFormats: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_GetFieldPolarity macro p, a
+        .err <IVideoPort_GetFieldPolarity: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_GetVideoLine macro p, a
+        .err <IVideoPort_GetVideoLine: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_GetVideoSignalStatus macro p, a
+        .err <IVideoPort_GetVideoSignalStatus: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_SetColorControls macro p, a
+        .err <IVideoPort_SetColorControls: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_StartVideo macro p, a
+        .err <IVideoPort_StartVideo: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_StopVideo macro p
+        .err <IVideoPort_StopVideo: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_UpdateVideo macro p, a
+        .err <IVideoPort_UpdateVideo: C code, not translated>
+        exitm <0>
+      endm
+      IVideoPort_WaitForSync macro p, a, b, c_
+        .err <IVideoPort_WaitForSync: C code, not translated>
+        exitm <0>
+      endm
       if (_WIN32_WINNT ge _WIN32_WINNT_WINXP)
-        if Defined(_WIN32) and  not Defined(_NO_COM)
-          INTERFACE equ <IDirectDrawVideoPortNotify>
-          DECLARE_INTERFACE_ IDirectDrawVideoPortNotify, IUnknown
-            STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-            STD_METHOD AddRef, :THIS_
-            STD_METHOD Release, :THIS_
-            STD_METHOD AcquireNotification, :ptr THIS_, :LPDDVIDEOPORTNOTIFY
-            STD_METHOD ReleaseNotification, :THIS_
-          END_DECLARE_INTERFACE_
-          if  not Defined(__cplusplus) or Defined(CINTERFACE)
-            IVideoPortNotify_QueryInterface macro p, a, b
-              exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-            endm
-            IVideoPortNotify_AddRef macro p
-              exitm <(p) - lpVtbl - AddRef (p)>
-            endm
-            IVideoPortNotify_Release macro p
-              exitm <(p) - lpVtbl - Release (p)>
-            endm
-            IVideoPortNotify_AcquireNotification macro p, a, b
-              exitm <(p) - lpVtbl - AcquireNotification (p, a, b)>
-            endm
-            IVideoPortNotify_ReleaseNotification macro p, a
-              exitm <(p) - lpVtbl - ReleaseNotification (p, a)>
-            endm
-          else
-            ;[...]
-          endif
+        ifndef INTERFACE
+        INTERFACE equ <IDirectDrawVideoPortNotify>
         endif
+        COM_INTERFACE_BEG IDirectDrawVideoPortNotify, IUnknown, <A655FB94-0589-4E57-B333-567A89468C88>
+          COM_MTD_STD AcquireNotification, ptr HANDLE, LPDDVIDEOPORTNOTIFY
+          COM_MTD_STD ReleaseNotification, HANDLE
+        COM_INTERFACE_END
+
+        IVideoPortNotify_QueryInterface macro p, a, b
+          .err <IVideoPortNotify_QueryInterface: C code, not translated>
+          exitm <0>
+        endm
+        IVideoPortNotify_AddRef macro p
+          .err <IVideoPortNotify_AddRef: C code, not translated>
+          exitm <0>
+        endm
+        IVideoPortNotify_Release macro p
+          .err <IVideoPortNotify_Release: C code, not translated>
+          exitm <0>
+        endm
+        IVideoPortNotify_AcquireNotification macro p, a, b
+          .err <IVideoPortNotify_AcquireNotification: C code, not translated>
+          exitm <0>
+        endm
+        IVideoPortNotify_ReleaseNotification macro p, a
+          .err <IVideoPortNotify_ReleaseNotification: C code, not translated>
+          exitm <0>
+        endm
+        ;[...]
       endif
       DDVIDEOPORTCONNECT struct
         dwSize DWORD ?
@@ -212,7 +210,6 @@ ifndef __DVP_INCLUDED__
         dwFlags DWORD ?
         dwReserved1 ULONG_PTR ?
       DDVIDEOPORTCONNECT ends
-
       _DDVIDEOPORTCONNECT typedef DDVIDEOPORTCONNECT
       DDVIDEOPORTCAPS struct
         dwSize DWORD ?
@@ -235,7 +232,6 @@ ifndef __DVP_INCLUDED__
         wNumFilterTapsX WORD ?
         wNumFilterTapsY WORD ?
       DDVIDEOPORTCAPS ends
-
       _DDVIDEOPORTCAPS typedef DDVIDEOPORTCAPS
       DDVPD_WIDTH equ 00000001h
       DDVPD_HEIGHT equ 00000002h
@@ -259,7 +255,6 @@ ifndef __DVP_INCLUDED__
         dwReserved2 ULONG_PTR ?
         dwReserved3 ULONG_PTR ?
       DDVIDEOPORTDESC ends
-
       _DDVIDEOPORTDESC typedef DDVIDEOPORTDESC
       DDVIDEOPORTINFO struct
         dwSize DWORD ?
@@ -276,7 +271,6 @@ ifndef __DVP_INCLUDED__
         dwReserved1 ULONG_PTR ?
         dwReserved2 ULONG_PTR ?
       DDVIDEOPORTINFO ends
-
       _DDVIDEOPORTINFO typedef DDVIDEOPORTINFO
       DDVIDEOPORTBANDWIDTH struct
         dwSize DWORD ?
@@ -288,7 +282,6 @@ ifndef __DVP_INCLUDED__
         dwReserved1 ULONG_PTR ?
         dwReserved2 ULONG_PTR ?
       DDVIDEOPORTBANDWIDTH ends
-
       _DDVIDEOPORTBANDWIDTH typedef DDVIDEOPORTBANDWIDTH
       DDVIDEOPORTSTATUS struct
         dwSize DWORD ?
@@ -299,7 +292,6 @@ ifndef __DVP_INCLUDED__
         dwReserved2 ULONG_PTR ?
         dwReserved3 ULONG_PTR ?
       DDVIDEOPORTSTATUS ends
-
       _DDVIDEOPORTSTATUS typedef DDVIDEOPORTSTATUS
       DDVIDEOPORTNOTIFY struct
         ApproximateTimeStamp LARGE_INTEGER <>
@@ -307,7 +299,6 @@ ifndef __DVP_INCLUDED__
         dwSurfaceIndex UINT ?
         lDone LONG ?
       DDVIDEOPORTNOTIFY ends
-
       _DDVIDEOPORTNOTIFY typedef DDVIDEOPORTNOTIFY
       DDVPCONNECT_DOUBLECLOCK equ 00000001h
       DDVPCONNECT_VACT equ 00000002h
@@ -388,10 +379,7 @@ ifndef __DVP_INCLUDED__
       DDVPCREATE_VIDEOONLY equ 00000002h
       DDVPSTATUS_VBIONLY equ 00000001h
       DDVPSTATUS_VIDEOONLY equ 00000002h
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
     endif
   endif
 endif
-

@@ -1672,6 +1672,12 @@ Method Application.OnClose, uses xbx xsi, wParam:WPARAM, lParam:LPARAM
   SetObject xsi
   mov dMsg, eax                                         ;Save windows message passed in eax
 
+  invoke GitCloseAsk                                    ;A commit or push is running (ADE_GitHub.inc)
+  .if eax == FALSE
+    xor eax, eax                                        ;Closing cancelled
+    ExitMethod
+  .endif
+
   ;Save the solution, ask the Editors to save their content, save the workspace (next to the
   ;solution) and close the Editors. The user can cancel closing.
   mov dQOp, QOP_EXIT                                    ;The questions name the exit

@@ -1,13 +1,18 @@
-;Include file created by h2incX, Version C.01.00, 20/07/2019 16:32
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'D:\ObjAsm\Projects\32\h2IncX\Header_10.0.17763.0\activdbg.h', last modified: 22/10/2018 21:37
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 20:52:12
+;(C) G. Friedrich April 2024
+;Source file: z:\fx\gen2\header\10.0.22000.0\um\activdbg.h
+;             Created on (UTC) 01/01/2027 20:33:06
+;             Last modified on (UTC) 01/01/2027 20:33:06
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
+  ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
+  endif
 endif
 ifndef __REQUIRED_RPCSAL_H_VERSION__
+  ifndef __REQUIRED_RPCSAL_H_VERSION__
   __REQUIRED_RPCSAL_H_VERSION__ equ 100
+  endif
 endif
 include rpc.inc
 include rpcndr.inc
@@ -20,658 +25,510 @@ ifndef COM_NO_WINDOWS_H
 endif
 ifndef __activdbg_h__
   __activdbg_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   ifndef __IActiveScriptDebug32_FWD_DEFINED__
     __IActiveScriptDebug32_FWD_DEFINED__ equ <>
-    ;IActiveScriptDebug32 typedef IActiveScriptDebug32
-    
   endif
   ifndef __IActiveScriptDebug64_FWD_DEFINED__
     __IActiveScriptDebug64_FWD_DEFINED__ equ <>
-    ;IActiveScriptDebug64 typedef IActiveScriptDebug64
-    
   endif
   ifndef __IActiveScriptSiteDebug32_FWD_DEFINED__
     __IActiveScriptSiteDebug32_FWD_DEFINED__ equ <>
-    ;IActiveScriptSiteDebug32 typedef IActiveScriptSiteDebug32
-    
   endif
   ifndef __IActiveScriptSiteDebug64_FWD_DEFINED__
     __IActiveScriptSiteDebug64_FWD_DEFINED__ equ <>
-    ;IActiveScriptSiteDebug64 typedef IActiveScriptSiteDebug64
-    
   endif
   ifndef __IActiveScriptSiteDebugEx_FWD_DEFINED__
     __IActiveScriptSiteDebugEx_FWD_DEFINED__ equ <>
-    ;IActiveScriptSiteDebugEx typedef IActiveScriptSiteDebugEx
-    
   endif
   ifndef __IActiveScriptErrorDebug_FWD_DEFINED__
     __IActiveScriptErrorDebug_FWD_DEFINED__ equ <>
-    ;IActiveScriptErrorDebug typedef IActiveScriptErrorDebug
-    
   endif
   ifndef __IDebugCodeContext_FWD_DEFINED__
     __IDebugCodeContext_FWD_DEFINED__ equ <>
-    ;IDebugCodeContext typedef IDebugCodeContext
-    
   endif
   ifndef __IDebugExpression_FWD_DEFINED__
     __IDebugExpression_FWD_DEFINED__ equ <>
-    ;IDebugExpression typedef IDebugExpression
-    
   endif
   ifndef __IDebugExpressionContext_FWD_DEFINED__
     __IDebugExpressionContext_FWD_DEFINED__ equ <>
-    ;IDebugExpressionContext typedef IDebugExpressionContext
-    
   endif
   ifndef __IDebugExpressionCallBack_FWD_DEFINED__
     __IDebugExpressionCallBack_FWD_DEFINED__ equ <>
-    ;IDebugExpressionCallBack typedef IDebugExpressionCallBack
-    
   endif
   ifndef __IDebugStackFrame_FWD_DEFINED__
     __IDebugStackFrame_FWD_DEFINED__ equ <>
-    ;IDebugStackFrame typedef IDebugStackFrame
-    
   endif
   ifndef __IDebugStackFrameSniffer_FWD_DEFINED__
     __IDebugStackFrameSniffer_FWD_DEFINED__ equ <>
-    ;IDebugStackFrameSniffer typedef IDebugStackFrameSniffer
-    
   endif
   ifndef __IDebugStackFrameSnifferEx32_FWD_DEFINED__
     __IDebugStackFrameSnifferEx32_FWD_DEFINED__ equ <>
-    ;IDebugStackFrameSnifferEx32 typedef IDebugStackFrameSnifferEx32
-    
   endif
   ifndef __IDebugStackFrameSnifferEx64_FWD_DEFINED__
     __IDebugStackFrameSnifferEx64_FWD_DEFINED__ equ <>
-    ;IDebugStackFrameSnifferEx64 typedef IDebugStackFrameSnifferEx64
-    
   endif
   ifndef __IDebugSyncOperation_FWD_DEFINED__
     __IDebugSyncOperation_FWD_DEFINED__ equ <>
-    ;IDebugSyncOperation typedef IDebugSyncOperation
-    
   endif
   ifndef __IDebugAsyncOperation_FWD_DEFINED__
     __IDebugAsyncOperation_FWD_DEFINED__ equ <>
-    ;IDebugAsyncOperation typedef IDebugAsyncOperation
-    
   endif
   ifndef __IDebugAsyncOperationCallBack_FWD_DEFINED__
     __IDebugAsyncOperationCallBack_FWD_DEFINED__ equ <>
-    ;IDebugAsyncOperationCallBack typedef IDebugAsyncOperationCallBack
-    
   endif
   ifndef __IEnumDebugCodeContexts_FWD_DEFINED__
     __IEnumDebugCodeContexts_FWD_DEFINED__ equ <>
-    ;IEnumDebugCodeContexts typedef IEnumDebugCodeContexts
-    
   endif
   ifndef __IEnumDebugStackFrames_FWD_DEFINED__
     __IEnumDebugStackFrames_FWD_DEFINED__ equ <>
-    ;IEnumDebugStackFrames typedef IEnumDebugStackFrames
-    
   endif
   ifndef __IEnumDebugStackFrames64_FWD_DEFINED__
     __IEnumDebugStackFrames64_FWD_DEFINED__ equ <>
-    ;IEnumDebugStackFrames64 typedef IEnumDebugStackFrames64
-    
   endif
   ifndef __IDebugDocumentInfo_FWD_DEFINED__
     __IDebugDocumentInfo_FWD_DEFINED__ equ <>
-    ;IDebugDocumentInfo typedef IDebugDocumentInfo
-    
   endif
   ifndef __IDebugDocumentProvider_FWD_DEFINED__
     __IDebugDocumentProvider_FWD_DEFINED__ equ <>
-    ;IDebugDocumentProvider typedef IDebugDocumentProvider
-    
   endif
   ifndef __IDebugDocument_FWD_DEFINED__
     __IDebugDocument_FWD_DEFINED__ equ <>
-    ;IDebugDocument typedef IDebugDocument
-    
   endif
   ifndef __IDebugDocumentText_FWD_DEFINED__
     __IDebugDocumentText_FWD_DEFINED__ equ <>
-    ;IDebugDocumentText typedef IDebugDocumentText
-    
   endif
   ifndef __IDebugDocumentTextEvents_FWD_DEFINED__
     __IDebugDocumentTextEvents_FWD_DEFINED__ equ <>
-    ;IDebugDocumentTextEvents typedef IDebugDocumentTextEvents
-    
   endif
   ifndef __IDebugDocumentTextAuthor_FWD_DEFINED__
     __IDebugDocumentTextAuthor_FWD_DEFINED__ equ <>
-    ;IDebugDocumentTextAuthor typedef IDebugDocumentTextAuthor
-    
   endif
   ifndef __IDebugDocumentTextExternalAuthor_FWD_DEFINED__
     __IDebugDocumentTextExternalAuthor_FWD_DEFINED__ equ <>
-    ;IDebugDocumentTextExternalAuthor typedef IDebugDocumentTextExternalAuthor
-    
   endif
   ifndef __IDebugDocumentHelper32_FWD_DEFINED__
     __IDebugDocumentHelper32_FWD_DEFINED__ equ <>
-    ;IDebugDocumentHelper32 typedef IDebugDocumentHelper32
-    
   endif
   ifndef __IDebugDocumentHelper64_FWD_DEFINED__
     __IDebugDocumentHelper64_FWD_DEFINED__ equ <>
-    ;IDebugDocumentHelper64 typedef IDebugDocumentHelper64
-    
   endif
   ifndef __IDebugDocumentHost_FWD_DEFINED__
     __IDebugDocumentHost_FWD_DEFINED__ equ <>
-    ;IDebugDocumentHost typedef IDebugDocumentHost
-    
   endif
   ifndef __IDebugDocumentContext_FWD_DEFINED__
     __IDebugDocumentContext_FWD_DEFINED__ equ <>
-    ;IDebugDocumentContext typedef IDebugDocumentContext
-    
   endif
   ifndef __IDebugSessionProvider_FWD_DEFINED__
     __IDebugSessionProvider_FWD_DEFINED__ equ <>
-    ;IDebugSessionProvider typedef IDebugSessionProvider
-    
   endif
   ifndef __IApplicationDebugger_FWD_DEFINED__
     __IApplicationDebugger_FWD_DEFINED__ equ <>
-    ;IApplicationDebugger typedef IApplicationDebugger
-    
   endif
   ifndef __IApplicationDebuggerUI_FWD_DEFINED__
     __IApplicationDebuggerUI_FWD_DEFINED__ equ <>
-    ;IApplicationDebuggerUI typedef IApplicationDebuggerUI
-    
   endif
   ifndef __IMachineDebugManager_FWD_DEFINED__
     __IMachineDebugManager_FWD_DEFINED__ equ <>
-    ;IMachineDebugManager typedef IMachineDebugManager
-    
   endif
   ifndef __IMachineDebugManagerCookie_FWD_DEFINED__
     __IMachineDebugManagerCookie_FWD_DEFINED__ equ <>
-    ;IMachineDebugManagerCookie typedef IMachineDebugManagerCookie
-    
   endif
   ifndef __IMachineDebugManagerEvents_FWD_DEFINED__
     __IMachineDebugManagerEvents_FWD_DEFINED__ equ <>
-    ;IMachineDebugManagerEvents typedef IMachineDebugManagerEvents
-    
   endif
   ifndef __IProcessDebugManager32_FWD_DEFINED__
     __IProcessDebugManager32_FWD_DEFINED__ equ <>
-    ;IProcessDebugManager32 typedef IProcessDebugManager32
-    
   endif
   ifndef __IProcessDebugManager64_FWD_DEFINED__
     __IProcessDebugManager64_FWD_DEFINED__ equ <>
-    ;IProcessDebugManager64 typedef IProcessDebugManager64
-    
   endif
   ifndef __IRemoteDebugApplication_FWD_DEFINED__
     __IRemoteDebugApplication_FWD_DEFINED__ equ <>
-    ;IRemoteDebugApplication typedef IRemoteDebugApplication
-    
   endif
   ifndef __IDebugApplication32_FWD_DEFINED__
     __IDebugApplication32_FWD_DEFINED__ equ <>
-    ;IDebugApplication32 typedef IDebugApplication32
-    
   endif
   ifndef __IDebugApplication64_FWD_DEFINED__
     __IDebugApplication64_FWD_DEFINED__ equ <>
-    ;IDebugApplication64 typedef IDebugApplication64
-    
   endif
   ifndef __IRemoteDebugApplicationEvents_FWD_DEFINED__
     __IRemoteDebugApplicationEvents_FWD_DEFINED__ equ <>
-    ;IRemoteDebugApplicationEvents typedef IRemoteDebugApplicationEvents
-    
   endif
   ifndef __IDebugApplicationNode_FWD_DEFINED__
     __IDebugApplicationNode_FWD_DEFINED__ equ <>
-    ;IDebugApplicationNode typedef IDebugApplicationNode
-    
   endif
   ifndef __IDebugApplicationNodeEvents_FWD_DEFINED__
     __IDebugApplicationNodeEvents_FWD_DEFINED__ equ <>
-    ;IDebugApplicationNodeEvents typedef IDebugApplicationNodeEvents
-    
   endif
   ifndef __AsyncIDebugApplicationNodeEvents_FWD_DEFINED__
     __AsyncIDebugApplicationNodeEvents_FWD_DEFINED__ equ <>
-    ;AsyncIDebugApplicationNodeEvents typedef AsyncIDebugApplicationNodeEvents
-    
   endif
   ifndef __IDebugThreadCall32_FWD_DEFINED__
     __IDebugThreadCall32_FWD_DEFINED__ equ <>
-    ;IDebugThreadCall32 typedef IDebugThreadCall32
-    
   endif
   ifndef __IDebugThreadCall64_FWD_DEFINED__
     __IDebugThreadCall64_FWD_DEFINED__ equ <>
-    ;IDebugThreadCall64 typedef IDebugThreadCall64
-    
   endif
   ifndef __IRemoteDebugApplicationThread_FWD_DEFINED__
     __IRemoteDebugApplicationThread_FWD_DEFINED__ equ <>
-    ;IRemoteDebugApplicationThread typedef IRemoteDebugApplicationThread
-    
   endif
   ifndef __IDebugApplicationThread_FWD_DEFINED__
     __IDebugApplicationThread_FWD_DEFINED__ equ <>
-    ;IDebugApplicationThread typedef IDebugApplicationThread
-    
   endif
   ifndef __IDebugApplicationThread64_FWD_DEFINED__
     __IDebugApplicationThread64_FWD_DEFINED__ equ <>
-    ;IDebugApplicationThread64 typedef IDebugApplicationThread64
-    
   endif
   ifndef __IDebugCookie_FWD_DEFINED__
     __IDebugCookie_FWD_DEFINED__ equ <>
-    ;IDebugCookie typedef IDebugCookie
-    
   endif
   ifndef __IEnumDebugApplicationNodes_FWD_DEFINED__
     __IEnumDebugApplicationNodes_FWD_DEFINED__ equ <>
-    ;IEnumDebugApplicationNodes typedef IEnumDebugApplicationNodes
-    
   endif
   ifndef __IEnumRemoteDebugApplications_FWD_DEFINED__
     __IEnumRemoteDebugApplications_FWD_DEFINED__ equ <>
-    ;IEnumRemoteDebugApplications typedef IEnumRemoteDebugApplications
-    
   endif
   ifndef __IEnumRemoteDebugApplicationThreads_FWD_DEFINED__
     __IEnumRemoteDebugApplicationThreads_FWD_DEFINED__ equ <>
-    ;IEnumRemoteDebugApplicationThreads typedef IEnumRemoteDebugApplicationThreads
-    
   endif
   ifndef __IDebugFormatter_FWD_DEFINED__
     __IDebugFormatter_FWD_DEFINED__ equ <>
-    ;IDebugFormatter typedef IDebugFormatter
-    
   endif
   ifndef __ISimpleConnectionPoint_FWD_DEFINED__
     __ISimpleConnectionPoint_FWD_DEFINED__ equ <>
-    ;ISimpleConnectionPoint typedef ISimpleConnectionPoint
-    
   endif
   ifndef __IDebugHelper_FWD_DEFINED__
     __IDebugHelper_FWD_DEFINED__ equ <>
-    ;IDebugHelper typedef IDebugHelper
-    
   endif
   ifndef __IEnumDebugExpressionContexts_FWD_DEFINED__
     __IEnumDebugExpressionContexts_FWD_DEFINED__ equ <>
-    ;IEnumDebugExpressionContexts typedef IEnumDebugExpressionContexts
-    
   endif
   ifndef __IProvideExpressionContexts_FWD_DEFINED__
     __IProvideExpressionContexts_FWD_DEFINED__ equ <>
-    ;IProvideExpressionContexts typedef IProvideExpressionContexts
-    
   endif
   ifndef __IActiveScriptDebug32_FWD_DEFINED__
+    ifndef __IActiveScriptDebug32_FWD_DEFINED__
     __IActiveScriptDebug32_FWD_DEFINED__ equ <>
-    ;IActiveScriptDebug32 typedef IActiveScriptDebug32
-    
+    endif
   endif
   ifndef __IActiveScriptDebug64_FWD_DEFINED__
+    ifndef __IActiveScriptDebug64_FWD_DEFINED__
     __IActiveScriptDebug64_FWD_DEFINED__ equ <>
-    ;IActiveScriptDebug64 typedef IActiveScriptDebug64
-    
+    endif
   endif
   ifndef __IActiveScriptErrorDebug_FWD_DEFINED__
+    ifndef __IActiveScriptErrorDebug_FWD_DEFINED__
     __IActiveScriptErrorDebug_FWD_DEFINED__ equ <>
-    ;IActiveScriptErrorDebug typedef IActiveScriptErrorDebug
-    
+    endif
   endif
   ifndef __IActiveScriptSiteDebug32_FWD_DEFINED__
+    ifndef __IActiveScriptSiteDebug32_FWD_DEFINED__
     __IActiveScriptSiteDebug32_FWD_DEFINED__ equ <>
-    ;IActiveScriptSiteDebug32 typedef IActiveScriptSiteDebug32
-    
+    endif
   endif
   ifndef __IActiveScriptSiteDebug64_FWD_DEFINED__
+    ifndef __IActiveScriptSiteDebug64_FWD_DEFINED__
     __IActiveScriptSiteDebug64_FWD_DEFINED__ equ <>
-    ;IActiveScriptSiteDebug64 typedef IActiveScriptSiteDebug64
-    
+    endif
   endif
   ifndef __IActiveScriptSiteDebugEx_FWD_DEFINED__
+    ifndef __IActiveScriptSiteDebugEx_FWD_DEFINED__
     __IActiveScriptSiteDebugEx_FWD_DEFINED__ equ <>
-    ;IActiveScriptSiteDebugEx typedef IActiveScriptSiteDebugEx
-    
+    endif
   endif
   ifndef __IApplicationDebugger_FWD_DEFINED__
+    ifndef __IApplicationDebugger_FWD_DEFINED__
     __IApplicationDebugger_FWD_DEFINED__ equ <>
-    ;IApplicationDebugger typedef IApplicationDebugger
-    
+    endif
   endif
   ifndef __IApplicationDebuggerUI_FWD_DEFINED__
+    ifndef __IApplicationDebuggerUI_FWD_DEFINED__
     __IApplicationDebuggerUI_FWD_DEFINED__ equ <>
-    ;IApplicationDebuggerUI typedef IApplicationDebuggerUI
-    
+    endif
   endif
   ifndef __IRemoteDebugApplication_FWD_DEFINED__
+    ifndef __IRemoteDebugApplication_FWD_DEFINED__
     __IRemoteDebugApplication_FWD_DEFINED__ equ <>
-    ;IRemoteDebugApplication typedef IRemoteDebugApplication
-    
+    endif
   endif
   ifndef __IDebugApplication32_FWD_DEFINED__
+    ifndef __IDebugApplication32_FWD_DEFINED__
     __IDebugApplication32_FWD_DEFINED__ equ <>
-    ;IDebugApplication32 typedef IDebugApplication32
-    
+    endif
   endif
   ifndef __IDebugApplication64_FWD_DEFINED__
+    ifndef __IDebugApplication64_FWD_DEFINED__
     __IDebugApplication64_FWD_DEFINED__ equ <>
-    ;IDebugApplication64 typedef IDebugApplication64
-    
+    endif
   endif
   ifndef __IDebugDocumentInfo_FWD_DEFINED__
+    ifndef __IDebugDocumentInfo_FWD_DEFINED__
     __IDebugDocumentInfo_FWD_DEFINED__ equ <>
-    ;IDebugDocumentInfo typedef IDebugDocumentInfo
-    
+    endif
   endif
   ifndef __IDebugDocumentProvider_FWD_DEFINED__
+    ifndef __IDebugDocumentProvider_FWD_DEFINED__
     __IDebugDocumentProvider_FWD_DEFINED__ equ <>
-    ;IDebugDocumentProvider typedef IDebugDocumentProvider
-    
+    endif
   endif
   ifndef __IDebugApplicationNode_FWD_DEFINED__
+    ifndef __IDebugApplicationNode_FWD_DEFINED__
     __IDebugApplicationNode_FWD_DEFINED__ equ <>
-    ;IDebugApplicationNode typedef IDebugApplicationNode
-    
+    endif
   endif
   ifndef __IDebugApplicationNodeEvents_FWD_DEFINED__
+    ifndef __IDebugApplicationNodeEvents_FWD_DEFINED__
     __IDebugApplicationNodeEvents_FWD_DEFINED__ equ <>
-    ;IDebugApplicationNodeEvents typedef IDebugApplicationNodeEvents
-    
+    endif
   endif
   ifndef __IRemoteDebugApplicationThread_FWD_DEFINED__
+    ifndef __IRemoteDebugApplicationThread_FWD_DEFINED__
     __IRemoteDebugApplicationThread_FWD_DEFINED__ equ <>
-    ;IRemoteDebugApplicationThread typedef IRemoteDebugApplicationThread
-    
+    endif
   endif
   ifndef __IDebugApplicationThread_FWD_DEFINED__
+    ifndef __IDebugApplicationThread_FWD_DEFINED__
     __IDebugApplicationThread_FWD_DEFINED__ equ <>
-    ;IDebugApplicationThread typedef IDebugApplicationThread
-    
+    endif
   endif
   ifndef __IDebugAsyncOperation_FWD_DEFINED__
+    ifndef __IDebugAsyncOperation_FWD_DEFINED__
     __IDebugAsyncOperation_FWD_DEFINED__ equ <>
-    ;IDebugAsyncOperation typedef IDebugAsyncOperation
-    
+    endif
   endif
   ifndef __IDebugAsyncOperationCallBack_FWD_DEFINED__
+    ifndef __IDebugAsyncOperationCallBack_FWD_DEFINED__
     __IDebugAsyncOperationCallBack_FWD_DEFINED__ equ <>
-    ;IDebugAsyncOperationCallBack typedef IDebugAsyncOperationCallBack
-    
+    endif
   endif
   ifndef __IDebugCodeContext_FWD_DEFINED__
+    ifndef __IDebugCodeContext_FWD_DEFINED__
     __IDebugCodeContext_FWD_DEFINED__ equ <>
-    ;IDebugCodeContext typedef IDebugCodeContext
-    
+    endif
   endif
   ifndef __IDebugCookie_FWD_DEFINED__
+    ifndef __IDebugCookie_FWD_DEFINED__
     __IDebugCookie_FWD_DEFINED__ equ <>
-    ;IDebugCookie typedef IDebugCookie
-    
+    endif
   endif
   ifndef __IDebugDocument_FWD_DEFINED__
+    ifndef __IDebugDocument_FWD_DEFINED__
     __IDebugDocument_FWD_DEFINED__ equ <>
-    ;IDebugDocument typedef IDebugDocument
-    
+    endif
   endif
   ifndef __IDebugDocumentContext_FWD_DEFINED__
+    ifndef __IDebugDocumentContext_FWD_DEFINED__
     __IDebugDocumentContext_FWD_DEFINED__ equ <>
-    ;IDebugDocumentContext typedef IDebugDocumentContext
-    
+    endif
   endif
   ifndef __IDebugDocumentHelper32_FWD_DEFINED__
+    ifndef __IDebugDocumentHelper32_FWD_DEFINED__
     __IDebugDocumentHelper32_FWD_DEFINED__ equ <>
-    ;IDebugDocumentHelper32 typedef IDebugDocumentHelper32
-    
+    endif
   endif
   ifndef __IDebugDocumentHelper64_FWD_DEFINED__
+    ifndef __IDebugDocumentHelper64_FWD_DEFINED__
     __IDebugDocumentHelper64_FWD_DEFINED__ equ <>
-    ;IDebugDocumentHelper64 typedef IDebugDocumentHelper64
-    
+    endif
   endif
   ifndef __IDebugDocumentHost_FWD_DEFINED__
+    ifndef __IDebugDocumentHost_FWD_DEFINED__
     __IDebugDocumentHost_FWD_DEFINED__ equ <>
-    ;IDebugDocumentHost typedef IDebugDocumentHost
-    
+    endif
   endif
   ifndef __IDebugDocumentText_FWD_DEFINED__
+    ifndef __IDebugDocumentText_FWD_DEFINED__
     __IDebugDocumentText_FWD_DEFINED__ equ <>
-    ;IDebugDocumentText typedef IDebugDocumentText
-    
+    endif
   endif
   ifndef __IDebugDocumentTextAuthor_FWD_DEFINED__
+    ifndef __IDebugDocumentTextAuthor_FWD_DEFINED__
     __IDebugDocumentTextAuthor_FWD_DEFINED__ equ <>
-    ;IDebugDocumentTextAuthor typedef IDebugDocumentTextAuthor
-    
+    endif
   endif
   ifndef __IDebugDocumentTextEvents_FWD_DEFINED__
+    ifndef __IDebugDocumentTextEvents_FWD_DEFINED__
     __IDebugDocumentTextEvents_FWD_DEFINED__ equ <>
-    ;IDebugDocumentTextEvents typedef IDebugDocumentTextEvents
-    
+    endif
   endif
   ifndef __IDebugDocumentTextExternalAuthor_FWD_DEFINED__
+    ifndef __IDebugDocumentTextExternalAuthor_FWD_DEFINED__
     __IDebugDocumentTextExternalAuthor_FWD_DEFINED__ equ <>
-    ;IDebugDocumentTextExternalAuthor typedef IDebugDocumentTextExternalAuthor
-    
+    endif
   endif
   ifndef __IDebugExpression_FWD_DEFINED__
+    ifndef __IDebugExpression_FWD_DEFINED__
     __IDebugExpression_FWD_DEFINED__ equ <>
-    ;IDebugExpression typedef IDebugExpression
-    
+    endif
   endif
   ifndef __IDebugExpressionCallBack_FWD_DEFINED__
+    ifndef __IDebugExpressionCallBack_FWD_DEFINED__
     __IDebugExpressionCallBack_FWD_DEFINED__ equ <>
-    ;IDebugExpressionCallBack typedef IDebugExpressionCallBack
-    
+    endif
   endif
   ifndef __IDebugExpressionContext_FWD_DEFINED__
+    ifndef __IDebugExpressionContext_FWD_DEFINED__
     __IDebugExpressionContext_FWD_DEFINED__ equ <>
-    ;IDebugExpressionContext typedef IDebugExpressionContext
-    
+    endif
   endif
   ifndef __IDebugFormatter_FWD_DEFINED__
+    ifndef __IDebugFormatter_FWD_DEFINED__
     __IDebugFormatter_FWD_DEFINED__ equ <>
-    ;IDebugFormatter typedef IDebugFormatter
-    
+    endif
   endif
   ifndef __IDebugHelper_FWD_DEFINED__
+    ifndef __IDebugHelper_FWD_DEFINED__
     __IDebugHelper_FWD_DEFINED__ equ <>
-    ;IDebugHelper typedef IDebugHelper
-    
+    endif
   endif
   ifndef __IDebugSessionProvider_FWD_DEFINED__
+    ifndef __IDebugSessionProvider_FWD_DEFINED__
     __IDebugSessionProvider_FWD_DEFINED__ equ <>
-    ;IDebugSessionProvider typedef IDebugSessionProvider
-    
+    endif
   endif
   ifndef __IDebugStackFrame_FWD_DEFINED__
+    ifndef __IDebugStackFrame_FWD_DEFINED__
     __IDebugStackFrame_FWD_DEFINED__ equ <>
-    ;IDebugStackFrame typedef IDebugStackFrame
-    
+    endif
   endif
   ifndef __IDebugStackFrameSniffer_FWD_DEFINED__
+    ifndef __IDebugStackFrameSniffer_FWD_DEFINED__
     __IDebugStackFrameSniffer_FWD_DEFINED__ equ <>
-    ;IDebugStackFrameSniffer typedef IDebugStackFrameSniffer
-    
+    endif
   endif
   ifndef __IDebugStackFrameSnifferEx32_FWD_DEFINED__
+    ifndef __IDebugStackFrameSnifferEx32_FWD_DEFINED__
     __IDebugStackFrameSnifferEx32_FWD_DEFINED__ equ <>
-    ;IDebugStackFrameSnifferEx32 typedef IDebugStackFrameSnifferEx32
-    
+    endif
   endif
   ifndef __IDebugStackFrameSnifferEx64_FWD_DEFINED__
+    ifndef __IDebugStackFrameSnifferEx64_FWD_DEFINED__
     __IDebugStackFrameSnifferEx64_FWD_DEFINED__ equ <>
-    ;IDebugStackFrameSnifferEx64 typedef IDebugStackFrameSnifferEx64
-    
+    endif
   endif
   ifndef __IDebugSyncOperation_FWD_DEFINED__
+    ifndef __IDebugSyncOperation_FWD_DEFINED__
     __IDebugSyncOperation_FWD_DEFINED__ equ <>
-    ;IDebugSyncOperation typedef IDebugSyncOperation
-    
+    endif
   endif
   ifndef __IDebugThreadCall32_FWD_DEFINED__
+    ifndef __IDebugThreadCall32_FWD_DEFINED__
     __IDebugThreadCall32_FWD_DEFINED__ equ <>
-    ;IDebugThreadCall32 typedef IDebugThreadCall32
-    
+    endif
   endif
   ifndef __IDebugThreadCall64_FWD_DEFINED__
+    ifndef __IDebugThreadCall64_FWD_DEFINED__
     __IDebugThreadCall64_FWD_DEFINED__ equ <>
-    ;IDebugThreadCall64 typedef IDebugThreadCall64
-    
+    endif
   endif
   ifndef __IEnumDebugApplicationNodes_FWD_DEFINED__
+    ifndef __IEnumDebugApplicationNodes_FWD_DEFINED__
     __IEnumDebugApplicationNodes_FWD_DEFINED__ equ <>
-    ;IEnumDebugApplicationNodes typedef IEnumDebugApplicationNodes
-    
+    endif
   endif
   ifndef __IEnumDebugCodeContexts_FWD_DEFINED__
+    ifndef __IEnumDebugCodeContexts_FWD_DEFINED__
     __IEnumDebugCodeContexts_FWD_DEFINED__ equ <>
-    ;IEnumDebugCodeContexts typedef IEnumDebugCodeContexts
-    
+    endif
   endif
   ifndef __IEnumDebugExpressionContexts_FWD_DEFINED__
+    ifndef __IEnumDebugExpressionContexts_FWD_DEFINED__
     __IEnumDebugExpressionContexts_FWD_DEFINED__ equ <>
-    ;IEnumDebugExpressionContexts typedef IEnumDebugExpressionContexts
-    
+    endif
   endif
   ifndef __IEnumDebugStackFrames_FWD_DEFINED__
+    ifndef __IEnumDebugStackFrames_FWD_DEFINED__
     __IEnumDebugStackFrames_FWD_DEFINED__ equ <>
-    ;IEnumDebugStackFrames typedef IEnumDebugStackFrames
-    
+    endif
   endif
   ifndef __IEnumDebugStackFrames64_FWD_DEFINED__
+    ifndef __IEnumDebugStackFrames64_FWD_DEFINED__
     __IEnumDebugStackFrames64_FWD_DEFINED__ equ <>
-    ;IEnumDebugStackFrames64 typedef IEnumDebugStackFrames64
-    
+    endif
   endif
   ifndef __IEnumRemoteDebugApplications_FWD_DEFINED__
+    ifndef __IEnumRemoteDebugApplications_FWD_DEFINED__
     __IEnumRemoteDebugApplications_FWD_DEFINED__ equ <>
-    ;IEnumRemoteDebugApplications typedef IEnumRemoteDebugApplications
-    
+    endif
   endif
   ifndef __IEnumRemoteDebugApplicationThreads_FWD_DEFINED__
+    ifndef __IEnumRemoteDebugApplicationThreads_FWD_DEFINED__
     __IEnumRemoteDebugApplicationThreads_FWD_DEFINED__ equ <>
-    ;IEnumRemoteDebugApplicationThreads typedef IEnumRemoteDebugApplicationThreads
-    
+    endif
   endif
   ifndef __IProcessDebugManager32_FWD_DEFINED__
+    ifndef __IProcessDebugManager32_FWD_DEFINED__
     __IProcessDebugManager32_FWD_DEFINED__ equ <>
-    ;IProcessDebugManager32 typedef IProcessDebugManager32
-    
+    endif
   endif
   ifndef __IProcessDebugManager64_FWD_DEFINED__
+    ifndef __IProcessDebugManager64_FWD_DEFINED__
     __IProcessDebugManager64_FWD_DEFINED__ equ <>
-    ;IProcessDebugManager64 typedef IProcessDebugManager64
-    
+    endif
   endif
   ifndef __IProvideExpressionContexts_FWD_DEFINED__
+    ifndef __IProvideExpressionContexts_FWD_DEFINED__
     __IProvideExpressionContexts_FWD_DEFINED__ equ <>
-    ;IProvideExpressionContexts typedef IProvideExpressionContexts
-    
+    endif
   endif
   ifndef __IMachineDebugManager_FWD_DEFINED__
+    ifndef __IMachineDebugManager_FWD_DEFINED__
     __IMachineDebugManager_FWD_DEFINED__ equ <>
-    ;IMachineDebugManager typedef IMachineDebugManager
-    
+    endif
   endif
   ifndef __IMachineDebugManagerCookie_FWD_DEFINED__
+    ifndef __IMachineDebugManagerCookie_FWD_DEFINED__
     __IMachineDebugManagerCookie_FWD_DEFINED__ equ <>
-    ;IMachineDebugManagerCookie typedef IMachineDebugManagerCookie
-    
+    endif
   endif
   ifndef __IMachineDebugManagerEvents_FWD_DEFINED__
+    ifndef __IMachineDebugManagerEvents_FWD_DEFINED__
     __IMachineDebugManagerEvents_FWD_DEFINED__ equ <>
-    ;IMachineDebugManagerEvents typedef IMachineDebugManagerEvents
-    
+    endif
   endif
   ifndef __IRemoteDebugApplicationEvents_FWD_DEFINED__
+    ifndef __IRemoteDebugApplicationEvents_FWD_DEFINED__
     __IRemoteDebugApplicationEvents_FWD_DEFINED__ equ <>
-    ;IRemoteDebugApplicationEvents typedef IRemoteDebugApplicationEvents
-    
+    endif
   endif
   ifndef __ISimpleConnectionPoint_FWD_DEFINED__
+    ifndef __ISimpleConnectionPoint_FWD_DEFINED__
     __ISimpleConnectionPoint_FWD_DEFINED__ equ <>
-    ;ISimpleConnectionPoint typedef ISimpleConnectionPoint
-    
+    endif
   endif
   ifndef __ProcessDebugManager_FWD_DEFINED__
     __ProcessDebugManager_FWD_DEFINED__ equ <>
-    ifdef __cplusplus
-      ;[...]
-    else
-      ;ProcessDebugManager typedef ProcessDebugManager
-      
-    endif
+    ;[...]
   endif
   ifndef __DebugHelper_FWD_DEFINED__
     __DebugHelper_FWD_DEFINED__ equ <>
-    ifdef __cplusplus
-      ;[...]
-    else
-      ;DebugHelper typedef DebugHelper
-      
-    endif
+    ;[...]
   endif
   ifndef __CDebugDocumentHelper_FWD_DEFINED__
     __CDebugDocumentHelper_FWD_DEFINED__ equ <>
-    ifdef __cplusplus
-      ;[...]
-    else
-      ;CDebugDocumentHelper typedef CDebugDocumentHelper
-      
-    endif
+    ;[...]
   endif
   ifndef __MachineDebugManager_RETAIL_FWD_DEFINED__
     __MachineDebugManager_RETAIL_FWD_DEFINED__ equ <>
-    ifdef __cplusplus
-      ;[...]
-    else
-      ;MachineDebugManager_RETAIL typedef MachineDebugManager_RETAIL
-      
-    endif
+    ;[...]
   endif
   ifndef __MachineDebugManager_DEBUG_FWD_DEFINED__
     __MachineDebugManager_DEBUG_FWD_DEFINED__ equ <>
-    ifdef __cplusplus
-      ;[...]
-    else
-      ;MachineDebugManager_DEBUG typedef MachineDebugManager_DEBUG
-      
-    endif
+    ;[...]
   endif
   ifndef __DefaultDebugSessionProvider_FWD_DEFINED__
     __DefaultDebugSessionProvider_FWD_DEFINED__ equ <>
-    ifdef __cplusplus
-      ;[...]
-    else
-      ;DefaultDebugSessionProvider typedef DefaultDebugSessionProvider
-      
-    endif
+    ;[...]
   endif
   include ocidl.inc
   include activscp.inc
   include dbgprop.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifndef __ActivDbg_h
@@ -681,81 +538,85 @@ ifndef __activdbg_h__
       BREAKPOINT_DISABLED equ 1
       BREAKPOINT_ENABLED equ 2
       tagBREAKPOINT_STATE typedef BREAKPOINT_STATE
-      
+
       APPBREAKFLAGS typedef DWORD
-      APPBREAKFLAG_DEBUGGER_BLOCK equ 1h
-      APPBREAKFLAG_DEBUGGER_HALT equ 2h
-      APPBREAKFLAG_STEP equ 10000h
-      APPBREAKFLAG_NESTED equ 20000h
-      APPBREAKFLAG_STEPTYPE_SOURCE equ 0
-      APPBREAKFLAG_STEPTYPE_BYTECODE equ 100000h
-      APPBREAKFLAG_STEPTYPE_MACHINE equ 200000h
-      APPBREAKFLAG_STEPTYPE_MASK equ 0f00000h
-      APPBREAKFLAG_IN_BREAKPOINT equ 80000000h
+      APPBREAKFLAG_DEBUGGER_BLOCK equ (1h)
+      APPBREAKFLAG_DEBUGGER_HALT equ (2h)
+      APPBREAKFLAG_STEP equ (10000h)
+      APPBREAKFLAG_NESTED equ (20000h)
+      APPBREAKFLAG_STEPTYPE_SOURCE equ (0)
+      APPBREAKFLAG_STEPTYPE_BYTECODE equ (100000h)
+      APPBREAKFLAG_STEPTYPE_MACHINE equ (200000h)
+      APPBREAKFLAG_STEPTYPE_MASK equ (0f00000h)
+      APPBREAKFLAG_IN_BREAKPOINT equ (80000000h)
       BREAKREASON typedef SDWORD
       BREAKREASON_STEP equ 0
-      BREAKREASON_BREAKPOINT equ 1
-      BREAKREASON_DEBUGGER_BLOCK equ 2
-      BREAKREASON_HOST_INITIATED equ 3
-      BREAKREASON_LANGUAGE_INITIATED equ 4
-      BREAKREASON_DEBUGGER_HALT equ 5
-      BREAKREASON_ERROR equ 6
-      BREAKREASON_JIT equ 7
-      BREAKREASON_MUTATION_BREAKPOINT equ 8
+      BREAKREASON_BREAKPOINT equ (BREAKREASON_STEP + 1)
+      BREAKREASON_DEBUGGER_BLOCK equ (BREAKREASON_BREAKPOINT + 1)
+      BREAKREASON_HOST_INITIATED equ (BREAKREASON_DEBUGGER_BLOCK + 1)
+      BREAKREASON_LANGUAGE_INITIATED equ (BREAKREASON_HOST_INITIATED + 1)
+      BREAKREASON_DEBUGGER_HALT equ (BREAKREASON_LANGUAGE_INITIATED + 1)
+      BREAKREASON_ERROR equ (BREAKREASON_DEBUGGER_HALT + 1)
+      BREAKREASON_JIT equ (BREAKREASON_ERROR + 1)
+      BREAKREASON_MUTATION_BREAKPOINT equ (BREAKREASON_JIT + 1)
       tagBREAKREASON typedef BREAKREASON
-      
+
       BREAKRESUMEACTION typedef SDWORD
       BREAKRESUMEACTION_ABORT equ 0
-      BREAKRESUMEACTION_CONTINUE equ 1
-      BREAKRESUMEACTION_STEP_INTO equ 2
-      BREAKRESUMEACTION_STEP_OVER equ 3
-      BREAKRESUMEACTION_STEP_OUT equ 4
-      BREAKRESUMEACTION_IGNORE equ 5
-      BREAKRESUMEACTION_STEP_DOCUMENT equ 6
+      BREAKRESUMEACTION_CONTINUE equ (BREAKRESUMEACTION_ABORT + 1)
+      BREAKRESUMEACTION_STEP_INTO equ (BREAKRESUMEACTION_CONTINUE + 1)
+      BREAKRESUMEACTION_STEP_OVER equ (BREAKRESUMEACTION_STEP_INTO + 1)
+      BREAKRESUMEACTION_STEP_OUT equ (BREAKRESUMEACTION_STEP_OVER + 1)
+      BREAKRESUMEACTION_IGNORE equ (BREAKRESUMEACTION_STEP_OUT + 1)
+      BREAKRESUMEACTION_STEP_DOCUMENT equ (BREAKRESUMEACTION_IGNORE + 1)
       tagBREAKRESUME_ACTION typedef BREAKRESUMEACTION
-      
+
       ERRORRESUMEACTION typedef SDWORD
       ERRORRESUMEACTION_ReexecuteErrorStatement equ 0
-      ERRORRESUMEACTION_AbortCallAndReturnErrorToCaller equ 1
-      ERRORRESUMEACTION_SkipErrorStatement equ 2
+      ERRORRESUMEACTION_AbortCallAndReturnErrorToCaller equ (ERRORRESUMEACTION_ReexecuteErrorStatement + 1)
+      ERRORRESUMEACTION_SkipErrorStatement equ (ERRORRESUMEACTION_AbortCallAndReturnErrorToCaller + 1)
       tagERRORRESUMEACTION typedef ERRORRESUMEACTION
-      
+
       DOCUMENTNAMETYPE typedef SDWORD
       DOCUMENTNAMETYPE_APPNODE equ 0
-      DOCUMENTNAMETYPE_TITLE equ 1
-      DOCUMENTNAMETYPE_FILE_TAIL equ 2
-      DOCUMENTNAMETYPE_URL equ 3
-      DOCUMENTNAMETYPE_UNIQUE_TITLE equ 4
-      DOCUMENTNAMETYPE_SOURCE_MAP_URL equ 5
+      DOCUMENTNAMETYPE_TITLE equ (DOCUMENTNAMETYPE_APPNODE + 1)
+      DOCUMENTNAMETYPE_FILE_TAIL equ (DOCUMENTNAMETYPE_TITLE + 1)
+      DOCUMENTNAMETYPE_URL equ (DOCUMENTNAMETYPE_FILE_TAIL + 1)
+      DOCUMENTNAMETYPE_UNIQUE_TITLE equ (DOCUMENTNAMETYPE_URL + 1)
+      DOCUMENTNAMETYPE_SOURCE_MAP_URL equ (DOCUMENTNAMETYPE_UNIQUE_TITLE + 1)
       tagDOCUMENTNAMETYPE typedef DOCUMENTNAMETYPE
-      
+
       SOURCE_TEXT_ATTR typedef WORD
-      SOURCETEXT_ATTR_KEYWORD equ 1h
-      SOURCETEXT_ATTR_COMMENT equ 2h
-      SOURCETEXT_ATTR_NONSOURCE equ 4h
-      SOURCETEXT_ATTR_OPERATOR equ 8h
-      SOURCETEXT_ATTR_NUMBER equ 10h
-      SOURCETEXT_ATTR_STRING equ 20h
-      SOURCETEXT_ATTR_FUNCTION_START equ 40h
+      SOURCETEXT_ATTR_KEYWORD equ (1h)
+      SOURCETEXT_ATTR_COMMENT equ (2h)
+      SOURCETEXT_ATTR_NONSOURCE equ (4h)
+      SOURCETEXT_ATTR_OPERATOR equ (8h)
+      SOURCETEXT_ATTR_NUMBER equ (10h)
+      SOURCETEXT_ATTR_STRING equ (20h)
+      SOURCETEXT_ATTR_FUNCTION_START equ (40h)
       TEXT_DOC_ATTR typedef DWORD
-      TEXT_DOC_ATTR_READONLY equ 1h
-      TEXT_DOC_ATTR_TYPE_PRIMARY equ 2h
-      TEXT_DOC_ATTR_TYPE_WORKER equ 4h
-      TEXT_DOC_ATTR_TYPE_SCRIPT equ 8h
-      DEBUG_TEXT_ISEXPRESSION equ 1h
-      DEBUG_TEXT_RETURNVALUE equ 2h
-      DEBUG_TEXT_NOSIDEEFFECTS equ 4h
-      DEBUG_TEXT_ALLOWBREAKPOINTS equ 8h
-      DEBUG_TEXT_ALLOWERRORREPORT equ 10h
-      DEBUG_TEXT_EVALUATETOCODECONTEXT equ 20h
-      DEBUG_TEXT_ISNONUSERCODE equ 40h
+      TEXT_DOC_ATTR_READONLY equ (1h)
+      TEXT_DOC_ATTR_TYPE_PRIMARY equ (2h)
+      TEXT_DOC_ATTR_TYPE_WORKER equ (4h)
+      TEXT_DOC_ATTR_TYPE_SCRIPT equ (8h)
+      DEBUG_TEXT_ISEXPRESSION equ (1h)
+      DEBUG_TEXT_RETURNVALUE equ (2h)
+      DEBUG_TEXT_NOSIDEEFFECTS equ (4h)
+      DEBUG_TEXT_ALLOWBREAKPOINTS equ (8h)
+      DEBUG_TEXT_ALLOWERRORREPORT equ (10h)
+      DEBUG_TEXT_EVALUATETOCODECONTEXT equ (20h)
+      DEBUG_TEXT_ISNONUSERCODE equ (40h)
       ifndef DISABLE_ACTIVDBG_INTERFACE_WRAPPERS
         ifdef _WIN64
           IActiveScriptDebug equ <IActiveScriptDebug64>
           IID_IActiveScriptDebug equ <IID_IActiveScriptDebug64>
         else
+          ifndef IActiveScriptDebug
           IActiveScriptDebug equ <IActiveScriptDebug32>
+          endif
+          ifndef IID_IActiveScriptDebug
           IID_IActiveScriptDebug equ <IID_IActiveScriptDebug32>
+          endif
         endif
       endif
       externdef __MIDL_itf_activdbg_0000_0000_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -763,62 +624,34 @@ ifndef __activdbg_h__
       ifndef __IActiveScriptDebug32_INTERFACE_DEFINED__
         __IActiveScriptDebug32_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptDebug32:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptDebug32Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptDebug32Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptDebug32, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptDebug32
-            STD_METHOD Release, :ptr IActiveScriptDebug32
-            STD_METHOD GetScriptTextAttributes, :ptr IActiveScriptDebug32, :LPCOLESTR, :ULONG, :LPCOLESTR, :DWORD, :ptr SOURCE_TEXT_ATTR
-            STD_METHOD GetScriptletTextAttributes, :ptr IActiveScriptDebug32, :LPCOLESTR, :ULONG, :LPCOLESTR, :DWORD, :ptr SOURCE_TEXT_ATTR
-            STD_METHOD EnumCodeContextsOfPosition, :ptr IActiveScriptDebug32, :DWORD, :ULONG, :ULONG, :ptr ptr IEnumDebugCodeContexts
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptDebug32Vtbl ends
-          IActiveScriptDebug32 struct
-            lpVtbl POINTER ?
-          IActiveScriptDebug32 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptDebug32, IUnknown, <51973C10-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetScriptTextAttributes, LPCOLESTR, ULONG, LPCOLESTR, DWORD, ptr SOURCE_TEXT_ATTR
+          COM_MTD_STD GetScriptletTextAttributes, LPCOLESTR, ULONG, LPCOLESTR, DWORD, ptr SOURCE_TEXT_ATTR
+          COM_MTD_STD EnumCodeContextsOfPosition, DWORD, ULONG, ULONG, ptr ptr IEnumDebugCodeContexts
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptDebug64_INTERFACE_DEFINED__
         __IActiveScriptDebug64_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptDebug64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptDebug64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptDebug64Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptDebug64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptDebug64
-            STD_METHOD Release, :ptr IActiveScriptDebug64
-            STD_METHOD GetScriptTextAttributes, :ptr IActiveScriptDebug64, :LPCOLESTR, :ULONG, :LPCOLESTR, :DWORD, :ptr SOURCE_TEXT_ATTR
-            STD_METHOD GetScriptletTextAttributes, :ptr IActiveScriptDebug64, :LPCOLESTR, :ULONG, :LPCOLESTR, :DWORD, :ptr SOURCE_TEXT_ATTR
-            STD_METHOD EnumCodeContextsOfPosition, :ptr IActiveScriptDebug64, :DWORDLONG, :ULONG, :ULONG, :ptr ptr IEnumDebugCodeContexts
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptDebug64Vtbl ends
-          IActiveScriptDebug64 struct
-            lpVtbl POINTER ?
-          IActiveScriptDebug64 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptDebug64, IUnknown, <bc437e23-f5b8-47f4-bb79-7d1ce5483b86>
+          COM_MTD_STD GetScriptTextAttributes, LPCOLESTR, ULONG, LPCOLESTR, DWORD, ptr SOURCE_TEXT_ATTR
+          COM_MTD_STD GetScriptletTextAttributes, LPCOLESTR, ULONG, LPCOLESTR, DWORD, ptr SOURCE_TEXT_ATTR
+          COM_MTD_STD EnumCodeContextsOfPosition, DWORDLONG, ULONG, ULONG, ptr ptr IEnumDebugCodeContexts
+        COM_INTERFACE_END
       endif
       ifndef DISABLE_ACTIVDBG_INTERFACE_WRAPPERS
         ifdef _WIN64
           IActiveScriptSiteDebug equ <IActiveScriptSiteDebug64>
           IID_IActiveScriptSiteDebug equ <IID_IActiveScriptSiteDebug64>
         else
+          ifndef IActiveScriptSiteDebug
           IActiveScriptSiteDebug equ <IActiveScriptSiteDebug32>
+          endif
+          ifndef IID_IActiveScriptSiteDebug
           IID_IActiveScriptSiteDebug equ <IID_IActiveScriptSiteDebug32>
+          endif
         endif
       endif
       externdef __MIDL_itf_activdbg_0000_0002_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -826,262 +659,99 @@ ifndef __activdbg_h__
       ifndef __IActiveScriptSiteDebug32_INTERFACE_DEFINED__
         __IActiveScriptSiteDebug32_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptSiteDebug32:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptSiteDebug32Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptSiteDebug32Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptSiteDebug32, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptSiteDebug32
-            STD_METHOD Release, :ptr IActiveScriptSiteDebug32
-            STD_METHOD GetDocumentContextFromPosition, :ptr IActiveScriptSiteDebug32, :DWORD, :ULONG, :ULONG, :ptr ptr IDebugDocumentContext
-            STD_METHOD GetApplication, :ptr IActiveScriptSiteDebug32, :ptr ptr IDebugApplication32
-            STD_METHOD GetRootApplicationNode, :ptr IActiveScriptSiteDebug32, :ptr ptr IDebugApplicationNode
-            STD_METHOD OnScriptErrorDebug, :ptr IActiveScriptSiteDebug32, :ptr IActiveScriptErrorDebug, :ptr BOOL, :ptr BOOL
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptSiteDebug32Vtbl ends
-          IActiveScriptSiteDebug32 struct
-            lpVtbl POINTER ?
-          IActiveScriptSiteDebug32 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptSiteDebug32, IUnknown, <51973C11-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetDocumentContextFromPosition, DWORD, ULONG, ULONG, ptr ptr IDebugDocumentContext
+          COM_MTD_STD GetApplication, ptr ptr IDebugApplication32
+          COM_MTD_STD GetRootApplicationNode, ptr ptr IDebugApplicationNode
+          COM_MTD_STD OnScriptErrorDebug, ptr IActiveScriptErrorDebug, ptr BOOL, ptr BOOL
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptSiteDebug64_INTERFACE_DEFINED__
         __IActiveScriptSiteDebug64_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptSiteDebug64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptSiteDebug64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptSiteDebug64Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptSiteDebug64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptSiteDebug64
-            STD_METHOD Release, :ptr IActiveScriptSiteDebug64
-            STD_METHOD GetDocumentContextFromPosition, :ptr IActiveScriptSiteDebug64, :DWORDLONG, :ULONG, :ULONG, :ptr ptr IDebugDocumentContext
-            STD_METHOD GetApplication, :ptr IActiveScriptSiteDebug64, :ptr ptr IDebugApplication64
-            STD_METHOD GetRootApplicationNode, :ptr IActiveScriptSiteDebug64, :ptr ptr IDebugApplicationNode
-            STD_METHOD OnScriptErrorDebug, :ptr IActiveScriptSiteDebug64, :ptr IActiveScriptErrorDebug, :ptr BOOL, :ptr BOOL
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptSiteDebug64Vtbl ends
-          IActiveScriptSiteDebug64 struct
-            lpVtbl POINTER ?
-          IActiveScriptSiteDebug64 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptSiteDebug64, IUnknown, <d6b96b0a-7463-402c-92ac-89984226942f>
+          COM_MTD_STD GetDocumentContextFromPosition, DWORDLONG, ULONG, ULONG, ptr ptr IDebugDocumentContext
+          COM_MTD_STD GetApplication, ptr ptr IDebugApplication64
+          COM_MTD_STD GetRootApplicationNode, ptr ptr IDebugApplicationNode
+          COM_MTD_STD OnScriptErrorDebug, ptr IActiveScriptErrorDebug, ptr BOOL, ptr BOOL
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptSiteDebugEx_INTERFACE_DEFINED__
         __IActiveScriptSiteDebugEx_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptSiteDebugEx:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptSiteDebugExVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptSiteDebugExVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptSiteDebugEx, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptSiteDebugEx
-            STD_METHOD Release, :ptr IActiveScriptSiteDebugEx
-            STD_METHOD OnCanNotJITScriptErrorDebug, :ptr IActiveScriptSiteDebugEx, :ptr IActiveScriptErrorDebug, :ptr BOOL
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptSiteDebugExVtbl ends
-          IActiveScriptSiteDebugEx struct
-            lpVtbl POINTER ?
-          IActiveScriptSiteDebugEx ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptSiteDebugEx, IUnknown, <BB722CCB-6AD2-41c6-B780-AF9C03EE69F5>
+          COM_MTD_STD OnCanNotJITScriptErrorDebug, ptr IActiveScriptErrorDebug, ptr BOOL
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptErrorDebug_INTERFACE_DEFINED__
         __IActiveScriptErrorDebug_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptErrorDebug:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptErrorDebugVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptErrorDebugVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptErrorDebug, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptErrorDebug
-            STD_METHOD Release, :ptr IActiveScriptErrorDebug
-            STD_METHOD GetExceptionInfo, :ptr IActiveScriptErrorDebug, :ptr EXCEPINFO
-            STD_METHOD GetSourcePosition, :ptr IActiveScriptErrorDebug, :ptr DWORD, :ptr ULONG, :ptr LONG
-            STD_METHOD GetSourceLineText, :ptr IActiveScriptErrorDebug, :ptr BSTR
-            STD_METHOD GetDocumentContext, :ptr IActiveScriptErrorDebug, :ptr ptr IDebugDocumentContext
-            STD_METHOD GetStackFrame, :ptr IActiveScriptErrorDebug, :ptr ptr IDebugStackFrame
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptErrorDebugVtbl ends
-          IActiveScriptErrorDebug struct
-            lpVtbl POINTER ?
-          IActiveScriptErrorDebug ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptErrorDebug, IActiveScriptError, <51973C12-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetDocumentContext, ptr ptr IDebugDocumentContext
+          COM_MTD_STD GetStackFrame, ptr ptr IDebugStackFrame
+        COM_INTERFACE_END
       endif
       ifndef __IDebugCodeContext_INTERFACE_DEFINED__
         __IDebugCodeContext_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugCodeContext:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugCodeContextVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugCodeContextVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugCodeContext, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugCodeContext
-            STD_METHOD Release, :ptr IDebugCodeContext
-            STD_METHOD GetDocumentContext, :ptr IDebugCodeContext, :ptr ptr IDebugDocumentContext
-            STD_METHOD SetBreakPoint, :ptr IDebugCodeContext, :BREAKPOINT_STATE
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugCodeContextVtbl ends
-          IDebugCodeContext struct
-            lpVtbl POINTER ?
-          IDebugCodeContext ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugCodeContext, IUnknown, <51973C13-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetDocumentContext, ptr ptr IDebugDocumentContext
+          COM_MTD_STD SetBreakPoint, BREAKPOINT_STATE
+        COM_INTERFACE_END
       endif
       ifndef __IDebugExpression_INTERFACE_DEFINED__
         __IDebugExpression_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugExpression:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugExpressionVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugExpressionVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugExpression, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugExpression
-            STD_METHOD Release, :ptr IDebugExpression
-            STD_METHOD Start, :ptr IDebugExpression, :ptr IDebugExpressionCallBack
-            STD_METHOD Abort, :ptr IDebugExpression
-            STD_METHOD QueryIsComplete, :ptr IDebugExpression
-            STD_METHOD GetResultAsString, :ptr IDebugExpression, :ptr HRESULT, :ptr BSTR
-            STD_METHOD GetResultAsDebugProperty, :ptr IDebugExpression, :ptr HRESULT, :ptr ptr IDebugProperty
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugExpressionVtbl ends
-          IDebugExpression struct
-            lpVtbl POINTER ?
-          IDebugExpression ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugExpression, IUnknown, <51973C14-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD Start, ptr IDebugExpressionCallBack
+          COM_MTD_STD Abort
+          COM_MTD_STD QueryIsComplete
+          COM_MTD_STD GetResultAsString, ptr HRESULT, ptr BSTR
+          COM_MTD_STD GetResultAsDebugProperty, ptr HRESULT, ptr ptr IDebugProperty
+        COM_INTERFACE_END
       endif
       ifndef __IDebugExpressionContext_INTERFACE_DEFINED__
         __IDebugExpressionContext_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugExpressionContext:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugExpressionContextVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugExpressionContextVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugExpressionContext, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugExpressionContext
-            STD_METHOD Release, :ptr IDebugExpressionContext
-            STD_METHOD ParseLanguageText, :ptr IDebugExpressionContext, :LPCOLESTR, :UINT, :LPCOLESTR, :DWORD, :ptr ptr IDebugExpression
-            STD_METHOD GetLanguageInfo, :ptr IDebugExpressionContext, :ptr BSTR, :ptr GUID
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugExpressionContextVtbl ends
-          IDebugExpressionContext struct
-            lpVtbl POINTER ?
-          IDebugExpressionContext ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugExpressionContext, IUnknown, <51973C15-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD ParseLanguageText, LPCOLESTR, UINT, LPCOLESTR, DWORD, ptr ptr IDebugExpression
+          COM_MTD_STD GetLanguageInfo, ptr BSTR, ptr GUID
+        COM_INTERFACE_END
       endif
       ifndef __IDebugExpressionCallBack_INTERFACE_DEFINED__
         __IDebugExpressionCallBack_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugExpressionCallBack:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugExpressionCallBackVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugExpressionCallBackVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugExpressionCallBack, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugExpressionCallBack
-            STD_METHOD Release, :ptr IDebugExpressionCallBack
-            STD_METHOD onComplete, :ptr IDebugExpressionCallBack
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugExpressionCallBackVtbl ends
-          IDebugExpressionCallBack struct
-            lpVtbl POINTER ?
-          IDebugExpressionCallBack ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugExpressionCallBack, IUnknown, <51973C16-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD onComplete
+        COM_INTERFACE_END
       endif
       ifndef __IDebugStackFrame_INTERFACE_DEFINED__
         __IDebugStackFrame_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugStackFrame:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugStackFrameVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugStackFrameVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugStackFrame, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugStackFrame
-            STD_METHOD Release, :ptr IDebugStackFrame
-            STD_METHOD GetCodeContext, :ptr IDebugStackFrame, :ptr ptr IDebugCodeContext
-            STD_METHOD GetDescriptionString, :ptr IDebugStackFrame, :BOOL, :ptr BSTR
-            STD_METHOD GetLanguageString, :ptr IDebugStackFrame, :BOOL, :ptr BSTR
-            STD_METHOD GetThread, :ptr IDebugStackFrame, :ptr ptr IDebugApplicationThread
-            STD_METHOD GetDebugProperty, :ptr IDebugStackFrame, :ptr ptr IDebugProperty
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugStackFrameVtbl ends
-          IDebugStackFrame struct
-            lpVtbl POINTER ?
-          IDebugStackFrame ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugStackFrame, IUnknown, <51973C17-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetCodeContext, ptr ptr IDebugCodeContext
+          COM_MTD_STD GetDescriptionString, BOOL, ptr BSTR
+          COM_MTD_STD GetLanguageString, BOOL, ptr BSTR
+          COM_MTD_STD GetThread, ptr ptr IDebugApplicationThread
+          COM_MTD_STD GetDebugProperty, ptr ptr IDebugProperty
+        COM_INTERFACE_END
       endif
       ifndef __IDebugStackFrameSniffer_INTERFACE_DEFINED__
         __IDebugStackFrameSniffer_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugStackFrameSniffer:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugStackFrameSnifferVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugStackFrameSnifferVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugStackFrameSniffer, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugStackFrameSniffer
-            STD_METHOD Release, :ptr IDebugStackFrameSniffer
-            STD_METHOD EnumStackFrames, :ptr IDebugStackFrameSniffer, :ptr ptr IEnumDebugStackFrames
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugStackFrameSnifferVtbl ends
-          IDebugStackFrameSniffer struct
-            lpVtbl POINTER ?
-          IDebugStackFrameSniffer ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugStackFrameSniffer, IUnknown, <51973C18-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD EnumStackFrames, ptr ptr IEnumDebugStackFrames
+        COM_INTERFACE_END
       endif
       ifndef DISABLE_ACTIVDBG_INTERFACE_WRAPPERS
         ifdef _WIN64
@@ -1089,9 +759,15 @@ ifndef __activdbg_h__
           IID_IDebugStackFrameSnifferEx equ <IID_IDebugStackFrameSnifferEx64>
           EnumStackFramesEx equ <EnumStackFramesEx64>
         else
+          ifndef IDebugStackFrameSnifferEx
           IDebugStackFrameSnifferEx equ <IDebugStackFrameSnifferEx32>
+          endif
+          ifndef IID_IDebugStackFrameSnifferEx
           IID_IDebugStackFrameSnifferEx equ <IID_IDebugStackFrameSnifferEx32>
+          endif
+          ifndef EnumStackFramesEx
           EnumStackFramesEx equ <EnumStackFramesEx32>
+          endif
         endif
       endif
       externdef __MIDL_itf_activdbg_0000_0012_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -1099,159 +775,61 @@ ifndef __activdbg_h__
       ifndef __IDebugStackFrameSnifferEx32_INTERFACE_DEFINED__
         __IDebugStackFrameSnifferEx32_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugStackFrameSnifferEx32:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugStackFrameSnifferEx32Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugStackFrameSnifferEx32Vtbl>
-            STD_METHOD QueryInterface, :ptr IDebugStackFrameSnifferEx32, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugStackFrameSnifferEx32
-            STD_METHOD Release, :ptr IDebugStackFrameSnifferEx32
-            STD_METHOD EnumStackFrames, :ptr IDebugStackFrameSnifferEx32, :ptr ptr IEnumDebugStackFrames
-            STD_METHOD EnumStackFramesEx32, :ptr IDebugStackFrameSnifferEx32, :DWORD, :ptr ptr IEnumDebugStackFrames
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugStackFrameSnifferEx32Vtbl ends
-          IDebugStackFrameSnifferEx32 struct
-            lpVtbl POINTER ?
-          IDebugStackFrameSnifferEx32 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugStackFrameSnifferEx32, IDebugStackFrameSniffer, <51973C19-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD EnumStackFramesEx32, DWORD, ptr ptr IEnumDebugStackFrames
+        COM_INTERFACE_END
       endif
       ifndef __IDebugStackFrameSnifferEx64_INTERFACE_DEFINED__
         __IDebugStackFrameSnifferEx64_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugStackFrameSnifferEx64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugStackFrameSnifferEx64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugStackFrameSnifferEx64Vtbl>
-            STD_METHOD QueryInterface, :ptr IDebugStackFrameSnifferEx64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugStackFrameSnifferEx64
-            STD_METHOD Release, :ptr IDebugStackFrameSnifferEx64
-            STD_METHOD EnumStackFrames, :ptr IDebugStackFrameSnifferEx64, :ptr ptr IEnumDebugStackFrames
-            STD_METHOD EnumStackFramesEx64, :ptr IDebugStackFrameSnifferEx64, :DWORDLONG, :ptr ptr IEnumDebugStackFrames64
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugStackFrameSnifferEx64Vtbl ends
-          IDebugStackFrameSnifferEx64 struct
-            lpVtbl POINTER ?
-          IDebugStackFrameSnifferEx64 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugStackFrameSnifferEx64, IDebugStackFrameSniffer, <8cd12af4-49c1-4d52-8d8a-c146f47581aa>
+          COM_MTD_STD EnumStackFramesEx64, DWORDLONG, ptr ptr IEnumDebugStackFrames64
+        COM_INTERFACE_END
       endif
       ifndef __IDebugSyncOperation_INTERFACE_DEFINED__
         __IDebugSyncOperation_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugSyncOperation:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugSyncOperationVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugSyncOperationVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugSyncOperation, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugSyncOperation
-            STD_METHOD Release, :ptr IDebugSyncOperation
-            STD_METHOD GetTargetThread, :ptr IDebugSyncOperation, :ptr ptr IDebugApplicationThread
-            STD_METHOD Execute, :ptr IDebugSyncOperation, :ptr ptr IUnknown
-            STD_METHOD InProgressAbort, :ptr IDebugSyncOperation
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugSyncOperationVtbl ends
-          IDebugSyncOperation struct
-            lpVtbl POINTER ?
-          IDebugSyncOperation ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugSyncOperation, IUnknown, <51973C1a-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetTargetThread, ptr ptr IDebugApplicationThread
+          COM_MTD_STD Execute, ptr ptr IUnknown
+          COM_MTD_STD InProgressAbort
+        COM_INTERFACE_END
       endif
       ifndef __IDebugAsyncOperation_INTERFACE_DEFINED__
         __IDebugAsyncOperation_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugAsyncOperation:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugAsyncOperationVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugAsyncOperationVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugAsyncOperation, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugAsyncOperation
-            STD_METHOD Release, :ptr IDebugAsyncOperation
-            STD_METHOD GetSyncDebugOperation, :ptr IDebugAsyncOperation, :ptr ptr IDebugSyncOperation
-            STD_METHOD Start, :ptr IDebugAsyncOperation, :ptr IDebugAsyncOperationCallBack
-            STD_METHOD Abort, :ptr IDebugAsyncOperation
-            STD_METHOD QueryIsComplete, :ptr IDebugAsyncOperation
-            STD_METHOD GetResult, :ptr IDebugAsyncOperation, :ptr HRESULT, :ptr ptr IUnknown
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugAsyncOperationVtbl ends
-          IDebugAsyncOperation struct
-            lpVtbl POINTER ?
-          IDebugAsyncOperation ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugAsyncOperation, IUnknown, <51973C1b-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetSyncDebugOperation, ptr ptr IDebugSyncOperation
+          COM_MTD_STD Start, ptr IDebugAsyncOperationCallBack
+          COM_MTD_STD Abort
+          COM_MTD_STD QueryIsComplete
+          COM_MTD_STD GetResult, ptr HRESULT, ptr ptr IUnknown
+        COM_INTERFACE_END
       endif
       ifndef __IDebugAsyncOperationCallBack_INTERFACE_DEFINED__
         __IDebugAsyncOperationCallBack_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugAsyncOperationCallBack:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugAsyncOperationCallBackVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugAsyncOperationCallBackVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugAsyncOperationCallBack, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugAsyncOperationCallBack
-            STD_METHOD Release, :ptr IDebugAsyncOperationCallBack
-            STD_METHOD onComplete, :ptr IDebugAsyncOperationCallBack
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugAsyncOperationCallBackVtbl ends
-          IDebugAsyncOperationCallBack struct
-            lpVtbl POINTER ?
-          IDebugAsyncOperationCallBack ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugAsyncOperationCallBack, IUnknown, <51973C1c-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD onComplete
+        COM_INTERFACE_END
       endif
       ifndef __IEnumDebugCodeContexts_INTERFACE_DEFINED__
         __IEnumDebugCodeContexts_INTERFACE_DEFINED__ equ <>
         externdef IID_IEnumDebugCodeContexts:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IEnumDebugCodeContextsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumDebugCodeContextsVtbl>
-            STD_METHOD QueryInterface, :ptr IEnumDebugCodeContexts, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IEnumDebugCodeContexts
-            STD_METHOD Release, :ptr IEnumDebugCodeContexts
-            STD_METHOD Next, :ptr IEnumDebugCodeContexts, :ULONG, :ptr ptr IDebugCodeContext, :ptr ULONG
-            STD_METHOD Skip, :ptr IEnumDebugCodeContexts, :ULONG
-            STD_METHOD Reset, :ptr IEnumDebugCodeContexts
-            STD_METHOD Clone, :ptr IEnumDebugCodeContexts, :ptr ptr IEnumDebugCodeContexts
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumDebugCodeContextsVtbl ends
-          IEnumDebugCodeContexts struct
-            lpVtbl POINTER ?
-          IEnumDebugCodeContexts ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IEnumDebugCodeContexts_RemoteNext_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugCodeContexts, :ULONG, :ptr ptr IDebugCodeContext, :ptr ULONG
-        IEnumDebugCodeContexts_RemoteNext_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IEnumDebugCodeContexts, IUnknown, <51973C1d-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD Next, ULONG, ptr ptr IDebugCodeContext, ptr ULONG
+          COM_MTD_STD Skip, ULONG
+          COM_MTD_STD Reset
+          COM_MTD_STD Clone, ptr ptr IEnumDebugCodeContexts
+        COM_INTERFACE_END
+        @ProtoOnce IEnumDebugCodeContexts_RemoteNext_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugCodeContexts, :ULONG, :ptr ptr IDebugCodeContext, :ptr ULONG>
+        @ProtoOnce IEnumDebugCodeContexts_RemoteNext_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
       DebugStackFrameDescriptor struct
         pdsf POINTER ?
@@ -1274,275 +852,116 @@ ifndef __activdbg_h__
       ifndef __IEnumDebugStackFrames_INTERFACE_DEFINED__
         __IEnumDebugStackFrames_INTERFACE_DEFINED__ equ <>
         externdef IID_IEnumDebugStackFrames:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IEnumDebugStackFramesVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumDebugStackFramesVtbl>
-            STD_METHOD QueryInterface, :ptr IEnumDebugStackFrames, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IEnumDebugStackFrames
-            STD_METHOD Release, :ptr IEnumDebugStackFrames
-            STD_METHOD Next, :ptr IEnumDebugStackFrames, :ULONG, :ptr DebugStackFrameDescriptor, :ptr ULONG
-            STD_METHOD Skip, :ptr IEnumDebugStackFrames, :ULONG
-            STD_METHOD Reset, :ptr IEnumDebugStackFrames
-            STD_METHOD Clone, :ptr IEnumDebugStackFrames, :ptr ptr IEnumDebugStackFrames
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumDebugStackFramesVtbl ends
-          IEnumDebugStackFrames struct
-            lpVtbl POINTER ?
-          IEnumDebugStackFrames ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IEnumDebugStackFrames_RemoteNext_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames, :ULONG, :ptr DebugStackFrameDescriptor, :ptr ULONG
-        IEnumDebugStackFrames_RemoteNext_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IEnumDebugStackFrames, IUnknown, <51973C1e-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD Next, ULONG, ptr DebugStackFrameDescriptor, ptr ULONG
+          COM_MTD_STD Skip, ULONG
+          COM_MTD_STD Reset
+          COM_MTD_STD Clone, ptr ptr IEnumDebugStackFrames
+        COM_INTERFACE_END
+        @ProtoOnce IEnumDebugStackFrames_RemoteNext_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames, :ULONG, :ptr DebugStackFrameDescriptor, :ptr ULONG>
+        @ProtoOnce IEnumDebugStackFrames_RemoteNext_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
       ifndef __IEnumDebugStackFrames64_INTERFACE_DEFINED__
         __IEnumDebugStackFrames64_INTERFACE_DEFINED__ equ <>
         externdef IID_IEnumDebugStackFrames64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IEnumDebugStackFrames64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumDebugStackFrames64Vtbl>
-            STD_METHOD QueryInterface, :ptr IEnumDebugStackFrames64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IEnumDebugStackFrames64
-            STD_METHOD Release, :ptr IEnumDebugStackFrames64
-            STD_METHOD Next, :ptr IEnumDebugStackFrames64, :ULONG, :ptr DebugStackFrameDescriptor, :ptr ULONG
-            STD_METHOD Skip, :ptr IEnumDebugStackFrames64, :ULONG
-            STD_METHOD Reset, :ptr IEnumDebugStackFrames64
-            STD_METHOD Clone, :ptr IEnumDebugStackFrames64, :ptr ptr IEnumDebugStackFrames
-            STD_METHOD Next64, :ptr IEnumDebugStackFrames64, :ULONG, :ptr DebugStackFrameDescriptor64, :ptr ULONG
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumDebugStackFrames64Vtbl ends
-          IEnumDebugStackFrames64 struct
-            lpVtbl POINTER ?
-          IEnumDebugStackFrames64 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IEnumDebugStackFrames64_RemoteNext64_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames64, :ULONG, :ptr DebugStackFrameDescriptor64, :ptr ULONG
-        IEnumDebugStackFrames64_RemoteNext64_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IEnumDebugStackFrames64, IEnumDebugStackFrames, <0dc38853-c1b0-4176-a984-b298361027af>
+          COM_MTD_STD Next64, ULONG, ptr DebugStackFrameDescriptor64, ptr ULONG
+        COM_INTERFACE_END
+        @ProtoOnce IEnumDebugStackFrames64_RemoteNext64_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames64, :ULONG, :ptr DebugStackFrameDescriptor64, :ptr ULONG>
+        @ProtoOnce IEnumDebugStackFrames64_RemoteNext64_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
       ifndef __IDebugDocumentInfo_INTERFACE_DEFINED__
         __IDebugDocumentInfo_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugDocumentInfo:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugDocumentInfoVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugDocumentInfoVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugDocumentInfo, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugDocumentInfo
-            STD_METHOD Release, :ptr IDebugDocumentInfo
-            STD_METHOD GetName, :ptr IDebugDocumentInfo, :DOCUMENTNAMETYPE, :ptr BSTR
-            STD_METHOD GetDocumentClassId, :ptr IDebugDocumentInfo, :ptr CLSID
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugDocumentInfoVtbl ends
-          IDebugDocumentInfo struct
-            lpVtbl POINTER ?
-          IDebugDocumentInfo ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugDocumentInfo, IUnknown, <51973C1f-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetName, DOCUMENTNAMETYPE, ptr BSTR
+          COM_MTD_STD GetDocumentClassId, ptr CLSID
+        COM_INTERFACE_END
       endif
       ifndef __IDebugDocumentProvider_INTERFACE_DEFINED__
         __IDebugDocumentProvider_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugDocumentProvider:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugDocumentProviderVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugDocumentProviderVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugDocumentProvider, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugDocumentProvider
-            STD_METHOD Release, :ptr IDebugDocumentProvider
-            STD_METHOD GetName, :ptr IDebugDocumentProvider, :DOCUMENTNAMETYPE, :ptr BSTR
-            STD_METHOD GetDocumentClassId, :ptr IDebugDocumentProvider, :ptr CLSID
-            STD_METHOD GetDocument, :ptr IDebugDocumentProvider, :ptr ptr IDebugDocument
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugDocumentProviderVtbl ends
-          IDebugDocumentProvider struct
-            lpVtbl POINTER ?
-          IDebugDocumentProvider ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugDocumentProvider, IDebugDocumentInfo, <51973C20-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetDocument, ptr ptr IDebugDocument
+        COM_INTERFACE_END
       endif
       ifndef __IDebugDocument_INTERFACE_DEFINED__
         __IDebugDocument_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugDocument:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugDocumentVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugDocumentVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugDocument, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugDocument
-            STD_METHOD Release, :ptr IDebugDocument
-            STD_METHOD GetName, :ptr IDebugDocument, :DOCUMENTNAMETYPE, :ptr BSTR
-            STD_METHOD GetDocumentClassId, :ptr IDebugDocument, :ptr CLSID
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugDocumentVtbl ends
-          IDebugDocument struct
-            lpVtbl POINTER ?
-          IDebugDocument ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugDocument, IDebugDocumentInfo, <51973C21-CB0C-11d0-B5C9-00A0244A0E7A>
+        COM_INTERFACE_END
       endif
       externdef __MIDL_itf_activdbg_0000_0023_v0_0_c_ifspec:RPC_IF_HANDLE
       externdef __MIDL_itf_activdbg_0000_0023_v0_0_s_ifspec:RPC_IF_HANDLE
       ifndef __IDebugDocumentText_INTERFACE_DEFINED__
         __IDebugDocumentText_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugDocumentText:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugDocumentTextVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugDocumentTextVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugDocumentText, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugDocumentText
-            STD_METHOD Release, :ptr IDebugDocumentText
-            STD_METHOD GetName, :ptr IDebugDocumentText, :DOCUMENTNAMETYPE, :ptr BSTR
-            STD_METHOD GetDocumentClassId, :ptr IDebugDocumentText, :ptr CLSID
-            STD_METHOD GetDocumentAttributes, :ptr IDebugDocumentText, :ptr TEXT_DOC_ATTR
-            STD_METHOD GetSize, :ptr IDebugDocumentText, :ptr ULONG, :ptr ULONG
-            STD_METHOD GetPositionOfLine, :ptr IDebugDocumentText, :ULONG, :ptr ULONG
-            STD_METHOD GetLineOfPosition, :ptr IDebugDocumentText, :ULONG, :ptr ULONG, :ptr ULONG
-            STD_METHOD GetText, :ptr IDebugDocumentText, :ULONG, :ptr WCHAR, :ptr SOURCE_TEXT_ATTR, :ptr ULONG, :ULONG
-            STD_METHOD GetPositionOfContext, :ptr IDebugDocumentText, :ptr IDebugDocumentContext, :ptr ULONG, :ptr ULONG
-            STD_METHOD GetContextOfPosition, :ptr IDebugDocumentText, :ULONG, :ULONG, :ptr ptr IDebugDocumentContext
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugDocumentTextVtbl ends
-          IDebugDocumentText struct
-            lpVtbl POINTER ?
-          IDebugDocumentText ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugDocumentText, IDebugDocumentInfo, <51973C22-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetDocumentAttributes, ptr TEXT_DOC_ATTR
+          COM_MTD_STD GetSize, ptr ULONG, ptr ULONG
+          COM_MTD_STD GetPositionOfLine, ULONG, ptr ULONG
+          COM_MTD_STD GetLineOfPosition, ULONG, ptr ULONG, ptr ULONG
+          COM_MTD_STD GetText, ULONG, ptr WCHAR, ptr SOURCE_TEXT_ATTR, ptr ULONG, ULONG
+          COM_MTD_STD GetPositionOfContext, ptr IDebugDocumentContext, ptr ULONG, ptr ULONG
+          COM_MTD_STD GetContextOfPosition, ULONG, ULONG, ptr ptr IDebugDocumentContext
+        COM_INTERFACE_END
       endif
       externdef __MIDL_itf_activdbg_0000_0024_v0_0_c_ifspec:RPC_IF_HANDLE
       externdef __MIDL_itf_activdbg_0000_0024_v0_0_s_ifspec:RPC_IF_HANDLE
       ifndef __IDebugDocumentTextEvents_INTERFACE_DEFINED__
         __IDebugDocumentTextEvents_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugDocumentTextEvents:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugDocumentTextEventsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugDocumentTextEventsVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugDocumentTextEvents, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugDocumentTextEvents
-            STD_METHOD Release, :ptr IDebugDocumentTextEvents
-            STD_METHOD onDestroy, :ptr IDebugDocumentTextEvents
-            STD_METHOD onInsertText, :ptr IDebugDocumentTextEvents, :ULONG, :ULONG
-            STD_METHOD onRemoveText, :ptr IDebugDocumentTextEvents, :ULONG, :ULONG
-            STD_METHOD onReplaceText, :ptr IDebugDocumentTextEvents, :ULONG, :ULONG
-            STD_METHOD onUpdateTextAttributes, :ptr IDebugDocumentTextEvents, :ULONG, :ULONG
-            STD_METHOD onUpdateDocumentAttributes, :ptr IDebugDocumentTextEvents, :TEXT_DOC_ATTR
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugDocumentTextEventsVtbl ends
-          IDebugDocumentTextEvents struct
-            lpVtbl POINTER ?
-          IDebugDocumentTextEvents ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugDocumentTextEvents, IUnknown, <51973C23-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD onDestroy
+          COM_MTD_STD onInsertText, ULONG, ULONG
+          COM_MTD_STD onRemoveText, ULONG, ULONG
+          COM_MTD_STD onReplaceText, ULONG, ULONG
+          COM_MTD_STD onUpdateTextAttributes, ULONG, ULONG
+          COM_MTD_STD onUpdateDocumentAttributes, TEXT_DOC_ATTR
+        COM_INTERFACE_END
       endif
       externdef __MIDL_itf_activdbg_0000_0025_v0_0_c_ifspec:RPC_IF_HANDLE
       externdef __MIDL_itf_activdbg_0000_0025_v0_0_s_ifspec:RPC_IF_HANDLE
       ifndef __IDebugDocumentTextAuthor_INTERFACE_DEFINED__
         __IDebugDocumentTextAuthor_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugDocumentTextAuthor:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugDocumentTextAuthorVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugDocumentTextAuthorVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugDocumentTextAuthor, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugDocumentTextAuthor
-            STD_METHOD Release, :ptr IDebugDocumentTextAuthor
-            STD_METHOD GetName, :ptr IDebugDocumentTextAuthor, :DOCUMENTNAMETYPE, :ptr BSTR
-            STD_METHOD GetDocumentClassId, :ptr IDebugDocumentTextAuthor, :ptr CLSID
-            STD_METHOD GetDocumentAttributes, :ptr IDebugDocumentTextAuthor, :ptr TEXT_DOC_ATTR
-            STD_METHOD GetSize, :ptr IDebugDocumentTextAuthor, :ptr ULONG, :ptr ULONG
-            STD_METHOD GetPositionOfLine, :ptr IDebugDocumentTextAuthor, :ULONG, :ptr ULONG
-            STD_METHOD GetLineOfPosition, :ptr IDebugDocumentTextAuthor, :ULONG, :ptr ULONG, :ptr ULONG
-            STD_METHOD GetText, :ptr IDebugDocumentTextAuthor, :ULONG, :ptr WCHAR, :ptr SOURCE_TEXT_ATTR, :ptr ULONG, :ULONG
-            STD_METHOD GetPositionOfContext, :ptr IDebugDocumentTextAuthor, :ptr IDebugDocumentContext, :ptr ULONG, :ptr ULONG
-            STD_METHOD GetContextOfPosition, :ptr IDebugDocumentTextAuthor, :ULONG, :ULONG, :ptr ptr IDebugDocumentContext
-            STD_METHOD InsertText, :ptr IDebugDocumentTextAuthor, :ULONG, :ULONG, :ptr OLECHAR
-            STD_METHOD RemoveText, :ptr IDebugDocumentTextAuthor, :ULONG, :ULONG
-            STD_METHOD ReplaceText, :ptr IDebugDocumentTextAuthor, :ULONG, :ULONG, :ptr OLECHAR
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugDocumentTextAuthorVtbl ends
-          IDebugDocumentTextAuthor struct
-            lpVtbl POINTER ?
-          IDebugDocumentTextAuthor ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugDocumentTextAuthor, IDebugDocumentText, <51973C24-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD InsertText, ULONG, ULONG, ptr OLECHAR
+          COM_MTD_STD RemoveText, ULONG, ULONG
+          COM_MTD_STD ReplaceText, ULONG, ULONG, ptr OLECHAR
+        COM_INTERFACE_END
       endif
       externdef __MIDL_itf_activdbg_0000_0026_v0_0_c_ifspec:RPC_IF_HANDLE
       externdef __MIDL_itf_activdbg_0000_0026_v0_0_s_ifspec:RPC_IF_HANDLE
       ifndef __IDebugDocumentTextExternalAuthor_INTERFACE_DEFINED__
         __IDebugDocumentTextExternalAuthor_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugDocumentTextExternalAuthor:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugDocumentTextExternalAuthorVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugDocumentTextExternalAuthorVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugDocumentTextExternalAuthor, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugDocumentTextExternalAuthor
-            STD_METHOD Release, :ptr IDebugDocumentTextExternalAuthor
-            STD_METHOD GetPathName, :ptr IDebugDocumentTextExternalAuthor, :ptr BSTR, :ptr BOOL
-            STD_METHOD GetFileName, :ptr IDebugDocumentTextExternalAuthor, :ptr BSTR
-            STD_METHOD NotifyChanged, :ptr IDebugDocumentTextExternalAuthor
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugDocumentTextExternalAuthorVtbl ends
-          IDebugDocumentTextExternalAuthor struct
-            lpVtbl POINTER ?
-          IDebugDocumentTextExternalAuthor ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugDocumentTextExternalAuthor, IUnknown, <51973C25-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetPathName, ptr BSTR, ptr BOOL
+          COM_MTD_STD GetFileName, ptr BSTR
+          COM_MTD_STD NotifyChanged
+        COM_INTERFACE_END
       endif
       ifndef DISABLE_ACTIVDBG_INTERFACE_WRAPPERS
         ifdef _WIN64
           IDebugDocumentHelper equ <IDebugDocumentHelper64>
           IID_IDebugDocumentHelper equ <IID_IDebugDocumentHelper64>
         else
+          ifndef IDebugDocumentHelper
           IDebugDocumentHelper equ <IDebugDocumentHelper32>
+          endif
+          ifndef IID_IDebugDocumentHelper
           IID_IDebugDocumentHelper equ <IID_IDebugDocumentHelper32>
+          endif
         endif
       endif
       externdef __MIDL_itf_activdbg_0000_0027_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -1550,300 +969,140 @@ ifndef __activdbg_h__
       ifndef __IDebugDocumentHelper32_INTERFACE_DEFINED__
         __IDebugDocumentHelper32_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugDocumentHelper32:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugDocumentHelper32Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugDocumentHelper32Vtbl>
-            STD_METHOD QueryInterface, :ptr IDebugDocumentHelper32, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugDocumentHelper32
-            STD_METHOD Release, :ptr IDebugDocumentHelper32
-            STD_METHOD Init, :ptr IDebugDocumentHelper32, :ptr IDebugApplication32, :LPCOLESTR, :LPCOLESTR, :TEXT_DOC_ATTR
-            STD_METHOD Attach, :ptr IDebugDocumentHelper32, :ptr IDebugDocumentHelper32
-            STD_METHOD Detach, :ptr IDebugDocumentHelper32
-            STD_METHOD AddUnicodeText, :ptr IDebugDocumentHelper32, :LPCOLESTR
-            STD_METHOD AddDBCSText, :ptr IDebugDocumentHelper32, :LPCSTR
-            STD_METHOD SetDebugDocumentHost, :ptr IDebugDocumentHelper32, :ptr IDebugDocumentHost
-            STD_METHOD AddDeferredText, :ptr IDebugDocumentHelper32, :ULONG, :DWORD
-            STD_METHOD DefineScriptBlock, :ptr IDebugDocumentHelper32, :ULONG, :ULONG, :ptr IActiveScript, :BOOL, :ptr DWORD
-            STD_METHOD SetDefaultTextAttr, :ptr IDebugDocumentHelper32, :SOURCE_TEXT_ATTR
-            STD_METHOD SetTextAttributes, :ptr IDebugDocumentHelper32, :ULONG, :ULONG, :ptr SOURCE_TEXT_ATTR
-            STD_METHOD SetLongName, :ptr IDebugDocumentHelper32, :LPCOLESTR
-            STD_METHOD SetShortName, :ptr IDebugDocumentHelper32, :LPCOLESTR
-            STD_METHOD SetDocumentAttr, :ptr IDebugDocumentHelper32, :TEXT_DOC_ATTR
-            STD_METHOD GetDebugApplicationNode, :ptr IDebugDocumentHelper32, :ptr ptr IDebugApplicationNode
-            STD_METHOD GetScriptBlockInfo, :ptr IDebugDocumentHelper32, :DWORD, :ptr ptr IActiveScript, :ptr ULONG, :ptr ULONG
-            STD_METHOD CreateDebugDocumentContext, :ptr IDebugDocumentHelper32, :ULONG, :ULONG, :ptr ptr IDebugDocumentContext
-            STD_METHOD BringDocumentToTop, :ptr IDebugDocumentHelper32
-            STD_METHOD BringDocumentContextToTop, :ptr IDebugDocumentHelper32, :ptr IDebugDocumentContext
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugDocumentHelper32Vtbl ends
-          IDebugDocumentHelper32 struct
-            lpVtbl POINTER ?
-          IDebugDocumentHelper32 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugDocumentHelper32, IUnknown, <51973C26-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD Init, ptr IDebugApplication32, LPCOLESTR, LPCOLESTR, TEXT_DOC_ATTR
+          COM_MTD_STD Attach, ptr IDebugDocumentHelper32
+          COM_MTD_STD Detach
+          COM_MTD_STD AddUnicodeText, LPCOLESTR
+          COM_MTD_STD AddDBCSText, LPCSTR
+          COM_MTD_STD SetDebugDocumentHost, ptr IDebugDocumentHost
+          COM_MTD_STD AddDeferredText, ULONG, DWORD
+          COM_MTD_STD DefineScriptBlock, ULONG, ULONG, ptr IActiveScript, BOOL, ptr DWORD
+          COM_MTD_STD SetDefaultTextAttr, SOURCE_TEXT_ATTR
+          COM_MTD_STD SetTextAttributes, ULONG, ULONG, ptr SOURCE_TEXT_ATTR
+          COM_MTD_STD SetLongName, LPCOLESTR
+          COM_MTD_STD SetShortName, LPCOLESTR
+          COM_MTD_STD SetDocumentAttr, TEXT_DOC_ATTR
+          COM_MTD_STD GetDebugApplicationNode, ptr ptr IDebugApplicationNode
+          COM_MTD_STD GetScriptBlockInfo, DWORD, ptr ptr IActiveScript, ptr ULONG, ptr ULONG
+          COM_MTD_STD CreateDebugDocumentContext, ULONG, ULONG, ptr ptr IDebugDocumentContext
+          COM_MTD_STD BringDocumentToTop
+          COM_MTD_STD BringDocumentContextToTop, ptr IDebugDocumentContext
+        COM_INTERFACE_END
       endif
       ifndef __IDebugDocumentHelper64_INTERFACE_DEFINED__
         __IDebugDocumentHelper64_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugDocumentHelper64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugDocumentHelper64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugDocumentHelper64Vtbl>
-            STD_METHOD QueryInterface, :ptr IDebugDocumentHelper64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugDocumentHelper64
-            STD_METHOD Release, :ptr IDebugDocumentHelper64
-            STD_METHOD Init, :ptr IDebugDocumentHelper64, :ptr IDebugApplication64, :LPCOLESTR, :LPCOLESTR, :TEXT_DOC_ATTR
-            STD_METHOD Attach, :ptr IDebugDocumentHelper64, :ptr IDebugDocumentHelper64
-            STD_METHOD Detach, :ptr IDebugDocumentHelper64
-            STD_METHOD AddUnicodeText, :ptr IDebugDocumentHelper64, :LPCOLESTR
-            STD_METHOD AddDBCSText, :ptr IDebugDocumentHelper64, :LPCSTR
-            STD_METHOD SetDebugDocumentHost, :ptr IDebugDocumentHelper64, :ptr IDebugDocumentHost
-            STD_METHOD AddDeferredText, :ptr IDebugDocumentHelper64, :ULONG, :DWORD
-            STD_METHOD DefineScriptBlock, :ptr IDebugDocumentHelper64, :ULONG, :ULONG, :ptr IActiveScript, :BOOL, :ptr DWORDLONG
-            STD_METHOD SetDefaultTextAttr, :ptr IDebugDocumentHelper64, :SOURCE_TEXT_ATTR
-            STD_METHOD SetTextAttributes, :ptr IDebugDocumentHelper64, :ULONG, :ULONG, :ptr SOURCE_TEXT_ATTR
-            STD_METHOD SetLongName, :ptr IDebugDocumentHelper64, :LPCOLESTR
-            STD_METHOD SetShortName, :ptr IDebugDocumentHelper64, :LPCOLESTR
-            STD_METHOD SetDocumentAttr, :ptr IDebugDocumentHelper64, :TEXT_DOC_ATTR
-            STD_METHOD GetDebugApplicationNode, :ptr IDebugDocumentHelper64, :ptr ptr IDebugApplicationNode
-            STD_METHOD GetScriptBlockInfo, :ptr IDebugDocumentHelper64, :DWORDLONG, :ptr ptr IActiveScript, :ptr ULONG, :ptr ULONG
-            STD_METHOD CreateDebugDocumentContext, :ptr IDebugDocumentHelper64, :ULONG, :ULONG, :ptr ptr IDebugDocumentContext
-            STD_METHOD BringDocumentToTop, :ptr IDebugDocumentHelper64
-            STD_METHOD BringDocumentContextToTop, :ptr IDebugDocumentHelper64, :ptr IDebugDocumentContext
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugDocumentHelper64Vtbl ends
-          IDebugDocumentHelper64 struct
-            lpVtbl POINTER ?
-          IDebugDocumentHelper64 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugDocumentHelper64, IUnknown, <c4c7363c-20fd-47f9-bd82-4855e0150871>
+          COM_MTD_STD Init, ptr IDebugApplication64, LPCOLESTR, LPCOLESTR, TEXT_DOC_ATTR
+          COM_MTD_STD Attach, ptr IDebugDocumentHelper64
+          COM_MTD_STD Detach
+          COM_MTD_STD AddUnicodeText, LPCOLESTR
+          COM_MTD_STD AddDBCSText, LPCSTR
+          COM_MTD_STD SetDebugDocumentHost, ptr IDebugDocumentHost
+          COM_MTD_STD AddDeferredText, ULONG, DWORD
+          COM_MTD_STD DefineScriptBlock, ULONG, ULONG, ptr IActiveScript, BOOL, ptr DWORDLONG
+          COM_MTD_STD SetDefaultTextAttr, SOURCE_TEXT_ATTR
+          COM_MTD_STD SetTextAttributes, ULONG, ULONG, ptr SOURCE_TEXT_ATTR
+          COM_MTD_STD SetLongName, LPCOLESTR
+          COM_MTD_STD SetShortName, LPCOLESTR
+          COM_MTD_STD SetDocumentAttr, TEXT_DOC_ATTR
+          COM_MTD_STD GetDebugApplicationNode, ptr ptr IDebugApplicationNode
+          COM_MTD_STD GetScriptBlockInfo, DWORDLONG, ptr ptr IActiveScript, ptr ULONG, ptr ULONG
+          COM_MTD_STD CreateDebugDocumentContext, ULONG, ULONG, ptr ptr IDebugDocumentContext
+          COM_MTD_STD BringDocumentToTop
+          COM_MTD_STD BringDocumentContextToTop, ptr IDebugDocumentContext
+        COM_INTERFACE_END
       endif
       externdef __MIDL_itf_activdbg_0000_0029_v0_0_c_ifspec:RPC_IF_HANDLE
       externdef __MIDL_itf_activdbg_0000_0029_v0_0_s_ifspec:RPC_IF_HANDLE
       ifndef __IDebugDocumentHost_INTERFACE_DEFINED__
         __IDebugDocumentHost_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugDocumentHost:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugDocumentHostVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugDocumentHostVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugDocumentHost, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugDocumentHost
-            STD_METHOD Release, :ptr IDebugDocumentHost
-            STD_METHOD GetDeferredText, :ptr IDebugDocumentHost, :DWORD, :ptr WCHAR, :ptr SOURCE_TEXT_ATTR, :ptr ULONG, :ULONG
-            STD_METHOD GetScriptTextAttributes, :ptr IDebugDocumentHost, :LPCOLESTR, :ULONG, :LPCOLESTR, :DWORD, :ptr SOURCE_TEXT_ATTR
-            STD_METHOD OnCreateDocumentContext, :ptr IDebugDocumentHost, :ptr ptr IUnknown
-            STD_METHOD GetPathName, :ptr IDebugDocumentHost, :ptr BSTR, :ptr BOOL
-            STD_METHOD GetFileName, :ptr IDebugDocumentHost, :ptr BSTR
-            STD_METHOD NotifyChanged, :ptr IDebugDocumentHost
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugDocumentHostVtbl ends
-          IDebugDocumentHost struct
-            lpVtbl POINTER ?
-          IDebugDocumentHost ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugDocumentHost, IUnknown, <51973C27-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetDeferredText, DWORD, ptr WCHAR, ptr SOURCE_TEXT_ATTR, ptr ULONG, ULONG
+          COM_MTD_STD GetScriptTextAttributes, LPCOLESTR, ULONG, LPCOLESTR, DWORD, ptr SOURCE_TEXT_ATTR
+          COM_MTD_STD OnCreateDocumentContext, ptr ptr IUnknown
+          COM_MTD_STD GetPathName, ptr BSTR, ptr BOOL
+          COM_MTD_STD GetFileName, ptr BSTR
+          COM_MTD_STD NotifyChanged
+        COM_INTERFACE_END
       endif
       externdef __MIDL_itf_activdbg_0000_0030_v0_0_c_ifspec:RPC_IF_HANDLE
       externdef __MIDL_itf_activdbg_0000_0030_v0_0_s_ifspec:RPC_IF_HANDLE
       ifndef __IDebugDocumentContext_INTERFACE_DEFINED__
         __IDebugDocumentContext_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugDocumentContext:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugDocumentContextVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugDocumentContextVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugDocumentContext, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugDocumentContext
-            STD_METHOD Release, :ptr IDebugDocumentContext
-            STD_METHOD GetDocument, :ptr IDebugDocumentContext, :ptr ptr IDebugDocument
-            STD_METHOD EnumCodeContexts, :ptr IDebugDocumentContext, :ptr ptr IEnumDebugCodeContexts
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugDocumentContextVtbl ends
-          IDebugDocumentContext struct
-            lpVtbl POINTER ?
-          IDebugDocumentContext ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugDocumentContext, IUnknown, <51973C28-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetDocument, ptr ptr IDebugDocument
+          COM_MTD_STD EnumCodeContexts, ptr ptr IEnumDebugCodeContexts
+        COM_INTERFACE_END
       endif
       ifndef __IDebugSessionProvider_INTERFACE_DEFINED__
         __IDebugSessionProvider_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugSessionProvider:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugSessionProviderVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugSessionProviderVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugSessionProvider, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugSessionProvider
-            STD_METHOD Release, :ptr IDebugSessionProvider
-            STD_METHOD StartDebugSession, :ptr IDebugSessionProvider, :ptr IRemoteDebugApplication
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugSessionProviderVtbl ends
-          IDebugSessionProvider struct
-            lpVtbl POINTER ?
-          IDebugSessionProvider ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugSessionProvider, IUnknown, <51973C29-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD StartDebugSession, ptr IRemoteDebugApplication
+        COM_INTERFACE_END
       endif
       ifndef __IApplicationDebugger_INTERFACE_DEFINED__
         __IApplicationDebugger_INTERFACE_DEFINED__ equ <>
         externdef IID_IApplicationDebugger:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IApplicationDebuggerVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IApplicationDebuggerVtbl>
-            STD_METHOD QueryInterface, :ptr IApplicationDebugger, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IApplicationDebugger
-            STD_METHOD Release, :ptr IApplicationDebugger
-            STD_METHOD QueryAlive, :ptr IApplicationDebugger
-            STD_METHOD CreateInstanceAtDebugger, :ptr IApplicationDebugger, :REFCLSID, :ptr IUnknown, :DWORD, :REFIID, :ptr ptr IUnknown
-            STD_METHOD onDebugOutput, :ptr IApplicationDebugger, :LPCOLESTR
-            STD_METHOD onHandleBreakPoint, :ptr IApplicationDebugger, :ptr IRemoteDebugApplicationThread, :BREAKREASON, :ptr IActiveScriptErrorDebug
-            STD_METHOD onClose, :ptr IApplicationDebugger
-            STD_METHOD onDebuggerEvent, :ptr IApplicationDebugger, :REFIID, :ptr IUnknown
-            ??Interface equ <>
-            END_INTERFACE
-          IApplicationDebuggerVtbl ends
-          IApplicationDebugger struct
-            lpVtbl POINTER ?
-          IApplicationDebugger ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IApplicationDebugger, IUnknown, <51973C2a-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD QueryAlive
+          COM_MTD_STD CreateInstanceAtDebugger, REFCLSID, ptr IUnknown, DWORD, REFIID, ptr ptr IUnknown
+          COM_MTD_STD onDebugOutput, LPCOLESTR
+          COM_MTD_STD onHandleBreakPoint, ptr IRemoteDebugApplicationThread, BREAKREASON, ptr IActiveScriptErrorDebug
+          COM_MTD_STD onClose
+          COM_MTD_STD onDebuggerEvent, REFIID, ptr IUnknown
+        COM_INTERFACE_END
       endif
       ifndef __IApplicationDebuggerUI_INTERFACE_DEFINED__
         __IApplicationDebuggerUI_INTERFACE_DEFINED__ equ <>
         externdef IID_IApplicationDebuggerUI:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IApplicationDebuggerUIVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IApplicationDebuggerUIVtbl>
-            STD_METHOD QueryInterface, :ptr IApplicationDebuggerUI, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IApplicationDebuggerUI
-            STD_METHOD Release, :ptr IApplicationDebuggerUI
-            STD_METHOD BringDocumentToTop, :ptr IApplicationDebuggerUI, :ptr IDebugDocumentText
-            STD_METHOD BringDocumentContextToTop, :ptr IApplicationDebuggerUI, :ptr IDebugDocumentContext
-            ??Interface equ <>
-            END_INTERFACE
-          IApplicationDebuggerUIVtbl ends
-          IApplicationDebuggerUI struct
-            lpVtbl POINTER ?
-          IApplicationDebuggerUI ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IApplicationDebuggerUI, IUnknown, <51973C2b-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD BringDocumentToTop, ptr IDebugDocumentText
+          COM_MTD_STD BringDocumentContextToTop, ptr IDebugDocumentContext
+        COM_INTERFACE_END
       endif
-;      externdef CLSID_MachineDebugManager:CLSID
+      externdef CLSID_MachineDebugManager:CLSID
       externdef __MIDL_itf_activdbg_0000_0034_v0_0_c_ifspec:RPC_IF_HANDLE
       externdef __MIDL_itf_activdbg_0000_0034_v0_0_s_ifspec:RPC_IF_HANDLE
       ifndef __IMachineDebugManager_INTERFACE_DEFINED__
         __IMachineDebugManager_INTERFACE_DEFINED__ equ <>
         externdef IID_IMachineDebugManager:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IMachineDebugManagerVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IMachineDebugManagerVtbl>
-            STD_METHOD QueryInterface, :ptr IMachineDebugManager, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IMachineDebugManager
-            STD_METHOD Release, :ptr IMachineDebugManager
-            STD_METHOD AddApplication, :ptr IMachineDebugManager, :ptr IRemoteDebugApplication, :ptr DWORD
-            STD_METHOD RemoveApplication, :ptr IMachineDebugManager, :DWORD
-            STD_METHOD EnumApplications, :ptr IMachineDebugManager, :ptr ptr IEnumRemoteDebugApplications
-            ??Interface equ <>
-            END_INTERFACE
-          IMachineDebugManagerVtbl ends
-          IMachineDebugManager struct
-            lpVtbl POINTER ?
-          IMachineDebugManager ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IMachineDebugManager, IUnknown, <51973C2c-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD AddApplication, ptr IRemoteDebugApplication, ptr DWORD
+          COM_MTD_STD RemoveApplication, DWORD
+          COM_MTD_STD EnumApplications, ptr ptr IEnumRemoteDebugApplications
+        COM_INTERFACE_END
       endif
       ifndef __IMachineDebugManagerCookie_INTERFACE_DEFINED__
         __IMachineDebugManagerCookie_INTERFACE_DEFINED__ equ <>
         externdef IID_IMachineDebugManagerCookie:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IMachineDebugManagerCookieVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IMachineDebugManagerCookieVtbl>
-            STD_METHOD QueryInterface, :ptr IMachineDebugManagerCookie, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IMachineDebugManagerCookie
-            STD_METHOD Release, :ptr IMachineDebugManagerCookie
-            STD_METHOD AddApplication, :ptr IMachineDebugManagerCookie, :ptr IRemoteDebugApplication, :DWORD, :ptr DWORD
-            STD_METHOD RemoveApplication, :ptr IMachineDebugManagerCookie, :DWORD, :DWORD
-            STD_METHOD EnumApplications, :ptr IMachineDebugManagerCookie, :ptr ptr IEnumRemoteDebugApplications
-            ??Interface equ <>
-            END_INTERFACE
-          IMachineDebugManagerCookieVtbl ends
-          IMachineDebugManagerCookie struct
-            lpVtbl POINTER ?
-          IMachineDebugManagerCookie ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IMachineDebugManagerCookie, IUnknown, <51973C2d-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD AddApplication, ptr IRemoteDebugApplication, DWORD, ptr DWORD
+          COM_MTD_STD RemoveApplication, DWORD, DWORD
+          COM_MTD_STD EnumApplications, ptr ptr IEnumRemoteDebugApplications
+        COM_INTERFACE_END
       endif
       ifndef __IMachineDebugManagerEvents_INTERFACE_DEFINED__
         __IMachineDebugManagerEvents_INTERFACE_DEFINED__ equ <>
         externdef IID_IMachineDebugManagerEvents:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IMachineDebugManagerEventsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IMachineDebugManagerEventsVtbl>
-            STD_METHOD QueryInterface, :ptr IMachineDebugManagerEvents, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IMachineDebugManagerEvents
-            STD_METHOD Release, :ptr IMachineDebugManagerEvents
-            STD_METHOD onAddApplication, :ptr IMachineDebugManagerEvents, :ptr IRemoteDebugApplication, :DWORD
-            STD_METHOD onRemoveApplication, :ptr IMachineDebugManagerEvents, :ptr IRemoteDebugApplication, :DWORD
-            ??Interface equ <>
-            END_INTERFACE
-          IMachineDebugManagerEventsVtbl ends
-          IMachineDebugManagerEvents struct
-            lpVtbl POINTER ?
-          IMachineDebugManagerEvents ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IMachineDebugManagerEvents, IUnknown, <51973C2e-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD onAddApplication, ptr IRemoteDebugApplication, DWORD
+          COM_MTD_STD onRemoveApplication, ptr IRemoteDebugApplication, DWORD
+        COM_INTERFACE_END
       endif
       externdef CLSID_ProcessDebugManager:CLSID
       ifndef DISABLE_ACTIVDBG_INTERFACE_WRAPPERS
@@ -1851,8 +1110,12 @@ ifndef __activdbg_h__
           IProcessDebugManager equ <IProcessDebugManager64>
           IID_IProcessDebugManager equ <IID_IProcessDebugManager64>
         else
+          ifndef IProcessDebugManager
           IProcessDebugManager equ <IProcessDebugManager32>
+          endif
+          ifndef IID_IProcessDebugManager
           IID_IProcessDebugManager equ <IID_IProcessDebugManager32>
+          endif
         endif
       endif
       externdef __MIDL_itf_activdbg_0000_0037_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -1860,100 +1123,56 @@ ifndef __activdbg_h__
       ifndef __IProcessDebugManager32_INTERFACE_DEFINED__
         __IProcessDebugManager32_INTERFACE_DEFINED__ equ <>
         externdef IID_IProcessDebugManager32:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IProcessDebugManager32Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IProcessDebugManager32Vtbl>
-            STD_METHOD QueryInterface, :ptr IProcessDebugManager32, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IProcessDebugManager32
-            STD_METHOD Release, :ptr IProcessDebugManager32
-            STD_METHOD CreateApplication, :ptr IProcessDebugManager32, :ptr ptr IDebugApplication32
-            STD_METHOD GetDefaultApplication, :ptr IProcessDebugManager32, :ptr ptr IDebugApplication32
-            STD_METHOD AddApplication, :ptr IProcessDebugManager32, :ptr IDebugApplication32, :ptr DWORD
-            STD_METHOD RemoveApplication, :ptr IProcessDebugManager32, :DWORD
-            STD_METHOD CreateDebugDocumentHelper, :ptr IProcessDebugManager32, :ptr IUnknown, :ptr ptr IDebugDocumentHelper32
-            ??Interface equ <>
-            END_INTERFACE
-          IProcessDebugManager32Vtbl ends
-          IProcessDebugManager32 struct
-            lpVtbl POINTER ?
-          IProcessDebugManager32 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IProcessDebugManager32, IUnknown, <51973C2f-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD CreateApplication, ptr ptr IDebugApplication32
+          COM_MTD_STD GetDefaultApplication, ptr ptr IDebugApplication32
+          COM_MTD_STD AddApplication, ptr IDebugApplication32, ptr DWORD
+          COM_MTD_STD RemoveApplication, DWORD
+          COM_MTD_STD CreateDebugDocumentHelper, ptr IUnknown, ptr ptr IDebugDocumentHelper32
+        COM_INTERFACE_END
       endif
       ifndef __IProcessDebugManager64_INTERFACE_DEFINED__
         __IProcessDebugManager64_INTERFACE_DEFINED__ equ <>
         externdef IID_IProcessDebugManager64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IProcessDebugManager64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IProcessDebugManager64Vtbl>
-            STD_METHOD QueryInterface, :ptr IProcessDebugManager64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IProcessDebugManager64
-            STD_METHOD Release, :ptr IProcessDebugManager64
-            STD_METHOD CreateApplication, :ptr IProcessDebugManager64, :ptr ptr IDebugApplication64
-            STD_METHOD GetDefaultApplication, :ptr IProcessDebugManager64, :ptr ptr IDebugApplication64
-            STD_METHOD AddApplication, :ptr IProcessDebugManager64, :ptr IDebugApplication64, :ptr DWORD
-            STD_METHOD RemoveApplication, :ptr IProcessDebugManager64, :DWORD
-            STD_METHOD CreateDebugDocumentHelper, :ptr IProcessDebugManager64, :ptr IUnknown, :ptr ptr IDebugDocumentHelper64
-            ??Interface equ <>
-            END_INTERFACE
-          IProcessDebugManager64Vtbl ends
-          IProcessDebugManager64 struct
-            lpVtbl POINTER ?
-          IProcessDebugManager64 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IProcessDebugManager64, IUnknown, <56b9fc1c-63a9-4cc1-ac21-087d69a17fab>
+          COM_MTD_STD CreateApplication, ptr ptr IDebugApplication64
+          COM_MTD_STD GetDefaultApplication, ptr ptr IDebugApplication64
+          COM_MTD_STD AddApplication, ptr IDebugApplication64, ptr DWORD
+          COM_MTD_STD RemoveApplication, DWORD
+          COM_MTD_STD CreateDebugDocumentHelper, ptr IUnknown, ptr ptr IDebugDocumentHelper64
+        COM_INTERFACE_END
       endif
       ifndef __IRemoteDebugApplication_INTERFACE_DEFINED__
         __IRemoteDebugApplication_INTERFACE_DEFINED__ equ <>
         externdef IID_IRemoteDebugApplication:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IRemoteDebugApplicationVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IRemoteDebugApplicationVtbl>
-            STD_METHOD QueryInterface, :ptr IRemoteDebugApplication, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IRemoteDebugApplication
-            STD_METHOD Release, :ptr IRemoteDebugApplication
-            STD_METHOD ResumeFromBreakPoint, :ptr IRemoteDebugApplication, :ptr IRemoteDebugApplicationThread, :BREAKRESUMEACTION, :ERRORRESUMEACTION
-            STD_METHOD CauseBreak, :ptr IRemoteDebugApplication
-            STD_METHOD ConnectDebugger, :ptr IRemoteDebugApplication, :ptr IApplicationDebugger
-            STD_METHOD DisconnectDebugger, :ptr IRemoteDebugApplication
-            STD_METHOD GetDebugger, :ptr IRemoteDebugApplication, :ptr ptr IApplicationDebugger
-            STD_METHOD CreateInstanceAtApplication, :ptr IRemoteDebugApplication, :REFCLSID, :ptr IUnknown, :DWORD, :REFIID, :ptr ptr IUnknown
-            STD_METHOD QueryAlive, :ptr IRemoteDebugApplication
-            STD_METHOD EnumThreads, :ptr IRemoteDebugApplication, :ptr ptr IEnumRemoteDebugApplicationThreads
-            STD_METHOD GetName, :ptr IRemoteDebugApplication, :ptr BSTR
-            STD_METHOD GetRootNode, :ptr IRemoteDebugApplication, :ptr ptr IDebugApplicationNode
-            STD_METHOD EnumGlobalExpressionContexts, :ptr IRemoteDebugApplication, :ptr ptr IEnumDebugExpressionContexts
-            ??Interface equ <>
-            END_INTERFACE
-          IRemoteDebugApplicationVtbl ends
-          IRemoteDebugApplication struct
-            lpVtbl POINTER ?
-          IRemoteDebugApplication ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IRemoteDebugApplication, IUnknown, <51973C30-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD ResumeFromBreakPoint, ptr IRemoteDebugApplicationThread, BREAKRESUMEACTION, ERRORRESUMEACTION
+          COM_MTD_STD CauseBreak
+          COM_MTD_STD ConnectDebugger, ptr IApplicationDebugger
+          COM_MTD_STD DisconnectDebugger
+          COM_MTD_STD GetDebugger, ptr ptr IApplicationDebugger
+          COM_MTD_STD CreateInstanceAtApplication, REFCLSID, ptr IUnknown, DWORD, REFIID, ptr ptr IUnknown
+          COM_MTD_STD QueryAlive
+          COM_MTD_STD EnumThreads, ptr ptr IEnumRemoteDebugApplicationThreads
+          COM_MTD_STD GetName, ptr BSTR
+          COM_MTD_STD GetRootNode, ptr ptr IDebugApplicationNode
+          COM_MTD_STD EnumGlobalExpressionContexts, ptr ptr IEnumDebugExpressionContexts
+        COM_INTERFACE_END
       endif
       ifndef DISABLE_ACTIVDBG_INTERFACE_WRAPPERS
         ifdef _WIN64
           IDebugApplication equ <IDebugApplication64>
           IID_IDebugApplication equ <IID_IDebugApplication64>
         else
+          ifndef IDebugApplication
           IDebugApplication equ <IDebugApplication32>
+          endif
+          ifndef IID_IDebugApplication
           IID_IDebugApplication equ <IID_IDebugApplication32>
+          endif
         endif
       endif
       externdef __MIDL_itf_activdbg_0000_0040_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -1961,241 +1180,124 @@ ifndef __activdbg_h__
       ifndef __IDebugApplication32_INTERFACE_DEFINED__
         __IDebugApplication32_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugApplication32:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugApplication32Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugApplication32Vtbl>
-            STD_METHOD QueryInterface, :ptr IDebugApplication32, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugApplication32
-            STD_METHOD Release, :ptr IDebugApplication32
-            STD_METHOD ResumeFromBreakPoint, :ptr IDebugApplication32, :ptr IRemoteDebugApplicationThread, :BREAKRESUMEACTION, :ERRORRESUMEACTION
-            STD_METHOD CauseBreak, :ptr IDebugApplication32
-            STD_METHOD ConnectDebugger, :ptr IDebugApplication32, :ptr IApplicationDebugger
-            STD_METHOD DisconnectDebugger, :ptr IDebugApplication32
-            STD_METHOD GetDebugger, :ptr IDebugApplication32, :ptr ptr IApplicationDebugger
-            STD_METHOD CreateInstanceAtApplication, :ptr IDebugApplication32, :REFCLSID, :ptr IUnknown, :DWORD, :REFIID, :ptr ptr IUnknown
-            STD_METHOD QueryAlive, :ptr IDebugApplication32
-            STD_METHOD EnumThreads, :ptr IDebugApplication32, :ptr ptr IEnumRemoteDebugApplicationThreads
-            STD_METHOD GetName, :ptr IDebugApplication32, :ptr BSTR
-            STD_METHOD GetRootNode, :ptr IDebugApplication32, :ptr ptr IDebugApplicationNode
-            STD_METHOD EnumGlobalExpressionContexts, :ptr IDebugApplication32, :ptr ptr IEnumDebugExpressionContexts
-            STD_METHOD SetName, :ptr IDebugApplication32, :LPCOLESTR
-            STD_METHOD StepOutComplete, :ptr IDebugApplication32
-            STD_METHOD DebugOutput, :ptr IDebugApplication32, :LPCOLESTR
-            STD_METHOD StartDebugSession, :ptr IDebugApplication32
-            STD_METHOD HandleBreakPoint, :ptr IDebugApplication32, :BREAKREASON, :ptr BREAKRESUMEACTION
-            STD_METHOD Close, :ptr IDebugApplication32
-            STD_METHOD GetBreakFlags, :ptr IDebugApplication32, :ptr APPBREAKFLAGS, :ptr ptr IRemoteDebugApplicationThread
-            STD_METHOD GetCurrentThread, :ptr IDebugApplication32, :ptr ptr IDebugApplicationThread
-            STD_METHOD CreateAsyncDebugOperation, :ptr IDebugApplication32, :ptr IDebugSyncOperation, :ptr ptr IDebugAsyncOperation
-            STD_METHOD AddStackFrameSniffer, :ptr IDebugApplication32, :ptr IDebugStackFrameSniffer, :ptr DWORD
-            STD_METHOD RemoveStackFrameSniffer, :ptr IDebugApplication32, :DWORD
-            STD_METHOD QueryCurrentThreadIsDebuggerThread, :ptr IDebugApplication32
-            STD_METHOD SynchronousCallInDebuggerThread, :ptr IDebugApplication32, :ptr IDebugThreadCall32, :DWORD, :DWORD, :DWORD
-            STD_METHOD CreateApplicationNode, :ptr IDebugApplication32, :ptr ptr IDebugApplicationNode
-            STD_METHOD FireDebuggerEvent, :ptr IDebugApplication32, :REFGUID, :ptr IUnknown
-            STD_METHOD HandleRuntimeError, :ptr IDebugApplication32, :ptr IActiveScriptErrorDebug, :ptr IActiveScriptSite, :ptr BREAKRESUMEACTION, :ptr ERRORRESUMEACTION, :ptr BOOL
-            STD_METHOD FCanJitDebug, :ptr IDebugApplication32
-            STD_METHOD FIsAutoJitDebugEnabled, :ptr IDebugApplication32
-            STD_METHOD AddGlobalExpressionContextProvider, :ptr IDebugApplication32, :ptr IProvideExpressionContexts, :ptr DWORD
-            STD_METHOD RemoveGlobalExpressionContextProvider, :ptr IDebugApplication32, :DWORD
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugApplication32Vtbl ends
-          IDebugApplication32 struct
-            lpVtbl POINTER ?
-          IDebugApplication32 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugApplication32, IRemoteDebugApplication, <51973C32-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD SetName, LPCOLESTR
+          COM_MTD_STD StepOutComplete
+          COM_MTD_STD DebugOutput, LPCOLESTR
+          COM_MTD_STD StartDebugSession
+          COM_MTD_STD HandleBreakPoint, BREAKREASON, ptr BREAKRESUMEACTION
+          COM_MTD_STD Close
+          COM_MTD_STD GetBreakFlags, ptr APPBREAKFLAGS, ptr ptr IRemoteDebugApplicationThread
+          COM_MTD_STD GetCurrentThread, ptr ptr IDebugApplicationThread
+          COM_MTD_STD CreateAsyncDebugOperation, ptr IDebugSyncOperation, ptr ptr IDebugAsyncOperation
+          COM_MTD_STD AddStackFrameSniffer, ptr IDebugStackFrameSniffer, ptr DWORD
+          COM_MTD_STD RemoveStackFrameSniffer, DWORD
+          COM_MTD_STD QueryCurrentThreadIsDebuggerThread
+          COM_MTD_STD SynchronousCallInDebuggerThread, ptr IDebugThreadCall32, DWORD, DWORD, DWORD
+          COM_MTD_STD CreateApplicationNode, ptr ptr IDebugApplicationNode
+          COM_MTD_STD FireDebuggerEvent, REFGUID, ptr IUnknown
+          COM_MTD_STD HandleRuntimeError, ptr IActiveScriptErrorDebug, ptr IActiveScriptSite, ptr BREAKRESUMEACTION, ptr ERRORRESUMEACTION, ptr BOOL
+          COM_MTD_STD FCanJitDebug
+          COM_MTD_STD FIsAutoJitDebugEnabled
+          COM_MTD_STD AddGlobalExpressionContextProvider, ptr IProvideExpressionContexts, ptr DWORD
+          COM_MTD_STD RemoveGlobalExpressionContextProvider, DWORD
+        COM_INTERFACE_END
       endif
       ifndef __IDebugApplication64_INTERFACE_DEFINED__
         __IDebugApplication64_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugApplication64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugApplication64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugApplication64Vtbl>
-            STD_METHOD QueryInterface, :ptr IDebugApplication64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugApplication64
-            STD_METHOD Release, :ptr IDebugApplication64
-            STD_METHOD ResumeFromBreakPoint, :ptr IDebugApplication64, :ptr IRemoteDebugApplicationThread, :BREAKRESUMEACTION, :ERRORRESUMEACTION
-            STD_METHOD CauseBreak, :ptr IDebugApplication64
-            STD_METHOD ConnectDebugger, :ptr IDebugApplication64, :ptr IApplicationDebugger
-            STD_METHOD DisconnectDebugger, :ptr IDebugApplication64
-            STD_METHOD GetDebugger, :ptr IDebugApplication64, :ptr ptr IApplicationDebugger
-            STD_METHOD CreateInstanceAtApplication, :ptr IDebugApplication64, :REFCLSID, :ptr IUnknown, :DWORD, :REFIID, :ptr ptr IUnknown
-            STD_METHOD QueryAlive, :ptr IDebugApplication64
-            STD_METHOD EnumThreads, :ptr IDebugApplication64, :ptr ptr IEnumRemoteDebugApplicationThreads
-            STD_METHOD GetName, :ptr IDebugApplication64, :ptr BSTR
-            STD_METHOD GetRootNode, :ptr IDebugApplication64, :ptr ptr IDebugApplicationNode
-            STD_METHOD EnumGlobalExpressionContexts, :ptr IDebugApplication64, :ptr ptr IEnumDebugExpressionContexts
-            STD_METHOD SetName, :ptr IDebugApplication64, :LPCOLESTR
-            STD_METHOD StepOutComplete, :ptr IDebugApplication64
-            STD_METHOD DebugOutput, :ptr IDebugApplication64, :LPCOLESTR
-            STD_METHOD StartDebugSession, :ptr IDebugApplication64
-            STD_METHOD HandleBreakPoint, :ptr IDebugApplication64, :BREAKREASON, :ptr BREAKRESUMEACTION
-            STD_METHOD Close, :ptr IDebugApplication64
-            STD_METHOD GetBreakFlags, :ptr IDebugApplication64, :ptr APPBREAKFLAGS, :ptr ptr IRemoteDebugApplicationThread
-            STD_METHOD GetCurrentThread, :ptr IDebugApplication64, :ptr ptr IDebugApplicationThread
-            STD_METHOD CreateAsyncDebugOperation, :ptr IDebugApplication64, :ptr IDebugSyncOperation, :ptr ptr IDebugAsyncOperation
-            STD_METHOD AddStackFrameSniffer, :ptr IDebugApplication64, :ptr IDebugStackFrameSniffer, :ptr DWORD
-            STD_METHOD RemoveStackFrameSniffer, :ptr IDebugApplication64, :DWORD
-            STD_METHOD QueryCurrentThreadIsDebuggerThread, :ptr IDebugApplication64
-            STD_METHOD SynchronousCallInDebuggerThread, :ptr IDebugApplication64, :ptr IDebugThreadCall64, :DWORDLONG, :DWORDLONG, :DWORDLONG
-            STD_METHOD CreateApplicationNode, :ptr IDebugApplication64, :ptr ptr IDebugApplicationNode
-            STD_METHOD FireDebuggerEvent, :ptr IDebugApplication64, :REFGUID, :ptr IUnknown
-            STD_METHOD HandleRuntimeError, :ptr IDebugApplication64, :ptr IActiveScriptErrorDebug, :ptr IActiveScriptSite, :ptr BREAKRESUMEACTION, :ptr ERRORRESUMEACTION, :ptr BOOL
-            STD_METHOD FCanJitDebug, :ptr IDebugApplication64
-            STD_METHOD FIsAutoJitDebugEnabled, :ptr IDebugApplication64
-            STD_METHOD AddGlobalExpressionContextProvider, :ptr IDebugApplication64, :ptr IProvideExpressionContexts, :ptr DWORDLONG
-            STD_METHOD RemoveGlobalExpressionContextProvider, :ptr IDebugApplication64, :DWORDLONG
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugApplication64Vtbl ends
-          IDebugApplication64 struct
-            lpVtbl POINTER ?
-          IDebugApplication64 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugApplication64, IRemoteDebugApplication, <4dedc754-04c7-4f10-9e60-16a390fe6e62>
+          COM_MTD_STD SetName, LPCOLESTR
+          COM_MTD_STD StepOutComplete
+          COM_MTD_STD DebugOutput, LPCOLESTR
+          COM_MTD_STD StartDebugSession
+          COM_MTD_STD HandleBreakPoint, BREAKREASON, ptr BREAKRESUMEACTION
+          COM_MTD_STD Close
+          COM_MTD_STD GetBreakFlags, ptr APPBREAKFLAGS, ptr ptr IRemoteDebugApplicationThread
+          COM_MTD_STD GetCurrentThread, ptr ptr IDebugApplicationThread
+          COM_MTD_STD CreateAsyncDebugOperation, ptr IDebugSyncOperation, ptr ptr IDebugAsyncOperation
+          COM_MTD_STD AddStackFrameSniffer, ptr IDebugStackFrameSniffer, ptr DWORD
+          COM_MTD_STD RemoveStackFrameSniffer, DWORD
+          COM_MTD_STD QueryCurrentThreadIsDebuggerThread
+          COM_MTD_STD SynchronousCallInDebuggerThread, ptr IDebugThreadCall64, DWORDLONG, DWORDLONG, DWORDLONG
+          COM_MTD_STD CreateApplicationNode, ptr ptr IDebugApplicationNode
+          COM_MTD_STD FireDebuggerEvent, REFGUID, ptr IUnknown
+          COM_MTD_STD HandleRuntimeError, ptr IActiveScriptErrorDebug, ptr IActiveScriptSite, ptr BREAKRESUMEACTION, ptr ERRORRESUMEACTION, ptr BOOL
+          COM_MTD_STD FCanJitDebug
+          COM_MTD_STD FIsAutoJitDebugEnabled
+          COM_MTD_STD AddGlobalExpressionContextProvider, ptr IProvideExpressionContexts, ptr DWORDLONG
+          COM_MTD_STD RemoveGlobalExpressionContextProvider, DWORDLONG
+        COM_INTERFACE_END
       endif
       ifndef __IRemoteDebugApplicationEvents_INTERFACE_DEFINED__
         __IRemoteDebugApplicationEvents_INTERFACE_DEFINED__ equ <>
         externdef IID_IRemoteDebugApplicationEvents:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IRemoteDebugApplicationEventsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IRemoteDebugApplicationEventsVtbl>
-            STD_METHOD QueryInterface, :ptr IRemoteDebugApplicationEvents, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IRemoteDebugApplicationEvents
-            STD_METHOD Release, :ptr IRemoteDebugApplicationEvents
-            STD_METHOD OnConnectDebugger, :ptr IRemoteDebugApplicationEvents, :ptr IApplicationDebugger
-            STD_METHOD OnDisconnectDebugger, :ptr IRemoteDebugApplicationEvents
-            STD_METHOD OnSetName, :ptr IRemoteDebugApplicationEvents, :LPCOLESTR
-            STD_METHOD OnDebugOutput, :ptr IRemoteDebugApplicationEvents, :LPCOLESTR
-            STD_METHOD OnClose, :ptr IRemoteDebugApplicationEvents
-            STD_METHOD OnEnterBreakPoint, :ptr IRemoteDebugApplicationEvents, :ptr IRemoteDebugApplicationThread
-            STD_METHOD OnLeaveBreakPoint, :ptr IRemoteDebugApplicationEvents, :ptr IRemoteDebugApplicationThread
-            STD_METHOD OnCreateThread, :ptr IRemoteDebugApplicationEvents, :ptr IRemoteDebugApplicationThread
-            STD_METHOD OnDestroyThread, :ptr IRemoteDebugApplicationEvents, :ptr IRemoteDebugApplicationThread
-            STD_METHOD OnBreakFlagChange, :ptr IRemoteDebugApplicationEvents, :APPBREAKFLAGS, :ptr IRemoteDebugApplicationThread
-            ??Interface equ <>
-            END_INTERFACE
-          IRemoteDebugApplicationEventsVtbl ends
-          IRemoteDebugApplicationEvents struct
-            lpVtbl POINTER ?
-          IRemoteDebugApplicationEvents ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IRemoteDebugApplicationEvents, IUnknown, <51973C33-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD OnConnectDebugger, ptr IApplicationDebugger
+          COM_MTD_STD OnDisconnectDebugger
+          COM_MTD_STD OnSetName, LPCOLESTR
+          COM_MTD_STD OnDebugOutput, LPCOLESTR
+          COM_MTD_STD OnClose
+          COM_MTD_STD OnEnterBreakPoint, ptr IRemoteDebugApplicationThread
+          COM_MTD_STD OnLeaveBreakPoint, ptr IRemoteDebugApplicationThread
+          COM_MTD_STD OnCreateThread, ptr IRemoteDebugApplicationThread
+          COM_MTD_STD OnDestroyThread, ptr IRemoteDebugApplicationThread
+          COM_MTD_STD OnBreakFlagChange, APPBREAKFLAGS, ptr IRemoteDebugApplicationThread
+        COM_INTERFACE_END
       endif
       ifndef __IDebugApplicationNode_INTERFACE_DEFINED__
         __IDebugApplicationNode_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugApplicationNode:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugApplicationNodeVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugApplicationNodeVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugApplicationNode, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugApplicationNode
-            STD_METHOD Release, :ptr IDebugApplicationNode
-            STD_METHOD GetName, :ptr IDebugApplicationNode, :DOCUMENTNAMETYPE, :ptr BSTR
-            STD_METHOD GetDocumentClassId, :ptr IDebugApplicationNode, :ptr CLSID
-            STD_METHOD GetDocument, :ptr IDebugApplicationNode, :ptr ptr IDebugDocument
-            STD_METHOD EnumChildren, :ptr IDebugApplicationNode, :ptr ptr IEnumDebugApplicationNodes
-            STD_METHOD GetParent, :ptr IDebugApplicationNode, :ptr ptr IDebugApplicationNode
-            STD_METHOD SetDocumentProvider, :ptr IDebugApplicationNode, :ptr IDebugDocumentProvider
-            STD_METHOD Close, :ptr IDebugApplicationNode
-            STD_METHOD Attach, :ptr IDebugApplicationNode, :ptr IDebugApplicationNode
-            STD_METHOD Detach, :ptr IDebugApplicationNode
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugApplicationNodeVtbl ends
-          IDebugApplicationNode struct
-            lpVtbl POINTER ?
-          IDebugApplicationNode ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugApplicationNode, IDebugDocumentProvider, <51973C34-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD EnumChildren, ptr ptr IEnumDebugApplicationNodes
+          COM_MTD_STD GetParent, ptr ptr IDebugApplicationNode
+          COM_MTD_STD SetDocumentProvider, ptr IDebugDocumentProvider
+          COM_MTD_STD Close
+          COM_MTD_STD Attach, ptr IDebugApplicationNode
+          COM_MTD_STD Detach
+        COM_INTERFACE_END
       endif
       ifndef __IDebugApplicationNodeEvents_INTERFACE_DEFINED__
         __IDebugApplicationNodeEvents_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugApplicationNodeEvents:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugApplicationNodeEventsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugApplicationNodeEventsVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugApplicationNodeEvents, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugApplicationNodeEvents
-            STD_METHOD Release, :ptr IDebugApplicationNodeEvents
-            STD_METHOD onAddChild, :ptr IDebugApplicationNodeEvents, :ptr IDebugApplicationNode
-            STD_METHOD onRemoveChild, :ptr IDebugApplicationNodeEvents, :ptr IDebugApplicationNode
-            STD_METHOD onDetach, :ptr IDebugApplicationNodeEvents
-            STD_METHOD onAttach, :ptr IDebugApplicationNodeEvents, :ptr IDebugApplicationNode
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugApplicationNodeEventsVtbl ends
-          IDebugApplicationNodeEvents struct
-            lpVtbl POINTER ?
-          IDebugApplicationNodeEvents ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugApplicationNodeEvents, IUnknown, <51973C35-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD onAddChild, ptr IDebugApplicationNode
+          COM_MTD_STD onRemoveChild, ptr IDebugApplicationNode
+          COM_MTD_STD onDetach
+          COM_MTD_STD onAttach, ptr IDebugApplicationNode
+        COM_INTERFACE_END
       endif
       ifndef __AsyncIDebugApplicationNodeEvents_INTERFACE_DEFINED__
         __AsyncIDebugApplicationNodeEvents_INTERFACE_DEFINED__ equ <>
         externdef IID_AsyncIDebugApplicationNodeEvents:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          AsyncIDebugApplicationNodeEventsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <AsyncIDebugApplicationNodeEventsVtbl>
-            STD_METHOD QueryInterface, :ptr AsyncIDebugApplicationNodeEvents, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr AsyncIDebugApplicationNodeEvents
-            STD_METHOD Release, :ptr AsyncIDebugApplicationNodeEvents
-            STD_METHOD Begin_onAddChild, :ptr AsyncIDebugApplicationNodeEvents, :ptr IDebugApplicationNode
-            STD_METHOD Finish_onAddChild, :ptr AsyncIDebugApplicationNodeEvents
-            STD_METHOD Begin_onRemoveChild, :ptr AsyncIDebugApplicationNodeEvents, :ptr IDebugApplicationNode
-            STD_METHOD Finish_onRemoveChild, :ptr AsyncIDebugApplicationNodeEvents
-            STD_METHOD Begin_onDetach, :ptr AsyncIDebugApplicationNodeEvents
-            STD_METHOD Finish_onDetach, :ptr AsyncIDebugApplicationNodeEvents
-            STD_METHOD Begin_onAttach, :ptr AsyncIDebugApplicationNodeEvents, :ptr IDebugApplicationNode
-            STD_METHOD Finish_onAttach, :ptr AsyncIDebugApplicationNodeEvents
-            ??Interface equ <>
-            END_INTERFACE
-          AsyncIDebugApplicationNodeEventsVtbl ends
-          AsyncIDebugApplicationNodeEvents struct
-            lpVtbl POINTER ?
-          AsyncIDebugApplicationNodeEvents ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG AsyncIDebugApplicationNodeEvents, IUnknown, <a2e3aa3b-aa8d-4ebf-84cd-648b737b8c13>
+          COM_MTD_STD Begin_onAddChild, ptr IDebugApplicationNode
+          COM_MTD_STD Finish_onAddChild
+          COM_MTD_STD Begin_onRemoveChild, ptr IDebugApplicationNode
+          COM_MTD_STD Finish_onRemoveChild
+          COM_MTD_STD Begin_onDetach
+          COM_MTD_STD Finish_onDetach
+          COM_MTD_STD Begin_onAttach, ptr IDebugApplicationNode
+          COM_MTD_STD Finish_onAttach
+        COM_INTERFACE_END
       endif
       ifndef DISABLE_ACTIVDBG_INTERFACE_WRAPPERS
         ifdef _WIN64
           IDebugThreadCall equ <IDebugThreadCall64>
           IID_IDebugThreadCall equ <IID_IDebugThreadCall64>
         else
+          ifndef IDebugThreadCall
           IDebugThreadCall equ <IDebugThreadCall32>
+          endif
+          ifndef IID_IDebugThreadCall
           IID_IDebugThreadCall equ <IID_IDebugThreadCall32>
+          endif
         endif
       endif
       externdef __MIDL_itf_activdbg_0000_0045_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -2203,93 +1305,47 @@ ifndef __activdbg_h__
       ifndef __IDebugThreadCall32_INTERFACE_DEFINED__
         __IDebugThreadCall32_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugThreadCall32:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugThreadCall32Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugThreadCall32Vtbl>
-            STD_METHOD QueryInterface, :ptr IDebugThreadCall32, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugThreadCall32
-            STD_METHOD Release, :ptr IDebugThreadCall32
-            STD_METHOD ThreadCallHandler, :ptr IDebugThreadCall32, :DWORD, :DWORD, :DWORD
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugThreadCall32Vtbl ends
-          IDebugThreadCall32 struct
-            lpVtbl POINTER ?
-          IDebugThreadCall32 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugThreadCall32, IUnknown, <51973C36-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD ThreadCallHandler, DWORD, DWORD, DWORD
+        COM_INTERFACE_END
       endif
       ifndef __IDebugThreadCall64_INTERFACE_DEFINED__
         __IDebugThreadCall64_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugThreadCall64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugThreadCall64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugThreadCall64Vtbl>
-            STD_METHOD QueryInterface, :ptr IDebugThreadCall64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugThreadCall64
-            STD_METHOD Release, :ptr IDebugThreadCall64
-            STD_METHOD ThreadCallHandler, :ptr IDebugThreadCall64, :DWORDLONG, :DWORDLONG, :DWORDLONG
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugThreadCall64Vtbl ends
-          IDebugThreadCall64 struct
-            lpVtbl POINTER ?
-          IDebugThreadCall64 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugThreadCall64, IUnknown, <cb3fa335-e979-42fd-9fcf-a7546a0f3905>
+          COM_MTD_STD ThreadCallHandler, DWORDLONG, DWORDLONG, DWORDLONG
+        COM_INTERFACE_END
       endif
       ifndef __IRemoteDebugApplicationThread_INTERFACE_DEFINED__
         __IRemoteDebugApplicationThread_INTERFACE_DEFINED__ equ <>
         THREAD_STATE typedef DWORD
-        THREAD_STATE_RUNNING equ 1h
-        THREAD_STATE_SUSPENDED equ 2h
-        THREAD_BLOCKED equ 4h
-        THREAD_OUT_OF_CONTEXT equ 8h
+        THREAD_STATE_RUNNING equ (1h)
+        THREAD_STATE_SUSPENDED equ (2h)
+        THREAD_BLOCKED equ (4h)
+        THREAD_OUT_OF_CONTEXT equ (8h)
         externdef IID_IRemoteDebugApplicationThread:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IRemoteDebugApplicationThreadVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IRemoteDebugApplicationThreadVtbl>
-            STD_METHOD QueryInterface, :ptr IRemoteDebugApplicationThread, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IRemoteDebugApplicationThread
-            STD_METHOD Release, :ptr IRemoteDebugApplicationThread
-            STD_METHOD GetSystemThreadId, :ptr IRemoteDebugApplicationThread, :ptr DWORD
-            STD_METHOD GetApplication, :ptr IRemoteDebugApplicationThread, :ptr ptr IRemoteDebugApplication
-            STD_METHOD EnumStackFrames, :ptr IRemoteDebugApplicationThread, :ptr ptr IEnumDebugStackFrames
-            STD_METHOD GetDescription, :ptr IRemoteDebugApplicationThread, :ptr BSTR, :ptr BSTR
-            STD_METHOD SetNextStatement, :ptr IRemoteDebugApplicationThread, :ptr IDebugStackFrame, :ptr IDebugCodeContext
-            STD_METHOD GetState, :ptr IRemoteDebugApplicationThread, :ptr DWORD
-            STD_METHOD Suspend, :ptr IRemoteDebugApplicationThread, :ptr DWORD
-            STD_METHOD Resume, :ptr IRemoteDebugApplicationThread, :ptr DWORD
-            STD_METHOD GetSuspendCount, :ptr IRemoteDebugApplicationThread, :ptr DWORD
-            ??Interface equ <>
-            END_INTERFACE
-          IRemoteDebugApplicationThreadVtbl ends
-          IRemoteDebugApplicationThread struct
-            lpVtbl POINTER ?
-          IRemoteDebugApplicationThread ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IRemoteDebugApplicationThread, IUnknown, <51973C37-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetSystemThreadId, ptr DWORD
+          COM_MTD_STD GetApplication, ptr ptr IRemoteDebugApplication
+          COM_MTD_STD EnumStackFrames, ptr ptr IEnumDebugStackFrames
+          COM_MTD_STD GetDescription, ptr BSTR, ptr BSTR
+          COM_MTD_STD SetNextStatement, ptr IDebugStackFrame, ptr IDebugCodeContext
+          COM_MTD_STD GetState, ptr DWORD
+          COM_MTD_STD Suspend, ptr DWORD
+          COM_MTD_STD Resume, ptr DWORD
+          COM_MTD_STD GetSuspendCount, ptr DWORD
+        COM_INTERFACE_END
       endif
       ifndef DISABLE_ACTIVDBG_INTERFACE_WRAPPERS
         ifdef _WIN64
           SynchronousCallIntoThread equ <SynchronousCallIntoThread64>
         else
+          ifndef SynchronousCallIntoThread
           SynchronousCallIntoThread equ <SynchronousCallIntoThread32>
+          endif
         endif
       endif
       externdef __MIDL_itf_activdbg_0000_0048_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -2297,241 +1353,90 @@ ifndef __activdbg_h__
       ifndef __IDebugApplicationThread_INTERFACE_DEFINED__
         __IDebugApplicationThread_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugApplicationThread:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugApplicationThreadVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugApplicationThreadVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugApplicationThread, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugApplicationThread
-            STD_METHOD Release, :ptr IDebugApplicationThread
-            STD_METHOD GetSystemThreadId, :ptr IDebugApplicationThread, :ptr DWORD
-            STD_METHOD GetApplication, :ptr IDebugApplicationThread, :ptr ptr IRemoteDebugApplication
-            STD_METHOD EnumStackFrames, :ptr IDebugApplicationThread, :ptr ptr IEnumDebugStackFrames
-            STD_METHOD GetDescription, :ptr IDebugApplicationThread, :ptr BSTR, :ptr BSTR
-            STD_METHOD SetNextStatement, :ptr IDebugApplicationThread, :ptr IDebugStackFrame, :ptr IDebugCodeContext
-            STD_METHOD GetState, :ptr IDebugApplicationThread, :ptr DWORD
-            STD_METHOD Suspend, :ptr IDebugApplicationThread, :ptr DWORD
-            STD_METHOD Resume, :ptr IDebugApplicationThread, :ptr DWORD
-            STD_METHOD GetSuspendCount, :ptr IDebugApplicationThread, :ptr DWORD
-            STD_METHOD SynchronousCallIntoThread32, :ptr IDebugApplicationThread, :ptr IDebugThreadCall32, :DWORD, :DWORD, :DWORD
-            STD_METHOD QueryIsCurrentThread, :ptr IDebugApplicationThread
-            STD_METHOD QueryIsDebuggerThread, :ptr IDebugApplicationThread
-            STD_METHOD SetDescription, :ptr IDebugApplicationThread, :LPCOLESTR
-            STD_METHOD SetStateString, :ptr IDebugApplicationThread, :LPCOLESTR
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugApplicationThreadVtbl ends
-          IDebugApplicationThread struct
-            lpVtbl POINTER ?
-          IDebugApplicationThread ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugApplicationThread, IRemoteDebugApplicationThread, <51973C38-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD SynchronousCallIntoThread32, ptr IDebugThreadCall32, DWORD, DWORD, DWORD
+          COM_MTD_STD QueryIsCurrentThread
+          COM_MTD_STD QueryIsDebuggerThread
+          COM_MTD_STD SetDescription, LPCOLESTR
+          COM_MTD_STD SetStateString, LPCOLESTR
+        COM_INTERFACE_END
       endif
       ifndef __IDebugApplicationThread64_INTERFACE_DEFINED__
         __IDebugApplicationThread64_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugApplicationThread64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugApplicationThread64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugApplicationThread64Vtbl>
-            STD_METHOD QueryInterface, :ptr IDebugApplicationThread64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugApplicationThread64
-            STD_METHOD Release, :ptr IDebugApplicationThread64
-            STD_METHOD GetSystemThreadId, :ptr IDebugApplicationThread64, :ptr DWORD
-            STD_METHOD GetApplication, :ptr IDebugApplicationThread64, :ptr ptr IRemoteDebugApplication
-            STD_METHOD EnumStackFrames, :ptr IDebugApplicationThread64, :ptr ptr IEnumDebugStackFrames
-            STD_METHOD GetDescription, :ptr IDebugApplicationThread64, :ptr BSTR, :ptr BSTR
-            STD_METHOD SetNextStatement, :ptr IDebugApplicationThread64, :ptr IDebugStackFrame, :ptr IDebugCodeContext
-            STD_METHOD GetState, :ptr IDebugApplicationThread64, :ptr DWORD
-            STD_METHOD Suspend, :ptr IDebugApplicationThread64, :ptr DWORD
-            STD_METHOD Resume, :ptr IDebugApplicationThread64, :ptr DWORD
-            STD_METHOD GetSuspendCount, :ptr IDebugApplicationThread64, :ptr DWORD
-            STD_METHOD SynchronousCallIntoThread32, :ptr IDebugApplicationThread64, :ptr IDebugThreadCall32, :DWORD, :DWORD, :DWORD
-            STD_METHOD QueryIsCurrentThread, :ptr IDebugApplicationThread64
-            STD_METHOD QueryIsDebuggerThread, :ptr IDebugApplicationThread64
-            STD_METHOD SetDescription, :ptr IDebugApplicationThread64, :LPCOLESTR
-            STD_METHOD SetStateString, :ptr IDebugApplicationThread64, :LPCOLESTR
-            STD_METHOD SynchronousCallIntoThread64, :ptr IDebugApplicationThread64, :ptr IDebugThreadCall64, :DWORDLONG, :DWORDLONG, :DWORDLONG
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugApplicationThread64Vtbl ends
-          IDebugApplicationThread64 struct
-            lpVtbl POINTER ?
-          IDebugApplicationThread64 ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugApplicationThread64, IDebugApplicationThread, <9dac5886-dbad-456d-9dee-5dec39ab3dda>
+          COM_MTD_STD SynchronousCallIntoThread64, ptr IDebugThreadCall64, DWORDLONG, DWORDLONG, DWORDLONG
+        COM_INTERFACE_END
       endif
       ifndef __IDebugCookie_INTERFACE_DEFINED__
         __IDebugCookie_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugCookie:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugCookieVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugCookieVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugCookie, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugCookie
-            STD_METHOD Release, :ptr IDebugCookie
-            STD_METHOD SetDebugCookie, :ptr IDebugCookie, :DWORD
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugCookieVtbl ends
-          IDebugCookie struct
-            lpVtbl POINTER ?
-          IDebugCookie ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugCookie, IUnknown, <51973C39-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD SetDebugCookie, DWORD
+        COM_INTERFACE_END
       endif
       ifndef __IEnumDebugApplicationNodes_INTERFACE_DEFINED__
         __IEnumDebugApplicationNodes_INTERFACE_DEFINED__ equ <>
         externdef IID_IEnumDebugApplicationNodes:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IEnumDebugApplicationNodesVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumDebugApplicationNodesVtbl>
-            STD_METHOD QueryInterface, :ptr IEnumDebugApplicationNodes, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IEnumDebugApplicationNodes
-            STD_METHOD Release, :ptr IEnumDebugApplicationNodes
-            STD_METHOD Next, :ptr IEnumDebugApplicationNodes, :ULONG, :ptr ptr IDebugApplicationNode, :ptr ULONG
-            STD_METHOD Skip, :ptr IEnumDebugApplicationNodes, :ULONG
-            STD_METHOD Reset, :ptr IEnumDebugApplicationNodes
-            STD_METHOD Clone, :ptr IEnumDebugApplicationNodes, :ptr ptr IEnumDebugApplicationNodes
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumDebugApplicationNodesVtbl ends
-          IEnumDebugApplicationNodes struct
-            lpVtbl POINTER ?
-          IEnumDebugApplicationNodes ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IEnumDebugApplicationNodes_RemoteNext_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugApplicationNodes, :ULONG, :ptr ptr IDebugApplicationNode, :ptr ULONG
-        IEnumDebugApplicationNodes_RemoteNext_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IEnumDebugApplicationNodes, IUnknown, <51973C3a-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD Next, ULONG, ptr ptr IDebugApplicationNode, ptr ULONG
+          COM_MTD_STD Skip, ULONG
+          COM_MTD_STD Reset
+          COM_MTD_STD Clone, ptr ptr IEnumDebugApplicationNodes
+        COM_INTERFACE_END
+        @ProtoOnce IEnumDebugApplicationNodes_RemoteNext_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugApplicationNodes, :ULONG, :ptr ptr IDebugApplicationNode, :ptr ULONG>
+        @ProtoOnce IEnumDebugApplicationNodes_RemoteNext_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
       ifndef __IEnumRemoteDebugApplications_INTERFACE_DEFINED__
         __IEnumRemoteDebugApplications_INTERFACE_DEFINED__ equ <>
         externdef IID_IEnumRemoteDebugApplications:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IEnumRemoteDebugApplicationsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumRemoteDebugApplicationsVtbl>
-            STD_METHOD QueryInterface, :ptr IEnumRemoteDebugApplications, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IEnumRemoteDebugApplications
-            STD_METHOD Release, :ptr IEnumRemoteDebugApplications
-            STD_METHOD Next, :ptr IEnumRemoteDebugApplications, :ULONG, :ptr ptr IRemoteDebugApplication, :ptr ULONG
-            STD_METHOD Skip, :ptr IEnumRemoteDebugApplications, :ULONG
-            STD_METHOD Reset, :ptr IEnumRemoteDebugApplications
-            STD_METHOD Clone, :ptr IEnumRemoteDebugApplications, :ptr ptr IEnumRemoteDebugApplications
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumRemoteDebugApplicationsVtbl ends
-          IEnumRemoteDebugApplications struct
-            lpVtbl POINTER ?
-          IEnumRemoteDebugApplications ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IEnumRemoteDebugApplications_RemoteNext_Proxy proto WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplications, :ULONG, :ptr ptr IRemoteDebugApplication, :ptr ULONG
-        IEnumRemoteDebugApplications_RemoteNext_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IEnumRemoteDebugApplications, IUnknown, <51973C3b-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD Next, ULONG, ptr ptr IRemoteDebugApplication, ptr ULONG
+          COM_MTD_STD Skip, ULONG
+          COM_MTD_STD Reset
+          COM_MTD_STD Clone, ptr ptr IEnumRemoteDebugApplications
+        COM_INTERFACE_END
+        @ProtoOnce IEnumRemoteDebugApplications_RemoteNext_Proxy, <WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplications, :ULONG, :ptr ptr IRemoteDebugApplication, :ptr ULONG>
+        @ProtoOnce IEnumRemoteDebugApplications_RemoteNext_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
       ifndef __IEnumRemoteDebugApplicationThreads_INTERFACE_DEFINED__
         __IEnumRemoteDebugApplicationThreads_INTERFACE_DEFINED__ equ <>
         externdef IID_IEnumRemoteDebugApplicationThreads:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IEnumRemoteDebugApplicationThreadsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumRemoteDebugApplicationThreadsVtbl>
-            STD_METHOD QueryInterface, :ptr IEnumRemoteDebugApplicationThreads, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IEnumRemoteDebugApplicationThreads
-            STD_METHOD Release, :ptr IEnumRemoteDebugApplicationThreads
-            STD_METHOD Next, :ptr IEnumRemoteDebugApplicationThreads, :ULONG, :ptr ptr IRemoteDebugApplicationThread, :ptr ULONG
-            STD_METHOD Skip, :ptr IEnumRemoteDebugApplicationThreads, :ULONG
-            STD_METHOD Reset, :ptr IEnumRemoteDebugApplicationThreads
-            STD_METHOD Clone, :ptr IEnumRemoteDebugApplicationThreads, :ptr ptr IEnumRemoteDebugApplicationThreads
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumRemoteDebugApplicationThreadsVtbl ends
-          IEnumRemoteDebugApplicationThreads struct
-            lpVtbl POINTER ?
-          IEnumRemoteDebugApplicationThreads ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IEnumRemoteDebugApplicationThreads_RemoteNext_Proxy proto WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplicationThreads, :ULONG, :ptr ptr IRemoteDebugApplicationThread, :ptr ULONG
-        IEnumRemoteDebugApplicationThreads_RemoteNext_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IEnumRemoteDebugApplicationThreads, IUnknown, <51973C3c-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD Next, ULONG, ptr ptr IRemoteDebugApplicationThread, ptr ULONG
+          COM_MTD_STD Skip, ULONG
+          COM_MTD_STD Reset
+          COM_MTD_STD Clone, ptr ptr IEnumRemoteDebugApplicationThreads
+        COM_INTERFACE_END
+        @ProtoOnce IEnumRemoteDebugApplicationThreads_RemoteNext_Proxy, <WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplicationThreads, :ULONG, :ptr ptr IRemoteDebugApplicationThread, :ptr ULONG>
+        @ProtoOnce IEnumRemoteDebugApplicationThreads_RemoteNext_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
       ifndef __IDebugFormatter_INTERFACE_DEFINED__
         __IDebugFormatter_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugFormatter:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugFormatterVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugFormatterVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugFormatter, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugFormatter
-            STD_METHOD Release, :ptr IDebugFormatter
-            STD_METHOD GetStringForVariant, :ptr IDebugFormatter, :ptr VARIANT, :ULONG, :ptr BSTR
-            STD_METHOD GetVariantForString, :ptr IDebugFormatter, :LPCOLESTR, :ptr VARIANT
-            STD_METHOD GetStringForVarType, :ptr IDebugFormatter, :VARTYPE, :ptr TYPEDESC, :ptr BSTR
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugFormatterVtbl ends
-          IDebugFormatter struct
-            lpVtbl POINTER ?
-          IDebugFormatter ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugFormatter, IUnknown, <51973C05-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetStringForVariant, ptr VARIANT, ULONG, ptr BSTR
+          COM_MTD_STD GetVariantForString, LPCOLESTR, ptr VARIANT
+          COM_MTD_STD GetStringForVarType, VARTYPE, ptr TYPEDESC, ptr BSTR
+        COM_INTERFACE_END
       endif
       ifndef __ISimpleConnectionPoint_INTERFACE_DEFINED__
         __ISimpleConnectionPoint_INTERFACE_DEFINED__ equ <>
         externdef IID_ISimpleConnectionPoint:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          ISimpleConnectionPointVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <ISimpleConnectionPointVtbl>
-            STD_METHOD QueryInterface, :ptr ISimpleConnectionPoint, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr ISimpleConnectionPoint
-            STD_METHOD Release, :ptr ISimpleConnectionPoint
-            STD_METHOD GetEventCount, :ptr ISimpleConnectionPoint, :ptr ULONG
-            STD_METHOD DescribeEvents, :ptr ISimpleConnectionPoint, :ULONG, :ULONG, :ptr DISPID, :ptr BSTR, :ptr ULONG
-            STD_METHOD Advise, :ptr ISimpleConnectionPoint, :ptr IDispatch, :ptr DWORD
-            STD_METHOD Unadvise, :ptr ISimpleConnectionPoint, :DWORD
-            ??Interface equ <>
-            END_INTERFACE
-          ISimpleConnectionPointVtbl ends
-          ISimpleConnectionPoint struct
-            lpVtbl POINTER ?
-          ISimpleConnectionPoint ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG ISimpleConnectionPoint, IUnknown, <51973C3e-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD GetEventCount, ptr ULONG
+          COM_MTD_STD DescribeEvents, ULONG, ULONG, ptr DISPID, ptr BSTR, ptr ULONG
+          COM_MTD_STD Advise, ptr IDispatch, ptr DWORD
+          COM_MTD_STD Unadvise, DWORD
+        COM_INTERFACE_END
       endif
       externdef CLSID_DebugHelper:CLSID
       externdef __MIDL_itf_activdbg_0000_0056_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -2539,146 +1444,82 @@ ifndef __activdbg_h__
       ifndef __IDebugHelper_INTERFACE_DEFINED__
         __IDebugHelper_INTERFACE_DEFINED__ equ <>
         externdef IID_IDebugHelper:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IDebugHelperVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IDebugHelperVtbl>
-            STD_METHOD QueryInterface, :ptr IDebugHelper, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IDebugHelper
-            STD_METHOD Release, :ptr IDebugHelper
-            STD_METHOD CreatePropertyBrowser, :ptr IDebugHelper, :ptr VARIANT, :LPCOLESTR, :ptr IDebugApplicationThread, :ptr ptr IDebugProperty
-            STD_METHOD CreatePropertyBrowserEx, :ptr IDebugHelper, :ptr VARIANT, :LPCOLESTR, :ptr IDebugApplicationThread, :ptr IDebugFormatter, :ptr ptr IDebugProperty
-            STD_METHOD CreateSimpleConnectionPoint, :ptr IDebugHelper, :ptr IDispatch, :ptr ptr ISimpleConnectionPoint
-            ??Interface equ <>
-            END_INTERFACE
-          IDebugHelperVtbl ends
-          IDebugHelper struct
-            lpVtbl POINTER ?
-          IDebugHelper ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IDebugHelper, IUnknown, <51973C3f-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD CreatePropertyBrowser, ptr VARIANT, LPCOLESTR, ptr IDebugApplicationThread, ptr ptr IDebugProperty
+          COM_MTD_STD CreatePropertyBrowserEx, ptr VARIANT, LPCOLESTR, ptr IDebugApplicationThread, ptr IDebugFormatter, ptr ptr IDebugProperty
+          COM_MTD_STD CreateSimpleConnectionPoint, ptr IDispatch, ptr ptr ISimpleConnectionPoint
+        COM_INTERFACE_END
       endif
       ifndef __IEnumDebugExpressionContexts_INTERFACE_DEFINED__
         __IEnumDebugExpressionContexts_INTERFACE_DEFINED__ equ <>
         externdef IID_IEnumDebugExpressionContexts:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IEnumDebugExpressionContextsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumDebugExpressionContextsVtbl>
-            STD_METHOD QueryInterface, :ptr IEnumDebugExpressionContexts, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IEnumDebugExpressionContexts
-            STD_METHOD Release, :ptr IEnumDebugExpressionContexts
-            STD_METHOD Next, :ptr IEnumDebugExpressionContexts, :ULONG, :ptr ptr IDebugExpressionContext, :ptr ULONG
-            STD_METHOD Skip, :ptr IEnumDebugExpressionContexts, :ULONG
-            STD_METHOD Reset, :ptr IEnumDebugExpressionContexts
-            STD_METHOD Clone, :ptr IEnumDebugExpressionContexts, :ptr ptr IEnumDebugExpressionContexts
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumDebugExpressionContextsVtbl ends
-          IEnumDebugExpressionContexts struct
-            lpVtbl POINTER ?
-          IEnumDebugExpressionContexts ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IEnumDebugExpressionContexts_RemoteNext_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugExpressionContexts, :ULONG, :ptr ptr IDebugExpressionContext, :ptr ULONG
-        IEnumDebugExpressionContexts_RemoteNext_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IEnumDebugExpressionContexts, IUnknown, <51973C40-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD Next, ULONG, ptr ptr IDebugExpressionContext, ptr ULONG
+          COM_MTD_STD Skip, ULONG
+          COM_MTD_STD Reset
+          COM_MTD_STD Clone, ptr ptr IEnumDebugExpressionContexts
+        COM_INTERFACE_END
+        @ProtoOnce IEnumDebugExpressionContexts_RemoteNext_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugExpressionContexts, :ULONG, :ptr ptr IDebugExpressionContext, :ptr ULONG>
+        @ProtoOnce IEnumDebugExpressionContexts_RemoteNext_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
       ifndef __IProvideExpressionContexts_INTERFACE_DEFINED__
         __IProvideExpressionContexts_INTERFACE_DEFINED__ equ <>
         externdef IID_IProvideExpressionContexts:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IProvideExpressionContextsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IProvideExpressionContextsVtbl>
-            STD_METHOD QueryInterface, :ptr IProvideExpressionContexts, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IProvideExpressionContexts
-            STD_METHOD Release, :ptr IProvideExpressionContexts
-            STD_METHOD EnumExpressionContexts, :ptr IProvideExpressionContexts, :ptr ptr IEnumDebugExpressionContexts
-            ??Interface equ <>
-            END_INTERFACE
-          IProvideExpressionContextsVtbl ends
-          IProvideExpressionContexts struct
-            lpVtbl POINTER ?
-          IProvideExpressionContexts ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IProvideExpressionContexts, IUnknown, <51973C41-CB0C-11d0-B5C9-00A0244A0E7A>
+          COM_MTD_STD EnumExpressionContexts, ptr ptr IEnumDebugExpressionContexts
+        COM_INTERFACE_END
       endif
       ifndef __ProcessDebugManagerLib_LIBRARY_DEFINED__
         __ProcessDebugManagerLib_LIBRARY_DEFINED__ equ <>
         externdef CLSID_CDebugDocumentHelper:CLSID
         ifdef DEBUG
           MachineDebugManger equ <MachineDebugManager_DEBUG>
-          CLSID_MachineDebugManager equ <CLSID_MachineDebugManager_DEBUG>
+          ;CLSID_MachineDebugManager: Overrides\CLSID_MachineDebugManager.inc
+          ;The symbol is declared above with externdef
         else
+          ifndef MachineDebugManger
           MachineDebugManger equ <MachineDebugManager_RETAIL>
-          CLSID_MachineDebugManager equ <CLSID_MachineDebugManager_RETAIL>
+          endif
+          ;CLSID_MachineDebugManager: Overrides\CLSID_MachineDebugManager.inc
+          ;The symbol is declared above with externdef
         endif
         externdef LIBID_ProcessDebugManagerLib:IID
         externdef CLSID_ProcessDebugManager:CLSID
-        ifdef __cplusplus
-          ;[...]
-        endif
+        ;[...]
         externdef CLSID_DebugHelper:CLSID
-        ifdef __cplusplus
-          ;[...]
-        endif
         externdef CLSID_CDebugDocumentHelper:CLSID
-        ifdef __cplusplus
-          ;[...]
-        endif
         externdef CLSID_MachineDebugManager_RETAIL:CLSID
-        ifdef __cplusplus
-          ;[...]
-        endif
         externdef CLSID_MachineDebugManager_DEBUG:CLSID
-        ifdef __cplusplus
-          ;[...]
-        endif
         externdef CLSID_DefaultDebugSessionProvider:CLSID
-        ifdef __cplusplus
-          ;[...]
-        endif
       endif
     endif
   endif
   externdef __MIDL_itf_activdbg_0000_0060_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_activdbg_0000_0060_v0_0_s_ifspec:RPC_IF_HANDLE
-  BSTR_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR
-  BSTR_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR
-  BSTR_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR
-  BSTR_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR
-  IEnumDebugCodeContexts_Next_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugCodeContexts, :ULONG, :ptr ptr IDebugCodeContext, :ptr ULONG
-  IEnumDebugCodeContexts_Next_Stub proto WIN_STD_CALL_CONV :ptr IEnumDebugCodeContexts, :ULONG, :ptr ptr IDebugCodeContext, :ptr ULONG
-  IEnumDebugStackFrames_Next_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames, :ULONG, :ptr DebugStackFrameDescriptor, :ptr ULONG
-  IEnumDebugStackFrames_Next_Stub proto WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames, :ULONG, :ptr DebugStackFrameDescriptor, :ptr ULONG
-  IEnumDebugStackFrames64_Next64_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames64, :ULONG, :ptr DebugStackFrameDescriptor64, :ptr ULONG
-  IEnumDebugStackFrames64_Next64_Stub proto WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames64, :ULONG, :ptr DebugStackFrameDescriptor64, :ptr ULONG
-  IEnumDebugApplicationNodes_Next_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugApplicationNodes, :ULONG, :ptr ptr IDebugApplicationNode, :ptr ULONG
-  IEnumDebugApplicationNodes_Next_Stub proto WIN_STD_CALL_CONV :ptr IEnumDebugApplicationNodes, :ULONG, :ptr ptr IDebugApplicationNode, :ptr ULONG
-  IEnumRemoteDebugApplications_Next_Proxy proto WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplications, :ULONG, :ptr ptr IRemoteDebugApplication, :ptr ULONG
-  IEnumRemoteDebugApplications_Next_Stub proto WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplications, :ULONG, :ptr ptr IRemoteDebugApplication, :ptr ULONG
-  IEnumRemoteDebugApplicationThreads_Next_Proxy proto WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplicationThreads, :ULONG, :ptr ptr IRemoteDebugApplicationThread, :ptr ULONG
-  IEnumRemoteDebugApplicationThreads_Next_Stub proto WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplicationThreads, :ULONG, :ptr ptr IRemoteDebugApplicationThread, :ptr ULONG
-  IEnumDebugExpressionContexts_Next_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugExpressionContexts, :ULONG, :ptr ptr IDebugExpressionContext, :ptr ULONG
-  IEnumDebugExpressionContexts_Next_Stub proto WIN_STD_CALL_CONV :ptr IEnumDebugExpressionContexts, :ULONG, :ptr ptr IDebugExpressionContext, :ptr ULONG
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @ProtoOnce BSTR_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR>
+  @ProtoOnce BSTR_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR>
+  @ProtoOnce BSTR_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR>
+  @ProtoOnce BSTR_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR>
+  @ProtoOnce IEnumDebugCodeContexts_Next_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugCodeContexts, :ULONG, :ptr ptr IDebugCodeContext, :ptr ULONG>
+  @ProtoOnce IEnumDebugCodeContexts_Next_Stub, <WIN_STD_CALL_CONV :ptr IEnumDebugCodeContexts, :ULONG, :ptr ptr IDebugCodeContext, :ptr ULONG>
+  @ProtoOnce IEnumDebugStackFrames_Next_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames, :ULONG, :ptr DebugStackFrameDescriptor, :ptr ULONG>
+  @ProtoOnce IEnumDebugStackFrames_Next_Stub, <WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames, :ULONG, :ptr DebugStackFrameDescriptor, :ptr ULONG>
+  @ProtoOnce IEnumDebugStackFrames64_Next64_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames64, :ULONG, :ptr DebugStackFrameDescriptor64, :ptr ULONG>
+  @ProtoOnce IEnumDebugStackFrames64_Next64_Stub, <WIN_STD_CALL_CONV :ptr IEnumDebugStackFrames64, :ULONG, :ptr DebugStackFrameDescriptor64, :ptr ULONG>
+  @ProtoOnce IEnumDebugApplicationNodes_Next_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugApplicationNodes, :ULONG, :ptr ptr IDebugApplicationNode, :ptr ULONG>
+  @ProtoOnce IEnumDebugApplicationNodes_Next_Stub, <WIN_STD_CALL_CONV :ptr IEnumDebugApplicationNodes, :ULONG, :ptr ptr IDebugApplicationNode, :ptr ULONG>
+  @ProtoOnce IEnumRemoteDebugApplications_Next_Proxy, <WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplications, :ULONG, :ptr ptr IRemoteDebugApplication, :ptr ULONG>
+  @ProtoOnce IEnumRemoteDebugApplications_Next_Stub, <WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplications, :ULONG, :ptr ptr IRemoteDebugApplication, :ptr ULONG>
+  @ProtoOnce IEnumRemoteDebugApplicationThreads_Next_Proxy, <WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplicationThreads, :ULONG, :ptr ptr IRemoteDebugApplicationThread, :ptr ULONG>
+  @ProtoOnce IEnumRemoteDebugApplicationThreads_Next_Stub, <WIN_STD_CALL_CONV :ptr IEnumRemoteDebugApplicationThreads, :ULONG, :ptr ptr IRemoteDebugApplicationThread, :ptr ULONG>
+  @ProtoOnce IEnumDebugExpressionContexts_Next_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugExpressionContexts, :ULONG, :ptr ptr IDebugExpressionContext, :ptr ULONG>
+  @ProtoOnce IEnumDebugExpressionContexts_Next_Stub, <WIN_STD_CALL_CONV :ptr IEnumDebugExpressionContexts, :ULONG, :ptr ptr IDebugExpressionContext, :ptr ULONG>
+  ;[...]
 endif
- 

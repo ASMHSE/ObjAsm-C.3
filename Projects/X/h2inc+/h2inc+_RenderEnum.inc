@@ -11,7 +11,9 @@
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  RenderEnum
 ; Purpose:    Parse 'enum'.
-; Arguments:  xbx -> IncFile.
+; Arguments:  Arg1: -> Name of the container in which the enum is declared or NULL. It is used as
+;                   prefix of the type name, e.g. "struct X {enum class Y {...};};" => X_Y
+;             xbx -> IncFile.
 ; Return:     TRUE if succeeded, otherwise FALSE.
 ; Syntax:     <typedef> <qualifiers> enum <tname> {x<=a>,y<=b>,...} name<,*name>;
 ;             <typedef> <qualifiers> enum <tname> <:type> {x<=a>,y<=b>,...} name<,*name>;
@@ -19,9 +21,10 @@
 ;             simplest form is "enum {x = a, y = b};"
 ; Link:       https://learn.microsoft.com/en-us/cpp/c-language/c-enumeration-declarations?view=msvc-170
 
-RenderEnum proc uses xbx
+RenderEnum proc uses xbx pScope:PSTRINGA
   local pTag:PTOKEN, pName:PTOKEN, pType:PSTRINGA, pToken:PTOKEN, pCurrToken:PTOKEN
   local cWorkBuffer[MAX_NAME_CHARS]:CHRA, dTypeCSpec:DWORD
+  local cScopedTag[2*MAX_NAME_CHARS]:CHRA
 
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("RenderEnum")
   mov pTag, NULL
@@ -40,6 +43,14 @@ RenderEnum proc uses xbx
 
   .if CHRA ptr [xax] != '{' && CHRA ptr [xax] != ':'
     mov pTag, xax
+    .if pScope != NULL
+      invoke StrECopyA, addr cScopedTag, pScope
+      mov CHRA ptr [xax], '_'
+      inc xax
+      invoke StrCopyA, xax, pTag
+      lea xax, cScopedTag
+      mov pTag, xax
+    .endif
     OCall xbx::IncFile.GetNextTokenC
     test xax, xax
     jz @ErrorEoF

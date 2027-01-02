@@ -1,10 +1,9 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\consoleapi.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\consoleapi.h
+;             Created on (UTC) 27/11/2026 12:29:14
+;             Last modified on (UTC) 11/09/2021 15:27:42
 
-ifdef _MSC_VER
-endif
 ifndef _APISETCONSOLE_
   _APISETCONSOLE_ equ <>
   include apiset.inc
@@ -12,9 +11,7 @@ ifndef _APISETCONSOLE_
   include minwindef.inc
   include minwinbase.inc
   include wincontypes.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, AllocConsole, WIN_STD_CALL_CONV,, <>, 0
     @DefProto DllImport, FreeConsole, WIN_STD_CALL_CONV,, <>, 0
@@ -47,14 +44,23 @@ ifndef _APISETCONSOLE_
     ifdef UNICODE
       ReadConsoleInput equ <ReadConsoleInputW>
     else
+      ifndef ReadConsoleInput
       ReadConsoleInput equ <ReadConsoleInputA>
+      endif
+    endif
+    ifndef UNICODE
+      PeekConsoleInput equ <PeekConsoleInputA>
     endif
     @DefProto DllImport, PeekConsoleInputA, WIN_STD_CALL_CONV,, <:HANDLE, :PINPUT_RECORD, :DWORD, :LPDWORD>, 16
     @DefProto DllImport, PeekConsoleInputW, WIN_STD_CALL_CONV,, <:HANDLE, :PINPUT_RECORD, :DWORD, :LPDWORD>, 16
     ifdef UNICODE
+      ifndef PeekConsoleInput
       PeekConsoleInput equ <PeekConsoleInputW>
+      endif
     else
+      ifndef PeekConsoleInput
       PeekConsoleInput equ <PeekConsoleInputA>
+      endif
     endif
     CONSOLE_READCONSOLE_CONTROL struct
       nLength ULONG ?
@@ -62,23 +68,25 @@ ifndef _APISETCONSOLE_
       dwCtrlWakeupMask ULONG ?
       dwControlKeyState ULONG ?
     CONSOLE_READCONSOLE_CONTROL ends
-
     _CONSOLE_READCONSOLE_CONTROL typedef CONSOLE_READCONSOLE_CONTROL
     PCONSOLE_READCONSOLE_CONTROL typedef ptr CONSOLE_READCONSOLE_CONTROL
-    
     @DefProto DllImport, ReadConsoleA, WIN_STD_CALL_CONV,, <:HANDLE, :LPVOID, :DWORD, :LPDWORD, :PCONSOLE_READCONSOLE_CONTROL>, 20
     @DefProto DllImport, ReadConsoleW, WIN_STD_CALL_CONV,, <:HANDLE, :LPVOID, :DWORD, :LPDWORD, :PCONSOLE_READCONSOLE_CONTROL>, 20
     ifdef UNICODE
       ReadConsole equ <ReadConsoleW>
     else
+      ifndef ReadConsole
       ReadConsole equ <ReadConsoleA>
+      endif
     endif
     @DefProto DllImport, WriteConsoleA, WIN_STD_CALL_CONV,, <:HANDLE, :ptr VOID, :DWORD, :LPDWORD, :LPVOID>, 20
     @DefProto DllImport, WriteConsoleW, WIN_STD_CALL_CONV,, <:HANDLE, :ptr VOID, :DWORD, :LPDWORD, :LPVOID>, 20
     ifdef UNICODE
       WriteConsole equ <WriteConsoleW>
     else
+      ifndef WriteConsole
       WriteConsole equ <WriteConsoleA>
+      endif
     endif
     CTRL_C_EVENT equ 0
     CTRL_BREAK_EVENT equ 1
@@ -87,10 +95,16 @@ ifndef _APISETCONSOLE_
     CTRL_SHUTDOWN_EVENT equ 6
     TYPE_PHANDLER_ROUTINE typedef proto WIN_STD_CALL_CONV :DWORD
     PHANDLER_ROUTINE typedef ptr TYPE_PHANDLER_ROUTINE
+
     @DefProto DllImport, SetConsoleCtrlHandler, WIN_STD_CALL_CONV,, <:PHANDLER_ROUTINE, :BOOL>, 8
   endif
-  ifdef __cplusplus
-    ;[...]
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+    if (NTDDI_VERSION ge NTDDI_WIN10_RS5)
+      PSEUDOCONSOLE_INHERIT_CURSOR equ (1h)
+      @DefProto DllImport, CreatePseudoConsole, WIN_STD_CALL_CONV,, <:COORD, :HANDLE, :HANDLE, :DWORD, :ptr HPCON>, 20
+      @DefProto DllImport, ResizePseudoConsole, WIN_STD_CALL_CONV,, <:HPCON, :COORD>, 8
+      @DefProto DllImport, ClosePseudoConsole, WIN_STD_CALL_CONV,, <:HPCON>, 4
+    endif
   endif
+  ;[...]
 endif
-

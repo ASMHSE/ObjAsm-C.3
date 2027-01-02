@@ -1,34 +1,25 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\mmsyscom.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\mmsyscom.h
+;             Created on (UTC) 27/11/2026 12:29:23
+;             Last modified on (UTC) 11/09/2021 15:27:36
 
 include winapifamily.inc
 ifndef _INC_MMSYSCOM
   _INC_MMSYSCOM equ <>
-  ifdef _WIN32
-    include pshpack1.inc
-  else
-    ;[...]
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @PackPush 1
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    ifdef _WIN32
-      ifndef _WINMM_
-        WINMMAPI equ <DECLSPEC_IMPORT>
-      else
-        WINMMAPI equ <>
-      endif
-      _loadds equ <>
-      _huge equ <>
+    ifndef _WINMM_
+      WINMMAPI equ <DECLSPEC_IMPORT>
     else
-      ;[...]
+      ifndef WINMMAPI
+      WINMMAPI equ <>
+      endif
     endif
-    ifdef _MAC
-      ;[...]
-    endif
+    _loadds equ <>
+    _huge equ <>
+    ;[...]
     MAXPNAMELEN equ 32
     MAXERRORLENGTH equ 256
     MAX_JOYSTICKOEMVXDNAME equ 260
@@ -50,15 +41,12 @@ ifndef _INC_MMSYSCOM
         MM_PC_JOYSTICK equ 12
       endif
     endif
-    ifdef _WIN32
-      MMVERSION typedef UINT
-    else
-      ;[...]
-    endif
+    MMVERSION typedef UINT
+    ;[...]
     MMRESULT typedef UINT
     _MMRESULT_ equ <>
     LPUINT typedef ptr UINT
-    MMTIME struct
+    MMTIME struct @Align
       wType UINT ?
       union u
         ms DWORD ?
@@ -72,21 +60,17 @@ ifndef _INC_MMSYSCOM
           frame_ BYTE ?
           fps BYTE ?
           dummy BYTE ?
-          ifdef _WIN32
-            pad BYTE 2 dup (?)
-          endif
+          pad BYTE 2 dup (?)
         ends
         struct midi
           songptrpos DWORD ?
         ends
       ends
     MMTIME ends
-
     mmtime_tag typedef MMTIME
     PMMTIME typedef ptr MMTIME
     NPMMTIME typedef ptr MMTIME
     LPMMTIME typedef ptr MMTIME
-    
     TIME_MS equ 0001h
     TIME_SAMPLES equ 0002h
     TIME_BYTES equ 0004h
@@ -174,32 +158,20 @@ ifndef _INC_MMSYSCOM
     MMSYSERR_NODRIVERCB equ (MMSYSERR_BASE + 20)
     MMSYSERR_MOREDATA equ (MMSYSERR_BASE + 21)
     MMSYSERR_LASTERROR equ (MMSYSERR_BASE + 21)
-    if (WINVER lt 030ah) or Defined(_WIN32)
-      DECLARE_HANDLE HDRVR
-    endif
+    DECLARE_HANDLE HDRVR
     CALLBACK_TYPEMASK equ 00070000h
     CALLBACK_NULL equ 00000000h
     CALLBACK_WINDOW equ 00010000h
     CALLBACK_TASK equ 00020000h
     CALLBACK_FUNCTION equ 00030000h
-    ifdef _WIN32
-      CALLBACK_THREAD equ <(CALLBACK_TASK)>
-      CALLBACK_EVENT equ 00050000h
-    endif
+    CALLBACK_THREAD equ <(CALLBACK_TASK)>
+    CALLBACK_EVENT equ 00050000h
     TYPE_DRVCALLBACK typedef proto WIN_STD_CALL_CONV :HDRVR, :UINT, :DWORD_PTR, :DWORD_PTR, :DWORD_PTR
     DRVCALLBACK typedef ptr TYPE_DRVCALLBACK
-    LPDRVCALLBACK typedef ptr DRVCALLBACK
-    ifdef _WIN32
-      PDRVCALLBACK typedef ptr DRVCALLBACK
-    endif
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  ifdef _WIN32
-    include poppack.inc
-  else
-    ;[...]
-  endif
-endif
 
+    LPDRVCALLBACK typedef ptr DRVCALLBACK
+    PDRVCALLBACK typedef ptr DRVCALLBACK
+  endif
+  ;[...]
+  @PackPop
+endif

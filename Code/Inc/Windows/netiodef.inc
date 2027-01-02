@@ -1,25 +1,42 @@
-;Include file created by h2incX, Version C.01.00, 07/01/2023 18:05
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'C:\Program Files (x86)\Windows Kits\10\Include\10.0.22621.0\shared\netiodef.h', last modified: 19/10/2022 13:00
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 20:46:45
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\n22\header\10.0.22000.0\shared\netiodef.h
+;             Created on (UTC) 11/09/2021 17:32:26
+;             Last modified on (UTC) 11/09/2021 17:32:26
 
 ifndef _NETIODEF_
   _NETIODEF_ equ <>
   include winapifamily.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-;    include ws2def.inc
-;    include ws2ipdef.inc
-;    include mswsockdef.inc
-;    include mstcpip.inc
-;    include nldef.inc
+    include ws2def.inc
+    include ws2ipdef.inc
+    include mswsockdef.inc
+    include mstcpip.inc
+    include nldef.inc
+    ifndef ASSERT
+      ifndef ASSERT
+      ASSERT macro exp
+        exitm <(0)>
+      endm
+      endif
+      NETIODEF_DEFINED_ASSERT equ <>
+    endif
+    ifndef NETIO_INLINE
+      if DBG
+        NETIO_INLINE equ <__inline>
+      else
+        ifndef NETIO_INLINE
+        NETIO_INLINE equ <__forceinline>
+        endif
+      endif
+    endif
     IS_POWER_OF_TWO macro x
-      exitm <(((x) != 0) and (((x) and ((x) - 1)) == 0))>
+      exitm <(((x) ne 0) and (((x) and ((x) - 1)) eq 0))>
     endm
     if Defined(_NTDDK_) or Defined(_NTRTL_)
       IS_VALID_IPV4_MASK macro x
-        exitm <((x.S_un.S_addr == - 1) or IS_POWER_OF_TWO(not RtlUlongByteSwap (x.S_un.S_addr) + 1))>
+        exitm <((x.S_un.S_addr eq - 1) or IS_POWER_OF_TWO(not RtlUlongByteSwap (x.S_un.S_addr) + 1))>
       endm
     endif
     ifndef BYTE_ORDER
@@ -30,14 +47,20 @@ ifndef _NETIODEF_
         BYTE_ORDER equ <_LITTLE_ENDIAN>
       endif
       if Defined(sel) or Defined(pyr) or Defined(mc68000) or Defined(sparc) or Defined(is68k) or Defined(tahoe) or Defined(ibm032) or Defined(ibm370) or Defined(MIPSEB) or Defined(BIT_ZERO_ON_LEFT)
+        ifndef BYTE_ORDER
         BYTE_ORDER equ <_BIG_ENDIAN>
+        endif
       endif
       ifndef BYTE_ORDER
         if Defined(u3b2) or Defined(m68k)
+          ifndef BYTE_ORDER
           BYTE_ORDER equ <_BIG_ENDIAN>
+          endif
         endif
         if Defined(i286) or Defined(_X86_) or Defined(_AMD64_) or Defined(_IA64_) or Defined(_ARM_) or Defined(_ARM64_)
+          ifndef BYTE_ORDER
           BYTE_ORDER equ <_LITTLE_ENDIAN>
+          endif
         endif
       endif
     endif
@@ -50,7 +73,9 @@ ifndef _NETIODEF_
     HANDLE32 typedef UINT32
     PHANDLE32 typedef ptr UINT32
     ifndef __HANDLE64_DEFINED__
+      ifndef __HANDLE64_DEFINED__
       __HANDLE64_DEFINED__ equ <>
+      endif
       HANDLE64 typedef ptr
       PHANDLE64 typedef ptr HANDLE64
     endif
@@ -60,14 +85,10 @@ ifndef _NETIODEF_
     MAKE_WIN_DEVICE_NAME macro x
       exitm <(L("\\.\") x)>
     endm
-;    include ifdef.inc
-    if Defined(_MSC_VER)
-      if _MSC_VER ge 1200
-      endif
-    endif
+    include ifdef.inc
     DL_ADDRESS_LENGTH_MAXIMUM equ <IF_MAX_PHYS_ADDRESS_LENGTH>
     DL_HEADER_LENGTH_MAXIMUM equ 64
-    DL_ETHERNET_HEADER_LENGTH_MAXIMUM equ <(sizeof(ETHERNET_HEADER) + sizeof(SNAP_HEADER))>
+    DL_ETHERNET_HEADER_LENGTH_MAXIMUM equ (sizeof(ETHERNET_HEADER) + sizeof(SNAP_HEADER))
     DL_TUNNEL_HEADER_LENGTH_MAXIMUM equ <max(sizeof(IPV4_HEADER), sizeof(IPV6_HEADER))>
     ifndef _DEFINE_DL_ADDRESS_TYPE_
       _DEFINE_DL_ADDRESS_TYPE_ equ <>
@@ -76,24 +97,25 @@ ifndef _NETIODEF_
       DlMulticast equ 1
       DlBroadcast equ 2
       PDL_ADDRESS_TYPE typedef ptr DL_ADDRESS_TYPE
-      
     endif
     _DL_OUI union
       Byte_ UINT8 3 dup (?)
       struct
-        DUMMYRECORDNAME_??3A record Group_??3A:1, Local_??3A:1
-        DUMMYRECORDNAME_??3A <>
+        ANONYMOUS_REC53 record ANONYMOUS_REC53_Filler:6, ANONYMOUS_REC53_Local:1, ANONYMOUS_REC53_Group:1
+        ifdef __UASM__
+        ANONYMOUS_REC53 <>
+        else
+        BYTE ?
+        endif
       ends
     _DL_OUI ends
     DL_OUI typedef _DL_OUI
     PDL_OUI typedef ptr _DL_OUI
-    
     _DL_EI48 union
       Byte_ UINT8 3 dup (?)
     _DL_EI48 ends
     DL_EI48 typedef _DL_EI48
     PDL_EI48 typedef ptr _DL_EI48
-    
     _DL_EUI48 union
       Byte_ UINT8 6 dup (?)
       struct
@@ -102,8 +124,8 @@ ifndef _NETIODEF_
       ends
     _DL_EUI48 ends
     DL_EUI48 typedef _DL_EUI48
+    DL_EUI48 typedef _DL_EUI48
     PDL_EUI48 typedef ptr _DL_EUI48
-    
     EUI48_BROADCAST_INIT equ { 0ffh, 0ffh, 0ffh, 0ffh, 0ffh, 0ffh }
     externdef eui48_broadcast:DL_EUI48
     _DL_EI64 union
@@ -111,7 +133,6 @@ ifndef _NETIODEF_
     _DL_EI64 ends
     DL_EI64 typedef _DL_EI64
     PDL_EI64 typedef ptr _DL_EI64
-    
     _DL_EUI64 union
       Byte_ UINT8 8 dup (?)
       Value UINT64 ?
@@ -129,7 +150,6 @@ ifndef _NETIODEF_
     _DL_EUI64 ends
     DL_EUI64 typedef _DL_EUI64
     PDL_EUI64 typedef ptr _DL_EUI64
-    
     SNAP_HEADER struct
       Dsap UINT8 ?
       Ssap UINT8 ?
@@ -139,7 +159,6 @@ ifndef _NETIODEF_
     SNAP_HEADER ends
     _SNAP_HEADER typedef SNAP_HEADER
     PSNAP_HEADER typedef ptr SNAP_HEADER
-    
     SNAP_DSAP equ 0aah
     SNAP_SSAP equ 0aah
     SNAP_CONTROL equ 03h
@@ -157,7 +176,6 @@ ifndef _NETIODEF_
     ETHERNET_HEADER ends
     _ETHERNET_HEADER typedef ETHERNET_HEADER
     PETHERNET_HEADER typedef ptr ETHERNET_HEADER
-    
     ETH_LENGTH_OF_HEADER equ 14
     ETH_LENGTH_OF_VLAN_HEADER equ 4
     ETH_LENGTH_OF_SNAP_HEADER equ 8
@@ -171,19 +189,19 @@ ifndef _NETIODEF_
       union
         Tag UINT16 ?
         struct
-          DUMMYRECORDNAME_??4A record VID_??4A:12, CFI_??4A:1, User_Priority_??4A:3
-          DUMMYRECORDNAME_??4A <>
+          ANONYMOUS_REC54 record ANONYMOUS_REC54_User_Priority:3, ANONYMOUS_REC54_CFI:1, ANONYMOUS_REC54_VID:12
+          ifdef __UASM__
+          ANONYMOUS_REC54 <>
+          else
+          WORD ?
+          endif
         ends
       ends
       Type_ UINT16 ?
     VLAN_TAG ends
     _VLAN_TAG typedef VLAN_TAG
     EthernetAddressType proto WIN_STD_CALL_CONV :ptr UCHAR
-    if Defined(_MSC_VER)
-      if _MSC_VER ge 1200
-      else
-      endif
-    endif
+    ;[...]
     ICMP_HEADER struct
       Type_ UINT8 ?
       Code UINT8 ?
@@ -191,7 +209,6 @@ ifndef _NETIODEF_
     ICMP_HEADER ends
     _ICMP_HEADER typedef ICMP_HEADER
     PICMP_HEADER typedef ptr ICMP_HEADER
-    
     ICMP_MESSAGE struct
       Header ICMP_HEADER <>
       union Data
@@ -202,24 +219,27 @@ ifndef _NETIODEF_
     ICMP_MESSAGE ends
     _ICMP_MESSAGE typedef ICMP_MESSAGE
     PICMP_MESSAGE typedef ptr ICMP_MESSAGE
-    
-    if Defined(_MSC_VER)
-      if _MSC_VER ge 1200
-      endif
-    endif
     IPV4_HEADER struct
       union
         VersionAndHeaderLength UINT8 ?
         struct
-          DUMMYRECORDNAME_??5A record HeaderLength_??5A:4, Version_??5A:4
-          DUMMYRECORDNAME_??5A <>
+          ANONYMOUS_REC55 record ANONYMOUS_REC55_Version:4, ANONYMOUS_REC55_HeaderLength:4
+          ifdef __UASM__
+          ANONYMOUS_REC55 <>
+          else
+          BYTE ?
+          endif
         ends
       ends
       union
         TypeOfServiceAndEcnField UINT8 ?
         struct
-          DUMMYRECORDNAME_??6A record EcnField_??6A:2, TypeOfService_??6A:6
-          DUMMYRECORDNAME_??6A <>
+          ANONYMOUS_REC56 record ANONYMOUS_REC56_TypeOfService:6, ANONYMOUS_REC56_EcnField:2
+          ifdef __UASM__
+          ANONYMOUS_REC56 <>
+          else
+          BYTE ?
+          endif
         ends
       ends
       TotalLength UINT16 ?
@@ -227,8 +247,12 @@ ifndef _NETIODEF_
       union
         FlagsAndOffset UINT16 ?
         struct
-          DUMMYRECORDNAME_??7A record DontUse1_??7A:5, MoreFragments_??7A:1, DontFragment_??7A:1, Reserved_??7A:1, DontUse2_??7A:8
-          DUMMYRECORDNAME_??7A <>
+          ANONYMOUS_REC57 record ANONYMOUS_REC57_DontUse2:8, ANONYMOUS_REC57_Reserved:1, ANONYMOUS_REC57_DontFragment:1, ANONYMOUS_REC57_MoreFragments:1, ANONYMOUS_REC57_DontUse1:5
+          ifdef __UASM__
+          ANONYMOUS_REC57 <>
+          else
+          WORD ?
+          endif
         ends
       ends
       TimeToLive UINT8 ?
@@ -239,7 +263,6 @@ ifndef _NETIODEF_
     IPV4_HEADER ends
     _IPV4_HEADER typedef IPV4_HEADER
     PIPV4_HEADER typedef ptr IPV4_HEADER
-    
     ip4_hdr equ <_IPV4_HEADER>
     ip4_ver_hlen equ <VersionAndHeaderLength>
     ip4_ver equ <Version>
@@ -258,12 +281,12 @@ ifndef _NETIODEF_
     IP_VER_MASK equ 0F0h
     IPV4_VERSION equ 4
     IPV4_VERSION_BYTE equ (IPV4_VERSION shl 4)
-    IPV4_DEFAULT_VERHLEN equ <((IPV4_VERSION_BYTE) or (sizeof(IPV4_HEADER) / sizeof(UINT32)))>
+    IPV4_DEFAULT_VERHLEN equ ((IPV4_VERSION_BYTE) or (sizeof(IPV4_HEADER) / sizeof(UINT32)))
     MAX_IPV4_PACKET equ 65535
-    MAX_IPV4_PAYLOAD equ <(MAX_IPV4_PACKET - sizeof(IPV4_HEADER))>
+    MAX_IPV4_PAYLOAD equ (MAX_IPV4_PACKET - sizeof(IPV4_HEADER))
     MAX_IPV4_HLEN equ 60
     IPV4_MINIMUM_MTU equ 576
-    IPV4_MINIMUM_ULMTU equ <(IPV4_MINIMUM_MTU - sizeof(IPV4_HEADER))>
+    IPV4_MINIMUM_ULMTU equ (IPV4_MINIMUM_MTU - sizeof(IPV4_HEADER))
     IPV4_MIN_MINIMUM_MTU equ 352
     IPV4_MAX_MINIMUM_MTU equ <IPV4_MINIMUM_MTU>
     Ip4HeaderLengthInBytes proto WIN_STD_CALL_CONV :ptr IPV4_HEADER
@@ -281,15 +304,18 @@ ifndef _NETIODEF_
       union
         OptionType UINT8 ?
         struct
-          DUMMYRECORDNAME_??8A record OptionNumber_??8A:5, OptionClass_??8A:2, CopiedFlag_??8A:1
-          DUMMYRECORDNAME_??8A <>
+          ANONYMOUS_REC58 record ANONYMOUS_REC58_CopiedFlag:1, ANONYMOUS_REC58_OptionClass:2, ANONYMOUS_REC58_OptionNumber:5
+          ifdef __UASM__
+          ANONYMOUS_REC58 <>
+          else
+          BYTE ?
+          endif
         ends
       ends
       OptionLength UINT8 ?
     IPV4_OPTION_HEADER ends
     _IPV4_OPTION_HEADER typedef IPV4_OPTION_HEADER
     PIPV4_OPTION_HEADER typedef ptr IPV4_OPTION_HEADER
-    
     ifndef IP_EXPORT_INCLUDED
       IPV4_OPTION_TYPE typedef SDWORD
       IP_OPT_EOL equ 00h
@@ -302,42 +328,39 @@ ifndef _NETIODEF_
       IP_OPT_SID equ 88h
       IP_OPT_ROUTER_ALERT equ 94h
       IP_OPT_MULTIDEST equ 95h
-      
+
     else
       IPV4_OPTION_TYPE typedef ULONG
     endif
     IPV4_TIMESTAMP_OPTION struct
-      ifdef __cplusplus
-        ;[...]
-      else
-      endif
+      ;[...]
+      IPV4_OPTION_HEADER <>
       Pointer UINT8 ?
       union
         FlagsOverflow UINT8 ?
         struct
-          DUMMYRECORDNAME_??9A record Flags_??9A:4, Overflow_??9A:4
-          DUMMYRECORDNAME_??9A <>
+          ANONYMOUS_REC59 record ANONYMOUS_REC59_Overflow:4, ANONYMOUS_REC59_Flags:4
+          ifdef __UASM__
+          ANONYMOUS_REC59 <>
+          else
+          BYTE ?
+          endif
         ends
       ends
     IPV4_TIMESTAMP_OPTION ends
     _IPV4_TIMESTAMP_OPTION typedef IPV4_TIMESTAMP_OPTION
     PIPV4_TIMESTAMP_OPTION typedef ptr IPV4_TIMESTAMP_OPTION
-    
     IP_OPTION_TIMESTAMP_FLAGS typedef SDWORD
     IP_OPTION_TIMESTAMP_ONLY equ 0
     IP_OPTION_TIMESTAMP_ADDRESS equ 1
     IP_OPTION_TIMESTAMP_SPECIFIC_ADDRESS equ 3
-    
+
     IPV4_ROUTING_HEADER struct
-      ifdef __cplusplus
-        ;[...]
-      else
-      endif
+      IPV4_OPTION_HEADER <>
       Pointer UINT8 ?
     IPV4_ROUTING_HEADER ends
     _IPV4_ROUTING_HEADER typedef IPV4_ROUTING_HEADER
     PIPV4_ROUTING_HEADER typedef ptr IPV4_ROUTING_HEADER
-    
     ICMPV4_HEADER typedef ICMP_HEADER
     PICMPV4_HEADER typedef ptr ICMP_HEADER
     ICMPV4_MESSAGE typedef ICMP_MESSAGE
@@ -374,18 +397,15 @@ ifndef _NETIODEF_
     ICMP4_UNREACH_HOST_TOS equ 12
     ICMP4_UNREACH_ADMIN equ 13
     PICMP4_UNREACH_CODE typedef ptr ICMP4_UNREACH_CODE
-    
     ICMP4_TIME_EXCEED_CODE typedef SDWORD
     ICMP4_TIME_EXCEED_TRANSIT equ 0
     ICMP4_TIME_EXCEED_REASSEMBLY equ 1
     PICMP4_TIME_EXCEED_CODE typedef ptr ICMP4_TIME_EXCEED_CODE
-    
     ICMPV4_ROUTER_SOLICIT struct
       RsHeader ICMPV4_MESSAGE <>
     ICMPV4_ROUTER_SOLICIT ends
     _ICMPV4_ROUTER_SOLICIT typedef ICMPV4_ROUTER_SOLICIT
     PICMPV4_ROUTER_SOLICIT typedef ptr ICMPV4_ROUTER_SOLICIT
-    
     RsType equ <RsHeader.icmp4_type>
     RsCode equ <RsHeader.icmp4_code>
     RsCksum equ <RsHeader.icmp4_cksum>
@@ -395,7 +415,6 @@ ifndef _NETIODEF_
     ICMPV4_ROUTER_ADVERT_HEADER ends
     _ICMPV4_ROUTER_ADVERT_HEADER typedef ICMPV4_ROUTER_ADVERT_HEADER
     PICMPV4_ROUTER_ADVERT_HEADER typedef ptr ICMPV4_ROUTER_ADVERT_HEADER
-    
     RaType equ <RaHeader.icmp4_type>
     RaCode equ <RaHeader.icmp4_code>
     RaCksum equ <RaHeader.icmp4_cksum>
@@ -408,7 +427,6 @@ ifndef _NETIODEF_
     ICMPV4_ROUTER_ADVERT_ENTRY ends
     _ICMPV4_ROUTER_ADVERT_ENTRY typedef ICMPV4_ROUTER_ADVERT_ENTRY
     PICMPV4_ROUTER_ADVERT_ENTRY typedef ptr ICMPV4_ROUTER_ADVERT_ENTRY
-    
     ICMPV4_INVALID_PREFERENCE_LEVEL equ 80000000h
     ICMPV4_TIMESTAMP_MESSAGE struct
       Header ICMPV4_MESSAGE <>
@@ -418,14 +436,12 @@ ifndef _NETIODEF_
     ICMPV4_TIMESTAMP_MESSAGE ends
     _ICMPV4_TIMESTAMP_MESSAGE typedef ICMPV4_TIMESTAMP_MESSAGE
     PICMPV4_TIMESTAMP_MESSAGE typedef ptr ICMPV4_TIMESTAMP_MESSAGE
-    
     ICMPV4_ADDRESS_MASK_MESSAGE struct
       Header ICMPV4_MESSAGE <>
       AddressMask UINT32 ?
     ICMPV4_ADDRESS_MASK_MESSAGE ends
     _ICMPV4_ADDRESS_MASK_MESSAGE typedef ICMPV4_ADDRESS_MASK_MESSAGE
     PICMPV4_ADDRESS_MASK_MESSAGE typedef ptr ICMPV4_ADDRESS_MASK_MESSAGE
-    
     icmp4_ts_type equ <Header.icmp4_type>
     icmp4_ts_code equ <Header.icmp4_code>
     icmp4_ts_cksum equ <Header.icmp4_cksum>
@@ -444,15 +460,14 @@ ifndef _NETIODEF_
     ARP_HEADER ends
     _ARP_HEADER typedef ARP_HEADER
     PARP_HEADER typedef ptr ARP_HEADER
-    
     ARP_OPCODE typedef SDWORD
     ARP_REQUEST equ 1
     ARP_RESPONSE equ 2
-    
+
     ARP_HARDWARE_TYPE typedef SDWORD
     ARP_HW_ENET equ 1
     ARP_HW_802 equ 6
-    
+
     IGMP_QUERY_TYPE equ 11h
     IGMP_VERSION1_REPORT_TYPE equ 12h
     IGMP_VERSION2_REPORT_TYPE equ 16h
@@ -461,8 +476,12 @@ ifndef _NETIODEF_
     IGMP_HEADER struct
       union
         struct
-          DUMMYRECORDNAME_??10A record Type_??10A:4, Version_??10A:4
-          DUMMYRECORDNAME_??10A <>
+          ANONYMOUS_REC60 record ANONYMOUS_REC60_Version:4, ANONYMOUS_REC60_Type:4
+          ifdef __UASM__
+          ANONYMOUS_REC60 <>
+          else
+          BYTE ?
+          endif
         ends
         VersionType UINT8 ?
       ends
@@ -476,36 +495,46 @@ ifndef _NETIODEF_
     IGMP_HEADER ends
     _IGMP_HEADER typedef IGMP_HEADER
     PIGMP_HEADER typedef ptr IGMP_HEADER
-    
     IGMP_MAX_RESP_CODE_TYPE typedef SDWORD
     IGMP_MAX_RESP_CODE_TYPE_NORMAL equ 0
     IGMP_MAX_RESP_CODE_TYPE_FLOAT equ 1
-    
+
     IGMPV3_QUERY_HEADER struct
       Type_ UINT8 ?
       union
         MaxRespCode UINT8 ?
         struct
-          DUMMYRECORDNAME_??11A record MaxRespCodeMantissa_??11A:4, MaxRespCodeExponent_??11A:3, MaxRespCodeType_??11A:1
-          DUMMYRECORDNAME_??11A <>
+          ANONYMOUS_REC61 record ANONYMOUS_REC61_MaxRespCodeType:1, ANONYMOUS_REC61_MaxRespCodeExponent:3, ANONYMOUS_REC61_MaxRespCodeMantissa:4
+          ifdef __UASM__
+          ANONYMOUS_REC61 <>
+          else
+          BYTE ?
+          endif
         ends
       ends
       Checksum UINT16 ?
       MulticastAddress IN_ADDR <>
-      IGMPV3_QUERY_HEADER_??12A record QuerierRobustnessVariable_??12A:3, SuppressRouterSideProcessing_??12A:1, Reserved_??12A:4
-      IGMPV3_QUERY_HEADER_??12A <>
+      IGMPV3_QUERY_HEADER_REC record IGMPV3_QUERY_HEADER_REC_Reserved:4, IGMPV3_QUERY_HEADER_REC_SuppressRouterSideProcessing:1, IGMPV3_QUERY_HEADER_REC_QuerierRobustnessVariable:3
+      ifdef __UASM__
+      IGMPV3_QUERY_HEADER_BITS IGMPV3_QUERY_HEADER_REC <>
+      else
+      IGMPV3_QUERY_HEADER_BITS BYTE ?
+      endif
       union
         QueriersQueryInterfaceCode UINT8 ?
         struct
-          DUMMYRECORDNAME_??13A record QQCMantissa_??13A:4, QQCExponent_??13A:3, QQCType_??13A:1
-          DUMMYRECORDNAME_??13A <>
+          ANONYMOUS_REC62 record ANONYMOUS_REC62_QQCType:1, ANONYMOUS_REC62_QQCExponent:3, ANONYMOUS_REC62_QQCMantissa:4
+          ifdef __UASM__
+          ANONYMOUS_REC62 <>
+          else
+          BYTE ?
+          endif
         ends
       ends
       SourceCount UINT16 ?
     IGMPV3_QUERY_HEADER ends
     _IGMPV3_QUERY_HEADER typedef IGMPV3_QUERY_HEADER
     PIGMPV3_QUERY_HEADER typedef ptr IGMPV3_QUERY_HEADER
-    
     IGMPV3_REPORT_RECORD_HEADER struct
       Type_ UINT8 ?
       AuxillaryDataLength UINT8 ?
@@ -514,7 +543,6 @@ ifndef _NETIODEF_
     IGMPV3_REPORT_RECORD_HEADER ends
     _IGMPV3_REPORT_RECORD_HEADER typedef IGMPV3_REPORT_RECORD_HEADER
     PIGMPV3_REPORT_RECORD_HEADER typedef ptr IGMPV3_REPORT_RECORD_HEADER
-    
     IGMPV3_REPORT_HEADER struct
       Type_ UINT8 ?
       Reserved UINT8 ?
@@ -524,18 +552,16 @@ ifndef _NETIODEF_
     IGMPV3_REPORT_HEADER ends
     _IGMPV3_REPORT_HEADER_ typedef IGMPV3_REPORT_HEADER
     PIGMPV3_REPORT_HEADER typedef ptr IGMPV3_REPORT_HEADER
-    
-    if Defined(_MSC_VER)
-      if _MSC_VER ge 1200
-      else
-      endif
-    endif
     IPV6_HEADER struct
       union
         VersionClassFlow UINT32 ?
         struct
-          DUMMYRECORDNAME_??14A record Bitfield0_??14A:4, Version_??14A:4, Bitfield2_??14A:24
-          DUMMYRECORDNAME_??14A <>
+          ANONYMOUS_REC63 record ANONYMOUS_REC63_FLD0:24, ANONYMOUS_REC63_Version:4, ANONYMOUS_REC63_FLD1:4
+          ifdef __UASM__
+          ANONYMOUS_REC63 <>
+          else
+          DWORD ?
+          endif
         ends
       ends
       PayloadLength UINT16 ?
@@ -546,7 +572,6 @@ ifndef _NETIODEF_
     IPV6_HEADER ends
     _IPV6_HEADER typedef IPV6_HEADER
     PIPV6_HEADER typedef ptr IPV6_HEADER
-    
     ip6_hdr equ <_IPV6_HEADER>
     ip6_flow equ <VersionClassFlow>
     ip6_plen equ <PayloadLength>
@@ -555,30 +580,36 @@ ifndef _NETIODEF_
     ip6_hlim equ <HopLimit>
     ip6_src equ <SourceAddress>
     ip6_dst equ <DestinationAddress>
+    ifndef IP_VER_MASK
     IP_VER_MASK equ 0F0h
+    endif
     IPV6_VERSION equ 60h
     IPV6_TRAFFIC_CLASS_MASK equ 0000C00Fh
     IPV6_FULL_TRAFFIC_CLASS_MASK equ 0000F00Fh
     IPV6_ECN_MASK equ 00003000h
     IPV6_FLOW_LABEL_MASK equ 0FFFF0F00h
     MAX_IPV6_PAYLOAD equ 65535
-    MAX_IPV6_PACKET equ <(MAX_IPV6_PAYLOAD + sizeof(IPV6_HEADER))>
+    MAX_IPV6_PACKET equ (MAX_IPV6_PAYLOAD + sizeof(IPV6_HEADER))
     IPV6_ECN_SHIFT equ 12
     IPV6_MINIMUM_MTU equ 1280
-    IPV6_MINIMUM_ULMTU equ <(IPV6_MINIMUM_MTU - sizeof(IPV6_HEADER))>
+    IPV6_MINIMUM_ULMTU equ (IPV6_MINIMUM_MTU - sizeof(IPV6_HEADER))
     IPV6_TRAFFIC_CLASS macro VersionClassFlow
-      exitm <((UCHAR) ((((VersionClassFlow) and IPV6_TRAFFIC_CLASS_MASK) shr 12) + (((VersionClassFlow) and IPV6_TRAFFIC_CLASS_MASK) shl 4)))>
+      exitm <(((((VersionClassFlow) and IPV6_TRAFFIC_CLASS_MASK) shr 12) + (((VersionClassFlow) and IPV6_TRAFFIC_CLASS_MASK) shl 4)))>
     endm
     IPV6_FULL_TRAFFIC_CLASS macro VersionClassFlow
-      exitm <((UCHAR) ((((VersionClassFlow) and IPV6_FULL_TRAFFIC_CLASS_MASK) shr 12) + (((VersionClassFlow) and IPV6_FULL_TRAFFIC_CLASS_MASK) shl 4)))>
+      exitm <(((((VersionClassFlow) and IPV6_FULL_TRAFFIC_CLASS_MASK) shr 12) + (((VersionClassFlow) and IPV6_FULL_TRAFFIC_CLASS_MASK) shl 4)))>
     endm
     IPV6_FRAGMENT_HEADER struct
       NextHeader UINT8 ?
       Reserved UINT8 ?
       union
         struct
-          DUMMYRECORDNAME_??15A record DontUse1_??15A:8, MoreFragments_??15A:1, ReservedBits_??15A:2, DontUse2_??15A:5
-          DUMMYRECORDNAME_??15A <>
+          ANONYMOUS_REC64 record ANONYMOUS_REC64_DontUse2:5, ANONYMOUS_REC64_ReservedBits:2, ANONYMOUS_REC64_MoreFragments:1, ANONYMOUS_REC64_DontUse1:8
+          ifdef __UASM__
+          ANONYMOUS_REC64 <>
+          else
+          WORD ?
+          endif
         ends
         OffsetAndFlags UINT16 ?
       ends
@@ -586,7 +617,6 @@ ifndef _NETIODEF_
     IPV6_FRAGMENT_HEADER ends
     _IPV6_FRAGMENT_HEADER typedef IPV6_FRAGMENT_HEADER
     PIPV6_FRAGMENT_HEADER typedef ptr IPV6_FRAGMENT_HEADER
-    
     ip6_frag equ <_IPV6_FRAGMENT_HEADER>
     ip6f_nxt equ <NextHeader>
     ip6f_reserved equ <Reserved>
@@ -604,7 +634,6 @@ ifndef _NETIODEF_
     IPV6_EXTENSION_HEADER ends
     _IPV6_EXTENSION_HEADER typedef IPV6_EXTENSION_HEADER
     PIPV6_EXTENSION_HEADER typedef ptr IPV6_EXTENSION_HEADER
-    
     EXT_LEN_UNIT equ 8
     IPV6_EXTENSION_HEADER_LENGTH macro Blocks
       exitm <((Blocks + 1) * EXT_LEN_UNIT)>
@@ -632,7 +661,6 @@ ifndef _NETIODEF_
     IPV6_OPTION_HEADER ends
     _IPV6_OPTION_HEADER typedef IPV6_OPTION_HEADER
     PIPV6_OPTION_HEADER typedef ptr IPV6_OPTION_HEADER
-    
     IPV6_OPTION_TYPE typedef SDWORD
     IP6OPT_PAD1 equ 00h
     IP6OPT_PADN equ 01h
@@ -641,7 +669,6 @@ ifndef _NETIODEF_
     IP6OPT_JUMBO equ 0c2h
     IP6OPT_NSAP_ADDR equ 0c3h
     PIPV6_OPTION_TYPE typedef ptr IPV6_OPTION_TYPE
-    
     IP6OPT_TYPE macro Type_
       exitm <((Type_) and 0c0h)>
     endm
@@ -651,7 +678,7 @@ ifndef _NETIODEF_
     IP6OPT_TYPE_ICMP equ 0c0h
     IP6OPT_MUTABLE equ 20h
     IP6OPT_ISMUTABLE macro Type_
-      exitm <(((Type_) and IP6OPT_MUTABLE) != 0)>
+      exitm <(((Type_) and IP6OPT_MUTABLE) ne 0)>
     endm
     IPV6_OPTION_JUMBOGRAM struct
       Header IPV6_OPTION_HEADER <>
@@ -659,7 +686,6 @@ ifndef _NETIODEF_
     IPV6_OPTION_JUMBOGRAM ends
     _IPV6_OPTION_JUMBOGRAM typedef IPV6_OPTION_JUMBOGRAM
     PIPV6_OPTION_JUMBOGRAM typedef ptr IPV6_OPTION_JUMBOGRAM
-    
     ip6_opt_jumbo equ <_IPV6_OPTION_JUMBOGRAM>
     ip6oj_type equ <Header.Type>
     ip6oj_len equ <Header.DataLength>
@@ -670,7 +696,6 @@ ifndef _NETIODEF_
     IPV6_OPTION_ROUTER_ALERT ends
     _IPV6_OPTION_ROUTER_ALERT typedef IPV6_OPTION_ROUTER_ALERT
     PIPV6_OPTION_ROUTER_ALERT typedef ptr IPV6_OPTION_ROUTER_ALERT
-    
     ip6_opt_router equ <_IPV6_OPTION_ROUTER_ALERT>
     ip6or_type equ <Header.Type>
     ip6or_len equ <Header.DataLength>
@@ -685,7 +710,6 @@ ifndef _NETIODEF_
     IPV6_ROUTING_HEADER ends
     _IPV6_ROUTING_HEADER typedef IPV6_ROUTING_HEADER
     PIPV6_ROUTING_HEADER typedef ptr IPV6_ROUTING_HEADER
-    
     ip6_rthdr equ <_IPV6_ROUTING_HEADER>
     ip6r_nxt equ <NextHeader>
     ip6r_len equ <Length>
@@ -722,14 +746,12 @@ ifndef _NETIODEF_
     ICMP6_PARAMPROB_HEADER equ 0
     ICMP6_PARAMPROB_NEXTHEADER equ 1
     ICMP6_PARAMPROB_OPTION equ 2
-    ICMP6_PARAMPROB_FIRSTFRAGMENT equ 3
     ICMPV6_ECHO_REQUEST_FLAG_REVERSE equ 1h
     ND_ROUTER_SOLICIT_HEADER struct
       nd_rs_hdr ICMPV6_MESSAGE <>
     ND_ROUTER_SOLICIT_HEADER ends
     nd_router_solicit typedef ND_ROUTER_SOLICIT_HEADER
     PND_ROUTER_SOLICIT_HEADER typedef ptr ND_ROUTER_SOLICIT_HEADER
-    
     nd_rs_type equ <nd_rs_hdr.icmp6_type>
     nd_rs_code equ <nd_rs_hdr.icmp6_code>
     nd_rs_cksum equ <nd_rs_hdr.icmp6_cksum>
@@ -741,7 +763,6 @@ ifndef _NETIODEF_
     ND_ROUTER_ADVERT_HEADER ends
     nd_router_advert typedef ND_ROUTER_ADVERT_HEADER
     PND_ROUTER_ADVERT_HEADER typedef ptr ND_ROUTER_ADVERT_HEADER
-    
     nd_ra_type equ <nd_ra_hdr.icmp6_type>
     nd_ra_code equ <nd_ra_hdr.icmp6_code>
     nd_ra_cksum equ <nd_ra_hdr.icmp6_cksum>
@@ -754,21 +775,23 @@ ifndef _NETIODEF_
     nd_ra_router_lifetime equ nd_ra_hdr.icmp6_data16 [ 1 ]
     IPV6_ROUTER_ADVERTISEMENT_FLAGS union
       struct
-        DUMMYRECORDNAME_??16A record Reserved_??16:3, Preference_??16:2, HomeAgent_??16:1, OtherStatefulConfiguration_??16:1, ManagedAddressConfiguration_??16:1
-        DUMMYRECORDNAME_??16A <>
+        ANONYMOUS_REC65 record ANONYMOUS_REC65_ManagedAddressConfiguration:1, ANONYMOUS_REC65_OtherStatefulConfiguration:1, ANONYMOUS_REC65_HomeAgent:1, ANONYMOUS_REC65_Preference:2, ANONYMOUS_REC65_Reserved:3
+        ifdef __UASM__
+        ANONYMOUS_REC65 <>
+        else
+        BYTE ?
+        endif
       ends
       Value UINT8 ?
     IPV6_ROUTER_ADVERTISEMENT_FLAGS ends
     _IPV6_ROUTER_ADVERTISEMENT_FLAGS typedef IPV6_ROUTER_ADVERTISEMENT_FLAGS
     PIPV6_ROUTER_ADVERTISEMENT_FLAGS typedef ptr IPV6_ROUTER_ADVERTISEMENT_FLAGS
-    
     ND_NEIGHBOR_SOLICIT_HEADER struct
       nd_ns_hdr ICMPV6_MESSAGE <>
       nd_ns_target IN6_ADDR <>
     ND_NEIGHBOR_SOLICIT_HEADER ends
     nd_neighbor_solicit typedef ND_NEIGHBOR_SOLICIT_HEADER
     PND_NEIGHBOR_SOLICIT_HEADER typedef ptr ND_NEIGHBOR_SOLICIT_HEADER
-    
     nd_ns_type equ <nd_ns_hdr.icmp6_type>
     nd_ns_code equ <nd_ns_hdr.icmp6_code>
     nd_ns_cksum equ <nd_ns_hdr.icmp6_cksum>
@@ -779,7 +802,6 @@ ifndef _NETIODEF_
     ND_NEIGHBOR_ADVERT_HEADER ends
     nd_neighbor_advert typedef ND_NEIGHBOR_ADVERT_HEADER
     PND_NEIGHBOR_ADVERT_HEADER typedef ptr ND_NEIGHBOR_ADVERT_HEADER
-    
     nd_na_type equ <nd_na_hdr.icmp6_type>
     nd_na_code equ <nd_na_hdr.icmp6_code>
     nd_na_cksum equ <nd_na_hdr.icmp6_cksum>
@@ -789,21 +811,30 @@ ifndef _NETIODEF_
       ND_NA_FLAG_SOLICITED equ 40000000h
       ND_NA_FLAG_OVERRIDE equ 20000000h
     else
+      ifndef ND_NA_FLAG_ROUTER
       ND_NA_FLAG_ROUTER equ 00000080h
+      endif
+      ifndef ND_NA_FLAG_SOLICITED
       ND_NA_FLAG_SOLICITED equ 00000040h
+      endif
+      ifndef ND_NA_FLAG_OVERRIDE
       ND_NA_FLAG_OVERRIDE equ 00000020h
+      endif
     endif
     IPV6_NEIGHBOR_ADVERTISEMENT_FLAGS union
       struct
-        DUMMYRECORDNAME_??17A record Reserved1_??17:5, Override_??17:1, Solicited_??17:1, Router_??17:1
-        DUMMYRECORDNAME_??17A <>
+        ANONYMOUS_REC66 record ANONYMOUS_REC66_Router:1, ANONYMOUS_REC66_Solicited:1, ANONYMOUS_REC66_Override:1, ANONYMOUS_REC66_Reserved1:5
+        ifdef __UASM__
+        ANONYMOUS_REC66 <>
+        else
+        BYTE ?
+        endif
         Reserved2 UINT8 3 dup (?)
       ends
       Value UINT32 ?
     IPV6_NEIGHBOR_ADVERTISEMENT_FLAGS ends
     _IPV6_NEIGHBOR_ADVERTISEMENT_FLAGS typedef IPV6_NEIGHBOR_ADVERTISEMENT_FLAGS
     PIPV6_NEIGHBOR_ADVERTISEMENT_FLAGS typedef ptr IPV6_NEIGHBOR_ADVERTISEMENT_FLAGS
-    
     ND_REDIRECT_HEADER struct
       nd_rd_hdr ICMPV6_MESSAGE <>
       nd_rd_target IN6_ADDR <>
@@ -811,7 +842,6 @@ ifndef _NETIODEF_
     ND_REDIRECT_HEADER ends
     nd_redirect typedef ND_REDIRECT_HEADER
     PND_REDIRECT_HEADER typedef ptr ND_REDIRECT_HEADER
-    
     nd_rd_type equ <nd_rd_hdr.icmp6_type>
     nd_rd_code equ <nd_rd_hdr.icmp6_code>
     nd_rd_cksum equ <nd_rd_hdr.icmp6_cksum>
@@ -822,7 +852,6 @@ ifndef _NETIODEF_
     ND_OPTION_HDR ends
     nd_opt_hdr typedef ND_OPTION_HDR
     PND_OPTION_HDR typedef ptr ND_OPTION_HDR
-    
     ND_OPTION_TYPE typedef SDWORD
     ND_OPT_SOURCE_LINKADDR equ 1
     ND_OPT_TARGET_LINKADDR equ 2
@@ -838,7 +867,6 @@ ifndef _NETIODEF_
     ND_OPT_RDNSS equ 25
     ND_OPT_DNSSL equ 31
     PND_OPTION_TYPE typedef ptr ND_OPTION_TYPE
-    
     ND_OPTION_PREFIX_INFO struct
       nd_opt_pi_type UINT8 ?
       nd_opt_pi_len UINT8 ?
@@ -846,8 +874,12 @@ ifndef _NETIODEF_
       union
         nd_opt_pi_flags_reserved UINT8 ?
         struct Flags
-          Flags_??18 record Route_??18:1, Reserved1_??18:3, SitePrefix_??18:1, RouterAddress_??18:1, Autonomous_??18:1, OnLink_??18:1
-          Flags_??18 <>
+          ND_OPTION_PREFIX_INFO_Flags_REC record ND_OPTION_PREFIX_INFO_Flags_REC_OnLink:1, ND_OPTION_PREFIX_INFO_Flags_REC_Autonomous:1, ND_OPTION_PREFIX_INFO_Flags_REC_RouterAddress:1, ND_OPTION_PREFIX_INFO_Flags_REC_SitePrefix:1, ND_OPTION_PREFIX_INFO_Flags_REC_Reserved1:3, ND_OPTION_PREFIX_INFO_Flags_REC_Route:1
+          ifdef __UASM__
+          Flags_BITS ND_OPTION_PREFIX_INFO_Flags_REC <>
+          else
+          Flags_BITS BYTE ?
+          endif
         ends
       ends
       nd_opt_pi_valid_time UINT32 ?
@@ -863,7 +895,6 @@ ifndef _NETIODEF_
     ND_OPTION_PREFIX_INFO ends
     nd_opt_prefix_info typedef ND_OPTION_PREFIX_INFO
     PND_OPTION_PREFIX_INFO typedef ptr ND_OPTION_PREFIX_INFO
-    
     ND_OPT_PI_FLAG_ONLINK equ 80h
     ND_OPT_PI_FLAG_AUTO equ 40h
     ND_OPT_PI_FLAG_ROUTER_ADDR equ 20h
@@ -877,7 +908,6 @@ ifndef _NETIODEF_
     ND_OPTION_RD_HDR ends
     nd_opt_rd_hdr typedef ND_OPTION_RD_HDR
     PND_OPTION_RD_HDR typedef ptr ND_OPTION_RD_HDR
-    
     ND_OPTION_MTU struct
       nd_opt_mtu_type UINT8 ?
       nd_opt_mtu_len UINT8 ?
@@ -886,7 +916,6 @@ ifndef _NETIODEF_
     ND_OPTION_MTU ends
     nd_opt_mtu typedef ND_OPTION_MTU
     PND_OPTION_MTU typedef ptr ND_OPTION_MTU
-    
     ND_OPTION_ROUTE_INFO struct
       nd_opt_ri_type UINT8 ?
       nd_opt_ri_len UINT8 ?
@@ -894,8 +923,12 @@ ifndef _NETIODEF_
       union
         nd_opt_ri_flags_reserved UINT8 ?
         struct Flags
-          Flags_??19A record Reserved_??19A:3, Preference_??19A:2
-          Flags_??19A <>
+          ND_OPTION_ROUTE_INFO_Flags_REC record ND_OPTION_ROUTE_INFO_Flags_REC_Filler:3, ND_OPTION_ROUTE_INFO_Flags_REC_Preference:2, ND_OPTION_ROUTE_INFO_Flags_REC_Reserved:3
+          ifdef __UASM__
+          Flags_BITS ND_OPTION_ROUTE_INFO_Flags_REC <>
+          else
+          Flags_BITS BYTE ?
+          endif
         ends
       ends
       nd_opt_ri_route_lifetime UINT32 ?
@@ -903,7 +936,6 @@ ifndef _NETIODEF_
     ND_OPTION_ROUTE_INFO ends
     nd_opt_route_info typedef ND_OPTION_ROUTE_INFO
     PND_OPTION_ROUTE_INFO typedef ptr ND_OPTION_ROUTE_INFO
-    
     ND_OPT_RI_FLAG_PREFERENCE equ 18h
     ND_OPTION_RDNSS struct
       nd_opt_rdnss_type UINT8 ?
@@ -913,7 +945,6 @@ ifndef _NETIODEF_
     ND_OPTION_RDNSS ends
     nd_opt_rdnss typedef ND_OPTION_RDNSS
     PND_OPTION_RDNSS typedef ptr ND_OPTION_RDNSS
-    
     ND_OPT_RDNSS_MIN_LEN equ 24
     ND_OPTION_DNSSL struct
       nd_opt_dnssl_type UINT8 ?
@@ -923,7 +954,6 @@ ifndef _NETIODEF_
     ND_OPTION_DNSSL ends
     nd_opt_dnssl typedef ND_OPTION_DNSSL
     PND_OPTION_DNSSL typedef ptr ND_OPTION_DNSSL
-    
     ND_OPT_DNSSL_MIN_LEN equ 16
     MLD_HEADER struct
       IcmpHeader ICMPV6_HEADER <>
@@ -933,38 +963,48 @@ ifndef _NETIODEF_
     MLD_HEADER ends
     _MLD_HEADER typedef MLD_HEADER
     PMLD_HEADER typedef ptr MLD_HEADER
-    
     mld_type equ <IcmpHeader.Type>
     mld_checksum equ <IcmpHeader.Checksum>
     MLD_MAX_RESP_CODE_TYPE typedef SDWORD
     MLD_MAX_RESP_CODE_TYPE_NORMAL equ 0
     MLD_MAX_RESP_CODE_TYPE_FLOAT equ 1
-    
+
     MLDV2_QUERY_HEADER struct
       IcmpHeader ICMPV6_HEADER <>
       union
         MaxRespCode UINT16 ?
         struct
-          DUMMYRECORDNAME_??20A record MaxRespCodeMantissaHi_??20A:4, MaxRespCodeExponent_??20A:3, MaxRespCodeType_??20A:1, MaxRespCodeMantissaLo_??20A:8
-          DUMMYRECORDNAME_??20A <>
+          ANONYMOUS_REC67 record ANONYMOUS_REC67_MaxRespCodeMantissaLo:8, ANONYMOUS_REC67_MaxRespCodeType:1, ANONYMOUS_REC67_MaxRespCodeExponent:3, ANONYMOUS_REC67_MaxRespCodeMantissaHi:4
+          ifdef __UASM__
+          ANONYMOUS_REC67 <>
+          else
+          WORD ?
+          endif
         ends
       ends
       Reserved UINT16 ?
       MulticastAddress IN6_ADDR <>
-      MLDV2_QUERY_HEADER_??21 record QuerierRobustnessVariable_??21:3, SuppressRouterSideProcessing_??21:1, QueryReserved_??21:4
-      MLDV2_QUERY_HEADER_??21 <>
+      MLDV2_QUERY_HEADER_REC record MLDV2_QUERY_HEADER_REC_QueryReserved:4, MLDV2_QUERY_HEADER_REC_SuppressRouterSideProcessing:1, MLDV2_QUERY_HEADER_REC_QuerierRobustnessVariable:3
+      ifdef __UASM__
+      MLDV2_QUERY_HEADER_BITS MLDV2_QUERY_HEADER_REC <>
+      else
+      MLDV2_QUERY_HEADER_BITS BYTE ?
+      endif
       union
         QueriersQueryInterfaceCode UINT8 ?
         struct
-          DUMMYRECORDNAME_??22 record QQCMantissa_??22:4, QQCExponent_??22:3, QQCType_??22:1
-          DUMMYRECORDNAME_??22 <>
+          ANONYMOUS_REC68 record ANONYMOUS_REC68_QQCType:1, ANONYMOUS_REC68_QQCExponent:3, ANONYMOUS_REC68_QQCMantissa:4
+          ifdef __UASM__
+          ANONYMOUS_REC68 <>
+          else
+          BYTE ?
+          endif
         ends
       ends
       SourceCount UINT16 ?
     MLDV2_QUERY_HEADER ends
     _MLDV2_QUERY_HEADER typedef MLDV2_QUERY_HEADER
     PMLDV2_QUERY_HEADER typedef ptr MLDV2_QUERY_HEADER
-    
     MLDV2_REPORT_RECORD_HEADER struct
       Type_ UINT8 ?
       AuxillaryDataLength UINT8 ?
@@ -973,7 +1013,6 @@ ifndef _NETIODEF_
     MLDV2_REPORT_RECORD_HEADER ends
     _MLDV2_REPORT_RECORD_HEADER typedef MLDV2_REPORT_RECORD_HEADER
     PMLDV2_REPORT_RECORD_HEADER typedef ptr MLDV2_REPORT_RECORD_HEADER
-    
     MLDV2_REPORT_HEADER struct
       IcmpHeader ICMPV6_HEADER <>
       Reserved UINT16 ?
@@ -981,7 +1020,6 @@ ifndef _NETIODEF_
     MLDV2_REPORT_HEADER ends
     _MLDV2_REPORT_HEADER typedef MLDV2_REPORT_HEADER
     PMLDV2_REPORT_HEADER typedef ptr MLDV2_REPORT_HEADER
-    
     if Defined(_NTDDK_) or Defined(_NTRTL_)
       Ipv6pGetVersionClassEcnFlow proto WIN_STD_CALL_CONV :UINT8, :UINT8, :UINT32
     endif
@@ -992,13 +1030,18 @@ ifndef _NETIODEF_
     In6SetAddrV4Embedded proto WIN_STD_CALL_CONV :ptr IN6_ADDR, :ULONG, :ptr IN_ADDR, :ptr IN6_ADDR
     SEQ_NUM typedef UINT32
     PSEQ_NUM typedef ptr UINT32
-    TCP_HDR struct
+    @PackPush 1
+    TCP_HDR struct @Align
       th_sport UINT16 ?
       th_dport UINT16 ?
       th_seq SEQ_NUM ?
       th_ack SEQ_NUM ?
-      TCP_HDR_??23 record th_x2_??23:4, th_len_??23:4
-      TCP_HDR_??23 <>
+      TCP_HDR_REC record TCP_HDR_REC_th_len:4, TCP_HDR_REC_th_x2:4
+      ifdef __UASM__
+      TCP_HDR_BITS TCP_HDR_REC <>
+      else
+      TCP_HDR_BITS BYTE ?
+      endif
       th_flags UINT8 ?
       th_win UINT16 ?
       th_sum UINT16 ?
@@ -1009,6 +1052,7 @@ ifndef _NETIODEF_
       PTCP_HDR typedef ptr TCP_HDR
     else
     endif
+    @PackPop
     TH_MAX_LEN equ (0Fh shl 2)
     TH_FIN equ 01h
     TH_SYN equ 02h
@@ -1018,8 +1062,8 @@ ifndef _NETIODEF_
     TH_URG equ 20h
     TH_ECE equ 40h
     TH_CWR equ 80h
-    TH_ALL equ <(TH_FIN or TH_SYN or TH_RST or TH_PSH or TH_ACK or TH_URG or TH_ECE or TH_CWR)>
-    TH_SYN_ALL equ <(TH_FIN or TH_SYN or TH_RST or TH_ACK)>
+    TH_ALL equ (TH_FIN or TH_SYN or TH_RST or TH_PSH or TH_ACK or TH_URG or TH_ECE or TH_CWR)
+    TH_SYN_ALL equ (TH_FIN or TH_SYN or TH_RST or TH_ACK)
     TH_OPT_EOL equ 00h
     TH_OPT_NOP equ 01h
     TH_OPT_MSS equ 02h
@@ -1028,24 +1072,25 @@ ifndef _NETIODEF_
     TH_OPT_SACK equ 05h
     TH_OPT_TS equ 08h
     TH_OPT_FASTOPEN equ 22h
-    TCP_OPT_MSS struct
+    @PackPush 1
+    TCP_OPT_MSS struct @Align
       Kind UINT8 ?
       Length_ UINT8 ?
       Mss UINT16 ?
     TCP_OPT_MSS ends
     tcp_opt_mss typedef TCP_OPT_MSS
-    TCP_OPT_WS struct
+    TCP_OPT_WS struct @Align
       Kind UINT8 ?
       Length_ UINT8 ?
       ShiftCnt UINT8 ?
     TCP_OPT_WS ends
     tcp_opt_ws typedef TCP_OPT_WS
-    TCP_OPT_SACK_PERMITTED struct
+    TCP_OPT_SACK_PERMITTED struct @Align
       Kind UINT8 ?
       Length_ UINT8 ?
     TCP_OPT_SACK_PERMITTED ends
     tcp_opt_sack_permitted typedef TCP_OPT_SACK_PERMITTED
-    TCP_OPT_SACK struct
+    TCP_OPT_SACK struct @Align
       Kind UINT8 ?
       Length_ UINT8 ?
       struct Block
@@ -1054,36 +1099,32 @@ ifndef _NETIODEF_
       ends
     TCP_OPT_SACK ends
     tcp_opt_sack typedef TCP_OPT_SACK
-    TCP_OPT_TS struct
+    TCP_OPT_TS struct @Align
       Kind UINT8 ?
       Length_ UINT8 ?
       Val UINT32 ?
       EcR UINT32 ?
     TCP_OPT_TS ends
     tcp_opt_ts typedef TCP_OPT_TS
-    TCP_OPT_UNKNOWN struct
+    TCP_OPT_UNKNOWN struct @Align
       Kind UINT8 ?
       Length_ UINT8 ?
     TCP_OPT_UNKNOWN ends
     tcp_opt_unknown typedef TCP_OPT_UNKNOWN
-    TCP_OPT_FASTOPEN struct
+    TCP_OPT_FASTOPEN struct @Align
       Kind UINT8 ?
       Length_ UINT8 ?
       Cookie UINT8 0 dup (?)
     TCP_OPT_FASTOPEN ends
     tcp_opt_fastopen typedef TCP_OPT_FASTOPEN
-;    include ifdef.inc
-    if Defined(_MSC_VER)
-      if _MSC_VER ge 1200
-      endif
-    endif
-    DL_TUNNEL_ADDRESS struct
+    @PackPop
+    include ifdef.inc
+    DL_TUNNEL_ADDRESS struct @Align
       CompartmentId COMPARTMENT_ID ?
       ScopeId SCOPE_ID <>
       IpAddress UCHAR 0 dup (?)
     DL_TUNNEL_ADDRESS ends
     PDL_TUNNEL_ADDRESS typedef ptr DL_TUNNEL_ADDRESS
-    
     DL_SIZEOF_TUNNEL_ADDRESS macro AddressBytes
       exitm <(FIELD_OFFSET(DL_TUNNEL_ADDRESS, IpAddress) + (AddressBytes))>
     endm
@@ -1096,8 +1137,8 @@ ifndef _NETIODEF_
     TUNNEL_SUB_TYPE_HA equ 3
     _TUNNEL_SUB_TYPE typedef TUNNEL_SUB_TYPE
     PTUNNEL_SUB_TYPE typedef ptr TUNNEL_SUB_TYPE
-    
-    DL_TEREDO_ADDRESS struct
+    @PackPush 1
+    DL_TEREDO_ADDRESS struct @Align
       Reserved UINT8 6 dup (?)
       union
         Eui64 DL_EUI64 <>
@@ -1109,8 +1150,7 @@ ifndef _NETIODEF_
       ends
     DL_TEREDO_ADDRESS ends
     PDL_TEREDO_ADDRESS typedef ptr DL_TEREDO_ADDRESS
-    
-    DL_TEREDO_ADDRESS_PRV struct
+    DL_TEREDO_ADDRESS_PRV struct @Align
       Reserved UINT8 6 dup (?)
       union
         Eui64 DL_EUI64 <>
@@ -1126,52 +1166,36 @@ ifndef _NETIODEF_
       ends
     DL_TEREDO_ADDRESS_PRV ends
     PDL_TEREDO_ADDRESS_PRV typedef ptr DL_TEREDO_ADDRESS_PRV
-    
-    IPTLS_METADATA struct
+    @PackPop
+    @PackPush 1
+    IPTLS_METADATA struct @Align
       SequenceNumber ULONGLONG ?
     IPTLS_METADATA ends
     _IPTLS_METADATA typedef IPTLS_METADATA
     PIPTLS_METADATA typedef ptr IPTLS_METADATA
-    
-;    include ifdef.inc
+    @PackPop
+    include ifdef.inc
     NPI_MODULEID_TYPE typedef SDWORD
     MIT_GUID equ 1
     MIT_IF_LUID equ 2
     _NPI_MODULEID_TYPE typedef NPI_MODULEID_TYPE
-    
-    NPI_MODULEID struct
+
+    NPI_MODULEID struct @Align
       Length_ USHORT ?
       Type_ NPI_MODULEID_TYPE ?
-      ifdef __midl
-        ;[...]
-      endif
+      ;[...]
       union
-        ifdef __midl
-          ;[...]
-        endif
         Guid GUID <>
-        ifdef __midl
-          ;[...]
-        endif
         IfLuid LUID <>
-        ifdef __midl
-          ;[...]
-        endif
       ends
     NPI_MODULEID ends
     _NPI_MODULEID typedef NPI_MODULEID
     PNPI_MODULEID typedef ptr NPI_MODULEID
-    ifndef __midl
-      NmrIsEqualNpiModuleId proto WIN_STD_CALL_CONV :PNPI_MODULEID, :PNPI_MODULEID
-      ifdef __cplusplus
-        ;[...]
-      else
-      endif
-    endif
+    NmrIsEqualNpiModuleId proto WIN_STD_CALL_CONV :PNPI_MODULEID, :PNPI_MODULEID
     NPIID typedef GUID
     PNPIID typedef ptr NPIID
     externdef NPI_MS_NMR_MODULEID:NPI_MODULEID
-    FL_PACKET_TYPE_FLAGS equ <(NDIS_PACKET_TYPE_ALL_MULTICAST or NDIS_PACKET_TYPE_PROMISCUOUS or NDIS_PACKET_TYPE_NO_LOCAL)>
+    FL_PACKET_TYPE_FLAGS equ (NDIS_PACKET_TYPE_ALL_MULTICAST or NDIS_PACKET_TYPE_PROMISCUOUS or NDIS_PACKET_TYPE_NO_LOCAL)
     externdef NPI_FRAMING_LAYER_ID:NPIID
     externdef NPI_MS_TUN_MODULEID:NPI_MODULEID
     externdef NPI_MS_FL48_MODULEID:NPI_MODULEID
@@ -1191,12 +1215,9 @@ ifndef _NETIODEF_
     FALLBACK_INDEX typedef SDWORD
     FallbackIndexTcpFastopen equ 0
     FallbackIndexMax equ 1
-    
+
     ifdef NETIODEF_DEFINED_ASSERT
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
- 

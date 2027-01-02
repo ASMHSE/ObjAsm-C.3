@@ -1,25 +1,28 @@
-;Include file created by h2incX, Version B.01.01, 15/11/2018 21:48
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\d3d9caps.h', last modified: 19/04/2018 09:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\shared\d3d9caps.h
+;             Created on (UTC) 27/11/2026 12:29:05
+;             Last modified on (UTC) 11/09/2021 15:29:50
 
 ifndef _d3d9CAPS_H
   _d3d9CAPS_H equ <>
   ifndef DIRECT3D_VERSION
+    ifndef DIRECT3D_VERSION
     DIRECT3D_VERSION equ 0900h
+    endif
   endif
   if (DIRECT3D_VERSION ge 0900h)
     include winapifamily.inc
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       if Defined(_X86_) or Defined(_IA64_)
+        @PackSet 4
       endif
-      D3DVSHADERCAPS2_0 struct
+      D3DVSHADERCAPS2_0 struct @Align
         Caps DWORD ?
         DynamicFlowControlDepth INT_ ?
         NumTemps INT_ ?
         StaticFlowControlDepth INT_ ?
       D3DVSHADERCAPS2_0 ends
-
       _D3DVSHADERCAPS2_0 typedef D3DVSHADERCAPS2_0
       D3DVS20CAPS_PREDICATION equ (1 shl 0)
       D3DVS20_MAX_DYNAMICFLOWCONTROLDEPTH equ 24
@@ -28,14 +31,13 @@ ifndef _d3d9CAPS_H
       D3DVS20_MIN_NUMTEMPS equ 12
       D3DVS20_MAX_STATICFLOWCONTROLDEPTH equ 4
       D3DVS20_MIN_STATICFLOWCONTROLDEPTH equ 1
-      D3DPSHADERCAPS2_0 struct
+      D3DPSHADERCAPS2_0 struct @Align
         Caps DWORD ?
         DynamicFlowControlDepth INT_ ?
         NumTemps INT_ ?
         StaticFlowControlDepth INT_ ?
         NumInstructionSlots INT_ ?
       D3DPSHADERCAPS2_0 ends
-
       _D3DPSHADERCAPS2_0 typedef D3DPSHADERCAPS2_0
       D3DPS20CAPS_ARBITRARYSWIZZLE equ (1 shl 0)
       D3DPS20CAPS_GRADIENTINSTRUCTIONS equ (1 shl 1)
@@ -53,12 +55,11 @@ ifndef _d3d9CAPS_H
       D3DMIN30SHADERINSTRUCTIONS equ 512
       D3DMAX30SHADERINSTRUCTIONS equ 32768
       if  not Defined(D3D_DISABLE_9EX)
-        D3DOVERLAYCAPS struct
+        D3DOVERLAYCAPS struct @Align
           Caps UINT ?
           MaxOverlayDisplayWidth UINT ?
           MaxOverlayDisplayHeight UINT ?
         D3DOVERLAYCAPS ends
-
         _D3DOVERLAYCAPS typedef D3DOVERLAYCAPS
         D3DOVERLAYCAPS_FULLRANGERGB equ 00000001h
         D3DOVERLAYCAPS_LIMITEDRANGERGB equ 00000002h
@@ -68,14 +69,13 @@ ifndef _d3d9CAPS_H
         D3DOVERLAYCAPS_YCbCr_BT709_xvYCC equ 00000020h
         D3DOVERLAYCAPS_STRETCHX equ 00000040h
         D3DOVERLAYCAPS_STRETCHY equ 00000080h
-        D3DCONTENTPROTECTIONCAPS struct
+        D3DCONTENTPROTECTIONCAPS struct @Align
           Caps DWORD ?
           KeyExchangeType GUID <>
           BufferAlignmentStart UINT ?
           BlockAlignmentSize UINT ?
           ProtectedMemorySize ULONGLONG ?
         D3DCONTENTPROTECTIONCAPS ends
-
         _D3DCONTENTPROTECTIONCAPS typedef D3DCONTENTPROTECTIONCAPS
         D3DCPCAPS_SOFTWARE equ 00000001h
         D3DCPCAPS_HARDWARE equ 00000002h
@@ -92,7 +92,7 @@ ifndef _d3d9CAPS_H
         DEFINE_GUID D3DKEYEXCHANGE_RSAES_OAEP, 0c1949895h, 0d72ah, 4a1dh, 8eh, 5dh, 0edh, 85h, 7dh, 17h, 15h, 20h
         DEFINE_GUID D3DKEYEXCHANGE_DXVA, 43d3775ch, 38e5h, 4924h, 8dh, 86h, 0d3h, 0fch, 0cfh, 15h, 3eh, 9bh
       endif
-      D3DCAPS9 struct
+      D3DCAPS9 struct @Align
         DeviceType D3DDEVTYPE ?
         AdapterOrdinal UINT ?
         Caps DWORD ?
@@ -116,6 +116,7 @@ ifndef _d3d9CAPS_H
         VolumeTextureAddressCaps DWORD ?
         LineCaps DWORD ?
         MaxTextureWidth DWORD ?
+        MaxTextureHeight DWORD ?
         MaxVolumeExtent DWORD ?
         MaxTextureRepeat DWORD ?
         MaxTextureAspectRatio DWORD ?
@@ -162,7 +163,6 @@ ifndef _d3d9CAPS_H
         MaxVertexShader30InstructionSlots DWORD ?
         MaxPixelShader30InstructionSlots DWORD ?
       D3DCAPS9 ends
-
       _D3DCAPS9 typedef D3DCAPS9
       D3DCAPS_OVERLAY equ 00000800h
       D3DCAPS_READ_SCANLINE equ 00020000h
@@ -382,7 +382,7 @@ ifndef _d3d9CAPS_H
       D3DDTCAPS_DEC3N equ 00000080h
       D3DDTCAPS_FLOAT16_2 equ 00000100h
       D3DDTCAPS_FLOAT16_4 equ 00000200h
+      @PackSet
     endif
   endif
 endif
-

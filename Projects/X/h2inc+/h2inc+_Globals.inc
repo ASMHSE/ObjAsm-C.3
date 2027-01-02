@@ -37,6 +37,7 @@ InsertStrg              proto :POINTER, :PSTRINGA, :DWORD
 InsertAttr              proto :POINTER, :PSTRINGA, :DWORD, :DWORD
 InsertEqui              proto :POINTER, :PSTRINGA, :DWORD, :PSTRINGA, :DWORD
 RenderPP                proto
+SkipBraces              proto :CHRA, :CHRA
 GetStringLiteral        proto
 GetCharLiteral          proto
 ConvertNumber           proto
@@ -45,6 +46,7 @@ RenderBitField          proto :PSTRINGA, :PSTRINGA, :PTOKEN, :PSTRINGA
 RenderBlock             proto :PTOKEN, :DWORD
 RenderContainer         proto :PSTRINGA, :DWORD
 RenderContainerMember   proto :PTOKEN, :PSTRINGA
+RenderEnum              proto :PSTRINGA
 RenderEnumMember        proto :PTOKEN
 RenderDefineConst       proto :PSTRINGA
 RenderExtern            proto
@@ -79,6 +81,8 @@ ClassifyDefine          proto
 StoreFieldList          proto :PSTRINGA
 ExpandFieldList         proto :PTOKEN
 WriteOverride           proto :PSTRINGA
+MlCompat                proto :PSTRINGA
+ML_EndsWith?            proto :PSTRINGA, :PSTRINGA
 LoadOverrides           proto
 TS_SkipNonCode          proto :PTOKEN
 TS_SkipLine             proto :PTOKEN
@@ -402,6 +406,10 @@ DefListSetup  KnwIIDs,         1000, 100, CF_KNW or CF_CNV, <KnwIIDs>,       <In
 DefListSetup  KnwSkipDefines,  100,  100, CF_KNW or CF_SNG, <KnwSkipDefs>,   <Skip Defines>
 DefListSetup  KnwPredefined,   200,  100, CF_KNW or CF_CNV, <KnwPredefined>, <Predefined Symbols>
 DefListSetup  KnwHeaderMap,    100,  100, CF_KNW or CF_CNV, <KnwHeaderMap>,  <Header Mapping>
+DefListSetup  KnwMlAligns,     100,  100, CF_KNW or CF_ATR, <KnwMlAligns>,   <ML Inner Alignment>
+DefListSetup  KnwMlMembers,    100,  100, CF_KNW or CF_ATR, <KnwMlMembers>,  <ML Member Names>
+DefListSetup  KnwMlPtrNames,   100,  100, CF_KNW or CF_CNV, <KnwMlPtrNames>, <ML Pointer Names>
+DefListSetup  KnwReqIncludes,  100,  100, CF_KNW or CF_CNV, <KnwReqIncludes>,  <Required Includes>
 NewContentLists label LIST_SETUP
 DefListSetup  NewTypeSize,     1000, 100, CF_ATR,           <NewTypeSizes>
 DefListSetup  NewMacros,       1000, 100, CF_ATR,           <NewMacros>
@@ -437,6 +445,16 @@ DefListSetup  RunTypes,        2000, 1000, CF_SNG,          <RunTypes>  ;Further
 ;Header mapping: header (lower case, as written in #include) = "skip" or replacement inc-file.
 ;Usually defined in h2inc+.ini.
 DefaultKnwHeaderMapTable label POINTER
+  POINTER NULL
+
+;Corrections for ML, see h2inc+_MlCompat.inc. Usually defined in h2inc+.ini.
+DefaultKnwMlAlignsTable label POINTER
+DefaultKnwMlMembersTable label POINTER
+DefaultKnwMlPtrNamesTable label POINTER
+  POINTER NULL
+
+;Include files needed by a translated header, comma separated. Usually defined in h2inc+.ini.
+DefaultKnwReqIncludesTable label POINTER
   POINTER NULL
 
 ;Symbols with a known value for the static evaluation of #if/#ifdef. Values: "undef", "defined",
@@ -622,10 +640,13 @@ DefaultKnwQualifiersTable label POINTER
   POINTER NULL
 
 ;Type sizes default values. Required if a type is a parameter with size > 4.
+;xxx_PTR types have 4 BYTEs as parameter of a 32-bit prototype, see RenderPrototype.
 ;Usually not used, since defined in h2inc+.ini.
 DefaultKnwTypeSizeTable label POINTER
   CONV_ATTR_ENTRY <$OfsCBStrA("BYTE"),        01>
   CONV_ATTR_ENTRY <$OfsCBStrA("CHAR"),        01>
+  CONV_ATTR_ENTRY <$OfsCBStrA("CLSID"),       16>
+  CONV_ATTR_ENTRY <$OfsCBStrA("CRYPT_PKCS8_IMPORT_PARAMS"), 24>
   CONV_ATTR_ENTRY <$OfsCBStrA("CY"),          08>
   CONV_ATTR_ENTRY <$OfsCBStrA("DATE"),        08>
   CONV_ATTR_ENTRY <$OfsCBStrA("DOUBLE"),      08>
@@ -633,18 +654,24 @@ DefaultKnwTypeSizeTable label POINTER
   CONV_ATTR_ENTRY <$OfsCBStrA("DWORD64"),     08>
   CONV_ATTR_ENTRY <$OfsCBStrA("DWORDLONG"),   08>
   CONV_ATTR_ENTRY <$OfsCBStrA("DWORD_PTR"),   08>
+  CONV_ATTR_ENTRY <$OfsCBStrA("FILETIME"),    08>
+  CONV_ATTR_ENTRY <$OfsCBStrA("GROUPID"),     08>
   CONV_ATTR_ENTRY <$OfsCBStrA("INT64"),       08>
   CONV_ATTR_ENTRY <$OfsCBStrA("LONG"),        04>
   CONV_ATTR_ENTRY <$OfsCBStrA("LONG64"),      08>
   CONV_ATTR_ENTRY <$OfsCBStrA("LONGLONG"),    08>
   CONV_ATTR_ENTRY <$OfsCBStrA("LONG_PTR"),    08>
+  CONV_ATTR_ENTRY <$OfsCBStrA("LUID"),        08>
   CONV_ATTR_ENTRY <$OfsCBStrA("OWORD"),       16>
   CONV_ATTR_ENTRY <$OfsCBStrA("POINT"),       08>
   CONV_ATTR_ENTRY <$OfsCBStrA("PROPVARIANT"), 16>
   CONV_ATTR_ENTRY <$OfsCBStrA("QWORD"),       08>
+  CONV_ATTR_ENTRY <$OfsCBStrA("RECT"),        16>
   CONV_ATTR_ENTRY <$OfsCBStrA("SHORT"),       02>
+  CONV_ATTR_ENTRY <$OfsCBStrA("SP_LOG_TOKEN"), 08>
   CONV_ATTR_ENTRY <$OfsCBStrA("UINT32"),      04>
   CONV_ATTR_ENTRY <$OfsCBStrA("UINT64"),      08>
+  CONV_ATTR_ENTRY <$OfsCBStrA("ULARGE_INTEGER"), 08>
   CONV_ATTR_ENTRY <$OfsCBStrA("ULONG"),       04>
   CONV_ATTR_ENTRY <$OfsCBStrA("ULONG64"),     08>
   CONV_ATTR_ENTRY <$OfsCBStrA("ULONGLONG"),   08>

@@ -1,13 +1,18 @@
-;Include file created by h2incX, Version C.01.00, 20/07/2019 16:29
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'D:\ObjAsm\Projects\32\h2IncX\Header_10.0.17763.0\ActivScp.h', last modified: 22/10/2018 21:37
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\activscp.h
+;             Created on (UTC) 11/09/2021 17:30:40
+;             Last modified on (UTC) 11/09/2021 17:30:40
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
+  ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
+  endif
 endif
 ifndef __REQUIRED_RPCSAL_H_VERSION__
+  ifndef __REQUIRED_RPCSAL_H_VERSION__
   __REQUIRED_RPCSAL_H_VERSION__ equ 100
+  endif
 endif
 include rpc.inc
 include rpcndr.inc
@@ -20,142 +25,92 @@ ifndef COM_NO_WINDOWS_H
 endif
 ifndef __activscp_h__
   __activscp_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   ifndef __IActiveScriptSite_FWD_DEFINED__
     __IActiveScriptSite_FWD_DEFINED__ equ <>
-    ;IActiveScriptSite typedef IActiveScriptSite
-    
   endif
   ifndef __IActiveScriptError_FWD_DEFINED__
     __IActiveScriptError_FWD_DEFINED__ equ <>
-    ;IActiveScriptError typedef IActiveScriptError
-    
   endif
   ifndef __IActiveScriptError64_FWD_DEFINED__
     __IActiveScriptError64_FWD_DEFINED__ equ <>
-    ;IActiveScriptError64 typedef IActiveScriptError64
-    
   endif
   ifndef __IActiveScriptSiteWindow_FWD_DEFINED__
     __IActiveScriptSiteWindow_FWD_DEFINED__ equ <>
-    ;IActiveScriptSiteWindow typedef IActiveScriptSiteWindow
-    
   endif
   ifndef __IActiveScriptSiteUIControl_FWD_DEFINED__
     __IActiveScriptSiteUIControl_FWD_DEFINED__ equ <>
-    ;IActiveScriptSiteUIControl typedef IActiveScriptSiteUIControl
-    
   endif
   ifndef __IActiveScriptSiteInterruptPoll_FWD_DEFINED__
     __IActiveScriptSiteInterruptPoll_FWD_DEFINED__ equ <>
-    ;IActiveScriptSiteInterruptPoll typedef IActiveScriptSiteInterruptPoll
-    
   endif
   ifndef __IActiveScript_FWD_DEFINED__
     __IActiveScript_FWD_DEFINED__ equ <>
-    ;IActiveScript typedef IActiveScript
-    
   endif
   ifndef __IActiveScriptParse32_FWD_DEFINED__
     __IActiveScriptParse32_FWD_DEFINED__ equ <>
-    ;IActiveScriptParse32 typedef IActiveScriptParse32
-    
   endif
   ifndef __IActiveScriptParse64_FWD_DEFINED__
     __IActiveScriptParse64_FWD_DEFINED__ equ <>
-    ;IActiveScriptParse64 typedef IActiveScriptParse64
-    
   endif
   ifndef __IActiveScriptParseProcedureOld32_FWD_DEFINED__
     __IActiveScriptParseProcedureOld32_FWD_DEFINED__ equ <>
-    ;IActiveScriptParseProcedureOld32 typedef IActiveScriptParseProcedureOld32
-    
   endif
   ifndef __IActiveScriptParseProcedureOld64_FWD_DEFINED__
     __IActiveScriptParseProcedureOld64_FWD_DEFINED__ equ <>
-    ;IActiveScriptParseProcedureOld64 typedef IActiveScriptParseProcedureOld64
-    
   endif
   ifndef __IActiveScriptParseProcedure32_FWD_DEFINED__
     __IActiveScriptParseProcedure32_FWD_DEFINED__ equ <>
-    ;IActiveScriptParseProcedure32 typedef IActiveScriptParseProcedure32
-    
   endif
   ifndef __IActiveScriptParseProcedure64_FWD_DEFINED__
     __IActiveScriptParseProcedure64_FWD_DEFINED__ equ <>
-    ;IActiveScriptParseProcedure64 typedef IActiveScriptParseProcedure64
-    
   endif
   ifndef __IActiveScriptParseProcedure2_32_FWD_DEFINED__
     __IActiveScriptParseProcedure2_32_FWD_DEFINED__ equ <>
-    ;IActiveScriptParseProcedure2_32 typedef IActiveScriptParseProcedure2_32
-    
   endif
   ifndef __IActiveScriptParseProcedure2_64_FWD_DEFINED__
     __IActiveScriptParseProcedure2_64_FWD_DEFINED__ equ <>
-    ;IActiveScriptParseProcedure2_64 typedef IActiveScriptParseProcedure2_64
-    
   endif
   ifndef __IActiveScriptEncode_FWD_DEFINED__
     __IActiveScriptEncode_FWD_DEFINED__ equ <>
-    ;IActiveScriptEncode typedef IActiveScriptEncode
-    
   endif
   ifndef __IActiveScriptHostEncode_FWD_DEFINED__
     __IActiveScriptHostEncode_FWD_DEFINED__ equ <>
-    ;IActiveScriptHostEncode typedef IActiveScriptHostEncode
-    
   endif
   ifndef __IBindEventHandler_FWD_DEFINED__
     __IBindEventHandler_FWD_DEFINED__ equ <>
-    ;IBindEventHandler typedef IBindEventHandler
-    
   endif
   ifndef __IActiveScriptStats_FWD_DEFINED__
     __IActiveScriptStats_FWD_DEFINED__ equ <>
-    ;IActiveScriptStats typedef IActiveScriptStats
-    
   endif
   ifndef __IActiveScriptProperty_FWD_DEFINED__
     __IActiveScriptProperty_FWD_DEFINED__ equ <>
-    ;IActiveScriptProperty typedef IActiveScriptProperty
-    
   endif
   ifndef __ITridentEventSink_FWD_DEFINED__
     __ITridentEventSink_FWD_DEFINED__ equ <>
-    ;ITridentEventSink typedef ITridentEventSink
-    
   endif
   ifndef __IActiveScriptGarbageCollector_FWD_DEFINED__
     __IActiveScriptGarbageCollector_FWD_DEFINED__ equ <>
-    ;IActiveScriptGarbageCollector typedef IActiveScriptGarbageCollector
-    
   endif
   ifndef __IActiveScriptSIPInfo_FWD_DEFINED__
     __IActiveScriptSIPInfo_FWD_DEFINED__ equ <>
-    ;IActiveScriptSIPInfo typedef IActiveScriptSIPInfo
-    
   endif
   ifndef __IActiveScriptSiteTraceInfo_FWD_DEFINED__
     __IActiveScriptSiteTraceInfo_FWD_DEFINED__ equ <>
-    ;IActiveScriptSiteTraceInfo typedef IActiveScriptSiteTraceInfo
-    
   endif
   ifndef __IActiveScriptTraceInfo_FWD_DEFINED__
     __IActiveScriptTraceInfo_FWD_DEFINED__ equ <>
-    ;IActiveScriptTraceInfo typedef IActiveScriptTraceInfo
-    
   endif
   ifndef __IActiveScriptStringCompare_FWD_DEFINED__
     __IActiveScriptStringCompare_FWD_DEFINED__ equ <>
-    ;IActiveScriptStringCompare typedef IActiveScriptStringCompare
-    
   endif
   include ocidl.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   ifndef __ActivScp_h
     __ActivScp_h equ <>
     include winapifamily.inc
@@ -200,10 +155,10 @@ ifndef __activscp_h__
       SCRIPTITEM_ISPERSISTENT equ 00000040h
       SCRIPTITEM_CODEONLY equ 00000200h
       SCRIPTITEM_NOCODE equ 00000400h
-      SCRIPTITEM_ALL_FLAGS equ <(SCRIPTITEM_ISSOURCE or SCRIPTITEM_ISVISIBLE or SCRIPTITEM_ISPERSISTENT or SCRIPTITEM_GLOBALMEMBERS or SCRIPTITEM_NOCODE or SCRIPTITEM_CODEONLY)>
+      SCRIPTITEM_ALL_FLAGS equ (SCRIPTITEM_ISSOURCE or SCRIPTITEM_ISVISIBLE or SCRIPTITEM_ISPERSISTENT or SCRIPTITEM_GLOBALMEMBERS or SCRIPTITEM_NOCODE or SCRIPTITEM_CODEONLY)
       SCRIPTTYPELIB_ISCONTROL equ 00000010h
       SCRIPTTYPELIB_ISPERSISTENT equ 00000040h
-      SCRIPTTYPELIB_ALL_FLAGS equ <(SCRIPTTYPELIB_ISCONTROL or SCRIPTTYPELIB_ISPERSISTENT)>
+      SCRIPTTYPELIB_ALL_FLAGS equ (SCRIPTTYPELIB_ISCONTROL or SCRIPTTYPELIB_ISPERSISTENT)
       SCRIPTTEXT_DELAYEXECUTION equ 00000001h
       SCRIPTTEXT_ISVISIBLE equ 00000002h
       SCRIPTTEXT_ISEXPRESSION equ 00000020h
@@ -211,19 +166,19 @@ ifndef __activscp_h__
       SCRIPTTEXT_HOSTMANAGESSOURCE equ 00000080h
       SCRIPTTEXT_ISXDOMAIN equ 00000100h
       SCRIPTTEXT_ISNONUSERCODE equ 00000200h
-      SCRIPTTEXT_ALL_FLAGS equ <(SCRIPTTEXT_DELAYEXECUTION or SCRIPTTEXT_ISVISIBLE or SCRIPTTEXT_ISEXPRESSION or SCRIPTTEXT_ISPERSISTENT or SCRIPTTEXT_HOSTMANAGESSOURCE or SCRIPTTEXT_ISXDOMAIN or SCRIPTTEXT_ISNONUSERCODE)>
+      SCRIPTTEXT_ALL_FLAGS equ (SCRIPTTEXT_DELAYEXECUTION or SCRIPTTEXT_ISVISIBLE or SCRIPTTEXT_ISEXPRESSION or SCRIPTTEXT_ISPERSISTENT or SCRIPTTEXT_HOSTMANAGESSOURCE or SCRIPTTEXT_ISXDOMAIN or SCRIPTTEXT_ISNONUSERCODE)
       SCRIPTPROC_ISEXPRESSION equ 00000020h
       SCRIPTPROC_HOSTMANAGESSOURCE equ 00000080h
       SCRIPTPROC_IMPLICIT_THIS equ 00000100h
       SCRIPTPROC_IMPLICIT_PARENTS equ 00000200h
       SCRIPTPROC_ISXDOMAIN equ 00000400h
-      SCRIPTPROC_ALL_FLAGS equ <(SCRIPTPROC_HOSTMANAGESSOURCE or SCRIPTPROC_ISEXPRESSION or SCRIPTPROC_IMPLICIT_THIS or SCRIPTPROC_IMPLICIT_PARENTS or SCRIPTPROC_ISXDOMAIN)>
+      SCRIPTPROC_ALL_FLAGS equ (SCRIPTPROC_HOSTMANAGESSOURCE or SCRIPTPROC_ISEXPRESSION or SCRIPTPROC_IMPLICIT_THIS or SCRIPTPROC_IMPLICIT_PARENTS or SCRIPTPROC_ISXDOMAIN)
       SCRIPTINFO_IUNKNOWN equ 00000001h
       SCRIPTINFO_ITYPEINFO equ 00000002h
-      SCRIPTINFO_ALL_FLAGS equ <(SCRIPTINFO_IUNKNOWN or SCRIPTINFO_ITYPEINFO)>
+      SCRIPTINFO_ALL_FLAGS equ (SCRIPTINFO_IUNKNOWN or SCRIPTINFO_ITYPEINFO)
       SCRIPTINTERRUPT_DEBUG equ 00000001h
       SCRIPTINTERRUPT_RAISEEXCEPTION equ 00000002h
-      SCRIPTINTERRUPT_ALL_FLAGS equ <(SCRIPTINTERRUPT_DEBUG or SCRIPTINTERRUPT_RAISEEXCEPTION)>
+      SCRIPTINTERRUPT_ALL_FLAGS equ (SCRIPTINTERRUPT_DEBUG or SCRIPTINTERRUPT_RAISEEXCEPTION)
       SCRIPTSTAT_STATEMENT_COUNT equ 1
       SCRIPTSTAT_INSTRUCTION_COUNT equ 2
       SCRIPTSTAT_INTSTRUCTION_TIME equ 3
@@ -259,7 +214,7 @@ ifndef __activscp_h__
       SCRIPTLANGUAGEVERSION_5_8 equ 2
       SCRIPTLANGUAGEVERSION_MAX equ 255
       tagSCRIPTLANGUAGEVERSION typedef SCRIPTLANGUAGEVERSION
-      
+
       SCRIPTSTATE typedef SDWORD
       SCRIPTSTATE_UNINITIALIZED equ 0
       SCRIPTSTATE_INITIALIZED equ 5
@@ -268,7 +223,7 @@ ifndef __activscp_h__
       SCRIPTSTATE_DISCONNECTED equ 3
       SCRIPTSTATE_CLOSED equ 4
       tagSCRIPTSTATE typedef SCRIPTSTATE
-      
+
       SCRIPTTRACEINFO typedef SDWORD
       SCRIPTTRACEINFO_SCRIPTSTART equ 0
       SCRIPTTRACEINFO_SCRIPTEND equ 1
@@ -279,305 +234,144 @@ ifndef __activscp_h__
       SCRIPTTRACEINFO_GETOBJSTART equ 6
       SCRIPTTRACEINFO_GETOBJEND equ 7
       tagSCRIPTTRACEINFO typedef SCRIPTTRACEINFO
-      
+
       SCRIPTTHREADSTATE typedef SDWORD
       SCRIPTTHREADSTATE_NOTINSCRIPT equ 0
       SCRIPTTHREADSTATE_RUNNING equ 1
       tagSCRIPTTHREADSTATE typedef SCRIPTTHREADSTATE
-      
+
       SCRIPTGCTYPE typedef SDWORD
       SCRIPTGCTYPE_NORMAL equ 0
       SCRIPTGCTYPE_EXHAUSTIVE equ 1
       tagSCRIPTGCTYPE typedef SCRIPTGCTYPE
-      
+
       SCRIPTUICITEM typedef SDWORD
       SCRIPTUICITEM_INPUTBOX equ 1
       SCRIPTUICITEM_MSGBOX equ 2
       tagSCRIPTUICITEM typedef SCRIPTUICITEM
-      
+
       SCRIPTUICHANDLING typedef SDWORD
       SCRIPTUICHANDLING_ALLOW equ 0
       SCRIPTUICHANDLING_NOUIERROR equ 1
       SCRIPTUICHANDLING_NOUIDEFAULT equ 2
       tagSCRIPTUICHANDLING typedef SCRIPTUICHANDLING
-      
+
       SCRIPTTHREADID typedef DWORD
-      SCRIPTTHREADID_CURRENT equ -1
-      SCRIPTTHREADID_BASE equ -2
-      SCRIPTTHREADID_ALL equ -3
+      SCRIPTTHREADID_CURRENT equ (- 1)
+      SCRIPTTHREADID_BASE equ (- 2)
+      SCRIPTTHREADID_ALL equ (- 3)
       externdef __MIDL_itf_activscp_0000_0000_v0_0_c_ifspec:RPC_IF_HANDLE
       externdef __MIDL_itf_activscp_0000_0000_v0_0_s_ifspec:RPC_IF_HANDLE
       ifndef __IActiveScriptSite_INTERFACE_DEFINED__
         __IActiveScriptSite_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptSite:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptSiteVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptSiteVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptSite, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptSite
-            STD_METHOD Release, :ptr IActiveScriptSite
-            STD_METHOD GetLCID, :ptr IActiveScriptSite, :ptr LCID
-            STD_METHOD GetItemInfo, :ptr IActiveScriptSite, :LPCOLESTR, :DWORD, :ptr ptr IUnknown, :ptr ptr ITypeInfo
-            STD_METHOD GetDocVersionString, :ptr IActiveScriptSite, :ptr BSTR
-            STD_METHOD OnScriptTerminate, :ptr IActiveScriptSite, :ptr VARIANT, :ptr EXCEPINFO
-            STD_METHOD OnStateChange, :ptr IActiveScriptSite, :SCRIPTSTATE
-            STD_METHOD OnScriptError, :ptr IActiveScriptSite, :ptr IActiveScriptError
-            STD_METHOD OnEnterScript, :ptr IActiveScriptSite
-            STD_METHOD OnLeaveScript, :ptr IActiveScriptSite
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptSiteVtbl ends
-
-          IActiveScriptSite struct
-            lpVtbl POINTER ?
-          IActiveScriptSite ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptSite, IUnknown, <DB01A1E3-A42B-11cf-8F20-00805F2CD064>
+          COM_MTD_STD GetLCID, ptr LCID
+          COM_MTD_STD GetItemInfo, LPCOLESTR, DWORD, ptr ptr IUnknown, ptr ptr ITypeInfo
+          COM_MTD_STD GetDocVersionString, ptr BSTR
+          COM_MTD_STD OnScriptTerminate, ptr VARIANT, ptr EXCEPINFO
+          COM_MTD_STD OnStateChange, SCRIPTSTATE
+          COM_MTD_STD OnScriptError, ptr IActiveScriptError
+          COM_MTD_STD OnEnterScript
+          COM_MTD_STD OnLeaveScript
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptError_INTERFACE_DEFINED__
         __IActiveScriptError_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptError:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptErrorVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptErrorVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptError, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptError
-            STD_METHOD Release, :ptr IActiveScriptError
-            STD_METHOD GetExceptionInfo, :ptr IActiveScriptError, :ptr EXCEPINFO
-            STD_METHOD GetSourcePosition, :ptr IActiveScriptError, :ptr DWORD, :ptr ULONG, :ptr LONG
-            STD_METHOD GetSourceLineText, :ptr IActiveScriptError, :ptr BSTR
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptErrorVtbl ends
-
-          IActiveScriptError struct
-            lpVtbl POINTER ?
-          IActiveScriptError ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IActiveScriptError_RemoteGetExceptionInfo_Proxy proto WIN_STD_CALL_CONV :ptr IActiveScriptError, :ptr EXCEPINFO
-        IActiveScriptError_RemoteGetExceptionInfo_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptError, IUnknown, <EAE1BA61-A4ED-11cf-8F20-00805F2CD064>
+          COM_MTD_STD GetExceptionInfo, ptr EXCEPINFO
+          COM_MTD_STD GetSourcePosition, ptr DWORD, ptr ULONG, ptr LONG
+          COM_MTD_STD GetSourceLineText, ptr BSTR
+        COM_INTERFACE_END
+        @ProtoOnce IActiveScriptError_RemoteGetExceptionInfo_Proxy, <WIN_STD_CALL_CONV :ptr IActiveScriptError, :ptr EXCEPINFO>
+        @ProtoOnce IActiveScriptError_RemoteGetExceptionInfo_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
       ifndef __IActiveScriptError64_INTERFACE_DEFINED__
         __IActiveScriptError64_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptError64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptError64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptError64Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptError64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptError64
-            STD_METHOD Release, :ptr IActiveScriptError64
-            STD_METHOD GetExceptionInfo, :ptr IActiveScriptError64, :ptr EXCEPINFO
-            STD_METHOD GetSourcePosition, :ptr IActiveScriptError64, :ptr DWORD, :ptr ULONG, :ptr LONG
-            STD_METHOD GetSourceLineText, :ptr IActiveScriptError64, :ptr BSTR
-            STD_METHOD GetSourcePosition64, :ptr IActiveScriptError64, :ptr DWORDLONG, :ptr ULONG, :ptr LONG
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptError64Vtbl ends
-
-          IActiveScriptError64 struct
-            lpVtbl POINTER ?
-          IActiveScriptError64 ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptError64, IActiveScriptError, <B21FB2A1-5B8F-4963-8C21-21450F84ED7F>
+          COM_MTD_STD GetSourcePosition64, ptr DWORDLONG, ptr ULONG, ptr LONG
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptSiteWindow_INTERFACE_DEFINED__
         __IActiveScriptSiteWindow_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptSiteWindow:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptSiteWindowVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptSiteWindowVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptSiteWindow, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptSiteWindow
-            STD_METHOD Release, :ptr IActiveScriptSiteWindow
-            STD_METHOD GetWindow, :ptr IActiveScriptSiteWindow, :ptr HWND
-            STD_METHOD EnableModeless, :ptr IActiveScriptSiteWindow, :BOOL
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptSiteWindowVtbl ends
-
-          IActiveScriptSiteWindow struct
-            lpVtbl POINTER ?
-          IActiveScriptSiteWindow ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptSiteWindow, IUnknown, <D10F6761-83E9-11cf-8F20-00805F2CD064>
+          COM_MTD_STD GetWindow, ptr HWND
+          COM_MTD_STD EnableModeless, BOOL
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptSiteUIControl_INTERFACE_DEFINED__
         __IActiveScriptSiteUIControl_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptSiteUIControl:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptSiteUIControlVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptSiteUIControlVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptSiteUIControl, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptSiteUIControl
-            STD_METHOD Release, :ptr IActiveScriptSiteUIControl
-            STD_METHOD GetUIBehavior, :ptr IActiveScriptSiteUIControl, :SCRIPTUICITEM, :ptr SCRIPTUICHANDLING
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptSiteUIControlVtbl ends
-
-          IActiveScriptSiteUIControl struct
-            lpVtbl POINTER ?
-          IActiveScriptSiteUIControl ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptSiteUIControl, IUnknown, <AEDAE97E-D7EE-4796-B960-7F092AE844AB>
+          COM_MTD_STD GetUIBehavior, SCRIPTUICITEM, ptr SCRIPTUICHANDLING
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptSiteInterruptPoll_INTERFACE_DEFINED__
         __IActiveScriptSiteInterruptPoll_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptSiteInterruptPoll:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptSiteInterruptPollVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptSiteInterruptPollVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptSiteInterruptPoll, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptSiteInterruptPoll
-            STD_METHOD Release, :ptr IActiveScriptSiteInterruptPoll
-            STD_METHOD QueryContinue, :ptr IActiveScriptSiteInterruptPoll
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptSiteInterruptPollVtbl ends
-
-          IActiveScriptSiteInterruptPoll struct
-            lpVtbl POINTER ?
-          IActiveScriptSiteInterruptPoll ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptSiteInterruptPoll, IUnknown, <539698A0-CDCA-11CF-A5EB-00AA0047A063>
+          COM_MTD_STD QueryContinue
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScript_INTERFACE_DEFINED__
         __IActiveScript_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScript:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScript, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScript
-            STD_METHOD Release, :ptr IActiveScript
-            STD_METHOD SetScriptSite, :ptr IActiveScript, :ptr IActiveScriptSite
-            STD_METHOD GetScriptSite, :ptr IActiveScript, :REFIID, :ptr ptr
-            STD_METHOD SetScriptState, :ptr IActiveScript, :SCRIPTSTATE
-            STD_METHOD GetScriptState, :ptr IActiveScript, :ptr SCRIPTSTATE
-            STD_METHOD Close, :ptr IActiveScript
-            STD_METHOD AddNamedItem, :ptr IActiveScript, :LPCOLESTR, :DWORD
-            STD_METHOD AddTypeLib, :ptr IActiveScript, :REFGUID, :DWORD, :DWORD, :DWORD
-            STD_METHOD GetScriptDispatch, :ptr IActiveScript, :LPCOLESTR, :ptr ptr IDispatch
-            STD_METHOD GetCurrentScriptThreadID, :ptr IActiveScript, :ptr SCRIPTTHREADID
-            STD_METHOD GetScriptThreadID, :ptr IActiveScript, :DWORD, :ptr SCRIPTTHREADID
-            STD_METHOD GetScriptThreadState, :ptr IActiveScript, :SCRIPTTHREADID, :ptr SCRIPTTHREADSTATE
-            STD_METHOD InterruptScriptThread, :ptr IActiveScript, :SCRIPTTHREADID, :ptr EXCEPINFO, :DWORD
-            STD_METHOD Clone, :ptr IActiveScript, :ptr ptr IActiveScript
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptVtbl ends
-
-          IActiveScript struct
-            lpVtbl POINTER ?
-          IActiveScript ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScript, IUnknown, <BB1A2AE1-A4F9-11cf-8F20-00805F2CD064>
+          COM_MTD_STD SetScriptSite, ptr IActiveScriptSite
+          COM_MTD_STD GetScriptSite, REFIID, ptr ptr
+          COM_MTD_STD SetScriptState, SCRIPTSTATE
+          COM_MTD_STD GetScriptState, ptr SCRIPTSTATE
+          COM_MTD_STD Close
+          COM_MTD_STD AddNamedItem, LPCOLESTR, DWORD
+          COM_MTD_STD AddTypeLib, REFGUID, DWORD, DWORD, DWORD
+          COM_MTD_STD GetScriptDispatch, LPCOLESTR, ptr ptr IDispatch
+          COM_MTD_STD GetCurrentScriptThreadID, ptr SCRIPTTHREADID
+          COM_MTD_STD GetScriptThreadID, DWORD, ptr SCRIPTTHREADID
+          COM_MTD_STD GetScriptThreadState, SCRIPTTHREADID, ptr SCRIPTTHREADSTATE
+          COM_MTD_STD InterruptScriptThread, SCRIPTTHREADID, ptr EXCEPINFO, DWORD
+          COM_MTD_STD Clone, ptr ptr IActiveScript
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptParse32_INTERFACE_DEFINED__
         __IActiveScriptParse32_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptParse32:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptParse32Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptParse32Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptParse32, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptParse32
-            STD_METHOD Release, :ptr IActiveScriptParse32
-            STD_METHOD InitNew, :ptr IActiveScriptParse32
-            STD_METHOD AddScriptlet, :ptr IActiveScriptParse32, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :DWORD, :ULONG, :DWORD, :ptr BSTR, :ptr EXCEPINFO
-            STD_METHOD ParseScriptText, :ptr IActiveScriptParse32, :LPCOLESTR, :LPCOLESTR, :ptr IUnknown, :LPCOLESTR, :DWORD, :ULONG, :DWORD, :ptr VARIANT, :ptr EXCEPINFO
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptParse32Vtbl ends
-
-          IActiveScriptParse32 struct
-            lpVtbl POINTER ?
-          IActiveScriptParse32 ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptParse32, IUnknown, <BB1A2AE2-A4F9-11cf-8F20-00805F2CD064>
+          COM_MTD_STD InitNew
+          COM_MTD_STD AddScriptlet, LPCOLESTR, LPCOLESTR, LPCOLESTR, LPCOLESTR, LPCOLESTR, LPCOLESTR, DWORD, ULONG, DWORD, ptr BSTR, ptr EXCEPINFO
+          COM_MTD_STD ParseScriptText, LPCOLESTR, LPCOLESTR, ptr IUnknown, LPCOLESTR, DWORD, ULONG, DWORD, ptr VARIANT, ptr EXCEPINFO
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptParse64_INTERFACE_DEFINED__
         __IActiveScriptParse64_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptParse64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptParse64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptParse64Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptParse64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptParse64
-            STD_METHOD Release, :ptr IActiveScriptParse64
-            STD_METHOD InitNew, :ptr IActiveScriptParse64
-            STD_METHOD AddScriptlet, :ptr IActiveScriptParse64, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :DWORDLONG, :ULONG, :DWORD, :ptr BSTR, :ptr EXCEPINFO
-            STD_METHOD ParseScriptText, :ptr IActiveScriptParse64, :LPCOLESTR, :LPCOLESTR, :ptr IUnknown, :LPCOLESTR, :DWORDLONG, :ULONG, :DWORD, :ptr VARIANT, :ptr EXCEPINFO
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptParse64Vtbl ends
-
-          IActiveScriptParse64 struct
-            lpVtbl POINTER ?
-          IActiveScriptParse64 ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptParse64, IUnknown, <C7EF7658-E1EE-480E-97EA-D52CB4D76D17>
+          COM_MTD_STD InitNew
+          COM_MTD_STD AddScriptlet, LPCOLESTR, LPCOLESTR, LPCOLESTR, LPCOLESTR, LPCOLESTR, LPCOLESTR, DWORDLONG, ULONG, DWORD, ptr BSTR, ptr EXCEPINFO
+          COM_MTD_STD ParseScriptText, LPCOLESTR, LPCOLESTR, ptr IUnknown, LPCOLESTR, DWORDLONG, ULONG, DWORD, ptr VARIANT, ptr EXCEPINFO
+        COM_INTERFACE_END
       endif
       ifdef _WIN64
         IActiveScriptParse equ <IActiveScriptParse64>
         IID_IActiveScriptParse equ <IID_IActiveScriptParse64>
       else
+        ifndef IActiveScriptParse
         IActiveScriptParse equ <IActiveScriptParse32>
+        endif
+        ifndef IID_IActiveScriptParse
         IID_IActiveScriptParse equ <IID_IActiveScriptParse32>
+        endif
       endif
       PIActiveScriptParse typedef ptr IActiveScriptParse
       externdef __MIDL_itf_activscp_0000_0009_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -585,61 +379,29 @@ ifndef __activscp_h__
       ifndef __IActiveScriptParseProcedureOld32_INTERFACE_DEFINED__
         __IActiveScriptParseProcedureOld32_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptParseProcedureOld32:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptParseProcedureOld32Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptParseProcedureOld32Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptParseProcedureOld32, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptParseProcedureOld32
-            STD_METHOD Release, :ptr IActiveScriptParseProcedureOld32
-            STD_METHOD ParseProcedureText, :ptr IActiveScriptParseProcedureOld32, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :ptr IUnknown, :LPCOLESTR, :DWORD, :ULONG, :DWORD, :ptr ptr IDispatch
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptParseProcedureOld32Vtbl ends
-
-          IActiveScriptParseProcedureOld32 struct
-            lpVtbl POINTER ?
-          IActiveScriptParseProcedureOld32 ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptParseProcedureOld32, IUnknown, <1CFF0050-6FDD-11d0-9328-00A0C90DCAA9>
+          COM_MTD_STD ParseProcedureText, LPCOLESTR, LPCOLESTR, LPCOLESTR, ptr IUnknown, LPCOLESTR, DWORD, ULONG, DWORD, ptr ptr IDispatch
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptParseProcedureOld64_INTERFACE_DEFINED__
         __IActiveScriptParseProcedureOld64_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptParseProcedureOld64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptParseProcedureOld64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptParseProcedureOld64Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptParseProcedureOld64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptParseProcedureOld64
-            STD_METHOD Release, :ptr IActiveScriptParseProcedureOld64
-            STD_METHOD ParseProcedureText, :ptr IActiveScriptParseProcedureOld64, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :ptr IUnknown, :LPCOLESTR, :DWORDLONG, :ULONG, :DWORD, :ptr ptr IDispatch
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptParseProcedureOld64Vtbl ends
-
-          IActiveScriptParseProcedureOld64 struct
-            lpVtbl POINTER ?
-          IActiveScriptParseProcedureOld64 ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptParseProcedureOld64, IUnknown, <21F57128-08C9-4638-BA12-22D15D88DC5C>
+          COM_MTD_STD ParseProcedureText, LPCOLESTR, LPCOLESTR, LPCOLESTR, ptr IUnknown, LPCOLESTR, DWORDLONG, ULONG, DWORD, ptr ptr IDispatch
+        COM_INTERFACE_END
       endif
       ifdef _WIN64
         IActiveScriptParseProcedureOld equ <IActiveScriptParseProcedureOld64>
         IID_IActiveScriptParseProcedureOld equ <IID_IActiveScriptParseProcedureOld64>
       else
+        ifndef IActiveScriptParseProcedureOld
         IActiveScriptParseProcedureOld equ <IActiveScriptParseProcedureOld32>
+        endif
+        ifndef IID_IActiveScriptParseProcedureOld
         IID_IActiveScriptParseProcedureOld equ <IID_IActiveScriptParseProcedureOld32>
+        endif
       endif
       PIActiveScriptParseProcedureOld typedef ptr IActiveScriptParseProcedureOld
       externdef __MIDL_itf_activscp_0000_0011_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -647,61 +409,29 @@ ifndef __activscp_h__
       ifndef __IActiveScriptParseProcedure32_INTERFACE_DEFINED__
         __IActiveScriptParseProcedure32_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptParseProcedure32:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptParseProcedure32Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptParseProcedure32Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptParseProcedure32, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptParseProcedure32
-            STD_METHOD Release, :ptr IActiveScriptParseProcedure32
-            STD_METHOD ParseProcedureText, :ptr IActiveScriptParseProcedure32, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :ptr IUnknown, :LPCOLESTR, :DWORD, :ULONG, :DWORD, :ptr ptr IDispatch
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptParseProcedure32Vtbl ends
-
-          IActiveScriptParseProcedure32 struct
-            lpVtbl POINTER ?
-          IActiveScriptParseProcedure32 ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptParseProcedure32, IUnknown, <AA5B6A80-B834-11d0-932F-00A0C90DCAA9>
+          COM_MTD_STD ParseProcedureText, LPCOLESTR, LPCOLESTR, LPCOLESTR, LPCOLESTR, ptr IUnknown, LPCOLESTR, DWORD, ULONG, DWORD, ptr ptr IDispatch
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptParseProcedure64_INTERFACE_DEFINED__
         __IActiveScriptParseProcedure64_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptParseProcedure64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptParseProcedure64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptParseProcedure64Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptParseProcedure64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptParseProcedure64
-            STD_METHOD Release, :ptr IActiveScriptParseProcedure64
-            STD_METHOD ParseProcedureText, :ptr IActiveScriptParseProcedure64, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :ptr IUnknown, :LPCOLESTR, :DWORDLONG, :ULONG, :DWORD, :ptr ptr IDispatch
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptParseProcedure64Vtbl ends
-
-          IActiveScriptParseProcedure64 struct
-            lpVtbl POINTER ?
-          IActiveScriptParseProcedure64 ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptParseProcedure64, IUnknown, <C64713B6-E029-4CC5-9200-438B72890B6A>
+          COM_MTD_STD ParseProcedureText, LPCOLESTR, LPCOLESTR, LPCOLESTR, LPCOLESTR, ptr IUnknown, LPCOLESTR, DWORDLONG, ULONG, DWORD, ptr ptr IDispatch
+        COM_INTERFACE_END
       endif
       ifdef _WIN64
         IActiveScriptParseProcedure equ <IActiveScriptParseProcedure64>
         IID_IActiveScriptParseProcedure equ <IID_IActiveScriptParseProcedure64>
       else
+        ifndef IActiveScriptParseProcedure
         IActiveScriptParseProcedure equ <IActiveScriptParseProcedure32>
+        endif
+        ifndef IID_IActiveScriptParseProcedure
         IID_IActiveScriptParseProcedure equ <IID_IActiveScriptParseProcedure32>
+        endif
       endif
       PIActiveScriptParseProcedure typedef ptr IActiveScriptParseProcedure
       externdef __MIDL_itf_activscp_0000_0013_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -709,61 +439,27 @@ ifndef __activscp_h__
       ifndef __IActiveScriptParseProcedure2_32_INTERFACE_DEFINED__
         __IActiveScriptParseProcedure2_32_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptParseProcedure2_32:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptParseProcedure2_32Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptParseProcedure2_32Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptParseProcedure2_32, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptParseProcedure2_32
-            STD_METHOD Release, :ptr IActiveScriptParseProcedure2_32
-            STD_METHOD ParseProcedureText, :ptr IActiveScriptParseProcedure2_32, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :ptr IUnknown, :LPCOLESTR, :DWORD, :ULONG, :DWORD, :ptr ptr IDispatch
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptParseProcedure2_32Vtbl ends
-
-          IActiveScriptParseProcedure2_32 struct
-            lpVtbl POINTER ?
-          IActiveScriptParseProcedure2_32 ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptParseProcedure2_32, IActiveScriptParseProcedure32, <71EE5B20-FB04-11d1-B3A8-00A0C911E8B2>
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptParseProcedure2_64_INTERFACE_DEFINED__
         __IActiveScriptParseProcedure2_64_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptParseProcedure2_64:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptParseProcedure2_64Vtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptParseProcedure2_64Vtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptParseProcedure2_64, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptParseProcedure2_64
-            STD_METHOD Release, :ptr IActiveScriptParseProcedure2_64
-            STD_METHOD ParseProcedureText, :ptr IActiveScriptParseProcedure2_64, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :LPCOLESTR, :ptr IUnknown, :LPCOLESTR, :DWORDLONG, :ULONG, :DWORD, :ptr ptr IDispatch
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptParseProcedure2_64Vtbl ends
-
-          IActiveScriptParseProcedure2_64 struct
-            lpVtbl POINTER ?
-          IActiveScriptParseProcedure2_64 ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptParseProcedure2_64, IActiveScriptParseProcedure64, <FE7C4271-210C-448D-9F54-76DAB7047B28>
+        COM_INTERFACE_END
       endif
       ifdef _WIN64
         IActiveScriptParseProcedure2 equ <IActiveScriptParseProcedure2_64>
         IID_IActiveScriptParseProcedure2 equ <IID_IActiveScriptParseProcedure2_64>
       else
+        ifndef IActiveScriptParseProcedure2
         IActiveScriptParseProcedure2 equ <IActiveScriptParseProcedure2_32>
+        endif
+        ifndef IID_IActiveScriptParseProcedure2
         IID_IActiveScriptParseProcedure2 equ <IID_IActiveScriptParseProcedure2_32>
+        endif
       endif
       PIActiveScriptParseProcedure2 typedef ptr IActiveScriptParseProcedure2
       externdef __MIDL_itf_activscp_0000_0015_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -771,327 +467,126 @@ ifndef __activscp_h__
       ifndef __IActiveScriptEncode_INTERFACE_DEFINED__
         __IActiveScriptEncode_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptEncode:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptEncodeVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptEncodeVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptEncode, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptEncode
-            STD_METHOD Release, :ptr IActiveScriptEncode
-            STD_METHOD EncodeSection, :ptr IActiveScriptEncode, :LPCOLESTR, :DWORD, :LPOLESTR, :DWORD, :ptr DWORD
-            STD_METHOD DecodeScript, :ptr IActiveScriptEncode, :LPCOLESTR, :DWORD, :LPOLESTR, :DWORD, :ptr DWORD
-            STD_METHOD GetEncodeProgId, :ptr IActiveScriptEncode, :ptr BSTR
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptEncodeVtbl ends
-
-          IActiveScriptEncode struct
-            lpVtbl POINTER ?
-          IActiveScriptEncode ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptEncode, IUnknown, <BB1A2AE3-A4F9-11cf-8F20-00805F2CD064>
+          COM_MTD_STD EncodeSection, LPCOLESTR, DWORD, LPOLESTR, DWORD, ptr DWORD
+          COM_MTD_STD DecodeScript, LPCOLESTR, DWORD, LPOLESTR, DWORD, ptr DWORD
+          COM_MTD_STD GetEncodeProgId, ptr BSTR
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptHostEncode_INTERFACE_DEFINED__
         __IActiveScriptHostEncode_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptHostEncode:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptHostEncodeVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptHostEncodeVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptHostEncode, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptHostEncode
-            STD_METHOD Release, :ptr IActiveScriptHostEncode
-            STD_METHOD EncodeScriptHostFile, :ptr IActiveScriptHostEncode, :BSTR, :ptr BSTR, :DWORD, :BSTR
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptHostEncodeVtbl ends
-
-          IActiveScriptHostEncode struct
-            lpVtbl POINTER ?
-          IActiveScriptHostEncode ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptHostEncode, IUnknown, <BEE9B76E-CFE3-11d1-B747-00C04FC2B085>
+          COM_MTD_STD EncodeScriptHostFile, BSTR, ptr BSTR, DWORD, BSTR
+        COM_INTERFACE_END
       endif
       ifndef __IBindEventHandler_INTERFACE_DEFINED__
         __IBindEventHandler_INTERFACE_DEFINED__ equ <>
         externdef IID_IBindEventHandler:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IBindEventHandlerVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IBindEventHandlerVtbl>
-            STD_METHOD QueryInterface, :ptr IBindEventHandler, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IBindEventHandler
-            STD_METHOD Release, :ptr IBindEventHandler
-            STD_METHOD BindHandler, :ptr IBindEventHandler, :LPCOLESTR, :ptr IDispatch
-            ??Interface equ <>
-            END_INTERFACE
-          IBindEventHandlerVtbl ends
-
-          IBindEventHandler struct
-            lpVtbl POINTER ?
-          IBindEventHandler ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IBindEventHandler, IUnknown, <63CDBCB0-C1B1-11d0-9336-00A0C90DCAA9>
+          COM_MTD_STD BindHandler, LPCOLESTR, ptr IDispatch
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptStats_INTERFACE_DEFINED__
         __IActiveScriptStats_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptStats:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptStatsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptStatsVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptStats, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptStats
-            STD_METHOD Release, :ptr IActiveScriptStats
-            STD_METHOD GetStat, :ptr IActiveScriptStats, :DWORD, :ptr ULONG, :ptr ULONG
-            STD_METHOD GetStatEx, :ptr IActiveScriptStats, :REFGUID, :ptr ULONG, :ptr ULONG
-            STD_METHOD ResetStats, :ptr IActiveScriptStats
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptStatsVtbl ends
-
-          IActiveScriptStats struct
-            lpVtbl POINTER ?
-          IActiveScriptStats ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptStats, IUnknown, <B8DA6310-E19B-11d0-933C-00A0C90DCAA9>
+          COM_MTD_STD GetStat, DWORD, ptr ULONG, ptr ULONG
+          COM_MTD_STD GetStatEx, REFGUID, ptr ULONG, ptr ULONG
+          COM_MTD_STD ResetStats
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptProperty_INTERFACE_DEFINED__
         __IActiveScriptProperty_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptProperty:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptPropertyVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptPropertyVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptProperty, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptProperty
-            STD_METHOD Release, :ptr IActiveScriptProperty
-            STD_METHOD GetProperty, :ptr IActiveScriptProperty, :DWORD, :ptr VARIANT, :ptr VARIANT
-            STD_METHOD SetProperty, :ptr IActiveScriptProperty, :DWORD, :ptr VARIANT, :ptr VARIANT
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptPropertyVtbl ends
-
-          IActiveScriptProperty struct
-            lpVtbl POINTER ?
-          IActiveScriptProperty ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptProperty, IUnknown, <4954E0D0-FBC7-11D1-8410-006008C3FBFC>
+          COM_MTD_STD GetProperty, DWORD, ptr VARIANT, ptr VARIANT
+          COM_MTD_STD SetProperty, DWORD, ptr VARIANT, ptr VARIANT
+        COM_INTERFACE_END
       endif
       ifndef __ITridentEventSink_INTERFACE_DEFINED__
         __ITridentEventSink_INTERFACE_DEFINED__ equ <>
         externdef IID_ITridentEventSink:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          ITridentEventSinkVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <ITridentEventSinkVtbl>
-            STD_METHOD QueryInterface, :ptr ITridentEventSink, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr ITridentEventSink
-            STD_METHOD Release, :ptr ITridentEventSink
-            STD_METHOD FireEvent, :ptr ITridentEventSink, :LPCOLESTR, :ptr DISPPARAMS, :ptr VARIANT, :ptr EXCEPINFO
-            ??Interface equ <>
-            END_INTERFACE
-          ITridentEventSinkVtbl ends
-
-          ITridentEventSink struct
-            lpVtbl POINTER ?
-          ITridentEventSink ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG ITridentEventSink, IUnknown, <1DC9CA50-06EF-11d2-8415-006008C3FBFC>
+          COM_MTD_STD FireEvent, LPCOLESTR, ptr DISPPARAMS, ptr VARIANT, ptr EXCEPINFO
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptGarbageCollector_INTERFACE_DEFINED__
         __IActiveScriptGarbageCollector_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptGarbageCollector:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptGarbageCollectorVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptGarbageCollectorVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptGarbageCollector, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptGarbageCollector
-            STD_METHOD Release, :ptr IActiveScriptGarbageCollector
-            STD_METHOD CollectGarbage, :ptr IActiveScriptGarbageCollector, :SCRIPTGCTYPE
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptGarbageCollectorVtbl ends
-
-          IActiveScriptGarbageCollector struct
-            lpVtbl POINTER ?
-          IActiveScriptGarbageCollector ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptGarbageCollector, IUnknown, <6AA2C4A0-2B53-11d4-A2A0-00104BD35090>
+          COM_MTD_STD CollectGarbage, SCRIPTGCTYPE
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptSIPInfo_INTERFACE_DEFINED__
         __IActiveScriptSIPInfo_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptSIPInfo:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptSIPInfoVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptSIPInfoVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptSIPInfo, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptSIPInfo
-            STD_METHOD Release, :ptr IActiveScriptSIPInfo
-            STD_METHOD GetSIPOID, :ptr IActiveScriptSIPInfo, :ptr GUID
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptSIPInfoVtbl ends
-
-          IActiveScriptSIPInfo struct
-            lpVtbl POINTER ?
-          IActiveScriptSIPInfo ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptSIPInfo, IUnknown, <764651D0-38DE-11d4-A2A3-00104BD35090>
+          COM_MTD_STD GetSIPOID, ptr GUID
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptSiteTraceInfo_INTERFACE_DEFINED__
         __IActiveScriptSiteTraceInfo_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptSiteTraceInfo:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptSiteTraceInfoVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptSiteTraceInfoVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptSiteTraceInfo, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptSiteTraceInfo
-            STD_METHOD Release, :ptr IActiveScriptSiteTraceInfo
-            STD_METHOD SendScriptTraceInfo, :ptr IActiveScriptSiteTraceInfo, :SCRIPTTRACEINFO, :GUID, :DWORD, :LONG, :LONG, :DWORD64
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptSiteTraceInfoVtbl ends
-
-          IActiveScriptSiteTraceInfo struct
-            lpVtbl POINTER ?
-          IActiveScriptSiteTraceInfo ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptSiteTraceInfo, IUnknown, <4B7272AE-1955-4bfe-98B0-780621888569>
+          COM_MTD_STD SendScriptTraceInfo, SCRIPTTRACEINFO, GUID, DWORD, LONG, LONG, DWORD64
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptTraceInfo_INTERFACE_DEFINED__
         __IActiveScriptTraceInfo_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptTraceInfo:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptTraceInfoVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptTraceInfoVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptTraceInfo, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptTraceInfo
-            STD_METHOD Release, :ptr IActiveScriptTraceInfo
-            STD_METHOD StartScriptTracing, :ptr IActiveScriptTraceInfo, :ptr IActiveScriptSiteTraceInfo, :GUID
-            STD_METHOD StopScriptTracing, :ptr IActiveScriptTraceInfo
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptTraceInfoVtbl ends
-
-          IActiveScriptTraceInfo struct
-            lpVtbl POINTER ?
-          IActiveScriptTraceInfo ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptTraceInfo, IUnknown, <C35456E7-BEBF-4a1b-86A9-24D56BE8B369>
+          COM_MTD_STD StartScriptTracing, ptr IActiveScriptSiteTraceInfo, GUID
+          COM_MTD_STD StopScriptTracing
+        COM_INTERFACE_END
       endif
       ifndef __IActiveScriptStringCompare_INTERFACE_DEFINED__
         __IActiveScriptStringCompare_INTERFACE_DEFINED__ equ <>
         externdef IID_IActiveScriptStringCompare:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IActiveScriptStringCompareVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IActiveScriptStringCompareVtbl>
-            STD_METHOD QueryInterface, :ptr IActiveScriptStringCompare, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IActiveScriptStringCompare
-            STD_METHOD Release, :ptr IActiveScriptStringCompare
-            STD_METHOD StrComp, :ptr IActiveScriptStringCompare, :BSTR, :BSTR, :ptr LONG
-            ??Interface equ <>
-            END_INTERFACE
-          IActiveScriptStringCompareVtbl ends
-
-          IActiveScriptStringCompare struct
-            lpVtbl POINTER ?
-          IActiveScriptStringCompare ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IActiveScriptStringCompare, IUnknown, <58562769-ED52-42f7-8403-4963514E1F11>
+          COM_MTD_STD StrComp, BSTR, BSTR, ptr LONG
+        COM_INTERFACE_END
       endif
     endif
   endif
   externdef __MIDL_itf_activscp_0000_0026_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_activscp_0000_0026_v0_0_s_ifspec:RPC_IF_HANDLE
-  BSTR_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR
-  BSTR_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR
-  HWND_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr HWND
-  HWND_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HWND
-  HWND_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HWND
-  HWND_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr HWND
-  VARIANT_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT
-  VARIANT_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT
-  BSTR_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR
-  BSTR_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR
-  HWND_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr HWND
-  HWND_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HWND
-  HWND_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HWND
-  HWND_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr HWND
-  VARIANT_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT
-  VARIANT_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT
-  IActiveScriptError_GetExceptionInfo_Proxy proto WIN_STD_CALL_CONV :ptr IActiveScriptError, :ptr EXCEPINFO
-  IActiveScriptError_GetExceptionInfo_Stub proto WIN_STD_CALL_CONV :ptr IActiveScriptError, :ptr EXCEPINFO
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @ProtoOnce BSTR_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR>
+  @ProtoOnce BSTR_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR>
+  @ProtoOnce HWND_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr HWND>
+  @ProtoOnce HWND_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HWND>
+  @ProtoOnce HWND_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HWND>
+  @ProtoOnce HWND_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr HWND>
+  @ProtoOnce VARIANT_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT>
+  @ProtoOnce BSTR_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR>
+  @ProtoOnce BSTR_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR>
+  @ProtoOnce HWND_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr HWND>
+  @ProtoOnce HWND_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HWND>
+  @ProtoOnce HWND_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HWND>
+  @ProtoOnce HWND_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr HWND>
+  @ProtoOnce VARIANT_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT>
+  @ProtoOnce IActiveScriptError_GetExceptionInfo_Proxy, <WIN_STD_CALL_CONV :ptr IActiveScriptError, :ptr EXCEPINFO>
+  @ProtoOnce IActiveScriptError_GetExceptionInfo_Stub, <WIN_STD_CALL_CONV :ptr IActiveScriptError, :ptr EXCEPINFO>
+  ;[...]
 endif
- 

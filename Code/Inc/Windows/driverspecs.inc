@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\driverspecs.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\shared\driverspecs.h
+;             Created on (UTC) 27/11/2026 12:29:06
+;             Last modified on (UTC) 11/09/2021 15:29:12
 
 ifndef DRIVERSPECS_H
   DRIVERSPECS_H equ <>
@@ -10,36 +11,29 @@ ifndef DRIVERSPECS_H
   endif
   include sdv_driverspecs.inc
   include concurrencysal.inc
-  if _MSC_VER gt 1000
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if (_MSC_VER ge 1000) and  not Defined(__midl) and Defined(_PREFAST_) and Defined(_MSC_EXTENSIONS)
-    ;[...]
-  else
-    __internal_kernel_driver equ <>
-    __kernel_code equ <>
-    __kernel_driver equ <>
-    __user_driver equ <>
-    __user_code equ <>
-    __drv_Mode_impl macro x
-      exitm <>
-    endm
-    __drv_WDM equ <>
-    __drv_KMDF equ <>
-    __drv_NDIS equ <>
-    __prefast_operator_new_throws equ <>
-    __prefast_operator_new_null equ <>
-    _Analysis_assume_section_locked_ macro name_
-      exitm <>
-    endm
-    _Analysis_assume_section_unlocked_ macro name_
-      exitm <>
-    endm
-  endif
+  ;[...]
+  __internal_kernel_driver equ <>
+  __kernel_code equ <>
+  __kernel_driver equ <>
+  __user_driver equ <>
+  __user_code equ <>
+  __drv_Mode_impl macro x
+    exitm <>
+  endm
+  __drv_WDM equ <>
+  __drv_KMDF equ <>
+  __drv_NDIS equ <>
+  __prefast_operator_new_throws equ <>
+  __prefast_operator_new_null equ <>
+  _Analysis_assume_section_locked_ macro name_
+    exitm <>
+  endm
+  _Analysis_assume_section_unlocked_ macro name_
+    exitm <>
+  endm
   _IRQL_limited_to_ macro level
-    exitm <ASSERT (KeGetCurrentIrql () <= level) ; _Analysis_assume_(KeGetCurrentIrql () <= level) ;>
+    .err <_IRQL_limited_to_: C code, not translated>
+    exitm <0>
   endm
   __drv_deref macro annotes
     exitm <__deref _Group_(annotes _SAL_nop_impl_)>
@@ -63,16 +57,19 @@ ifndef DRIVERSPECS_H
     exitm <_At_(expr, annotes _SAL_nop_impl_)>
   endm
   __drv_fun macro annotes
-    exitm <_At_(return, annotes _SAL_nop_impl_)>
+    .err <__drv_fun: C code, not translated>
+    exitm <0>
   endm
   __drv_ret macro annotes
-    exitm <_At_(return, annotes _SAL_nop_impl_)>
+    .err <__drv_ret: C code, not translated>
+    exitm <0>
   endm
   __drv_arg macro expr, annotes
     exitm <_At_(expr, annotes)>
   endm
   __drv_unit macro p
-    exitm <typedef int ___drv_unit_ ## p __GENSYM(__prefast_flag_kernel_driver_mode) ;>
+    .err <__drv_unit: C code, not translated>
+    exitm <0>
   endm
   ___drv_unit_internal_kernel_driver equ <_SAL_L_Source_(__drv_unit_internal_kernel_driver,, _SA_annotes0(SAL_internal_kernel_driver))>
   ___drv_unit_kernel_code equ <_SAL_L_Source_(___drv_unit_kernel_code,, _SA_annotes0(SAL_kernel) _SA_annotes0(SAL_nodriver))>
@@ -80,62 +77,82 @@ ifndef DRIVERSPECS_H
   ___drv_unit_user_driver equ <_SAL_L_Source_(___drv_unit_user_driver,, _SA_annotes0(SAL_nokernel) _SA_annotes0(SAL_driver))>
   ___drv_unit_user_code equ <_SAL_L_Source_(___drv_unit_user_code,, _SA_annotes0(SAL_nokernel) _SA_annotes0(SAL_nodriver))>
   ifndef __internal_kernel_driver
+    ifndef __internal_kernel_driver
     __internal_kernel_driver equ <__drv_unit(internal_kernel_driver)>
+    endif
+    ifndef __kernel_code
     __kernel_code equ <__drv_unit(kernel_code)>
+    endif
+    ifndef __kernel_driver
     __kernel_driver equ <__drv_unit(kernel_driver)>
+    endif
+    ifndef __user_driver
     __user_driver equ <__drv_unit(user_driver)>
+    endif
+    ifndef __user_code
     __user_code equ <__drv_unit(user_code)>
+    endif
   endif
   __drv_defined macro x
-    exitm <_Macro_defined_ (# x)>
+    .err <__drv_defined: C code, not translated>
+    exitm <0>
   endm
   __drv_functionClass macro x
     exitm <_SAL1_Source_(__drv_functionClass, (x), _Function_class_(x))>
   endm
   _Kernel_acquires_resource_ macro kind
-    exitm <_SAL2_Source_(_Kernel_acquires_resource_, (# kind), _Post_ _SA_annotes1(SAL_acquire, # kind))>
+    .err <_Kernel_acquires_resource_: C code, not translated>
+    exitm <0>
   endm
   __drv_acquiresResource macro kind
     exitm <_SAL1_1_Source_(__drv_acquiresResource, (kind), _Acquires_lock_(_Curr_))>
   endm
   _Kernel_releases_resource_ macro kind
-    exitm <_SAL2_Source_(_Kernel_releases_resource_, (# kind), _Post_ _SA_annotes1(SAL_release, # kind))>
+    .err <_Kernel_releases_resource_: C code, not translated>
+    exitm <0>
   endm
   __drv_releasesResource macro kind
     exitm <_SAL1_1_Source_(__drv_releasesResource, (kind), _Releases_lock_(_Curr_))>
   endm
   __drv_innerAcquiresGlobal macro kind, param
-    exitm <_SAL1_1_Source_(_drv_innerAcquiresGlobal, (# kind, param\t), _Post_ _SA_annotes2(SAL_acquireGlobal, # kind, param\t))>
+    .err <__drv_innerAcquiresGlobal: C code, not translated>
+    exitm <0>
   endm
   __drv_acquiresResourceGlobal macro kind, param
     exitm <_SAL1_1_Source_(__drv_acquiresResourceGlobal, (kind, param), _Acquires_lock_(param))>
   endm
   __drv_innerReleasesGlobal macro kind, param
-    exitm <_SAL1_1_Source_(__drv_InnerReleasesGlobal, (# kind, param\t), _Post_ _SA_annotes2(SAL_releaseGlobal, # kind, param\t))>
+    .err <__drv_innerReleasesGlobal: C code, not translated>
+    exitm <0>
   endm
   __drv_releasesResourceGlobal macro kind, param
     exitm <_SAL1_1_Source_(__drv_releasesResourceGlobal, (kind, param), _Releases_lock_(param))>
   endm
   _Kernel_requires_resource_held_ macro kind
-    exitm <_SAL2_Source_(_Kernel_requires_resource_held_, (# kind), _Pre_ _SA_annotes1(SAL_mustHold, # kind))>
+    .err <_Kernel_requires_resource_held_: C code, not translated>
+    exitm <0>
   endm
   __drv_mustHold macro kind
-    exitm <_SAL_L_Source_(_drv_mustHold, (kind), _When_(! _Arg_comp_ (# kind, "Memory"), _Requires_lock_held_(_Curr_)) _When_(_Arg_comp_ (# kind, "Memory"), _Kernel_requires_resource_held_(kind)))>
+    .err <__drv_mustHold: C code, not translated>
+    exitm <0>
   endm
   __drv_innerMustHoldGlobal macro kind, param
-    exitm <_SAL_L_Source_(__drv_innerMustHoldGlobal, (# kind, param\t), _Pre_ _SA_annotes2(SAL_mustHoldGlobal, # kind, param\t))>
+    .err <__drv_innerMustHoldGlobal: C code, not translated>
+    exitm <0>
   endm
   __drv_mustHoldGlobal macro kind, param
     exitm <_SAL1_1_Source_(__drv_mustHoldGlobal, (kind, param), _Requires_lock_held_(param))>
   endm
   _Kernel_requires_resource_not_held_ macro kind
-    exitm <_SAL2_Source_(_Kernel_requires_resource_not_held_, (# kind), _Pre_ _SA_annotes1(SAL_neverHold, # kind))>
+    .err <_Kernel_requires_resource_not_held_: C code, not translated>
+    exitm <0>
   endm
   __drv_neverHold macro kind
     exitm <_SAL1_1_Source_(__drv_neverHold, (kind), _Requires_lock_not_held_(_Curr_))>
   endm
   __drv_innerNeverHoldGlobal macro kind, param
-    exitm <_SAL_L_Source_(__drv_innterNeverHoldGlobal, (# kind, param\t), _Pre_ _SA_annotes2(SAL_neverHoldGlobal, # kind, param\t))>
+    .err <__drv_innerNeverHoldGlobal: C code, not translated>
+    exitm <0>
   endm
   __drv_neverHoldGlobal macro kind, param
     exitm <_SAL1_1_Source_(__drv_neverHoldGlobal, (kind, param), _Requires_lock_not_held_(param))>
@@ -246,62 +263,60 @@ ifndef DRIVERSPECS_H
   __drv_inTry equ <_SAL_L_Source_(__drv_inTry,, _Pre_ _SA_annotes1(SAL_inTry, __yes))>
   __drv_notInTry equ <_SAL_L_Source_(__drv_notInTry,, _Pre_ _SA_annotes1(SAL_inTry, __no))>
   __drv_formatString macro kind
-    exitm <_SAL1_1_Source_(__drv_formatString, (kind), _SA_annotes1(SAL_IsFormatString, # kind))>
+    .err <__drv_formatString: C code, not translated>
+    exitm <0>
   endm
   _Dispatch_type_ macro x
-    exitm <_SAL2_Source_(Dispatch_type_, (x), _SA_annotes1(SAL_functionClassNew, # x))>
+    .err <_Dispatch_type_: C code, not translated>
+    exitm <0>
   endm
   __drv_dispatchType macro x
-    exitm <_SAL1_1_Source_(__drv_displatchType, (x), _SA_annotes1(SAL_functionClassNew, # x))>
+    .err <__drv_dispatchType: C code, not translated>
+    exitm <0>
   endm
   __drv_dispatchType_other equ <_SAL1_1_Source_(__drv_dispatchType_other,, __drv_dispatchType(IRP_MJ_OTHER))>
   __drv_completionType macro kindlist
-    exitm <_SAL1_1_Source_(__drv_completionType, (kindlist), _SA_annotes1(SAL_completionType, # kindlist))>
+    .err <__drv_completionType: C code, not translated>
+    exitm <0>
   endm
   __drv_callbackType macro kind
-    exitm <_SAL1_1_Source_(__drv_callbackType, (kind), _SA_annotes1(SAL_callbackType, # kind))>
+    .err <__drv_callbackType: C code, not translated>
+    exitm <0>
   endm
-  ifdef _PREFAST_
-    ;[...]
-  else
-    __drv_acquiresExclusiveResource macro kind
-      exitm <>
-    endm
-    __drv_releasesExclusiveResource macro kind
-      exitm <>
-    endm
-    __drv_acquiresExclusiveResourceGlobal macro kind, param
-      exitm <>
-    endm
-    __drv_releasesExclusiveResourceGlobal macro kind, param
-      exitm <>
-    endm
-    __drv_acquiresCancelSpinLock equ <>
-    __drv_releasesCancelSpinLock equ <>
-    __drv_mustHoldCancelSpinLock equ <>
-    __drv_holdsCancelSpinLock macro 
-      exitm <>
-    endm
-    __drv_neverHoldCancelSpinLock equ <>
-    __drv_acquiresCriticalRegion equ <>
-    __drv_releasesCriticalRegion equ <>
-    __drv_mustHoldCriticalRegion equ <>
-    __drv_neverHoldCriticalRegion equ <>
-    __drv_holdsCriticalRegion macro 
-      exitm <>
-    endm
-    __drv_acquiresPriorityRegion equ <>
-    __drv_releasesPriorityRegion equ <>
-    __drv_mustHoldPriorityRegion equ <>
-    __drv_neverHoldPriorityRegion equ <>
-    __drv_holdsPriorityRegion macro 
-      exitm <>
-    endm
-  endif
+  ;[...]
+  __drv_acquiresExclusiveResource macro kind
+    exitm <>
+  endm
+  __drv_releasesExclusiveResource macro kind
+    exitm <>
+  endm
+  __drv_acquiresExclusiveResourceGlobal macro kind, param
+    exitm <>
+  endm
+  __drv_releasesExclusiveResourceGlobal macro kind, param
+    exitm <>
+  endm
+  __drv_acquiresCancelSpinLock equ <>
+  __drv_releasesCancelSpinLock equ <>
+  __drv_mustHoldCancelSpinLock equ <>
+  __drv_holdsCancelSpinLock macro 
+    exitm <>
+  endm
+  __drv_neverHoldCancelSpinLock equ <>
+  __drv_acquiresCriticalRegion equ <>
+  __drv_releasesCriticalRegion equ <>
+  __drv_mustHoldCriticalRegion equ <>
+  __drv_neverHoldCriticalRegion equ <>
+  __drv_holdsCriticalRegion macro 
+    exitm <>
+  endm
+  __drv_acquiresPriorityRegion equ <>
+  __drv_releasesPriorityRegion equ <>
+  __drv_mustHoldPriorityRegion equ <>
+  __drv_neverHoldPriorityRegion equ <>
+  __drv_holdsPriorityRegion macro 
+    exitm <>
+  endm
   _IRQL_is_cancel_ equ <>
   __drv_isCancelIRQL equ <_IRQL_is_cancel_>
-  ifdef __cplusplus
-    ;[...]
-  endif
 endif
-

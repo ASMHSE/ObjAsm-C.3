@@ -1,0 +1,4 @@
+gdipluscolormatrix.h=GdiplusEnums.inc,GdiplusTypes.inc,GdiplusPixelFormats.inc
+gdiplusflat.h=GdiplusEnums.inc,GdiplusTypes.inc,GdiplusInit.inc,GdiplusPixelFormats.inc,GdiplusColor.inc,GdiplusMetaHeader.inc,GdiplusImaging.inc,GdiplusColorMatrix.inc,GdiplusGpStubs.inc
+gdiplusgpstubs.h=GdiplusEnums.inc,GdiplusTypes.inc
+gdiplustypes.h=GdiplusEnums.inc

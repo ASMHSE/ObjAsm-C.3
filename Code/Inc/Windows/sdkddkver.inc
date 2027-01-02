@@ -1,14 +1,11 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\sdkddkver.h', last modified: 19/04/2018 10:45
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\shared\sdkddkver.h
+;             Created on (UTC) 27/11/2026 12:29:08
+;             Last modified on (UTC) 11/09/2021 15:32:02
 
 ifndef _INC_SDKDDKVER
   _INC_SDKDDKVER equ <>
-  if (_MSC_VER ge 800)
-    if (_MSC_VER ge 1200)
-    endif
-  endif
   _WIN32_WINNT_NT4 equ 0400h
   _WIN32_WINNT_WIN2K equ 0500h
   _WIN32_WINNT_WINXP equ 0501h
@@ -65,6 +62,7 @@ ifndef _INC_SDKDDKVER
   _WIN32_IE_WINBLUE equ <_WIN32_IE_IE100>
   _WIN32_IE_WINTHRESHOLD equ <_WIN32_IE_IE110>
   _WIN32_IE_WIN10 equ <_WIN32_IE_IE110>
+  NTDDI_WIN4 equ 04000000h
   NTDDI_WIN2K equ 05000000h
   NTDDI_WIN2KSP1 equ 05000100h
   NTDDI_WIN2KSP2 equ 05000200h
@@ -105,7 +103,13 @@ ifndef _INC_SDKDDKVER
   NTDDI_WIN10_RS2 equ 0A000003h
   NTDDI_WIN10_RS3 equ 0A000004h
   NTDDI_WIN10_RS4 equ 0A000005h
-  WDK_NTDDI_VERSION equ <NTDDI_WIN10_RS4>
+  NTDDI_WIN10_RS5 equ 0A000006h
+  NTDDI_WIN10_19H1 equ 0A000007h
+  NTDDI_WIN10_VB equ 0A000008h
+  NTDDI_WIN10_MN equ 0A000009h
+  NTDDI_WIN10_FE equ 0A00000Ah
+  NTDDI_WIN10_CO equ 0A00000Bh
+  WDK_NTDDI_VERSION equ <NTDDI_WIN10_CO>
   OSVERSION_MASK equ 0FFFF0000h
   SPVERSION_MASK equ 0000FF00h
   SUBVERSION_MASK equ 000000FFh
@@ -122,27 +126,36 @@ ifndef _INC_SDKDDKVER
     if (NTDDI_VERSION ge NTDDI_WIN2K)
       DECLSPEC_DEPRECATED_DDK_WIN2K equ <DECLSPEC_DEPRECATED_DDK>
     else
+      ifndef DECLSPEC_DEPRECATED_DDK_WIN2K
       DECLSPEC_DEPRECATED_DDK_WIN2K equ <>
+      endif
     endif
     if (NTDDI_VERSION ge NTDDI_WINXP)
       DECLSPEC_DEPRECATED_DDK_WINXP equ <DECLSPEC_DEPRECATED_DDK>
     else
+      ifndef DECLSPEC_DEPRECATED_DDK_WINXP
       DECLSPEC_DEPRECATED_DDK_WINXP equ <>
+      endif
     endif
     if (NTDDI_VERSION ge NTDDI_WS03)
       DECLSPEC_DEPRECATED_DDK_WIN2003 equ <DECLSPEC_DEPRECATED_DDK>
     else
+      ifndef DECLSPEC_DEPRECATED_DDK_WIN2003
       DECLSPEC_DEPRECATED_DDK_WIN2003 equ <>
+      endif
     endif
     if (NTDDI_VERSION ge NTDDI_WIN6)
       DECLSPEC_DEPRECATED_DDK_WIN6 equ <DECLSPEC_DEPRECATED_DDK>
     else
+      ifndef DECLSPEC_DEPRECATED_DDK_WIN6
       DECLSPEC_DEPRECATED_DDK_WIN6 equ <>
+      endif
     endif
     DECLSPEC_DEPRECATED_DDK_LONGHORN equ <DECLSPEC_DEPRECATED_DDK_WIN6>
   endif
   NTDDI_VERSION_FROM_WIN32_WINNT2 macro ver
-    exitm <ver ## 0000>
+    .err <NTDDI_VERSION_FROM_WIN32_WINNT2: C code, not translated>
+    exitm <0>
   endm
   NTDDI_VERSION_FROM_WIN32_WINNT macro ver
     exitm <NTDDI_VERSION_FROM_WIN32_WINNT2(ver)>
@@ -155,17 +168,23 @@ ifndef _INC_SDKDDKVER
       if (_WIN32_WINNT le _WIN32_WINNT_WINBLUE)
         NTDDI_VERSION equ <NTDDI_VERSION_FROM_WIN32_WINNT(_WIN32_WINNT)>
       elseif (_WIN32_WINNT ge _WIN32_WINNT_WIN10)
+        ifndef NTDDI_VERSION
         NTDDI_VERSION equ <WDK_NTDDI_VERSION>
+        endif
       endif
     else
-      NTDDI_VERSION equ 0A000005h
+      ifndef NTDDI_VERSION
+      NTDDI_VERSION equ 0A00000Bh
+      endif
     endif
   endif
   ifndef WINVER
     ifdef _WIN32_WINNT
       WINVER equ <_WIN32_WINNT>
     else
+      ifndef WINVER
       WINVER equ 0A00h
+      endif
     endif
   endif
   ifndef _WIN32_IE
@@ -173,26 +192,42 @@ ifndef _INC_SDKDDKVER
       if (_WIN32_WINNT le _WIN32_WINNT_NT4)
         _WIN32_IE equ <_WIN32_IE_IE50>
       elseif (_WIN32_WINNT le _WIN32_WINNT_WIN2K)
+        ifndef _WIN32_IE
         _WIN32_IE equ <_WIN32_IE_IE501>
+        endif
       elseif (_WIN32_WINNT le _WIN32_WINNT_WINXP)
+        ifndef _WIN32_IE
         _WIN32_IE equ <_WIN32_IE_IE60>
+        endif
       elseif (_WIN32_WINNT le _WIN32_WINNT_WS03)
+        ifndef _WIN32_IE
         _WIN32_IE equ <_WIN32_IE_WS03>
+        endif
       elseif (_WIN32_WINNT le _WIN32_WINNT_VISTA)
+        ifndef _WIN32_IE
         _WIN32_IE equ <_WIN32_IE_LONGHORN>
+        endif
       elseif (_WIN32_WINNT le _WIN32_WINNT_WIN7)
+        ifndef _WIN32_IE
         _WIN32_IE equ <_WIN32_IE_WIN7>
+        endif
       elseif (_WIN32_WINNT le _WIN32_WINNT_WIN8)
+        ifndef _WIN32_IE
         _WIN32_IE equ <_WIN32_IE_WIN8>
+        endif
       else
+        ifndef _WIN32_IE
         _WIN32_IE equ 0A00h
+        endif
       endif
     else
+      ifndef _WIN32_IE
       _WIN32_IE equ 0A00h
+      endif
     endif
   endif
   if Defined(_WIN32_WINNT) and  not Defined(MIDL_PASS) and  not Defined(RC_INVOKED)
-    if (Defined(WINVER) and (WINVER lt 0400h) and (_WIN32_WINNT gt 0400h))
+    if (Defined(WINVER) and (DefinedValue(WINVER) lt 0400h) and (_WIN32_WINNT gt 0400h))
       .err <WINVER setting conflicts with _WIN32_WINNT setting>
     endif
     if (((OSVERSION_MASK and NTDDI_VERSION) eq NTDDI_WIN2K) and (_WIN32_WINNT ne _WIN32_WINNT_WIN2K))
@@ -211,10 +246,5 @@ ifndef _INC_SDKDDKVER
       .err <_WIN32_WINNT settings conflicts with _WIN32_IE setting>
     endif
   endif
-  if (_MSC_VER ge 800)
-    if (_MSC_VER ge 1200)
-    else
-    endif
-  endif
+  ;[...]
 endif
-

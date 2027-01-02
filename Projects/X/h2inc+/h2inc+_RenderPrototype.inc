@@ -146,6 +146,14 @@ RenderPrototype proc uses xdi pProcName:PSTRINGA, pImportSpec:PSTRINGA
             .else
               add eax, sizeof(DWORD) - 1                ;Each parameter occupies a multiple
               and eax, not (sizeof(DWORD) - 1)          ;  of 4 BYTEs on the 32-bit stack
+              .if eax == sizeof(QWORD)
+                invoke ML_EndsWith?, pType, $OfsCStrA("_PTR")   ;DWORD_PTR, LONG_PTR, ULONG_PTR
+                .if eax != FALSE
+                  mov eax, sizeof(DWORD)                ;The size list has the 64-bit size
+                .else
+                  mov eax, sizeof(QWORD)
+                .endif
+              .endif
             .endif
           .endif
           add dParamBytes, eax
@@ -153,8 +161,12 @@ RenderPrototype proc uses xdi pProcName:PSTRINGA, pImportSpec:PSTRINGA
         invoke UseType, pType, dPtrCount                ;-r: unresolved types
         WritePtr                                        ;On exit, dPtrCount = 0
         mov xax, pType
+        .if xax != NULL && CHRA ptr [xax] != 0 && \
+            $ObjTmpl(Application).Options.bUntypedParams != FALSE   ;-p switch
+          invoke TranslateType, pType
+        .endif
         .if xax != NULL && CHRA ptr [xax] != 0
-          OCall xbx::IncFile.StmWrite, pType
+          OCall xbx::IncFile.StmWrite, xax
         .else
           OCall xbx::IncFile.StmDeleteLastSpace
         .endif

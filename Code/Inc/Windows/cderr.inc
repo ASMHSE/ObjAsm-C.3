@@ -1,12 +1,11 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\cderr.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\shared\cderr.h
+;             Created on (UTC) 27/11/2026 12:29:05
+;             Last modified on (UTC) 21/06/2021 16:00:56
 
 ifndef _INC_CDERR
   _INC_CDERR equ <>
-  if _MSC_VER gt 1000
-  endif
   CDERR_DIALOGFAILURE equ 0FFFFh
   CDERR_GENERALCODES equ 0000h
   CDERR_STRUCTSIZE equ 0001h
@@ -45,4 +44,3 @@ ifndef _INC_CDERR
   FRERR_BUFFERLENGTHZERO equ 4001h
   CCERR_CHOOSECOLORCODES equ 5000h
 endif
-

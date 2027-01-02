@@ -1,20 +1,15 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\mmsystem.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\mmsystem.h
+;             Created on (UTC) 27/11/2026 12:29:23
+;             Last modified on (UTC) 11/09/2021 15:27:36
 
 include winapifamily.inc
 ifndef _INC_MMSYSTEM
   _INC_MMSYSTEM equ <>
   include mmsyscom.inc
-  ifdef _WIN32
-    include pshpack1.inc
-  else
-    ;[...]
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @PackPush 1
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifndef MMNOMCI
       include mciapi.inc
@@ -40,16 +35,11 @@ ifndef _INC_MMSYSTEM
       exitm <MAKELONG((n), 10FFh)>
     endm
     ifndef SC_SCREENSAVE
+      ifndef SC_SCREENSAVE
       SC_SCREENSAVE equ 0F140h
+      endif
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  ifdef _WIN32
-    include poppack.inc
-  else
-    ;[...]
-  endif
+  ;[...]
+  @PackPop
 endif
-

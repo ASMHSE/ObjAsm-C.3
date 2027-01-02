@@ -1,12 +1,11 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\winscard.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\winscard.h
+;             Created on (UTC) 27/11/2026 12:29:35
+;             Last modified on (UTC) 11/09/2021 15:27:36
 
 ifndef _WINSCARD_H_
   _WINSCARD_H_ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
-  endif
   include wtypes.inc
   include winioctl.inc
   include winsmcrd.inc
@@ -14,11 +13,7 @@ ifndef _WINSCARD_H_
     include SCardErr.inc
   endif
   include winapifamily.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifndef _LPCBYTE_DEFINED
       _LPCBYTE_DEFINED equ <>
@@ -34,18 +29,16 @@ ifndef _WINSCARD_H_
     ifndef WINSCARDDATA
       WINSCARDDATA equ <__declspec(dllimport)>
     endif
-    if  not Defined(_M_CEE_PURE)
-      SCARD_PCI_T0 equ <(and g_rgSCardT0Pci)>
-      SCARD_PCI_T1 equ <(and g_rgSCardT1Pci)>
-      SCARD_PCI_RAW equ <(and g_rgSCardRawPci)>
-    endif
+    SCARD_PCI_T0 equ (and g_rgSCardT0Pci)
+    SCARD_PCI_T1 equ (and g_rgSCardT1Pci)
+    SCARD_PCI_RAW equ (and g_rgSCardRawPci)
     SCARDCONTEXT typedef ULONG_PTR
     PSCARDCONTEXT typedef ptr SCARDCONTEXT
     LPSCARDCONTEXT typedef ptr SCARDCONTEXT
     SCARDHANDLE typedef ULONG_PTR
     PSCARDHANDLE typedef ptr SCARDHANDLE
     LPSCARDHANDLE typedef ptr SCARDHANDLE
-    SCARD_AUTOALLOCATE equ -1
+    SCARD_AUTOALLOCATE equ (- 1)
     SCARD_SCOPE_USER equ 0
     SCARD_SCOPE_TERMINAL equ 1
     SCARD_SCOPE_SYSTEM equ 2
@@ -64,21 +57,27 @@ ifndef _WINSCARD_H_
     ifdef UNICODE
       SCardListReaderGroups equ <SCardListReaderGroupsW>
     else
+      ifndef SCardListReaderGroups
       SCardListReaderGroups equ <SCardListReaderGroupsA>
+      endif
     endif
     SCardListReadersA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR, :LPSTR, :LPDWORD
     SCardListReadersW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR, :LPWSTR, :LPDWORD
     ifdef UNICODE
       SCardListReaders equ <SCardListReadersW>
     else
+      ifndef SCardListReaders
       SCardListReaders equ <SCardListReadersA>
+      endif
     endif
     SCardListCardsA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCBYTE, :LPCGUID, :DWORD, :ptr CHAR, :LPDWORD
     SCardListCardsW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCBYTE, :LPCGUID, :DWORD, :ptr WCHAR, :LPDWORD
     ifdef UNICODE
       SCardListCards equ <SCardListCardsW>
     else
+      ifndef SCardListCards
       SCardListCards equ <SCardListCardsA>
+      endif
     endif
     SCardListCardTypes equ <SCardListCards>
     SCardListInterfacesA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR, :LPGUID, :LPDWORD
@@ -86,70 +85,90 @@ ifndef _WINSCARD_H_
     ifdef UNICODE
       SCardListInterfaces equ <SCardListInterfacesW>
     else
+      ifndef SCardListInterfaces
       SCardListInterfaces equ <SCardListInterfacesA>
+      endif
     endif
     SCardGetProviderIdA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR, :LPGUID
     SCardGetProviderIdW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR, :LPGUID
     ifdef UNICODE
       SCardGetProviderId equ <SCardGetProviderIdW>
     else
+      ifndef SCardGetProviderId
       SCardGetProviderId equ <SCardGetProviderIdA>
+      endif
     endif
     SCardGetCardTypeProviderNameA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR, :DWORD, :ptr CHAR, :LPDWORD
     SCardGetCardTypeProviderNameW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR, :DWORD, :ptr WCHAR, :LPDWORD
     ifdef UNICODE
       SCardGetCardTypeProviderName equ <SCardGetCardTypeProviderNameW>
     else
+      ifndef SCardGetCardTypeProviderName
       SCardGetCardTypeProviderName equ <SCardGetCardTypeProviderNameA>
+      endif
     endif
     SCardIntroduceReaderGroupA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR
     SCardIntroduceReaderGroupW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR
     ifdef UNICODE
       SCardIntroduceReaderGroup equ <SCardIntroduceReaderGroupW>
     else
+      ifndef SCardIntroduceReaderGroup
       SCardIntroduceReaderGroup equ <SCardIntroduceReaderGroupA>
+      endif
     endif
     SCardForgetReaderGroupA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR
     SCardForgetReaderGroupW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR
     ifdef UNICODE
       SCardForgetReaderGroup equ <SCardForgetReaderGroupW>
     else
+      ifndef SCardForgetReaderGroup
       SCardForgetReaderGroup equ <SCardForgetReaderGroupA>
+      endif
     endif
     SCardIntroduceReaderA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR, :LPCSTR
     SCardIntroduceReaderW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR, :LPCWSTR
     ifdef UNICODE
       SCardIntroduceReader equ <SCardIntroduceReaderW>
     else
+      ifndef SCardIntroduceReader
       SCardIntroduceReader equ <SCardIntroduceReaderA>
+      endif
     endif
     SCardForgetReaderA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR
     SCardForgetReaderW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR
     ifdef UNICODE
       SCardForgetReader equ <SCardForgetReaderW>
     else
+      ifndef SCardForgetReader
       SCardForgetReader equ <SCardForgetReaderA>
+      endif
     endif
     SCardAddReaderToGroupA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR, :LPCSTR
     SCardAddReaderToGroupW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR, :LPCWSTR
     ifdef UNICODE
       SCardAddReaderToGroup equ <SCardAddReaderToGroupW>
     else
+      ifndef SCardAddReaderToGroup
       SCardAddReaderToGroup equ <SCardAddReaderToGroupA>
+      endif
     endif
     SCardRemoveReaderFromGroupA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR, :LPCSTR
     SCardRemoveReaderFromGroupW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR, :LPCWSTR
     ifdef UNICODE
       SCardRemoveReaderFromGroup equ <SCardRemoveReaderFromGroupW>
     else
+      ifndef SCardRemoveReaderFromGroup
       SCardRemoveReaderFromGroup equ <SCardRemoveReaderFromGroupA>
+      endif
     endif
     SCardIntroduceCardTypeA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR, :LPCGUID, :LPCGUID, :DWORD, :LPCBYTE, :LPCBYTE, :DWORD
     SCardIntroduceCardTypeW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR, :LPCGUID, :LPCGUID, :DWORD, :LPCBYTE, :LPCBYTE, :DWORD
     ifdef UNICODE
       SCardIntroduceCardType equ <SCardIntroduceCardTypeW>
     else
+      ifndef SCardIntroduceCardType
       SCardIntroduceCardType equ <SCardIntroduceCardTypeA>
+      endif
     endif
     PCSCardIntroduceCardType macro hContext, szCardName, pbAtr, pbAtrMask, cbAtrLen, pguidPrimaryProvider, rgguidInterfaces, dwInterfaceCount
       exitm <SCardIntroduceCardType (hContext, szCardName, pguidPrimaryProvider, rgguidInterfaces, dwInterfaceCount, pbAtr, pbAtrMask, cbAtrLen)>
@@ -159,14 +178,18 @@ ifndef _WINSCARD_H_
     ifdef UNICODE
       SCardSetCardTypeProviderName equ <SCardSetCardTypeProviderNameW>
     else
+      ifndef SCardSetCardTypeProviderName
       SCardSetCardTypeProviderName equ <SCardSetCardTypeProviderNameA>
+      endif
     endif
     SCardForgetCardTypeA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR
     SCardForgetCardTypeW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR
     ifdef UNICODE
       SCardForgetCardType equ <SCardForgetCardTypeW>
     else
+      ifndef SCardForgetCardType
       SCardForgetCardType equ <SCardForgetCardTypeA>
+      endif
     endif
     SCardFreeMemory proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCVOID
     if (NTDDI_VERSION ge NTDDI_WINXP)
@@ -181,10 +204,8 @@ ifndef _WINSCARD_H_
       cbAtr DWORD ?
       rgbAtr BYTE 36 dup (?)
     SCARD_READERSTATEA ends
-
     PSCARD_READERSTATEA typedef ptr SCARD_READERSTATEA
     LPSCARD_READERSTATEA typedef ptr SCARD_READERSTATEA
-    
     SCARD_READERSTATEW struct
       szReader LPCWSTR ?
       pvUserData LPVOID ?
@@ -193,10 +214,8 @@ ifndef _WINSCARD_H_
       cbAtr DWORD ?
       rgbAtr BYTE 36 dup (?)
     SCARD_READERSTATEW ends
-
     PSCARD_READERSTATEW typedef ptr SCARD_READERSTATEW
     LPSCARD_READERSTATEW typedef ptr SCARD_READERSTATEW
-    
     ifdef UNICODE
       SCARD_READERSTATE typedef SCARD_READERSTATEW
       PSCARD_READERSTATE typedef PSCARD_READERSTATEW
@@ -229,7 +248,9 @@ ifndef _WINSCARD_H_
     ifdef UNICODE
       SCardLocateCards equ <SCardLocateCardsW>
     else
+      ifndef SCardLocateCards
       SCardLocateCards equ <SCardLocateCardsA>
+      endif
     endif
     if (NTDDI_VERSION ge NTDDI_WINXP)
       SCARD_ATRMASK struct
@@ -237,17 +258,17 @@ ifndef _WINSCARD_H_
         rgbAtr BYTE 36 dup (?)
         rgbMask BYTE 36 dup (?)
       SCARD_ATRMASK ends
-
       _SCARD_ATRMASK typedef SCARD_ATRMASK
       PSCARD_ATRMASK typedef ptr SCARD_ATRMASK
       LPSCARD_ATRMASK typedef ptr SCARD_ATRMASK
-      
       SCardLocateCardsByATRA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPSCARD_ATRMASK, :DWORD, :LPSCARD_READERSTATEA, :DWORD
       SCardLocateCardsByATRW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPSCARD_ATRMASK, :DWORD, :LPSCARD_READERSTATEW, :DWORD
       ifdef UNICODE
         SCardLocateCardsByATR equ <SCardLocateCardsByATRW>
       else
+        ifndef SCardLocateCardsByATR
         SCardLocateCardsByATR equ <SCardLocateCardsByATRA>
+        endif
       endif
     endif
     SCardGetStatusChangeA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :DWORD, :LPSCARD_READERSTATEA, :DWORD
@@ -255,7 +276,9 @@ ifndef _WINSCARD_H_
     ifdef UNICODE
       SCardGetStatusChange equ <SCardGetStatusChangeW>
     else
+      ifndef SCardGetStatusChange
       SCardGetStatusChange equ <SCardGetStatusChangeA>
+      endif
     endif
     SCardCancel proto WIN_STD_CALL_CONV :SCARDCONTEXT
     SCARD_SHARE_EXCLUSIVE equ 1
@@ -270,7 +293,9 @@ ifndef _WINSCARD_H_
     ifdef UNICODE
       SCardConnect equ <SCardConnectW>
     else
+      ifndef SCardConnect
       SCardConnect equ <SCardConnectA>
+      endif
     endif
     SCardReconnect proto WIN_STD_CALL_CONV :SCARDHANDLE, :DWORD, :DWORD, :DWORD, :LPDWORD
     SCardDisconnect proto WIN_STD_CALL_CONV :SCARDHANDLE, :DWORD
@@ -283,7 +308,9 @@ ifndef _WINSCARD_H_
     ifdef UNICODE
       SCardStatus equ <SCardStatusW>
     else
+      ifndef SCardStatus
       SCardStatus equ <SCardStatusA>
+      endif
     endif
     SCardTransmit proto WIN_STD_CALL_CONV :SCARDHANDLE, :LPCSCARD_IO_REQUEST, :LPCBYTE, :DWORD, :LPSCARD_IO_REQUEST, :LPBYTE, :LPDWORD
     if (NTDDI_VERSION ge NTDDI_VISTA)
@@ -301,17 +328,23 @@ ifndef _WINSCARD_H_
     SCERR_NOGUIDS equ 8000h
     TYPE_LPOCNCONNPROCA typedef proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPSTR, :LPSTR, :PVOID
     LPOCNCONNPROCA typedef ptr TYPE_LPOCNCONNPROCA
+
     TYPE_LPOCNCONNPROCW typedef proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPWSTR, :LPWSTR, :PVOID
     LPOCNCONNPROCW typedef ptr TYPE_LPOCNCONNPROCW
+
     ifdef UNICODE
       LPOCNCONNPROC equ <LPOCNCONNPROCW>
     else
+      ifndef LPOCNCONNPROC
       LPOCNCONNPROC equ <LPOCNCONNPROCA>
+      endif
     endif
     TYPE_LPOCNCHKPROC typedef proto WIN_STD_CALL_CONV :SCARDCONTEXT, :SCARDHANDLE, :PVOID
     LPOCNCHKPROC typedef ptr TYPE_LPOCNCHKPROC
+
     TYPE_LPOCNDSCPROC typedef proto WIN_STD_CALL_CONV :SCARDCONTEXT, :SCARDHANDLE, :PVOID
     LPOCNDSCPROC typedef ptr TYPE_LPOCNDSCPROC
+
     OPENCARD_SEARCH_CRITERIAA struct
       dwStructSize DWORD ?
       lpstrGroupNames LPSTR ?
@@ -327,10 +360,8 @@ ifndef _WINSCARD_H_
       dwShareMode DWORD ?
       dwPreferredProtocols DWORD ?
     OPENCARD_SEARCH_CRITERIAA ends
-
     POPENCARD_SEARCH_CRITERIAA typedef ptr OPENCARD_SEARCH_CRITERIAA
     LPOPENCARD_SEARCH_CRITERIAA typedef ptr OPENCARD_SEARCH_CRITERIAA
-    
     OPENCARD_SEARCH_CRITERIAW struct
       dwStructSize DWORD ?
       lpstrGroupNames LPWSTR ?
@@ -346,10 +377,8 @@ ifndef _WINSCARD_H_
       dwShareMode DWORD ?
       dwPreferredProtocols DWORD ?
     OPENCARD_SEARCH_CRITERIAW ends
-
     POPENCARD_SEARCH_CRITERIAW typedef ptr OPENCARD_SEARCH_CRITERIAW
     LPOPENCARD_SEARCH_CRITERIAW typedef ptr OPENCARD_SEARCH_CRITERIAW
-    
     ifdef UNICODE
       OPENCARD_SEARCH_CRITERIA typedef OPENCARD_SEARCH_CRITERIAW
       POPENCARD_SEARCH_CRITERIA typedef POPENCARD_SEARCH_CRITERIAW
@@ -379,10 +408,8 @@ ifndef _WINSCARD_H_
       dwActiveProtocol DWORD ?
       hCardHandle SCARDHANDLE ?
     OPENCARDNAME_EXA ends
-
     POPENCARDNAME_EXA typedef ptr OPENCARDNAME_EXA
     LPOPENCARDNAME_EXA typedef ptr OPENCARDNAME_EXA
-    
     OPENCARDNAME_EXW struct
       dwStructSize DWORD ?
       hSCardContext SCARDCONTEXT ?
@@ -403,10 +430,8 @@ ifndef _WINSCARD_H_
       dwActiveProtocol DWORD ?
       hCardHandle SCARDHANDLE ?
     OPENCARDNAME_EXW ends
-
     POPENCARDNAME_EXW typedef ptr OPENCARDNAME_EXW
     LPOPENCARDNAME_EXW typedef ptr OPENCARDNAME_EXW
-    
     ifdef UNICODE
       OPENCARDNAME_EX typedef OPENCARDNAME_EXW
       POPENCARDNAME_EX typedef POPENCARDNAME_EXW
@@ -427,7 +452,7 @@ ifndef _WINSCARD_H_
     RSR_MATCH_TYPE_READER_AND_CONTAINER equ 1
     RSR_MATCH_TYPE_SERIAL_NUMBER equ 2
     RSR_MATCH_TYPE_ALL_CARDS equ 3
-    
+
     READER_SEL_REQUEST struct
       dwShareMode DWORD ?
       dwPreferredProtocols DWORD ?
@@ -448,24 +473,22 @@ ifndef _WINSCARD_H_
         ends
       ends
     READER_SEL_REQUEST ends
-
     PREADER_SEL_REQUEST typedef ptr READER_SEL_REQUEST
-    
     READER_SEL_RESPONSE struct
       cbReaderNameOffset DWORD ?
       cchReaderNameLength DWORD ?
       cbCardNameOffset DWORD ?
       cchCardNameLength DWORD ?
     READER_SEL_RESPONSE ends
-
     PREADER_SEL_RESPONSE typedef ptr READER_SEL_RESPONSE
-    
     SCardUIDlgSelectCardA proto WIN_STD_CALL_CONV :LPOPENCARDNAMEA_EX
     SCardUIDlgSelectCardW proto WIN_STD_CALL_CONV :LPOPENCARDNAMEW_EX
     ifdef UNICODE
       SCardUIDlgSelectCard equ <SCardUIDlgSelectCardW>
     else
+      ifndef SCardUIDlgSelectCard
       SCardUIDlgSelectCard equ <SCardUIDlgSelectCardA>
+      endif
     endif
     OPENCARDNAMEA struct
       dwStructSize DWORD ?
@@ -492,10 +515,8 @@ ifndef _WINSCARD_H_
       lpfnDisconnect LPOCNDSCPROC ?
       hCardHandle SCARDHANDLE ?
     OPENCARDNAMEA ends
-
     POPENCARDNAMEA typedef ptr OPENCARDNAMEA
     LPOPENCARDNAMEA typedef ptr OPENCARDNAMEA
-    
     OPENCARDNAMEW struct
       dwStructSize DWORD ?
       hwndOwner HWND ?
@@ -521,10 +542,8 @@ ifndef _WINSCARD_H_
       lpfnDisconnect LPOCNDSCPROC ?
       hCardHandle SCARDHANDLE ?
     OPENCARDNAMEW ends
-
     POPENCARDNAMEW typedef ptr OPENCARDNAMEW
     LPOPENCARDNAMEW typedef ptr OPENCARDNAMEW
-    
     ifdef UNICODE
       OPENCARDNAME typedef OPENCARDNAMEW
       POPENCARDNAME typedef POPENCARDNAMEW
@@ -545,7 +564,9 @@ ifndef _WINSCARD_H_
     ifdef UNICODE
       GetOpenCardName equ <GetOpenCardNameW>
     else
+      ifndef GetOpenCardName
       GetOpenCardName equ <GetOpenCardNameA>
+      endif
     endif
     SCardDlgExtendedError proto WIN_STD_CALL_CONV
     if (NTDDI_VERSION ge NTDDI_VISTA)
@@ -554,14 +575,18 @@ ifndef _WINSCARD_H_
       ifdef UNICODE
         SCardReadCache equ <SCardReadCacheW>
       else
+        ifndef SCardReadCache
         SCardReadCache equ <SCardReadCacheA>
+        endif
       endif
       SCardWriteCacheA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :ptr UUID, :DWORD, :LPSTR, :PBYTE, :DWORD
       SCardWriteCacheW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :ptr UUID, :DWORD, :LPWSTR, :PBYTE, :DWORD
       ifdef UNICODE
         SCardWriteCache equ <SCardWriteCacheW>
       else
+        ifndef SCardWriteCache
         SCardWriteCache equ <SCardWriteCacheA>
+        endif
       endif
     endif
     if (NTDDI_VERSION ge NTDDI_WIN8)
@@ -570,38 +595,41 @@ ifndef _WINSCARD_H_
       ifdef UNICODE
         SCardGetReaderIcon equ <SCardGetReaderIconW>
       else
+        ifndef SCardGetReaderIcon
         SCardGetReaderIcon equ <SCardGetReaderIconA>
+        endif
       endif
       SCardGetDeviceTypeIdA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR, :LPDWORD
       SCardGetDeviceTypeIdW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR, :LPDWORD
       ifdef UNICODE
         SCardGetDeviceTypeId equ <SCardGetDeviceTypeIdW>
       else
+        ifndef SCardGetDeviceTypeId
         SCardGetDeviceTypeId equ <SCardGetDeviceTypeIdA>
+        endif
       endif
       SCardGetReaderDeviceInstanceIdA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR, :LPSTR, :LPDWORD
       SCardGetReaderDeviceInstanceIdW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR, :LPWSTR, :LPDWORD
       ifdef UNICODE
         SCardGetReaderDeviceInstanceId equ <SCardGetReaderDeviceInstanceIdW>
       else
+        ifndef SCardGetReaderDeviceInstanceId
         SCardGetReaderDeviceInstanceId equ <SCardGetReaderDeviceInstanceIdA>
+        endif
       endif
       SCardListReadersWithDeviceInstanceIdA proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCSTR, :LPSTR, :LPDWORD
       SCardListReadersWithDeviceInstanceIdW proto WIN_STD_CALL_CONV :SCARDCONTEXT, :LPCWSTR, :LPWSTR, :LPDWORD
       ifdef UNICODE
         SCardListReadersWithDeviceInstanceId equ <SCardListReadersWithDeviceInstanceIdW>
       else
+        ifndef SCardListReadersWithDeviceInstanceId
         SCardListReadersWithDeviceInstanceId equ <SCardListReadersWithDeviceInstanceIdA>
+        endif
       endif
       SCARD_AUDIT_CHV_FAILURE equ 0h
       SCARD_AUDIT_CHV_SUCCESS equ 1h
       SCardAudit proto WIN_STD_CALL_CONV :SCARDCONTEXT, :DWORD
     endif
   endif
-  if _MSC_VER ge 1200
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

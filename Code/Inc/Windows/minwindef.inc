@@ -1,27 +1,24 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\minwindef.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 17:08:34
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\minwindef.h
+;             Created on (UTC) 11/09/2021 17:28:22
+;             Last modified on (UTC) 11/09/2021 17:28:22
 
 ifndef _MINWINDEF_
   _MINWINDEF_ equ <>
   include specstrings.inc
   include winapifamily.inc
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     ifndef NO_STRICT
       ifndef STRICT
         STRICT equ 1
       endif
     endif
-    ifdef _MAC
-      ;[...]
-    endif
+    ;[...]
     ifndef WIN32
       WIN32 equ <>
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     ifndef BASETYPES
       BASETYPES equ <>
       ULONG typedef DWORD
@@ -34,71 +31,58 @@ ifndef _MINWINDEF_
     endif
     MAX_PATH equ 260
     ifndef NULL
-      ifdef __cplusplus
-        ;[...]
-      else
-        NULL equ (0)
-      endif
+      ;[...]
+      NULL equ (0)
     endif
     ifndef FALSE
-      ;FALSE equ 0
+      FALSE equ 0
     endif
     ifndef TRUE
-      ;TRUE equ 1
+      TRUE equ 1
     endif
     ifndef IN_
-      ;IN equ <>
+      IN_ equ <>
     endif
     ifndef OUT_
-      ;OUT equ <>
+      OUT_ equ <>
     endif
     ifndef OPTIONAL
       OPTIONAL equ <>
     endif
-    ;far equ <>
-    ;near equ <>
-    if ( not Defined(_MAC)) and ((_MSC_VER ge 800) or Defined(_STDCALL_SUPPORTED))
-      ;pascal equ <__stdcall>
-    else
-      ;pascal equ <>
-    endif
+    far_ equ <>
+    near_ equ <>
+    pascal_ equ <__stdcall>
+    ;[...]
     if Defined(DOSWIN32) or Defined(_MAC)
       cdecl equ <_cdecl>
       ifndef CDECL
         CDECL equ <_cdecl>
       endif
     else
+      ifndef cdecl
       cdecl equ <>
+      endif
       ifndef CDECL
+        ifndef CDECL
         CDECL equ <>
+        endif
       endif
     endif
-    ifdef _MAC
-      ;[...]
-    elseif (_MSC_VER ge 800) or Defined(_STDCALL_SUPPORTED)
-      CALLBACK equ <__stdcall>
-      WINAPI equ <__stdcall>
-      WINAPIV equ <__cdecl>
-      APIENTRY equ <WINAPI>
-      APIPRIVATE equ <__stdcall>
-      ;PASCAL equ <__stdcall>
-    else
-      CALLBACK equ <>
-      WINAPI equ <>
-      WINAPIV equ <>
-      APIENTRY equ <WINAPI>
-      APIPRIVATE equ <>
-      ;PASCAL equ <pascal>
+    ;[...]
+    CALLBACK equ <__stdcall>
+    WINAPI equ <__stdcall>
+    WINAPIV equ <__cdecl>
+    APIENTRY equ <WINAPI>
+    APIPRIVATE equ <__stdcall>
+    PASCAL_ equ <__stdcall>
+    ifndef WINAPI_INLINE
+      WINAPI_INLINE equ <WINAPI>
     endif
-    ifndef _M_CEE_PURE
-      ifndef WINAPI_INLINE
-        WINAPI_INLINE equ <WINAPI>
-      endif
-    endif
-    ;FAR equ <far>
-    ;NEAR equ <near>
+    FAR_ equ <far>
+    NEAR_ equ <near>
     ifndef CONST
-      CONST_ equ <const_>
+      ;CONST: Overrides\CONST.inc
+      ;CONST is the segment name of the directive ".const", so it must not be defined as text
     endif
     BOOL typedef SDWORD
     FLOAT typedef REAL4
@@ -128,12 +112,14 @@ ifndef _MINWINDEF_
     ifndef NOMINMAX
       ifndef max
         max macro a, b
-          exitm <(((a) > (b)) ? (a) : (b))>
+          .err <max: C code, not translated>
+          exitm <0>
         endm
       endif
       ifndef min
         min macro a, b
-          exitm <(((a) < (b)) ? (a) : (b))>
+          .err <min: C code, not translated>
+          exitm <0>
         endm
       endif
     endif
@@ -161,33 +147,28 @@ ifndef _MINWINDEF_
     HLOCAL typedef HANDLE
     GLOBALHANDLE typedef HANDLE
     LOCALHANDLE typedef HANDLE
-    ifndef _MANAGED
-      if _MSC_VER ge 1200
-      endif
-      ifndef _MAC
-        ifdef _WIN64
-          TYPE_FARPROC typedef proto WIN_STD_CALL_CONV
-          FARPROC typedef ptr TYPE_FARPROC
-          TYPE_NEARPROC typedef proto WIN_STD_CALL_CONV
-          NEARPROC typedef ptr TYPE_NEARPROC
-          TYPE_PROC typedef proto WIN_STD_CALL_CONV
-          PROC_ typedef ptr TYPE_PROC
-        else
-          TYPE_FARPROC typedef proto WIN_STD_CALL_CONV
-          FARPROC typedef ptr TYPE_FARPROC
-          TYPE_NEARPROC typedef proto WIN_STD_CALL_CONV
-          NEARPROC typedef ptr TYPE_NEARPROC
-          TYPE_PROC typedef proto WIN_STD_CALL_CONV
-          PROC_ typedef ptr TYPE_PROC
-        endif
-      else
-        ;[...]
-      endif
-      if _MSC_VER ge 1200
-      endif
+    ifdef _WIN64
+      TYPE_FARPROC typedef proto WIN_STD_CALL_CONV
+      FARPROC typedef ptr TYPE_FARPROC
+
+      TYPE_NEARPROC typedef proto WIN_STD_CALL_CONV
+      NEARPROC typedef ptr TYPE_NEARPROC
+
+      TYPE_PROC typedef proto WIN_STD_CALL_CONV
+      PROC_ typedef ptr TYPE_PROC
+
     else
-      ;[...]
+      TYPE_FARPROC typedef proto WIN_STD_CALL_CONV
+      FARPROC typedef ptr TYPE_FARPROC
+
+      TYPE_NEARPROC typedef proto WIN_STD_CALL_CONV
+      NEARPROC typedef ptr TYPE_NEARPROC
+
+      TYPE_PROC typedef proto WIN_STD_CALL_CONV
+      PROC_ typedef ptr TYPE_PROC
+
     endif
+    ;[...]
     ATOM typedef WORD
     DECLARE_HANDLE HKEY
     PHKEY typedef ptr HKEY
@@ -202,11 +183,7 @@ ifndef _MINWINDEF_
     DECLARE_HANDLE HTASK
     DECLARE_HANDLE HWINSTA
     DECLARE_HANDLE HKL
-    ifndef _MAC
-      HFILE typedef SDWORD
-    else
-      ;[...]
-    endif
+    HFILE typedef SDWORD
     FILETIME struct
       dwLowDateTime DWORD ?
       dwHighDateTime DWORD ?
@@ -214,11 +191,6 @@ ifndef _MINWINDEF_
     _FILETIME typedef FILETIME
     PFILETIME typedef ptr FILETIME
     LPFILETIME typedef ptr FILETIME
-    
     _FILETIME_ equ <>
-    ifdef __cplusplus
-      ;[...]
-    endif
   endif
 endif
-

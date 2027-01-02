@@ -27,6 +27,9 @@
 
 MAX_BASES         equ 8                                 ;C++ base structures of a container
 
+.data
+cTopContainer     CHRA      256 dup(0)                  ;Name of the top level container or empty.
+                                                        ;Prefix of the RECORD names, see RenderBitField
 .code
 
 ; --------------------------------------------------------------------------------------------------
@@ -56,6 +59,7 @@ RenderContainer proc uses xdi pContainerType:PSTRINGA, dEmbedded:DWORD
   mov dBaseCount, 0
   .if dEmbedded == FALSE
     mov dRecordCount, 0                                 ;See BF_GetRecordNumber
+    mov cTopContainer, 0
   .endif
 
   OCall xbx::IncFile.GetNextTokenC
@@ -147,6 +151,7 @@ RenderContainer proc uses xdi pContainerType:PSTRINGA, dEmbedded:DWORD
         mov pName, xax
       .endif
       .if dEmbedded == FALSE                              ;Embedded containers must be skipped
+        invoke StrCCopyA, addr cTopContainer, pName, lengthof(cTopContainer) - 1
         IsStructure? pName
         .if eax == FALSE
           invoke StrLengthA, pName

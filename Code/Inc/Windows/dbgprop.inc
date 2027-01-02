@@ -1,13 +1,18 @@
-;Include file created by h2incX, Version C.01.00, 20/07/2019 16:32
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'D:\ObjAsm\Projects\32\h2IncX\Header_10.0.17763.0\dbgprop.h', last modified: 22/10/2018 21:37
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\dbgprop.h
+;             Created on (UTC) 11/09/2021 17:30:42
+;             Last modified on (UTC) 11/09/2021 17:30:42
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
+  ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
+  endif
 endif
 ifndef __REQUIRED_RPCSAL_H_VERSION__
+  ifndef __REQUIRED_RPCSAL_H_VERSION__
   __REQUIRED_RPCSAL_H_VERSION__ equ 100
+  endif
 endif
 include rpc.inc
 include rpcndr.inc
@@ -20,62 +25,44 @@ ifndef COM_NO_WINDOWS_H
 endif
 ifndef __dbgprop_h__
   __dbgprop_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   ifndef __IDebugProperty_FWD_DEFINED__
     __IDebugProperty_FWD_DEFINED__ equ <>
-    ;IDebugProperty typedef IDebugProperty
-    
   endif
   ifndef __IEnumDebugPropertyInfo_FWD_DEFINED__
     __IEnumDebugPropertyInfo_FWD_DEFINED__ equ <>
-    ;IEnumDebugPropertyInfo typedef IEnumDebugPropertyInfo
-    
   endif
   ifndef __IDebugExtendedProperty_FWD_DEFINED__
     __IDebugExtendedProperty_FWD_DEFINED__ equ <>
-    ;IDebugExtendedProperty typedef IDebugExtendedProperty
-    
   endif
   ifndef __IEnumDebugExtendedPropertyInfo_FWD_DEFINED__
     __IEnumDebugExtendedPropertyInfo_FWD_DEFINED__ equ <>
-    ;IEnumDebugExtendedPropertyInfo typedef IEnumDebugExtendedPropertyInfo
-    
   endif
   ifndef __IPerPropertyBrowsing2_FWD_DEFINED__
     __IPerPropertyBrowsing2_FWD_DEFINED__ equ <>
-    ;IPerPropertyBrowsing2 typedef IPerPropertyBrowsing2
-    
   endif
   ifndef __IDebugPropertyEnumType_All_FWD_DEFINED__
     __IDebugPropertyEnumType_All_FWD_DEFINED__ equ <>
-    ;IDebugPropertyEnumType_All typedef IDebugPropertyEnumType_All
-    
   endif
   ifndef __IDebugPropertyEnumType_Locals_FWD_DEFINED__
     __IDebugPropertyEnumType_Locals_FWD_DEFINED__ equ <>
-    ;IDebugPropertyEnumType_Locals typedef IDebugPropertyEnumType_Locals
-    
   endif
   ifndef __IDebugPropertyEnumType_Arguments_FWD_DEFINED__
     __IDebugPropertyEnumType_Arguments_FWD_DEFINED__ equ <>
-    ;IDebugPropertyEnumType_Arguments typedef IDebugPropertyEnumType_Arguments
-    
   endif
   ifndef __IDebugPropertyEnumType_LocalsPlusArgs_FWD_DEFINED__
     __IDebugPropertyEnumType_LocalsPlusArgs_FWD_DEFINED__ equ <>
-    ;IDebugPropertyEnumType_LocalsPlusArgs typedef IDebugPropertyEnumType_LocalsPlusArgs
-    
   endif
   ifndef __IDebugPropertyEnumType_Registers_FWD_DEFINED__
     __IDebugPropertyEnumType_Registers_FWD_DEFINED__ equ <>
-    ;IDebugPropertyEnumType_Registers typedef IDebugPropertyEnumType_Registers
-    
   endif
   include ocidl.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     externdef guidDocument:GUID
@@ -106,7 +93,7 @@ ifndef __dbgprop_h__
     DBGPROP_ATTRIB_FRAME_INFINALLYBLOCK equ 4000000h
     DBGPROP_ATTRIB_VALUE_IS_RETURN_VALUE equ 8000000h
     DBGPROP_ATTRIB_VALUE_PENDING_MUTATION equ 10000000h
-    
+
     DBGPROP_ATTRIB_FLAGS typedef DWORD
     __MIDL___MIDL_itf_dbgprop_0000_0000_0002 typedef SDWORD
     DBGPROP_INFO_NAME equ 1h
@@ -118,10 +105,10 @@ ifndef __dbgprop_h__
     DBGPROP_INFO_BEAUTIFY equ 2000000h
     DBGPROP_INFO_CALLTOSTRING equ 4000000h
     DBGPROP_INFO_AUTOEXPAND equ 8000000h
-    
+
     DBGPROP_INFO_FLAGS typedef DWORD
-    DBGPROP_INFO_STANDARD equ <((((DBGPROP_INFO_NAME or DBGPROP_INFO_TYPE) or DBGPROP_INFO_VALUE) or DBGPROP_INFO_ATTRIBUTES))>
-    DBGPROP_INFO_ALL equ <((((((DBGPROP_INFO_NAME or DBGPROP_INFO_TYPE) or DBGPROP_INFO_VALUE) or DBGPROP_INFO_FULLNAME) or DBGPROP_INFO_ATTRIBUTES) or DBGPROP_INFO_DEBUGPROP))>
+    DBGPROP_INFO_STANDARD equ ((((DBGPROP_INFO_NAME or DBGPROP_INFO_TYPE) or DBGPROP_INFO_VALUE) or DBGPROP_INFO_ATTRIBUTES))
+    DBGPROP_INFO_ALL equ ((((((DBGPROP_INFO_NAME or DBGPROP_INFO_TYPE) or DBGPROP_INFO_VALUE) or DBGPROP_INFO_FULLNAME) or DBGPROP_INFO_ATTRIBUTES) or DBGPROP_INFO_DEBUGPROP))
     OBJECT_ATTRIB_FLAGS typedef SDWORD
     OBJECT_ATTRIB_NO_ATTRIB equ 0
     OBJECT_ATTRIB_NO_NAME equ 1h
@@ -159,7 +146,7 @@ ifndef __dbgprop_h__
     OBJECT_ATTRIB_IS_INHERITED equ 40000000h
     OBJECT_ATTRIB_IS_INTERFACE equ 80000000h
     tagOBJECT_ATTRIB_FLAG typedef OBJECT_ATTRIB_FLAGS
-    
+
     PROP_INFO_FLAGS typedef SDWORD
     PROP_INFO_NAME equ 1h
     PROP_INFO_TYPE equ 2h
@@ -169,9 +156,9 @@ ifndef __dbgprop_h__
     PROP_INFO_DEBUGPROP equ 10h
     PROP_INFO_AUTOEXPAND equ 8000000h
     tagPROP_INFO_FLAGS typedef PROP_INFO_FLAGS
-    
-    PROP_INFO_STANDARD equ <((((PROP_INFO_NAME or PROP_INFO_TYPE) or PROP_INFO_VALUE) or PROP_INFO_ATTRIBUTES))>
-    PROP_INFO_ALL equ <((((((PROP_INFO_NAME or PROP_INFO_TYPE) or PROP_INFO_VALUE) or PROP_INFO_FULLNAME) or PROP_INFO_ATTRIBUTES) or PROP_INFO_DEBUGPROP))>
+
+    PROP_INFO_STANDARD equ ((((PROP_INFO_NAME or PROP_INFO_TYPE) or PROP_INFO_VALUE) or PROP_INFO_ATTRIBUTES))
+    PROP_INFO_ALL equ ((((((PROP_INFO_NAME or PROP_INFO_TYPE) or PROP_INFO_VALUE) or PROP_INFO_FULLNAME) or PROP_INFO_ATTRIBUTES) or PROP_INFO_DEBUGPROP))
     DebugPropertyInfo struct
       m_dwValidFields DWORD ?
       m_bstrName BSTR ?
@@ -181,7 +168,6 @@ ifndef __dbgprop_h__
       m_dwAttrib DWORD ?
       m_pDebugProp POINTER ?
     DebugPropertyInfo ends
-
     tagDebugPropertyInfo typedef DebugPropertyInfo
     EX_PROP_INFO_FLAGS typedef SDWORD
     EX_PROP_INFO_ID equ 100h
@@ -190,7 +176,7 @@ ifndef __dbgprop_h__
     EX_PROP_INFO_LOCKBYTES equ 800h
     EX_PROP_INFO_DEBUGEXTPROP equ 1000h
     tagEX_PROP_INFO_FLAGS typedef EX_PROP_INFO_FLAGS
-    
+
     ExtendedDebugPropertyInfo struct
       dwValidFields DWORD ?
       pszName LPOLESTR ?
@@ -205,320 +191,127 @@ ifndef __dbgprop_h__
       plbValue POINTER ?
       pDebugExtProp POINTER ?
     ExtendedDebugPropertyInfo ends
-
     tagExtendedDebugPropertyInfo typedef ExtendedDebugPropertyInfo
     externdef __MIDL_itf_dbgprop_0000_0000_v0_0_c_ifspec:RPC_IF_HANDLE
     externdef __MIDL_itf_dbgprop_0000_0000_v0_0_s_ifspec:RPC_IF_HANDLE
     ifndef __IDebugProperty_INTERFACE_DEFINED__
       __IDebugProperty_INTERFACE_DEFINED__ equ <>
       externdef IID_IDebugProperty:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IDebugPropertyVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IDebugPropertyVtbl>
-          STD_METHOD QueryInterface, :ptr IDebugProperty, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IDebugProperty
-          STD_METHOD Release, :ptr IDebugProperty
-          STD_METHOD GetPropertyInfo, :ptr IDebugProperty, :DWORD, :UINT, :ptr DebugPropertyInfo
-          STD_METHOD GetExtendedInfo, :ptr IDebugProperty, :ULONG, :ptr GUID, :ptr VARIANT
-          STD_METHOD SetValueAsString, :ptr IDebugProperty, :LPCOLESTR, :UINT
-          STD_METHOD EnumMembers, :ptr IDebugProperty, :DWORD, :UINT, :REFIID, :ptr ptr IEnumDebugPropertyInfo
-          STD_METHOD GetParent, :ptr IDebugProperty, :ptr ptr IDebugProperty
-          ??Interface equ <>
-          END_INTERFACE
-        IDebugPropertyVtbl ends
-
-        IDebugProperty struct
-          lpVtbl POINTER ?
-        IDebugProperty ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
-      IDebugProperty_RemoteGetPropertyInfo_Proxy proto WIN_STD_CALL_CONV :ptr IDebugProperty, :DWORD, :UINT, :ptr DWORD, :ptr BSTR, :ptr BSTR, :ptr BSTR, :ptr BSTR, :ptr DWORD, :ptr ptr IDebugProperty
-      IDebugProperty_RemoteGetPropertyInfo_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+      ;[...]
+      COM_INTERFACE_BEG IDebugProperty, IUnknown, <51973C50-CB0C-11d0-B5C9-00A0244A0E7A>
+        COM_MTD_STD GetPropertyInfo, DWORD, UINT, ptr DebugPropertyInfo
+        COM_MTD_STD GetExtendedInfo, ULONG, ptr GUID, ptr VARIANT
+        COM_MTD_STD SetValueAsString, LPCOLESTR, UINT
+        COM_MTD_STD EnumMembers, DWORD, UINT, REFIID, ptr ptr IEnumDebugPropertyInfo
+        COM_MTD_STD GetParent, ptr ptr IDebugProperty
+      COM_INTERFACE_END
+      @ProtoOnce IDebugProperty_RemoteGetPropertyInfo_Proxy, <WIN_STD_CALL_CONV :ptr IDebugProperty, :DWORD, :UINT, :ptr DWORD, :ptr BSTR, :ptr BSTR, :ptr BSTR, :ptr BSTR, :ptr DWORD, :ptr ptr IDebugProperty>
+      @ProtoOnce IDebugProperty_RemoteGetPropertyInfo_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
     endif
     ifndef __IEnumDebugPropertyInfo_INTERFACE_DEFINED__
       __IEnumDebugPropertyInfo_INTERFACE_DEFINED__ equ <>
       externdef IID_IEnumDebugPropertyInfo:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IEnumDebugPropertyInfoVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IEnumDebugPropertyInfoVtbl>
-          STD_METHOD QueryInterface, :ptr IEnumDebugPropertyInfo, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IEnumDebugPropertyInfo
-          STD_METHOD Release, :ptr IEnumDebugPropertyInfo
-          STD_METHOD Next, :ptr IEnumDebugPropertyInfo, :ULONG, :ptr DebugPropertyInfo, :ptr ULONG
-          STD_METHOD Skip, :ptr IEnumDebugPropertyInfo, :ULONG
-          STD_METHOD Reset, :ptr IEnumDebugPropertyInfo
-          STD_METHOD Clone, :ptr IEnumDebugPropertyInfo, :ptr ptr IEnumDebugPropertyInfo
-          STD_METHOD GetCount, :ptr IEnumDebugPropertyInfo, :ptr ULONG
-          ??Interface equ <>
-          END_INTERFACE
-        IEnumDebugPropertyInfoVtbl ends
-
-        IEnumDebugPropertyInfo struct
-          lpVtbl POINTER ?
-        IEnumDebugPropertyInfo ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
-      IEnumDebugPropertyInfo_RemoteNext_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugPropertyInfo, :ULONG, :ptr DebugPropertyInfo, :ptr ULONG
-      IEnumDebugPropertyInfo_RemoteNext_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+      ;[...]
+      COM_INTERFACE_BEG IEnumDebugPropertyInfo, IUnknown, <51973C51-CB0C-11d0-B5C9-00A0244A0E7A>
+        COM_MTD_STD Next, ULONG, ptr DebugPropertyInfo, ptr ULONG
+        COM_MTD_STD Skip, ULONG
+        COM_MTD_STD Reset
+        COM_MTD_STD Clone, ptr ptr IEnumDebugPropertyInfo
+        COM_MTD_STD GetCount, ptr ULONG
+      COM_INTERFACE_END
+      @ProtoOnce IEnumDebugPropertyInfo_RemoteNext_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugPropertyInfo, :ULONG, :ptr DebugPropertyInfo, :ptr ULONG>
+      @ProtoOnce IEnumDebugPropertyInfo_RemoteNext_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
     endif
     ifndef __IDebugExtendedProperty_INTERFACE_DEFINED__
       __IDebugExtendedProperty_INTERFACE_DEFINED__ equ <>
       externdef IID_IDebugExtendedProperty:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IDebugExtendedPropertyVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IDebugExtendedPropertyVtbl>
-          STD_METHOD QueryInterface, :ptr IDebugExtendedProperty, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IDebugExtendedProperty
-          STD_METHOD Release, :ptr IDebugExtendedProperty
-          STD_METHOD GetPropertyInfo, :ptr IDebugExtendedProperty, :DWORD, :UINT, :ptr DebugPropertyInfo
-          STD_METHOD GetExtendedInfo, :ptr IDebugExtendedProperty, :ULONG, :ptr GUID, :ptr VARIANT
-          STD_METHOD SetValueAsString, :ptr IDebugExtendedProperty, :LPCOLESTR, :UINT
-          STD_METHOD EnumMembers, :ptr IDebugExtendedProperty, :DWORD, :UINT, :REFIID, :ptr ptr IEnumDebugPropertyInfo
-          STD_METHOD GetParent, :ptr IDebugExtendedProperty, :ptr ptr IDebugProperty
-          STD_METHOD GetExtendedPropertyInfo, :ptr IDebugExtendedProperty, :DWORD, :UINT, :ptr ExtendedDebugPropertyInfo
-          STD_METHOD EnumExtendedMembers, :ptr IDebugExtendedProperty, :DWORD, :UINT, :ptr ptr IEnumDebugExtendedPropertyInfo
-          ??Interface equ <>
-          END_INTERFACE
-        IDebugExtendedPropertyVtbl ends
-
-        IDebugExtendedProperty struct
-          lpVtbl POINTER ?
-        IDebugExtendedProperty ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IDebugExtendedProperty, IDebugProperty, <51973C52-CB0C-11d0-B5C9-00A0244A0E7A>
+        COM_MTD_STD GetExtendedPropertyInfo, DWORD, UINT, ptr ExtendedDebugPropertyInfo
+        COM_MTD_STD EnumExtendedMembers, DWORD, UINT, ptr ptr IEnumDebugExtendedPropertyInfo
+      COM_INTERFACE_END
     endif
     ifndef __IEnumDebugExtendedPropertyInfo_INTERFACE_DEFINED__
       __IEnumDebugExtendedPropertyInfo_INTERFACE_DEFINED__ equ <>
       externdef IID_IEnumDebugExtendedPropertyInfo:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IEnumDebugExtendedPropertyInfoVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IEnumDebugExtendedPropertyInfoVtbl>
-          STD_METHOD QueryInterface, :ptr IEnumDebugExtendedPropertyInfo, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IEnumDebugExtendedPropertyInfo
-          STD_METHOD Release, :ptr IEnumDebugExtendedPropertyInfo
-          STD_METHOD Next, :ptr IEnumDebugExtendedPropertyInfo, :ULONG, :ptr ExtendedDebugPropertyInfo, :ptr ULONG
-          STD_METHOD Skip, :ptr IEnumDebugExtendedPropertyInfo, :ULONG
-          STD_METHOD Reset, :ptr IEnumDebugExtendedPropertyInfo
-          STD_METHOD Clone, :ptr IEnumDebugExtendedPropertyInfo, :ptr ptr IEnumDebugExtendedPropertyInfo
-          STD_METHOD GetCount, :ptr IEnumDebugExtendedPropertyInfo, :ptr ULONG
-          ??Interface equ <>
-          END_INTERFACE
-        IEnumDebugExtendedPropertyInfoVtbl ends
-
-        IEnumDebugExtendedPropertyInfo struct
-          lpVtbl POINTER ?
-        IEnumDebugExtendedPropertyInfo ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IEnumDebugExtendedPropertyInfo, IUnknown, <51973C53-CB0C-11d0-B5C9-00A0244A0E7A>
+        COM_MTD_STD Next, ULONG, ptr ExtendedDebugPropertyInfo, ptr ULONG
+        COM_MTD_STD Skip, ULONG
+        COM_MTD_STD Reset
+        COM_MTD_STD Clone, ptr ptr IEnumDebugExtendedPropertyInfo
+        COM_MTD_STD GetCount, ptr ULONG
+      COM_INTERFACE_END
     endif
     ifndef __IPerPropertyBrowsing2_INTERFACE_DEFINED__
       __IPerPropertyBrowsing2_INTERFACE_DEFINED__ equ <>
       externdef IID_IPerPropertyBrowsing2:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPerPropertyBrowsing2Vtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPerPropertyBrowsing2Vtbl>
-          STD_METHOD QueryInterface, :ptr IPerPropertyBrowsing2, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPerPropertyBrowsing2
-          STD_METHOD Release, :ptr IPerPropertyBrowsing2
-          STD_METHOD GetDisplayString, :ptr IPerPropertyBrowsing2, :DISPID, :ptr BSTR
-          STD_METHOD MapPropertyToPage, :ptr IPerPropertyBrowsing2, :DISPID, :ptr CLSID
-          STD_METHOD GetPredefinedStrings, :ptr IPerPropertyBrowsing2, :DISPID, :ptr CALPOLESTR, :ptr CADWORD
-          STD_METHOD SetPredefinedValue, :ptr IPerPropertyBrowsing2, :DISPID, :DWORD
-          ??Interface equ <>
-          END_INTERFACE
-        IPerPropertyBrowsing2Vtbl ends
-
-        IPerPropertyBrowsing2 struct
-          lpVtbl POINTER ?
-        IPerPropertyBrowsing2 ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPerPropertyBrowsing2, IUnknown, <51973C54-CB0C-11d0-B5C9-00A0244A0E7A>
+        COM_MTD_STD GetDisplayString, DISPID, ptr BSTR
+        COM_MTD_STD MapPropertyToPage, DISPID, ptr CLSID
+        COM_MTD_STD GetPredefinedStrings, DISPID, ptr CALPOLESTR, ptr CADWORD
+        COM_MTD_STD SetPredefinedValue, DISPID, DWORD
+      COM_INTERFACE_END
     endif
     ifndef __IDebugPropertyEnumType_All_INTERFACE_DEFINED__
       __IDebugPropertyEnumType_All_INTERFACE_DEFINED__ equ <>
       externdef IID_IDebugPropertyEnumType_All:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IDebugPropertyEnumType_AllVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IDebugPropertyEnumType_AllVtbl>
-          STD_METHOD QueryInterface, :ptr IDebugPropertyEnumType_All, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IDebugPropertyEnumType_All
-          STD_METHOD Release, :ptr IDebugPropertyEnumType_All
-          STD_METHOD GetName, :ptr IDebugPropertyEnumType_All, :ptr BSTR
-          ??Interface equ <>
-          END_INTERFACE
-        IDebugPropertyEnumType_AllVtbl ends
-
-        IDebugPropertyEnumType_All struct
-          lpVtbl POINTER ?
-        IDebugPropertyEnumType_All ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IDebugPropertyEnumType_All, IUnknown, <51973C55-CB0C-11d0-B5C9-00A0244A0E7A>
+        COM_MTD_STD GetName, ptr BSTR
+      COM_INTERFACE_END
     endif
     ifndef __IDebugPropertyEnumType_Locals_INTERFACE_DEFINED__
       __IDebugPropertyEnumType_Locals_INTERFACE_DEFINED__ equ <>
       externdef IID_IDebugPropertyEnumType_Locals:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IDebugPropertyEnumType_LocalsVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IDebugPropertyEnumType_LocalsVtbl>
-          STD_METHOD QueryInterface, :ptr IDebugPropertyEnumType_Locals, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IDebugPropertyEnumType_Locals
-          STD_METHOD Release, :ptr IDebugPropertyEnumType_Locals
-          STD_METHOD GetName, :ptr IDebugPropertyEnumType_Locals, :ptr BSTR
-          ??Interface equ <>
-          END_INTERFACE
-        IDebugPropertyEnumType_LocalsVtbl ends
-
-        IDebugPropertyEnumType_Locals struct
-          lpVtbl POINTER ?
-        IDebugPropertyEnumType_Locals ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IDebugPropertyEnumType_Locals, IDebugPropertyEnumType_All, <51973C56-CB0C-11d0-B5C9-00A0244A0E7A>
+      COM_INTERFACE_END
     endif
     ifndef __IDebugPropertyEnumType_Arguments_INTERFACE_DEFINED__
       __IDebugPropertyEnumType_Arguments_INTERFACE_DEFINED__ equ <>
       externdef IID_IDebugPropertyEnumType_Arguments:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IDebugPropertyEnumType_ArgumentsVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IDebugPropertyEnumType_ArgumentsVtbl>
-          STD_METHOD QueryInterface, :ptr IDebugPropertyEnumType_Arguments, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IDebugPropertyEnumType_Arguments
-          STD_METHOD Release, :ptr IDebugPropertyEnumType_Arguments
-          STD_METHOD GetName, :ptr IDebugPropertyEnumType_Arguments, :ptr BSTR
-          ??Interface equ <>
-          END_INTERFACE
-        IDebugPropertyEnumType_ArgumentsVtbl ends
-
-        IDebugPropertyEnumType_Arguments struct
-          lpVtbl POINTER ?
-        IDebugPropertyEnumType_Arguments ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IDebugPropertyEnumType_Arguments, IDebugPropertyEnumType_All, <51973C57-CB0C-11d0-B5C9-00A0244A0E7A>
+      COM_INTERFACE_END
     endif
     ifndef __IDebugPropertyEnumType_LocalsPlusArgs_INTERFACE_DEFINED__
       __IDebugPropertyEnumType_LocalsPlusArgs_INTERFACE_DEFINED__ equ <>
       externdef IID_IDebugPropertyEnumType_LocalsPlusArgs:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IDebugPropertyEnumType_LocalsPlusArgsVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IDebugPropertyEnumType_LocalsPlusArgsVtbl>
-          STD_METHOD QueryInterface, :ptr IDebugPropertyEnumType_LocalsPlusArgs, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IDebugPropertyEnumType_LocalsPlusArgs
-          STD_METHOD Release, :ptr IDebugPropertyEnumType_LocalsPlusArgs
-          STD_METHOD GetName, :ptr IDebugPropertyEnumType_LocalsPlusArgs, :ptr BSTR
-          ??Interface equ <>
-          END_INTERFACE
-        IDebugPropertyEnumType_LocalsPlusArgsVtbl ends
-
-        IDebugPropertyEnumType_LocalsPlusArgs struct
-          lpVtbl POINTER ?
-        IDebugPropertyEnumType_LocalsPlusArgs ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IDebugPropertyEnumType_LocalsPlusArgs, IDebugPropertyEnumType_All, <51973C58-CB0C-11d0-B5C9-00A0244A0E7A>
+      COM_INTERFACE_END
     endif
     ifndef __IDebugPropertyEnumType_Registers_INTERFACE_DEFINED__
       __IDebugPropertyEnumType_Registers_INTERFACE_DEFINED__ equ <>
       externdef IID_IDebugPropertyEnumType_Registers:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IDebugPropertyEnumType_RegistersVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IDebugPropertyEnumType_RegistersVtbl>
-          STD_METHOD QueryInterface, :ptr IDebugPropertyEnumType_Registers, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IDebugPropertyEnumType_Registers
-          STD_METHOD Release, :ptr IDebugPropertyEnumType_Registers
-          STD_METHOD GetName, :ptr IDebugPropertyEnumType_Registers, :ptr BSTR
-          ??Interface equ <>
-          END_INTERFACE
-        IDebugPropertyEnumType_RegistersVtbl ends
-
-        IDebugPropertyEnumType_Registers struct
-          lpVtbl POINTER ?
-        IDebugPropertyEnumType_Registers ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IDebugPropertyEnumType_Registers, IDebugPropertyEnumType_All, <51973C59-CB0C-11d0-B5C9-00A0244A0E7A>
+      COM_INTERFACE_END
     endif
   endif
   externdef __MIDL_itf_dbgprop_0000_0010_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_dbgprop_0000_0010_v0_0_s_ifspec:RPC_IF_HANDLE
-  BSTR_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR
-  BSTR_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR
-  VARIANT_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT
-  VARIANT_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT
-  BSTR_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR
-  BSTR_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR
-  VARIANT_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT
-  VARIANT_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT
-  IDebugProperty_GetPropertyInfo_Proxy proto WIN_STD_CALL_CONV :ptr IDebugProperty, :DWORD, :UINT, :ptr DebugPropertyInfo
-  IDebugProperty_GetPropertyInfo_Stub proto WIN_STD_CALL_CONV :ptr IDebugProperty, :DWORD, :UINT, :ptr DWORD, :ptr BSTR, :ptr BSTR, :ptr BSTR, :ptr BSTR, :ptr DWORD, :ptr ptr IDebugProperty
-  IEnumDebugPropertyInfo_Next_Proxy proto WIN_STD_CALL_CONV :ptr IEnumDebugPropertyInfo, :ULONG, :ptr DebugPropertyInfo, :ptr ULONG
-  IEnumDebugPropertyInfo_Next_Stub proto WIN_STD_CALL_CONV :ptr IEnumDebugPropertyInfo, :ULONG, :ptr DebugPropertyInfo, :ptr ULONG
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @ProtoOnce BSTR_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR>
+  @ProtoOnce BSTR_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR>
+  @ProtoOnce VARIANT_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT>
+  @ProtoOnce BSTR_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR>
+  @ProtoOnce BSTR_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR>
+  @ProtoOnce VARIANT_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT>
+  @ProtoOnce IDebugProperty_GetPropertyInfo_Proxy, <WIN_STD_CALL_CONV :ptr IDebugProperty, :DWORD, :UINT, :ptr DebugPropertyInfo>
+  @ProtoOnce IDebugProperty_GetPropertyInfo_Stub, <WIN_STD_CALL_CONV :ptr IDebugProperty, :DWORD, :UINT, :ptr DWORD, :ptr BSTR, :ptr BSTR, :ptr BSTR, :ptr BSTR, :ptr DWORD, :ptr ptr IDebugProperty>
+  @ProtoOnce IEnumDebugPropertyInfo_Next_Proxy, <WIN_STD_CALL_CONV :ptr IEnumDebugPropertyInfo, :ULONG, :ptr DebugPropertyInfo, :ptr ULONG>
+  @ProtoOnce IEnumDebugPropertyInfo_Next_Stub, <WIN_STD_CALL_CONV :ptr IEnumDebugPropertyInfo, :ULONG, :ptr DebugPropertyInfo, :ptr ULONG>
+  ;[...]
 endif
- 

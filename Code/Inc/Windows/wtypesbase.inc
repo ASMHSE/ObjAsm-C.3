@@ -1,13 +1,18 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\wtypesbase.h', last modified: 28/08/2017 15:00
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\wtypesbase.h
+;             Created on (UTC) 11/09/2021 17:33:14
+;             Last modified on (UTC) 11/09/2021 17:33:14
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
+  ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
+  endif
 endif
 ifndef __REQUIRED_RPCSAL_H_VERSION__
+  ifndef __REQUIRED_RPCSAL_H_VERSION__
   __REQUIRED_RPCSAL_H_VERSION__ equ 100
+  endif
 endif
 include rpc.inc
 include rpcndr.inc
@@ -16,30 +21,27 @@ ifndef __RPCNDR_H_VERSION__
 endif
 ifndef __wtypesbase_h__
   __wtypesbase_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   include basetsd.inc
   include guiddef.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if (_MSC_VER ge 1020)
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
   externdef __MIDL_itf_wtypesbase_0000_0000_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_wtypesbase_0000_0000_v0_0_s_ifspec:RPC_IF_HANDLE
   ifndef __IWinTypesBase_INTERFACE_DEFINED__
     __IWinTypesBase_INTERFACE_DEFINED__ equ <>
-    if 0
-      ;[...]
-    endif
+    ;[...]
     if Defined(_WIN32) and  not Defined(OLE2ANSI)
       OLECHAR typedef WCHAR
       LPOLESTR typedef ptr OLECHAR
       LPCOLESTR typedef ptr OLECHAR
       OLESTR macro str_
-        exitm <L ## str_>
+        .err <OLESTR: C code, not translated>
+        exitm <0>
       endm
     else
       OLECHAR typedef SBYTE
@@ -71,21 +73,19 @@ ifndef __wtypesbase_h__
       PLONGLONG typedef ptr LONGLONG
       PULONGLONG typedef ptr ULONGLONG
     endif
-    if 0
-      ;[...]
-    endif
+    ;[...]
     ifndef _WINBASE_
       ifndef _FILETIME_
+        ifndef _FILETIME_
         _FILETIME_ equ <>
+        endif
         FILETIME struct
           dwLowDateTime DWORD ?
           dwHighDateTime DWORD ?
         FILETIME ends
         _FILETIME typedef FILETIME
-        PFILETIME typedef ptr _FILETIME
-        
-        LPFILETIME typedef ptr _FILETIME
-        
+        PFILETIME typedef ptr FILETIME
+        LPFILETIME typedef ptr FILETIME
       endif
       ifndef _SYSTEMTIME_
         _SYSTEMTIME_ equ <>
@@ -100,10 +100,8 @@ ifndef __wtypesbase_h__
           wMilliseconds WORD ?
         SYSTEMTIME ends
         _SYSTEMTIME typedef SYSTEMTIME
-        PSYSTEMTIME typedef ptr _SYSTEMTIME
-        
-        LPSYSTEMTIME typedef ptr _SYSTEMTIME
-        
+        PSYSTEMTIME typedef ptr SYSTEMTIME
+        LPSYSTEMTIME typedef ptr SYSTEMTIME
       endif
       ifndef _SECURITY_ATTRIBUTES_
         _SECURITY_ATTRIBUTES_ equ <>
@@ -113,10 +111,8 @@ ifndef __wtypesbase_h__
           bInheritHandle BOOL ?
         SECURITY_ATTRIBUTES ends
         _SECURITY_ATTRIBUTES typedef SECURITY_ATTRIBUTES
-        PSECURITY_ATTRIBUTES typedef ptr _SECURITY_ATTRIBUTES
-        
-        LPSECURITY_ATTRIBUTES typedef ptr _SECURITY_ATTRIBUTES
-        
+        PSECURITY_ATTRIBUTES typedef ptr SECURITY_ATTRIBUTES
+        LPSECURITY_ATTRIBUTES typedef ptr SECURITY_ATTRIBUTES
       endif
       ifndef SECURITY_DESCRIPTOR_REVISION
         SECURITY_DESCRIPTOR_CONTROL typedef USHORT
@@ -141,8 +137,7 @@ ifndef __wtypesbase_h__
           Dacl PACL ?
         SECURITY_DESCRIPTOR ends
         _SECURITY_DESCRIPTOR typedef SECURITY_DESCRIPTOR
-        PISECURITY_DESCRIPTOR typedef ptr _SECURITY_DESCRIPTOR
-        
+        PISECURITY_DESCRIPTOR typedef ptr SECURITY_DESCRIPTOR
       endif
     endif
     COAUTHIDENTITY struct
@@ -168,15 +163,16 @@ ifndef __wtypesbase_h__
     SCODE typedef LONG
     PSCODE typedef ptr SCODE
     ifndef _HRESULT_DEFINED
+      ifndef _HRESULT_DEFINED
       _HRESULT_DEFINED equ <>
-      ifdef __midl
-        ;[...]
-      else
-        HRESULT typedef LONG
       endif
+      ;[...]
+      HRESULT typedef LONG
     endif
     ifndef __OBJECTID_DEFINED
+      ifndef __OBJECTID_DEFINED
       __OBJECTID_DEFINED equ <>
+      endif
       _OBJECTID_DEFINED equ <>
       OBJECTID struct
         Lineage GUID <>
@@ -184,9 +180,7 @@ ifndef __wtypesbase_h__
       OBJECTID ends
       _OBJECTID typedef OBJECTID
     endif
-    if 0
-      ;[...]
-    endif
+    ;[...]
     MEMCTX typedef SDWORD
     MEMCTX_TASK equ 1
     MEMCTX_SHARED equ 2
@@ -194,7 +188,7 @@ ifndef __wtypesbase_h__
     MEMCTX_UNKNOWN equ -1
     MEMCTX_SAME equ -2
     tagMEMCTX typedef MEMCTX
-    
+
     ifndef _ROTREGFLAGS_DEFINED
       _ROTREGFLAGS_DEFINED equ <>
       ROTREGFLAGS_ALLOWANYCLIENT equ 1h
@@ -214,6 +208,8 @@ ifndef __wtypesbase_h__
       APPIDREGFLAGS_RESERVED5 equ 400h
       APPIDREGFLAGS_AAA_NO_IMPLICIT_ACTIVATE_AS_IU equ 800h
       APPIDREGFLAGS_RESERVED7 equ 1000h
+      APPIDREGFLAGS_RESERVED8 equ 2000h
+      APPIDREGFLAGS_RESERVED9 equ 4000h
     endif
     ifndef _DCOMSCM_REMOTECALL_FLAGS_DEFINED
       _DCOMSCM_REMOTECALL_FLAGS_DEFINED equ <>
@@ -243,19 +239,20 @@ ifndef __wtypesbase_h__
     CLSCTX_DISABLE_AAA equ 8000h
     CLSCTX_ENABLE_AAA equ 10000h
     CLSCTX_FROM_DEFAULT_CONTEXT equ 20000h
-    CLSCTX_ACTIVATE_32_BIT_SERVER equ 40000h
+    CLSCTX_ACTIVATE_X86_SERVER equ 40000h
+    CLSCTX_ACTIVATE_32_BIT_SERVER equ CLSCTX_ACTIVATE_X86_SERVER
     CLSCTX_ACTIVATE_64_BIT_SERVER equ 80000h
     CLSCTX_ENABLE_CLOAKING equ 100000h
     CLSCTX_APPCONTAINER equ 400000h
     CLSCTX_ACTIVATE_AAA_AS_IU equ 800000h
+    CLSCTX_RESERVED6 equ 1000000h
+    CLSCTX_ACTIVATE_ARM32_SERVER equ 2000000h
     CLSCTX_PS_DLL equ 80000000h
     tagCLSCTX typedef CLSCTX
-    
-    CLSCTX_VALID_MASK equ <>
-    ;(CLSCTX_INPROC_SERVER or CLSCTX_INPROC_HANDLER or CLSCTX_LOCAL_SERVER or CLSCTX_INPROC_SERVER16 or CLSCTX_REMOTE_SERVER or 
-    ;CLSCTX_NO_CODE_DOWNLOAD or CLSCTX_NO_CUSTOM_MARSHAL or CLSCTX_ENABLE_CODE_DOWNLOAD or CLSCTX_NO_FAILURE_LOG or 
-    ;CLSCTX_DISABLE_AAA or CLSCTX_ENABLE_AAA or CLSCTX_FROM_DEFAULT_CONTEXT or CLSCTX_ACTIVATE_32_BIT_SERVER or 
-    ;CLSCTX_ACTIVATE_64_BIT_SERVER or CLSCTX_ENABLE_CLOAKING or CLSCTX_APPCONTAINER or CLSCTX_ACTIVATE_AAA_AS_IU or CLSCTX_PS_DLL)
+
+    CLSCTX_VALID_MASK = (CLSCTX_INPROC_SERVER or CLSCTX_INPROC_HANDLER or CLSCTX_LOCAL_SERVER or CLSCTX_INPROC_SERVER16 or CLSCTX_REMOTE_SERVER or CLSCTX_NO_CODE_DOWNLOAD or CLSCTX_NO_CUSTOM_MARSHAL or CLSCTX_ENABLE_CODE_DOWNLOAD or CLSCTX_NO_FAILURE_LOG)
+    CLSCTX_VALID_MASK = (CLSCTX_VALID_MASK or CLSCTX_DISABLE_AAA or CLSCTX_ENABLE_AAA or CLSCTX_FROM_DEFAULT_CONTEXT or CLSCTX_ACTIVATE_X86_SERVER or CLSCTX_ACTIVATE_64_BIT_SERVER or CLSCTX_ENABLE_CLOAKING or CLSCTX_APPCONTAINER or CLSCTX_ACTIVATE_AAA_AS_IU or CLSCTX_RESERVED6)
+    CLSCTX_VALID_MASK = (CLSCTX_VALID_MASK or CLSCTX_ACTIVATE_ARM32_SERVER or CLSCTX_PS_DLL)
     MSHLFLAGS typedef SDWORD
     MSHLFLAGS_NORMAL equ 0
     MSHLFLAGS_TABLESTRONG equ 1
@@ -266,15 +263,16 @@ ifndef __wtypesbase_h__
     MSHLFLAGS_RESERVED3 equ 32
     MSHLFLAGS_RESERVED4 equ 64
     tagMSHLFLAGS typedef MSHLFLAGS
-    
+
     MSHCTX typedef SDWORD
     MSHCTX_LOCAL equ 0
     MSHCTX_NOSHAREDMEM equ 1
     MSHCTX_DIFFERENTMACHINE equ 2
     MSHCTX_INPROC equ 3
     MSHCTX_CROSSCTX equ 4
+    MSHCTX_CONTAINER equ 5
     tagMSHCTX typedef MSHCTX
-    
+
     BYTE_BLOB struct
       clSize ULONG ?
       abData byte 1 dup (?)
@@ -340,20 +338,22 @@ ifndef __wtypesbase_h__
       pBlobData POINTER ?
     BLOB ends
     tagBLOB typedef BLOB
-    LPBLOB typedef ptr tagBLOB
-    
+    LPBLOB typedef ptr BLOB
   endif
   ifndef SID_IDENTIFIER_AUTHORITY_DEFINED
+    ifndef SID_IDENTIFIER_AUTHORITY_DEFINED
     SID_IDENTIFIER_AUTHORITY_DEFINED equ <>
+    endif
     SID_IDENTIFIER_AUTHORITY struct
       Value UCHAR 6 dup (?)
     SID_IDENTIFIER_AUTHORITY ends
     _SID_IDENTIFIER_AUTHORITY typedef SID_IDENTIFIER_AUTHORITY
-    PSID_IDENTIFIER_AUTHORITY typedef ptr _SID_IDENTIFIER_AUTHORITY
-    
+    PSID_IDENTIFIER_AUTHORITY typedef ptr SID_IDENTIFIER_AUTHORITY
   endif
   ifndef SID_DEFINED
+    ifndef SID_DEFINED
     SID_DEFINED equ <>
+    endif
     SID struct
       Revision BYTE ?
       SubAuthorityCount BYTE ?
@@ -361,22 +361,15 @@ ifndef __wtypesbase_h__
       SubAuthority ULONG 1 dup (?)
     SID ends
     _SID typedef SID
-    PISID typedef ptr _SID
-    
+    PISID typedef ptr SID
     SID_AND_ATTRIBUTES struct
       Sid POINTER ?
       Attributes DWORD ?
     SID_AND_ATTRIBUTES ends
     _SID_AND_ATTRIBUTES typedef SID_AND_ATTRIBUTES
-    PSID_AND_ATTRIBUTES typedef ptr _SID_AND_ATTRIBUTES
-    
-  endif
-  if _MSC_VER ge 1200
+    PSID_AND_ATTRIBUTES typedef ptr SID_AND_ATTRIBUTES
   endif
   externdef __MIDL_itf_wtypesbase_0000_0001_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_wtypesbase_0000_0001_v0_0_s_ifspec:RPC_IF_HANDLE
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

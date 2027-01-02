@@ -1,38 +1,41 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\propkeydef.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\propkeydef.h
+;             Created on (UTC) 27/11/2026 12:29:27
+;             Last modified on (UTC) 21/06/2021 16:00:30
 
 ifndef PID_FIRST_USABLE
+  ifndef PID_FIRST_USABLE
   PID_FIRST_USABLE equ 2
+  endif
 endif
 ifndef REFPROPERTYKEY
-  ifdef __cplusplus
-    ;[...]
-  else
-    REFPROPERTYKEY equ <ptr PROPERTYKEY>
-  endif
+  ;[...]
+  REFPROPERTYKEY typedef ptr PROPERTYKEY
 endif
 ifdef DEFINE_PROPERTYKEY
 endif
 ifdef INITGUID
+  ifndef DEFINE_PROPERTYKEY
   DEFINE_PROPERTYKEY macro name_, l, w1, w2, b1, b2, b3, b4, b5, b6, b7, b8, pid
-    name_ PROPERTYKEY { { l, w1, w2, { b1, b2, b3, b4, b5, b6, b7, b8 } }, pid }>
+    .err <DEFINE_PROPERTYKEY: C code, not translated>
+    exitm <0>
   endm
+  endif
 else
+  ifndef DEFINE_PROPERTYKEY
   DEFINE_PROPERTYKEY macro name_, l, w1, w2, b1, b2, b3, b4, b5, b6, b7, b8, pid
-    name_ PROPERTYKEY {}
+    .err <DEFINE_PROPERTYKEY: C code, not translated>
+    exitm <0>
   endm
+  endif
 endif
 ifndef IsEqualPropertyKey
   IsEqualPropertyKey macro a, b
-    exitm <(((a).pid == (b).pid) and IsEqualIID((a).fmtid, (b).fmtid))>
+    exitm <(((a).pid eq (b).pid) and IsEqualIID((a).fmtid, (b).fmtid))>
   endm
 endif
 ifndef _PROPERTYKEY_EQUALITY_OPERATORS_
   _PROPERTYKEY_EQUALITY_OPERATORS_ equ <>
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

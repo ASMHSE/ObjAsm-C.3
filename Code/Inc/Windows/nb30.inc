@@ -1,18 +1,13 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\nb30.h', last modified: 19/04/2018 10:44
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\nb30.h
+;             Created on (UTC) 21/06/2021 17:58:10
+;             Last modified on (UTC) 21/06/2021 17:58:10
 
 ifndef NCB_INCLUDED
   NCB_INCLUDED equ <>
-  if _MSC_VER gt 1000
-  endif
   include winapifamily.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     NCBNAMSZ equ 16
     MAX_LANA equ 254
@@ -27,8 +22,9 @@ ifndef NCB_INCLUDED
       ncb_name UCHAR NCBNAMSZ dup (?)
       ncb_rto UCHAR ?
       ncb_sto UCHAR ?
-      TYPE_ncb_post typedef proto WIN_STD_CALL_CONV :ptr _NCB
-      ncb_post typedef ptr TYPE_ncb_post
+      TYPE_NCB_ncb_post typedef proto WIN_STD_CALL_CONV :ptr NCB
+      PNCB_ncb_post typedef ptr TYPE_NCB_ncb_post
+      ncb_post PNCB_ncb_post ?
       ncb_lana_num UCHAR ?
       ncb_cmd_cplt UCHAR ?
       ifdef _WIN64
@@ -38,9 +34,8 @@ ifndef NCB_INCLUDED
       endif
       ncb_event HANDLE ?
     NCB ends
-;    _NCB typedef NCB
+    _NCB typedef NCB
     PNCB typedef ptr NCB
-    
     ADAPTER_STATUS struct
       adapter_address UCHAR 6 dup (?)
       rev_major UCHAR ?
@@ -72,7 +67,6 @@ ifndef NCB_INCLUDED
     ADAPTER_STATUS ends
     _ADAPTER_STATUS typedef ADAPTER_STATUS
     PADAPTER_STATUS typedef ptr ADAPTER_STATUS
-    
     NAME_BUFFER struct
       name_ UCHAR NCBNAMSZ dup (?)
       name_num UCHAR ?
@@ -80,7 +74,6 @@ ifndef NCB_INCLUDED
     NAME_BUFFER ends
     _NAME_BUFFER typedef NAME_BUFFER
     PNAME_BUFFER typedef ptr NAME_BUFFER
-    
     NAME_FLAGS_MASK equ 87h
     GROUP_NAME equ 80h
     UNIQUE_NAME equ 00h
@@ -97,7 +90,6 @@ ifndef NCB_INCLUDED
     SESSION_HEADER ends
     _SESSION_HEADER typedef SESSION_HEADER
     PSESSION_HEADER typedef ptr SESSION_HEADER
-    
     SESSION_BUFFER struct
       lsn UCHAR ?
       state UCHAR ?
@@ -108,7 +100,6 @@ ifndef NCB_INCLUDED
     SESSION_BUFFER ends
     _SESSION_BUFFER typedef SESSION_BUFFER
     PSESSION_BUFFER typedef ptr SESSION_BUFFER
-    
     LISTEN_OUTSTANDING equ 01h
     CALL_PENDING equ 02h
     SESSION_ESTABLISHED equ 03h
@@ -121,7 +112,6 @@ ifndef NCB_INCLUDED
     LANA_ENUM ends
     _LANA_ENUM typedef LANA_ENUM
     PLANA_ENUM typedef ptr LANA_ENUM
-    
     FIND_NAME_HEADER struct
       node_count WORD ?
       reserved UCHAR ?
@@ -129,7 +119,6 @@ ifndef NCB_INCLUDED
     FIND_NAME_HEADER ends
     _FIND_NAME_HEADER typedef FIND_NAME_HEADER
     PFIND_NAME_HEADER typedef ptr FIND_NAME_HEADER
-    
     FIND_NAME_BUFFER struct
       length_ UCHAR ?
       access_control UCHAR ?
@@ -140,7 +129,6 @@ ifndef NCB_INCLUDED
     FIND_NAME_BUFFER ends
     _FIND_NAME_BUFFER typedef FIND_NAME_BUFFER
     PFIND_NAME_BUFFER typedef ptr FIND_NAME_BUFFER
-    
     ACTION_HEADER struct
       transport_id ULONG ?
       action_code USHORT ?
@@ -148,7 +136,6 @@ ifndef NCB_INCLUDED
     ACTION_HEADER ends
     _ACTION_HEADER typedef ACTION_HEADER
     PACTION_HEADER typedef ptr ACTION_HEADER
-    
     ALL_TRANSPORTS equ <"M",0o,0o,0o>
     MS_NBF equ <"MNBF">
     NCBCALL equ 10h
@@ -218,12 +205,7 @@ ifndef NCB_INCLUDED
     NRC_SYSTEM equ 40h
     NRC_PENDING equ 0ffh
     Netbios proto WIN_STD_CALL_CONV :PNCB
-    NCB_POST equ < void>
+    NCB_POST equ < CALLBACK>
   endif
-  if _MSC_VER ge 1200
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

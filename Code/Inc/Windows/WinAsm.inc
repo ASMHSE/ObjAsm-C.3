@@ -203,6 +203,9 @@ ifndef _INC_WINASM
   _WIN32_WINNT_WIN10_RS3    equ   0A000004h             ;Redstone 3,  Windows 10 version 1709 "Fall Creators Update"
   _WIN32_WINNT_WIN10_RS4    equ   0A000005h             ;Redstone 4,  Windows 10 version 1803 "April 2018 Update"
   _WIN32_WINNT_WIN10_RS5    equ   0A000006h             ;Redstone 5,  Windows 10 version 1809 "October 2018 Update"
+  _WIN32_WINNT_WIN10_19H2   equ   0A000007h             ;19H2,        Windows 10 version 1909 (like 19H1)
+  _WIN32_WINNT_WIN10_FE     equ   0A00000Ah             ;Iron,        Windows Server 2022
+  _WIN32_WINNT_WIN10_NI     equ   0A00000Ch             ;Nickel,      Windows 11 version 22H2
 
   NTDDI_WIN10_RS1           equ   _WIN32_WINNT_WIN10_RS1
   NTDDI_WIN10_RS2           equ   _WIN32_WINNT_WIN10_RS2
@@ -210,6 +213,11 @@ ifndef _INC_WINASM
   NTDDI_WIN10_RS4           equ   _WIN32_WINNT_WIN10_RS4
   NTDDI_WIN10_RS5           equ   _WIN32_WINNT_WIN10_RS5
   NTDDI_VERSION             equ   NTDDI_WIN10_RS5
+
+  ;Used by the headers of the SDK 10.0.26100.0, but not defined there => 0, like the C preprocessor
+  NTDDI_WIN11_SV3           equ   0
+  NTDDI_WIN11_SV4           equ   0
+  NTDDI_WIN11_DT            equ   0A000011h             ;Same value as in the SDK 10.0.28000.0
 
   _MSC_VER                  equ   1900                  ;Major & minor number of C compiler's version number
   _MSC_FULL_VER             equ   190024210
@@ -255,6 +263,43 @@ ifndef _INC_WINASM
       endif
     endm
   endif
+
+  ;C99 boolean type
+  _Bool                 typedef     BYTE
+
+  ;Assembler versions of macros and types that h2inc+ doesn't translate.
+  ;They are listed in the h2inc+ list "Skip Defines" (h2inc+.ini / H2I_KnwSkipDefs.lst).
+  ;See also the notes 1 to 4 at the top of this file.
+  DEFINE_GUID macro GUID_Name, l, w1, w2, b1, b2, b3, b4, b5, b6, b7, b8
+    ifdef INITGUID
+      GUID_Name GUID {l, w1, w2, {b1, b2, b3, b4, b5, b6, b7, b8}}
+    else
+      externdef GUID_Name:GUID
+      s&GUID_Name textequ <{l, w1, w2, {b1, b2, b3, b4, b5, b6, b7, b8}}>
+    endif
+  endm
+
+  DEFINE_OLEGUID macro GUID_Name, l, w1, w2
+    DEFINE_GUID GUID_Name, l, w1, w2, 0C0h, 0, 0, 0, 0, 0, 0, 46h
+  endm
+
+  DECLARE_HANDLE macro name_
+    name_ typedef HANDLE
+  endm
+
+  STDMETHOD macro Mthd, Args:vararg
+  endm
+  STDMETHOD_ macro type_, Mthd, Args:vararg
+  endm
+  STDMETHODV macro Mthd, Args:vararg
+  endm
+  STDMETHODV_ macro type_, Mthd, Args:vararg
+  endm
+
+  REFGUID               typedef     ptr GUID
+  REFIID                typedef     ptr GUID
+  REFCLSID              typedef     ptr GUID
+  REFFMTID              typedef     ptr GUID
 
   ifndef @Align                                         ;Structure alignment: "Name struct @Align"
     @Align equ <>                                       ;Empty = default (-Zp switch)
@@ -347,6 +392,30 @@ ifndef _INC_WINASM
   endif
 
 
+  ;Macro to define a prototype that is declared several times, e.g. in different files. ML treats a
+  ;symbol with 2 declarations as used, and the linker fails if it is not available.
+  ifdef __UASM__
+    @ProtoOnce macro ProcName:req, Params
+      ifndef ??PROTO_&ProcName
+        ??PROTO_&ProcName equ 1
+        ProcName proto Params
+      endif
+    endm
+  else
+    @ProtoOnce macro ProcName:req, Params
+      local RealName
+      ifndef ??PROTO_&ProcName
+        ??PROTO_&ProcName equ 1
+        ;;_InterlockedXxx are compiler intrinsics, they can't be linked
+        %RealName equ <ProcName>
+        ??Pos instr 1, RealName, <_Interlocked>
+        if ??Pos ne 1
+          ProcName proto Params
+        endif
+      endif
+    endm
+  endif
+
   ;Macro to define a prototype, either using an indirect call or an IAT thunk
   ;Link: https://msdn.microsoft.com/en-us/library/56h2zst2.aspx
   ;      https://msdn.microsoft.com/en-us/library/zxk0tw93.aspx
@@ -364,8 +433,10 @@ ifndef _INC_WINASM
       endif
 
       %ifidn <ApiQual>, <DllImport>                     ;;Call [IAT], a bit faster
-        TYPE_&ProcName typedef proto ??CallConv Params
-        externdef __imp_&ProcName: ptr TYPE_&ProcName
+        ifndef TYPE_&ProcName                           ;;ML: 2 declarations = used symbol
+          TYPE_&ProcName typedef proto ??CallConv Params
+          externdef __imp_&ProcName: ptr TYPE_&ProcName
+        endif
         ProcName&NameSuffix equ <__imp_&ProcName>
       else
         ProcName&NameSuffix proto ??CallConv Params     ;;Call thunk (jmp [IAT])
@@ -377,12 +448,17 @@ ifndef _INC_WINASM
     @DefProto macro ApiQual, ProcName, CallConv, NameSuffix, Params, DecorSuffix
 
       %ifidn <ApiQual>, <DllImport>                     ;;Call [IAT], a bit faster
-        TYPE_&ProcName typedef proto CallConv Params
+        ifndef TYPE_&ProcName                           ;;ML: 2 declarations = used symbol
+          TYPE_&ProcName typedef proto CallConv Params
+          ifnb <DecorSuffix>
+            externdef CallConv _imp__&ProcName&@&DecorSuffix: ptr TYPE_&ProcName
+          else
+            externdef c _imp__&ProcName: ptr TYPE_&ProcName
+          endif
+        endif
         ifnb <DecorSuffix>
-          externdef CallConv _imp__&ProcName&@&DecorSuffix: ptr TYPE_&ProcName
           ProcName&NameSuffix equ <_imp__&ProcName&@&DecorSuffix>
         else
-          externdef c _imp__&ProcName: ptr TYPE_&ProcName
           ProcName&NameSuffix equ <_imp__&ProcName>
         endif
       else
@@ -481,8 +557,8 @@ ifndef _INC_WINASM
       %@CatStr(%??Interface, <_>, MtdName) proto stdcall, Args      ;;First argument is pSelf
       %@CatStr(<TYPE_>, %??Interface, <_>, MtdName) typedef proto stdcall, Args
     else
-      %@CatStr(%??Interface, <_>, MtdName) proto fastcall, Args     ;;First argument is pSelf
-      %@CatStr(<TYPE_>, %??Interface, <_>, MtdName) typedef proto fastcall, Args
+      %@CatStr(%??Interface, <_>, MtdName) proto fastcall Args     ;;First argument is pSelf
+      %@CatStr(<TYPE_>, %??Interface, <_>, MtdName) typedef proto fastcall Args
     endif
     @CatStr(<_>, <MtdName>) POINTER ?                   ;;Make an entry in the interface structure
   endm
@@ -529,6 +605,116 @@ ifndef _INC_WINASM
   DECLARE_INTERFACE_IID macro Params:vararg
   endm
   END_DECLARE_INTERFACE_IID macro
+  endm
+
+  ; --------------------------------------------------------------------------------------------------
+  ;COM interface declaration, same macros as in Code\Inc\COM\COM.inc. The translated headers use them.
+
+  COM_INTERFACE_BEG macro IfcName:req, AncName:=<>, sIID
+    ifnb <sIID>
+      sIID_&IfcName textequ <sIID>                        ;;Create symbolic IID
+    endif
+
+    ??Interface CatStr <IfcName>, <Vtbl>                  ;;Interface struc is suffixed with "Vtbl"
+
+    ??Interface struct
+    ifnb <AncName>
+      $$sz1 CatStr <AncName>, <Vtbl>
+      %$$sz1 {}                                           ;;Include ancestor methods
+    else
+      $$sz1 textequ <>
+    endif
+
+    ??InterfaceName equ <IfcName>                         ;;Declaration used by other COM macros
+    @CatStr(%??Interface, <_Inherit>) textequ $$sz1       ;;Remember the interface ancestor
+  endm
+
+  COM_INTERFACE_END macro
+    ;;Terminate structure definition
+    ??Interface ends
+  endm
+
+  COM_MTD_STD macro MtdName:req, Args:vararg
+    COM_MTD_DSP MtdName, Args
+    @CatStr(<_>, MtdName) POINTER ?                     ;;Make an entry in the structure
+  endm
+
+  COM_MTD_DSP macro MtdName:req, Args:vararg
+    ;; Accept arguments with and without colon => build from Args a new list called $$ArgList
+    ;;Only a few IF levels are used, since the headers are deeply nested (UASM limit = 20)
+    $$ArgList textequ <:ptr>
+    for $$Arg:req, <Args>
+      ifidn @SubStr($$Arg, 1, 1), <:>
+        $$ArgList CatStr $$ArgList, <,>, <$$Arg>
+      else
+        $$ArgList CatStr $$ArgList, <,:>, <$$Arg>
+      endif
+    endm
+
+    ;; Argument string, required for ICall
+    @CatStr(%??Interface, <_>, <MtdName>, <_Args>) catStr $$ArgList
+
+    ;; Prototype the inferface procedure
+    if TARGET_BITNESS eq 32
+      %@CatStr(%??Interface, <_>, MtdName) proto stdcall, $$ArgList
+      %@CatStr(<TYPE_>, %??Interface, <_>, <MtdName>) typedef proto stdcall, $$ArgList
+    else
+      %@CatStr(%??Interface, <_>, MtdName) proto fastcall $$ArgList
+      %@CatStr(<TYPE_>, %??Interface, <_>, <MtdName>) typedef proto fastcall $$ArgList
+    endif
+  endm
+
+  COM_MTD_ARGS macro Args:vararg
+    $$ArgList textequ <>
+    for $$Arg:req, <Args>
+      ifidn @SubStr($$Arg, 1, 1), <:>
+        %ifb <$$ArgList>
+          $$ArgList textequ <$$Arg>
+        else
+          $$ArgList CatStr $$ArgList, <,>, <$$Arg>
+        endif
+      else
+        %ifb <$$ArgList>
+          $$ArgList CatStr <:>, <$$Arg>
+        else
+          $$ArgList CatStr $$ArgList, <,:>, <$$Arg>
+        endif
+      endif
+    endm
+  endm
+
+  COM_MTD_THIS macro MtdName:req, Args:vararg
+    if TARGET_BITNESS eq 32
+      COM_MTD_ARGS Args
+      @CatStr(%??Interface, <_>, <MtdName>, <_ThisCall>) = 1
+      @CatStr(%??Interface, <_>, <MtdName>, <_Args>) catStr $$ArgList
+      %ifb <$$ArgList>
+        %@CatStr(%??Interface, <_>, <MtdName>) proto stdcall
+        %@CatStr(<TYPE_>, %??Interface, <_>, <MtdName>) typedef proto stdcall
+      else
+        %@CatStr(%??Interface, <_>, <MtdName>) proto stdcall, $$ArgList
+        %@CatStr(<TYPE_>, %??Interface, <_>, <MtdName>) typedef proto stdcall, $$ArgList
+      endif
+      @CatStr(<_>, MtdName) POINTER ?                     ;;Make an entry in the structure
+    else
+      COM_MTD_STD MtdName, Args
+    endif
+  endm
+
+  COM_MTD_CDECL macro MtdName:req, Args:vararg
+    if TARGET_BITNESS eq 32
+      COM_MTD_ARGS Args
+      %ifb <$$ArgList>
+        %@CatStr(%??Interface, <_>, <MtdName>) proto c, :ptr
+        %@CatStr(<TYPE_>, %??Interface, <_>, <MtdName>) typedef proto c, :ptr
+      else
+        %@CatStr(%??Interface, <_>, <MtdName>) proto c, :ptr, $$ArgList
+        %@CatStr(<TYPE_>, %??Interface, <_>, <MtdName>) typedef proto c, :ptr, $$ArgList
+      endif
+      @CatStr(<_>, MtdName) POINTER ?                     ;;Make an entry in the structure
+    else
+      COM_MTD_STD MtdName, Args
+    endif
   endm
 
 endif

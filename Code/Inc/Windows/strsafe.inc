@@ -1,35 +1,50 @@
-;Include file created by h2incX, Version C.01.00, 30/03/2019 18:59
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'D:\ObjAsm\Projects\32\h2IncX\header\strsafe.h', last modified: 22/10/2018 20:36
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\strsafe.h
+;             Created on (UTC) 11/09/2021 17:28:24
+;             Last modified on (UTC) 11/09/2021 17:28:24
 
 ifndef _STRSAFE_H_INCLUDED_
   _STRSAFE_H_INCLUDED_ equ <>
-  if (_MSC_VER gt 1000)
-  endif
-  include stdio.inc
-  include string.inc
-  include stdarg.inc
+  include stdio.inc ;stdio.h (Header Mapping)
+  include string.inc ;string.h (Header Mapping)
+  ;include stdarg.h ;skipped (Header Mapping)
   include specstrings.inc
   include winapifamily.inc
   if  not Defined(_W64)
     if  not Defined(__midl) and (Defined(_X86_) or Defined(_M_IX86) or Defined(_ARM_) or Defined(_M_ARM)) and (_MSC_VER ge 1300)
+      ifndef _W64
       _W64 equ <__w64>
+      endif
     else
+      ifndef _W64
       _W64 equ <>
+      endif
     endif
   endif
   if Defined(_M_MRX000) or Defined(_M_ALPHA) or Defined(_M_PPC) or Defined(_M_IA64) or Defined(_M_AMD64) or Defined(_M_ARM) or Defined(_M_ARM64)
+    ifndef ALIGNMENT_MACHINE
     ALIGNMENT_MACHINE equ <>
+    endif
+    ifndef UNALIGNED
     UNALIGNED equ <__unaligned>
+    endif
     if Defined(_WIN64)
+      ifndef UNALIGNED64
       UNALIGNED64 equ <__unaligned>
+      endif
     else
+      ifndef UNALIGNED64
       UNALIGNED64 equ <>
+      endif
     endif
   else
+    ifndef UNALIGNED
     UNALIGNED equ <>
+    endif
+    ifndef UNALIGNED64
     UNALIGNED64 equ <>
+    endif
   endif
   ifdef _WIN64
     size_t typedef QWORD
@@ -37,50 +52,53 @@ ifndef _STRSAFE_H_INCLUDED_
     size_t typedef _W64
   endif
   ifndef _HRESULT_DEFINED
+    ifndef _HRESULT_DEFINED
     _HRESULT_DEFINED equ <>
+    endif
     HRESULT typedef SDWORD
   endif
   SUCCEEDED macro hr
-    exitm <(((hr)) >= 0)>
+    exitm <(((hr)) ge 0)>
   endm
   FAILED macro hr
-    exitm <(((hr)) < 0)>
+    exitm <(((hr)) lt 0)>
   endm
+  ifndef S_OK
   S_OK equ (0)
-  ifndef SORTPP_PASS
-    C_ASSERT macro e
-      exitm <typedef char __C_ASSERT__ [ (e) ?1 : - 1 ]>
-    endm
-  else
-    ;[...]
   endif
-  ifdef __cplusplus
-    ;[...]
-  else
-    EXTERN_C equ <extern>
+  C_ASSERT macro e
+    .err <C_ASSERT: C code, not translated>
+    exitm <0>
+  endm
+  ;[...]
+  ifndef EXTERN_C
+  EXTERN_C equ <extern>
   endif
   ifndef STRSAFE_USE_SECURE_CRT
-    if Defined(__GOT_SECURE_LIB__) and (__GOT_SECURE_LIB__ ge 200402)
+    if Defined(__GOT_SECURE_LIB__) and (DefinedValue(__GOT_SECURE_LIB__) ge 200402)
       STRSAFE_USE_SECURE_CRT equ 0
     else
+      ifndef STRSAFE_USE_SECURE_CRT
       STRSAFE_USE_SECURE_CRT equ 0
+      endif
     endif
   endif
-  ifdef _M_CEE_PURE
-    ;[...]
-  else
-    STRSAFEAPI equ <__inline HRESULT __stdcall>
-  endif
+  ;[...]
+  STRSAFEAPI equ <__inline HRESULT __stdcall>
   if Defined(STRSAFE_LIB_IMPL) or Defined(STRSAFE_LIB)
     STRSAFEWORKERAPI equ <EXTERN_C HRESULT __stdcall>
   else
+    ifndef STRSAFEWORKERAPI
     STRSAFEWORKERAPI equ <static STRSAFEAPI>
+    endif
   endif
   ifdef STRSAFE_LOCALE_FUNCTIONS
     if Defined(STRSAFE_LOCALE_LIB_IMPL) or Defined(STRSAFE_LIB)
       STRSAFELOCALEWORKERAPI equ <EXTERN_C HRESULT __stdcall>
     else
+      ifndef STRSAFELOCALEWORKERAPI
       STRSAFELOCALEWORKERAPI equ <static STRSAFEAPI>
+      endif
     endif
   endif
   if Defined(STRSAFE_LIB)
@@ -118,79 +136,39 @@ ifndef _STRSAFE_H_INCLUDED_
   STRSAFE_PCNZCH typedef ptr SBYTE
   STRSAFE_PCNZWCH typedef ptr wchar_t
   STRSAFE_PCUNZWCH typedef ptr wchar_t
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    StringLengthWorkerA proto WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :ptr size_t
+  @ProtoOnce StringLengthWorkerA, <WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :ptr size_t>
+  @ProtoOnce StringLengthWorkerW, <WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :ptr size_t>
+  ifdef ALIGNMENT_MACHINE
+    @ProtoOnce UnalignedStringLengthWorkerW, <WIN_STD_CALL_CONV :STRSAFE_PCUNZWCH, :size_t, :ptr size_t>
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    StringLengthWorkerW proto WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :ptr size_t
-    ifdef ALIGNMENT_MACHINE
-      UnalignedStringLengthWorkerW proto WIN_STD_CALL_CONV :STRSAFE_PCUNZWCH, :size_t, :ptr size_t
-    endif
+  @ProtoOnce StringExValidateSrcA, <WIN_STD_CALL_CONV :ptr STRSAFE_PCNZCH, :ptr size_t, :size_t, :DWORD>
+  @ProtoOnce StringExValidateSrcW, <WIN_STD_CALL_CONV :ptr STRSAFE_PCNZWCH, :ptr size_t, :size_t, :DWORD>
+  @ProtoOnce StringValidateDestA, <WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :size_t>
+  @ProtoOnce StringValidateDestAndLengthA, <WIN_STD_CALL_CONV :STRSAFE_LPCSTR, :size_t, :ptr size_t, :size_t>
+  @ProtoOnce StringValidateDestW, <WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :size_t>
+  @ProtoOnce StringValidateDestAndLengthW, <WIN_STD_CALL_CONV :STRSAFE_LPCWSTR, :size_t, :ptr size_t, :size_t>
+  @ProtoOnce StringExValidateDestA, <WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :size_t, :DWORD>
+  @ProtoOnce StringExValidateDestAndLengthA, <WIN_STD_CALL_CONV :STRSAFE_LPCSTR, :size_t, :ptr size_t, :size_t, :DWORD>
+  @ProtoOnce StringExValidateDestW, <WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :size_t, :DWORD>
+  @ProtoOnce StringExValidateDestAndLengthW, <WIN_STD_CALL_CONV :STRSAFE_LPCWSTR, :size_t, :ptr size_t, :size_t, :DWORD>
+  @ProtoOnce StringCopyWorkerA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_PCNZCH, :size_t>
+  @ProtoOnce StringCopyWorkerW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_PCNZWCH, :size_t>
+  @ProtoOnce StringVPrintfWorkerA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_LPCSTR, :va_list>
+  ifdef STRSAFE_LOCALE_FUNCTIONS
+    @ProtoOnce StringVPrintf_lWorkerA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_LPCSTR, :_locale_t, :va_list>
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    StringExValidateSrcA proto WIN_STD_CALL_CONV :ptr STRSAFE_PCNZCH, :ptr size_t, :size_t, :DWORD
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    StringExValidateSrcW proto WIN_STD_CALL_CONV :ptr STRSAFE_PCNZWCH, :ptr size_t, :size_t, :DWORD
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    StringValidateDestA proto WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :size_t
-    StringValidateDestAndLengthA proto WIN_STD_CALL_CONV :STRSAFE_LPCSTR, :size_t, :ptr size_t, :size_t
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    StringValidateDestW proto WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :size_t
-    StringValidateDestAndLengthW proto WIN_STD_CALL_CONV :STRSAFE_LPCWSTR, :size_t, :ptr size_t, :size_t
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    StringExValidateDestA proto WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :size_t, :DWORD
-    StringExValidateDestAndLengthA proto WIN_STD_CALL_CONV :STRSAFE_LPCSTR, :size_t, :ptr size_t, :size_t, :DWORD
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    StringExValidateDestW proto WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :size_t, :DWORD
-    StringExValidateDestAndLengthW proto WIN_STD_CALL_CONV :STRSAFE_LPCWSTR, :size_t, :ptr size_t, :size_t, :DWORD
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    StringCopyWorkerA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_PCNZCH, :size_t
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    StringCopyWorkerW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_PCNZWCH, :size_t
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    StringVPrintfWorkerA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_LPCSTR, :va_list
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    ifdef STRSAFE_LOCALE_FUNCTIONS
-      StringVPrintf_lWorkerA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_LPCSTR, :_locale_t, :va_list
-    endif
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    StringVPrintfWorkerW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_LPCWSTR, :va_list
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    ifdef STRSAFE_LOCALE_FUNCTIONS
-      StringVPrintf_lWorkerW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_LPCWSTR, :_locale_t, :va_list
-    endif
+  @ProtoOnce StringVPrintfWorkerW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_LPCWSTR, :va_list>
+  ifdef STRSAFE_LOCALE_FUNCTIONS
+    @ProtoOnce StringVPrintf_lWorkerW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_LPCWSTR, :_locale_t, :va_list>
   endif
   ifndef STRSAFE_LIB_IMPL
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      StringGetsWorkerA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      StringGetsWorkerW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t
-    endif
+    @ProtoOnce StringGetsWorkerA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t>
+    @ProtoOnce StringGetsWorkerW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t>
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    StringExHandleFillBehindNullA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :DWORD
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    StringExHandleFillBehindNullW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :DWORD
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    StringExHandleOtherFlagsA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    StringExHandleOtherFlagsW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-  endif
+  @ProtoOnce StringExHandleFillBehindNullA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :DWORD>
+  @ProtoOnce StringExHandleFillBehindNullW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :DWORD>
+  @ProtoOnce StringExHandleOtherFlagsA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD>
+  @ProtoOnce StringExHandleOtherFlagsW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD>
   __WARNING_CYCLOMATIC_COMPLEXITY equ 28734
   __WARNING_USING_UNINIT_VAR equ 6001
   __WARNING_RETURN_UNINIT_VAR equ 6101
@@ -208,814 +186,580 @@ ifndef _STRSAFE_H_INCLUDED_
   __WARNING_RETURNING_BAD_RESULT equ 28196
   __WARNING_BANNED_API_USAGE equ 28719
   __WARNING_POST_EXPECTED equ 28210
-  if _MSC_VER le 1400
-  endif
+  ;[...]
   ifndef STRSAFE_LIB_IMPL
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchCopy equ <StringCchCopyW>
-        endif
+        StringCchCopy equ <StringCchCopyW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchCopy equ <StringCchCopyA>
+        ifndef StringCchCopy
+        StringCchCopy equ <StringCchCopyA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchCopyA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchCopyW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR
-      endif
+      StringCchCopyA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR
+      StringCchCopyW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbCopy equ <StringCbCopyW>
-        endif
+        StringCbCopy equ <StringCbCopyW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbCopy equ <StringCbCopyA>
+        ifndef StringCbCopy
+        StringCbCopy equ <StringCbCopyA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbCopyA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbCopyW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR
-      endif
+      StringCbCopyA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR
+      StringCbCopyW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR
     endif
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchCopyEx equ <StringCchCopyExW>
-        endif
+        StringCchCopyEx equ <StringCchCopyExW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchCopyEx equ <StringCchCopyExA>
+        ifndef StringCchCopyEx
+        StringCchCopyEx equ <StringCchCopyExA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchCopyExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchCopyExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-      endif
+      StringCchCopyExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
+      StringCchCopyExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbCopyEx equ <StringCbCopyExW>
-        endif
+        StringCbCopyEx equ <StringCbCopyExW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbCopyEx equ <StringCbCopyExA>
+        ifndef StringCbCopyEx
+        StringCbCopyEx equ <StringCbCopyExA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbCopyExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbCopyExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-      endif
+      StringCbCopyExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
+      StringCbCopyExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
     endif
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchCopyN equ <StringCchCopyNW>
-        endif
+        StringCchCopyN equ <StringCchCopyNW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchCopyN equ <StringCchCopyNA>
+        ifndef StringCchCopyN
+        StringCchCopyN equ <StringCchCopyNA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchCopyNA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchCopyNW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t
-      endif
+      StringCchCopyNA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t
+      StringCchCopyNW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbCopyN equ <StringCbCopyNW>
-        endif
+        StringCbCopyN equ <StringCbCopyNW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbCopyN equ <StringCbCopyNA>
+        ifndef StringCbCopyN
+        StringCbCopyN equ <StringCbCopyNA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbCopyNA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbCopyNW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t
-      endif
+      StringCbCopyNA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t
+      StringCbCopyNW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t
     endif
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchCopyNEx equ <StringCchCopyNExW>
-        endif
+        StringCchCopyNEx equ <StringCchCopyNExW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchCopyNEx equ <StringCchCopyNExA>
+        ifndef StringCchCopyNEx
+        StringCchCopyNEx equ <StringCchCopyNExA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchCopyNExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchCopyNExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-      endif
+      StringCchCopyNExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
+      StringCchCopyNExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbCopyNEx equ <StringCbCopyNExW>
-        endif
+        StringCbCopyNEx equ <StringCbCopyNExW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbCopyNEx equ <StringCbCopyNExA>
+        ifndef StringCbCopyNEx
+        StringCbCopyNEx equ <StringCbCopyNExA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbCopyNExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbCopyNExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-      endif
+      StringCbCopyNExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
+      StringCbCopyNExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
     endif
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchCat equ <StringCchCatW>
-        endif
+        StringCchCat equ <StringCchCatW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchCat equ <StringCchCatA>
+        ifndef StringCchCat
+        StringCchCat equ <StringCchCatA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchCatA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchCatW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR
-      endif
+      StringCchCatA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR
+      StringCchCatW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbCat equ <StringCbCatW>
-        endif
+        StringCbCat equ <StringCbCatW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbCat equ <StringCbCatA>
+        ifndef StringCbCat
+        StringCbCat equ <StringCbCatA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbCatA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbCatW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR
-      endif
+      StringCbCatA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR
+      StringCbCatW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR
     endif
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchCatEx equ <StringCchCatExW>
-        endif
+        StringCchCatEx equ <StringCchCatExW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchCatEx equ <StringCchCatExA>
+        ifndef StringCchCatEx
+        StringCchCatEx equ <StringCchCatExA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchCatExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchCatExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-      endif
+      StringCchCatExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
+      StringCchCatExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbCatEx equ <StringCbCatExW>
-        endif
+        StringCbCatEx equ <StringCbCatExW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbCatEx equ <StringCbCatExA>
+        ifndef StringCbCatEx
+        StringCbCatEx equ <StringCbCatExA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbCatExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbCatExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-      endif
+      StringCbCatExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
+      StringCbCatExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
     endif
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchCatN equ <StringCchCatNW>
-        endif
+        StringCchCatN equ <StringCchCatNW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchCatN equ <StringCchCatNA>
+        ifndef StringCchCatN
+        StringCchCatN equ <StringCchCatNA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchCatNA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchCatNW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t
-      endif
+      StringCchCatNA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t
+      StringCchCatNW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbCatN equ <StringCbCatNW>
-        endif
+        StringCbCatN equ <StringCbCatNW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbCatN equ <StringCbCatNA>
+        ifndef StringCbCatN
+        StringCbCatN equ <StringCbCatNA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbCatNA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbCatNW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t
-      endif
+      StringCbCatNA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t
+      StringCbCatNW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t
     endif
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchCatNEx equ <StringCchCatNExW>
-        endif
+        StringCchCatNEx equ <StringCchCatNExW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchCatNEx equ <StringCchCatNExA>
+        ifndef StringCchCatNEx
+        StringCchCatNEx equ <StringCchCatNExA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchCatNExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchCatNExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-      endif
+      StringCchCatNExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
+      StringCchCatNExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbCatNEx equ <StringCbCatNExW>
-        endif
+        StringCbCatNEx equ <StringCbCatNExW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbCatNEx equ <StringCbCatNExA>
+        ifndef StringCbCatNEx
+        StringCbCatNEx equ <StringCbCatNExA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbCatNExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbCatNExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-      endif
+      StringCbCatNExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_PCNZCH, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
+      StringCbCatNExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_PCNZWCH, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
     endif
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchVPrintf equ <StringCchVPrintfW>
-        endif
+        StringCchVPrintf equ <StringCchVPrintfW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchVPrintf equ <StringCchVPrintfA>
+        ifndef StringCchVPrintf
+        StringCchVPrintf equ <StringCchVPrintfA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchVPrintfA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :va_list
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchVPrintfW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :va_list
-      endif
+      StringCchVPrintfA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :va_list
+      StringCchVPrintfW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :va_list
     endif
     if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CCH_FUNCTIONS)
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchVPrintf_l equ <StringCchVPrintf_lW>
-        endif
+        StringCchVPrintf_l equ <StringCchVPrintf_lW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchVPrintf_l equ <StringCchVPrintf_lA>
+        ifndef StringCchVPrintf_l
+        StringCchVPrintf_l equ <StringCchVPrintf_lA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchVPrintf_lA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :_locale_t, :va_list
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchVPrintf_lW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :_locale_t, :va_list
-      endif
+      StringCchVPrintf_lA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :_locale_t, :va_list
+      StringCchVPrintf_lW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :_locale_t, :va_list
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbVPrintf equ <StringCbVPrintfW>
-        endif
+        StringCbVPrintf equ <StringCbVPrintfW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbVPrintf equ <StringCbVPrintfA>
+        ifndef StringCbVPrintf
+        StringCbVPrintf equ <StringCbVPrintfA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbVPrintfA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :va_list
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbVPrintfW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :va_list
-      endif
+      StringCbVPrintfA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :va_list
+      StringCbVPrintfW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :va_list
     endif
     if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CB_FUNCTIONS)
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbVPrintf_l equ <StringCbVPrintf_lW>
-        endif
+        StringCbVPrintf_l equ <StringCbVPrintf_lW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbVPrintf_l equ <StringCbVPrintf_lA>
+        ifndef StringCbVPrintf_l
+        StringCbVPrintf_l equ <StringCbVPrintf_lA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbVPrintf_lA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :_locale_t, :va_list
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbVPrintf_lW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :_locale_t, :va_list
-      endif
-    endif
-    ifndef _M_CEE_PURE
-      ifndef STRSAFE_NO_CCH_FUNCTIONS
-        ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCchPrintf equ <StringCchPrintfW>
-          endif
-        else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCchPrintf equ <StringCchPrintfA>
-          endif
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchPrintfA proto c :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :vararg
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchPrintfW proto c :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :vararg
-        endif
-      endif
-      if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CCH_FUNCTIONS)
-        ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCchPrintf_l equ <StringCchPrintf_lW>
-          endif
-        else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCchPrintf_l equ <StringCchPrintf_lA>
-          endif
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchPrintf_lA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :_locale_t, :vararg
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchPrintf_lW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :_locale_t, :vararg
-        endif
-      endif
-      ifndef STRSAFE_NO_CB_FUNCTIONS
-        ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCbPrintf equ <StringCbPrintfW>
-          endif
-        else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCbPrintf equ <StringCbPrintfA>
-          endif
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbPrintfA proto c :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :vararg
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbPrintfW proto c :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :vararg
-        endif
-      endif
-      if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CB_FUNCTIONS)
-        ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCbPrintf_l equ <StringCbPrintf_lW>
-          endif
-        else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCbPrintf_l equ <StringCbPrintf_lA>
-          endif
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbPrintf_lA proto c :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :_locale_t, :vararg
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbPrintf_lW proto c :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :_locale_t, :vararg
-        endif
-      endif
-      ifndef STRSAFE_NO_CCH_FUNCTIONS
-        ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCchPrintfEx equ <StringCchPrintfExW>
-          endif
-        else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCchPrintfEx equ <StringCchPrintfExA>
-          endif
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchPrintfExA proto c :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :vararg
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchPrintfExW proto c :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :vararg
-        endif
-      endif
-      if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CCH_FUNCTIONS)
-        ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCchPrintf_lEx equ <StringCchPrintf_lExW>
-          endif
-        else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCchPrintf_lEx equ <StringCchPrintf_lExA>
-          endif
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchPrintf_lExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :_locale_t, :vararg
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchPrintf_lExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :_locale_t, :vararg
-        endif
-      endif
-      ifndef STRSAFE_NO_CB_FUNCTIONS
-        ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCbPrintfEx equ <StringCbPrintfExW>
-          endif
-        else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCbPrintfEx equ <StringCbPrintfExA>
-          endif
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbPrintfExA proto c :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :vararg
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbPrintfExW proto c :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :vararg
-        endif
-      endif
-      if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CB_FUNCTIONS)
-        ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCbPrintf_lEx equ <StringCbPrintf_lExW>
-          endif
-        else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCbPrintf_lEx equ <StringCbPrintf_lExA>
-          endif
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbPrintf_lExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :_locale_t, :vararg
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbPrintf_lExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :_locale_t, :vararg
-        endif
-      endif
+      StringCbVPrintf_lA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :_locale_t, :va_list
+      StringCbVPrintf_lW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :_locale_t, :va_list
     endif
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchVPrintfEx equ <StringCchVPrintfExW>
-        endif
+        StringCchPrintf equ <StringCchPrintfW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchVPrintfEx equ <StringCchVPrintfExA>
+        ifndef StringCchPrintf
+        StringCchPrintf equ <StringCchPrintfA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchVPrintfExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :va_list
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchVPrintfExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :va_list
-      endif
+      StringCchPrintfA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :vararg
+      StringCchPrintfW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :vararg
     endif
     if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CCH_FUNCTIONS)
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchVPrintf_lEx equ <StringCchVPrintf_lExW>
-        endif
+        StringCchPrintf_l equ <StringCchPrintf_lW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchVPrintf_lEx equ <StringCchVPrintf_lExA>
+        ifndef StringCchPrintf_l
+        StringCchPrintf_l equ <StringCchPrintf_lA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchVPrintf_lExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :_locale_t, :va_list
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchVPrintf_lExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :_locale_t, :va_list
-      endif
+      StringCchPrintf_lA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :_locale_t, :vararg
+      StringCchPrintf_lW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :_locale_t, :vararg
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbVPrintfEx equ <StringCbVPrintfExW>
-        endif
+        StringCbPrintf equ <StringCbPrintfW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbVPrintfEx equ <StringCbVPrintfExA>
+        ifndef StringCbPrintf
+        StringCbPrintf equ <StringCbPrintfA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbVPrintfExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :va_list
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbVPrintfExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :va_list
-      endif
+      StringCbPrintfA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :vararg
+      StringCbPrintfW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :vararg
     endif
     if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CB_FUNCTIONS)
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbVPrintf_lEx equ <StringCbVPrintf_lExW>
-        endif
+        StringCbPrintf_l equ <StringCbPrintf_lW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbVPrintf_lEx equ <StringCbVPrintf_lExA>
+        ifndef StringCbPrintf_l
+        StringCbPrintf_l equ <StringCbPrintf_lA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbVPrintf_lExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :_locale_t, :va_list
+      StringCbPrintf_lA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :STRSAFE_LPCSTR, :_locale_t, :vararg
+      StringCbPrintf_lW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :STRSAFE_LPCWSTR, :_locale_t, :vararg
+    endif
+    ifndef STRSAFE_NO_CCH_FUNCTIONS
+      ifdef UNICODE
+        StringCchPrintfEx equ <StringCchPrintfExW>
+      else
+        ifndef StringCchPrintfEx
+        StringCchPrintfEx equ <StringCchPrintfExA>
+        endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbVPrintf_lExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :_locale_t, :va_list
+      StringCchPrintfExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :vararg
+      StringCchPrintfExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :vararg
+    endif
+    if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CCH_FUNCTIONS)
+      ifdef UNICODE
+        StringCchPrintf_lEx equ <StringCchPrintf_lExW>
+      else
+        ifndef StringCchPrintf_lEx
+        StringCchPrintf_lEx equ <StringCchPrintf_lExA>
+        endif
       endif
+      StringCchPrintf_lExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :_locale_t, :vararg
+      StringCchPrintf_lExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :_locale_t, :vararg
+    endif
+    ifndef STRSAFE_NO_CB_FUNCTIONS
+      ifdef UNICODE
+        StringCbPrintfEx equ <StringCbPrintfExW>
+      else
+        ifndef StringCbPrintfEx
+        StringCbPrintfEx equ <StringCbPrintfExA>
+        endif
+      endif
+      StringCbPrintfExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :vararg
+      StringCbPrintfExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :vararg
+    endif
+    if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CB_FUNCTIONS)
+      ifdef UNICODE
+        StringCbPrintf_lEx equ <StringCbPrintf_lExW>
+      else
+        ifndef StringCbPrintf_lEx
+        StringCbPrintf_lEx equ <StringCbPrintf_lExA>
+        endif
+      endif
+      StringCbPrintf_lExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :_locale_t, :vararg
+      StringCbPrintf_lExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :_locale_t, :vararg
+    endif
+    ifndef STRSAFE_NO_CCH_FUNCTIONS
+      ifdef UNICODE
+        StringCchVPrintfEx equ <StringCchVPrintfExW>
+      else
+        ifndef StringCchVPrintfEx
+        StringCchVPrintfEx equ <StringCchVPrintfExA>
+        endif
+      endif
+      StringCchVPrintfExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :va_list
+      StringCchVPrintfExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :va_list
+    endif
+    if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CCH_FUNCTIONS)
+      ifdef UNICODE
+        StringCchVPrintf_lEx equ <StringCchVPrintf_lExW>
+      else
+        ifndef StringCchVPrintf_lEx
+        StringCchVPrintf_lEx equ <StringCchVPrintf_lExA>
+        endif
+      endif
+      StringCchVPrintf_lExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :_locale_t, :va_list
+      StringCchVPrintf_lExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :_locale_t, :va_list
+    endif
+    ifndef STRSAFE_NO_CB_FUNCTIONS
+      ifdef UNICODE
+        StringCbVPrintfEx equ <StringCbVPrintfExW>
+      else
+        ifndef StringCbVPrintfEx
+        StringCbVPrintfEx equ <StringCbVPrintfExA>
+        endif
+      endif
+      StringCbVPrintfExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :va_list
+      StringCbVPrintfExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :va_list
+    endif
+    if Defined(STRSAFE_LOCALE_FUNCTIONS) and  not Defined(STRSAFE_NO_CB_FUNCTIONS)
+      ifdef UNICODE
+        StringCbVPrintf_lEx equ <StringCbVPrintf_lExW>
+      else
+        ifndef StringCbVPrintf_lEx
+        StringCbVPrintf_lEx equ <StringCbVPrintf_lExA>
+        endif
+      endif
+      StringCbVPrintf_lExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD, :STRSAFE_LPCSTR, :_locale_t, :va_list
+      StringCbVPrintf_lExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD, :STRSAFE_LPCWSTR, :_locale_t, :va_list
     endif
     ifndef STRSAFE_LIB_IMPL
       ifndef STRSAFE_NO_CCH_FUNCTIONS
         ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCchGets equ <StringCchGetsW>
-          endif
+          StringCchGets equ <StringCchGetsW>
         else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCchGets equ <StringCchGetsA>
+          ifndef StringCchGets
+          StringCchGets equ <StringCchGetsA>
           endif
         endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchGetsA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchGetsW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t
-        endif
+        StringCchGetsA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t
+        StringCchGetsW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t
       endif
       ifndef STRSAFE_NO_CB_FUNCTIONS
         ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCbGets equ <StringCbGetsW>
-          endif
+          StringCbGets equ <StringCbGetsW>
         else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCbGets equ <StringCbGetsA>
+          ifndef StringCbGets
+          StringCbGets equ <StringCbGetsA>
           endif
         endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbGetsA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbGetsW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t
-        endif
+        StringCbGetsA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t
+        StringCbGetsW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t
       endif
       ifndef STRSAFE_NO_CCH_FUNCTIONS
         ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCchGetsEx equ <StringCchGetsExW>
-          endif
+          StringCchGetsEx equ <StringCchGetsExW>
         else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCchGetsEx equ <StringCchGetsExA>
+          ifndef StringCchGetsEx
+          StringCchGetsEx equ <StringCchGetsExA>
           endif
         endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchGetsExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchGetsExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-        endif
+        StringCchGetsExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
+        StringCchGetsExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
       endif
       ifndef STRSAFE_NO_CB_FUNCTIONS
         ifdef UNICODE
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-            StringCbGetsEx equ <StringCbGetsExW>
-          endif
+          StringCbGetsEx equ <StringCbGetsExW>
         else
-          if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-            StringCbGetsEx equ <StringCbGetsExA>
+          ifndef StringCbGetsEx
+          StringCbGetsEx equ <StringCbGetsExA>
           endif
         endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbGetsExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-        endif
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbGetsExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-        endif
+        StringCbGetsExA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
+        StringCbGetsExW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
       endif
     endif
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCchLength equ <StringCchLengthW>
-        endif
+        StringCchLength equ <StringCchLengthW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCchLength equ <StringCchLengthA>
+        ifndef StringCchLength
+        StringCchLength equ <StringCchLengthA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCchLengthA proto WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :ptr size_t
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCchLengthW proto WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :ptr size_t
-      endif
+      StringCchLengthA proto WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :ptr size_t
+      StringCchLengthW proto WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :ptr size_t
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          StringCbLength equ <StringCbLengthW>
-        endif
+        StringCbLength equ <StringCbLengthW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          StringCbLength equ <StringCbLengthA>
+        ifndef StringCbLength
+        StringCbLength equ <StringCbLengthA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-        StringCbLengthA proto WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :ptr size_t
-      endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        StringCbLengthW proto WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :ptr size_t
-      endif
+      StringCbLengthA proto WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :ptr size_t
+      StringCbLengthW proto WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :ptr size_t
     endif
     ifndef STRSAFE_NO_CCH_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          UnalignedStringCchLength equ <UnalignedStringCchLengthW>
-        endif
+        UnalignedStringCchLength equ <UnalignedStringCchLengthW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          UnalignedStringCchLength equ <StringCchLengthA>
+        ifndef UnalignedStringCchLength
+        UnalignedStringCchLength equ <StringCchLengthA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        ifdef ALIGNMENT_MACHINE
-          UnalignedStringCchLengthW proto WIN_STD_CALL_CONV :STRSAFE_PCUNZWCH, :size_t, :ptr size_t
-        else
-          UnalignedStringCchLengthW equ <StringCchLengthW>
+      ifdef ALIGNMENT_MACHINE
+        UnalignedStringCchLengthW proto WIN_STD_CALL_CONV :STRSAFE_PCUNZWCH, :size_t, :ptr size_t
+      else
+        ifndef UnalignedStringCchLengthW
+        UnalignedStringCchLengthW equ <StringCchLengthW>
         endif
       endif
     endif
     ifndef STRSAFE_NO_CB_FUNCTIONS
       ifdef UNICODE
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          UnalignedStringCbLength equ <UnalignedStringCbLengthW>
-        endif
+        UnalignedStringCbLength equ <UnalignedStringCbLengthW>
       else
-        if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-          UnalignedStringCbLength equ <StringCbLengthA>
+        ifndef UnalignedStringCbLength
+        UnalignedStringCbLength equ <StringCbLengthA>
         endif
       endif
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        ifdef ALIGNMENT_MACHINE
-          UnalignedStringCbLengthW proto WIN_STD_CALL_CONV :STRSAFE_PCUNZWCH, :size_t, :ptr size_t
-        else
-          UnalignedStringCbLengthW equ <StringCbLengthW>
+      ifdef ALIGNMENT_MACHINE
+        UnalignedStringCbLengthW proto WIN_STD_CALL_CONV :STRSAFE_PCUNZWCH, :size_t, :ptr size_t
+      else
+        ifndef UnalignedStringCbLengthW
+        UnalignedStringCbLengthW equ <StringCbLengthW>
         endif
       endif
     endif
   endif
   if Defined(STRSAFE_LIB_IMPL) or  not Defined(STRSAFE_LIB)
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      StringLengthWorkerA proto WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :ptr size_t
+    @ProtoOnce StringLengthWorkerA, <WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :ptr size_t>
+    @ProtoOnce StringLengthWorkerW, <WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :ptr size_t>
+    ifdef ALIGNMENT_MACHINE
+      @ProtoOnce UnalignedStringLengthWorkerW, <WIN_STD_CALL_CONV :STRSAFE_PCUNZWCH, :size_t, :ptr size_t>
     endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      StringLengthWorkerW proto WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :ptr size_t
-      ifdef ALIGNMENT_MACHINE
-        UnalignedStringLengthWorkerW proto WIN_STD_CALL_CONV :STRSAFE_PCUNZWCH, :size_t, :ptr size_t
-      endif
+    @ProtoOnce StringExValidateSrcA, <WIN_STD_CALL_CONV :ptr STRSAFE_PCNZCH, :ptr size_t, :size_t, :DWORD>
+    @ProtoOnce StringExValidateSrcW, <WIN_STD_CALL_CONV :ptr STRSAFE_PCNZWCH, :ptr size_t, :size_t, :DWORD>
+    @ProtoOnce StringValidateDestA, <WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :size_t>
+    @ProtoOnce StringValidateDestAndLengthA, <WIN_STD_CALL_CONV :STRSAFE_LPCSTR, :size_t, :ptr size_t, :size_t>
+    @ProtoOnce StringValidateDestW, <WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :size_t>
+    @ProtoOnce StringValidateDestAndLengthW, <WIN_STD_CALL_CONV :STRSAFE_LPCWSTR, :size_t, :ptr size_t, :size_t>
+    @ProtoOnce StringExValidateDestA, <WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :size_t, :DWORD>
+    @ProtoOnce StringExValidateDestAndLengthA, <WIN_STD_CALL_CONV :STRSAFE_LPCSTR, :size_t, :ptr size_t, :size_t, :DWORD>
+    @ProtoOnce StringExValidateDestW, <WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :size_t, :DWORD>
+    @ProtoOnce StringExValidateDestAndLengthW, <WIN_STD_CALL_CONV :STRSAFE_LPCWSTR, :size_t, :ptr size_t, :size_t, :DWORD>
+    @ProtoOnce StringCopyWorkerA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_PCNZCH, :size_t>
+    @ProtoOnce StringCopyWorkerW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_PCNZWCH, :size_t>
+    @ProtoOnce StringVPrintfWorkerA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_LPCSTR, :va_list>
+    if (STRSAFE_USE_SECURE_CRT eq 1) and  not Defined(STRSAFE_LIB_IMPL)
+    else
     endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      StringExValidateSrcA proto WIN_STD_CALL_CONV :ptr STRSAFE_PCNZCH, :ptr size_t, :size_t, :DWORD
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      StringExValidateSrcW proto WIN_STD_CALL_CONV :ptr STRSAFE_PCNZWCH, :ptr size_t, :size_t, :DWORD
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      StringValidateDestA proto WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :size_t
-      StringValidateDestAndLengthA proto WIN_STD_CALL_CONV :STRSAFE_LPCSTR, :size_t, :ptr size_t, :size_t
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      StringValidateDestW proto WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :size_t
-      StringValidateDestAndLengthW proto WIN_STD_CALL_CONV :STRSAFE_LPCWSTR, :size_t, :ptr size_t, :size_t
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      StringExValidateDestA proto WIN_STD_CALL_CONV :STRSAFE_PCNZCH, :size_t, :size_t, :DWORD
-      StringExValidateDestAndLengthA proto WIN_STD_CALL_CONV :STRSAFE_LPCSTR, :size_t, :ptr size_t, :size_t, :DWORD
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      StringExValidateDestW proto WIN_STD_CALL_CONV :STRSAFE_PCNZWCH, :size_t, :size_t, :DWORD
-      StringExValidateDestAndLengthW proto WIN_STD_CALL_CONV :STRSAFE_LPCWSTR, :size_t, :ptr size_t, :size_t, :DWORD
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      StringCopyWorkerA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_PCNZCH, :size_t
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      StringCopyWorkerW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_PCNZWCH, :size_t
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      StringVPrintfWorkerA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_LPCSTR, :va_list
+    ifdef STRSAFE_LOCALE_FUNCTIONS
+      @ProtoOnce StringVPrintf_lWorkerA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_LPCSTR, :_locale_t, :va_list>
       if (STRSAFE_USE_SECURE_CRT eq 1) and  not Defined(STRSAFE_LIB_IMPL)
       else
       endif
     endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      ifdef STRSAFE_LOCALE_FUNCTIONS
-        StringVPrintf_lWorkerA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t, :STRSAFE_LPCSTR, :_locale_t, :va_list
-        if (STRSAFE_USE_SECURE_CRT eq 1) and  not Defined(STRSAFE_LIB_IMPL)
-        else
-        endif
-      endif
+    @ProtoOnce StringVPrintfWorkerW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_LPCWSTR, :va_list>
+    if (STRSAFE_USE_SECURE_CRT eq 1) and  not Defined(STRSAFE_LIB_IMPL)
+    else
     endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      StringVPrintfWorkerW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_LPCWSTR, :va_list
+    ifdef STRSAFE_LOCALE_FUNCTIONS
+      @ProtoOnce StringVPrintf_lWorkerW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_LPCWSTR, :_locale_t, :va_list>
       if (STRSAFE_USE_SECURE_CRT eq 1) and  not Defined(STRSAFE_LIB_IMPL)
       else
-      endif
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      ifdef STRSAFE_LOCALE_FUNCTIONS
-        StringVPrintf_lWorkerW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t, :STRSAFE_LPCWSTR, :_locale_t, :va_list
-        if (STRSAFE_USE_SECURE_CRT eq 1) and  not Defined(STRSAFE_LIB_IMPL)
-        else
-        endif
       endif
     endif
   endif
   ifndef STRSAFE_LIB_IMPL
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      StringGetsWorkerA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      StringGetsWorkerW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t
-    endif
+    @ProtoOnce StringGetsWorkerA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :ptr size_t>
+    @ProtoOnce StringGetsWorkerW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :ptr size_t>
   endif
   if Defined(STRSAFE_LIB_IMPL) or  not Defined(STRSAFE_LIB)
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      StringExHandleFillBehindNullA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :DWORD
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      StringExHandleFillBehindNullW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :DWORD
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      StringExHandleOtherFlagsA proto WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      StringExHandleOtherFlagsW proto WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    endif
+    @ProtoOnce StringExHandleFillBehindNullA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :DWORD>
+    @ProtoOnce StringExHandleFillBehindNullW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :DWORD>
+    @ProtoOnce StringExHandleOtherFlagsA, <WIN_STD_CALL_CONV :STRSAFE_LPSTR, :size_t, :size_t, :ptr STRSAFE_LPSTR, :ptr size_t, :DWORD>
+    @ProtoOnce StringExHandleOtherFlagsW, <WIN_STD_CALL_CONV :STRSAFE_LPWSTR, :size_t, :size_t, :ptr STRSAFE_LPWSTR, :ptr size_t, :DWORD>
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    ifdef DEPRECATE_SUPPORTED
-    else
-      StringLengthWorkerA equ <StringLengthWorkerA_instead_use_StringCchLengthA_or_StringCbLengthA>
-      StringLengthWorkerW equ <StringLengthWorkerW_instead_use_StringCchLengthW_or_StringCbLengthW>
-      UnalignedStringLengthWorkerW equ <UnalignedStringLengthWorkerW_instead_use_UnalignedStringCchLengthW>
-      StringExValidateSrcA equ <StringExValidateSrcA_do_not_call_this_function>
-      StringExValidateSrcW equ <StringExValidateSrcW_do_not_call_this_function>
-      StringValidateDestA equ <StringValidateDestA_do_not_call_this_function>
-      StringValidateDestAndLengthA equ <StringValidateDestAndLengthA_do_not_call_this_function>
-      StringValidateDestW equ <StringValidateDestW_do_not_call_this_function>
-      StringValidateDestAndLengthW equ <StringValidateDestAndLengthW_do_not_call_this_function>
-      StringExValidateDestA equ <StringExValidateDestA_do_not_call_this_function>
-      StringExValidateDestAndLengthA equ <StringExValidateDestAndLengthA_do_not_call_this_function>
-      StringExValidateDestW equ <StringExValidateDestW_do_not_call_this_function>
-      StringExValidateDestAndLengthW equ <StringExValidateDestAndLengthW_do_not_call_this_function>
-      StringCopyWorkerA equ <StringCopyWorkerA_instead_use_StringCchCopyA_or_StringCbCopyA>
-      StringCopyWorkerW equ <StringCopyWorkerW_instead_use_StringCchCopyW_or_StringCbCopyW>
-      StringVPrintfWorkerA equ <StringVPrintfWorkerA_instead_use_StringCchVPrintfA_or_StringCbVPrintfA>
-      StringVPrintfWorkerW equ <StringVPrintfWorkerW_instead_use_StringCchVPrintfW_or_StringCbVPrintfW>
-      StringGetsWorkerA equ <StringGetsWorkerA_instead_use_StringCchGetsA_or_StringCbGetsA>
-      StringGetsWorkerW equ <StringGetsWorkerW_instead_use_StringCchGetsW_or_StringCbGetsW>
-      StringExHandleFillBehindNullA equ <StringExHandleFillBehindNullA_do_not_call_this_function>
-      StringExHandleFillBehindNullW equ <StringExHandleFillBehindNullW_do_not_call_this_function>
-      StringExHandleOtherFlagsA equ <StringExHandleOtherFlagsA_do_not_call_this_function>
-      StringExHandleOtherFlagsW equ <StringExHandleOtherFlagsW_do_not_call_this_function>
+  ifdef DEPRECATE_SUPPORTED
+  else
+    ifndef StringLengthWorkerA
+    StringLengthWorkerA equ <StringLengthWorkerA_instead_use_StringCchLengthA_or_StringCbLengthA>
+    endif
+    ifndef StringLengthWorkerW
+    StringLengthWorkerW equ <StringLengthWorkerW_instead_use_StringCchLengthW_or_StringCbLengthW>
+    endif
+    ifndef UnalignedStringLengthWorkerW
+    UnalignedStringLengthWorkerW equ <UnalignedStringLengthWorkerW_instead_use_UnalignedStringCchLengthW>
+    endif
+    ifndef StringExValidateSrcA
+    StringExValidateSrcA equ <StringExValidateSrcA_do_not_call_this_function>
+    endif
+    ifndef StringExValidateSrcW
+    StringExValidateSrcW equ <StringExValidateSrcW_do_not_call_this_function>
+    endif
+    ifndef StringValidateDestA
+    StringValidateDestA equ <StringValidateDestA_do_not_call_this_function>
+    endif
+    ifndef StringValidateDestAndLengthA
+    StringValidateDestAndLengthA equ <StringValidateDestAndLengthA_do_not_call_this_function>
+    endif
+    ifndef StringValidateDestW
+    StringValidateDestW equ <StringValidateDestW_do_not_call_this_function>
+    endif
+    ifndef StringValidateDestAndLengthW
+    StringValidateDestAndLengthW equ <StringValidateDestAndLengthW_do_not_call_this_function>
+    endif
+    ifndef StringExValidateDestA
+    StringExValidateDestA equ <StringExValidateDestA_do_not_call_this_function>
+    endif
+    ifndef StringExValidateDestAndLengthA
+    StringExValidateDestAndLengthA equ <StringExValidateDestAndLengthA_do_not_call_this_function>
+    endif
+    ifndef StringExValidateDestW
+    StringExValidateDestW equ <StringExValidateDestW_do_not_call_this_function>
+    endif
+    ifndef StringExValidateDestAndLengthW
+    StringExValidateDestAndLengthW equ <StringExValidateDestAndLengthW_do_not_call_this_function>
+    endif
+    ifndef StringCopyWorkerA
+    StringCopyWorkerA equ <StringCopyWorkerA_instead_use_StringCchCopyA_or_StringCbCopyA>
+    endif
+    ifndef StringCopyWorkerW
+    StringCopyWorkerW equ <StringCopyWorkerW_instead_use_StringCchCopyW_or_StringCbCopyW>
+    endif
+    ifndef StringVPrintfWorkerA
+    StringVPrintfWorkerA equ <StringVPrintfWorkerA_instead_use_StringCchVPrintfA_or_StringCbVPrintfA>
+    endif
+    ifndef StringVPrintfWorkerW
+    StringVPrintfWorkerW equ <StringVPrintfWorkerW_instead_use_StringCchVPrintfW_or_StringCbVPrintfW>
+    endif
+    ifndef StringGetsWorkerA
+    StringGetsWorkerA equ <StringGetsWorkerA_instead_use_StringCchGetsA_or_StringCbGetsA>
+    endif
+    ifndef StringGetsWorkerW
+    StringGetsWorkerW equ <StringGetsWorkerW_instead_use_StringCchGetsW_or_StringCbGetsW>
+    endif
+    ifndef StringExHandleFillBehindNullA
+    StringExHandleFillBehindNullA equ <StringExHandleFillBehindNullA_do_not_call_this_function>
+    endif
+    ifndef StringExHandleFillBehindNullW
+    StringExHandleFillBehindNullW equ <StringExHandleFillBehindNullW_do_not_call_this_function>
+    endif
+    ifndef StringExHandleOtherFlagsA
+    StringExHandleOtherFlagsA equ <StringExHandleOtherFlagsA_do_not_call_this_function>
+    endif
+    ifndef StringExHandleOtherFlagsW
+    StringExHandleOtherFlagsW equ <StringExHandleOtherFlagsW_do_not_call_this_function>
     endif
   endif
 endif
- 

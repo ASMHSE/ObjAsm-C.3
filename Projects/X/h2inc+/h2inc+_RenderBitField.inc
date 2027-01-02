@@ -306,6 +306,43 @@ TS_Replace proc uses xdi xsi pBeg:PTOKEN, pEnd:PTOKEN, pNew:POINTER, pNewEnd:POI
 TS_Replace endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  BF_Is32BitPtrUnit?
+; Purpose:    Check if the bitfields of a pointer sized type belong to the 32-bit variant of a
+;             structure, e.g. PSAPI_WORKING_SET_BLOCK. The size of the type is listed as 8 bytes
+;             (64-bit), but the fields of the 32-bit variant fill exactly 32 bits.
+; Arguments:  Arg1: -> Type name of the last field.
+;             Arg2: -> StackList with 3 items per field: -> name, numeric width, -> expression.
+; Return:     eax = TRUE or FALSE.
+
+BF_Is32BitPtrUnit? proc uses xdi xsi pType:PSTRINGA, pFieldStackList:POINTER
+  invoke StrLengthA, pType
+  .if eax < 5
+    xor eax, eax
+    ret
+  .endif
+  mov ecx, eax
+  add xcx, pType
+  .if DWORD ptr [xcx - 4] != 'RTP_'                     ;"_PTR"
+    xor eax, eax
+    ret
+  .endif
+  xor edi, edi                                          ;Total width
+  mov esi, 1                                            ;-> Numeric width
+  .while TRUE
+    mov eax, $GetCount@Stacklist(pFieldStackList)
+    .break .if esi >= eax
+    mov xdx, $GetItem@Stacklist(pFieldStackList, esi)
+    add edi, edx
+    add esi, 3
+  .endw
+  xor eax, eax
+  .if edi == 32
+    inc eax
+  .endif
+  ret
+BF_Is32BitPtrUnit? endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  BF_GetRecordNumber
 ; Purpose:    Get the number of a RECORD, needed if a container has several RECORDs with the same
 ;             name, e.g. "DWORD a:3; DWORD b:29; UINT c; DWORD d:32;". RECORDs located in different
@@ -659,6 +696,14 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
   ;Build the RECORD name ----------------------------------------------------------------
   lea xdi, cRecName
   .if pContainerName != NULL
+    ;RECORD names are global. Embedded containers often have common names, e.g. "Flags", so the
+    ;name of the top level container is needed to make them unique.
+    .if cTopContainer != 0
+      invoke StrCompA, addr cTopContainer, pContainerName
+      .if eax != 0
+        WriteFA xdi, "¦SA_", addr cTopContainer
+      .endif
+    .endif
     WriteFA xdi, "¦SA", pContainerName
   .endif
   WriteFA xdi, "¦SA", pSuffix
@@ -785,6 +830,9 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
         mov CHRA ptr [xax], 0
         .break
       .endif
+      invoke SkipAnnotations, xax                       ;e.g. __WRAPPED__ in winioctl.h
+      test xax, xax
+      jz @ErrorEoF
       mov pNextFieldType, xax
       movzx ecx, CHRA ptr [xax]
       mov dFirstChar, ecx
@@ -855,11 +903,16 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
 
   ;Create the RECORD in memory ----------------------------------------------------------
 
-  ;The assembler can't handle RECORDs with more than 64 bits. In this case, a RECORD is written for
-  ;each allocation unit. The first one keeps its name, the others get the suffix _2, _3, ...
+  ;A RECORD is written for each allocation unit. The first one keeps its name, the others get the
+  ;suffix _2, _3, ... A single RECORD for several units would be wrong: the assembler can't handle
+  ;more than 64 bits and aligns e.g. two DWORD units like a QWORD (see TOUCHPAD_PARAMETERS_V1).
   mov bSplit, FALSE
   mov dUnitNumber, 1
   mov dIndexLower, 0
+  invoke BF_Is32BitPtrUnit?, pFieldType, pFieldStackList
+  .if eax != FALSE && bSymbolicWidth == FALSE
+    mov dAllocUnitSize, 32
+  .endif
   .if bSymbolicWidth == FALSE
     mov dCummulatedSize, 0
     mov esi, 1                                          ;-> Numeric width
@@ -876,9 +929,7 @@ RenderBitField proc uses xdi xsi, pContainerName:PSTRINGA, pType:PSTRINGA, pToke
       mov dCummulatedSize, eax
       add esi, 3
     .endw
-    mov eax, dUnitNumber
-    mul dAllocUnitSize
-    .if eax > 64 && dUnitNumber > 1
+    .if dUnitNumber > 1
       mov bSplit, TRUE
     .endif
   .endif

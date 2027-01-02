@@ -677,3 +677,12 @@ NeoToolLinkID                     equ     0000012850
 NeoGripperID                      equ     0000012851
 NeoTextViewID                     equ     0000012852
 NeoDockSplitID                    equ     0000012853
+CalcMapID                         equ     0000012854
+CalcSheetID                       equ     0000012855
+NeoSheetID                        equ     0000012856
+NeoIndicatorID                    equ     0000012857
+NeoGaugeID                        equ     0000012858
+NeoMeterID                        equ     0000012859
+NeoLevelID                        equ     0000012860
+NeoDigitsID                       equ     0000012861
+NeoLampID                         equ     0000012862

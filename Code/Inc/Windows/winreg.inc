@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version B.01.01, 29/10/2018 17:30
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\winreg.h', last modified: 19/04/2018 09:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\winreg.h
+;             Created on (UTC) 27/11/2026 12:29:34
+;             Last modified on (UTC) 11/09/2021 15:27:42
 
 ifndef _WINREG_
   _WINREG_ equ <>
@@ -10,19 +11,18 @@ ifndef _WINREG_
   include apisetcconv.inc
   include minwindef.inc
   include minwinbase.inc
-  ifdef _MAC
-    ;[...]
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     ifndef WINVER
+      ifndef WINVER
       WINVER equ 0500h
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     LSTATUS typedef LONG
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     RRF_RT_REG_NONE equ 00000001h
     RRF_RT_REG_SZ equ 00000002h
     RRF_RT_REG_EXPAND_SZ equ 00000004h
@@ -30,8 +30,8 @@ ifndef _WINREG_
     RRF_RT_REG_DWORD equ 00000010h
     RRF_RT_REG_MULTI_SZ equ 00000020h
     RRF_RT_REG_QWORD equ 00000040h
-    RRF_RT_DWORD equ <(RRF_RT_REG_BINARY or RRF_RT_REG_DWORD)>
-    RRF_RT_QWORD equ <(RRF_RT_REG_BINARY or RRF_RT_REG_QWORD)>
+    RRF_RT_DWORD equ (RRF_RT_REG_BINARY or RRF_RT_REG_DWORD)
+    RRF_RT_QWORD equ (RRF_RT_REG_BINARY or RRF_RT_REG_QWORD)
     RRF_RT_ANY equ 0000ffffh
     if (_WIN32_WINNT ge _WIN32_WINNT_WINTHRESHOLD)
       RRF_SUBKEY_WOW6464KEY equ 00010000h
@@ -41,6 +41,9 @@ ifndef _WINREG_
     RRF_NOEXPAND equ 10000000h
     RRF_ZEROONFAILURE equ 20000000h
     REG_PROCESS_APPKEY equ 00000001h
+    REG_USE_CURRENT_SECURITY_CONTEXT equ 00000002h
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     REGSAM typedef ACCESS_MASK
     HKEY_CLASSES_ROOT equ ((80000000h))
     HKEY_CURRENT_USER equ ((80000001h))
@@ -53,6 +56,8 @@ ifndef _WINREG_
       HKEY_CURRENT_CONFIG equ ((80000005h))
       HKEY_DYN_DATA equ ((80000006h))
       HKEY_CURRENT_USER_LOCAL_SETTINGS equ ((80000007h))
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
       ifndef _PROVIDER_STRUCTS_DEFINED
         _PROVIDER_STRUCTS_DEFINED equ <>
         PROVIDER_KEEPS_VALUE_LENGTH equ 1h
@@ -61,29 +66,23 @@ ifndef _WINREG_
           value_context LPVOID ?
           val_buff_ptr LPVOID ?
         val_context ends
-
         PVALCONTEXT typedef ptr val_context
-        
         PVALUEA struct
           pv_valuename LPSTR ?
           pv_valuelen SDWORD ?
           pv_value_context LPVOID ?
           pv_type DWORD ?
         PVALUEA ends
-
         pvalueA typedef PVALUEA
         PPVALUEA typedef ptr PVALUEA
-        
         PVALUEW struct
           pv_valuename LPWSTR ?
           pv_valuelen SDWORD ?
           pv_value_context LPVOID ?
           pv_type DWORD ?
         PVALUEW ends
-
         pvalueW typedef PVALUEW
         PPVALUEW typedef ptr PVALUEW
-        
         ifdef UNICODE
           PVALUE typedef PVALUEW
           PPVALUE typedef PPVALUEW
@@ -101,30 +100,24 @@ ifndef _WINREG_
           pi_flags DWORD ?
           pi_key_context LPVOID ?
         REG_PROVIDER ends
-
         provider_info typedef REG_PROVIDER
         PPROVIDER typedef ptr provider_info
-        
         VALENTA struct
           ve_valuename LPSTR ?
           ve_valuelen DWORD ?
           ve_valueptr DWORD_PTR ?
           ve_type DWORD ?
         VALENTA ends
-
         value_entA typedef VALENTA
         PVALENTA typedef ptr VALENTA
-        
         VALENTW struct
           ve_valuename LPWSTR ?
           ve_valuelen DWORD ?
           ve_valueptr DWORD_PTR ?
           ve_type DWORD ?
         VALENTW ends
-
         value_entW typedef VALENTW
         PVALENTW typedef ptr VALENTW
-        
         ifdef UNICODE
           VALENT typedef VALENTW
           PVALENT typedef PVALENTW
@@ -135,13 +128,17 @@ ifndef _WINREG_
       endif
     endif
     WIN31_CLASS equ <NULL>
+    REG_MUI_STRING_TRUNCATE equ 00000001h
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    REG_MUI_STRING_TRUNCATE equ 00000001h
     if (WINVER ge 0400h)
       REG_SECURE_CONNECTION equ 1
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, RegCloseKey, WIN_STD_CALL_CONV,, <:HKEY>, 4
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegOverridePredefKey, WIN_STD_CALL_CONV,, <:HKEY, :HKEY>, 8
     @DefProto DllImport, RegOpenUserClassesRoot, WIN_STD_CALL_CONV,, <:HANDLE, :DWORD, :REGSAM, :PHKEY>, 16
     @DefProto DllImport, RegOpenCurrentUser, WIN_STD_CALL_CONV,, <:REGSAM, :PHKEY>, 8
@@ -152,88 +149,128 @@ ifndef _WINREG_
     ifdef UNICODE
       RegConnectRegistry equ <RegConnectRegistryW>
     else
+      ifndef RegConnectRegistry
       RegConnectRegistry equ <RegConnectRegistryA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegConnectRegistryExA, WIN_STD_CALL_CONV,, <:LPCSTR, :HKEY, :ULONG, :PHKEY>, 16
     @DefProto DllImport, RegConnectRegistryExW, WIN_STD_CALL_CONV,, <:LPCWSTR, :HKEY, :ULONG, :PHKEY>, 16
     ifdef UNICODE
       RegConnectRegistryEx equ <RegConnectRegistryExW>
     else
+      ifndef RegConnectRegistryEx
       RegConnectRegistryEx equ <RegConnectRegistryExA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, RegCreateKeyA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :PHKEY>, 12
     @DefProto DllImport, RegCreateKeyW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :PHKEY>, 12
     ifdef UNICODE
       RegCreateKey equ <RegCreateKeyW>
     else
+      ifndef RegCreateKey
       RegCreateKey equ <RegCreateKeyA>
+      endif
     endif
     @DefProto DllImport, RegCreateKeyExA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :DWORD, :LPSTR, :DWORD, :REGSAM, :LPSECURITY_ATTRIBUTES, :PHKEY, :LPDWORD>, 36
     @DefProto DllImport, RegCreateKeyExW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :DWORD, :LPWSTR, :DWORD, :REGSAM, :LPSECURITY_ATTRIBUTES, :PHKEY, :LPDWORD>, 36
     ifdef UNICODE
       RegCreateKeyEx equ <RegCreateKeyExW>
     else
+      ifndef RegCreateKeyEx
       RegCreateKeyEx equ <RegCreateKeyExA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegCreateKeyTransactedA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :DWORD, :LPSTR, :DWORD, :REGSAM, :LPSECURITY_ATTRIBUTES, :PHKEY, :LPDWORD, :HANDLE, :PVOID>, 44
     @DefProto DllImport, RegCreateKeyTransactedW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :DWORD, :LPWSTR, :DWORD, :REGSAM, :LPSECURITY_ATTRIBUTES, :PHKEY, :LPDWORD, :HANDLE, :PVOID>, 44
     ifdef UNICODE
       RegCreateKeyTransacted equ <RegCreateKeyTransactedW>
     else
+      ifndef RegCreateKeyTransacted
       RegCreateKeyTransacted equ <RegCreateKeyTransactedA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, RegDeleteKeyA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR>, 8
     @DefProto DllImport, RegDeleteKeyW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR>, 8
     ifdef UNICODE
       RegDeleteKey equ <RegDeleteKeyW>
     else
+      ifndef RegDeleteKey
       RegDeleteKey equ <RegDeleteKeyA>
+      endif
     endif
     @DefProto DllImport, RegDeleteKeyExA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :REGSAM, :DWORD>, 16
     @DefProto DllImport, RegDeleteKeyExW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :REGSAM, :DWORD>, 16
     ifdef UNICODE
       RegDeleteKeyEx equ <RegDeleteKeyExW>
     else
+      ifndef RegDeleteKeyEx
       RegDeleteKeyEx equ <RegDeleteKeyExA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegDeleteKeyTransactedA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :REGSAM, :DWORD, :HANDLE, :PVOID>, 24
     @DefProto DllImport, RegDeleteKeyTransactedW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :REGSAM, :DWORD, :HANDLE, :PVOID>, 24
     ifdef UNICODE
       RegDeleteKeyTransacted equ <RegDeleteKeyTransactedW>
     else
+      ifndef RegDeleteKeyTransacted
       RegDeleteKeyTransacted equ <RegDeleteKeyTransactedA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegDisableReflectionKey, WIN_STD_CALL_CONV,, <:HKEY>, 4
     @DefProto DllImport, RegEnableReflectionKey, WIN_STD_CALL_CONV,, <:HKEY>, 4
     @DefProto DllImport, RegQueryReflectionKey, WIN_STD_CALL_CONV,, <:HKEY, :ptr BOOL>, 8
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, RegDeleteValueA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR>, 8
     @DefProto DllImport, RegDeleteValueW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR>, 8
     ifdef UNICODE
       RegDeleteValue equ <RegDeleteValueW>
     else
+      ifndef RegDeleteValue
       RegDeleteValue equ <RegDeleteValueA>
+      endif
     endif
     @DefProto DllImport, RegEnumKeyA, WIN_STD_CALL_CONV,, <:HKEY, :DWORD, :LPSTR, :DWORD>, 16
     @DefProto DllImport, RegEnumKeyW, WIN_STD_CALL_CONV,, <:HKEY, :DWORD, :LPWSTR, :DWORD>, 16
     ifdef UNICODE
       RegEnumKey equ <RegEnumKeyW>
     else
+      ifndef RegEnumKey
       RegEnumKey equ <RegEnumKeyA>
+      endif
     endif
     @DefProto DllImport, RegEnumKeyExA, WIN_STD_CALL_CONV,, <:HKEY, :DWORD, :LPSTR, :LPDWORD, :LPDWORD, :LPSTR, :LPDWORD, :PFILETIME>, 32
     @DefProto DllImport, RegEnumKeyExW, WIN_STD_CALL_CONV,, <:HKEY, :DWORD, :LPWSTR, :LPDWORD, :LPDWORD, :LPWSTR, :LPDWORD, :PFILETIME>, 32
     ifdef UNICODE
       RegEnumKeyEx equ <RegEnumKeyExW>
     else
+      ifndef RegEnumKeyEx
       RegEnumKeyEx equ <RegEnumKeyExA>
+      endif
     endif
     @DefProto DllImport, RegEnumValueA, WIN_STD_CALL_CONV,, <:HKEY, :DWORD, :LPSTR, :LPDWORD, :LPDWORD, :LPDWORD, :LPBYTE, :LPDWORD>, 32
     @DefProto DllImport, RegEnumValueW, WIN_STD_CALL_CONV,, <:HKEY, :DWORD, :LPWSTR, :LPDWORD, :LPDWORD, :LPDWORD, :LPBYTE, :LPDWORD>, 32
     ifdef UNICODE
       RegEnumValue equ <RegEnumValueW>
     else
+      ifndef RegEnumValue
       RegEnumValue equ <RegEnumValueA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegFlushKey, WIN_STD_CALL_CONV,, <:HKEY>, 4
     @DefProto DllImport, RegGetKeySecurity, WIN_STD_CALL_CONV,, <:HKEY, :SECURITY_INFORMATION, :PSECURITY_DESCRIPTOR, :LPDWORD>, 16
     @DefProto DllImport, RegLoadKeyA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPCSTR>, 12
@@ -241,43 +278,63 @@ ifndef _WINREG_
     ifdef UNICODE
       RegLoadKey equ <RegLoadKeyW>
     else
+      ifndef RegLoadKey
       RegLoadKey equ <RegLoadKeyA>
+      endif
     endif
     @DefProto DllImport, RegNotifyChangeKeyValue, WIN_STD_CALL_CONV,, <:HKEY, :BOOL, :DWORD, :HANDLE, :BOOL>, 20
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, RegOpenKeyA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :PHKEY>, 12
     @DefProto DllImport, RegOpenKeyW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :PHKEY>, 12
     ifdef UNICODE
       RegOpenKey equ <RegOpenKeyW>
     else
+      ifndef RegOpenKey
       RegOpenKey equ <RegOpenKeyA>
+      endif
     endif
     @DefProto DllImport, RegOpenKeyExA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :DWORD, :REGSAM, :PHKEY>, 20
     @DefProto DllImport, RegOpenKeyExW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :DWORD, :REGSAM, :PHKEY>, 20
     ifdef UNICODE
       RegOpenKeyEx equ <RegOpenKeyExW>
     else
+      ifndef RegOpenKeyEx
       RegOpenKeyEx equ <RegOpenKeyExA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegOpenKeyTransactedA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :DWORD, :REGSAM, :PHKEY, :HANDLE, :PVOID>, 28
     @DefProto DllImport, RegOpenKeyTransactedW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :DWORD, :REGSAM, :PHKEY, :HANDLE, :PVOID>, 28
     ifdef UNICODE
       RegOpenKeyTransacted equ <RegOpenKeyTransactedW>
     else
+      ifndef RegOpenKeyTransacted
       RegOpenKeyTransacted equ <RegOpenKeyTransactedA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, RegQueryInfoKeyA, WIN_STD_CALL_CONV,, <:HKEY, :LPSTR, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :PFILETIME>, 48
     @DefProto DllImport, RegQueryInfoKeyW, WIN_STD_CALL_CONV,, <:HKEY, :LPWSTR, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :LPDWORD, :PFILETIME>, 48
     ifdef UNICODE
       RegQueryInfoKey equ <RegQueryInfoKeyW>
     else
+      ifndef RegQueryInfoKey
       RegQueryInfoKey equ <RegQueryInfoKeyA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegQueryValueA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPSTR, :PLONG>, 16
     @DefProto DllImport, RegQueryValueW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPWSTR, :PLONG>, 16
     ifdef UNICODE
       RegQueryValue equ <RegQueryValueW>
     else
+      ifndef RegQueryValue
       RegQueryValue equ <RegQueryValueA>
+      endif
     endif
     if (WINVER ge 0400h)
       @DefProto DllImport, RegQueryMultipleValuesA, WIN_STD_CALL_CONV,, <:HKEY, :PVALENTA, :DWORD, :LPSTR, :LPDWORD>, 20
@@ -285,39 +342,57 @@ ifndef _WINREG_
       ifdef UNICODE
         RegQueryMultipleValues equ <RegQueryMultipleValuesW>
       else
+        ifndef RegQueryMultipleValues
         RegQueryMultipleValues equ <RegQueryMultipleValuesA>
+        endif
       endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, RegQueryValueExA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPDWORD, :LPDWORD, :LPBYTE, :LPDWORD>, 24
     @DefProto DllImport, RegQueryValueExW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPDWORD, :LPDWORD, :LPBYTE, :LPDWORD>, 24
     ifdef UNICODE
       RegQueryValueEx equ <RegQueryValueExW>
     else
+      ifndef RegQueryValueEx
       RegQueryValueEx equ <RegQueryValueExA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegReplaceKeyA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPCSTR, :LPCSTR>, 16
     @DefProto DllImport, RegReplaceKeyW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPCWSTR, :LPCWSTR>, 16
     ifdef UNICODE
       RegReplaceKey equ <RegReplaceKeyW>
     else
+      ifndef RegReplaceKey
       RegReplaceKey equ <RegReplaceKeyA>
+      endif
     endif
     @DefProto DllImport, RegRestoreKeyA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :DWORD>, 12
     @DefProto DllImport, RegRestoreKeyW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :DWORD>, 12
     ifdef UNICODE
       RegRestoreKey equ <RegRestoreKeyW>
     else
+      ifndef RegRestoreKey
       RegRestoreKey equ <RegRestoreKeyA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     if (WINVER ge 0600h)
       @DefProto DllImport, RegRenameKey, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPCWSTR>, 12
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegSaveKeyA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPSECURITY_ATTRIBUTES>, 12
     @DefProto DllImport, RegSaveKeyW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPSECURITY_ATTRIBUTES>, 12
     ifdef UNICODE
       RegSaveKey equ <RegSaveKeyW>
     else
+      ifndef RegSaveKey
       RegSaveKey equ <RegSaveKeyA>
+      endif
     endif
     @DefProto DllImport, RegSetKeySecurity, WIN_STD_CALL_CONV,, <:HKEY, :SECURITY_INFORMATION, :PSECURITY_DESCRIPTOR>, 12
     @DefProto DllImport, RegSetValueA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :DWORD, :LPCSTR, :DWORD>, 20
@@ -325,21 +400,31 @@ ifndef _WINREG_
     ifdef UNICODE
       RegSetValue equ <RegSetValueW>
     else
+      ifndef RegSetValue
       RegSetValue equ <RegSetValueA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, RegSetValueExA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :DWORD, :DWORD, :ptr BYTE, :DWORD>, 24
     @DefProto DllImport, RegSetValueExW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :DWORD, :DWORD, :ptr BYTE, :DWORD>, 24
     ifdef UNICODE
       RegSetValueEx equ <RegSetValueExW>
     else
+      ifndef RegSetValueEx
       RegSetValueEx equ <RegSetValueExA>
+      endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegUnLoadKeyA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR>, 8
     @DefProto DllImport, RegUnLoadKeyW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR>, 8
     ifdef UNICODE
       RegUnLoadKey equ <RegUnLoadKeyW>
     else
+      ifndef RegUnLoadKey
       RegUnLoadKey equ <RegUnLoadKeyA>
+      endif
     endif
     if _WIN32_WINNT ge 0600h
       @DefProto DllImport, RegDeleteKeyValueA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPCSTR>, 12
@@ -347,21 +432,27 @@ ifndef _WINREG_
       ifdef UNICODE
         RegDeleteKeyValue equ <RegDeleteKeyValueW>
       else
+        ifndef RegDeleteKeyValue
         RegDeleteKeyValue equ <RegDeleteKeyValueA>
+        endif
       endif
       @DefProto DllImport, RegSetKeyValueA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPCSTR, :DWORD, :LPCVOID, :DWORD>, 24
       @DefProto DllImport, RegSetKeyValueW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPCWSTR, :DWORD, :LPCVOID, :DWORD>, 24
       ifdef UNICODE
         RegSetKeyValue equ <RegSetKeyValueW>
       else
+        ifndef RegSetKeyValue
         RegSetKeyValue equ <RegSetKeyValueA>
+        endif
       endif
       @DefProto DllImport, RegDeleteTreeA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR>, 8
       @DefProto DllImport, RegDeleteTreeW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR>, 8
       ifdef UNICODE
         RegDeleteTree equ <RegDeleteTreeW>
       else
+        ifndef RegDeleteTree
         RegDeleteTree equ <RegDeleteTreeA>
+        endif
       endif
       @DefProto DllImport, RegCopyTreeA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :HKEY>, 12
       ifndef UNICODE
@@ -374,50 +465,64 @@ ifndef _WINREG_
       ifdef UNICODE
         RegGetValue equ <RegGetValueW>
       else
+        ifndef RegGetValue
         RegGetValue equ <RegGetValueA>
+        endif
       endif
     endif
     if (_WIN32_WINNT ge 0600h)
       @DefProto DllImport, RegCopyTreeW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :HKEY>, 12
       ifdef UNICODE
+        ifndef RegCopyTree
         RegCopyTree equ <RegCopyTreeW>
+        endif
       endif
       @DefProto DllImport, RegLoadMUIStringA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPSTR, :DWORD, :LPDWORD, :DWORD, :LPCSTR>, 28
       @DefProto DllImport, RegLoadMUIStringW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPWSTR, :DWORD, :LPDWORD, :DWORD, :LPCWSTR>, 28
       ifdef UNICODE
         RegLoadMUIString equ <RegLoadMUIStringW>
       else
+        ifndef RegLoadMUIString
         RegLoadMUIString equ <RegLoadMUIStringA>
+        endif
       endif
       @DefProto DllImport, RegLoadAppKeyA, WIN_STD_CALL_CONV,, <:LPCSTR, :PHKEY, :REGSAM, :DWORD, :DWORD>, 20
       @DefProto DllImport, RegLoadAppKeyW, WIN_STD_CALL_CONV,, <:LPCWSTR, :PHKEY, :REGSAM, :DWORD, :DWORD>, 20
       ifdef UNICODE
         RegLoadAppKey equ <RegLoadAppKeyW>
       else
+        ifndef RegLoadAppKey
         RegLoadAppKey equ <RegLoadAppKeyA>
+        endif
       endif
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, InitiateSystemShutdownA, WIN_STD_CALL_CONV,, <:LPSTR, :LPSTR, :DWORD, :BOOL, :BOOL>, 20
     @DefProto DllImport, InitiateSystemShutdownW, WIN_STD_CALL_CONV,, <:LPWSTR, :LPWSTR, :DWORD, :BOOL, :BOOL>, 20
     ifdef UNICODE
       InitiateSystemShutdown equ <InitiateSystemShutdownW>
     else
+      ifndef InitiateSystemShutdown
       InitiateSystemShutdown equ <InitiateSystemShutdownA>
+      endif
     endif
     @DefProto DllImport, AbortSystemShutdownA, WIN_STD_CALL_CONV,, <:LPSTR>, 4
     @DefProto DllImport, AbortSystemShutdownW, WIN_STD_CALL_CONV,, <:LPWSTR>, 4
     ifdef UNICODE
       AbortSystemShutdown equ <AbortSystemShutdownW>
     else
+      ifndef AbortSystemShutdown
       AbortSystemShutdown equ <AbortSystemShutdownA>
+      endif
     endif
     include reason.inc
-    REASON_SWINSTALL equ <(SHTDN_REASON_MAJOR_SOFTWARE or SHTDN_REASON_MINOR_INSTALLATION)>
-    REASON_HWINSTALL equ <(SHTDN_REASON_MAJOR_HARDWARE or SHTDN_REASON_MINOR_INSTALLATION)>
-    REASON_SERVICEHANG equ <(SHTDN_REASON_MAJOR_SOFTWARE or SHTDN_REASON_MINOR_HUNG)>
-    REASON_UNSTABLE equ <(SHTDN_REASON_MAJOR_SYSTEM or SHTDN_REASON_MINOR_UNSTABLE)>
-    REASON_SWHWRECONF equ <(SHTDN_REASON_MAJOR_SOFTWARE or SHTDN_REASON_MINOR_RECONFIG)>
-    REASON_OTHER equ <(SHTDN_REASON_MAJOR_OTHER or SHTDN_REASON_MINOR_OTHER)>
+    REASON_SWINSTALL equ (SHTDN_REASON_MAJOR_SOFTWARE or SHTDN_REASON_MINOR_INSTALLATION)
+    REASON_HWINSTALL equ (SHTDN_REASON_MAJOR_HARDWARE or SHTDN_REASON_MINOR_INSTALLATION)
+    REASON_SERVICEHANG equ (SHTDN_REASON_MAJOR_SOFTWARE or SHTDN_REASON_MINOR_HUNG)
+    REASON_UNSTABLE equ (SHTDN_REASON_MAJOR_SYSTEM or SHTDN_REASON_MINOR_UNSTABLE)
+    REASON_SWHWRECONF equ (SHTDN_REASON_MAJOR_SOFTWARE or SHTDN_REASON_MINOR_RECONFIG)
+    REASON_OTHER equ (SHTDN_REASON_MAJOR_OTHER or SHTDN_REASON_MINOR_OTHER)
     REASON_UNKNOWN equ <SHTDN_REASON_UNKNOWN>
     REASON_LEGACY_API equ <SHTDN_REASON_LEGACY_API>
     REASON_PLANNED_FLAG equ <SHTDN_REASON_FLAG_PLANNED>
@@ -427,7 +532,9 @@ ifndef _WINREG_
     ifdef UNICODE
       InitiateSystemShutdownEx equ <InitiateSystemShutdownExW>
     else
+      ifndef InitiateSystemShutdownEx
       InitiateSystemShutdownEx equ <InitiateSystemShutdownExA>
+      endif
     endif
     SHUTDOWN_FORCE_OTHERS equ 00000001h
     SHUTDOWN_FORCE_SELF equ 00000002h
@@ -442,26 +549,31 @@ ifndef _WINREG_
     SHUTDOWN_RESTART_BOOTOPTIONS equ 00000400h
     SHUTDOWN_SOFT_REBOOT equ 00000800h
     SHUTDOWN_MOBILE_UI equ 00001000h
+    SHUTDOWN_ARSO equ 00002000h
+    SHUTDOWN_CHECK_SAFE_FOR_SERVER equ 00004000h
+    SHUTDOWN_VAIL_CONTAINER equ 00008000h
+    SHUTDOWN_SYSTEM_INITIATED equ 00010000h
     @DefProto DllImport, InitiateShutdownA, WIN_STD_CALL_CONV,, <:LPSTR, :LPSTR, :DWORD, :DWORD, :DWORD>, 20
     @DefProto DllImport, InitiateShutdownW, WIN_STD_CALL_CONV,, <:LPWSTR, :LPWSTR, :DWORD, :DWORD, :DWORD>, 20
     ifdef UNICODE
       InitiateShutdown equ <InitiateShutdownW>
     else
+      ifndef InitiateShutdown
       InitiateShutdown equ <InitiateShutdownA>
+      endif
     endif
     @DefProto DllImport, CheckForHiberboot, WIN_STD_CALL_CONV,, <:PBOOLEAN, :BOOLEAN>, 8
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, RegSaveKeyExA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPSECURITY_ATTRIBUTES, :DWORD>, 16
     @DefProto DllImport, RegSaveKeyExW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPSECURITY_ATTRIBUTES, :DWORD>, 16
     ifdef UNICODE
       RegSaveKeyEx equ <RegSaveKeyExW>
     else
+      ifndef RegSaveKeyEx
       RegSaveKeyEx equ <RegSaveKeyExA>
+      endif
     endif
   endif
-  if _MSC_VER ge 1200
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\Uxtheme.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\uxtheme.h
+;             Created on (UTC) 11/09/2021 17:32:24
+;             Last modified on (UTC) 11/09/2021 17:32:24
 
 ifndef _UXTHEME_H_
   _UXTHEME_H_ equ <>
@@ -16,7 +17,9 @@ ifndef _UXTHEME_H_
           exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
         endm
       else
+        ifndef THEMEAPI
         THEMEAPI equ <STDAPI>
+        endif
         THEMEAPI_ macro type_
           exitm <STDAPI_(type_)>
         endm
@@ -28,9 +31,9 @@ ifndef _UXTHEME_H_
       MAX_THEMESIZE equ 64
     endif
     if (NTDDI_VERSION ge NTDDI_WIN7)
-      BeginPanningFeedback proto WIN_STD_CALL_CONV :HWND
-      UpdatePanningFeedback proto WIN_STD_CALL_CONV :HWND, :LONG, :LONG, :BOOL
-      EndPanningFeedback proto WIN_STD_CALL_CONV :HWND, :BOOL
+      @DefProto DllImport, BeginPanningFeedback, WIN_STD_CALL_CONV,, <:HWND>, 4
+      @DefProto DllImport, UpdatePanningFeedback, WIN_STD_CALL_CONV,, <:HWND, :LONG, :LONG, :BOOL>, 16
+      @DefProto DllImport, EndPanningFeedback, WIN_STD_CALL_CONV,, <:HWND, :BOOL>, 8
     endif
     if (NTDDI_VERSION ge NTDDI_WIN8)
       TA_PROPERTY typedef SDWORD
@@ -40,7 +43,7 @@ ifndef _UXTHEME_H_
       TAP_STAGGERDELAYCAP equ 3
       TAP_STAGGERDELAYFACTOR equ 4
       TAP_ZORDER equ 5
-      
+
       TA_PROPERTY_FLAG typedef SDWORD
       TAPF_NONE equ 0h
       TAPF_HASSTAGGER equ 1h
@@ -48,7 +51,7 @@ ifndef _UXTHEME_H_
       TAPF_ALLOWCOLLECTION equ 4h
       TAPF_HASBACKGROUND equ 8h
       TAPF_HASPERSPECTIVE equ 10h
-      
+
       DEFINE_ENUM_FLAG_OPERATORS(TA_PROPERTY_FLAG)
       @DefProto DllImport, GetThemeAnimationProperty, WIN_STD_CALL_CONV,, <:HTHEME, :SDWORD, :SDWORD, :TA_PROPERTY, :ptr VOID, :DWORD, :ptr DWORD>, 28
       TA_TRANSFORM_TYPE typedef SDWORD
@@ -56,26 +59,24 @@ ifndef _UXTHEME_H_
       TATT_SCALE_2D equ 1
       TATT_OPACITY equ 2
       TATT_CLIP equ 3
-      
+
       TA_TRANSFORM_FLAG typedef SDWORD
       TATF_NONE equ 0h
       TATF_TARGETVALUES_USER equ 1h
       TATF_HASINITIALVALUES equ 2h
       TATF_HASORIGINVALUES equ 4h
-      
+
       DEFINE_ENUM_FLAG_OPERATORS(TA_TRANSFORM_FLAG)
-      include pshpack8.inc
-      TA_TRANSFORM struct
+      @PackPush 8
+      TA_TRANSFORM struct @Align
         eTransformType TA_TRANSFORM_TYPE ?
         dwTimingFunctionId DWORD ?
         dwStartTime DWORD ?
         dwDurationTime DWORD ?
         eFlags_ TA_TRANSFORM_FLAG ?
       TA_TRANSFORM ends
-
       PTA_TRANSFORM typedef ptr TA_TRANSFORM
-      
-      TA_TRANSFORM_2D struct
+      TA_TRANSFORM_2D struct @Align
         header TA_TRANSFORM <>
         rX REAL4 ?
         rY REAL4 ?
@@ -84,18 +85,14 @@ ifndef _UXTHEME_H_
         rOriginX REAL4 ?
         rOriginY REAL4 ?
       TA_TRANSFORM_2D ends
-
       PTA_TRANSFORM_2D typedef ptr TA_TRANSFORM_2D
-      
-      TA_TRANSFORM_OPACITY struct
+      TA_TRANSFORM_OPACITY struct @Align
         header TA_TRANSFORM <>
         rOpacity REAL4 ?
         rInitialOpacity REAL4 ?
       TA_TRANSFORM_OPACITY ends
-
       PTA_TRANSFORM_OPACITY typedef ptr TA_TRANSFORM_OPACITY
-      
-      TA_TRANSFORM_CLIP struct
+      TA_TRANSFORM_CLIP struct @Align
         header TA_TRANSFORM <>
         rLeft REAL4 ?
         rTop REAL4 ?
@@ -106,39 +103,33 @@ ifndef _UXTHEME_H_
         rInitialRight REAL4 ?
         rInitialBottom REAL4 ?
       TA_TRANSFORM_CLIP ends
-
       PTA_TRANSFORM_CLIP typedef ptr TA_TRANSFORM_CLIP
-      
-      include poppack.inc
+      @PackPop
       @DefProto DllImport, GetThemeAnimationTransform, WIN_STD_CALL_CONV,, <:HTHEME, :SDWORD, :SDWORD, :DWORD, :ptr TA_TRANSFORM, :DWORD, :ptr DWORD>, 28
       TA_TIMINGFUNCTION_TYPE typedef SDWORD
       TTFT_UNDEFINED equ 0
       TTFT_CUBIC_BEZIER equ 1
-      
-      include pshpack8.inc
-      TA_TIMINGFUNCTION struct
+
+      @PackPush 8
+      TA_TIMINGFUNCTION struct @Align
         eTimingFunctionType TA_TIMINGFUNCTION_TYPE ?
       TA_TIMINGFUNCTION ends
-
       PTA_TIMINGFUNCTION typedef ptr TA_TIMINGFUNCTION
-      
-      TA_CUBIC_BEZIER struct
+      TA_CUBIC_BEZIER struct @Align
         header TA_TIMINGFUNCTION <>
         rX0 REAL4 ?
         rY0 REAL4 ?
         rX1 REAL4 ?
         rY1 REAL4 ?
       TA_CUBIC_BEZIER ends
-
       PTA_CUBIC_BEZIER typedef ptr TA_CUBIC_BEZIER
-      
-      include poppack.inc
+      @PackPop
       @DefProto DllImport, GetThemeTimingFunction, WIN_STD_CALL_CONV,, <:HTHEME, :SDWORD, :ptr TA_TIMINGFUNCTION, :DWORD, :ptr DWORD>, 20
     endif
     @DefProto DllImport, OpenThemeData, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR>, 8
     OTD_FORCE_RECT_SIZING equ 00000001h
     OTD_NONCLIENT equ 00000002h
-    OTD_VALIDBITS equ <(OTD_FORCE_RECT_SIZING or OTD_NONCLIENT)>
+    OTD_VALIDBITS equ (OTD_FORCE_RECT_SIZING or OTD_NONCLIENT)
     @DefProto DllImport, OpenThemeDataForDpi, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR, :UINT>, 12
     @DefProto DllImport, OpenThemeDataEx, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR, :DWORD>, 12
     @DefProto DllImport, CloseThemeData, WIN_STD_CALL_CONV,, <:HTHEME>, 4
@@ -150,16 +141,14 @@ ifndef _UXTHEME_H_
     DTBG_COMPUTINGREGION equ 00000010h
     DTBG_MIRRORDC equ 00000020h
     DTBG_NOMIRROR equ 00000040h
-    DTBG_VALIDBITS equ <(DTBG_CLIPRECT or DTBG_DRAWSOLID or DTBG_OMITBORDER or DTBG_OMITCONTENT or DTBG_COMPUTINGREGION or DTBG_MIRRORDC or DTBG_NOMIRROR)>
-    DTBGOPTS struct
+    DTBG_VALIDBITS equ (DTBG_CLIPRECT or DTBG_DRAWSOLID or DTBG_OMITBORDER or DTBG_OMITCONTENT or DTBG_COMPUTINGREGION or DTBG_MIRRORDC or DTBG_NOMIRROR)
+    DTBGOPTS struct @Align
       dwSize DWORD ?
       dwFlags DWORD ?
       rcClip RECT <>
     DTBGOPTS ends
-
     _DTBGOPTS typedef DTBGOPTS
     PDTBGOPTS typedef ptr DTBGOPTS
-    
     @DefProto DllImport, DrawThemeBackgroundEx, WIN_STD_CALL_CONV,, <:HTHEME, :HDC, :SDWORD, :SDWORD, :LPCRECT, :ptr DTBGOPTS>, 24
     DTT_GRAYED equ 00000001h
     DTT_FLAGS2VALIDBITS equ <(DTT_GRAYED)>
@@ -171,7 +160,7 @@ ifndef _UXTHEME_H_
     TS_MIN equ 0
     TS_TRUE equ 1
     TS_DRAW equ 2
-    
+
     @DefProto DllImport, GetThemePartSize, WIN_STD_CALL_CONV,, <:HTHEME, :HDC, :SDWORD, :SDWORD, :LPCRECT, :THEMESIZE, :ptr SIZE_>, 28
     @DefProto DllImport, GetThemeTextExtent, WIN_STD_CALL_CONV,, <:HTHEME, :HDC, :SDWORD, :SDWORD, :LPCWSTR, :SDWORD, :DWORD, :LPCRECT, :LPRECT>, 36
     @DefProto DllImport, GetThemeTextMetrics, WIN_STD_CALL_CONV,, <:HTHEME, :HDC, :SDWORD, :SDWORD, :ptr TEXTMETRICW>, 20
@@ -182,7 +171,7 @@ ifndef _UXTHEME_H_
     HTTB_RESIZINGBORDER_TOP equ 00000020h
     HTTB_RESIZINGBORDER_RIGHT equ 00000040h
     HTTB_RESIZINGBORDER_BOTTOM equ 00000080h
-    HTTB_RESIZINGBORDER equ <(HTTB_RESIZINGBORDER_LEFT or HTTB_RESIZINGBORDER_TOP or HTTB_RESIZINGBORDER_RIGHT or HTTB_RESIZINGBORDER_BOTTOM)>
+    HTTB_RESIZINGBORDER equ (HTTB_RESIZINGBORDER_LEFT or HTTB_RESIZINGBORDER_TOP or HTTB_RESIZINGBORDER_RIGHT or HTTB_RESIZINGBORDER_BOTTOM)
     HTTB_SIZINGTEMPLATE equ 00000100h
     HTTB_SYSTEMSIZINGMARGINS equ 00000200h
     @DefProto DllImport, HitTestThemeBackground, WIN_STD_CALL_CONV,, <:HTHEME, :HDC, :SDWORD, :SDWORD, :DWORD, :LPCRECT, :HRGN, :POINT, :ptr WORD>, 40
@@ -199,30 +188,28 @@ ifndef _UXTHEME_H_
     @DefProto DllImport, GetThemePosition, WIN_STD_CALL_CONV,, <:HTHEME, :SDWORD, :SDWORD, :SDWORD, :ptr POINT>, 20
     @DefProto DllImport, GetThemeFont, WIN_STD_CALL_CONV,, <:HTHEME, :HDC, :SDWORD, :SDWORD, :SDWORD, :ptr LOGFONTW>, 24
     @DefProto DllImport, GetThemeRect, WIN_STD_CALL_CONV,, <:HTHEME, :SDWORD, :SDWORD, :SDWORD, :LPRECT>, 20
-    MARGINS struct
+    MARGINS struct @Align
       cxLeftWidth SDWORD ?
       cxRightWidth SDWORD ?
       cyTopHeight SDWORD ?
       cyBottomHeight SDWORD ?
     MARGINS ends
-
     _MARGINS typedef MARGINS
     PMARGINS typedef ptr MARGINS
-    
     @DefProto DllImport, GetThemeMargins, WIN_STD_CALL_CONV,, <:HTHEME, :HDC, :SDWORD, :SDWORD, :SDWORD, :LPCRECT, :ptr MARGINS>, 28
     if (NTDDI_VERSION ge NTDDI_VISTA)
       MAX_INTLIST_COUNT equ 402
     else
+      ifndef MAX_INTLIST_COUNT
       MAX_INTLIST_COUNT equ 10
+      endif
     endif
-    INTLIST struct
+    INTLIST struct @Align
       iValueCount SDWORD ?
       iValues SDWORD MAX_INTLIST_COUNT dup (?)
     INTLIST ends
-
     _INTLIST typedef INTLIST
     PINTLIST typedef ptr INTLIST
-    
     @DefProto DllImport, GetThemeIntList, WIN_STD_CALL_CONV,, <:HTHEME, :SDWORD, :SDWORD, :SDWORD, :ptr INTLIST>, 20
     PROPERTYORIGIN typedef SDWORD
     PO_STATE equ 0
@@ -230,7 +217,7 @@ ifndef _UXTHEME_H_
     PO_CLASS equ 2
     PO_GLOBAL equ 3
     PO_NOTFOUND equ 4
-    
+
     @DefProto DllImport, GetThemePropertyOrigin, WIN_STD_CALL_CONV,, <:HTHEME, :SDWORD, :SDWORD, :SDWORD, :ptr PROPERTYORIGIN>, 20
     @DefProto DllImport, SetWindowTheme, WIN_STD_CALL_CONV,, <:HWND, :LPCWSTR, :LPCWSTR>, 12
     @DefProto DllImport, GetThemeFilename, WIN_STD_CALL_CONV,, <:HTHEME, :SDWORD, :SDWORD, :SDWORD, :LPWSTR, :SDWORD>, 24
@@ -247,18 +234,18 @@ ifndef _UXTHEME_H_
     ETDT_DISABLE equ 00000001h
     ETDT_ENABLE equ 00000002h
     ETDT_USETABTEXTURE equ 00000004h
-    ETDT_ENABLETAB equ <(ETDT_ENABLE or ETDT_USETABTEXTURE)>
+    ETDT_ENABLETAB equ (ETDT_ENABLE or ETDT_USETABTEXTURE)
     if (NTDDI_VERSION ge NTDDI_VISTA)
       ETDT_USEAEROWIZARDTABTEXTURE equ 00000008h
-      ETDT_ENABLEAEROWIZARDTAB equ <(ETDT_ENABLE or ETDT_USEAEROWIZARDTABTEXTURE)>
-      ETDT_VALIDBITS equ <(ETDT_DISABLE or ETDT_ENABLE or ETDT_USETABTEXTURE or ETDT_USEAEROWIZARDTABTEXTURE)>
+      ETDT_ENABLEAEROWIZARDTAB equ (ETDT_ENABLE or ETDT_USEAEROWIZARDTABTEXTURE)
+      ETDT_VALIDBITS equ (ETDT_DISABLE or ETDT_ENABLE or ETDT_USETABTEXTURE or ETDT_USEAEROWIZARDTABTEXTURE)
     endif
     @DefProto DllImport, EnableThemeDialogTexture, WIN_STD_CALL_CONV,, <:HWND, :DWORD>, 8
     @DefProto DllImport, IsThemeDialogTextureEnabled, WIN_STD_CALL_CONV,, <:HWND>, 4
     STAP_ALLOW_NONCLIENT equ (1 shl 0)
     STAP_ALLOW_CONTROLS equ (1 shl 1)
     STAP_ALLOW_WEBCONTENT equ (1 shl 2)
-    STAP_VALIDBITS equ <(STAP_ALLOW_NONCLIENT or STAP_ALLOW_CONTROLS or STAP_ALLOW_WEBCONTENT)>
+    STAP_VALIDBITS equ (STAP_ALLOW_NONCLIENT or STAP_ALLOW_CONTROLS or STAP_ALLOW_WEBCONTENT)
     @DefProto DllImport, GetThemeAppProperties, WIN_STD_CALL_CONV,, <>, 0
     @DefProto DllImport, SetThemeAppProperties, WIN_STD_CALL_CONV,, <:DWORD>, 4
     @DefProto DllImport, GetCurrentThemeName, WIN_STD_CALL_CONV,, <:LPWSTR, :SDWORD, :LPWSTR, :SDWORD, :LPWSTR, :SDWORD>, 24
@@ -271,7 +258,7 @@ ifndef _UXTHEME_H_
     @DefProto DllImport, EnableTheming, WIN_STD_CALL_CONV,, <:BOOL>, 4
     GBF_DIRECT equ 00000001h
     GBF_COPY equ 00000002h
-    GBF_VALIDBITS equ <(GBF_DIRECT or GBF_COPY)>
+    GBF_VALIDBITS equ (GBF_DIRECT or GBF_COPY)
     if (NTDDI_VERSION ge NTDDI_VISTA)
       DTPB_WINDOWDC equ 00000001h
       DTPB_USECTLCOLORSTATIC equ 00000002h
@@ -279,25 +266,24 @@ ifndef _UXTHEME_H_
       @DefProto DllImport, DrawThemeParentBackgroundEx, WIN_STD_CALL_CONV,, <:HWND, :HDC, :DWORD, :ptr RECT>, 16
       WINDOWTHEMEATTRIBUTETYPE typedef SDWORD
       WTA_NONCLIENT equ 1
-      
-      WTA_OPTIONS struct
+
+      WTA_OPTIONS struct @Align
         dwFlags DWORD ?
         dwMask DWORD ?
       WTA_OPTIONS ends
-
       _WTA_OPTIONS typedef WTA_OPTIONS
       PWTA_OPTIONS typedef ptr WTA_OPTIONS
-      
       WTNCA_NODRAWCAPTION equ 00000001h
       WTNCA_NODRAWICON equ 00000002h
       WTNCA_NOSYSMENU equ 00000004h
       WTNCA_NOMIRRORHELP equ 00000008h
-      WTNCA_VALIDBITS equ <(WTNCA_NODRAWCAPTION or WTNCA_NODRAWICON or WTNCA_NOSYSMENU or WTNCA_NOMIRRORHELP)>
+      WTNCA_VALIDBITS equ (WTNCA_NODRAWCAPTION or WTNCA_NODRAWICON or WTNCA_NOSYSMENU or WTNCA_NOMIRRORHELP)
       @DefProto DllImport, SetWindowThemeAttribute, WIN_STD_CALL_CONV,, <:HWND, :WINDOWTHEMEATTRIBUTETYPE, :PVOID, :DWORD>, 16
       SetWindowThemeNonClientAttributes proto WIN_STD_CALL_CONV :HWND, :DWORD, :DWORD
     endif
     TYPE_DTT_CALLBACK_PROC typedef proto WIN_STD_CALL_CONV :HDC, :LPWSTR, :SDWORD, :LPRECT, :UINT, :LPARAM
     DTT_CALLBACK_PROC typedef ptr TYPE_DTT_CALLBACK_PROC
+
     DTT_TEXTCOLOR equ (1 shl 0)
     DTT_BORDERCOLOR equ (1 shl 1)
     DTT_SHADOWCOLOR equ (1 shl 2)
@@ -312,8 +298,8 @@ ifndef _UXTHEME_H_
     DTT_GLOWSIZE equ (1 shl 11)
     DTT_CALLBACK equ (1 shl 12)
     DTT_COMPOSITED equ (1 shl 13)
-    DTT_VALIDBITS equ <(DTT_TEXTCOLOR or DTT_BORDERCOLOR or DTT_SHADOWCOLOR or DTT_SHADOWTYPE or DTT_SHADOWOFFSET or DTT_BORDERSIZE or DTT_FONTPROP or DTT_COLORPROP or DTT_STATEID or DTT_CALCRECT or DTT_APPLYOVERLAY or DTT_GLOWSIZE or DTT_COMPOSITED)>
-    DTTOPTS struct
+    DTT_VALIDBITS = (DTT_TEXTCOLOR or DTT_BORDERCOLOR or DTT_SHADOWCOLOR or DTT_SHADOWTYPE or DTT_SHADOWOFFSET or DTT_BORDERSIZE or DTT_FONTPROP or DTT_COLORPROP or DTT_STATEID or DTT_CALCRECT or DTT_APPLYOVERLAY or DTT_GLOWSIZE or DTT_COMPOSITED)
+    DTTOPTS struct @Align
       dwSize DWORD ?
       dwFlags DWORD ?
       crText COLORREF ?
@@ -330,10 +316,8 @@ ifndef _UXTHEME_H_
       pfnDrawTextCallback DTT_CALLBACK_PROC ?
       lParam LPARAM ?
     DTTOPTS ends
-
     _DTTOPTS typedef DTTOPTS
     PDTTOPTS typedef ptr DTTOPTS
-    
     if (NTDDI_VERSION ge NTDDI_VISTA)
       @DefProto DllImport, DrawThemeTextEx, WIN_STD_CALL_CONV,, <:HTHEME, :HDC, :SDWORD, :SDWORD, :LPCWSTR, :SDWORD, :DWORD, :LPRECT, :ptr DTTOPTS>, 36
       @DefProto DllImport, GetThemeBitmap, WIN_STD_CALL_CONV,, <:HTHEME, :SDWORD, :SDWORD, :SDWORD, :ULONG, :ptr HBITMAP>, 24
@@ -347,7 +331,7 @@ ifndef _UXTHEME_H_
       BPBF_TOPDOWNDIB equ 2
       BPBF_TOPDOWNMONODIB equ 3
       _BP_BUFFERFORMAT typedef BP_BUFFERFORMAT
-      
+
       BPBF_COMPOSITED equ <BPBF_TOPDOWNDIB>
       BP_ANIMATIONSTYLE typedef SDWORD
       BPAS_NONE equ 0
@@ -355,30 +339,26 @@ ifndef _UXTHEME_H_
       BPAS_CUBIC equ 2
       BPAS_SINE equ 3
       _BP_ANIMATIONSTYLE typedef BP_ANIMATIONSTYLE
-      
-      BP_ANIMATIONPARAMS struct
+
+      BP_ANIMATIONPARAMS struct @Align
         cbSize DWORD ?
         dwFlags DWORD ?
         style BP_ANIMATIONSTYLE ?
         dwDuration DWORD ?
       BP_ANIMATIONPARAMS ends
-
       _BP_ANIMATIONPARAMS typedef BP_ANIMATIONPARAMS
       PBP_ANIMATIONPARAMS typedef ptr BP_ANIMATIONPARAMS
-      
       BPPF_ERASE equ 0001h
       BPPF_NOCLIP equ 0002h
       BPPF_NONCLIENT equ 0004h
-      BP_PAINTPARAMS struct
+      BP_PAINTPARAMS struct @Align
         cbSize DWORD ?
         dwFlags DWORD ?
         prcExclude POINTER ?
         pBlendFunction POINTER ?
       BP_PAINTPARAMS ends
-
       _BP_PAINTPARAMS typedef BP_PAINTPARAMS
       PBP_PAINTPARAMS typedef ptr BP_PAINTPARAMS
-      
       @DefProto DllImport, BeginBufferedPaint, WIN_STD_CALL_CONV,, <:HDC, :ptr RECT, :BP_BUFFERFORMAT, :ptr BP_PAINTPARAMS, :ptr HDC>, 20
       @DefProto DllImport, EndBufferedPaint, WIN_STD_CALL_CONV,, <:HPAINTBUFFER, :BOOL>, 8
       @DefProto DllImport, GetBufferedPaintTargetRect, WIN_STD_CALL_CONV,, <:HPAINTBUFFER, :ptr RECT>, 8
@@ -400,4 +380,3 @@ ifndef _UXTHEME_H_
     endif
   endif
 endif
-

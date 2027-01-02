@@ -1,13 +1,18 @@
-;Include file created by h2incX, Version B.01.02, 23/09/2018 18:52
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\propidlbase.h', last modified: 19/04/2018 10:46
-;Creation parameters:
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\propidlbase.h
+;             Created on (UTC) 11/09/2021 17:33:08
+;             Last modified on (UTC) 11/09/2021 17:33:08
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
+  ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
+  endif
 endif
 ifndef __REQUIRED_RPCSAL_H_VERSION__
+  ifndef __REQUIRED_RPCSAL_H_VERSION__
   __REQUIRED_RPCSAL_H_VERSION__ equ 100
+  endif
 endif
 include rpc.inc
 include rpcndr.inc
@@ -20,179 +25,162 @@ ifndef COM_NO_WINDOWS_H
 endif
 ifndef __propidlbase_h__
   __propidlbase_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   ifndef __IPropertyStorage_FWD_DEFINED__
     __IPropertyStorage_FWD_DEFINED__ equ <>
-    ;IPropertyStorage typedef IPropertyStorage
   endif
   ifndef __IPropertySetStorage_FWD_DEFINED__
     __IPropertySetStorage_FWD_DEFINED__ equ <>
-    ;IPropertySetStorage typedef IPropertySetStorage
   endif
   ifndef __IEnumSTATPROPSTG_FWD_DEFINED__
     __IEnumSTATPROPSTG_FWD_DEFINED__ equ <>
-    ;IEnumSTATPROPSTG typedef IEnumSTATPROPSTG
   endif
   ifndef __IEnumSTATPROPSETSTG_FWD_DEFINED__
     __IEnumSTATPROPSETSTG_FWD_DEFINED__ equ <>
-    ;IEnumSTATPROPSETSTG typedef IEnumSTATPROPSETSTG
   endif
   include objidl.inc
   include oaidl.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   include winapifamily.inc
-  if (_MSC_VER ge 800)
-    if _MSC_VER ge 1200
-    endif
-  endif
-  if (_MSC_VER ge 1020)
-  endif
   ifndef _PROPIDLBASE_
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      VERSIONEDSTREAM struct
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
+      VERSIONEDSTREAM struct @Align
         guidVersion GUID <>
         pStream POINTER ?
       VERSIONEDSTREAM ends
       tagVersionedStream typedef VERSIONEDSTREAM
-      LPVERSIONEDSTREAM typedef ptr tagVersionedStream
-      PROPSETFLAG_DEFAULT equ 0
-      PROPSETFLAG_NONSIMPLE equ 1
-      PROPSETFLAG_ANSI equ 2
-      PROPSETFLAG_UNBUFFERED equ 4
-      PROPSETFLAG_CASE_SENSITIVE equ 8
-      PROPSET_BEHAVIOR_CASE_SENSITIVE equ 1
-      ifdef MIDL_PASS
-        ;[...]
-      else
-;        PROPVARIANT typedef tagPROPVARIANT
-      endif
-      CAC struct
+      LPVERSIONEDSTREAM typedef ptr VERSIONEDSTREAM
+      PROPSETFLAG_DEFAULT equ (0)
+      PROPSETFLAG_NONSIMPLE equ (1)
+      PROPSETFLAG_ANSI equ (2)
+      PROPSETFLAG_UNBUFFERED equ (4)
+      PROPSETFLAG_CASE_SENSITIVE equ (8)
+      PROPSET_BEHAVIOR_CASE_SENSITIVE equ (1)
+      ;[...]
+      ;PROPVARIANT typedef tagPROPVARIANT (written after tagPROPVARIANT)
+      CAC struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CAC ends
       tagCAC typedef CAC
-      CAUB struct
+      CAUB struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CAUB ends
       tagCAUB typedef CAUB
-      CAI struct
+      CAI struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CAI ends
       tagCAI typedef CAI
-      CAUI struct
+      CAUI struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CAUI ends
       tagCAUI typedef CAUI
-      CAL struct
+      CAL struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CAL ends
       tagCAL typedef CAL
-      CAUL struct
+      CAUL struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CAUL ends
       tagCAUL typedef CAUL
-      CAFLT struct
+      CAFLT struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CAFLT ends
       tagCAFLT typedef CAFLT
-      CADBL struct
+      CADBL struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CADBL ends
       tagCADBL typedef CADBL
-      CACY struct
+      CACY struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CACY ends
       tagCACY typedef CACY
-      CADATE struct
+      CADATE struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CADATE ends
       tagCADATE typedef CADATE
-      CABSTR struct
+      CABSTR struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CABSTR ends
       tagCABSTR typedef CABSTR
-      CABSTRBLOB struct
+      CABSTRBLOB struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CABSTRBLOB ends
       tagCABSTRBLOB typedef CABSTRBLOB
-      CABOOL struct
+      CABOOL struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CABOOL ends
       tagCABOOL typedef CABOOL
-      CASCODE struct
+      CASCODE struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CASCODE ends
       tagCASCODE typedef CASCODE
-      CAPROPVARIANT struct
+      CAPROPVARIANT struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CAPROPVARIANT ends
       tagCAPROPVARIANT typedef CAPROPVARIANT
-      CAH struct
+      CAH struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CAH ends
       tagCAH typedef CAH
-      CAUH struct
+      CAUH struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CAUH ends
       tagCAUH typedef CAUH
-      CALPSTR struct
+      CALPSTR struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CALPSTR ends
       tagCALPSTR typedef CALPSTR
-      CALPWSTR struct
+      CALPWSTR struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CALPWSTR ends
       tagCALPWSTR typedef CALPWSTR
-      CAFILETIME struct
+      CAFILETIME struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CAFILETIME ends
       tagCAFILETIME typedef CAFILETIME
-      CACLIPDATA struct
+      CACLIPDATA struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CACLIPDATA ends
       tagCACLIPDATA typedef CACLIPDATA
-      CACLSID struct
+      CACLSID struct @Align
         cElems ULONG ?
         pElems POINTER ?
       CACLSID ends
       tagCACLSID typedef CACLSID
-      ifdef MIDL_PASS
-        ;[...]
-      else
-        PROPVAR_PAD1 typedef WORD
-        PROPVAR_PAD2 typedef WORD
-        PROPVAR_PAD3 typedef WORD
-        tag_inner_PROPVARIANT equ <>
-      endif
+      PROPVAR_PAD1 typedef WORD
+      PROPVAR_PAD2 typedef WORD
+      PROPVAR_PAD3 typedef WORD
+      tag_inner_PROPVARIANT equ <>
       if  not Defined(_MSC_EXTENSIONS)
       else
-        ifndef MIDL_PASS
-          tagPROPVARIANT struct
-            union
-            endif
+        tagPROPVARIANT struct @Align
+          union
             struct
               vt VARTYPE ?
               wReserved1 PROPVAR_PAD1 ?
@@ -212,7 +200,7 @@ ifndef __propidlbase_h__
                 fltVal FLOAT ?
                 dblVal DOUBLE ?
                 boolVal VARIANT_BOOL ?
-                bool _VARIANT_BOOL ?
+                __OBSOLETE__VARIANT_BOOL VARIANT_BOOL ?
                 scode SCODE ?
                 cyVal CY <>
                 date DATE ?
@@ -274,48 +262,42 @@ ifndef __propidlbase_h__
                 pvarVal POINTER ?
               ends
             ends
-            ifndef MIDL_PASS
-              decVal DECIMAL <>
-            ends
-          tagPROPVARIANT ends
-        endif
+            decVal DECIMAL <>
+          ends
+        tagPROPVARIANT ends
+        PROPVARIANT typedef tagPROPVARIANT
       endif
-      ifdef MIDL_PASS
+      ;[...]
+      LPPROPVARIANT typedef ptr tagPROPVARIANT
+      ifndef _REFPROPVARIANT_DEFINED
+        _REFPROPVARIANT_DEFINED equ <>
         ;[...]
-      else
-        LPPROPVARIANT typedef ptr tagPROPVARIANT
-        ifndef _REFPROPVARIANT_DEFINED
-          _REFPROPVARIANT_DEFINED equ <>
-          ifdef __cplusplus
-            ;[...]
-          else
-            REFPROPVARIANT equ <ptr PROPVARIANT>
-          endif
-        endif
+        REFPROPVARIANT typedef ptr PROPVARIANT
       endif
-      PID_DICTIONARY equ 0
-      PID_CODEPAGE equ 1h
-      PID_FIRST_USABLE equ 2h
-      PID_FIRST_NAME_DEFAULT equ 0fffh
-      PID_LOCALE equ 80000000h
-      PID_MODIFY_TIME equ 80000001h
-      PID_SECURITY equ 80000002h
-      PID_BEHAVIOR equ 80000003h
-      PID_ILLEGAL equ 0ffffffffh
-      PID_MIN_READONLY equ 80000000h
-      PID_MAX_READONLY equ 0bfffffffh
-      PRSPEC_INVALID equ 0ffffffffh
-      PRSPEC_LPWSTR equ 0
-      PRSPEC_PROPID equ 1
-      PROPSPEC struct
+      PID_DICTIONARY equ (0)
+      PID_CODEPAGE equ (1h)
+      PID_FIRST_USABLE equ (2h)
+      PID_FIRST_NAME_DEFAULT equ (0fffh)
+      PID_LOCALE equ (80000000h)
+      PID_MODIFY_TIME equ (80000001h)
+      PID_SECURITY equ (80000002h)
+      PID_BEHAVIOR equ (80000003h)
+      PID_ILLEGAL equ (0ffffffffh)
+      PID_MIN_READONLY equ (80000000h)
+      PID_MAX_READONLY equ (0bfffffffh)
+      PRSPEC_INVALID equ (0ffffffffh)
+      PRSPEC_LPWSTR equ (0)
+      PRSPEC_PROPID equ (1)
+      PROPSPEC struct @Align
         ulKind ULONG ?
+        align TARGET_BITNESS/8
         union
           propid PROPID ?
           lpwstr LPOLESTR ?
         ends
       PROPSPEC ends
       tagPROPSPEC typedef PROPSPEC
-      STATPROPSTG struct
+      STATPROPSTG struct @Align
         lpwstrName LPOLESTR ?
         propid PROPID ?
         vt VARTYPE ?
@@ -331,7 +313,7 @@ ifndef __propidlbase_h__
         exitm <HIBYTE(LOWORD((dwOSVer)))>
       endm
       PROPSETHDR_OSVERSION_UNKNOWN equ 0FFFFFFFFh
-      STATPROPSETSTG struct
+      STATPROPSETSTG struct @Align
         fmtid FMTID <>
         clsid CLSID <>
         grfFlags DWORD ?
@@ -346,229 +328,87 @@ ifndef __propidlbase_h__
       ifndef __IPropertyStorage_INTERFACE_DEFINED__
         __IPropertyStorage_INTERFACE_DEFINED__ equ <>
         externdef IID_IPropertyStorage:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          TYPE_IPropertyStorageVtbl_QueryInterface typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :REFIID, :ptr ptr
-          PIPropertyStorageVtbl_QueryInterface typedef ptr TYPE_IPropertyStorageVtbl_QueryInterface
-          TYPE_IPropertyStorageVtbl_AddRef typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage
-          PIPropertyStorageVtbl_AddRef typedef ptr TYPE_IPropertyStorageVtbl_AddRef
-          TYPE_IPropertyStorageVtbl_Release typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage
-          PIPropertyStorageVtbl_Release typedef ptr TYPE_IPropertyStorageVtbl_Release
-          TYPE_IPropertyStorageVtbl_ReadMultiple typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :ULONG, :ptr PROPSPEC, :ptr PROPVARIANT
-          PIPropertyStorageVtbl_ReadMultiple typedef ptr TYPE_IPropertyStorageVtbl_ReadMultiple
-          TYPE_IPropertyStorageVtbl_WriteMultiple typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :ULONG, :ptr PROPSPEC, :ptr PROPVARIANT, :PROPID
-          PIPropertyStorageVtbl_WriteMultiple typedef ptr TYPE_IPropertyStorageVtbl_WriteMultiple
-          TYPE_IPropertyStorageVtbl_DeleteMultiple typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :ULONG, :ptr PROPSPEC
-          PIPropertyStorageVtbl_DeleteMultiple typedef ptr TYPE_IPropertyStorageVtbl_DeleteMultiple
-          TYPE_IPropertyStorageVtbl_ReadPropertyNames typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :ULONG, :ptr PROPID, :ptr LPOLESTR
-          PIPropertyStorageVtbl_ReadPropertyNames typedef ptr TYPE_IPropertyStorageVtbl_ReadPropertyNames
-          TYPE_IPropertyStorageVtbl_WritePropertyNames typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :ULONG, :ptr PROPID, :ptr LPOLESTR
-          PIPropertyStorageVtbl_WritePropertyNames typedef ptr TYPE_IPropertyStorageVtbl_WritePropertyNames
-          TYPE_IPropertyStorageVtbl_DeletePropertyNames typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :ULONG, :ptr PROPID
-          PIPropertyStorageVtbl_DeletePropertyNames typedef ptr TYPE_IPropertyStorageVtbl_DeletePropertyNames
-          TYPE_IPropertyStorageVtbl_Commit typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :DWORD
-          PIPropertyStorageVtbl_Commit typedef ptr TYPE_IPropertyStorageVtbl_Commit
-          TYPE_IPropertyStorageVtbl_Revert typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage
-          PIPropertyStorageVtbl_Revert typedef ptr TYPE_IPropertyStorageVtbl_Revert
-          TYPE_IPropertyStorageVtbl_Enum typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :ptr ptr IEnumSTATPROPSTG
-          PIPropertyStorageVtbl_Enum typedef ptr TYPE_IPropertyStorageVtbl_Enum
-          TYPE_IPropertyStorageVtbl_SetTimes typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :ptr FILETIME, :ptr FILETIME, :ptr FILETIME
-          PIPropertyStorageVtbl_SetTimes typedef ptr TYPE_IPropertyStorageVtbl_SetTimes
-          TYPE_IPropertyStorageVtbl_SetClass typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :REFCLSID
-          PIPropertyStorageVtbl_SetClass typedef ptr TYPE_IPropertyStorageVtbl_SetClass
-          TYPE_IPropertyStorageVtbl_Stat typedef proto WIN_STD_CALL_CONV :ptr IPropertyStorage, :ptr STATPROPSETSTG
-          PIPropertyStorageVtbl_Stat typedef ptr TYPE_IPropertyStorageVtbl_Stat
-          IPropertyStorageVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IPropertyStorage>
-            QueryInterface PIPropertyStorageVtbl_QueryInterface ?
-            AddRef PIPropertyStorageVtbl_AddRef ?
-            Release PIPropertyStorageVtbl_Release ?
-            ReadMultiple PIPropertyStorageVtbl_ReadMultiple ?
-            WriteMultiple PIPropertyStorageVtbl_WriteMultiple ?
-            DeleteMultiple PIPropertyStorageVtbl_DeleteMultiple ?
-            ReadPropertyNames PIPropertyStorageVtbl_ReadPropertyNames ?
-            WritePropertyNames PIPropertyStorageVtbl_WritePropertyNames ?
-            DeletePropertyNames PIPropertyStorageVtbl_DeletePropertyNames ?
-            Commit PIPropertyStorageVtbl_Commit ?
-            Revert PIPropertyStorageVtbl_Revert ?
-            Enum_ PIPropertyStorageVtbl_Enum ?
-            SetTimes PIPropertyStorageVtbl_SetTimes ?
-            SetClass PIPropertyStorageVtbl_SetClass ?
-            Stat PIPropertyStorageVtbl_Stat ?
-            ??Interface equ <>
-            END_INTERFACE
-          IPropertyStorageVtbl ends
-          IPropertyStorage struct
-            lpVtbl POINTER ?
-          IPropertyStorage ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IPropertyStorage, IUnknown, <00000138-0000-0000-C000-000000000046>
+          COM_MTD_STD ReadMultiple, ULONG, ptr PROPSPEC, ptr PROPVARIANT
+          COM_MTD_STD WriteMultiple, ULONG, ptr PROPSPEC, ptr PROPVARIANT, PROPID
+          COM_MTD_STD DeleteMultiple, ULONG, ptr PROPSPEC
+          COM_MTD_STD ReadPropertyNames, ULONG, ptr PROPID, ptr LPOLESTR
+          COM_MTD_STD WritePropertyNames, ULONG, ptr PROPID, ptr LPOLESTR
+          COM_MTD_STD DeletePropertyNames, ULONG, ptr PROPID
+          COM_MTD_STD Commit, DWORD
+          COM_MTD_STD Revert
+          COM_MTD_STD Enum, ptr ptr IEnumSTATPROPSTG
+          COM_MTD_STD SetTimes, ptr FILETIME, ptr FILETIME, ptr FILETIME
+          COM_MTD_STD SetClass, REFCLSID
+          COM_MTD_STD Stat, ptr STATPROPSETSTG
+        COM_INTERFACE_END
       endif
       ifndef __IPropertySetStorage_INTERFACE_DEFINED__
         __IPropertySetStorage_INTERFACE_DEFINED__ equ <>
         LPPROPERTYSETSTORAGE typedef ptr IPropertySetStorage
         externdef IID_IPropertySetStorage:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          TYPE_IPropertySetStorageVtbl_QueryInterface typedef proto WIN_STD_CALL_CONV :ptr IPropertySetStorage, :REFIID, :ptr ptr
-          PIPropertySetStorageVtbl_QueryInterface typedef ptr TYPE_IPropertySetStorageVtbl_QueryInterface
-          TYPE_IPropertySetStorageVtbl_AddRef typedef proto WIN_STD_CALL_CONV :ptr IPropertySetStorage
-          PIPropertySetStorageVtbl_AddRef typedef ptr TYPE_IPropertySetStorageVtbl_AddRef
-          TYPE_IPropertySetStorageVtbl_Release typedef proto WIN_STD_CALL_CONV :ptr IPropertySetStorage
-          PIPropertySetStorageVtbl_Release typedef ptr TYPE_IPropertySetStorageVtbl_Release
-          TYPE_IPropertySetStorageVtbl_Create typedef proto WIN_STD_CALL_CONV :ptr IPropertySetStorage, :REFFMTID, :ptr CLSID, :DWORD, :DWORD, :ptr ptr IPropertyStorage
-          PIPropertySetStorageVtbl_Create typedef ptr TYPE_IPropertySetStorageVtbl_Create
-          TYPE_IPropertySetStorageVtbl_Open typedef proto WIN_STD_CALL_CONV :ptr IPropertySetStorage, :REFFMTID, :DWORD, :ptr ptr IPropertyStorage
-          PIPropertySetStorageVtbl_Open typedef ptr TYPE_IPropertySetStorageVtbl_Open
-          TYPE_IPropertySetStorageVtbl_Delete typedef proto WIN_STD_CALL_CONV :ptr IPropertySetStorage, :REFFMTID
-          PIPropertySetStorageVtbl_Delete typedef ptr TYPE_IPropertySetStorageVtbl_Delete
-          TYPE_IPropertySetStorageVtbl_Enum typedef proto WIN_STD_CALL_CONV :ptr IPropertySetStorage, :ptr ptr IEnumSTATPROPSETSTG
-          PIPropertySetStorageVtbl_Enum typedef ptr TYPE_IPropertySetStorageVtbl_Enum
-          IPropertySetStorageVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IPropertySetStorage>
-            QueryInterface PIPropertySetStorageVtbl_QueryInterface ?
-            AddRef PIPropertySetStorageVtbl_AddRef ?
-            Release PIPropertySetStorageVtbl_Release ?
-            Create PIPropertySetStorageVtbl_Create ?
-            Open PIPropertySetStorageVtbl_Open ?
-            Delete PIPropertySetStorageVtbl_Delete ?
-            Enum_ PIPropertySetStorageVtbl_Enum ?
-            ??Interface equ <>
-            END_INTERFACE
-          IPropertySetStorageVtbl ends
-          IPropertySetStorage struct
-            lpVtbl POINTER ?
-          IPropertySetStorage ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IPropertySetStorage, IUnknown, <0000013A-0000-0000-C000-000000000046>
+          COM_MTD_STD Create, REFFMTID, ptr CLSID, DWORD, DWORD, ptr ptr IPropertyStorage
+          COM_MTD_STD Open, REFFMTID, DWORD, ptr ptr IPropertyStorage
+          COM_MTD_STD Delete, REFFMTID
+          COM_MTD_STD Enum, ptr ptr IEnumSTATPROPSETSTG
+        COM_INTERFACE_END
       endif
       ifndef __IEnumSTATPROPSTG_INTERFACE_DEFINED__
         __IEnumSTATPROPSTG_INTERFACE_DEFINED__ equ <>
         LPENUMSTATPROPSTG typedef ptr IEnumSTATPROPSTG
         externdef IID_IEnumSTATPROPSTG:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          TYPE_IEnumSTATPROPSTGVtbl_QueryInterface typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG, :REFIID, :ptr ptr
-          PIEnumSTATPROPSTGVtbl_QueryInterface typedef ptr TYPE_IEnumSTATPROPSTGVtbl_QueryInterface
-          TYPE_IEnumSTATPROPSTGVtbl_AddRef typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG
-          PIEnumSTATPROPSTGVtbl_AddRef typedef ptr TYPE_IEnumSTATPROPSTGVtbl_AddRef
-          TYPE_IEnumSTATPROPSTGVtbl_Release typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG
-          PIEnumSTATPROPSTGVtbl_Release typedef ptr TYPE_IEnumSTATPROPSTGVtbl_Release
-          TYPE_IEnumSTATPROPSTGVtbl_Next typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG, :ULONG, :ptr STATPROPSTG, :ptr ULONG
-          PIEnumSTATPROPSTGVtbl_Next typedef ptr TYPE_IEnumSTATPROPSTGVtbl_Next
-          TYPE_IEnumSTATPROPSTGVtbl_Skip typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG, :ULONG
-          PIEnumSTATPROPSTGVtbl_Skip typedef ptr TYPE_IEnumSTATPROPSTGVtbl_Skip
-          TYPE_IEnumSTATPROPSTGVtbl_Reset typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG
-          PIEnumSTATPROPSTGVtbl_Reset typedef ptr TYPE_IEnumSTATPROPSTGVtbl_Reset
-          TYPE_IEnumSTATPROPSTGVtbl_Clone typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG, :ptr ptr IEnumSTATPROPSTG
-          PIEnumSTATPROPSTGVtbl_Clone typedef ptr TYPE_IEnumSTATPROPSTGVtbl_Clone
-          IEnumSTATPROPSTGVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumSTATPROPSTG>
-            QueryInterface PIEnumSTATPROPSTGVtbl_QueryInterface ?
-            AddRef PIEnumSTATPROPSTGVtbl_AddRef ?
-            Release PIEnumSTATPROPSTGVtbl_Release ?
-            Next PIEnumSTATPROPSTGVtbl_Next ?
-            Skip PIEnumSTATPROPSTGVtbl_Skip ?
-            Reset PIEnumSTATPROPSTGVtbl_Reset ?
-            Clone PIEnumSTATPROPSTGVtbl_Clone ?
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumSTATPROPSTGVtbl ends
-          IEnumSTATPROPSTG struct
-            lpVtbl POINTER ?
-          IEnumSTATPROPSTG ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IEnumSTATPROPSTG_RemoteNext_Proxy proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG, :ULONG, :ptr STATPROPSTG, :ptr ULONG
-        IEnumSTATPROPSTG_RemoteNext_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IEnumSTATPROPSTG, IUnknown, <00000139-0000-0000-C000-000000000046>
+          COM_MTD_STD Next, ULONG, ptr STATPROPSTG, ptr ULONG
+          COM_MTD_STD Skip, ULONG
+          COM_MTD_STD Reset
+          COM_MTD_STD Clone, ptr ptr IEnumSTATPROPSTG
+        COM_INTERFACE_END
+        @ProtoOnce IEnumSTATPROPSTG_RemoteNext_Proxy, <WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG, :ULONG, :ptr STATPROPSTG, :ptr ULONG>
+        @ProtoOnce IEnumSTATPROPSTG_RemoteNext_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
       ifndef __IEnumSTATPROPSETSTG_INTERFACE_DEFINED__
         __IEnumSTATPROPSETSTG_INTERFACE_DEFINED__ equ <>
         LPENUMSTATPROPSETSTG typedef ptr IEnumSTATPROPSETSTG
         externdef IID_IEnumSTATPROPSETSTG:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          TYPE_IEnumSTATPROPSETSTGVtbl_QueryInterface typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG, :REFIID, :ptr ptr
-          PIEnumSTATPROPSETSTGVtbl_QueryInterface typedef ptr TYPE_IEnumSTATPROPSETSTGVtbl_QueryInterface
-          TYPE_IEnumSTATPROPSETSTGVtbl_AddRef typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG
-          PIEnumSTATPROPSETSTGVtbl_AddRef typedef ptr TYPE_IEnumSTATPROPSETSTGVtbl_AddRef
-          TYPE_IEnumSTATPROPSETSTGVtbl_Release typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG
-          PIEnumSTATPROPSETSTGVtbl_Release typedef ptr TYPE_IEnumSTATPROPSETSTGVtbl_Release
-          TYPE_IEnumSTATPROPSETSTGVtbl_Next typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG, :ULONG, :ptr STATPROPSETSTG, :ptr ULONG
-          PIEnumSTATPROPSETSTGVtbl_Next typedef ptr TYPE_IEnumSTATPROPSETSTGVtbl_Next
-          TYPE_IEnumSTATPROPSETSTGVtbl_Skip typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG, :ULONG
-          PIEnumSTATPROPSETSTGVtbl_Skip typedef ptr TYPE_IEnumSTATPROPSETSTGVtbl_Skip
-          TYPE_IEnumSTATPROPSETSTGVtbl_Reset typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG
-          PIEnumSTATPROPSETSTGVtbl_Reset typedef ptr TYPE_IEnumSTATPROPSETSTGVtbl_Reset
-          TYPE_IEnumSTATPROPSETSTGVtbl_Clone typedef proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG, :ptr ptr IEnumSTATPROPSETSTG
-          PIEnumSTATPROPSETSTGVtbl_Clone typedef ptr TYPE_IEnumSTATPROPSETSTGVtbl_Clone
-          IEnumSTATPROPSETSTGVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumSTATPROPSETSTG>
-            QueryInterface PIEnumSTATPROPSETSTGVtbl_QueryInterface ?
-            AddRef PIEnumSTATPROPSETSTGVtbl_AddRef ?
-            Release PIEnumSTATPROPSETSTGVtbl_Release ?
-            Next PIEnumSTATPROPSETSTGVtbl_Next ?
-            Skip PIEnumSTATPROPSETSTGVtbl_Skip ?
-            Reset PIEnumSTATPROPSETSTGVtbl_Reset ?
-            Clone PIEnumSTATPROPSETSTGVtbl_Clone ?
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumSTATPROPSETSTGVtbl ends
-          IEnumSTATPROPSETSTG struct
-            lpVtbl POINTER ?
-          IEnumSTATPROPSETSTG ends
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IEnumSTATPROPSETSTG_RemoteNext_Proxy proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG, :ULONG, :ptr STATPROPSETSTG, :ptr ULONG
-        IEnumSTATPROPSETSTG_RemoteNext_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IEnumSTATPROPSETSTG, IUnknown, <0000013B-0000-0000-C000-000000000046>
+          COM_MTD_STD Next, ULONG, ptr STATPROPSETSTG, ptr ULONG
+          COM_MTD_STD Skip, ULONG
+          COM_MTD_STD Reset
+          COM_MTD_STD Clone, ptr ptr IEnumSTATPROPSETSTG
+        COM_INTERFACE_END
+        @ProtoOnce IEnumSTATPROPSETSTG_RemoteNext_Proxy, <WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG, :ULONG, :ptr STATPROPSETSTG, :ptr ULONG>
+        @ProtoOnce IEnumSTATPROPSETSTG_RemoteNext_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
       LPPROPERTYSTORAGE typedef ptr IPropertyStorage
     endif
     _PROPIDLBASE_ equ <>
   endif
-  if _MSC_VER ge 1200
-  else
-  endif
+  ;[...]
   externdef __MIDL_itf_propidlbase_0000_0004_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_propidlbase_0000_0004_v0_0_s_ifspec:RPC_IF_HANDLE
-  ;Warning: duplicate proto = BSTR_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR
-  ;Warning: duplicate proto = BSTR_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  ;Warning: duplicate proto = BSTR_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  ;Warning: duplicate proto = BSTR_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR
-  LPSAFEARRAY_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr LPSAFEARRAY
-  ;Warning: duplicate proto = BSTR_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR
-  ;Warning: duplicate proto = BSTR_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  ;Warning: duplicate proto = BSTR_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  ;Warning: duplicate proto = BSTR_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR
-  LPSAFEARRAY_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr LPSAFEARRAY
-  IEnumSTATPROPSTG_Next_Proxy proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG, :ULONG, :ptr STATPROPSTG, :ptr ULONG
-  IEnumSTATPROPSTG_Next_Stub proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG, :ULONG, :ptr STATPROPSTG, :ptr ULONG
-  IEnumSTATPROPSETSTG_Next_Proxy proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG, :ULONG, :ptr STATPROPSETSTG, :ptr ULONG
-  IEnumSTATPROPSETSTG_Next_Stub proto WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG, :ULONG, :ptr STATPROPSETSTG, :ptr ULONG
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @ProtoOnce BSTR_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR>
+  @ProtoOnce BSTR_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR>
+  @ProtoOnce LPSAFEARRAY_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr LPSAFEARRAY>
+  @ProtoOnce BSTR_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR>
+  @ProtoOnce BSTR_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR>
+  @ProtoOnce LPSAFEARRAY_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr LPSAFEARRAY>
+  @ProtoOnce IEnumSTATPROPSTG_Next_Proxy, <WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG, :ULONG, :ptr STATPROPSTG, :ptr ULONG>
+  @ProtoOnce IEnumSTATPROPSTG_Next_Stub, <WIN_STD_CALL_CONV :ptr IEnumSTATPROPSTG, :ULONG, :ptr STATPROPSTG, :ptr ULONG>
+  @ProtoOnce IEnumSTATPROPSETSTG_Next_Proxy, <WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG, :ULONG, :ptr STATPROPSETSTG, :ptr ULONG>
+  @ProtoOnce IEnumSTATPROPSETSTG_Next_Stub, <WIN_STD_CALL_CONV :ptr IEnumSTATPROPSETSTG, :ULONG, :ptr STATPROPSETSTG, :ptr ULONG>
 endif
-

@@ -1,26 +1,31 @@
-;Include file created by h2incX, Version B.01.01, 17/11/2018 21:38
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\DSound.h', last modified: 19/04/2018 09:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\dsound.h
+;             Created on (UTC) 27/11/2026 12:29:17
+;             Last modified on (UTC) 11/09/2021 15:27:36
 
 include winapifamily.inc
 if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+  ifndef COM_NO_WINDOWS_H
   COM_NO_WINDOWS_H equ <>
+  endif
   include objbase.inc
-  include float.inc
+  include float.inc ;float.h (Header Mapping)
   include sal.inc
   ifndef DIRECTSOUND_VERSION
     if (NTDDI_VERSION lt NTDDI_WINXP)
       DIRECTSOUND_VERSION equ 0700h
     elseif (NTDDI_VERSION lt NTDDI_WINXPSP2 or NTDDI_VERSION eq NTDDI_WS03)
+      ifndef DIRECTSOUND_VERSION
       DIRECTSOUND_VERSION equ 0800h
+      endif
     else
+      ifndef DIRECTSOUND_VERSION
       DIRECTSOUND_VERSION equ 0900h
+      endif
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   ifndef __DSOUND_INCLUDED__
     __DSOUND_INCLUDED__ equ <>
     ifndef DX_SHARED_DEFINES
@@ -28,7 +33,9 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       LPD3DVALUE typedef ptr REAL4
       ifndef D3DCOLOR_DEFINED
         D3DCOLOR typedef DWORD
+        ifndef D3DCOLOR_DEFINED
         D3DCOLOR_DEFINED equ <>
+        endif
       endif
       ifndef LPD3DCOLOR_DEFINED
         LPD3DCOLOR typedef ptr DWORD
@@ -40,9 +47,10 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
           y REAL4 ?
           z REAL4 ?
         D3DVECTOR ends
-
         _D3DVECTOR typedef D3DVECTOR
+        ifndef D3DVECTOR_DEFINED
         D3DVECTOR_DEFINED equ <>
+        endif
       endif
       ifndef LPD3DVECTOR_DEFINED
         LPD3DVECTOR typedef ptr D3DVECTOR
@@ -63,13 +71,9 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     DEFINE_GUID DSDEVID_DefaultCapture, 0def00001h, 9c6dh, 47edh, 0aah, 0f1h, 4dh, 0dah, 8fh, 2bh, 5ch, 03h
     DEFINE_GUID DSDEVID_DefaultVoicePlayback, 0def00002h, 9c6dh, 47edh, 0aah, 0f1h, 4dh, 0dah, 8fh, 2bh, 5ch, 03h
     DEFINE_GUID DSDEVID_DefaultVoiceCapture, 0def00003h, 9c6dh, 47edh, 0aah, 0f1h, 4dh, 0dah, 8fh, 2bh, 5ch, 03h
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     if DIRECTSOUND_VERSION ge 0800h
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
       IDirectSoundCapture8 equ <IDirectSoundCapture>
       IDirectSound3DListener8 equ <IDirectSound3DListener>
       IDirectSound3DBuffer8 equ <IDirectSound3DBuffer>
@@ -88,82 +92,44 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundFullDuplex8 equ <IDirectSoundFullDuplex>
     endif
     LPDIRECTSOUND typedef ptr IDirectSound
-    
     LPDIRECTSOUNDBUFFER typedef ptr IDirectSoundBuffer
-    
     LPDIRECTSOUND3DLISTENER typedef ptr IDirectSound3DListener
-    
     LPDIRECTSOUND3DBUFFER typedef ptr IDirectSound3DBuffer
-    
     LPDIRECTSOUNDCAPTURE typedef ptr IDirectSoundCapture
-    
     LPDIRECTSOUNDCAPTUREBUFFER typedef ptr IDirectSoundCaptureBuffer
-    
     LPDIRECTSOUNDNOTIFY typedef ptr IDirectSoundNotify
-    
     if DIRECTSOUND_VERSION ge 0800h
       LPDIRECTSOUNDFXGARGLE typedef ptr IDirectSoundFXGargle
-      
       LPDIRECTSOUNDFXCHORUS typedef ptr IDirectSoundFXChorus
-      
       LPDIRECTSOUNDFXFLANGER typedef ptr IDirectSoundFXFlanger
-      
       LPDIRECTSOUNDFXECHO typedef ptr IDirectSoundFXEcho
-      
       LPDIRECTSOUNDFXDISTORTION typedef ptr IDirectSoundFXDistortion
-      
       LPDIRECTSOUNDFXCOMPRESSOR typedef ptr IDirectSoundFXCompressor
-      
       LPDIRECTSOUNDFXPARAMEQ typedef ptr IDirectSoundFXParamEq
-      
       LPDIRECTSOUNDFXWAVESREVERB typedef ptr IDirectSoundFXWavesReverb
-      
       LPDIRECTSOUNDFXI3DL2REVERB typedef ptr IDirectSoundFXI3DL2Reverb
-      
       LPDIRECTSOUNDCAPTUREFXAEC typedef ptr IDirectSoundCaptureFXAec
-      
       LPDIRECTSOUNDCAPTUREFXNOISESUPPRESS typedef ptr IDirectSoundCaptureFXNoiseSuppress
-      
       LPDIRECTSOUNDFULLDUPLEX typedef ptr IDirectSoundFullDuplex
-      
       LPDIRECTSOUND8 typedef ptr IDirectSound8
-      
       LPDIRECTSOUNDBUFFER8 typedef ptr IDirectSoundBuffer8
-      
       LPDIRECTSOUND3DLISTENER8 typedef ptr IDirectSound3DListener8
-      
       LPDIRECTSOUND3DBUFFER8 typedef ptr IDirectSound3DBuffer8
-      
       LPDIRECTSOUNDCAPTURE8 typedef ptr IDirectSoundCapture8
-      
       LPDIRECTSOUNDCAPTUREBUFFER8 typedef ptr IDirectSoundCaptureBuffer8
-      
       LPDIRECTSOUNDNOTIFY8 typedef ptr IDirectSoundNotify8
-      
       LPDIRECTSOUNDFXGARGLE8 typedef ptr IDirectSoundFXGargle8
-      
       LPDIRECTSOUNDFXCHORUS8 typedef ptr IDirectSoundFXChorus8
-      
       LPDIRECTSOUNDFXFLANGER8 typedef ptr IDirectSoundFXFlanger8
-      
       LPDIRECTSOUNDFXECHO8 typedef ptr IDirectSoundFXEcho8
-      
       LPDIRECTSOUNDFXDISTORTION8 typedef ptr IDirectSoundFXDistortion8
-      
       LPDIRECTSOUNDFXCOMPRESSOR8 typedef ptr IDirectSoundFXCompressor8
-      
       LPDIRECTSOUNDFXPARAMEQ8 typedef ptr IDirectSoundFXParamEq8
-      
       LPDIRECTSOUNDFXWAVESREVERB8 typedef ptr IDirectSoundFXWavesReverb8
-      
       LPDIRECTSOUNDFXI3DL2REVERB8 typedef ptr IDirectSoundFXI3DL2Reverb8
-      
       LPDIRECTSOUNDCAPTUREFXAEC8 typedef ptr IDirectSoundCaptureFXAec8
-      
       LPDIRECTSOUNDCAPTUREFXNOISESUPPRESS8 typedef ptr IDirectSoundCaptureFXNoiseSuppress8
-      
       LPDIRECTSOUNDFULLDUPLEX8 typedef ptr IDirectSoundFullDuplex8
-      
     endif
     if DIRECTSOUND_VERSION ge 0800h
       IID_IDirectSoundCapture8 equ <IID_IDirectSoundCapture>
@@ -188,7 +154,9 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       LPCWAVEFORMATEX typedef ptr WAVEFORMATEX
     endif
     ifndef __LPCGUID_DEFINED__
+      ifndef __LPCGUID_DEFINED__
       __LPCGUID_DEFINED__ equ <>
+      endif
       LPCGUID typedef ptr GUID
     endif
     LPLPDIRECTSOUND typedef ptr LPDIRECTSOUND
@@ -230,10 +198,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       dwReserved1 DWORD ?
       dwReserved2 DWORD ?
     DSCAPS ends
-
     _DSCAPS typedef DSCAPS
     LPDSCAPS typedef ptr DSCAPS
-    
     LPCDSCAPS typedef ptr DSCAPS
     DSBCAPS struct
       dwSize DWORD ?
@@ -242,10 +208,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       dwUnlockTransferRate DWORD ?
       dwPlayCpuOverhead DWORD ?
     DSBCAPS ends
-
     _DSBCAPS typedef DSBCAPS
     LPDSBCAPS typedef ptr DSBCAPS
-    
     LPCDSBCAPS typedef ptr DSBCAPS
     if DIRECTSOUND_VERSION ge 0800h
       DSEFFECTDESC struct
@@ -255,10 +219,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         dwReserved1 DWORD_PTR ?
         dwReserved2 DWORD_PTR ?
       DSEFFECTDESC ends
-
       _DSEFFECTDESC typedef DSEFFECTDESC
       LPDSEFFECTDESC typedef ptr DSEFFECTDESC
-      
       LPCDSEFFECTDESC typedef ptr DSEFFECTDESC
       DSFX_LOCHARDWARE equ 00000001h
       DSFX_LOCSOFTWARE equ 00000002h
@@ -269,7 +231,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DSFXR_FAILED equ 4
       DSFXR_UNKNOWN equ 5
       DSFXR_SENDLOOP equ 6
-      
+
       DSCEFFECTDESC struct
         dwSize DWORD ?
         dwFlags DWORD ?
@@ -278,10 +240,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         dwReserved1 DWORD ?
         dwReserved2 DWORD ?
       DSCEFFECTDESC ends
-
       _DSCEFFECTDESC typedef DSCEFFECTDESC
       LPDSCEFFECTDESC typedef ptr DSCEFFECTDESC
-      
       LPCDSCEFFECTDESC typedef ptr DSCEFFECTDESC
       DSCFX_LOCHARDWARE equ 00000001h
       DSCFX_LOCSOFTWARE equ 00000002h
@@ -298,10 +258,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         guid3DAlgorithm GUID <>
       endif
     DSBUFFERDESC ends
-
     _DSBUFFERDESC typedef DSBUFFERDESC
     LPDSBUFFERDESC typedef ptr DSBUFFERDESC
-    
     LPCDSBUFFERDESC typedef ptr DSBUFFERDESC
     DSBUFFERDESC1 struct
       dwSize DWORD ?
@@ -310,10 +268,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       dwReserved DWORD ?
       lpwfxFormat LPWAVEFORMATEX ?
     DSBUFFERDESC1 ends
-
     _DSBUFFERDESC1 typedef DSBUFFERDESC1
     LPDSBUFFERDESC1 typedef ptr DSBUFFERDESC1
-    
     LPCDSBUFFERDESC1 typedef ptr DSBUFFERDESC1
     DS3DBUFFER struct
       dwSize DWORD ?
@@ -327,10 +283,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       flMaxDistance D3DVALUE ?
       dwMode DWORD ?
     DS3DBUFFER ends
-
     _DS3DBUFFER typedef DS3DBUFFER
     LPDS3DBUFFER typedef ptr DS3DBUFFER
-    
     LPCDS3DBUFFER typedef ptr DS3DBUFFER
     DS3DLISTENER struct
       dwSize DWORD ?
@@ -342,10 +296,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       flRolloffFactor D3DVALUE ?
       flDopplerFactor D3DVALUE ?
     DS3DLISTENER ends
-
     _DS3DLISTENER typedef DS3DLISTENER
     LPDS3DLISTENER typedef ptr DS3DLISTENER
-    
     LPCDS3DLISTENER typedef ptr DS3DLISTENER
     DSCCAPS struct
       dwSize DWORD ?
@@ -353,10 +305,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       dwFormats DWORD ?
       dwChannels DWORD ?
     DSCCAPS ends
-
     _DSCCAPS typedef DSCCAPS
     LPDSCCAPS typedef ptr DSCCAPS
-    
     LPCDSCCAPS typedef ptr DSCCAPS
     DSCBUFFERDESC1 struct
       dwSize DWORD ?
@@ -365,10 +315,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       dwReserved DWORD ?
       lpwfxFormat LPWAVEFORMATEX ?
     DSCBUFFERDESC1 ends
-
     _DSCBUFFERDESC1 typedef DSCBUFFERDESC1
     LPDSCBUFFERDESC1 typedef ptr DSCBUFFERDESC1
-    
     DSCBUFFERDESC struct
       dwSize DWORD ?
       dwFlags DWORD ?
@@ -380,10 +328,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         lpDSCFXDesc LPDSCEFFECTDESC ?
       endif
     DSCBUFFERDESC ends
-
     _DSCBUFFERDESC typedef DSCBUFFERDESC
     LPDSCBUFFERDESC typedef ptr DSCBUFFERDESC
-    
     LPCDSCBUFFERDESC typedef ptr DSCBUFFERDESC
     DSCBCAPS struct
       dwSize DWORD ?
@@ -391,24 +337,22 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       dwBufferBytes DWORD ?
       dwReserved DWORD ?
     DSCBCAPS ends
-
     _DSCBCAPS typedef DSCBCAPS
     LPDSCBCAPS typedef ptr DSCBCAPS
-    
     LPCDSCBCAPS typedef ptr DSCBCAPS
     DSBPOSITIONNOTIFY struct
       dwOffset DWORD ?
       hEventNotify HANDLE ?
     DSBPOSITIONNOTIFY ends
-
     _DSBPOSITIONNOTIFY typedef DSBPOSITIONNOTIFY
     LPDSBPOSITIONNOTIFY typedef ptr DSBPOSITIONNOTIFY
-    
     LPCDSBPOSITIONNOTIFY typedef ptr DSBPOSITIONNOTIFY
     TYPE_LPDSENUMCALLBACKA typedef proto WIN_STD_CALL_CONV :LPGUID, :LPCSTR, :LPCSTR, :LPVOID
     LPDSENUMCALLBACKA typedef ptr TYPE_LPDSENUMCALLBACKA
+
     TYPE_LPDSENUMCALLBACKW typedef proto WIN_STD_CALL_CONV :LPGUID, :LPCWSTR, :LPCWSTR, :LPVOID
     LPDSENUMCALLBACKW typedef ptr TYPE_LPDSENUMCALLBACKW
+
     DirectSoundCreate proto WIN_STD_CALL_CONV :LPCGUID, :ptr LPDIRECTSOUND, :LPUNKNOWN
     DirectSoundEnumerateA proto WIN_STD_CALL_CONV :LPDSENUMCALLBACKA, :LPVOID
     DirectSoundEnumerateW proto WIN_STD_CALL_CONV :LPDSENUMCALLBACKW, :LPVOID
@@ -427,44 +371,50 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DirectSoundEnumerate equ <DirectSoundEnumerateW>
       DirectSoundCaptureEnumerate equ <DirectSoundCaptureEnumerateW>
     else
+      ifndef LPDSENUMCALLBACK
       LPDSENUMCALLBACK equ <LPDSENUMCALLBACKA>
+      endif
+      ifndef DirectSoundEnumerate
       DirectSoundEnumerate equ <DirectSoundEnumerateA>
+      endif
+      ifndef DirectSoundCaptureEnumerate
       DirectSoundCaptureEnumerate equ <DirectSoundCaptureEnumerateA>
+      endif
     endif
-    if  not Defined(__cplusplus) or Defined(CINTERFACE)
-      ifndef IUnknown_QueryInterface
-        IUnknown_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-      endif
-      ifndef IUnknown_AddRef
-        IUnknown_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-      endif
-      ifndef IUnknown_Release
-        IUnknown_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-      endif
-    else
-      ;[...]
+    ifndef IUnknown_QueryInterface
+      IUnknown_QueryInterface macro p, a, b
+        .err <IUnknown_QueryInterface: C code, not translated>
+        exitm <0>
+      endm
     endif
+    ifndef IUnknown_AddRef
+      IUnknown_AddRef macro p
+        .err <IUnknown_AddRef: C code, not translated>
+        exitm <0>
+      endm
+    endif
+    ifndef IUnknown_Release
+      IUnknown_Release macro p
+        .err <IUnknown_Release: C code, not translated>
+        exitm <0>
+      endm
+    endif
+    ;[...]
     ifndef __IReferenceClock_INTERFACE_DEFINED__
       __IReferenceClock_INTERFACE_DEFINED__ equ <>
       REFERENCE_TIME typedef LONGLONG
       LPREFERENCE_TIME typedef ptr REFERENCE_TIME
       DEFINE_GUID IID_IReferenceClock, 56a86897h, 0ad4h, 11ceh, 0b0h, 3ah, 00h, 20h, 0afh, 0bh, 0a7h, 70h
+      ifndef INTERFACE
       INTERFACE equ <IReferenceClock>
-      DECLARE_INTERFACE_ IReferenceClock, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD GetTime, :ptr THIS_
-        STD_METHOD AdviseTime, :THIS_, :REFERENCE_TIME, :HANDLE, :LPDWORD
-        STD_METHOD AdvisePeriodic, :THIS_, :REFERENCE_TIME, :HANDLE, :LPDWORD
-        STD_METHOD Unadvise, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IReferenceClock, IUnknown, <56A86897-0AD4-11CE-B03A-0020AF0BA770>
+        COM_MTD_STD GetTime, ptr REFERENCE_TIME
+        COM_MTD_STD AdviseTime, REFERENCE_TIME, REFERENCE_TIME, HANDLE, LPDWORD
+        COM_MTD_STD AdvisePeriodic, REFERENCE_TIME, REFERENCE_TIME, HANDLE, LPDWORD
+        COM_MTD_STD Unadvise, DWORD
+      COM_INTERFACE_END
+
     endif
     ifndef IReferenceClock_QueryInterface
       IReferenceClock_QueryInterface macro p, a, b
@@ -476,38 +426,39 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IReferenceClock_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IReferenceClock_GetTime macro p, a
-          exitm <(p) - lpVtbl - GetTime (p, a)>
-        endm
-        IReferenceClock_AdviseTime macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - AdviseTime (p, a, b, c_, d)>
-        endm
-        IReferenceClock_AdvisePeriodic macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - AdvisePeriodic (p, a, b, c_, d)>
-        endm
-        IReferenceClock_Unadvise macro p, a
-          exitm <(p) - lpVtbl - Unadvise (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IReferenceClock_GetTime macro p, a
+        .err <IReferenceClock_GetTime: C code, not translated>
+        exitm <0>
+      endm
+      IReferenceClock_AdviseTime macro p, a, b, c_, d
+        .err <IReferenceClock_AdviseTime: C code, not translated>
+        exitm <0>
+      endm
+      IReferenceClock_AdvisePeriodic macro p, a, b, c_, d
+        .err <IReferenceClock_AdvisePeriodic: C code, not translated>
+        exitm <0>
+      endm
+      IReferenceClock_Unadvise macro p, a
+        .err <IReferenceClock_Unadvise: C code, not translated>
+        exitm <0>
+      endm
+      ;[...]
     endif
     DEFINE_GUID IID_IDirectSound, 279AFA83h, 4981h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
+    ifndef INTERFACE
     INTERFACE equ <IDirectSound>
-    DECLARE_INTERFACE_ IDirectSound, IUnknown
-      STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-      STD_METHOD AddRef, :THIS_
-      STD_METHOD Release, :THIS_
-      STD_METHOD CreateSoundBuffer, :THIS_, :ptr LPDIRECTSOUNDBUFFER, :LPUNKNOWN
-      STD_METHOD GetCaps, :THIS_
-      STD_METHOD DuplicateSoundBuffer, :THIS_, :ptr LPDIRECTSOUNDBUFFER
-      STD_METHOD SetCooperativeLevel, :THIS_, :DWORD
-      STD_METHOD Compact_, :THIS_
-      STD_METHOD GetSpeakerConfig, :THIS_
-      STD_METHOD SetSpeakerConfig, :THIS_
-      STD_METHOD Initialize, :THIS_
-    END_DECLARE_INTERFACE_
+    endif
+    COM_INTERFACE_BEG IDirectSound, IUnknown, <279AFA83-4981-11CE-A521-0020AF0BE560>
+      COM_MTD_STD CreateSoundBuffer, LPCDSBUFFERDESC, ptr LPDIRECTSOUNDBUFFER, LPUNKNOWN
+      COM_MTD_STD GetCaps, LPDSCAPS
+      COM_MTD_STD DuplicateSoundBuffer, LPDIRECTSOUNDBUFFER, ptr LPDIRECTSOUNDBUFFER
+      COM_MTD_STD SetCooperativeLevel, HWND, DWORD
+      COM_MTD_STD Compact_
+      COM_MTD_STD GetSpeakerConfig, LPDWORD
+      COM_MTD_STD SetSpeakerConfig, DWORD
+      COM_MTD_STD Initialize, LPCGUID
+    COM_INTERFACE_END
+
     IDirectSound_QueryInterface macro p, a, b
       exitm <IUnknown_QueryInterface(p, a, b)>
     endm
@@ -517,51 +468,48 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     IDirectSound_Release macro p
       exitm <IUnknown_Release(p)>
     endm
-    if  not Defined(__cplusplus) or Defined(CINTERFACE)
-      IDirectSound_CreateSoundBuffer macro p, a, b, c_
-        exitm <(p) - lpVtbl - CreateSoundBuffer (p, a, b, c_)>
-      endm
-      IDirectSound_GetCaps macro p, a
-        exitm <(p) - lpVtbl - GetCaps (p, a)>
-      endm
-      IDirectSound_DuplicateSoundBuffer macro p, a, b
-        exitm <(p) - lpVtbl - DuplicateSoundBuffer (p, a, b)>
-      endm
-      IDirectSound_SetCooperativeLevel macro p, a, b
-        exitm <(p) - lpVtbl - SetCooperativeLevel (p, a, b)>
-      endm
-      IDirectSound_Compact macro p
-        exitm <(p) - lpVtbl - Compact (p)>
-      endm
-      IDirectSound_GetSpeakerConfig macro p, a
-        exitm <(p) - lpVtbl - GetSpeakerConfig (p, a)>
-      endm
-      IDirectSound_SetSpeakerConfig macro p, b
-        exitm <(p) - lpVtbl - SetSpeakerConfig (p, b)>
-      endm
-      IDirectSound_Initialize macro p, a
-        exitm <(p) - lpVtbl - Initialize (p, a)>
-      endm
-    else
-      ;[...]
-    endif
+    IDirectSound_CreateSoundBuffer macro p, a, b, c_
+      .err <IDirectSound_CreateSoundBuffer: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound_GetCaps macro p, a
+      .err <IDirectSound_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound_DuplicateSoundBuffer macro p, a, b
+      .err <IDirectSound_DuplicateSoundBuffer: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound_SetCooperativeLevel macro p, a, b
+      .err <IDirectSound_SetCooperativeLevel: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound_Compact macro p
+      .err <IDirectSound_Compact: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound_GetSpeakerConfig macro p, a
+      .err <IDirectSound_GetSpeakerConfig: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound_SetSpeakerConfig macro p, b
+      .err <IDirectSound_SetSpeakerConfig: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound_Initialize macro p, a
+      .err <IDirectSound_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    ;[...]
     if DIRECTSOUND_VERSION ge 0800h
       DEFINE_GUID IID_IDirectSound8, 0C50A7E93h, 0F395h, 4834h, 9Eh, 0F6h, 7Fh, 0A9h, 9Dh, 0E5h, 09h, 66h
+      ifndef INTERFACE
       INTERFACE equ <IDirectSound8>
-      DECLARE_INTERFACE_ IDirectSound8, IDirectSound
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD CreateSoundBuffer, :THIS_, :ptr LPDIRECTSOUNDBUFFER, :LPUNKNOWN
-        STD_METHOD GetCaps, :THIS_
-        STD_METHOD DuplicateSoundBuffer, :THIS_, :ptr LPDIRECTSOUNDBUFFER
-        STD_METHOD SetCooperativeLevel, :THIS_, :DWORD
-        STD_METHOD Compact_, :THIS_
-        STD_METHOD GetSpeakerConfig, :THIS_
-        STD_METHOD SetSpeakerConfig, :THIS_
-        STD_METHOD Initialize, :THIS_
-        STD_METHOD VerifyCertification, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSound8, IDirectSound, <C50A7E93-F395-4834-9EF6-7FA99DE50966>
+        COM_MTD_STD VerifyCertification, LPDWORD
+      COM_INTERFACE_END
+
       IDirectSound8_QueryInterface macro p, a, b
         exitm <IDirectSound_QueryInterface(p, a, b)>
       endm
@@ -595,39 +543,37 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSound8_Initialize macro p, a
         exitm <IDirectSound_Initialize(p, a)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSound8_VerifyCertification macro p, a
-          exitm <(p) - lpVtbl - VerifyCertification (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSound8_VerifyCertification macro p, a
+        .err <IDirectSound8_VerifyCertification: C code, not translated>
+        exitm <0>
+      endm
+      ;[...]
     endif
     DEFINE_GUID IID_IDirectSoundBuffer, 279AFA85h, 4981h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
+    ifndef INTERFACE
     INTERFACE equ <IDirectSoundBuffer>
-    DECLARE_INTERFACE_ IDirectSoundBuffer, IUnknown
-      STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-      STD_METHOD AddRef, :THIS_
-      STD_METHOD Release, :THIS_
-      STD_METHOD GetCaps, :THIS_
-      STD_METHOD GetCurrentPosition, :THIS_, :LPDWORD
-      STD_METHOD GetFormat, :THIS_, :DWORD, :LPDWORD
-      STD_METHOD GetVolume, :THIS_
-      STD_METHOD GetPan, :THIS_
-      STD_METHOD GetFrequency, :THIS_
-      STD_METHOD GetStatus, :THIS_
-      STD_METHOD Initialize, :THIS_, :LPCDSBUFFERDESC
-      STD_METHOD Lock_, :THIS_, :DWORD, :ptr LPVOID, :LPDWORD, :ptr LPVOID, :LPDWORD, :DWORD
-      STD_METHOD Play, :THIS_, :DWORD, :DWORD
-      STD_METHOD SetCurrentPosition, :THIS_
-      STD_METHOD SetFormat, :THIS_
-      STD_METHOD SetVolume, :THIS_
-      STD_METHOD SetPan, :THIS_
-      STD_METHOD SetFrequency, :THIS_
-      STD_METHOD Stop, :THIS_
-      STD_METHOD Unlock, :THIS_, :DWORD, :LPVOID, :DWORD
-      STD_METHOD Restore, :THIS_
-    END_DECLARE_INTERFACE_
+    endif
+    COM_INTERFACE_BEG IDirectSoundBuffer, IUnknown, <279AFA85-4981-11CE-A521-0020AF0BE560>
+      COM_MTD_STD GetCaps, LPDSBCAPS
+      COM_MTD_STD GetCurrentPosition, LPDWORD, LPDWORD
+      COM_MTD_STD GetFormat, LPWAVEFORMATEX, DWORD, LPDWORD
+      COM_MTD_STD GetVolume, LPLONG
+      COM_MTD_STD GetPan, LPLONG
+      COM_MTD_STD GetFrequency, LPDWORD
+      COM_MTD_STD GetStatus, LPDWORD
+      COM_MTD_STD Initialize, LPDIRECTSOUND, LPCDSBUFFERDESC
+      COM_MTD_STD Lock_, DWORD, DWORD, ptr LPVOID, LPDWORD, ptr LPVOID, LPDWORD, DWORD
+      COM_MTD_STD Play, DWORD, DWORD, DWORD
+      COM_MTD_STD SetCurrentPosition, DWORD
+      COM_MTD_STD SetFormat, LPCWAVEFORMATEX
+      COM_MTD_STD SetVolume, LONG
+      COM_MTD_STD SetPan, LONG
+      COM_MTD_STD SetFrequency, DWORD
+      COM_MTD_STD Stop
+      COM_MTD_STD Unlock, LPVOID, DWORD, LPVOID, DWORD
+      COM_MTD_STD Restore
+    COM_INTERFACE_END
+
     IDirectSoundBuffer_QueryInterface macro p, a, b
       exitm <IUnknown_QueryInterface(p, a, b)>
     endm
@@ -637,93 +583,90 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     IDirectSoundBuffer_Release macro p
       exitm <IUnknown_Release(p)>
     endm
-    if  not Defined(__cplusplus) or Defined(CINTERFACE)
-      IDirectSoundBuffer_GetCaps macro p, a
-        exitm <(p) - lpVtbl - GetCaps (p, a)>
-      endm
-      IDirectSoundBuffer_GetCurrentPosition macro p, a, b
-        exitm <(p) - lpVtbl - GetCurrentPosition (p, a, b)>
-      endm
-      IDirectSoundBuffer_GetFormat macro p, a, b, c_
-        exitm <(p) - lpVtbl - GetFormat (p, a, b, c_)>
-      endm
-      IDirectSoundBuffer_GetVolume macro p, a
-        exitm <(p) - lpVtbl - GetVolume (p, a)>
-      endm
-      IDirectSoundBuffer_GetPan macro p, a
-        exitm <(p) - lpVtbl - GetPan (p, a)>
-      endm
-      IDirectSoundBuffer_GetFrequency macro p, a
-        exitm <(p) - lpVtbl - GetFrequency (p, a)>
-      endm
-      IDirectSoundBuffer_GetStatus macro p, a
-        exitm <(p) - lpVtbl - GetStatus (p, a)>
-      endm
-      IDirectSoundBuffer_Initialize macro p, a, b
-        exitm <(p) - lpVtbl - Initialize (p, a, b)>
-      endm
-      IDirectSoundBuffer_Lock macro p, a, b, c_, d, e, f, g
-        exitm <(p) - lpVtbl - Lock (p, a, b, c_, d, e, f, g)>
-      endm
-      IDirectSoundBuffer_Play macro p, a, b, c_
-        exitm <(p) - lpVtbl - Play (p, a, b, c_)>
-      endm
-      IDirectSoundBuffer_SetCurrentPosition macro p, a
-        exitm <(p) - lpVtbl - SetCurrentPosition (p, a)>
-      endm
-      IDirectSoundBuffer_SetFormat macro p, a
-        exitm <(p) - lpVtbl - SetFormat (p, a)>
-      endm
-      IDirectSoundBuffer_SetVolume macro p, a
-        exitm <(p) - lpVtbl - SetVolume (p, a)>
-      endm
-      IDirectSoundBuffer_SetPan macro p, a
-        exitm <(p) - lpVtbl - SetPan (p, a)>
-      endm
-      IDirectSoundBuffer_SetFrequency macro p, a
-        exitm <(p) - lpVtbl - SetFrequency (p, a)>
-      endm
-      IDirectSoundBuffer_Stop macro p
-        exitm <(p) - lpVtbl - Stop (p)>
-      endm
-      IDirectSoundBuffer_Unlock macro p, a, b, c_, d
-        exitm <(p) - lpVtbl - Unlock (p, a, b, c_, d)>
-      endm
-      IDirectSoundBuffer_Restore macro p
-        exitm <(p) - lpVtbl - Restore (p)>
-      endm
-    else
-      ;[...]
-    endif
+    IDirectSoundBuffer_GetCaps macro p, a
+      .err <IDirectSoundBuffer_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_GetCurrentPosition macro p, a, b
+      .err <IDirectSoundBuffer_GetCurrentPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_GetFormat macro p, a, b, c_
+      .err <IDirectSoundBuffer_GetFormat: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_GetVolume macro p, a
+      .err <IDirectSoundBuffer_GetVolume: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_GetPan macro p, a
+      .err <IDirectSoundBuffer_GetPan: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_GetFrequency macro p, a
+      .err <IDirectSoundBuffer_GetFrequency: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_GetStatus macro p, a
+      .err <IDirectSoundBuffer_GetStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_Initialize macro p, a, b
+      .err <IDirectSoundBuffer_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_Lock macro p, a, b, c_, d, e, f, g
+      .err <IDirectSoundBuffer_Lock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_Play macro p, a, b, c_
+      .err <IDirectSoundBuffer_Play: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_SetCurrentPosition macro p, a
+      .err <IDirectSoundBuffer_SetCurrentPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_SetFormat macro p, a
+      .err <IDirectSoundBuffer_SetFormat: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_SetVolume macro p, a
+      .err <IDirectSoundBuffer_SetVolume: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_SetPan macro p, a
+      .err <IDirectSoundBuffer_SetPan: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_SetFrequency macro p, a
+      .err <IDirectSoundBuffer_SetFrequency: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_Stop macro p
+      .err <IDirectSoundBuffer_Stop: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_Unlock macro p, a, b, c_, d
+      .err <IDirectSoundBuffer_Unlock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundBuffer_Restore macro p
+      .err <IDirectSoundBuffer_Restore: C code, not translated>
+      exitm <0>
+    endm
+    ;[...]
     if DIRECTSOUND_VERSION ge 0800h
       DEFINE_GUID IID_IDirectSoundBuffer8, 6825a449h, 7524h, 4d82h, 92h, 0fh, 50h, 0e3h, 6ah, 0b3h, 0abh, 1eh
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundBuffer8>
-      DECLARE_INTERFACE_ IDirectSoundBuffer8, IDirectSoundBuffer
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD GetCaps, :THIS_
-        STD_METHOD GetCurrentPosition, :THIS_, :LPDWORD
-        STD_METHOD GetFormat, :THIS_, :DWORD, :LPDWORD
-        STD_METHOD GetVolume, :THIS_
-        STD_METHOD GetPan, :THIS_
-        STD_METHOD GetFrequency, :THIS_
-        STD_METHOD GetStatus, :THIS_
-        STD_METHOD Initialize, :THIS_, :LPCDSBUFFERDESC
-        STD_METHOD Lock_, :THIS_, :DWORD, :ptr LPVOID, :LPDWORD, :ptr LPVOID, :LPDWORD, :DWORD
-        STD_METHOD Play, :THIS_, :DWORD, :DWORD
-        STD_METHOD SetCurrentPosition, :THIS_
-        STD_METHOD SetFormat, :THIS_
-        STD_METHOD SetVolume, :THIS_
-        STD_METHOD SetPan, :THIS_
-        STD_METHOD SetFrequency, :THIS_
-        STD_METHOD Stop, :THIS_
-        STD_METHOD Unlock, :THIS_, :DWORD, :LPVOID, :DWORD
-        STD_METHOD Restore, :THIS_
-        STD_METHOD SetFX, :THIS_, :LPDSEFFECTDESC, :LPDWORD
-        STD_METHOD AcquireResources, :THIS_, :DWORD, :LPDWORD
-        STD_METHOD GetObjectInPath, :THIS_, :DWORD, :REFGUID, :ptr LPVOID
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundBuffer8, IDirectSoundBuffer, <6825A449-7524-4D82-920F-50E36AB3AB1E>
+        COM_MTD_STD SetFX, DWORD, LPDSEFFECTDESC, LPDWORD
+        COM_MTD_STD AcquireResources, DWORD, DWORD, LPDWORD
+        COM_MTD_STD GetObjectInPath, REFGUID, DWORD, REFGUID, ptr LPVOID
+      COM_INTERFACE_END
+
       DEFINE_GUID GUID_All_Objects, 0aa114de5h, 0c262h, 4169h, 0a1h, 0c8h, 23h, 0d6h, 98h, 0cch, 73h, 0b5h
       IDirectSoundBuffer8_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
@@ -788,42 +731,42 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundBuffer8_Restore macro p
         exitm <IDirectSoundBuffer_Restore(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundBuffer8_SetFX macro p, a, b, c_
-          exitm <(p) - lpVtbl - SetFX (p, a, b, c_)>
-        endm
-        IDirectSoundBuffer8_AcquireResources macro p, a, b, c_
-          exitm <(p) - lpVtbl - AcquireResources (p, a, b, c_)>
-        endm
-        IDirectSoundBuffer8_GetObjectInPath macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - GetObjectInPath (p, a, b, c_, d)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundBuffer8_SetFX macro p, a, b, c_
+        .err <IDirectSoundBuffer8_SetFX: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundBuffer8_AcquireResources macro p, a, b, c_
+        .err <IDirectSoundBuffer8_AcquireResources: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundBuffer8_GetObjectInPath macro p, a, b, c_, d
+        .err <IDirectSoundBuffer8_GetObjectInPath: C code, not translated>
+        exitm <0>
+      endm
+      ;[...]
     endif
     DEFINE_GUID IID_IDirectSound3DListener, 279AFA84h, 4981h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
+    ifndef INTERFACE
     INTERFACE equ <IDirectSound3DListener>
-    DECLARE_INTERFACE_ IDirectSound3DListener, IUnknown
-      STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-      STD_METHOD AddRef, :THIS_
-      STD_METHOD Release, :THIS_
-      STD_METHOD GetAllParameters, :THIS_
-      STD_METHOD GetDistanceFactor, :ptr THIS_
-      STD_METHOD GetDopplerFactor, :ptr THIS_
-      STD_METHOD GetOrientation, :ptr THIS_, :ptr D3DVECTOR
-      STD_METHOD GetPosition, :ptr THIS_
-      STD_METHOD GetRolloffFactor, :ptr THIS_
-      STD_METHOD GetVelocity, :ptr THIS_
-      STD_METHOD SetAllParameters, :THIS_, :DWORD
-      STD_METHOD SetDistanceFactor, :THIS_, :DWORD
-      STD_METHOD SetDopplerFactor, :THIS_, :DWORD
-      STD_METHOD SetOrientation, :THIS_, :D3DVALUE, :D3DVALUE, :D3DVALUE, :D3DVALUE, :D3DVALUE, :DWORD
-      STD_METHOD SetPosition, :THIS_, :D3DVALUE, :D3DVALUE, :DWORD
-      STD_METHOD SetRolloffFactor, :THIS_, :DWORD
-      STD_METHOD SetVelocity, :THIS_, :D3DVALUE, :D3DVALUE, :DWORD
-      STD_METHOD CommitDeferredSettings, :THIS_
-    END_DECLARE_INTERFACE_
+    endif
+    COM_INTERFACE_BEG IDirectSound3DListener, IUnknown, <279AFA84-4981-11CE-A521-0020AF0BE560>
+      COM_MTD_STD GetAllParameters, LPDS3DLISTENER
+      COM_MTD_STD GetDistanceFactor, ptr D3DVALUE
+      COM_MTD_STD GetDopplerFactor, ptr D3DVALUE
+      COM_MTD_STD GetOrientation, ptr D3DVECTOR, ptr D3DVECTOR
+      COM_MTD_STD GetPosition, ptr D3DVECTOR
+      COM_MTD_STD GetRolloffFactor, ptr D3DVALUE
+      COM_MTD_STD GetVelocity, ptr D3DVECTOR
+      COM_MTD_STD SetAllParameters, LPCDS3DLISTENER, DWORD
+      COM_MTD_STD SetDistanceFactor, D3DVALUE, DWORD
+      COM_MTD_STD SetDopplerFactor, D3DVALUE, DWORD
+      COM_MTD_STD SetOrientation, D3DVALUE, D3DVALUE, D3DVALUE, D3DVALUE, D3DVALUE, D3DVALUE, DWORD
+      COM_MTD_STD SetPosition, D3DVALUE, D3DVALUE, D3DVALUE, DWORD
+      COM_MTD_STD SetRolloffFactor, D3DVALUE, DWORD
+      COM_MTD_STD SetVelocity, D3DVALUE, D3DVALUE, D3DVALUE, DWORD
+      COM_MTD_STD CommitDeferredSettings
+    COM_INTERFACE_END
+
     IDirectSound3DListener_QueryInterface macro p, a, b
       exitm <IUnknown_QueryInterface(p, a, b)>
     endm
@@ -833,80 +776,92 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     IDirectSound3DListener_Release macro p
       exitm <IUnknown_Release(p)>
     endm
-    if  not Defined(__cplusplus) or Defined(CINTERFACE)
-      IDirectSound3DListener_GetAllParameters macro p, a
-        exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-      endm
-      IDirectSound3DListener_GetDistanceFactor macro p, a
-        exitm <(p) - lpVtbl - GetDistanceFactor (p, a)>
-      endm
-      IDirectSound3DListener_GetDopplerFactor macro p, a
-        exitm <(p) - lpVtbl - GetDopplerFactor (p, a)>
-      endm
-      IDirectSound3DListener_GetOrientation macro p, a, b
-        exitm <(p) - lpVtbl - GetOrientation (p, a, b)>
-      endm
-      IDirectSound3DListener_GetPosition macro p, a
-        exitm <(p) - lpVtbl - GetPosition (p, a)>
-      endm
-      IDirectSound3DListener_GetRolloffFactor macro p, a
-        exitm <(p) - lpVtbl - GetRolloffFactor (p, a)>
-      endm
-      IDirectSound3DListener_GetVelocity macro p, a
-        exitm <(p) - lpVtbl - GetVelocity (p, a)>
-      endm
-      IDirectSound3DListener_SetAllParameters macro p, a, b
-        exitm <(p) - lpVtbl - SetAllParameters (p, a, b)>
-      endm
-      IDirectSound3DListener_SetDistanceFactor macro p, a, b
-        exitm <(p) - lpVtbl - SetDistanceFactor (p, a, b)>
-      endm
-      IDirectSound3DListener_SetDopplerFactor macro p, a, b
-        exitm <(p) - lpVtbl - SetDopplerFactor (p, a, b)>
-      endm
-      IDirectSound3DListener_SetOrientation macro p, a, b, c_, d, e, f, g
-        exitm <(p) - lpVtbl - SetOrientation (p, a, b, c_, d, e, f, g)>
-      endm
-      IDirectSound3DListener_SetPosition macro p, a, b, c_, d
-        exitm <(p) - lpVtbl - SetPosition (p, a, b, c_, d)>
-      endm
-      IDirectSound3DListener_SetRolloffFactor macro p, a, b
-        exitm <(p) - lpVtbl - SetRolloffFactor (p, a, b)>
-      endm
-      IDirectSound3DListener_SetVelocity macro p, a, b, c_, d
-        exitm <(p) - lpVtbl - SetVelocity (p, a, b, c_, d)>
-      endm
-      IDirectSound3DListener_CommitDeferredSettings macro p
-        exitm <(p) - lpVtbl - CommitDeferredSettings (p)>
-      endm
-    else
-      ;[...]
-    endif
+    IDirectSound3DListener_GetAllParameters macro p, a
+      .err <IDirectSound3DListener_GetAllParameters: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_GetDistanceFactor macro p, a
+      .err <IDirectSound3DListener_GetDistanceFactor: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_GetDopplerFactor macro p, a
+      .err <IDirectSound3DListener_GetDopplerFactor: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_GetOrientation macro p, a, b
+      .err <IDirectSound3DListener_GetOrientation: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_GetPosition macro p, a
+      .err <IDirectSound3DListener_GetPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_GetRolloffFactor macro p, a
+      .err <IDirectSound3DListener_GetRolloffFactor: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_GetVelocity macro p, a
+      .err <IDirectSound3DListener_GetVelocity: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_SetAllParameters macro p, a, b
+      .err <IDirectSound3DListener_SetAllParameters: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_SetDistanceFactor macro p, a, b
+      .err <IDirectSound3DListener_SetDistanceFactor: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_SetDopplerFactor macro p, a, b
+      .err <IDirectSound3DListener_SetDopplerFactor: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_SetOrientation macro p, a, b, c_, d, e, f, g
+      .err <IDirectSound3DListener_SetOrientation: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_SetPosition macro p, a, b, c_, d
+      .err <IDirectSound3DListener_SetPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_SetRolloffFactor macro p, a, b
+      .err <IDirectSound3DListener_SetRolloffFactor: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_SetVelocity macro p, a, b, c_, d
+      .err <IDirectSound3DListener_SetVelocity: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DListener_CommitDeferredSettings macro p
+      .err <IDirectSound3DListener_CommitDeferredSettings: C code, not translated>
+      exitm <0>
+    endm
+    ;[...]
     DEFINE_GUID IID_IDirectSound3DBuffer, 279AFA86h, 4981h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
+    ifndef INTERFACE
     INTERFACE equ <IDirectSound3DBuffer>
-    DECLARE_INTERFACE_ IDirectSound3DBuffer, IUnknown
-      STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-      STD_METHOD AddRef, :THIS_
-      STD_METHOD Release, :THIS_
-      STD_METHOD GetAllParameters, :THIS_
-      STD_METHOD GetConeAngles, :THIS_, :LPDWORD
-      STD_METHOD GetConeOrientation, :ptr THIS_
-      STD_METHOD GetConeOutsideVolume, :THIS_
-      STD_METHOD GetMaxDistance, :ptr THIS_
-      STD_METHOD GetMinDistance, :ptr THIS_
-      STD_METHOD GetMode, :THIS_
-      STD_METHOD GetPosition, :ptr THIS_
-      STD_METHOD GetVelocity, :ptr THIS_
-      STD_METHOD SetAllParameters, :THIS_, :DWORD
-      STD_METHOD SetConeAngles, :THIS_, :DWORD, :DWORD
-      STD_METHOD SetConeOrientation, :THIS_, :D3DVALUE, :D3DVALUE, :DWORD
-      STD_METHOD SetConeOutsideVolume, :THIS_, :DWORD
-      STD_METHOD SetMaxDistance, :THIS_, :DWORD
-      STD_METHOD SetMinDistance, :THIS_, :DWORD
-      STD_METHOD SetMode, :THIS_, :DWORD
-      STD_METHOD SetPosition, :THIS_, :D3DVALUE, :D3DVALUE, :DWORD
-      STD_METHOD SetVelocity, :THIS_, :D3DVALUE, :D3DVALUE, :DWORD
-    END_DECLARE_INTERFACE_
+    endif
+    COM_INTERFACE_BEG IDirectSound3DBuffer, IUnknown, <279AFA86-4981-11CE-A521-0020AF0BE560>
+      COM_MTD_STD GetAllParameters, LPDS3DBUFFER
+      COM_MTD_STD GetConeAngles, LPDWORD, LPDWORD
+      COM_MTD_STD GetConeOrientation, ptr D3DVECTOR
+      COM_MTD_STD GetConeOutsideVolume, LPLONG
+      COM_MTD_STD GetMaxDistance, ptr D3DVALUE
+      COM_MTD_STD GetMinDistance, ptr D3DVALUE
+      COM_MTD_STD GetMode, LPDWORD
+      COM_MTD_STD GetPosition, ptr D3DVECTOR
+      COM_MTD_STD GetVelocity, ptr D3DVECTOR
+      COM_MTD_STD SetAllParameters, LPCDS3DBUFFER, DWORD
+      COM_MTD_STD SetConeAngles, DWORD, DWORD, DWORD
+      COM_MTD_STD SetConeOrientation, D3DVALUE, D3DVALUE, D3DVALUE, DWORD
+      COM_MTD_STD SetConeOutsideVolume, LONG, DWORD
+      COM_MTD_STD SetMaxDistance, D3DVALUE, DWORD
+      COM_MTD_STD SetMinDistance, D3DVALUE, DWORD
+      COM_MTD_STD SetMode, DWORD, DWORD
+      COM_MTD_STD SetPosition, D3DVALUE, D3DVALUE, D3DVALUE, DWORD
+      COM_MTD_STD SetVelocity, D3DVALUE, D3DVALUE, D3DVALUE, DWORD
+    COM_INTERFACE_END
+
     IDirectSound3DBuffer_QueryInterface macro p, a, b
       exitm <IUnknown_QueryInterface(p, a, b)>
     endm
@@ -916,74 +871,88 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     IDirectSound3DBuffer_Release macro p
       exitm <IUnknown_Release(p)>
     endm
-    if  not Defined(__cplusplus) or Defined(CINTERFACE)
-      IDirectSound3DBuffer_GetAllParameters macro p, a
-        exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-      endm
-      IDirectSound3DBuffer_GetConeAngles macro p, a, b
-        exitm <(p) - lpVtbl - GetConeAngles (p, a, b)>
-      endm
-      IDirectSound3DBuffer_GetConeOrientation macro p, a
-        exitm <(p) - lpVtbl - GetConeOrientation (p, a)>
-      endm
-      IDirectSound3DBuffer_GetConeOutsideVolume macro p, a
-        exitm <(p) - lpVtbl - GetConeOutsideVolume (p, a)>
-      endm
-      IDirectSound3DBuffer_GetPosition macro p, a
-        exitm <(p) - lpVtbl - GetPosition (p, a)>
-      endm
-      IDirectSound3DBuffer_GetMinDistance macro p, a
-        exitm <(p) - lpVtbl - GetMinDistance (p, a)>
-      endm
-      IDirectSound3DBuffer_GetMaxDistance macro p, a
-        exitm <(p) - lpVtbl - GetMaxDistance (p, a)>
-      endm
-      IDirectSound3DBuffer_GetMode macro p, a
-        exitm <(p) - lpVtbl - GetMode (p, a)>
-      endm
-      IDirectSound3DBuffer_GetVelocity macro p, a
-        exitm <(p) - lpVtbl - GetVelocity (p, a)>
-      endm
-      IDirectSound3DBuffer_SetAllParameters macro p, a, b
-        exitm <(p) - lpVtbl - SetAllParameters (p, a, b)>
-      endm
-      IDirectSound3DBuffer_SetConeAngles macro p, a, b, c_
-        exitm <(p) - lpVtbl - SetConeAngles (p, a, b, c_)>
-      endm
-      IDirectSound3DBuffer_SetConeOrientation macro p, a, b, c_, d
-        exitm <(p) - lpVtbl - SetConeOrientation (p, a, b, c_, d)>
-      endm
-      IDirectSound3DBuffer_SetConeOutsideVolume macro p, a, b
-        exitm <(p) - lpVtbl - SetConeOutsideVolume (p, a, b)>
-      endm
-      IDirectSound3DBuffer_SetPosition macro p, a, b, c_, d
-        exitm <(p) - lpVtbl - SetPosition (p, a, b, c_, d)>
-      endm
-      IDirectSound3DBuffer_SetMinDistance macro p, a, b
-        exitm <(p) - lpVtbl - SetMinDistance (p, a, b)>
-      endm
-      IDirectSound3DBuffer_SetMaxDistance macro p, a, b
-        exitm <(p) - lpVtbl - SetMaxDistance (p, a, b)>
-      endm
-      IDirectSound3DBuffer_SetMode macro p, a, b
-        exitm <(p) - lpVtbl - SetMode (p, a, b)>
-      endm
-      IDirectSound3DBuffer_SetVelocity macro p, a, b, c_, d
-        exitm <(p) - lpVtbl - SetVelocity (p, a, b, c_, d)>
-      endm
-    else
-      ;[...]
-    endif
+    IDirectSound3DBuffer_GetAllParameters macro p, a
+      .err <IDirectSound3DBuffer_GetAllParameters: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_GetConeAngles macro p, a, b
+      .err <IDirectSound3DBuffer_GetConeAngles: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_GetConeOrientation macro p, a
+      .err <IDirectSound3DBuffer_GetConeOrientation: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_GetConeOutsideVolume macro p, a
+      .err <IDirectSound3DBuffer_GetConeOutsideVolume: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_GetPosition macro p, a
+      .err <IDirectSound3DBuffer_GetPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_GetMinDistance macro p, a
+      .err <IDirectSound3DBuffer_GetMinDistance: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_GetMaxDistance macro p, a
+      .err <IDirectSound3DBuffer_GetMaxDistance: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_GetMode macro p, a
+      .err <IDirectSound3DBuffer_GetMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_GetVelocity macro p, a
+      .err <IDirectSound3DBuffer_GetVelocity: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_SetAllParameters macro p, a, b
+      .err <IDirectSound3DBuffer_SetAllParameters: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_SetConeAngles macro p, a, b, c_
+      .err <IDirectSound3DBuffer_SetConeAngles: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_SetConeOrientation macro p, a, b, c_, d
+      .err <IDirectSound3DBuffer_SetConeOrientation: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_SetConeOutsideVolume macro p, a, b
+      .err <IDirectSound3DBuffer_SetConeOutsideVolume: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_SetPosition macro p, a, b, c_, d
+      .err <IDirectSound3DBuffer_SetPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_SetMinDistance macro p, a, b
+      .err <IDirectSound3DBuffer_SetMinDistance: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_SetMaxDistance macro p, a, b
+      .err <IDirectSound3DBuffer_SetMaxDistance: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_SetMode macro p, a, b
+      .err <IDirectSound3DBuffer_SetMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSound3DBuffer_SetVelocity macro p, a, b, c_, d
+      .err <IDirectSound3DBuffer_SetVelocity: C code, not translated>
+      exitm <0>
+    endm
     DEFINE_GUID IID_IDirectSoundCapture, 0b0210781h, 89cdh, 11d0h, 0afh, 8h, 0h, 0a0h, 0c9h, 25h, 0cdh, 16h
+    ifndef INTERFACE
     INTERFACE equ <IDirectSoundCapture>
-    DECLARE_INTERFACE_ IDirectSoundCapture, IUnknown
-      STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-      STD_METHOD AddRef, :THIS_
-      STD_METHOD Release, :THIS_
-      STD_METHOD CreateCaptureBuffer, :THIS_, :ptr LPDIRECTSOUNDCAPTUREBUFFER, :LPUNKNOWN
-      STD_METHOD GetCaps, :THIS_
-      STD_METHOD Initialize, :THIS_
-    END_DECLARE_INTERFACE_
+    endif
+    COM_INTERFACE_BEG IDirectSoundCapture, IUnknown, <B0210781-89CD-11D0-AF08-00A0C925CD16>
+      COM_MTD_STD CreateCaptureBuffer, LPCDSCBUFFERDESC, ptr LPDIRECTSOUNDCAPTUREBUFFER, LPUNKNOWN
+      COM_MTD_STD GetCaps, LPDSCCAPS
+      COM_MTD_STD Initialize, LPCGUID
+    COM_INTERFACE_END
+
     IDirectSoundCapture_QueryInterface macro p, a, b
       exitm <IUnknown_QueryInterface(p, a, b)>
     endm
@@ -993,35 +962,34 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     IDirectSoundCapture_Release macro p
       exitm <IUnknown_Release(p)>
     endm
-    if  not Defined(__cplusplus) or Defined(CINTERFACE)
-      IDirectSoundCapture_CreateCaptureBuffer macro p, a, b, c_
-        exitm <(p) - lpVtbl - CreateCaptureBuffer (p, a, b, c_)>
-      endm
-      IDirectSoundCapture_GetCaps macro p, a
-        exitm <(p) - lpVtbl - GetCaps (p, a)>
-      endm
-      IDirectSoundCapture_Initialize macro p, a
-        exitm <(p) - lpVtbl - Initialize (p, a)>
-      endm
-    else
-      ;[...]
-    endif
+    IDirectSoundCapture_CreateCaptureBuffer macro p, a, b, c_
+      .err <IDirectSoundCapture_CreateCaptureBuffer: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundCapture_GetCaps macro p, a
+      .err <IDirectSoundCapture_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundCapture_Initialize macro p, a
+      .err <IDirectSoundCapture_Initialize: C code, not translated>
+      exitm <0>
+    endm
     DEFINE_GUID IID_IDirectSoundCaptureBuffer, 0b0210782h, 89cdh, 11d0h, 0afh, 8h, 0h, 0a0h, 0c9h, 25h, 0cdh, 16h
+    ifndef INTERFACE
     INTERFACE equ <IDirectSoundCaptureBuffer>
-    DECLARE_INTERFACE_ IDirectSoundCaptureBuffer, IUnknown
-      STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-      STD_METHOD AddRef, :THIS_
-      STD_METHOD Release, :THIS_
-      STD_METHOD GetCaps, :THIS_
-      STD_METHOD GetCurrentPosition, :THIS_, :LPDWORD
-      STD_METHOD GetFormat, :THIS_, :DWORD, :LPDWORD
-      STD_METHOD GetStatus, :THIS_
-      STD_METHOD Initialize, :THIS_, :LPCDSCBUFFERDESC
-      STD_METHOD Lock_, :THIS_, :DWORD, :ptr LPVOID, :LPDWORD, :ptr LPVOID, :LPDWORD, :DWORD
-      STD_METHOD Start, :THIS_
-      STD_METHOD Stop, :THIS_
-      STD_METHOD Unlock, :THIS_, :DWORD, :LPVOID, :DWORD
-    END_DECLARE_INTERFACE_
+    endif
+    COM_INTERFACE_BEG IDirectSoundCaptureBuffer, IUnknown, <B0210782-89CD-11D0-AF08-00A0C925CD16>
+      COM_MTD_STD GetCaps, LPDSCBCAPS
+      COM_MTD_STD GetCurrentPosition, LPDWORD, LPDWORD
+      COM_MTD_STD GetFormat, LPWAVEFORMATEX, DWORD, LPDWORD
+      COM_MTD_STD GetStatus, LPDWORD
+      COM_MTD_STD Initialize, LPDIRECTSOUNDCAPTURE, LPCDSCBUFFERDESC
+      COM_MTD_STD Lock_, DWORD, DWORD, ptr LPVOID, LPDWORD, ptr LPVOID, LPDWORD, DWORD
+      COM_MTD_STD Start, DWORD
+      COM_MTD_STD Stop
+      COM_MTD_STD Unlock, LPVOID, DWORD, LPVOID, DWORD
+    COM_INTERFACE_END
+
     IDirectSoundCaptureBuffer_QueryInterface macro p, a, b
       exitm <IUnknown_QueryInterface(p, a, b)>
     endm
@@ -1031,56 +999,52 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     IDirectSoundCaptureBuffer_Release macro p
       exitm <IUnknown_Release(p)>
     endm
-    if  not Defined(__cplusplus) or Defined(CINTERFACE)
-      IDirectSoundCaptureBuffer_GetCaps macro p, a
-        exitm <(p) - lpVtbl - GetCaps (p, a)>
-      endm
-      IDirectSoundCaptureBuffer_GetCurrentPosition macro p, a, b
-        exitm <(p) - lpVtbl - GetCurrentPosition (p, a, b)>
-      endm
-      IDirectSoundCaptureBuffer_GetFormat macro p, a, b, c_
-        exitm <(p) - lpVtbl - GetFormat (p, a, b, c_)>
-      endm
-      IDirectSoundCaptureBuffer_GetStatus macro p, a
-        exitm <(p) - lpVtbl - GetStatus (p, a)>
-      endm
-      IDirectSoundCaptureBuffer_Initialize macro p, a, b
-        exitm <(p) - lpVtbl - Initialize (p, a, b)>
-      endm
-      IDirectSoundCaptureBuffer_Lock macro p, a, b, c_, d, e, f, g
-        exitm <(p) - lpVtbl - Lock (p, a, b, c_, d, e, f, g)>
-      endm
-      IDirectSoundCaptureBuffer_Start macro p, a
-        exitm <(p) - lpVtbl - Start (p, a)>
-      endm
-      IDirectSoundCaptureBuffer_Stop macro p
-        exitm <(p) - lpVtbl - Stop (p)>
-      endm
-      IDirectSoundCaptureBuffer_Unlock macro p, a, b, c_, d
-        exitm <(p) - lpVtbl - Unlock (p, a, b, c_, d)>
-      endm
-    else
-      ;[...]
-    endif
+    IDirectSoundCaptureBuffer_GetCaps macro p, a
+      .err <IDirectSoundCaptureBuffer_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundCaptureBuffer_GetCurrentPosition macro p, a, b
+      .err <IDirectSoundCaptureBuffer_GetCurrentPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundCaptureBuffer_GetFormat macro p, a, b, c_
+      .err <IDirectSoundCaptureBuffer_GetFormat: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundCaptureBuffer_GetStatus macro p, a
+      .err <IDirectSoundCaptureBuffer_GetStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundCaptureBuffer_Initialize macro p, a, b
+      .err <IDirectSoundCaptureBuffer_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundCaptureBuffer_Lock macro p, a, b, c_, d, e, f, g
+      .err <IDirectSoundCaptureBuffer_Lock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundCaptureBuffer_Start macro p, a
+      .err <IDirectSoundCaptureBuffer_Start: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundCaptureBuffer_Stop macro p
+      .err <IDirectSoundCaptureBuffer_Stop: C code, not translated>
+      exitm <0>
+    endm
+    IDirectSoundCaptureBuffer_Unlock macro p, a, b, c_, d
+      .err <IDirectSoundCaptureBuffer_Unlock: C code, not translated>
+      exitm <0>
+    endm
     if DIRECTSOUND_VERSION ge 0800h
       DEFINE_GUID IID_IDirectSoundCaptureBuffer8, 990df4h, 0dbbh, 4872h, 83h, 3eh, 6dh, 30h, 3eh, 80h, 0aeh, 0b6h
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundCaptureBuffer8>
-      DECLARE_INTERFACE_ IDirectSoundCaptureBuffer8, IDirectSoundCaptureBuffer
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD GetCaps, :THIS_
-        STD_METHOD GetCurrentPosition, :THIS_, :LPDWORD
-        STD_METHOD GetFormat, :THIS_, :DWORD, :LPDWORD
-        STD_METHOD GetStatus, :THIS_
-        STD_METHOD Initialize, :THIS_, :LPCDSCBUFFERDESC
-        STD_METHOD Lock_, :THIS_, :DWORD, :ptr LPVOID, :LPDWORD, :ptr LPVOID, :LPDWORD, :DWORD
-        STD_METHOD Start, :THIS_
-        STD_METHOD Stop, :THIS_
-        STD_METHOD Unlock, :THIS_, :DWORD, :LPVOID, :DWORD
-        STD_METHOD GetObjectInPath, :THIS_, :DWORD, :REFGUID, :ptr LPVOID
-        STD_METHOD GetFXStatus, :DWORD, :LPDWORD
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundCaptureBuffer8, IDirectSoundCaptureBuffer, <00990DF4-0DBB-4872-833E-6D303E80AEB6>
+        COM_MTD_STD GetObjectInPath, REFGUID, DWORD, REFGUID, ptr LPVOID
+        COM_MTD_STD GetFXStatus, DWORD, LPDWORD
+      COM_INTERFACE_END
+
       IDirectSoundCaptureBuffer8_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1117,25 +1081,24 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundCaptureBuffer8_Unlock macro p, a, b, c_, d
         exitm <IDirectSoundCaptureBuffer_Unlock(p, a, b, c_, d)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundCaptureBuffer8_GetObjectInPath macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - GetObjectInPath (p, a, b, c_, d)>
-        endm
-        IDirectSoundCaptureBuffer8_GetFXStatus macro p, a, b
-          exitm <(p) - lpVtbl - GetFXStatus (p, a, b)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundCaptureBuffer8_GetObjectInPath macro p, a, b, c_, d
+        .err <IDirectSoundCaptureBuffer8_GetObjectInPath: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundCaptureBuffer8_GetFXStatus macro p, a, b
+        .err <IDirectSoundCaptureBuffer8_GetFXStatus: C code, not translated>
+        exitm <0>
+      endm
+      ;[...]
     endif
     DEFINE_GUID IID_IDirectSoundNotify, 0b0210783h, 89cdh, 11d0h, 0afh, 8h, 0h, 0a0h, 0c9h, 25h, 0cdh, 16h
+    ifndef INTERFACE
     INTERFACE equ <IDirectSoundNotify>
-    DECLARE_INTERFACE_ IDirectSoundNotify, IUnknown
-      STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-      STD_METHOD AddRef, :THIS_
-      STD_METHOD Release, :THIS_
-      STD_METHOD SetNotificationPositions, :THIS_, :LPCDSBPOSITIONNOTIFY
-    END_DECLARE_INTERFACE_
+    endif
+    COM_INTERFACE_BEG IDirectSoundNotify, IUnknown, <B0210783-89CD-11D0-AF08-00A0C925CD16>
+      COM_MTD_STD SetNotificationPositions, DWORD, LPCDSBPOSITIONNOTIFY
+    COM_INTERFACE_END
+
     IDirectSoundNotify_QueryInterface macro p, a, b
       exitm <IUnknown_QueryInterface(p, a, b)>
     endm
@@ -1145,32 +1108,27 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     IDirectSoundNotify_Release macro p
       exitm <IUnknown_Release(p)>
     endm
-    if  not Defined(__cplusplus) or Defined(CINTERFACE)
-      IDirectSoundNotify_SetNotificationPositions macro p, a, b
-        exitm <(p) - lpVtbl - SetNotificationPositions (p, a, b)>
-      endm
-    else
-      ;[...]
-    endif
+    IDirectSoundNotify_SetNotificationPositions macro p, a, b
+      .err <IDirectSoundNotify_SetNotificationPositions: C code, not translated>
+      exitm <0>
+    endm
+    ;[...]
     ifndef _IKsPropertySet_
       _IKsPropertySet_ equ <>
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
       LPKSPROPERTYSET typedef ptr IKsPropertySet
-      
       KSPROPERTY_SUPPORT_GET equ 00000001h
       KSPROPERTY_SUPPORT_SET equ 00000002h
       DEFINE_GUID IID_IKsPropertySet, 31efac30h, 515ch, 11d0h, 0a9h, 0aah, 00h, 0aah, 00h, 61h, 0beh, 93h
+      ifndef INTERFACE
       INTERFACE equ <IKsPropertySet>
-      DECLARE_INTERFACE_ IKsPropertySet, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD Get, :THIS_, :ULONG, :LPVOID, :ULONG, :LPVOID, :ULONG, :PULONG
-        STD_METHOD Set, :THIS_, :ULONG, :LPVOID, :ULONG, :LPVOID, :ULONG
-        STD_METHOD QuerySupport, :THIS_, :ULONG, :PULONG
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IKsPropertySet, IUnknown, <31EFAC30-515C-11D0-A9AA-00AA0061BE93>
+        COM_MTD_STD Get, REFGUID, ULONG, LPVOID, ULONG, LPVOID, ULONG, PULONG
+        COM_MTD_STD Set, REFGUID, ULONG, LPVOID, ULONG, LPVOID, ULONG
+        COM_MTD_STD QuerySupport, REFGUID, ULONG, PULONG
+      COM_INTERFACE_END
+
       IKsPropertySet_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1180,19 +1138,18 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IKsPropertySet_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IKsPropertySet_Get macro p, a, b, c_, d, e, f, g
-          exitm <(p) - lpVtbl - Get (p, a, b, c_, d, e, f, g)>
-        endm
-        IKsPropertySet_Set macro p, a, b, c_, d, e, f
-          exitm <(p) - lpVtbl - Set (p, a, b, c_, d, e, f)>
-        endm
-        IKsPropertySet_QuerySupport macro p, a, b, c_
-          exitm <(p) - lpVtbl - QuerySupport (p, a, b, c_)>
-        endm
-      else
-        ;[...]
-      endif
+      IKsPropertySet_Get macro p, a, b, c_, d, e, f, g
+        .err <IKsPropertySet_Get: C code, not translated>
+        exitm <0>
+      endm
+      IKsPropertySet_Set macro p, a, b, c_, d, e, f
+        .err <IKsPropertySet_Set: C code, not translated>
+        exitm <0>
+      endm
+      IKsPropertySet_QuerySupport macro p, a, b, c_
+        .err <IKsPropertySet_QuerySupport: C code, not translated>
+        exitm <0>
+      endm
     endif
     if DIRECTSOUND_VERSION ge 0800h
       DEFINE_GUID IID_IDirectSoundFXGargle, 0d616f352h, 0d622h, 11ceh, 0aah, 0c5h, 00h, 20h, 0afh, 0bh, 99h, 0a3h
@@ -1200,23 +1157,21 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         dwRateHz DWORD ?
         dwWaveShape DWORD ?
       DSFXGargle ends
-
       _DSFXGargle typedef DSFXGargle
       LPDSFXGargle typedef ptr DSFXGargle
-      
       DSFXGARGLE_WAVE_TRIANGLE equ 0
       DSFXGARGLE_WAVE_SQUARE equ 1
       LPCDSFXGargle typedef ptr DSFXGargle
       DSFXGARGLE_RATEHZ_MIN equ 1
       DSFXGARGLE_RATEHZ_MAX equ 1000
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundFXGargle>
-      DECLARE_INTERFACE_ IDirectSoundFXGargle, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD SetAllParameters, :THIS_
-        STD_METHOD GetAllParameters, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundFXGargle, IUnknown, <D616F352-D622-11CE-AAC5-0020AF0B99A3>
+        COM_MTD_STD SetAllParameters, LPCDSFXGargle
+        COM_MTD_STD GetAllParameters, LPDSFXGargle
+      COM_INTERFACE_END
+
       IDirectSoundFXGargle_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1226,16 +1181,15 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundFXGargle_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundFXGargle_SetAllParameters macro p, a
-          exitm <(p) - lpVtbl - SetAllParameters (p, a)>
-        endm
-        IDirectSoundFXGargle_GetAllParameters macro p, a
-          exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundFXGargle_SetAllParameters macro p, a
+        .err <IDirectSoundFXGargle_SetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundFXGargle_GetAllParameters macro p, a
+        .err <IDirectSoundFXGargle_GetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      ;[...]
       DEFINE_GUID IID_IDirectSoundFXChorus, 880842e3h, 145fh, 43e6h, 0a9h, 34h, 0a7h, 18h, 06h, 0e5h, 05h, 47h
       DSFXChorus struct
         fWetDryMix FLOAT ?
@@ -1246,10 +1200,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         fDelay FLOAT ?
         lPhase LONG ?
       DSFXChorus ends
-
       _DSFXChorus typedef DSFXChorus
       LPDSFXChorus typedef ptr DSFXChorus
-      
       LPCDSFXChorus typedef ptr DSFXChorus
       DSFXCHORUS_WAVE_TRIANGLE equ 0
       DSFXCHORUS_WAVE_SIN equ 1
@@ -1270,14 +1222,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DSFXCHORUS_PHASE_ZERO equ 2
       DSFXCHORUS_PHASE_90 equ 3
       DSFXCHORUS_PHASE_180 equ 4
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundFXChorus>
-      DECLARE_INTERFACE_ IDirectSoundFXChorus, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD SetAllParameters, :THIS_
-        STD_METHOD GetAllParameters, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundFXChorus, IUnknown, <880842E3-145F-43E6-A934-A71806E50547>
+        COM_MTD_STD SetAllParameters, LPCDSFXChorus
+        COM_MTD_STD GetAllParameters, LPDSFXChorus
+      COM_INTERFACE_END
+
       IDirectSoundFXChorus_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1287,16 +1239,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundFXChorus_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundFXChorus_SetAllParameters macro p, a
-          exitm <(p) - lpVtbl - SetAllParameters (p, a)>
-        endm
-        IDirectSoundFXChorus_GetAllParameters macro p, a
-          exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundFXChorus_SetAllParameters macro p, a
+        .err <IDirectSoundFXChorus_SetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundFXChorus_GetAllParameters macro p, a
+        .err <IDirectSoundFXChorus_GetAllParameters: C code, not translated>
+        exitm <0>
+      endm
       DEFINE_GUID IID_IDirectSoundFXFlanger, 903e9878h, 2c92h, 4072h, 9bh, 2ch, 0eah, 68h, 0f5h, 39h, 67h, 83h
       DSFXFlanger struct
         fWetDryMix FLOAT ?
@@ -1307,10 +1257,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         fDelay FLOAT ?
         lPhase LONG ?
       DSFXFlanger ends
-
       _DSFXFlanger typedef DSFXFlanger
       LPDSFXFlanger typedef ptr DSFXFlanger
-      
       LPCDSFXFlanger typedef ptr DSFXFlanger
       DSFXFLANGER_WAVE_TRIANGLE equ 0
       DSFXFLANGER_WAVE_SIN equ 1
@@ -1331,14 +1279,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DSFXFLANGER_PHASE_ZERO equ 2
       DSFXFLANGER_PHASE_90 equ 3
       DSFXFLANGER_PHASE_180 equ 4
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundFXFlanger>
-      DECLARE_INTERFACE_ IDirectSoundFXFlanger, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD SetAllParameters, :THIS_
-        STD_METHOD GetAllParameters, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundFXFlanger, IUnknown, <903E9878-2C92-4072-9B2C-EA68F5396783>
+        COM_MTD_STD SetAllParameters, LPCDSFXFlanger
+        COM_MTD_STD GetAllParameters, LPDSFXFlanger
+      COM_INTERFACE_END
+
       IDirectSoundFXFlanger_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1348,16 +1296,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundFXFlanger_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundFXFlanger_SetAllParameters macro p, a
-          exitm <(p) - lpVtbl - SetAllParameters (p, a)>
-        endm
-        IDirectSoundFXFlanger_GetAllParameters macro p, a
-          exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundFXFlanger_SetAllParameters macro p, a
+        .err <IDirectSoundFXFlanger_SetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundFXFlanger_GetAllParameters macro p, a
+        .err <IDirectSoundFXFlanger_GetAllParameters: C code, not translated>
+        exitm <0>
+      endm
       DEFINE_GUID IID_IDirectSoundFXEcho, 8bd28edfh, 50dbh, 4e92h, 0a2h, 0bdh, 44h, 54h, 88h, 0d1h, 0edh, 42h
       DSFXEcho struct
         fWetDryMix FLOAT ?
@@ -1366,10 +1312,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         fRightDelay FLOAT ?
         lPanDelay LONG ?
       DSFXEcho ends
-
       _DSFXEcho typedef DSFXEcho
       LPDSFXEcho typedef ptr DSFXEcho
-      
       LPCDSFXEcho typedef ptr DSFXEcho
       DSFXECHO_WETDRYMIX_MIN equ 0.0
       DSFXECHO_WETDRYMIX_MAX equ 100.0
@@ -1381,14 +1325,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DSFXECHO_RIGHTDELAY_MAX equ 2000.0
       DSFXECHO_PANDELAY_MIN equ 0
       DSFXECHO_PANDELAY_MAX equ 1
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundFXEcho>
-      DECLARE_INTERFACE_ IDirectSoundFXEcho, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD SetAllParameters, :THIS_
-        STD_METHOD GetAllParameters, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundFXEcho, IUnknown, <8BD28EDF-50DB-4E92-A2BD-445488D1ED42>
+        COM_MTD_STD SetAllParameters, LPCDSFXEcho
+        COM_MTD_STD GetAllParameters, LPDSFXEcho
+      COM_INTERFACE_END
+
       IDirectSoundFXEcho_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1398,16 +1342,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundFXEcho_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundFXEcho_SetAllParameters macro p, a
-          exitm <(p) - lpVtbl - SetAllParameters (p, a)>
-        endm
-        IDirectSoundFXEcho_GetAllParameters macro p, a
-          exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundFXEcho_SetAllParameters macro p, a
+        .err <IDirectSoundFXEcho_SetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundFXEcho_GetAllParameters macro p, a
+        .err <IDirectSoundFXEcho_GetAllParameters: C code, not translated>
+        exitm <0>
+      endm
       DEFINE_GUID IID_IDirectSoundFXDistortion, 8ecf4326h, 455fh, 4d8bh, 0bdh, 0a9h, 8dh, 5dh, 3eh, 9eh, 3eh, 0bh
       DSFXDistortion struct
         fGain FLOAT ?
@@ -1416,10 +1358,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         fPostEQBandwidth FLOAT ?
         fPreLowpassCutoff FLOAT ?
       DSFXDistortion ends
-
       _DSFXDistortion typedef DSFXDistortion
       LPDSFXDistortion typedef ptr DSFXDistortion
-      
       LPCDSFXDistortion typedef ptr DSFXDistortion
       DSFXDISTORTION_GAIN_MIN equ -60.0
       DSFXDISTORTION_GAIN_MAX equ 0.0
@@ -1431,14 +1371,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DSFXDISTORTION_POSTEQBANDWIDTH_MAX equ 8000.0
       DSFXDISTORTION_PRELOWPASSCUTOFF_MIN equ 100.0
       DSFXDISTORTION_PRELOWPASSCUTOFF_MAX equ 8000.0
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundFXDistortion>
-      DECLARE_INTERFACE_ IDirectSoundFXDistortion, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD SetAllParameters, :THIS_
-        STD_METHOD GetAllParameters, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundFXDistortion, IUnknown, <8ECF4326-455F-4D8B-BDA9-8D5D3E9E3E0B>
+        COM_MTD_STD SetAllParameters, LPCDSFXDistortion
+        COM_MTD_STD GetAllParameters, LPDSFXDistortion
+      COM_INTERFACE_END
+
       IDirectSoundFXDistortion_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1448,16 +1388,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundFXDistortion_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundFXDistortion_SetAllParameters macro p, a
-          exitm <(p) - lpVtbl - SetAllParameters (p, a)>
-        endm
-        IDirectSoundFXDistortion_GetAllParameters macro p, a
-          exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundFXDistortion_SetAllParameters macro p, a
+        .err <IDirectSoundFXDistortion_SetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundFXDistortion_GetAllParameters macro p, a
+        .err <IDirectSoundFXDistortion_GetAllParameters: C code, not translated>
+        exitm <0>
+      endm
       DEFINE_GUID IID_IDirectSoundFXCompressor, 4bbd1154h, 62f6h, 4e2ch, 0a1h, 5ch, 0d3h, 0b6h, 0c4h, 17h, 0f7h, 0a0h
       DSFXCompressor struct
         fGain FLOAT ?
@@ -1467,10 +1405,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         fRatio FLOAT ?
         fPredelay FLOAT ?
       DSFXCompressor ends
-
       _DSFXCompressor typedef DSFXCompressor
       LPDSFXCompressor typedef ptr DSFXCompressor
-      
       LPCDSFXCompressor typedef ptr DSFXCompressor
       DSFXCOMPRESSOR_GAIN_MIN equ -60.0
       DSFXCOMPRESSOR_GAIN_MAX equ 60.0
@@ -1484,14 +1420,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DSFXCOMPRESSOR_RATIO_MAX equ 100.0
       DSFXCOMPRESSOR_PREDELAY_MIN equ 0.0
       DSFXCOMPRESSOR_PREDELAY_MAX equ 4.0
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundFXCompressor>
-      DECLARE_INTERFACE_ IDirectSoundFXCompressor, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD SetAllParameters, :THIS_
-        STD_METHOD GetAllParameters, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundFXCompressor, IUnknown, <4BBD1154-62F6-4E2C-A15C-D3B6C417F7A0>
+        COM_MTD_STD SetAllParameters, LPCDSFXCompressor
+        COM_MTD_STD GetAllParameters, LPDSFXCompressor
+      COM_INTERFACE_END
+
       IDirectSoundFXCompressor_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1501,26 +1437,22 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundFXCompressor_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundFXCompressor_SetAllParameters macro p, a
-          exitm <(p) - lpVtbl - SetAllParameters (p, a)>
-        endm
-        IDirectSoundFXCompressor_GetAllParameters macro p, a
-          exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundFXCompressor_SetAllParameters macro p, a
+        .err <IDirectSoundFXCompressor_SetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundFXCompressor_GetAllParameters macro p, a
+        .err <IDirectSoundFXCompressor_GetAllParameters: C code, not translated>
+        exitm <0>
+      endm
       DEFINE_GUID IID_IDirectSoundFXParamEq, 0c03ca9feh, 0fe90h, 4204h, 80h, 78h, 82h, 33h, 4ch, 0d1h, 77h, 0dah
       DSFXParamEq struct
         fCenter FLOAT ?
         fBandwidth FLOAT ?
         fGain FLOAT ?
       DSFXParamEq ends
-
       _DSFXParamEq typedef DSFXParamEq
       LPDSFXParamEq typedef ptr DSFXParamEq
-      
       LPCDSFXParamEq typedef ptr DSFXParamEq
       DSFXPARAMEQ_CENTER_MIN equ 80.0
       DSFXPARAMEQ_CENTER_MAX equ 16000.0
@@ -1528,14 +1460,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DSFXPARAMEQ_BANDWIDTH_MAX equ 36.0
       DSFXPARAMEQ_GAIN_MIN equ -15.0
       DSFXPARAMEQ_GAIN_MAX equ 15.0
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundFXParamEq>
-      DECLARE_INTERFACE_ IDirectSoundFXParamEq, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD SetAllParameters, :THIS_
-        STD_METHOD GetAllParameters, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundFXParamEq, IUnknown, <C03CA9FE-FE90-4204-8078-82334CD177DA>
+        COM_MTD_STD SetAllParameters, LPCDSFXParamEq
+        COM_MTD_STD GetAllParameters, LPDSFXParamEq
+      COM_INTERFACE_END
+
       IDirectSoundFXParamEq_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1545,16 +1477,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundFXParamEq_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundFXParamEq_SetAllParameters macro p, a
-          exitm <(p) - lpVtbl - SetAllParameters (p, a)>
-        endm
-        IDirectSoundFXParamEq_GetAllParameters macro p, a
-          exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundFXParamEq_SetAllParameters macro p, a
+        .err <IDirectSoundFXParamEq_SetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundFXParamEq_GetAllParameters macro p, a
+        .err <IDirectSoundFXParamEq_GetAllParameters: C code, not translated>
+        exitm <0>
+      endm
       DEFINE_GUID IID_IDirectSoundFXI3DL2Reverb, 4b166a6ah, 0d66h, 43f3h, 80h, 0e3h, 0eeh, 62h, 80h, 0deh, 0e1h, 0a4h
       DSFXI3DL2Reverb struct
         lRoom LONG ?
@@ -1570,17 +1500,15 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         flDensity FLOAT ?
         flHFReference FLOAT ?
       DSFXI3DL2Reverb ends
-
       _DSFXI3DL2Reverb typedef DSFXI3DL2Reverb
       LPDSFXI3DL2Reverb typedef ptr DSFXI3DL2Reverb
-      
       LPCDSFXI3DL2Reverb typedef ptr DSFXI3DL2Reverb
-      DSFX_I3DL2REVERB_ROOM_MIN equ -10000
+      DSFX_I3DL2REVERB_ROOM_MIN equ (- 10000)
       DSFX_I3DL2REVERB_ROOM_MAX equ 0
-      DSFX_I3DL2REVERB_ROOM_DEFAULT equ -1000
-      DSFX_I3DL2REVERB_ROOMHF_MIN equ -10000
+      DSFX_I3DL2REVERB_ROOM_DEFAULT equ (- 1000)
+      DSFX_I3DL2REVERB_ROOMHF_MIN equ (- 10000)
       DSFX_I3DL2REVERB_ROOMHF_MAX equ 0
-      DSFX_I3DL2REVERB_ROOMHF_DEFAULT equ -100
+      DSFX_I3DL2REVERB_ROOMHF_DEFAULT equ (- 100)
       DSFX_I3DL2REVERB_ROOMROLLOFFFACTOR_MIN equ 0.0
       DSFX_I3DL2REVERB_ROOMROLLOFFFACTOR_MAX equ 10.0
       DSFX_I3DL2REVERB_ROOMROLLOFFFACTOR_DEFAULT equ 0.0
@@ -1590,15 +1518,15 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DSFX_I3DL2REVERB_DECAYHFRATIO_MIN equ 0.1
       DSFX_I3DL2REVERB_DECAYHFRATIO_MAX equ 2.0
       DSFX_I3DL2REVERB_DECAYHFRATIO_DEFAULT equ 0.83
-      DSFX_I3DL2REVERB_REFLECTIONS_MIN equ -10000
+      DSFX_I3DL2REVERB_REFLECTIONS_MIN equ (- 10000)
       DSFX_I3DL2REVERB_REFLECTIONS_MAX equ 1000
-      DSFX_I3DL2REVERB_REFLECTIONS_DEFAULT equ -2602
+      DSFX_I3DL2REVERB_REFLECTIONS_DEFAULT equ (- 2602)
       DSFX_I3DL2REVERB_REFLECTIONSDELAY_MIN equ 0.0
       DSFX_I3DL2REVERB_REFLECTIONSDELAY_MAX equ 0.3
       DSFX_I3DL2REVERB_REFLECTIONSDELAY_DEFAULT equ 0.007
-      DSFX_I3DL2REVERB_REVERB_MIN equ -10000
+      DSFX_I3DL2REVERB_REVERB_MIN equ (- 10000)
       DSFX_I3DL2REVERB_REVERB_MAX equ 2000
-      DSFX_I3DL2REVERB_REVERB_DEFAULT equ 200
+      DSFX_I3DL2REVERB_REVERB_DEFAULT equ (200)
       DSFX_I3DL2REVERB_REVERBDELAY_MIN equ 0.0
       DSFX_I3DL2REVERB_REVERBDELAY_MAX equ 0.1
       DSFX_I3DL2REVERB_REVERBDELAY_DEFAULT equ 0.011
@@ -1614,18 +1542,18 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DSFX_I3DL2REVERB_QUALITY_MIN equ 0
       DSFX_I3DL2REVERB_QUALITY_MAX equ 3
       DSFX_I3DL2REVERB_QUALITY_DEFAULT equ 2
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundFXI3DL2Reverb>
-      DECLARE_INTERFACE_ IDirectSoundFXI3DL2Reverb, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD SetAllParameters, :THIS_
-        STD_METHOD GetAllParameters, :THIS_
-        STD_METHOD SetPreset, :THIS_
-        STD_METHOD GetPreset, :THIS_
-        STD_METHOD SetQuality, :THIS_
-        STD_METHOD GetQuality, :ptr THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundFXI3DL2Reverb, IUnknown, <4B166A6A-0D66-43F3-80E3-EE6280DEE1A4>
+        COM_MTD_STD SetAllParameters, LPCDSFXI3DL2Reverb
+        COM_MTD_STD GetAllParameters, LPDSFXI3DL2Reverb
+        COM_MTD_STD SetPreset, DWORD
+        COM_MTD_STD GetPreset, LPDWORD
+        COM_MTD_STD SetQuality, LONG
+        COM_MTD_STD GetQuality, ptr LONG
+      COM_INTERFACE_END
+
       IDirectSoundFXI3DL2Reverb_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1635,22 +1563,22 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundFXI3DL2Reverb_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundFXI3DL2Reverb_SetAllParameters macro p, a
-          exitm <(p) - lpVtbl - SetAllParameters (p, a)>
-        endm
-        IDirectSoundFXI3DL2Reverb_GetAllParameters macro p, a
-          exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-        endm
-        IDirectSoundFXI3DL2Reverb_SetPreset macro p, a
-          exitm <(p) - lpVtbl - SetPreset (p, a)>
-        endm
-        IDirectSoundFXI3DL2Reverb_GetPreset macro p, a
-          exitm <(p) - lpVtbl - GetPreset (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundFXI3DL2Reverb_SetAllParameters macro p, a
+        .err <IDirectSoundFXI3DL2Reverb_SetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundFXI3DL2Reverb_GetAllParameters macro p, a
+        .err <IDirectSoundFXI3DL2Reverb_GetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundFXI3DL2Reverb_SetPreset macro p, a
+        .err <IDirectSoundFXI3DL2Reverb_SetPreset: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundFXI3DL2Reverb_GetPreset macro p, a
+        .err <IDirectSoundFXI3DL2Reverb_GetPreset: C code, not translated>
+        exitm <0>
+      endm
       DEFINE_GUID IID_IDirectSoundFXWavesReverb, 46858c3ah, 0dc6h, 45e3h, 0b7h, 60h, 0d4h, 0eeh, 0f1h, 6ch, 0b3h, 25h
       DSFXWavesReverb struct
         fInGain FLOAT ?
@@ -1658,10 +1586,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         fReverbTime FLOAT ?
         fHighFreqRTRatio FLOAT ?
       DSFXWavesReverb ends
-
       _DSFXWavesReverb typedef DSFXWavesReverb
       LPDSFXWavesReverb typedef ptr DSFXWavesReverb
-      
       LPCDSFXWavesReverb typedef ptr DSFXWavesReverb
       DSFX_WAVESREVERB_INGAIN_MIN equ -96.0
       DSFX_WAVESREVERB_INGAIN_MAX equ 0.0
@@ -1675,14 +1601,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DSFX_WAVESREVERB_HIGHFREQRTRATIO_MIN equ 0.001
       DSFX_WAVESREVERB_HIGHFREQRTRATIO_MAX equ 0.999
       DSFX_WAVESREVERB_HIGHFREQRTRATIO_DEFAULT equ 0.001
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundFXWavesReverb>
-      DECLARE_INTERFACE_ IDirectSoundFXWavesReverb, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD SetAllParameters, :THIS_
-        STD_METHOD GetAllParameters, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundFXWavesReverb, IUnknown, <46858C3A-0DC6-45E3-B760-D4EEF16CB325>
+        COM_MTD_STD SetAllParameters, LPCDSFXWavesReverb
+        COM_MTD_STD GetAllParameters, LPDSFXWavesReverb
+      COM_INTERFACE_END
+
       IDirectSoundFXWavesReverb_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1692,26 +1618,22 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundFXWavesReverb_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundFXWavesReverb_SetAllParameters macro p, a
-          exitm <(p) - lpVtbl - SetAllParameters (p, a)>
-        endm
-        IDirectSoundFXWavesReverb_GetAllParameters macro p, a
-          exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundFXWavesReverb_SetAllParameters macro p, a
+        .err <IDirectSoundFXWavesReverb_SetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundFXWavesReverb_GetAllParameters macro p, a
+        .err <IDirectSoundFXWavesReverb_GetAllParameters: C code, not translated>
+        exitm <0>
+      endm
       DEFINE_GUID IID_IDirectSoundCaptureFXAec, 0ad74143dh, 903dh, 4ab7h, 80h, 66h, 28h, 0d3h, 63h, 03h, 6dh, 65h
       DSCFXAec struct
         fEnable BOOL ?
         fNoiseFill BOOL ?
         dwMode DWORD ?
       DSCFXAec ends
-
       _DSCFXAec typedef DSCFXAec
       LPDSCFXAec typedef ptr DSCFXAec
-      
       LPCDSCFXAec typedef ptr DSCFXAec
       DSCFX_AEC_MODE_PASS_THROUGH equ 0h
       DSCFX_AEC_MODE_HALF_DUPLEX equ 1h
@@ -1720,16 +1642,16 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DSCFX_AEC_STATUS_HISTORY_CONTINUOUSLY_CONVERGED equ 1h
       DSCFX_AEC_STATUS_HISTORY_PREVIOUSLY_DIVERGED equ 2h
       DSCFX_AEC_STATUS_CURRENTLY_CONVERGED equ 8h
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundCaptureFXAec>
-      DECLARE_INTERFACE_ IDirectSoundCaptureFXAec, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD SetAllParameters, :THIS_
-        STD_METHOD GetAllParameters, :THIS_
-        STD_METHOD GetStatus, :THIS_
-        STD_METHOD Reset, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundCaptureFXAec, IUnknown, <AD74143D-903D-4AB7-8066-28D363036D65>
+        COM_MTD_STD SetAllParameters, LPCDSCFXAec
+        COM_MTD_STD GetAllParameters, LPDSCFXAec
+        COM_MTD_STD GetStatus, LPDWORD
+        COM_MTD_STD Reset
+      COM_INTERFACE_END
+
       IDirectSoundCaptureFXAec_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1739,34 +1661,30 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundCaptureFXAec_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundCaptureFXAec_SetAllParameters macro p, a
-          exitm <(p) - lpVtbl - SetAllParameters (p, a)>
-        endm
-        IDirectSoundCaptureFXAec_GetAllParameters macro p, a
-          exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundCaptureFXAec_SetAllParameters macro p, a
+        .err <IDirectSoundCaptureFXAec_SetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundCaptureFXAec_GetAllParameters macro p, a
+        .err <IDirectSoundCaptureFXAec_GetAllParameters: C code, not translated>
+        exitm <0>
+      endm
       DEFINE_GUID IID_IDirectSoundCaptureFXNoiseSuppress, 0ed311e41h, 0fbaeh, 4175h, 96h, 25h, 0cdh, 8h, 54h, 0f6h, 93h, 0cah
       DSCFXNoiseSuppress struct
         fEnable BOOL ?
       DSCFXNoiseSuppress ends
-
       _DSCFXNoiseSuppress typedef DSCFXNoiseSuppress
       LPDSCFXNoiseSuppress typedef ptr DSCFXNoiseSuppress
-      
       LPCDSCFXNoiseSuppress typedef ptr DSCFXNoiseSuppress
+      ifndef INTERFACE
       INTERFACE equ <IDirectSoundCaptureFXNoiseSuppress>
-      DECLARE_INTERFACE_ IDirectSoundCaptureFXNoiseSuppress, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD SetAllParameters, :THIS_
-        STD_METHOD GetAllParameters, :THIS_
-        STD_METHOD Reset, :THIS_
-      END_DECLARE_INTERFACE_
+      endif
+      COM_INTERFACE_BEG IDirectSoundCaptureFXNoiseSuppress, IUnknown, <ED311E41-FBAE-4175-9625-CD0854F693CA>
+        COM_MTD_STD SetAllParameters, LPCDSCFXNoiseSuppress
+        COM_MTD_STD GetAllParameters, LPDSCFXNoiseSuppress
+        COM_MTD_STD Reset
+      COM_INTERFACE_END
+
       IDirectSoundCaptureFXNoiseSuppress_QueryInterface macro p, a, b
         exitm <IUnknown_QueryInterface(p, a, b)>
       endm
@@ -1776,31 +1694,26 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       IDirectSoundCaptureFXNoiseSuppress_Release macro p
         exitm <IUnknown_Release(p)>
       endm
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectSoundCaptureFXNoiseSuppress_SetAllParameters macro p, a
-          exitm <(p) - lpVtbl - SetAllParameters (p, a)>
-        endm
-        IDirectSoundCaptureFXNoiseSuppress_GetAllParameters macro p, a
-          exitm <(p) - lpVtbl - GetAllParameters (p, a)>
-        endm
-      else
-        ;[...]
-      endif
+      IDirectSoundCaptureFXNoiseSuppress_SetAllParameters macro p, a
+        .err <IDirectSoundCaptureFXNoiseSuppress_SetAllParameters: C code, not translated>
+        exitm <0>
+      endm
+      IDirectSoundCaptureFXNoiseSuppress_GetAllParameters macro p, a
+        .err <IDirectSoundCaptureFXNoiseSuppress_GetAllParameters: C code, not translated>
+        exitm <0>
+      endm
       ifndef _IDirectSoundFullDuplex_
         _IDirectSoundFullDuplex_ equ <>
-        ifdef __cplusplus
-          ;[...]
-        endif
+        ;[...]
         LPDIRECTSOUNDFULLDUPLEX typedef ptr IDirectSoundFullDuplex
-        
         DEFINE_GUID IID_IDirectSoundFullDuplex, 0edcb4c7ah, 0daabh, 4216h, 0a4h, 2eh, 6ch, 50h, 59h, 6dh, 0dch, 1dh
+        ifndef INTERFACE
         INTERFACE equ <IDirectSoundFullDuplex>
-        DECLARE_INTERFACE_ IDirectSoundFullDuplex, IUnknown
-          STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-          STD_METHOD AddRef, :THIS_
-          STD_METHOD Release, :THIS_
-          STD_METHOD Initialize, :THIS_, :LPCGUID, :LPCDSCBUFFERDESC, :LPCDSBUFFERDESC, :HWND, :DWORD, :LPLPDIRECTSOUNDCAPTUREBUFFER8, :LPLPDIRECTSOUNDBUFFER8
-        END_DECLARE_INTERFACE_
+        endif
+        COM_INTERFACE_BEG IDirectSoundFullDuplex, IUnknown, <EDCB4C7A-DAAB-4216-A42E-6C50596DDC1D>
+          COM_MTD_STD Initialize, LPCGUID, LPCGUID, LPCDSCBUFFERDESC, LPCDSBUFFERDESC, HWND, DWORD, LPLPDIRECTSOUNDCAPTUREBUFFER8, LPLPDIRECTSOUNDBUFFER8
+        COM_INTERFACE_END
+
         IDirectSoundFullDuplex_QueryInterface macro p, a, b
           exitm <IUnknown_QueryInterface(p, a, b)>
         endm
@@ -1810,13 +1723,10 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         IDirectSoundFullDuplex_Release macro p
           exitm <IUnknown_Release(p)>
         endm
-        if  not Defined(__cplusplus) or Defined(CINTERFACE)
-          IDirectSoundFullDuplex_Initialize macro p, a, b, c_, d, e, f, g, h
-            exitm <(p) - lpVtbl - Initialize (p, a, b, c_, d, e, f, g, h)>
-          endm
-        else
-          ;[...]
-        endif
+        IDirectSoundFullDuplex_Initialize macro p, a, b, c_, d, e, f, g, h
+          .err <IDirectSoundFullDuplex_Initialize: C code, not translated>
+          exitm <0>
+        endm
       endif
     endif
     DS_OK equ <S_OK>
@@ -1919,7 +1829,9 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     if DIRECTSOUND_VERSION ge 0900h
       DSBFREQUENCY_MAX equ 200000
     else
+      ifndef DSBFREQUENCY_MAX
       DSBFREQUENCY_MAX equ 100000
+      endif
     endif
     DSBPAN_LEFT equ -10000
     DSBPAN_CENTER equ 0
@@ -1972,7 +1884,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     DSFX_I3DL2_MATERIAL_PRESET_BRICKWALL equ 5
     DSFX_I3DL2_MATERIAL_PRESET_STONEWALL equ 6
     DSFX_I3DL2_MATERIAL_PRESET_CURTAIN equ 7
-    
+
     I3DL2_MATERIAL_PRESET_SINGLEWINDOW equ -2800, 0.71
     I3DL2_MATERIAL_PRESET_DOUBLEWINDOW equ -5000, 0.40
     I3DL2_MATERIAL_PRESET_THINDOOR equ -1800, 0.66
@@ -2011,7 +1923,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     DSFX_I3DL2_ENVIRONMENT_PRESET_MEDIUMHALL equ 27
     DSFX_I3DL2_ENVIRONMENT_PRESET_LARGEHALL equ 28
     DSFX_I3DL2_ENVIRONMENT_PRESET_PLATE equ 29
-    
+
     I3DL2_ENVIRONMENT_PRESET_DEFAULT equ -1000, - 100, 0.0, 1.49, 0.83, - 2602, 0.007, 200, 0.011, 100.0, 100.0, 5000.0
     I3DL2_ENVIRONMENT_PRESET_GENERIC equ -1000, - 100, 0.0, 1.49, 0.83, - 2602, 0.007, 200, 0.011, 100.0, 100.0, 5000.0
     I3DL2_ENVIRONMENT_PRESET_PADDEDCELL equ -1000, - 6000, 0.0, 0.17, 0.10, - 1204, 0.001, 207, 0.002, 100.0, 100.0, 5000.0
@@ -2064,8 +1976,5 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DEFINE_GUID GUID_DSCFX_SYSTEM_NS, 5ab0882eh, 7274h, 4516h, 87h, 7dh, 4eh, 0eeh, 99h, 0bah, 4fh, 0d0h
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

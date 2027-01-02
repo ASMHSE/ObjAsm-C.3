@@ -1,10 +1,12 @@
 ; ==================================================================================================
 ; Title:   ConsoleUEFI.inc
 ; Author:  Héctor S. Enrique
-; Version: 1.1.0
+; Version: 1.1.1
 ; Purpose: GraphicsUEFI support:
 ;          ObjAsm support for graphic console Application.
-; Version: Version 1.1.0, December 2026
+; Version: Version 1.1.1, January 2027
+;            - DrawStrCon marked too many lines as changed: OCall overwrites ecx.
+;          Version 1.1.0, December 2026
 ;            - One shared copy for all projects.
 ;            - Uses ScreenUEFI: mode selection, all pixel formats.
 ;            - Only changed lines are copied to the screen, see Update.
@@ -163,8 +165,7 @@ Method ConsoleUEFI.DrawStrCon, uses xdi xsi xbx, pString:POINTER
         inc eax
         mul [xsi].curY
         mov y1, eax
-        mov ecx, [xbx].PSF_font.height
-        OCall xsi.MarkLines, eax, ecx
+        OCall xsi.MarkLines, eax, [xbx].PSF_font.height   ;Not ecx, OCall needs it for the instance
         mov eax, [xbx].PSF_font._width
         inc eax
         mul [xsi].curX

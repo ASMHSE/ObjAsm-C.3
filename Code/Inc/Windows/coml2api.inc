@@ -1,18 +1,17 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\coml2api.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\coml2api.h
+;             Created on (UTC) 11/09/2021 17:27:50
+;             Last modified on (UTC) 11/09/2021 17:27:50
 
 if  not Defined(_COML2API_H_)
   _COML2API_H_ equ <>
-  ifdef _MSC_VER
-  endif
   include apiset.inc
   include apisetcconv.inc
   include combaseapi.inc
   include objidl.inc
   include propidlbase.inc
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_GAMES)
     CWCSTORAGENAME equ 32
     STGM_DIRECT equ 00000000h
     STGM_TRANSACTED equ 00010000h
@@ -42,6 +41,8 @@ if  not Defined(_COML2API_H_)
     STGFMT_FILE equ 3
     STGFMT_ANY equ 4
     STGFMT_DOCFILE equ 5
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     STGFMT_DOCUMENT equ 0
     @DefProto DllImport, StgCreateDocfile, WIN_STD_CALL_CONV,, <:ptr WCHAR, :DWORD, :DWORD, :ptr ptr IStorage>, 16
     @DefProto DllImport, StgCreateDocfileOnILockBytes, WIN_STD_CALL_CONV,, <:ptr ILockBytes, :DWORD, :DWORD, :ptr ptr IStorage>, 16
@@ -53,11 +54,15 @@ if  not Defined(_COML2API_H_)
     if _WIN32_WINNT eq 500h
       STGOPTIONS_VERSION equ 1
     elseif _WIN32_WINNT gt 500h
+      ifndef STGOPTIONS_VERSION
       STGOPTIONS_VERSION equ 2
+      endif
     else
+      ifndef STGOPTIONS_VERSION
       STGOPTIONS_VERSION equ 0
+      endif
     endif
-    STGOPTIONS struct
+    STGOPTIONS struct @Align
       usVersion USHORT ?
       reserved USHORT ?
       ulSectorSize ULONG ?
@@ -65,7 +70,6 @@ if  not Defined(_COML2API_H_)
         pwcsTemplateFile POINTER ?
       endif
     STGOPTIONS ends
-
     tagSTGOPTIONS typedef STGOPTIONS
     @DefProto DllImport, StgCreateStorageEx, WIN_STD_CALL_CONV,, <:ptr WCHAR, :DWORD, :DWORD, :DWORD, :ptr STGOPTIONS, :PSECURITY_DESCRIPTOR, :REFIID, :ptr ptr>, 32
     @DefProto DllImport, StgOpenStorageEx, WIN_STD_CALL_CONV,, <:ptr WCHAR, :DWORD, :DWORD, :DWORD, :ptr STGOPTIONS, :PSECURITY_DESCRIPTOR, :REFIID, :ptr ptr>, 32
@@ -86,4 +90,3 @@ if  not Defined(_COML2API_H_)
     @DefProto DllImport, GetConvertStg, WIN_STD_CALL_CONV,, <:LPSTORAGE>, 4
   endif
 endif
-

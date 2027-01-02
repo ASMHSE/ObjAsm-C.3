@@ -1,30 +1,25 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\ddraw.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\ddraw.h
+;             Created on (UTC) 11/09/2021 17:29:48
+;             Last modified on (UTC) 11/09/2021 17:29:48
 
 ifndef __DDRAW_INCLUDED__
   __DDRAW_INCLUDED__ equ <>
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    if _MSC_VER ge 1200
-    endif
     ifndef DIRECTDRAW_VERSION
       DIRECTDRAW_VERSION equ 0700h
     endif
-    if Defined(_WIN32) and  not Defined(_NO_COM)
-      COM_NO_WINDOWS_H equ <>
-      include objbase.inc
-    else
-      ;[...]
+    ifndef COM_NO_WINDOWS_H
+    COM_NO_WINDOWS_H equ <>
     endif
+    include objbase.inc
+    ;[...]
     _FACDD equ 876h
     MAKE_DDHRESULT macro code
       exitm <MAKE_HRESULT(1, _FACDD, code)>
     endm
-    ifdef __cplusplus
-      ;[...]
-    endif
     ifndef DUMMYUNIONNAMEN
       if Defined(__cplusplus) or  not Defined(NONAMELESSUNION)
         DUMMYUNIONNAMEN macro n
@@ -32,7 +27,8 @@ ifndef __DDRAW_INCLUDED__
         endm
       else
         DUMMYUNIONNAMEN macro n
-          exitm <u ## n>
+          .err <DUMMYUNIONNAMEN: C code, not translated>
+          exitm <0>
         endm
       endif
     endif
@@ -41,101 +37,92 @@ ifndef __DDRAW_INCLUDED__
         exitm <((ch0) or ((ch1) shl 8) or ((ch2) shl 16) or ((ch3) shl 24))>
       endm
     endif
-    FOURCC_DXT1 equ <(MAKEFOURCC('D', 'X', 'T', '1'))>
-    FOURCC_DXT2 equ <(MAKEFOURCC('D', 'X', 'T', '2'))>
-    FOURCC_DXT3 equ <(MAKEFOURCC('D', 'X', 'T', '3'))>
-    FOURCC_DXT4 equ <(MAKEFOURCC('D', 'X', 'T', '4'))>
-    FOURCC_DXT5 equ <(MAKEFOURCC('D', 'X', 'T', '5'))>
-    if Defined(_WIN32) and  not Defined(_NO_COM)
-      DEFINE_GUID CLSID_DirectDraw, 0D7B70EE0h, 4340h, 11CFh, 0B0h, 63h, 00h, 20h, 0AFh, 0C2h, 0CDh, 35h
-      DEFINE_GUID CLSID_DirectDraw7, 3c305196h, 50dbh, 11d3h, 9ch, 0feh, 00h, 0c0h, 4fh, 0d9h, 30h, 0c5h
-      DEFINE_GUID CLSID_DirectDrawClipper, 593817A0h, 7DB3h, 11CFh, 0A2h, 0DEh, 00h, 0AAh, 00h, 0b9h, 33h, 56h
-      DEFINE_GUID IID_IDirectDraw, 6C14DB80h, 0A733h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
-      DEFINE_GUID IID_IDirectDraw2, 0B3A6F3E0h, 2B43h, 11CFh, 0A2h, 0DEh, 00h, 0AAh, 00h, 0B9h, 33h, 56h
-      DEFINE_GUID IID_IDirectDraw4, 9c59509ah, 39bdh, 11d1h, 8ch, 4ah, 00h, 0c0h, 4fh, 0d9h, 30h, 0c5h
-      DEFINE_GUID IID_IDirectDraw7, 15e65ec0h, 3b9ch, 11d2h, 0b9h, 2fh, 00h, 60h, 97h, 97h, 0eah, 5bh
-      DEFINE_GUID IID_IDirectDrawSurface, 6C14DB81h, 0A733h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
-      DEFINE_GUID IID_IDirectDrawSurface2, 57805885h, 6eech, 11cfh, 94h, 41h, 0a8h, 23h, 03h, 0c1h, 0eh, 27h
-      DEFINE_GUID IID_IDirectDrawSurface3, 0DA044E00h, 69B2h, 11D0h, 0A1h, 0D5h, 00h, 0AAh, 00h, 0B8h, 0DFh, 0BBh
-      DEFINE_GUID IID_IDirectDrawSurface4, 0B2B8630h, 0AD35h, 11D0h, 8Eh, 0A6h, 00h, 60h, 97h, 97h, 0EAh, 5Bh
-      DEFINE_GUID IID_IDirectDrawSurface7, 06675a80h, 3b9bh, 11d2h, 0b9h, 2fh, 00h, 60h, 97h, 97h, 0eah, 5bh
-      DEFINE_GUID IID_IDirectDrawPalette, 6C14DB84h, 0A733h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
-      DEFINE_GUID IID_IDirectDrawClipper, 6C14DB85h, 0A733h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
-      DEFINE_GUID IID_IDirectDrawColorControl, 4B9F0EE0h, 0D7Eh, 11D0h, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
-      DEFINE_GUID IID_IDirectDrawGammaControl, 69C11C3Eh, 0B46Bh, 11D1h, 0ADh, 7Ah, 00h, 0C0h, 4Fh, 0C2h, 9Bh, 4Eh
-    endif
+    FOURCC_DXT1 equ (MAKEFOURCC(044h, 058h, 054h, 031h))
+    FOURCC_DXT2 equ (MAKEFOURCC(044h, 058h, 054h, 032h))
+    FOURCC_DXT3 equ (MAKEFOURCC(044h, 058h, 054h, 033h))
+    FOURCC_DXT4 equ (MAKEFOURCC(044h, 058h, 054h, 034h))
+    FOURCC_DXT5 equ (MAKEFOURCC(044h, 058h, 054h, 035h))
+    DEFINE_GUID CLSID_DirectDraw, 0D7B70EE0h, 4340h, 11CFh, 0B0h, 63h, 00h, 20h, 0AFh, 0C2h, 0CDh, 35h
+    DEFINE_GUID CLSID_DirectDraw7, 3c305196h, 50dbh, 11d3h, 9ch, 0feh, 00h, 0c0h, 4fh, 0d9h, 30h, 0c5h
+    DEFINE_GUID CLSID_DirectDrawClipper, 593817A0h, 7DB3h, 11CFh, 0A2h, 0DEh, 00h, 0AAh, 00h, 0b9h, 33h, 56h
+    DEFINE_GUID IID_IDirectDraw, 6C14DB80h, 0A733h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
+    DEFINE_GUID IID_IDirectDraw2, 0B3A6F3E0h, 2B43h, 11CFh, 0A2h, 0DEh, 00h, 0AAh, 00h, 0B9h, 33h, 56h
+    DEFINE_GUID IID_IDirectDraw4, 9c59509ah, 39bdh, 11d1h, 8ch, 4ah, 00h, 0c0h, 4fh, 0d9h, 30h, 0c5h
+    DEFINE_GUID IID_IDirectDraw7, 15e65ec0h, 3b9ch, 11d2h, 0b9h, 2fh, 00h, 60h, 97h, 97h, 0eah, 5bh
+    DEFINE_GUID IID_IDirectDrawSurface, 6C14DB81h, 0A733h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
+    DEFINE_GUID IID_IDirectDrawSurface2, 57805885h, 6eech, 11cfh, 94h, 41h, 0a8h, 23h, 03h, 0c1h, 0eh, 27h
+    DEFINE_GUID IID_IDirectDrawSurface3, 0DA044E00h, 69B2h, 11D0h, 0A1h, 0D5h, 00h, 0AAh, 00h, 0B8h, 0DFh, 0BBh
+    DEFINE_GUID IID_IDirectDrawSurface4, 0B2B8630h, 0AD35h, 11D0h, 8Eh, 0A6h, 00h, 60h, 97h, 97h, 0EAh, 5Bh
+    DEFINE_GUID IID_IDirectDrawSurface7, 06675a80h, 3b9bh, 11d2h, 0b9h, 2fh, 00h, 60h, 97h, 97h, 0eah, 5bh
+    DEFINE_GUID IID_IDirectDrawPalette, 6C14DB84h, 0A733h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
+    DEFINE_GUID IID_IDirectDrawClipper, 6C14DB85h, 0A733h, 11CEh, 0A5h, 21h, 00h, 20h, 0AFh, 0Bh, 0E5h, 60h
+    DEFINE_GUID IID_IDirectDrawColorControl, 4B9F0EE0h, 0D7Eh, 11D0h, 9Bh, 06h, 00h, 0A0h, 0C9h, 03h, 0A3h, 0B8h
+    DEFINE_GUID IID_IDirectDrawGammaControl, 69C11C3Eh, 0B46Bh, 11D1h, 0ADh, 7Ah, 00h, 0C0h, 4Fh, 0C2h, 9Bh, 4Eh
     LPDIRECTDRAW typedef ptr IDirectDraw
-    
     LPDIRECTDRAW2 typedef ptr IDirectDraw2
-    
     LPDIRECTDRAW4 typedef ptr IDirectDraw4
-    
     LPDIRECTDRAW7 typedef ptr IDirectDraw7
-    
     LPDIRECTDRAWSURFACE typedef ptr IDirectDrawSurface
-    
     LPDIRECTDRAWSURFACE2 typedef ptr IDirectDrawSurface2
-    
     LPDIRECTDRAWSURFACE3 typedef ptr IDirectDrawSurface3
-    
     LPDIRECTDRAWSURFACE4 typedef ptr IDirectDrawSurface4
-    
     LPDIRECTDRAWSURFACE7 typedef ptr IDirectDrawSurface7
-    
     LPDIRECTDRAWPALETTE typedef ptr IDirectDrawPalette
-    
     LPDIRECTDRAWCLIPPER typedef ptr IDirectDrawClipper
-    
     LPDIRECTDRAWCOLORCONTROL typedef ptr IDirectDrawColorControl
-    
     LPDIRECTDRAWGAMMACONTROL typedef ptr IDirectDrawGammaControl
-    
     LPDDFXROP typedef ptr _DDFXROP
-    
-    LPDDSURFACEDESC typedef ptr _DDSURFACEDESC
-    
-    LPDDSURFACEDESC2 typedef ptr _DDSURFACEDESC2
-    
-    LPDDCOLORCONTROL typedef ptr _DDCOLORCONTROL
-    
-    if (Defined(WIN32) or Defined(_WIN32)) and  not Defined(_NO_COM)
-      TYPE_LPDDENUMCALLBACKA typedef proto WIN_STD_CALL_CONV :ptr GUID, :LPSTR, :LPSTR, :LPVOID
-      LPDDENUMCALLBACKA typedef ptr TYPE_LPDDENUMCALLBACKA
-      TYPE_LPDDENUMCALLBACKW typedef proto WIN_STD_CALL_CONV :ptr GUID, :LPWSTR, :LPWSTR, :LPVOID
-      LPDDENUMCALLBACKW typedef ptr TYPE_LPDDENUMCALLBACKW
-      DirectDrawEnumerateW proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKW, :LPVOID
-      DirectDrawEnumerateA proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKA, :LPVOID
-      if  not Defined(HMONITOR_DECLARED) and (WINVER lt 0500h)
-        HMONITOR_DECLARED equ <>
-        DECLARE_HANDLE HMONITOR
+    LPDDSURFACEDESC typedef ptr DDSURFACEDESC
+    LPDDSURFACEDESC2 typedef ptr DDSURFACEDESC2
+    LPDDCOLORCONTROL typedef ptr DDCOLORCONTROL
+    TYPE_LPDDENUMCALLBACKA typedef proto WIN_STD_CALL_CONV :ptr GUID, :LPSTR, :LPSTR, :LPVOID
+    LPDDENUMCALLBACKA typedef ptr TYPE_LPDDENUMCALLBACKA
+
+    TYPE_LPDDENUMCALLBACKW typedef proto WIN_STD_CALL_CONV :ptr GUID, :LPWSTR, :LPWSTR, :LPVOID
+    LPDDENUMCALLBACKW typedef ptr TYPE_LPDDENUMCALLBACKW
+
+    DirectDrawEnumerateW proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKW, :LPVOID
+    DirectDrawEnumerateA proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKA, :LPVOID
+    if  not Defined(HMONITOR_DECLARED) and (WINVER lt 0500h)
+      ifndef HMONITOR_DECLARED
+      HMONITOR_DECLARED equ <>
       endif
-      TYPE_LPDDENUMCALLBACKEXA typedef proto WIN_STD_CALL_CONV :ptr GUID, :LPSTR, :LPSTR, :LPVOID, :HMONITOR
-      LPDDENUMCALLBACKEXA typedef ptr TYPE_LPDDENUMCALLBACKEXA
-      TYPE_LPDDENUMCALLBACKEXW typedef proto WIN_STD_CALL_CONV :ptr GUID, :LPWSTR, :LPWSTR, :LPVOID, :HMONITOR
-      LPDDENUMCALLBACKEXW typedef ptr TYPE_LPDDENUMCALLBACKEXW
-      DirectDrawEnumerateExW proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKEXW, :LPVOID, :DWORD
-      DirectDrawEnumerateExA proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKEXA, :LPVOID, :DWORD
-      TYPE_LPDIRECTDRAWENUMERATEEXA typedef proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKEXA, :LPVOID, :DWORD
-      LPDIRECTDRAWENUMERATEEXA typedef ptr TYPE_LPDIRECTDRAWENUMERATEEXA
-      TYPE_LPDIRECTDRAWENUMERATEEXW typedef proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKEXW, :LPVOID, :DWORD
-      LPDIRECTDRAWENUMERATEEXW typedef ptr TYPE_LPDIRECTDRAWENUMERATEEXW
-      ifdef UNICODE
-        LPDDENUMCALLBACK typedef LPDDENUMCALLBACKW
-        DirectDrawEnumerate equ <DirectDrawEnumerateW>
-        LPDDENUMCALLBACKEX typedef LPDDENUMCALLBACKEXW
-        LPDIRECTDRAWENUMERATEEX typedef LPDIRECTDRAWENUMERATEEXW
-        DirectDrawEnumerateEx equ <DirectDrawEnumerateExW>
-      else
-        LPDDENUMCALLBACK typedef LPDDENUMCALLBACKA
-        DirectDrawEnumerate equ <DirectDrawEnumerateA>
-        LPDDENUMCALLBACKEX typedef LPDDENUMCALLBACKEXA
-        LPDIRECTDRAWENUMERATEEX typedef LPDIRECTDRAWENUMERATEEXA
-        DirectDrawEnumerateEx equ <DirectDrawEnumerateExA>
-      endif
-      DirectDrawCreate proto WIN_STD_CALL_CONV :ptr GUID, :ptr LPDIRECTDRAW, :ptr IUnknown
-      DirectDrawCreateEx proto WIN_STD_CALL_CONV :ptr GUID, :ptr LPVOID, :REFIID, :ptr IUnknown
-      DirectDrawCreateClipper proto WIN_STD_CALL_CONV :DWORD, :ptr LPDIRECTDRAWCLIPPER, :ptr IUnknown
+      DECLARE_HANDLE HMONITOR
     endif
+    TYPE_LPDDENUMCALLBACKEXA typedef proto WIN_STD_CALL_CONV :ptr GUID, :LPSTR, :LPSTR, :LPVOID, :HMONITOR
+    LPDDENUMCALLBACKEXA typedef ptr TYPE_LPDDENUMCALLBACKEXA
+
+    TYPE_LPDDENUMCALLBACKEXW typedef proto WIN_STD_CALL_CONV :ptr GUID, :LPWSTR, :LPWSTR, :LPVOID, :HMONITOR
+    LPDDENUMCALLBACKEXW typedef ptr TYPE_LPDDENUMCALLBACKEXW
+
+    DirectDrawEnumerateExW proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKEXW, :LPVOID, :DWORD
+    DirectDrawEnumerateExA proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKEXA, :LPVOID, :DWORD
+    TYPE_LPDIRECTDRAWENUMERATEEXA typedef proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKEXA, :LPVOID, :DWORD
+    LPDIRECTDRAWENUMERATEEXA typedef ptr TYPE_LPDIRECTDRAWENUMERATEEXA
+
+    TYPE_LPDIRECTDRAWENUMERATEEXW typedef proto WIN_STD_CALL_CONV :LPDDENUMCALLBACKEXW, :LPVOID, :DWORD
+    LPDIRECTDRAWENUMERATEEXW typedef ptr TYPE_LPDIRECTDRAWENUMERATEEXW
+
+    ifdef UNICODE
+      LPDDENUMCALLBACK typedef LPDDENUMCALLBACKW
+      DirectDrawEnumerate equ <DirectDrawEnumerateW>
+      LPDDENUMCALLBACKEX typedef LPDDENUMCALLBACKEXW
+      LPDIRECTDRAWENUMERATEEX typedef LPDIRECTDRAWENUMERATEEXW
+      DirectDrawEnumerateEx equ <DirectDrawEnumerateExW>
+    else
+      LPDDENUMCALLBACK typedef LPDDENUMCALLBACKA
+      ifndef DirectDrawEnumerate
+      DirectDrawEnumerate equ <DirectDrawEnumerateA>
+      endif
+      LPDDENUMCALLBACKEX typedef LPDDENUMCALLBACKEXA
+      LPDIRECTDRAWENUMERATEEX typedef LPDIRECTDRAWENUMERATEEXA
+      ifndef DirectDrawEnumerateEx
+      DirectDrawEnumerateEx equ <DirectDrawEnumerateExA>
+      endif
+    endif
+    DirectDrawCreate proto WIN_STD_CALL_CONV :ptr GUID, :ptr LPDIRECTDRAW, :ptr IUnknown
+    DirectDrawCreateEx proto WIN_STD_CALL_CONV :ptr GUID, :ptr LPVOID, :REFIID, :ptr IUnknown
+    DirectDrawCreateClipper proto WIN_STD_CALL_CONV :DWORD, :ptr LPDIRECTDRAWCLIPPER, :ptr IUnknown
     DDENUM_ATTACHEDSECONDARYDEVICES equ 00000001h
     DDENUM_DETACHEDSECONDARYDEVICES equ 00000002h
     DDENUM_NONDISPLAYDEVICES equ 00000004h
@@ -146,27 +133,33 @@ ifndef __DDRAW_INCLUDED__
     DDCREATE_EMULATIONONLY equ 00000002h
     if Defined(WINNT) or  not Defined(WIN32)
       ifndef _HRESULT_DEFINED
+        ifndef _HRESULT_DEFINED
         _HRESULT_DEFINED equ <>
+        endif
         HRESULT typedef SDWORD
       endif
     endif
     TYPE_LPDDENUMMODESCALLBACK typedef proto WIN_STD_CALL_CONV :LPDDSURFACEDESC, :LPVOID
     LPDDENUMMODESCALLBACK typedef ptr TYPE_LPDDENUMMODESCALLBACK
+
     TYPE_LPDDENUMMODESCALLBACK2 typedef proto WIN_STD_CALL_CONV :LPDDSURFACEDESC2, :LPVOID
     LPDDENUMMODESCALLBACK2 typedef ptr TYPE_LPDDENUMMODESCALLBACK2
+
     TYPE_LPDDENUMSURFACESCALLBACK typedef proto WIN_STD_CALL_CONV :LPDIRECTDRAWSURFACE, :LPDDSURFACEDESC, :LPVOID
     LPDDENUMSURFACESCALLBACK typedef ptr TYPE_LPDDENUMSURFACESCALLBACK
+
     TYPE_LPDDENUMSURFACESCALLBACK2 typedef proto WIN_STD_CALL_CONV :LPDIRECTDRAWSURFACE4, :LPDDSURFACEDESC2, :LPVOID
     LPDDENUMSURFACESCALLBACK2 typedef ptr TYPE_LPDDENUMSURFACESCALLBACK2
+
     TYPE_LPDDENUMSURFACESCALLBACK7 typedef proto WIN_STD_CALL_CONV :LPDIRECTDRAWSURFACE7, :LPDDSURFACEDESC2, :LPVOID
     LPDDENUMSURFACESCALLBACK7 typedef ptr TYPE_LPDDENUMSURFACESCALLBACK7
+
     DDARGB struct
       blue BYTE ?
       green BYTE ?
       red BYTE ?
       alpha BYTE ?
     DDARGB ends
-
     _DDARGB typedef DDARGB
     LPDDARGB typedef ptr DDARGB
     DDRGBA struct
@@ -175,14 +168,12 @@ ifndef __DDRAW_INCLUDED__
       blue BYTE ?
       alpha BYTE ?
     DDRGBA ends
-
     _DDRGBA typedef DDRGBA
     LPDDRGBA typedef ptr DDRGBA
     DDCOLORKEY struct
       dwColorSpaceLowValue DWORD ?
       dwColorSpaceHighValue DWORD ?
     DDCOLORKEY ends
-
     _DDCOLORKEY typedef DDCOLORKEY
     LPDDCOLORKEY typedef ptr DDCOLORKEY
     DDBLTFX struct
@@ -196,12 +187,12 @@ ifndef __DDRAW_INCLUDED__
       dwZBufferHigh DWORD ?
       dwZBufferBaseDest DWORD ?
       dwZDestConstBitDepth DWORD ?
-      union DUMMYUNIONNAMEN(1)
+      union
         dwZDestConst DWORD ?
         lpDDSZBufferDest LPDIRECTDRAWSURFACE ?
       ends
       dwZSrcConstBitDepth DWORD ?
-      union DUMMYUNIONNAMEN(2)
+      union
         dwZSrcConst DWORD ?
         lpDDSZBufferSrc LPDIRECTDRAWSURFACE ?
       ends
@@ -209,16 +200,16 @@ ifndef __DDRAW_INCLUDED__
       dwAlphaEdgeBlend DWORD ?
       dwReserved DWORD ?
       dwAlphaDestConstBitDepth DWORD ?
-      union DUMMYUNIONNAMEN(3)
+      union
         dwAlphaDestConst DWORD ?
         lpDDSAlphaDest LPDIRECTDRAWSURFACE ?
       ends
       dwAlphaSrcConstBitDepth DWORD ?
-      union DUMMYUNIONNAMEN(4)
+      union
         dwAlphaSrcConst DWORD ?
         lpDDSAlphaSrc LPDIRECTDRAWSURFACE ?
       ends
-      union DUMMYUNIONNAMEN(5)
+      union
         dwFillColor DWORD ?
         dwFillDepth DWORD ?
         dwFillPixel DWORD ?
@@ -227,43 +218,37 @@ ifndef __DDRAW_INCLUDED__
       ddckDestColorkey DDCOLORKEY <>
       ddckSrcColorkey DDCOLORKEY <>
     DDBLTFX ends
-
     _DDBLTFX typedef DDBLTFX
     LPDDBLTFX typedef ptr DDBLTFX
     DDSCAPS struct
       dwCaps DWORD ?
     DDSCAPS ends
-
     _DDSCAPS typedef DDSCAPS
     LPDDSCAPS typedef ptr DDSCAPS
     DDOSCAPS struct
       dwCaps DWORD ?
     DDOSCAPS ends
-
     _DDOSCAPS typedef DDOSCAPS
     LPDDOSCAPS typedef ptr DDOSCAPS
     DDSCAPSEX struct
       dwCaps2 DWORD ?
       dwCaps3 DWORD ?
-      union DUMMYUNIONNAMEN(1)
+      union
         dwCaps4 DWORD ?
         dwVolumeDepth DWORD ?
       ends
     DDSCAPSEX ends
-
     _DDSCAPSEX typedef DDSCAPSEX
     LPDDSCAPSEX typedef ptr DDSCAPSEX
-    
     DDSCAPS2 struct
       dwCaps DWORD ?
       dwCaps2 DWORD ?
       dwCaps3 DWORD ?
-      union DUMMYUNIONNAMEN(1)
+      union
         dwCaps4 DWORD ?
         dwVolumeDepth DWORD ?
       ends
     DDSCAPS2 ends
-
     _DDSCAPS2 typedef DDSCAPS2
     LPDDSCAPS2 typedef ptr DDSCAPS2
     DD_ROP_SPACE equ (256 / 32)
@@ -305,7 +290,6 @@ ifndef __DDRAW_INCLUDED__
       dwReserved2 DWORD ?
       dwReserved3 DWORD ?
     DDCAPS_DX1 ends
-
     _DDCAPS_DX1 typedef DDCAPS_DX1
     LPDDCAPS_DX1 typedef ptr DDCAPS_DX1
     DDCAPS_DX3 struct
@@ -361,7 +345,6 @@ ifndef __DDRAW_INCLUDED__
       dwReserved5 DWORD ?
       dwReserved6 DWORD ?
     DDCAPS_DX3 ends
-
     _DDCAPS_DX3 typedef DDCAPS_DX3
     LPDDCAPS_DX3 typedef ptr DDCAPS_DX3
     DDCAPS_DX5 struct
@@ -422,7 +405,6 @@ ifndef __DDRAW_INCLUDED__
       dwNLVBFXCaps DWORD ?
       dwNLVBRops DWORD DD_ROP_SPACE dup (?)
     DDCAPS_DX5 ends
-
     _DDCAPS_DX5 typedef DDCAPS_DX5
     LPDDCAPS_DX5 typedef ptr DDCAPS_DX5
     DDCAPS_DX6 struct
@@ -484,7 +466,6 @@ ifndef __DDRAW_INCLUDED__
       dwNLVBRops DWORD DD_ROP_SPACE dup (?)
       ddsCaps DDSCAPS2 <>
     DDCAPS_DX6 ends
-
     _DDCAPS_DX6 typedef DDCAPS_DX6
     LPDDCAPS_DX6 typedef ptr DDCAPS_DX6
     DDCAPS_DX7 struct
@@ -546,7 +527,6 @@ ifndef __DDRAW_INCLUDED__
       dwNLVBRops DWORD DD_ROP_SPACE dup (?)
       ddsCaps DDSCAPS2 <>
     DDCAPS_DX7 ends
-
     _DDCAPS_DX7 typedef DDCAPS_DX7
     LPDDCAPS_DX7 typedef ptr DDCAPS_DX7
     if DIRECTDRAW_VERSION le 300h
@@ -565,7 +545,7 @@ ifndef __DDRAW_INCLUDED__
         dwSize DWORD ?
         dwFlags DWORD ?
         dwFourCC DWORD ?
-        union DUMMYUNIONNAMEN(1)
+        union
           dwRGBBitCount DWORD ?
           dwYUVBitCount DWORD ?
           dwZBufferBitDepth DWORD ?
@@ -574,7 +554,7 @@ ifndef __DDRAW_INCLUDED__
           dwBumpBitCount DWORD ?
           dwPrivateFormatBitCount DWORD ?
         ends
-        union DUMMYUNIONNAMEN(2)
+        union
           dwRBitMask DWORD ?
           dwYBitMask DWORD ?
           dwStencilBitDepth DWORD ?
@@ -582,7 +562,7 @@ ifndef __DDRAW_INCLUDED__
           dwBumpDuBitMask DWORD ?
           dwOperations DWORD ?
         ends
-        union DUMMYUNIONNAMEN(3)
+        union
           dwGBitMask DWORD ?
           dwUBitMask DWORD ?
           dwZBitMask DWORD ?
@@ -592,13 +572,13 @@ ifndef __DDRAW_INCLUDED__
             wBltMSTypes WORD ?
           ends
         ends
-        union DUMMYUNIONNAMEN(4)
+        union
           dwBBitMask DWORD ?
           dwVBitMask DWORD ?
           dwStencilBitMask DWORD ?
           dwBumpLuminanceBitMask DWORD ?
         ends
-        union DUMMYUNIONNAMEN(5)
+        union
           dwRGBAlphaBitMask DWORD ?
           dwYUVAlphaBitMask DWORD ?
           dwLuminanceAlphaBitMask DWORD ?
@@ -606,7 +586,6 @@ ifndef __DDRAW_INCLUDED__
           dwYUVZBitMask DWORD ?
         ends
       DDPIXELFORMAT ends
-
       _DDPIXELFORMAT typedef DDPIXELFORMAT
     endif
     LPDDPIXELFORMAT typedef ptr DDPIXELFORMAT
@@ -616,12 +595,12 @@ ifndef __DDRAW_INCLUDED__
       dwAlphaEdgeBlend DWORD ?
       dwReserved DWORD ?
       dwAlphaDestConstBitDepth DWORD ?
-      union DUMMYUNIONNAMEN(1)
+      union
         dwAlphaDestConst DWORD ?
         lpDDSAlphaDest LPDIRECTDRAWSURFACE ?
       ends
       dwAlphaSrcConstBitDepth DWORD ?
-      union DUMMYUNIONNAMEN(2)
+      union
         dwAlphaSrcConst DWORD ?
         lpDDSAlphaSrc LPDIRECTDRAWSURFACE ?
       ends
@@ -630,7 +609,6 @@ ifndef __DDRAW_INCLUDED__
       dwDDFX DWORD ?
       dwFlags DWORD ?
     DDOVERLAYFX ends
-
     _DDOVERLAYFX typedef DDOVERLAYFX
     LPDDOVERLAYFX typedef ptr DDOVERLAYFX
     DDBLTBATCH struct
@@ -640,7 +618,6 @@ ifndef __DDRAW_INCLUDED__
       dwFlags DWORD ?
       lpDDBltFx LPDDBLTFX ?
     DDBLTBATCH ends
-
     _DDBLTBATCH typedef DDBLTBATCH
     LPDDBLTBATCH typedef ptr DDBLTBATCH
     DDGAMMARAMP struct
@@ -648,36 +625,26 @@ ifndef __DDRAW_INCLUDED__
       green WORD 256 dup (?)
       blue WORD 256 dup (?)
     DDGAMMARAMP ends
-
     _DDGAMMARAMP typedef DDGAMMARAMP
     LPDDGAMMARAMP typedef ptr DDGAMMARAMP
     MAX_DDDEVICEID_STRING equ 512
     DDDEVICEIDENTIFIER struct
       szDriver SBYTE MAX_DDDEVICEID_STRING dup (?)
       szDescription SBYTE MAX_DDDEVICEID_STRING dup (?)
-      ifdef _WIN32
-        liDriverVersion LARGE_INTEGER <>
-      else
-        ;[...]
-      endif
+      liDriverVersion LARGE_INTEGER <>
+      ;[...]
       dwVendorId DWORD ?
       dwDeviceId DWORD ?
       dwSubSysId DWORD ?
       dwRevision DWORD ?
       guidDeviceIdentifier GUID <>
     DDDEVICEIDENTIFIER ends
-
     tagDDDEVICEIDENTIFIER typedef DDDEVICEIDENTIFIER
     LPDDDEVICEIDENTIFIER typedef ptr DDDEVICEIDENTIFIER
-    
     DDDEVICEIDENTIFIER2 struct
       szDriver SBYTE MAX_DDDEVICEID_STRING dup (?)
       szDescription SBYTE MAX_DDDEVICEID_STRING dup (?)
-      ifdef _WIN32
-        liDriverVersion LARGE_INTEGER <>
-      else
-        ;[...]
-      endif
+      liDriverVersion LARGE_INTEGER <>
       dwVendorId DWORD ?
       dwDeviceId DWORD ?
       dwSubSysId DWORD ?
@@ -685,10 +652,8 @@ ifndef __DDRAW_INCLUDED__
       guidDeviceIdentifier GUID <>
       dwWHQLLevel DWORD ?
     DDDEVICEIDENTIFIER2 ends
-
     tagDDDEVICEIDENTIFIER2 typedef DDDEVICEIDENTIFIER2
     LPDDDEVICEIDENTIFIER2 typedef ptr DDDEVICEIDENTIFIER2
-    
     DDGDI_GETHOSTIDENTIFIER equ 00000001h
     GET_WHQL_YEAR macro dwWHQLLevel
       exitm <((dwWHQLLevel) / 10000h)>
@@ -701,1490 +666,1763 @@ ifndef __DDRAW_INCLUDED__
     endm
     TYPE_LPCLIPPERCALLBACK typedef proto WIN_STD_CALL_CONV :LPDIRECTDRAWCLIPPER, :HWND, :DWORD, :LPVOID
     LPCLIPPERCALLBACK typedef ptr TYPE_LPCLIPPERCALLBACK
+
     ifdef STREAMING
       TYPE_LPSURFACESTREAMINGCALLBACK typedef proto WIN_STD_CALL_CONV :DWORD
       LPSURFACESTREAMINGCALLBACK typedef ptr TYPE_LPSURFACESTREAMINGCALLBACK
+
     endif
-    if Defined(_WIN32) and  not Defined(_NO_COM)
-      INTERFACE equ <IDirectDraw>
-      DECLARE_INTERFACE_ IDirectDraw, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD Compact_, :THIS_
-        STD_METHOD CreateClipper, :THIS_, :ptr LPDIRECTDRAWCLIPPER, :ptr IUnknown
-        STD_METHOD CreatePalette, :THIS_, :LPPALETTEENTRY, :ptr LPDIRECTDRAWPALETTE, :ptr IUnknown
-        STD_METHOD CreateSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE, :ptr IUnknown
-        STD_METHOD DuplicateSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE
-        STD_METHOD EnumDisplayModes, :THIS_, :LPDDSURFACEDESC, :LPVOID, :LPDDENUMMODESCALLBACK
-        STD_METHOD EnumSurfaces, :THIS_, :LPDDSURFACEDESC, :LPVOID, :LPDDENUMSURFACESCALLBACK
-        STD_METHOD FlipToGDISurface, :THIS_
-        STD_METHOD GetCaps, :THIS_, :LPDDCAPS
-        STD_METHOD GetDisplayMode, :THIS_
-        STD_METHOD GetFourCCCodes, :THIS_, :LPDWORD
-        STD_METHOD GetGDISurface, :ptr THIS_
-        STD_METHOD GetMonitorFrequency, :THIS_
-        STD_METHOD GetScanLine, :THIS_
-        STD_METHOD GetVerticalBlankStatus, :THIS_
-        STD_METHOD Initialize, :ptr THIS_
-        STD_METHOD RestoreDisplayMode, :THIS_
-        STD_METHOD SetCooperativeLevel, :THIS_, :DWORD
-        STD_METHOD SetDisplayMode, :THIS_, :DWORD, :DWORD
-        STD_METHOD WaitForVerticalBlank, :THIS_, :HANDLE
-      END_DECLARE_INTERFACE_
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectDraw_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-        IDirectDraw_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-        IDirectDraw_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-        IDirectDraw_Compact macro p
-          exitm <(p) - lpVtbl - Compact (p)>
-        endm
-        IDirectDraw_CreateClipper macro p, a, b, c_
-          exitm <(p) - lpVtbl - CreateClipper (p, a, b, c_)>
-        endm
-        IDirectDraw_CreatePalette macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - CreatePalette (p, a, b, c_, d)>
-        endm
-        IDirectDraw_CreateSurface macro p, a, b, c_
-          exitm <(p) - lpVtbl - CreateSurface (p, a, b, c_)>
-        endm
-        IDirectDraw_DuplicateSurface macro p, a, b
-          exitm <(p) - lpVtbl - DuplicateSurface (p, a, b)>
-        endm
-        IDirectDraw_EnumDisplayModes macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - EnumDisplayModes (p, a, b, c_, d)>
-        endm
-        IDirectDraw_EnumSurfaces macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - EnumSurfaces (p, a, b, c_, d)>
-        endm
-        IDirectDraw_FlipToGDISurface macro p
-          exitm <(p) - lpVtbl - FlipToGDISurface (p)>
-        endm
-        IDirectDraw_GetCaps macro p, a, b
-          exitm <(p) - lpVtbl - GetCaps (p, a, b)>
-        endm
-        IDirectDraw_GetDisplayMode macro p, a
-          exitm <(p) - lpVtbl - GetDisplayMode (p, a)>
-        endm
-        IDirectDraw_GetFourCCCodes macro p, a, b
-          exitm <(p) - lpVtbl - GetFourCCCodes (p, a, b)>
-        endm
-        IDirectDraw_GetGDISurface macro p, a
-          exitm <(p) - lpVtbl - GetGDISurface (p, a)>
-        endm
-        IDirectDraw_GetMonitorFrequency macro p, a
-          exitm <(p) - lpVtbl - GetMonitorFrequency (p, a)>
-        endm
-        IDirectDraw_GetScanLine macro p, a
-          exitm <(p) - lpVtbl - GetScanLine (p, a)>
-        endm
-        IDirectDraw_GetVerticalBlankStatus macro p, a
-          exitm <(p) - lpVtbl - GetVerticalBlankStatus (p, a)>
-        endm
-        IDirectDraw_Initialize macro p, a
-          exitm <(p) - lpVtbl - Initialize (p, a)>
-        endm
-        IDirectDraw_RestoreDisplayMode macro p
-          exitm <(p) - lpVtbl - RestoreDisplayMode (p)>
-        endm
-        IDirectDraw_SetCooperativeLevel macro p, a, b
-          exitm <(p) - lpVtbl - SetCooperativeLevel (p, a, b)>
-        endm
-        IDirectDraw_SetDisplayMode macro p, a, b, c_
-          exitm <(p) - lpVtbl - SetDisplayMode (p, a, b, c_)>
-        endm
-        IDirectDraw_WaitForVerticalBlank macro p, a, b
-          exitm <(p) - lpVtbl - WaitForVerticalBlank (p, a, b)>
-        endm
-      else
-        ;[...]
-      endif
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDraw>
     endif
-    if Defined(_WIN32) and  not Defined(_NO_COM)
-      INTERFACE equ <IDirectDraw2>
-      DECLARE_INTERFACE_ IDirectDraw2, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD Compact_, :THIS_
-        STD_METHOD CreateClipper, :THIS_, :ptr LPDIRECTDRAWCLIPPER, :ptr IUnknown
-        STD_METHOD CreatePalette, :THIS_, :LPPALETTEENTRY, :ptr LPDIRECTDRAWPALETTE, :ptr IUnknown
-        STD_METHOD CreateSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE, :ptr IUnknown
-        STD_METHOD DuplicateSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE
-        STD_METHOD EnumDisplayModes, :THIS_, :LPDDSURFACEDESC, :LPVOID, :LPDDENUMMODESCALLBACK
-        STD_METHOD EnumSurfaces, :THIS_, :LPDDSURFACEDESC, :LPVOID, :LPDDENUMSURFACESCALLBACK
-        STD_METHOD FlipToGDISurface, :THIS_
-        STD_METHOD GetCaps, :THIS_, :LPDDCAPS
-        STD_METHOD GetDisplayMode, :THIS_
-        STD_METHOD GetFourCCCodes, :THIS_, :LPDWORD
-        STD_METHOD GetGDISurface, :ptr THIS_
-        STD_METHOD GetMonitorFrequency, :THIS_
-        STD_METHOD GetScanLine, :THIS_
-        STD_METHOD GetVerticalBlankStatus, :THIS_
-        STD_METHOD Initialize, :ptr THIS_
-        STD_METHOD RestoreDisplayMode, :THIS_
-        STD_METHOD SetCooperativeLevel, :THIS_, :DWORD
-        STD_METHOD SetDisplayMode, :THIS_, :DWORD, :DWORD, :DWORD, :DWORD
-        STD_METHOD WaitForVerticalBlank, :THIS_, :HANDLE
-        STD_METHOD GetAvailableVidMem, :THIS_, :LPDWORD, :LPDWORD
-      END_DECLARE_INTERFACE_
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectDraw2_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-        IDirectDraw2_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-        IDirectDraw2_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-        IDirectDraw2_Compact macro p
-          exitm <(p) - lpVtbl - Compact (p)>
-        endm
-        IDirectDraw2_CreateClipper macro p, a, b, c_
-          exitm <(p) - lpVtbl - CreateClipper (p, a, b, c_)>
-        endm
-        IDirectDraw2_CreatePalette macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - CreatePalette (p, a, b, c_, d)>
-        endm
-        IDirectDraw2_CreateSurface macro p, a, b, c_
-          exitm <(p) - lpVtbl - CreateSurface (p, a, b, c_)>
-        endm
-        IDirectDraw2_DuplicateSurface macro p, a, b
-          exitm <(p) - lpVtbl - DuplicateSurface (p, a, b)>
-        endm
-        IDirectDraw2_EnumDisplayModes macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - EnumDisplayModes (p, a, b, c_, d)>
-        endm
-        IDirectDraw2_EnumSurfaces macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - EnumSurfaces (p, a, b, c_, d)>
-        endm
-        IDirectDraw2_FlipToGDISurface macro p
-          exitm <(p) - lpVtbl - FlipToGDISurface (p)>
-        endm
-        IDirectDraw2_GetCaps macro p, a, b
-          exitm <(p) - lpVtbl - GetCaps (p, a, b)>
-        endm
-        IDirectDraw2_GetDisplayMode macro p, a
-          exitm <(p) - lpVtbl - GetDisplayMode (p, a)>
-        endm
-        IDirectDraw2_GetFourCCCodes macro p, a, b
-          exitm <(p) - lpVtbl - GetFourCCCodes (p, a, b)>
-        endm
-        IDirectDraw2_GetGDISurface macro p, a
-          exitm <(p) - lpVtbl - GetGDISurface (p, a)>
-        endm
-        IDirectDraw2_GetMonitorFrequency macro p, a
-          exitm <(p) - lpVtbl - GetMonitorFrequency (p, a)>
-        endm
-        IDirectDraw2_GetScanLine macro p, a
-          exitm <(p) - lpVtbl - GetScanLine (p, a)>
-        endm
-        IDirectDraw2_GetVerticalBlankStatus macro p, a
-          exitm <(p) - lpVtbl - GetVerticalBlankStatus (p, a)>
-        endm
-        IDirectDraw2_Initialize macro p, a
-          exitm <(p) - lpVtbl - Initialize (p, a)>
-        endm
-        IDirectDraw2_RestoreDisplayMode macro p
-          exitm <(p) - lpVtbl - RestoreDisplayMode (p)>
-        endm
-        IDirectDraw2_SetCooperativeLevel macro p, a, b
-          exitm <(p) - lpVtbl - SetCooperativeLevel (p, a, b)>
-        endm
-        IDirectDraw2_SetDisplayMode macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - SetDisplayMode (p, a, b, c_, d, e)>
-        endm
-        IDirectDraw2_WaitForVerticalBlank macro p, a, b
-          exitm <(p) - lpVtbl - WaitForVerticalBlank (p, a, b)>
-        endm
-        IDirectDraw2_GetAvailableVidMem macro p, a, b, c_
-          exitm <(p) - lpVtbl - GetAvailableVidMem (p, a, b, c_)>
-        endm
-      else
-        ;[...]
-      endif
+    COM_INTERFACE_BEG IDirectDraw, IUnknown, <6C14DB80-A733-11CE-A521-0020AF0BE560>
+      COM_MTD_STD Compact_
+      COM_MTD_STD CreateClipper, DWORD, ptr LPDIRECTDRAWCLIPPER, ptr IUnknown
+      COM_MTD_STD CreatePalette, DWORD, LPPALETTEENTRY, ptr LPDIRECTDRAWPALETTE, ptr IUnknown
+      COM_MTD_STD CreateSurface, LPDDSURFACEDESC, ptr LPDIRECTDRAWSURFACE, ptr IUnknown
+      COM_MTD_STD DuplicateSurface, LPDIRECTDRAWSURFACE, ptr LPDIRECTDRAWSURFACE
+      COM_MTD_STD EnumDisplayModes, DWORD, LPDDSURFACEDESC, LPVOID, LPDDENUMMODESCALLBACK
+      COM_MTD_STD EnumSurfaces, DWORD, LPDDSURFACEDESC, LPVOID, LPDDENUMSURFACESCALLBACK
+      COM_MTD_STD FlipToGDISurface
+      COM_MTD_STD GetCaps, LPDDCAPS, LPDDCAPS
+      COM_MTD_STD GetDisplayMode, LPDDSURFACEDESC
+      COM_MTD_STD GetFourCCCodes, LPDWORD, LPDWORD
+      COM_MTD_STD GetGDISurface, ptr LPDIRECTDRAWSURFACE
+      COM_MTD_STD GetMonitorFrequency, LPDWORD
+      COM_MTD_STD GetScanLine, LPDWORD
+      COM_MTD_STD GetVerticalBlankStatus, LPBOOL
+      COM_MTD_STD Initialize, ptr GUID
+      COM_MTD_STD RestoreDisplayMode
+      COM_MTD_STD SetCooperativeLevel, HWND, DWORD
+      COM_MTD_STD SetDisplayMode, DWORD, DWORD, DWORD
+      COM_MTD_STD WaitForVerticalBlank, DWORD, HANDLE
+    COM_INTERFACE_END
+
+    IDirectDraw_QueryInterface macro p, a, b
+      .err <IDirectDraw_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_AddRef macro p
+      .err <IDirectDraw_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_Release macro p
+      .err <IDirectDraw_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_Compact macro p
+      .err <IDirectDraw_Compact: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_CreateClipper macro p, a, b, c_
+      .err <IDirectDraw_CreateClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_CreatePalette macro p, a, b, c_, d
+      .err <IDirectDraw_CreatePalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_CreateSurface macro p, a, b, c_
+      .err <IDirectDraw_CreateSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_DuplicateSurface macro p, a, b
+      .err <IDirectDraw_DuplicateSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_EnumDisplayModes macro p, a, b, c_, d
+      .err <IDirectDraw_EnumDisplayModes: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_EnumSurfaces macro p, a, b, c_, d
+      .err <IDirectDraw_EnumSurfaces: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_FlipToGDISurface macro p
+      .err <IDirectDraw_FlipToGDISurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_GetCaps macro p, a, b
+      .err <IDirectDraw_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_GetDisplayMode macro p, a
+      .err <IDirectDraw_GetDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_GetFourCCCodes macro p, a, b
+      .err <IDirectDraw_GetFourCCCodes: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_GetGDISurface macro p, a
+      .err <IDirectDraw_GetGDISurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_GetMonitorFrequency macro p, a
+      .err <IDirectDraw_GetMonitorFrequency: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_GetScanLine macro p, a
+      .err <IDirectDraw_GetScanLine: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_GetVerticalBlankStatus macro p, a
+      .err <IDirectDraw_GetVerticalBlankStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_Initialize macro p, a
+      .err <IDirectDraw_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_RestoreDisplayMode macro p
+      .err <IDirectDraw_RestoreDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_SetCooperativeLevel macro p, a, b
+      .err <IDirectDraw_SetCooperativeLevel: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_SetDisplayMode macro p, a, b, c_
+      .err <IDirectDraw_SetDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw_WaitForVerticalBlank macro p, a, b
+      .err <IDirectDraw_WaitForVerticalBlank: C code, not translated>
+      exitm <0>
+    endm
+    ;[...]
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDraw2>
     endif
-    if Defined(_WIN32) and  not Defined(_NO_COM)
-      INTERFACE equ <IDirectDraw4>
-      DECLARE_INTERFACE_ IDirectDraw4, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD Compact_, :THIS_
-        STD_METHOD CreateClipper, :THIS_, :ptr LPDIRECTDRAWCLIPPER, :ptr IUnknown
-        STD_METHOD CreatePalette, :THIS_, :LPPALETTEENTRY, :ptr LPDIRECTDRAWPALETTE, :ptr IUnknown
-        STD_METHOD CreateSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE4, :ptr IUnknown
-        STD_METHOD DuplicateSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE4
-        STD_METHOD EnumDisplayModes, :THIS_, :LPDDSURFACEDESC2, :LPVOID, :LPDDENUMMODESCALLBACK2
-        STD_METHOD EnumSurfaces, :THIS_, :LPDDSURFACEDESC2, :LPVOID, :LPDDENUMSURFACESCALLBACK2
-        STD_METHOD FlipToGDISurface, :THIS_
-        STD_METHOD GetCaps, :THIS_, :LPDDCAPS
-        STD_METHOD GetDisplayMode, :THIS_
-        STD_METHOD GetFourCCCodes, :THIS_, :LPDWORD
-        STD_METHOD GetGDISurface, :ptr THIS_
-        STD_METHOD GetMonitorFrequency, :THIS_
-        STD_METHOD GetScanLine, :THIS_
-        STD_METHOD GetVerticalBlankStatus, :THIS_
-        STD_METHOD Initialize, :ptr THIS_
-        STD_METHOD RestoreDisplayMode, :THIS_
-        STD_METHOD SetCooperativeLevel, :THIS_, :DWORD
-        STD_METHOD SetDisplayMode, :THIS_, :DWORD, :DWORD, :DWORD, :DWORD
-        STD_METHOD WaitForVerticalBlank, :THIS_, :HANDLE
-        STD_METHOD GetAvailableVidMem, :THIS_, :LPDWORD, :LPDWORD
-        STD_METHOD GetSurfaceFromDC, :THIS_, :ptr LPDIRECTDRAWSURFACE4
-        STD_METHOD RestoreAllSurfaces, :THIS_
-        STD_METHOD TestCooperativeLevel, :THIS_
-        STD_METHOD GetDeviceIdentifier, :THIS_, :DWORD
-      END_DECLARE_INTERFACE_
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectDraw4_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-        IDirectDraw4_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-        IDirectDraw4_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-        IDirectDraw4_Compact macro p
-          exitm <(p) - lpVtbl - Compact (p)>
-        endm
-        IDirectDraw4_CreateClipper macro p, a, b, c_
-          exitm <(p) - lpVtbl - CreateClipper (p, a, b, c_)>
-        endm
-        IDirectDraw4_CreatePalette macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - CreatePalette (p, a, b, c_, d)>
-        endm
-        IDirectDraw4_CreateSurface macro p, a, b, c_
-          exitm <(p) - lpVtbl - CreateSurface (p, a, b, c_)>
-        endm
-        IDirectDraw4_DuplicateSurface macro p, a, b
-          exitm <(p) - lpVtbl - DuplicateSurface (p, a, b)>
-        endm
-        IDirectDraw4_EnumDisplayModes macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - EnumDisplayModes (p, a, b, c_, d)>
-        endm
-        IDirectDraw4_EnumSurfaces macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - EnumSurfaces (p, a, b, c_, d)>
-        endm
-        IDirectDraw4_FlipToGDISurface macro p
-          exitm <(p) - lpVtbl - FlipToGDISurface (p)>
-        endm
-        IDirectDraw4_GetCaps macro p, a, b
-          exitm <(p) - lpVtbl - GetCaps (p, a, b)>
-        endm
-        IDirectDraw4_GetDisplayMode macro p, a
-          exitm <(p) - lpVtbl - GetDisplayMode (p, a)>
-        endm
-        IDirectDraw4_GetFourCCCodes macro p, a, b
-          exitm <(p) - lpVtbl - GetFourCCCodes (p, a, b)>
-        endm
-        IDirectDraw4_GetGDISurface macro p, a
-          exitm <(p) - lpVtbl - GetGDISurface (p, a)>
-        endm
-        IDirectDraw4_GetMonitorFrequency macro p, a
-          exitm <(p) - lpVtbl - GetMonitorFrequency (p, a)>
-        endm
-        IDirectDraw4_GetScanLine macro p, a
-          exitm <(p) - lpVtbl - GetScanLine (p, a)>
-        endm
-        IDirectDraw4_GetVerticalBlankStatus macro p, a
-          exitm <(p) - lpVtbl - GetVerticalBlankStatus (p, a)>
-        endm
-        IDirectDraw4_Initialize macro p, a
-          exitm <(p) - lpVtbl - Initialize (p, a)>
-        endm
-        IDirectDraw4_RestoreDisplayMode macro p
-          exitm <(p) - lpVtbl - RestoreDisplayMode (p)>
-        endm
-        IDirectDraw4_SetCooperativeLevel macro p, a, b
-          exitm <(p) - lpVtbl - SetCooperativeLevel (p, a, b)>
-        endm
-        IDirectDraw4_SetDisplayMode macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - SetDisplayMode (p, a, b, c_, d, e)>
-        endm
-        IDirectDraw4_WaitForVerticalBlank macro p, a, b
-          exitm <(p) - lpVtbl - WaitForVerticalBlank (p, a, b)>
-        endm
-        IDirectDraw4_GetAvailableVidMem macro p, a, b, c_
-          exitm <(p) - lpVtbl - GetAvailableVidMem (p, a, b, c_)>
-        endm
-        IDirectDraw4_GetSurfaceFromDC macro p, a, b
-          exitm <(p) - lpVtbl - GetSurfaceFromDC (p, a, b)>
-        endm
-        IDirectDraw4_RestoreAllSurfaces macro p
-          exitm <(p) - lpVtbl - RestoreAllSurfaces (p)>
-        endm
-        IDirectDraw4_TestCooperativeLevel macro p
-          exitm <(p) - lpVtbl - TestCooperativeLevel (p)>
-        endm
-        IDirectDraw4_GetDeviceIdentifier macro p, a, b
-          exitm <(p) - lpVtbl - GetDeviceIdentifier (p, a, b)>
-        endm
-      else
-        ;[...]
-      endif
+    COM_INTERFACE_BEG IDirectDraw2, IUnknown, <B3A6F3E0-2B43-11CF-A2DE-00AA00B93356>
+      COM_MTD_STD Compact_
+      COM_MTD_STD CreateClipper, DWORD, ptr LPDIRECTDRAWCLIPPER, ptr IUnknown
+      COM_MTD_STD CreatePalette, DWORD, LPPALETTEENTRY, ptr LPDIRECTDRAWPALETTE, ptr IUnknown
+      COM_MTD_STD CreateSurface, LPDDSURFACEDESC, ptr LPDIRECTDRAWSURFACE, ptr IUnknown
+      COM_MTD_STD DuplicateSurface, LPDIRECTDRAWSURFACE, ptr LPDIRECTDRAWSURFACE
+      COM_MTD_STD EnumDisplayModes, DWORD, LPDDSURFACEDESC, LPVOID, LPDDENUMMODESCALLBACK
+      COM_MTD_STD EnumSurfaces, DWORD, LPDDSURFACEDESC, LPVOID, LPDDENUMSURFACESCALLBACK
+      COM_MTD_STD FlipToGDISurface
+      COM_MTD_STD GetCaps, LPDDCAPS, LPDDCAPS
+      COM_MTD_STD GetDisplayMode, LPDDSURFACEDESC
+      COM_MTD_STD GetFourCCCodes, LPDWORD, LPDWORD
+      COM_MTD_STD GetGDISurface, ptr LPDIRECTDRAWSURFACE
+      COM_MTD_STD GetMonitorFrequency, LPDWORD
+      COM_MTD_STD GetScanLine, LPDWORD
+      COM_MTD_STD GetVerticalBlankStatus, LPBOOL
+      COM_MTD_STD Initialize, ptr GUID
+      COM_MTD_STD RestoreDisplayMode
+      COM_MTD_STD SetCooperativeLevel, HWND, DWORD
+      COM_MTD_STD SetDisplayMode, DWORD, DWORD, DWORD, DWORD, DWORD
+      COM_MTD_STD WaitForVerticalBlank, DWORD, HANDLE
+      COM_MTD_STD GetAvailableVidMem, LPDDSCAPS, LPDWORD, LPDWORD
+    COM_INTERFACE_END
+
+    IDirectDraw2_QueryInterface macro p, a, b
+      .err <IDirectDraw2_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_AddRef macro p
+      .err <IDirectDraw2_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_Release macro p
+      .err <IDirectDraw2_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_Compact macro p
+      .err <IDirectDraw2_Compact: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_CreateClipper macro p, a, b, c_
+      .err <IDirectDraw2_CreateClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_CreatePalette macro p, a, b, c_, d
+      .err <IDirectDraw2_CreatePalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_CreateSurface macro p, a, b, c_
+      .err <IDirectDraw2_CreateSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_DuplicateSurface macro p, a, b
+      .err <IDirectDraw2_DuplicateSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_EnumDisplayModes macro p, a, b, c_, d
+      .err <IDirectDraw2_EnumDisplayModes: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_EnumSurfaces macro p, a, b, c_, d
+      .err <IDirectDraw2_EnumSurfaces: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_FlipToGDISurface macro p
+      .err <IDirectDraw2_FlipToGDISurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_GetCaps macro p, a, b
+      .err <IDirectDraw2_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_GetDisplayMode macro p, a
+      .err <IDirectDraw2_GetDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_GetFourCCCodes macro p, a, b
+      .err <IDirectDraw2_GetFourCCCodes: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_GetGDISurface macro p, a
+      .err <IDirectDraw2_GetGDISurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_GetMonitorFrequency macro p, a
+      .err <IDirectDraw2_GetMonitorFrequency: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_GetScanLine macro p, a
+      .err <IDirectDraw2_GetScanLine: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_GetVerticalBlankStatus macro p, a
+      .err <IDirectDraw2_GetVerticalBlankStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_Initialize macro p, a
+      .err <IDirectDraw2_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_RestoreDisplayMode macro p
+      .err <IDirectDraw2_RestoreDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_SetCooperativeLevel macro p, a, b
+      .err <IDirectDraw2_SetCooperativeLevel: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_SetDisplayMode macro p, a, b, c_, d, e
+      .err <IDirectDraw2_SetDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_WaitForVerticalBlank macro p, a, b
+      .err <IDirectDraw2_WaitForVerticalBlank: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw2_GetAvailableVidMem macro p, a, b, c_
+      .err <IDirectDraw2_GetAvailableVidMem: C code, not translated>
+      exitm <0>
+    endm
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDraw4>
     endif
-    if Defined(_WIN32) and  not Defined(_NO_COM)
-      INTERFACE equ <IDirectDraw7>
-      DECLARE_INTERFACE_ IDirectDraw7, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD Compact_, :THIS_
-        STD_METHOD CreateClipper, :THIS_, :ptr LPDIRECTDRAWCLIPPER, :ptr IUnknown
-        STD_METHOD CreatePalette, :THIS_, :LPPALETTEENTRY, :ptr LPDIRECTDRAWPALETTE, :ptr IUnknown
-        STD_METHOD CreateSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE7, :ptr IUnknown
-        STD_METHOD DuplicateSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE7
-        STD_METHOD EnumDisplayModes, :THIS_, :LPDDSURFACEDESC2, :LPVOID, :LPDDENUMMODESCALLBACK2
-        STD_METHOD EnumSurfaces, :THIS_, :LPDDSURFACEDESC2, :LPVOID, :LPDDENUMSURFACESCALLBACK7
-        STD_METHOD FlipToGDISurface, :THIS_
-        STD_METHOD GetCaps, :THIS_, :LPDDCAPS
-        STD_METHOD GetDisplayMode, :THIS_
-        STD_METHOD GetFourCCCodes, :THIS_, :LPDWORD
-        STD_METHOD GetGDISurface, :ptr THIS_
-        STD_METHOD GetMonitorFrequency, :THIS_
-        STD_METHOD GetScanLine, :THIS_
-        STD_METHOD GetVerticalBlankStatus, :THIS_
-        STD_METHOD Initialize, :ptr THIS_
-        STD_METHOD RestoreDisplayMode, :THIS_
-        STD_METHOD SetCooperativeLevel, :THIS_, :DWORD
-        STD_METHOD SetDisplayMode, :THIS_, :DWORD, :DWORD, :DWORD, :DWORD
-        STD_METHOD WaitForVerticalBlank, :THIS_, :HANDLE
-        STD_METHOD GetAvailableVidMem, :THIS_, :LPDWORD, :LPDWORD
-        STD_METHOD GetSurfaceFromDC, :THIS_, :ptr LPDIRECTDRAWSURFACE7
-        STD_METHOD RestoreAllSurfaces, :THIS_
-        STD_METHOD TestCooperativeLevel, :THIS_
-        STD_METHOD GetDeviceIdentifier, :THIS_, :DWORD
-        STD_METHOD StartModeTest, :THIS_, :DWORD, :DWORD
-        STD_METHOD EvaluateMode, :THIS_, :ptr DWORD
-      END_DECLARE_INTERFACE_
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectDraw7_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-        IDirectDraw7_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-        IDirectDraw7_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-        IDirectDraw7_Compact macro p
-          exitm <(p) - lpVtbl - Compact (p)>
-        endm
-        IDirectDraw7_CreateClipper macro p, a, b, c_
-          exitm <(p) - lpVtbl - CreateClipper (p, a, b, c_)>
-        endm
-        IDirectDraw7_CreatePalette macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - CreatePalette (p, a, b, c_, d)>
-        endm
-        IDirectDraw7_CreateSurface macro p, a, b, c_
-          exitm <(p) - lpVtbl - CreateSurface (p, a, b, c_)>
-        endm
-        IDirectDraw7_DuplicateSurface macro p, a, b
-          exitm <(p) - lpVtbl - DuplicateSurface (p, a, b)>
-        endm
-        IDirectDraw7_EnumDisplayModes macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - EnumDisplayModes (p, a, b, c_, d)>
-        endm
-        IDirectDraw7_EnumSurfaces macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - EnumSurfaces (p, a, b, c_, d)>
-        endm
-        IDirectDraw7_FlipToGDISurface macro p
-          exitm <(p) - lpVtbl - FlipToGDISurface (p)>
-        endm
-        IDirectDraw7_GetCaps macro p, a, b
-          exitm <(p) - lpVtbl - GetCaps (p, a, b)>
-        endm
-        IDirectDraw7_GetDisplayMode macro p, a
-          exitm <(p) - lpVtbl - GetDisplayMode (p, a)>
-        endm
-        IDirectDraw7_GetFourCCCodes macro p, a, b
-          exitm <(p) - lpVtbl - GetFourCCCodes (p, a, b)>
-        endm
-        IDirectDraw7_GetGDISurface macro p, a
-          exitm <(p) - lpVtbl - GetGDISurface (p, a)>
-        endm
-        IDirectDraw7_GetMonitorFrequency macro p, a
-          exitm <(p) - lpVtbl - GetMonitorFrequency (p, a)>
-        endm
-        IDirectDraw7_GetScanLine macro p, a
-          exitm <(p) - lpVtbl - GetScanLine (p, a)>
-        endm
-        IDirectDraw7_GetVerticalBlankStatus macro p, a
-          exitm <(p) - lpVtbl - GetVerticalBlankStatus (p, a)>
-        endm
-        IDirectDraw7_Initialize macro p, a
-          exitm <(p) - lpVtbl - Initialize (p, a)>
-        endm
-        IDirectDraw7_RestoreDisplayMode macro p
-          exitm <(p) - lpVtbl - RestoreDisplayMode (p)>
-        endm
-        IDirectDraw7_SetCooperativeLevel macro p, a, b
-          exitm <(p) - lpVtbl - SetCooperativeLevel (p, a, b)>
-        endm
-        IDirectDraw7_SetDisplayMode macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - SetDisplayMode (p, a, b, c_, d, e)>
-        endm
-        IDirectDraw7_WaitForVerticalBlank macro p, a, b
-          exitm <(p) - lpVtbl - WaitForVerticalBlank (p, a, b)>
-        endm
-        IDirectDraw7_GetAvailableVidMem macro p, a, b, c_
-          exitm <(p) - lpVtbl - GetAvailableVidMem (p, a, b, c_)>
-        endm
-        IDirectDraw7_GetSurfaceFromDC macro p, a, b
-          exitm <(p) - lpVtbl - GetSurfaceFromDC (p, a, b)>
-        endm
-        IDirectDraw7_RestoreAllSurfaces macro p
-          exitm <(p) - lpVtbl - RestoreAllSurfaces (p)>
-        endm
-        IDirectDraw7_TestCooperativeLevel macro p
-          exitm <(p) - lpVtbl - TestCooperativeLevel (p)>
-        endm
-        IDirectDraw7_GetDeviceIdentifier macro p, a, b
-          exitm <(p) - lpVtbl - GetDeviceIdentifier (p, a, b)>
-        endm
-        IDirectDraw7_StartModeTest macro p, a, b, c_
-          exitm <(p) - lpVtbl - StartModeTest (p, a, b, c_)>
-        endm
-        IDirectDraw7_EvaluateMode macro p, a, b
-          exitm <(p) - lpVtbl - EvaluateMode (p, a, b)>
-        endm
-      else
-        ;[...]
-      endif
+    COM_INTERFACE_BEG IDirectDraw4, IUnknown, <9C59509A-39BD-11D1-8C4A-00C04FD930C5>
+      COM_MTD_STD Compact_
+      COM_MTD_STD CreateClipper, DWORD, ptr LPDIRECTDRAWCLIPPER, ptr IUnknown
+      COM_MTD_STD CreatePalette, DWORD, LPPALETTEENTRY, ptr LPDIRECTDRAWPALETTE, ptr IUnknown
+      COM_MTD_STD CreateSurface, LPDDSURFACEDESC2, ptr LPDIRECTDRAWSURFACE4, ptr IUnknown
+      COM_MTD_STD DuplicateSurface, LPDIRECTDRAWSURFACE4, ptr LPDIRECTDRAWSURFACE4
+      COM_MTD_STD EnumDisplayModes, DWORD, LPDDSURFACEDESC2, LPVOID, LPDDENUMMODESCALLBACK2
+      COM_MTD_STD EnumSurfaces, DWORD, LPDDSURFACEDESC2, LPVOID, LPDDENUMSURFACESCALLBACK2
+      COM_MTD_STD FlipToGDISurface
+      COM_MTD_STD GetCaps, LPDDCAPS, LPDDCAPS
+      COM_MTD_STD GetDisplayMode, LPDDSURFACEDESC2
+      COM_MTD_STD GetFourCCCodes, LPDWORD, LPDWORD
+      COM_MTD_STD GetGDISurface, ptr LPDIRECTDRAWSURFACE4
+      COM_MTD_STD GetMonitorFrequency, LPDWORD
+      COM_MTD_STD GetScanLine, LPDWORD
+      COM_MTD_STD GetVerticalBlankStatus, LPBOOL
+      COM_MTD_STD Initialize, ptr GUID
+      COM_MTD_STD RestoreDisplayMode
+      COM_MTD_STD SetCooperativeLevel, HWND, DWORD
+      COM_MTD_STD SetDisplayMode, DWORD, DWORD, DWORD, DWORD, DWORD
+      COM_MTD_STD WaitForVerticalBlank, DWORD, HANDLE
+      COM_MTD_STD GetAvailableVidMem, LPDDSCAPS2, LPDWORD, LPDWORD
+      COM_MTD_STD GetSurfaceFromDC, HDC, ptr LPDIRECTDRAWSURFACE4
+      COM_MTD_STD RestoreAllSurfaces
+      COM_MTD_STD TestCooperativeLevel
+      COM_MTD_STD GetDeviceIdentifier, LPDDDEVICEIDENTIFIER, DWORD
+    COM_INTERFACE_END
+
+    IDirectDraw4_QueryInterface macro p, a, b
+      .err <IDirectDraw4_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_AddRef macro p
+      .err <IDirectDraw4_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_Release macro p
+      .err <IDirectDraw4_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_Compact macro p
+      .err <IDirectDraw4_Compact: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_CreateClipper macro p, a, b, c_
+      .err <IDirectDraw4_CreateClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_CreatePalette macro p, a, b, c_, d
+      .err <IDirectDraw4_CreatePalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_CreateSurface macro p, a, b, c_
+      .err <IDirectDraw4_CreateSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_DuplicateSurface macro p, a, b
+      .err <IDirectDraw4_DuplicateSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_EnumDisplayModes macro p, a, b, c_, d
+      .err <IDirectDraw4_EnumDisplayModes: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_EnumSurfaces macro p, a, b, c_, d
+      .err <IDirectDraw4_EnumSurfaces: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_FlipToGDISurface macro p
+      .err <IDirectDraw4_FlipToGDISurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_GetCaps macro p, a, b
+      .err <IDirectDraw4_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_GetDisplayMode macro p, a
+      .err <IDirectDraw4_GetDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_GetFourCCCodes macro p, a, b
+      .err <IDirectDraw4_GetFourCCCodes: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_GetGDISurface macro p, a
+      .err <IDirectDraw4_GetGDISurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_GetMonitorFrequency macro p, a
+      .err <IDirectDraw4_GetMonitorFrequency: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_GetScanLine macro p, a
+      .err <IDirectDraw4_GetScanLine: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_GetVerticalBlankStatus macro p, a
+      .err <IDirectDraw4_GetVerticalBlankStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_Initialize macro p, a
+      .err <IDirectDraw4_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_RestoreDisplayMode macro p
+      .err <IDirectDraw4_RestoreDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_SetCooperativeLevel macro p, a, b
+      .err <IDirectDraw4_SetCooperativeLevel: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_SetDisplayMode macro p, a, b, c_, d, e
+      .err <IDirectDraw4_SetDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_WaitForVerticalBlank macro p, a, b
+      .err <IDirectDraw4_WaitForVerticalBlank: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_GetAvailableVidMem macro p, a, b, c_
+      .err <IDirectDraw4_GetAvailableVidMem: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_GetSurfaceFromDC macro p, a, b
+      .err <IDirectDraw4_GetSurfaceFromDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_RestoreAllSurfaces macro p
+      .err <IDirectDraw4_RestoreAllSurfaces: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_TestCooperativeLevel macro p
+      .err <IDirectDraw4_TestCooperativeLevel: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw4_GetDeviceIdentifier macro p, a, b
+      .err <IDirectDraw4_GetDeviceIdentifier: C code, not translated>
+      exitm <0>
+    endm
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDraw7>
     endif
-    if Defined(_WIN32) and  not Defined(_NO_COM)
-      INTERFACE equ <IDirectDrawPalette>
-      DECLARE_INTERFACE_ IDirectDrawPalette, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD GetCaps, :THIS_
-        STD_METHOD GetEntries, :THIS_, :DWORD, :DWORD, :LPPALETTEENTRY
-        STD_METHOD Initialize, :THIS_, :DWORD, :LPPALETTEENTRY
-        STD_METHOD SetEntries, :THIS_, :DWORD, :DWORD, :LPPALETTEENTRY
-      END_DECLARE_INTERFACE_
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectDrawPalette_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-        IDirectDrawPalette_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-        IDirectDrawPalette_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-        IDirectDrawPalette_GetCaps macro p, a
-          exitm <(p) - lpVtbl - GetCaps (p, a)>
-        endm
-        IDirectDrawPalette_GetEntries macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - GetEntries (p, a, b, c_, d)>
-        endm
-        IDirectDrawPalette_Initialize macro p, a, b, c_
-          exitm <(p) - lpVtbl - Initialize (p, a, b, c_)>
-        endm
-        IDirectDrawPalette_SetEntries macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - SetEntries (p, a, b, c_, d)>
-        endm
-      else
-        ;[...]
-      endif
+    COM_INTERFACE_BEG IDirectDraw7, IUnknown, <15E65EC0-3B9C-11D2-B92F-00609797EA5B>
+      COM_MTD_STD Compact_
+      COM_MTD_STD CreateClipper, DWORD, ptr LPDIRECTDRAWCLIPPER, ptr IUnknown
+      COM_MTD_STD CreatePalette, DWORD, LPPALETTEENTRY, ptr LPDIRECTDRAWPALETTE, ptr IUnknown
+      COM_MTD_STD CreateSurface, LPDDSURFACEDESC2, ptr LPDIRECTDRAWSURFACE7, ptr IUnknown
+      COM_MTD_STD DuplicateSurface, LPDIRECTDRAWSURFACE7, ptr LPDIRECTDRAWSURFACE7
+      COM_MTD_STD EnumDisplayModes, DWORD, LPDDSURFACEDESC2, LPVOID, LPDDENUMMODESCALLBACK2
+      COM_MTD_STD EnumSurfaces, DWORD, LPDDSURFACEDESC2, LPVOID, LPDDENUMSURFACESCALLBACK7
+      COM_MTD_STD FlipToGDISurface
+      COM_MTD_STD GetCaps, LPDDCAPS, LPDDCAPS
+      COM_MTD_STD GetDisplayMode, LPDDSURFACEDESC2
+      COM_MTD_STD GetFourCCCodes, LPDWORD, LPDWORD
+      COM_MTD_STD GetGDISurface, ptr LPDIRECTDRAWSURFACE7
+      COM_MTD_STD GetMonitorFrequency, LPDWORD
+      COM_MTD_STD GetScanLine, LPDWORD
+      COM_MTD_STD GetVerticalBlankStatus, LPBOOL
+      COM_MTD_STD Initialize, ptr GUID
+      COM_MTD_STD RestoreDisplayMode
+      COM_MTD_STD SetCooperativeLevel, HWND, DWORD
+      COM_MTD_STD SetDisplayMode, DWORD, DWORD, DWORD, DWORD, DWORD
+      COM_MTD_STD WaitForVerticalBlank, DWORD, HANDLE
+      COM_MTD_STD GetAvailableVidMem, LPDDSCAPS2, LPDWORD, LPDWORD
+      COM_MTD_STD GetSurfaceFromDC, HDC, ptr LPDIRECTDRAWSURFACE7
+      COM_MTD_STD RestoreAllSurfaces
+      COM_MTD_STD TestCooperativeLevel
+      COM_MTD_STD GetDeviceIdentifier, LPDDDEVICEIDENTIFIER2, DWORD
+      COM_MTD_STD StartModeTest, LPSIZE, DWORD, DWORD
+      COM_MTD_STD EvaluateMode, DWORD, ptr DWORD
+    COM_INTERFACE_END
+
+    IDirectDraw7_QueryInterface macro p, a, b
+      .err <IDirectDraw7_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_AddRef macro p
+      .err <IDirectDraw7_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_Release macro p
+      .err <IDirectDraw7_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_Compact macro p
+      .err <IDirectDraw7_Compact: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_CreateClipper macro p, a, b, c_
+      .err <IDirectDraw7_CreateClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_CreatePalette macro p, a, b, c_, d
+      .err <IDirectDraw7_CreatePalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_CreateSurface macro p, a, b, c_
+      .err <IDirectDraw7_CreateSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_DuplicateSurface macro p, a, b
+      .err <IDirectDraw7_DuplicateSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_EnumDisplayModes macro p, a, b, c_, d
+      .err <IDirectDraw7_EnumDisplayModes: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_EnumSurfaces macro p, a, b, c_, d
+      .err <IDirectDraw7_EnumSurfaces: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_FlipToGDISurface macro p
+      .err <IDirectDraw7_FlipToGDISurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_GetCaps macro p, a, b
+      .err <IDirectDraw7_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_GetDisplayMode macro p, a
+      .err <IDirectDraw7_GetDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_GetFourCCCodes macro p, a, b
+      .err <IDirectDraw7_GetFourCCCodes: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_GetGDISurface macro p, a
+      .err <IDirectDraw7_GetGDISurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_GetMonitorFrequency macro p, a
+      .err <IDirectDraw7_GetMonitorFrequency: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_GetScanLine macro p, a
+      .err <IDirectDraw7_GetScanLine: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_GetVerticalBlankStatus macro p, a
+      .err <IDirectDraw7_GetVerticalBlankStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_Initialize macro p, a
+      .err <IDirectDraw7_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_RestoreDisplayMode macro p
+      .err <IDirectDraw7_RestoreDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_SetCooperativeLevel macro p, a, b
+      .err <IDirectDraw7_SetCooperativeLevel: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_SetDisplayMode macro p, a, b, c_, d, e
+      .err <IDirectDraw7_SetDisplayMode: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_WaitForVerticalBlank macro p, a, b
+      .err <IDirectDraw7_WaitForVerticalBlank: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_GetAvailableVidMem macro p, a, b, c_
+      .err <IDirectDraw7_GetAvailableVidMem: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_GetSurfaceFromDC macro p, a, b
+      .err <IDirectDraw7_GetSurfaceFromDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_RestoreAllSurfaces macro p
+      .err <IDirectDraw7_RestoreAllSurfaces: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_TestCooperativeLevel macro p
+      .err <IDirectDraw7_TestCooperativeLevel: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_GetDeviceIdentifier macro p, a, b
+      .err <IDirectDraw7_GetDeviceIdentifier: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_StartModeTest macro p, a, b, c_
+      .err <IDirectDraw7_StartModeTest: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDraw7_EvaluateMode macro p, a, b
+      .err <IDirectDraw7_EvaluateMode: C code, not translated>
+      exitm <0>
+    endm
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDrawPalette>
     endif
-    if Defined(_WIN32) and  not Defined(_NO_COM)
-      INTERFACE equ <IDirectDrawClipper>
-      DECLARE_INTERFACE_ IDirectDrawClipper, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD GetClipList, :THIS_, :LPRGNDATA, :LPDWORD
-        STD_METHOD GetHWnd, :ptr THIS_
-        STD_METHOD Initialize, :THIS_, :DWORD
-        STD_METHOD IsClipListChanged, :ptr THIS_
-        STD_METHOD SetClipList, :THIS_, :DWORD
-        STD_METHOD SetHWnd, :THIS_, :HWND
-      END_DECLARE_INTERFACE_
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectDrawClipper_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-        IDirectDrawClipper_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-        IDirectDrawClipper_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-        IDirectDrawClipper_GetClipList macro p, a, b, c_
-          exitm <(p) - lpVtbl - GetClipList (p, a, b, c_)>
-        endm
-        IDirectDrawClipper_GetHWnd macro p, a
-          exitm <(p) - lpVtbl - GetHWnd (p, a)>
-        endm
-        IDirectDrawClipper_Initialize macro p, a, b
-          exitm <(p) - lpVtbl - Initialize (p, a, b)>
-        endm
-        IDirectDrawClipper_IsClipListChanged macro p, a
-          exitm <(p) - lpVtbl - IsClipListChanged (p, a)>
-        endm
-        IDirectDrawClipper_SetClipList macro p, a, b
-          exitm <(p) - lpVtbl - SetClipList (p, a, b)>
-        endm
-        IDirectDrawClipper_SetHWnd macro p, a, b
-          exitm <(p) - lpVtbl - SetHWnd (p, a, b)>
-        endm
-      else
-        ;[...]
-      endif
+    COM_INTERFACE_BEG IDirectDrawPalette, IUnknown, <6C14DB84-A733-11CE-A521-0020AF0BE560>
+      COM_MTD_STD GetCaps, LPDWORD
+      COM_MTD_STD GetEntries, DWORD, DWORD, DWORD, LPPALETTEENTRY
+      COM_MTD_STD Initialize, LPDIRECTDRAW, DWORD, LPPALETTEENTRY
+      COM_MTD_STD SetEntries, DWORD, DWORD, DWORD, LPPALETTEENTRY
+    COM_INTERFACE_END
+
+    IDirectDrawPalette_QueryInterface macro p, a, b
+      .err <IDirectDrawPalette_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawPalette_AddRef macro p
+      .err <IDirectDrawPalette_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawPalette_Release macro p
+      .err <IDirectDrawPalette_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawPalette_GetCaps macro p, a
+      .err <IDirectDrawPalette_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawPalette_GetEntries macro p, a, b, c_, d
+      .err <IDirectDrawPalette_GetEntries: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawPalette_Initialize macro p, a, b, c_
+      .err <IDirectDrawPalette_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawPalette_SetEntries macro p, a, b, c_, d
+      .err <IDirectDrawPalette_SetEntries: C code, not translated>
+      exitm <0>
+    endm
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDrawClipper>
     endif
-    if Defined(_WIN32) and  not Defined(_NO_COM)
-      INTERFACE equ <IDirectDrawSurface>
-      DECLARE_INTERFACE_ IDirectDrawSurface, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD AddAttachedSurface, :THIS_
-        STD_METHOD AddOverlayDirtyRect, :THIS_
-        STD_METHOD Blt, :THIS_, :LPDIRECTDRAWSURFACE, :LPRECT, :DWORD, :LPDDBLTFX
-        STD_METHOD BltBatch, :THIS_, :DWORD, :DWORD
-        STD_METHOD BltFast, :THIS_, :DWORD, :LPDIRECTDRAWSURFACE, :LPRECT, :DWORD
-        STD_METHOD DeleteAttachedSurface, :THIS_, :LPDIRECTDRAWSURFACE
-        STD_METHOD EnumAttachedSurfaces, :THIS_, :LPDDENUMSURFACESCALLBACK
-        STD_METHOD EnumOverlayZOrders, :THIS_, :LPVOID, :LPDDENUMSURFACESCALLBACK
-        STD_METHOD Flip, :THIS_, :DWORD
-        STD_METHOD GetAttachedSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE
-        STD_METHOD GetBltStatus, :THIS_
-        STD_METHOD GetCaps, :THIS_
-        STD_METHOD GetClipper, :ptr THIS_
-        STD_METHOD GetColorKey, :THIS_, :LPDDCOLORKEY
-        STD_METHOD GetDC, :ptr THIS_
-        STD_METHOD GetFlipStatus, :THIS_
-        STD_METHOD GetOverlayPosition, :THIS_, :LPLONG
-        STD_METHOD GetPalette, :ptr THIS_
-        STD_METHOD GetPixelFormat, :THIS_
-        STD_METHOD GetSurfaceDesc, :THIS_
-        STD_METHOD Initialize, :THIS_, :LPDDSURFACEDESC
-        STD_METHOD IsLost, :THIS_
-        STD_METHOD Lock_, :THIS_, :LPDDSURFACEDESC, :DWORD, :HANDLE
-        STD_METHOD ReleaseDC, :THIS_
-        STD_METHOD Restore, :THIS_
-        STD_METHOD SetClipper, :THIS_
-        STD_METHOD SetColorKey, :THIS_, :LPDDCOLORKEY
-        STD_METHOD SetOverlayPosition, :THIS_, :LONG
-        STD_METHOD SetPalette, :THIS_
-        STD_METHOD Unlock, :THIS_
-        STD_METHOD UpdateOverlay, :THIS_, :LPDIRECTDRAWSURFACE, :LPRECT, :DWORD, :LPDDOVERLAYFX
-        STD_METHOD UpdateOverlayDisplay, :THIS_
-        STD_METHOD UpdateOverlayZOrder, :THIS_, :LPDIRECTDRAWSURFACE
-      END_DECLARE_INTERFACE_
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectDrawSurface_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-        IDirectDrawSurface_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-        IDirectDrawSurface_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-        IDirectDrawSurface_AddAttachedSurface macro p, a
-          exitm <(p) - lpVtbl - AddAttachedSurface (p, a)>
-        endm
-        IDirectDrawSurface_AddOverlayDirtyRect macro p, a
-          exitm <(p) - lpVtbl - AddOverlayDirtyRect (p, a)>
-        endm
-        IDirectDrawSurface_Blt macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - Blt (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface_BltBatch macro p, a, b, c_
-          exitm <(p) - lpVtbl - BltBatch (p, a, b, c_)>
-        endm
-        IDirectDrawSurface_BltFast macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - BltFast (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface_DeleteAttachedSurface macro p, a, b
-          exitm <(p) - lpVtbl - DeleteAttachedSurface (p, a, b)>
-        endm
-        IDirectDrawSurface_EnumAttachedSurfaces macro p, a, b
-          exitm <(p) - lpVtbl - EnumAttachedSurfaces (p, a, b)>
-        endm
-        IDirectDrawSurface_EnumOverlayZOrders macro p, a, b, c_
-          exitm <(p) - lpVtbl - EnumOverlayZOrders (p, a, b, c_)>
-        endm
-        IDirectDrawSurface_Flip macro p, a, b
-          exitm <(p) - lpVtbl - Flip (p, a, b)>
-        endm
-        IDirectDrawSurface_GetAttachedSurface macro p, a, b
-          exitm <(p) - lpVtbl - GetAttachedSurface (p, a, b)>
-        endm
-        IDirectDrawSurface_GetBltStatus macro p, a
-          exitm <(p) - lpVtbl - GetBltStatus (p, a)>
-        endm
-        IDirectDrawSurface_GetCaps macro p, b
-          exitm <(p) - lpVtbl - GetCaps (p, b)>
-        endm
-        IDirectDrawSurface_GetClipper macro p, a
-          exitm <(p) - lpVtbl - GetClipper (p, a)>
-        endm
-        IDirectDrawSurface_GetColorKey macro p, a, b
-          exitm <(p) - lpVtbl - GetColorKey (p, a, b)>
-        endm
-        IDirectDrawSurface_GetDC macro p, a
-          exitm <(p) - lpVtbl - GetDC (p, a)>
-        endm
-        IDirectDrawSurface_GetFlipStatus macro p, a
-          exitm <(p) - lpVtbl - GetFlipStatus (p, a)>
-        endm
-        IDirectDrawSurface_GetOverlayPosition macro p, a, b
-          exitm <(p) - lpVtbl - GetOverlayPosition (p, a, b)>
-        endm
-        IDirectDrawSurface_GetPalette macro p, a
-          exitm <(p) - lpVtbl - GetPalette (p, a)>
-        endm
-        IDirectDrawSurface_GetPixelFormat macro p, a
-          exitm <(p) - lpVtbl - GetPixelFormat (p, a)>
-        endm
-        IDirectDrawSurface_GetSurfaceDesc macro p, a
-          exitm <(p) - lpVtbl - GetSurfaceDesc (p, a)>
-        endm
-        IDirectDrawSurface_Initialize macro p, a, b
-          exitm <(p) - lpVtbl - Initialize (p, a, b)>
-        endm
-        IDirectDrawSurface_IsLost macro p
-          exitm <(p) - lpVtbl - IsLost (p)>
-        endm
-        IDirectDrawSurface_Lock macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - Lock (p, a, b, c_, d)>
-        endm
-        IDirectDrawSurface_ReleaseDC macro p, a
-          exitm <(p) - lpVtbl - ReleaseDC (p, a)>
-        endm
-        IDirectDrawSurface_Restore macro p
-          exitm <(p) - lpVtbl - Restore (p)>
-        endm
-        IDirectDrawSurface_SetClipper macro p, a
-          exitm <(p) - lpVtbl - SetClipper (p, a)>
-        endm
-        IDirectDrawSurface_SetColorKey macro p, a, b
-          exitm <(p) - lpVtbl - SetColorKey (p, a, b)>
-        endm
-        IDirectDrawSurface_SetOverlayPosition macro p, a, b
-          exitm <(p) - lpVtbl - SetOverlayPosition (p, a, b)>
-        endm
-        IDirectDrawSurface_SetPalette macro p, a
-          exitm <(p) - lpVtbl - SetPalette (p, a)>
-        endm
-        IDirectDrawSurface_Unlock macro p, b
-          exitm <(p) - lpVtbl - Unlock (p, b)>
-        endm
-        IDirectDrawSurface_UpdateOverlay macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - UpdateOverlay (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface_UpdateOverlayDisplay macro p, a
-          exitm <(p) - lpVtbl - UpdateOverlayDisplay (p, a)>
-        endm
-        IDirectDrawSurface_UpdateOverlayZOrder macro p, a, b
-          exitm <(p) - lpVtbl - UpdateOverlayZOrder (p, a, b)>
-        endm
-      else
-        ;[...]
-      endif
-      INTERFACE equ <IDirectDrawSurface2>
-      DECLARE_INTERFACE_ IDirectDrawSurface2, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD AddAttachedSurface, :THIS_
-        STD_METHOD AddOverlayDirtyRect, :THIS_
-        STD_METHOD Blt, :THIS_, :LPDIRECTDRAWSURFACE2, :LPRECT, :DWORD, :LPDDBLTFX
-        STD_METHOD BltBatch, :THIS_, :DWORD, :DWORD
-        STD_METHOD BltFast, :THIS_, :DWORD, :LPDIRECTDRAWSURFACE2, :LPRECT, :DWORD
-        STD_METHOD DeleteAttachedSurface, :THIS_, :LPDIRECTDRAWSURFACE2
-        STD_METHOD EnumAttachedSurfaces, :THIS_, :LPDDENUMSURFACESCALLBACK
-        STD_METHOD EnumOverlayZOrders, :THIS_, :LPVOID, :LPDDENUMSURFACESCALLBACK
-        STD_METHOD Flip, :THIS_, :DWORD
-        STD_METHOD GetAttachedSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE2
-        STD_METHOD GetBltStatus, :THIS_
-        STD_METHOD GetCaps, :THIS_
-        STD_METHOD GetClipper, :ptr THIS_
-        STD_METHOD GetColorKey, :THIS_, :LPDDCOLORKEY
-        STD_METHOD GetDC, :ptr THIS_
-        STD_METHOD GetFlipStatus, :THIS_
-        STD_METHOD GetOverlayPosition, :THIS_, :LPLONG
-        STD_METHOD GetPalette, :ptr THIS_
-        STD_METHOD GetPixelFormat, :THIS_
-        STD_METHOD GetSurfaceDesc, :THIS_
-        STD_METHOD Initialize, :THIS_, :LPDDSURFACEDESC
-        STD_METHOD IsLost, :THIS_
-        STD_METHOD Lock_, :THIS_, :LPDDSURFACEDESC, :DWORD, :HANDLE
-        STD_METHOD ReleaseDC, :THIS_
-        STD_METHOD Restore, :THIS_
-        STD_METHOD SetClipper, :THIS_
-        STD_METHOD SetColorKey, :THIS_, :LPDDCOLORKEY
-        STD_METHOD SetOverlayPosition, :THIS_, :LONG
-        STD_METHOD SetPalette, :THIS_
-        STD_METHOD Unlock, :THIS_
-        STD_METHOD UpdateOverlay, :THIS_, :LPDIRECTDRAWSURFACE2, :LPRECT, :DWORD, :LPDDOVERLAYFX
-        STD_METHOD UpdateOverlayDisplay, :THIS_
-        STD_METHOD UpdateOverlayZOrder, :THIS_, :LPDIRECTDRAWSURFACE2
-        STD_METHOD GetDDInterface, :ptr THIS_
-        STD_METHOD PageLock, :THIS_
-        STD_METHOD PageUnlock, :THIS_
-      END_DECLARE_INTERFACE_
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectDrawSurface2_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-        IDirectDrawSurface2_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-        IDirectDrawSurface2_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-        IDirectDrawSurface2_AddAttachedSurface macro p, a
-          exitm <(p) - lpVtbl - AddAttachedSurface (p, a)>
-        endm
-        IDirectDrawSurface2_AddOverlayDirtyRect macro p, a
-          exitm <(p) - lpVtbl - AddOverlayDirtyRect (p, a)>
-        endm
-        IDirectDrawSurface2_Blt macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - Blt (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface2_BltBatch macro p, a, b, c_
-          exitm <(p) - lpVtbl - BltBatch (p, a, b, c_)>
-        endm
-        IDirectDrawSurface2_BltFast macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - BltFast (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface2_DeleteAttachedSurface macro p, a, b
-          exitm <(p) - lpVtbl - DeleteAttachedSurface (p, a, b)>
-        endm
-        IDirectDrawSurface2_EnumAttachedSurfaces macro p, a, b
-          exitm <(p) - lpVtbl - EnumAttachedSurfaces (p, a, b)>
-        endm
-        IDirectDrawSurface2_EnumOverlayZOrders macro p, a, b, c_
-          exitm <(p) - lpVtbl - EnumOverlayZOrders (p, a, b, c_)>
-        endm
-        IDirectDrawSurface2_Flip macro p, a, b
-          exitm <(p) - lpVtbl - Flip (p, a, b)>
-        endm
-        IDirectDrawSurface2_GetAttachedSurface macro p, a, b
-          exitm <(p) - lpVtbl - GetAttachedSurface (p, a, b)>
-        endm
-        IDirectDrawSurface2_GetBltStatus macro p, a
-          exitm <(p) - lpVtbl - GetBltStatus (p, a)>
-        endm
-        IDirectDrawSurface2_GetCaps macro p, b
-          exitm <(p) - lpVtbl - GetCaps (p, b)>
-        endm
-        IDirectDrawSurface2_GetClipper macro p, a
-          exitm <(p) - lpVtbl - GetClipper (p, a)>
-        endm
-        IDirectDrawSurface2_GetColorKey macro p, a, b
-          exitm <(p) - lpVtbl - GetColorKey (p, a, b)>
-        endm
-        IDirectDrawSurface2_GetDC macro p, a
-          exitm <(p) - lpVtbl - GetDC (p, a)>
-        endm
-        IDirectDrawSurface2_GetFlipStatus macro p, a
-          exitm <(p) - lpVtbl - GetFlipStatus (p, a)>
-        endm
-        IDirectDrawSurface2_GetOverlayPosition macro p, a, b
-          exitm <(p) - lpVtbl - GetOverlayPosition (p, a, b)>
-        endm
-        IDirectDrawSurface2_GetPalette macro p, a
-          exitm <(p) - lpVtbl - GetPalette (p, a)>
-        endm
-        IDirectDrawSurface2_GetPixelFormat macro p, a
-          exitm <(p) - lpVtbl - GetPixelFormat (p, a)>
-        endm
-        IDirectDrawSurface2_GetSurfaceDesc macro p, a
-          exitm <(p) - lpVtbl - GetSurfaceDesc (p, a)>
-        endm
-        IDirectDrawSurface2_Initialize macro p, a, b
-          exitm <(p) - lpVtbl - Initialize (p, a, b)>
-        endm
-        IDirectDrawSurface2_IsLost macro p
-          exitm <(p) - lpVtbl - IsLost (p)>
-        endm
-        IDirectDrawSurface2_Lock macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - Lock (p, a, b, c_, d)>
-        endm
-        IDirectDrawSurface2_ReleaseDC macro p, a
-          exitm <(p) - lpVtbl - ReleaseDC (p, a)>
-        endm
-        IDirectDrawSurface2_Restore macro p
-          exitm <(p) - lpVtbl - Restore (p)>
-        endm
-        IDirectDrawSurface2_SetClipper macro p, a
-          exitm <(p) - lpVtbl - SetClipper (p, a)>
-        endm
-        IDirectDrawSurface2_SetColorKey macro p, a, b
-          exitm <(p) - lpVtbl - SetColorKey (p, a, b)>
-        endm
-        IDirectDrawSurface2_SetOverlayPosition macro p, a, b
-          exitm <(p) - lpVtbl - SetOverlayPosition (p, a, b)>
-        endm
-        IDirectDrawSurface2_SetPalette macro p, a
-          exitm <(p) - lpVtbl - SetPalette (p, a)>
-        endm
-        IDirectDrawSurface2_Unlock macro p, b
-          exitm <(p) - lpVtbl - Unlock (p, b)>
-        endm
-        IDirectDrawSurface2_UpdateOverlay macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - UpdateOverlay (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface2_UpdateOverlayDisplay macro p, a
-          exitm <(p) - lpVtbl - UpdateOverlayDisplay (p, a)>
-        endm
-        IDirectDrawSurface2_UpdateOverlayZOrder macro p, a, b
-          exitm <(p) - lpVtbl - UpdateOverlayZOrder (p, a, b)>
-        endm
-        IDirectDrawSurface2_GetDDInterface macro p, a
-          exitm <(p) - lpVtbl - GetDDInterface (p, a)>
-        endm
-        IDirectDrawSurface2_PageLock macro p, a
-          exitm <(p) - lpVtbl - PageLock (p, a)>
-        endm
-        IDirectDrawSurface2_PageUnlock macro p, a
-          exitm <(p) - lpVtbl - PageUnlock (p, a)>
-        endm
-      else
-        ;[...]
-      endif
-      INTERFACE equ <IDirectDrawSurface3>
-      DECLARE_INTERFACE_ IDirectDrawSurface3, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD AddAttachedSurface, :THIS_
-        STD_METHOD AddOverlayDirtyRect, :THIS_
-        STD_METHOD Blt, :THIS_, :LPDIRECTDRAWSURFACE3, :LPRECT, :DWORD, :LPDDBLTFX
-        STD_METHOD BltBatch, :THIS_, :DWORD, :DWORD
-        STD_METHOD BltFast, :THIS_, :DWORD, :LPDIRECTDRAWSURFACE3, :LPRECT, :DWORD
-        STD_METHOD DeleteAttachedSurface, :THIS_, :LPDIRECTDRAWSURFACE3
-        STD_METHOD EnumAttachedSurfaces, :THIS_, :LPDDENUMSURFACESCALLBACK
-        STD_METHOD EnumOverlayZOrders, :THIS_, :LPVOID, :LPDDENUMSURFACESCALLBACK
-        STD_METHOD Flip, :THIS_, :DWORD
-        STD_METHOD GetAttachedSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE3
-        STD_METHOD GetBltStatus, :THIS_
-        STD_METHOD GetCaps, :THIS_
-        STD_METHOD GetClipper, :ptr THIS_
-        STD_METHOD GetColorKey, :THIS_, :LPDDCOLORKEY
-        STD_METHOD GetDC, :ptr THIS_
-        STD_METHOD GetFlipStatus, :THIS_
-        STD_METHOD GetOverlayPosition, :THIS_, :LPLONG
-        STD_METHOD GetPalette, :ptr THIS_
-        STD_METHOD GetPixelFormat, :THIS_
-        STD_METHOD GetSurfaceDesc, :THIS_
-        STD_METHOD Initialize, :THIS_, :LPDDSURFACEDESC
-        STD_METHOD IsLost, :THIS_
-        STD_METHOD Lock_, :THIS_, :LPDDSURFACEDESC, :DWORD, :HANDLE
-        STD_METHOD ReleaseDC, :THIS_
-        STD_METHOD Restore, :THIS_
-        STD_METHOD SetClipper, :THIS_
-        STD_METHOD SetColorKey, :THIS_, :LPDDCOLORKEY
-        STD_METHOD SetOverlayPosition, :THIS_, :LONG
-        STD_METHOD SetPalette, :THIS_
-        STD_METHOD Unlock, :THIS_
-        STD_METHOD UpdateOverlay, :THIS_, :LPDIRECTDRAWSURFACE3, :LPRECT, :DWORD, :LPDDOVERLAYFX
-        STD_METHOD UpdateOverlayDisplay, :THIS_
-        STD_METHOD UpdateOverlayZOrder, :THIS_, :LPDIRECTDRAWSURFACE3
-        STD_METHOD GetDDInterface, :ptr THIS_
-        STD_METHOD PageLock, :THIS_
-        STD_METHOD PageUnlock, :THIS_
-        STD_METHOD SetSurfaceDesc, :THIS_, :DWORD
-      END_DECLARE_INTERFACE_
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectDrawSurface3_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-        IDirectDrawSurface3_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-        IDirectDrawSurface3_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-        IDirectDrawSurface3_AddAttachedSurface macro p, a
-          exitm <(p) - lpVtbl - AddAttachedSurface (p, a)>
-        endm
-        IDirectDrawSurface3_AddOverlayDirtyRect macro p, a
-          exitm <(p) - lpVtbl - AddOverlayDirtyRect (p, a)>
-        endm
-        IDirectDrawSurface3_Blt macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - Blt (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface3_BltBatch macro p, a, b, c_
-          exitm <(p) - lpVtbl - BltBatch (p, a, b, c_)>
-        endm
-        IDirectDrawSurface3_BltFast macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - BltFast (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface3_DeleteAttachedSurface macro p, a, b
-          exitm <(p) - lpVtbl - DeleteAttachedSurface (p, a, b)>
-        endm
-        IDirectDrawSurface3_EnumAttachedSurfaces macro p, a, b
-          exitm <(p) - lpVtbl - EnumAttachedSurfaces (p, a, b)>
-        endm
-        IDirectDrawSurface3_EnumOverlayZOrders macro p, a, b, c_
-          exitm <(p) - lpVtbl - EnumOverlayZOrders (p, a, b, c_)>
-        endm
-        IDirectDrawSurface3_Flip macro p, a, b
-          exitm <(p) - lpVtbl - Flip (p, a, b)>
-        endm
-        IDirectDrawSurface3_GetAttachedSurface macro p, a, b
-          exitm <(p) - lpVtbl - GetAttachedSurface (p, a, b)>
-        endm
-        IDirectDrawSurface3_GetBltStatus macro p, a
-          exitm <(p) - lpVtbl - GetBltStatus (p, a)>
-        endm
-        IDirectDrawSurface3_GetCaps macro p, b
-          exitm <(p) - lpVtbl - GetCaps (p, b)>
-        endm
-        IDirectDrawSurface3_GetClipper macro p, a
-          exitm <(p) - lpVtbl - GetClipper (p, a)>
-        endm
-        IDirectDrawSurface3_GetColorKey macro p, a, b
-          exitm <(p) - lpVtbl - GetColorKey (p, a, b)>
-        endm
-        IDirectDrawSurface3_GetDC macro p, a
-          exitm <(p) - lpVtbl - GetDC (p, a)>
-        endm
-        IDirectDrawSurface3_GetFlipStatus macro p, a
-          exitm <(p) - lpVtbl - GetFlipStatus (p, a)>
-        endm
-        IDirectDrawSurface3_GetOverlayPosition macro p, a, b
-          exitm <(p) - lpVtbl - GetOverlayPosition (p, a, b)>
-        endm
-        IDirectDrawSurface3_GetPalette macro p, a
-          exitm <(p) - lpVtbl - GetPalette (p, a)>
-        endm
-        IDirectDrawSurface3_GetPixelFormat macro p, a
-          exitm <(p) - lpVtbl - GetPixelFormat (p, a)>
-        endm
-        IDirectDrawSurface3_GetSurfaceDesc macro p, a
-          exitm <(p) - lpVtbl - GetSurfaceDesc (p, a)>
-        endm
-        IDirectDrawSurface3_Initialize macro p, a, b
-          exitm <(p) - lpVtbl - Initialize (p, a, b)>
-        endm
-        IDirectDrawSurface3_IsLost macro p
-          exitm <(p) - lpVtbl - IsLost (p)>
-        endm
-        IDirectDrawSurface3_Lock macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - Lock (p, a, b, c_, d)>
-        endm
-        IDirectDrawSurface3_ReleaseDC macro p, a
-          exitm <(p) - lpVtbl - ReleaseDC (p, a)>
-        endm
-        IDirectDrawSurface3_Restore macro p
-          exitm <(p) - lpVtbl - Restore (p)>
-        endm
-        IDirectDrawSurface3_SetClipper macro p, a
-          exitm <(p) - lpVtbl - SetClipper (p, a)>
-        endm
-        IDirectDrawSurface3_SetColorKey macro p, a, b
-          exitm <(p) - lpVtbl - SetColorKey (p, a, b)>
-        endm
-        IDirectDrawSurface3_SetOverlayPosition macro p, a, b
-          exitm <(p) - lpVtbl - SetOverlayPosition (p, a, b)>
-        endm
-        IDirectDrawSurface3_SetPalette macro p, a
-          exitm <(p) - lpVtbl - SetPalette (p, a)>
-        endm
-        IDirectDrawSurface3_Unlock macro p, b
-          exitm <(p) - lpVtbl - Unlock (p, b)>
-        endm
-        IDirectDrawSurface3_UpdateOverlay macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - UpdateOverlay (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface3_UpdateOverlayDisplay macro p, a
-          exitm <(p) - lpVtbl - UpdateOverlayDisplay (p, a)>
-        endm
-        IDirectDrawSurface3_UpdateOverlayZOrder macro p, a, b
-          exitm <(p) - lpVtbl - UpdateOverlayZOrder (p, a, b)>
-        endm
-        IDirectDrawSurface3_GetDDInterface macro p, a
-          exitm <(p) - lpVtbl - GetDDInterface (p, a)>
-        endm
-        IDirectDrawSurface3_PageLock macro p, a
-          exitm <(p) - lpVtbl - PageLock (p, a)>
-        endm
-        IDirectDrawSurface3_PageUnlock macro p, a
-          exitm <(p) - lpVtbl - PageUnlock (p, a)>
-        endm
-        IDirectDrawSurface3_SetSurfaceDesc macro p, a, b
-          exitm <(p) - lpVtbl - SetSurfaceDesc (p, a, b)>
-        endm
-      else
-        ;[...]
-      endif
-      INTERFACE equ <IDirectDrawSurface4>
-      DECLARE_INTERFACE_ IDirectDrawSurface4, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD AddAttachedSurface, :THIS_
-        STD_METHOD AddOverlayDirtyRect, :THIS_
-        STD_METHOD Blt, :THIS_, :LPDIRECTDRAWSURFACE4, :LPRECT, :DWORD, :LPDDBLTFX
-        STD_METHOD BltBatch, :THIS_, :DWORD, :DWORD
-        STD_METHOD BltFast, :THIS_, :DWORD, :LPDIRECTDRAWSURFACE4, :LPRECT, :DWORD
-        STD_METHOD DeleteAttachedSurface, :THIS_, :LPDIRECTDRAWSURFACE4
-        STD_METHOD EnumAttachedSurfaces, :THIS_, :LPDDENUMSURFACESCALLBACK2
-        STD_METHOD EnumOverlayZOrders, :THIS_, :LPVOID, :LPDDENUMSURFACESCALLBACK2
-        STD_METHOD Flip, :THIS_, :DWORD
-        STD_METHOD GetAttachedSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE4
-        STD_METHOD GetBltStatus, :THIS_
-        STD_METHOD GetCaps, :THIS_
-        STD_METHOD GetClipper, :ptr THIS_
-        STD_METHOD GetColorKey, :THIS_, :LPDDCOLORKEY
-        STD_METHOD GetDC, :ptr THIS_
-        STD_METHOD GetFlipStatus, :THIS_
-        STD_METHOD GetOverlayPosition, :THIS_, :LPLONG
-        STD_METHOD GetPalette, :ptr THIS_
-        STD_METHOD GetPixelFormat, :THIS_
-        STD_METHOD GetSurfaceDesc, :THIS_
-        STD_METHOD Initialize, :THIS_, :LPDDSURFACEDESC2
-        STD_METHOD IsLost, :THIS_
-        STD_METHOD Lock_, :THIS_, :LPDDSURFACEDESC2, :DWORD, :HANDLE
-        STD_METHOD ReleaseDC, :THIS_
-        STD_METHOD Restore, :THIS_
-        STD_METHOD SetClipper, :THIS_
-        STD_METHOD SetColorKey, :THIS_, :LPDDCOLORKEY
-        STD_METHOD SetOverlayPosition, :THIS_, :LONG
-        STD_METHOD SetPalette, :THIS_
-        STD_METHOD Unlock, :THIS_
-        STD_METHOD UpdateOverlay, :THIS_, :LPDIRECTDRAWSURFACE4, :LPRECT, :DWORD, :LPDDOVERLAYFX
-        STD_METHOD UpdateOverlayDisplay, :THIS_
-        STD_METHOD UpdateOverlayZOrder, :THIS_, :LPDIRECTDRAWSURFACE4
-        STD_METHOD GetDDInterface, :ptr THIS_
-        STD_METHOD PageLock, :THIS_
-        STD_METHOD PageUnlock, :THIS_
-        STD_METHOD SetSurfaceDesc, :THIS_, :DWORD
-        STD_METHOD SetPrivateData, :THIS_, :LPVOID, :DWORD, :DWORD
-        STD_METHOD GetPrivateData, :THIS_, :LPVOID, :LPDWORD
-        STD_METHOD FreePrivateData, :THIS_
-        STD_METHOD GetUniquenessValue, :THIS_
-        STD_METHOD ChangeUniquenessValue, :THIS_
-      END_DECLARE_INTERFACE_
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectDrawSurface4_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-        IDirectDrawSurface4_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-        IDirectDrawSurface4_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-        IDirectDrawSurface4_AddAttachedSurface macro p, a
-          exitm <(p) - lpVtbl - AddAttachedSurface (p, a)>
-        endm
-        IDirectDrawSurface4_AddOverlayDirtyRect macro p, a
-          exitm <(p) - lpVtbl - AddOverlayDirtyRect (p, a)>
-        endm
-        IDirectDrawSurface4_Blt macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - Blt (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface4_BltBatch macro p, a, b, c_
-          exitm <(p) - lpVtbl - BltBatch (p, a, b, c_)>
-        endm
-        IDirectDrawSurface4_BltFast macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - BltFast (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface4_DeleteAttachedSurface macro p, a, b
-          exitm <(p) - lpVtbl - DeleteAttachedSurface (p, a, b)>
-        endm
-        IDirectDrawSurface4_EnumAttachedSurfaces macro p, a, b
-          exitm <(p) - lpVtbl - EnumAttachedSurfaces (p, a, b)>
-        endm
-        IDirectDrawSurface4_EnumOverlayZOrders macro p, a, b, c_
-          exitm <(p) - lpVtbl - EnumOverlayZOrders (p, a, b, c_)>
-        endm
-        IDirectDrawSurface4_Flip macro p, a, b
-          exitm <(p) - lpVtbl - Flip (p, a, b)>
-        endm
-        IDirectDrawSurface4_GetAttachedSurface macro p, a, b
-          exitm <(p) - lpVtbl - GetAttachedSurface (p, a, b)>
-        endm
-        IDirectDrawSurface4_GetBltStatus macro p, a
-          exitm <(p) - lpVtbl - GetBltStatus (p, a)>
-        endm
-        IDirectDrawSurface4_GetCaps macro p, b
-          exitm <(p) - lpVtbl - GetCaps (p, b)>
-        endm
-        IDirectDrawSurface4_GetClipper macro p, a
-          exitm <(p) - lpVtbl - GetClipper (p, a)>
-        endm
-        IDirectDrawSurface4_GetColorKey macro p, a, b
-          exitm <(p) - lpVtbl - GetColorKey (p, a, b)>
-        endm
-        IDirectDrawSurface4_GetDC macro p, a
-          exitm <(p) - lpVtbl - GetDC (p, a)>
-        endm
-        IDirectDrawSurface4_GetFlipStatus macro p, a
-          exitm <(p) - lpVtbl - GetFlipStatus (p, a)>
-        endm
-        IDirectDrawSurface4_GetOverlayPosition macro p, a, b
-          exitm <(p) - lpVtbl - GetOverlayPosition (p, a, b)>
-        endm
-        IDirectDrawSurface4_GetPalette macro p, a
-          exitm <(p) - lpVtbl - GetPalette (p, a)>
-        endm
-        IDirectDrawSurface4_GetPixelFormat macro p, a
-          exitm <(p) - lpVtbl - GetPixelFormat (p, a)>
-        endm
-        IDirectDrawSurface4_GetSurfaceDesc macro p, a
-          exitm <(p) - lpVtbl - GetSurfaceDesc (p, a)>
-        endm
-        IDirectDrawSurface4_Initialize macro p, a, b
-          exitm <(p) - lpVtbl - Initialize (p, a, b)>
-        endm
-        IDirectDrawSurface4_IsLost macro p
-          exitm <(p) - lpVtbl - IsLost (p)>
-        endm
-        IDirectDrawSurface4_Lock macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - Lock (p, a, b, c_, d)>
-        endm
-        IDirectDrawSurface4_ReleaseDC macro p, a
-          exitm <(p) - lpVtbl - ReleaseDC (p, a)>
-        endm
-        IDirectDrawSurface4_Restore macro p
-          exitm <(p) - lpVtbl - Restore (p)>
-        endm
-        IDirectDrawSurface4_SetClipper macro p, a
-          exitm <(p) - lpVtbl - SetClipper (p, a)>
-        endm
-        IDirectDrawSurface4_SetColorKey macro p, a, b
-          exitm <(p) - lpVtbl - SetColorKey (p, a, b)>
-        endm
-        IDirectDrawSurface4_SetOverlayPosition macro p, a, b
-          exitm <(p) - lpVtbl - SetOverlayPosition (p, a, b)>
-        endm
-        IDirectDrawSurface4_SetPalette macro p, a
-          exitm <(p) - lpVtbl - SetPalette (p, a)>
-        endm
-        IDirectDrawSurface4_Unlock macro p, b
-          exitm <(p) - lpVtbl - Unlock (p, b)>
-        endm
-        IDirectDrawSurface4_UpdateOverlay macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - UpdateOverlay (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface4_UpdateOverlayDisplay macro p, a
-          exitm <(p) - lpVtbl - UpdateOverlayDisplay (p, a)>
-        endm
-        IDirectDrawSurface4_UpdateOverlayZOrder macro p, a, b
-          exitm <(p) - lpVtbl - UpdateOverlayZOrder (p, a, b)>
-        endm
-        IDirectDrawSurface4_GetDDInterface macro p, a
-          exitm <(p) - lpVtbl - GetDDInterface (p, a)>
-        endm
-        IDirectDrawSurface4_PageLock macro p, a
-          exitm <(p) - lpVtbl - PageLock (p, a)>
-        endm
-        IDirectDrawSurface4_PageUnlock macro p, a
-          exitm <(p) - lpVtbl - PageUnlock (p, a)>
-        endm
-        IDirectDrawSurface4_SetSurfaceDesc macro p, a, b
-          exitm <(p) - lpVtbl - SetSurfaceDesc (p, a, b)>
-        endm
-        IDirectDrawSurface4_SetPrivateData macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - SetPrivateData (p, a, b, c_, d)>
-        endm
-        IDirectDrawSurface4_GetPrivateData macro p, a, b, c_
-          exitm <(p) - lpVtbl - GetPrivateData (p, a, b, c_)>
-        endm
-        IDirectDrawSurface4_FreePrivateData macro p, a
-          exitm <(p) - lpVtbl - FreePrivateData (p, a)>
-        endm
-        IDirectDrawSurface4_GetUniquenessValue macro p, a
-          exitm <(p) - lpVtbl - GetUniquenessValue (p, a)>
-        endm
-        IDirectDrawSurface4_ChangeUniquenessValue macro p
-          exitm <(p) - lpVtbl - ChangeUniquenessValue (p)>
-        endm
-      else
-        ;[...]
-      endif
-      INTERFACE equ <IDirectDrawSurface7>
-      DECLARE_INTERFACE_ IDirectDrawSurface7, IUnknown
-        STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-        STD_METHOD AddRef, :THIS_
-        STD_METHOD Release, :THIS_
-        STD_METHOD AddAttachedSurface, :THIS_
-        STD_METHOD AddOverlayDirtyRect, :THIS_
-        STD_METHOD Blt, :THIS_, :LPDIRECTDRAWSURFACE7, :LPRECT, :DWORD, :LPDDBLTFX
-        STD_METHOD BltBatch, :THIS_, :DWORD, :DWORD
-        STD_METHOD BltFast, :THIS_, :DWORD, :LPDIRECTDRAWSURFACE7, :LPRECT, :DWORD
-        STD_METHOD DeleteAttachedSurface, :THIS_, :LPDIRECTDRAWSURFACE7
-        STD_METHOD EnumAttachedSurfaces, :THIS_, :LPDDENUMSURFACESCALLBACK7
-        STD_METHOD EnumOverlayZOrders, :THIS_, :LPVOID, :LPDDENUMSURFACESCALLBACK7
-        STD_METHOD Flip, :THIS_, :DWORD
-        STD_METHOD GetAttachedSurface, :THIS_, :ptr LPDIRECTDRAWSURFACE7
-        STD_METHOD GetBltStatus, :THIS_
-        STD_METHOD GetCaps, :THIS_
-        STD_METHOD GetClipper, :ptr THIS_
-        STD_METHOD GetColorKey, :THIS_, :LPDDCOLORKEY
-        STD_METHOD GetDC, :ptr THIS_
-        STD_METHOD GetFlipStatus, :THIS_
-        STD_METHOD GetOverlayPosition, :THIS_, :LPLONG
-        STD_METHOD GetPalette, :ptr THIS_
-        STD_METHOD GetPixelFormat, :THIS_
-        STD_METHOD GetSurfaceDesc, :THIS_
-        STD_METHOD Initialize, :THIS_, :LPDDSURFACEDESC2
-        STD_METHOD IsLost, :THIS_
-        STD_METHOD Lock_, :THIS_, :LPDDSURFACEDESC2, :DWORD, :HANDLE
-        STD_METHOD ReleaseDC, :THIS_
-        STD_METHOD Restore, :THIS_
-        STD_METHOD SetClipper, :THIS_
-        STD_METHOD SetColorKey, :THIS_, :LPDDCOLORKEY
-        STD_METHOD SetOverlayPosition, :THIS_, :LONG
-        STD_METHOD SetPalette, :THIS_
-        STD_METHOD Unlock, :THIS_
-        STD_METHOD UpdateOverlay, :THIS_, :LPDIRECTDRAWSURFACE7, :LPRECT, :DWORD, :LPDDOVERLAYFX
-        STD_METHOD UpdateOverlayDisplay, :THIS_
-        STD_METHOD UpdateOverlayZOrder, :THIS_, :LPDIRECTDRAWSURFACE7
-        STD_METHOD GetDDInterface, :ptr THIS_
-        STD_METHOD PageLock, :THIS_
-        STD_METHOD PageUnlock, :THIS_
-        STD_METHOD SetSurfaceDesc, :THIS_, :DWORD
-        STD_METHOD SetPrivateData, :THIS_, :LPVOID, :DWORD, :DWORD
-        STD_METHOD GetPrivateData, :THIS_, :LPVOID, :LPDWORD
-        STD_METHOD FreePrivateData, :THIS_
-        STD_METHOD GetUniquenessValue, :THIS_
-        STD_METHOD ChangeUniquenessValue, :THIS_
-        STD_METHOD SetPriority, :THIS_
-        STD_METHOD GetPriority, :THIS_
-        STD_METHOD SetLOD, :THIS_
-        STD_METHOD GetLOD, :THIS_
-      END_DECLARE_INTERFACE_
-      if  not Defined(__cplusplus) or Defined(CINTERFACE)
-        IDirectDrawSurface7_QueryInterface macro p, a, b
-          exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-        endm
-        IDirectDrawSurface7_AddRef macro p
-          exitm <(p) - lpVtbl - AddRef (p)>
-        endm
-        IDirectDrawSurface7_Release macro p
-          exitm <(p) - lpVtbl - Release (p)>
-        endm
-        IDirectDrawSurface7_AddAttachedSurface macro p, a
-          exitm <(p) - lpVtbl - AddAttachedSurface (p, a)>
-        endm
-        IDirectDrawSurface7_AddOverlayDirtyRect macro p, a
-          exitm <(p) - lpVtbl - AddOverlayDirtyRect (p, a)>
-        endm
-        IDirectDrawSurface7_Blt macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - Blt (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface7_BltBatch macro p, a, b, c_
-          exitm <(p) - lpVtbl - BltBatch (p, a, b, c_)>
-        endm
-        IDirectDrawSurface7_BltFast macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - BltFast (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface7_DeleteAttachedSurface macro p, a, b
-          exitm <(p) - lpVtbl - DeleteAttachedSurface (p, a, b)>
-        endm
-        IDirectDrawSurface7_EnumAttachedSurfaces macro p, a, b
-          exitm <(p) - lpVtbl - EnumAttachedSurfaces (p, a, b)>
-        endm
-        IDirectDrawSurface7_EnumOverlayZOrders macro p, a, b, c_
-          exitm <(p) - lpVtbl - EnumOverlayZOrders (p, a, b, c_)>
-        endm
-        IDirectDrawSurface7_Flip macro p, a, b
-          exitm <(p) - lpVtbl - Flip (p, a, b)>
-        endm
-        IDirectDrawSurface7_GetAttachedSurface macro p, a, b
-          exitm <(p) - lpVtbl - GetAttachedSurface (p, a, b)>
-        endm
-        IDirectDrawSurface7_GetBltStatus macro p, a
-          exitm <(p) - lpVtbl - GetBltStatus (p, a)>
-        endm
-        IDirectDrawSurface7_GetCaps macro p, b
-          exitm <(p) - lpVtbl - GetCaps (p, b)>
-        endm
-        IDirectDrawSurface7_GetClipper macro p, a
-          exitm <(p) - lpVtbl - GetClipper (p, a)>
-        endm
-        IDirectDrawSurface7_GetColorKey macro p, a, b
-          exitm <(p) - lpVtbl - GetColorKey (p, a, b)>
-        endm
-        IDirectDrawSurface7_GetDC macro p, a
-          exitm <(p) - lpVtbl - GetDC (p, a)>
-        endm
-        IDirectDrawSurface7_GetFlipStatus macro p, a
-          exitm <(p) - lpVtbl - GetFlipStatus (p, a)>
-        endm
-        IDirectDrawSurface7_GetOverlayPosition macro p, a, b
-          exitm <(p) - lpVtbl - GetOverlayPosition (p, a, b)>
-        endm
-        IDirectDrawSurface7_GetPalette macro p, a
-          exitm <(p) - lpVtbl - GetPalette (p, a)>
-        endm
-        IDirectDrawSurface7_GetPixelFormat macro p, a
-          exitm <(p) - lpVtbl - GetPixelFormat (p, a)>
-        endm
-        IDirectDrawSurface7_GetSurfaceDesc macro p, a
-          exitm <(p) - lpVtbl - GetSurfaceDesc (p, a)>
-        endm
-        IDirectDrawSurface7_Initialize macro p, a, b
-          exitm <(p) - lpVtbl - Initialize (p, a, b)>
-        endm
-        IDirectDrawSurface7_IsLost macro p
-          exitm <(p) - lpVtbl - IsLost (p)>
-        endm
-        IDirectDrawSurface7_Lock macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - Lock (p, a, b, c_, d)>
-        endm
-        IDirectDrawSurface7_ReleaseDC macro p, a
-          exitm <(p) - lpVtbl - ReleaseDC (p, a)>
-        endm
-        IDirectDrawSurface7_Restore macro p
-          exitm <(p) - lpVtbl - Restore (p)>
-        endm
-        IDirectDrawSurface7_SetClipper macro p, a
-          exitm <(p) - lpVtbl - SetClipper (p, a)>
-        endm
-        IDirectDrawSurface7_SetColorKey macro p, a, b
-          exitm <(p) - lpVtbl - SetColorKey (p, a, b)>
-        endm
-        IDirectDrawSurface7_SetOverlayPosition macro p, a, b
-          exitm <(p) - lpVtbl - SetOverlayPosition (p, a, b)>
-        endm
-        IDirectDrawSurface7_SetPalette macro p, a
-          exitm <(p) - lpVtbl - SetPalette (p, a)>
-        endm
-        IDirectDrawSurface7_Unlock macro p, b
-          exitm <(p) - lpVtbl - Unlock (p, b)>
-        endm
-        IDirectDrawSurface7_UpdateOverlay macro p, a, b, c_, d, e
-          exitm <(p) - lpVtbl - UpdateOverlay (p, a, b, c_, d, e)>
-        endm
-        IDirectDrawSurface7_UpdateOverlayDisplay macro p, a
-          exitm <(p) - lpVtbl - UpdateOverlayDisplay (p, a)>
-        endm
-        IDirectDrawSurface7_UpdateOverlayZOrder macro p, a, b
-          exitm <(p) - lpVtbl - UpdateOverlayZOrder (p, a, b)>
-        endm
-        IDirectDrawSurface7_GetDDInterface macro p, a
-          exitm <(p) - lpVtbl - GetDDInterface (p, a)>
-        endm
-        IDirectDrawSurface7_PageLock macro p, a
-          exitm <(p) - lpVtbl - PageLock (p, a)>
-        endm
-        IDirectDrawSurface7_PageUnlock macro p, a
-          exitm <(p) - lpVtbl - PageUnlock (p, a)>
-        endm
-        IDirectDrawSurface7_SetSurfaceDesc macro p, a, b
-          exitm <(p) - lpVtbl - SetSurfaceDesc (p, a, b)>
-        endm
-        IDirectDrawSurface7_SetPrivateData macro p, a, b, c_, d
-          exitm <(p) - lpVtbl - SetPrivateData (p, a, b, c_, d)>
-        endm
-        IDirectDrawSurface7_GetPrivateData macro p, a, b, c_
-          exitm <(p) - lpVtbl - GetPrivateData (p, a, b, c_)>
-        endm
-        IDirectDrawSurface7_FreePrivateData macro p, a
-          exitm <(p) - lpVtbl - FreePrivateData (p, a)>
-        endm
-        IDirectDrawSurface7_GetUniquenessValue macro p, a
-          exitm <(p) - lpVtbl - GetUniquenessValue (p, a)>
-        endm
-        IDirectDrawSurface7_ChangeUniquenessValue macro p
-          exitm <(p) - lpVtbl - ChangeUniquenessValue (p)>
-        endm
-        IDirectDrawSurface7_SetPriority macro p, a
-          exitm <(p) - lpVtbl - SetPriority (p, a)>
-        endm
-        IDirectDrawSurface7_GetPriority macro p, a
-          exitm <(p) - lpVtbl - GetPriority (p, a)>
-        endm
-        IDirectDrawSurface7_SetLOD macro p, a
-          exitm <(p) - lpVtbl - SetLOD (p, a)>
-        endm
-        IDirectDrawSurface7_GetLOD macro p, a
-          exitm <(p) - lpVtbl - GetLOD (p, a)>
-        endm
-      else
-        ;[...]
-      endif
-      if Defined(_WIN32) and  not Defined(_NO_COM)
-        INTERFACE equ <IDirectDrawColorControl>
-        DECLARE_INTERFACE_ IDirectDrawColorControl, IUnknown
-          STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-          STD_METHOD AddRef, :THIS_
-          STD_METHOD Release, :THIS_
-          STD_METHOD GetColorControls, :THIS_
-          STD_METHOD SetColorControls, :THIS_
-        END_DECLARE_INTERFACE_
-        if  not Defined(__cplusplus) or Defined(CINTERFACE)
-          IDirectDrawColorControl_QueryInterface macro p, a, b
-            exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-          endm
-          IDirectDrawColorControl_AddRef macro p
-            exitm <(p) - lpVtbl - AddRef (p)>
-          endm
-          IDirectDrawColorControl_Release macro p
-            exitm <(p) - lpVtbl - Release (p)>
-          endm
-          IDirectDrawColorControl_GetColorControls macro p, a
-            exitm <(p) - lpVtbl - GetColorControls (p, a)>
-          endm
-          IDirectDrawColorControl_SetColorControls macro p, a
-            exitm <(p) - lpVtbl - SetColorControls (p, a)>
-          endm
-        else
-          ;[...]
-        endif
-      endif
-      if Defined(_WIN32) and  not Defined(_NO_COM)
-        INTERFACE equ <IDirectDrawGammaControl>
-        DECLARE_INTERFACE_ IDirectDrawGammaControl, IUnknown
-          STD_METHOD QueryInterface, :THIS_, :ptr LPVOID
-          STD_METHOD AddRef, :THIS_
-          STD_METHOD Release, :THIS_
-          STD_METHOD GetGammaRamp, :THIS_, :LPDDGAMMARAMP
-          STD_METHOD SetGammaRamp, :THIS_, :LPDDGAMMARAMP
-        END_DECLARE_INTERFACE_
-        if  not Defined(__cplusplus) or Defined(CINTERFACE)
-          IDirectDrawGammaControl_QueryInterface macro p, a, b
-            exitm <(p) - lpVtbl - QueryInterface (p, a, b)>
-          endm
-          IDirectDrawGammaControl_AddRef macro p
-            exitm <(p) - lpVtbl - AddRef (p)>
-          endm
-          IDirectDrawGammaControl_Release macro p
-            exitm <(p) - lpVtbl - Release (p)>
-          endm
-          IDirectDrawGammaControl_GetGammaRamp macro p, a, b
-            exitm <(p) - lpVtbl - GetGammaRamp (p, a, b)>
-          endm
-          IDirectDrawGammaControl_SetGammaRamp macro p, a, b
-            exitm <(p) - lpVtbl - SetGammaRamp (p, a, b)>
-          endm
-        else
-          ;[...]
-        endif
-      endif
+    COM_INTERFACE_BEG IDirectDrawClipper, IUnknown, <6C14DB85-A733-11CE-A521-0020AF0BE560>
+      COM_MTD_STD GetClipList, LPRECT, LPRGNDATA, LPDWORD
+      COM_MTD_STD GetHWnd, ptr HWND
+      COM_MTD_STD Initialize, LPDIRECTDRAW, DWORD
+      COM_MTD_STD IsClipListChanged, ptr BOOL
+      COM_MTD_STD SetClipList, LPRGNDATA, DWORD
+      COM_MTD_STD SetHWnd, DWORD, HWND
+    COM_INTERFACE_END
+
+    IDirectDrawClipper_QueryInterface macro p, a, b
+      .err <IDirectDrawClipper_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawClipper_AddRef macro p
+      .err <IDirectDrawClipper_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawClipper_Release macro p
+      .err <IDirectDrawClipper_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawClipper_GetClipList macro p, a, b, c_
+      .err <IDirectDrawClipper_GetClipList: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawClipper_GetHWnd macro p, a
+      .err <IDirectDrawClipper_GetHWnd: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawClipper_Initialize macro p, a, b
+      .err <IDirectDrawClipper_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawClipper_IsClipListChanged macro p, a
+      .err <IDirectDrawClipper_IsClipListChanged: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawClipper_SetClipList macro p, a, b
+      .err <IDirectDrawClipper_SetClipList: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawClipper_SetHWnd macro p, a, b
+      .err <IDirectDrawClipper_SetHWnd: C code, not translated>
+      exitm <0>
+    endm
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDrawSurface>
     endif
+    COM_INTERFACE_BEG IDirectDrawSurface, IUnknown, <6C14DB81-A733-11CE-A521-0020AF0BE560>
+      COM_MTD_STD AddAttachedSurface, LPDIRECTDRAWSURFACE
+      COM_MTD_STD AddOverlayDirtyRect, LPRECT
+      COM_MTD_STD Blt, LPRECT, LPDIRECTDRAWSURFACE, LPRECT, DWORD, LPDDBLTFX
+      COM_MTD_STD BltBatch, LPDDBLTBATCH, DWORD, DWORD
+      COM_MTD_STD BltFast, DWORD, DWORD, LPDIRECTDRAWSURFACE, LPRECT, DWORD
+      COM_MTD_STD DeleteAttachedSurface, DWORD, LPDIRECTDRAWSURFACE
+      COM_MTD_STD EnumAttachedSurfaces, LPVOID, LPDDENUMSURFACESCALLBACK
+      COM_MTD_STD EnumOverlayZOrders, DWORD, LPVOID, LPDDENUMSURFACESCALLBACK
+      COM_MTD_STD Flip, LPDIRECTDRAWSURFACE, DWORD
+      COM_MTD_STD GetAttachedSurface, LPDDSCAPS, ptr LPDIRECTDRAWSURFACE
+      COM_MTD_STD GetBltStatus, DWORD
+      COM_MTD_STD GetCaps, LPDDSCAPS
+      COM_MTD_STD GetClipper, ptr LPDIRECTDRAWCLIPPER
+      COM_MTD_STD GetColorKey, DWORD, LPDDCOLORKEY
+      COM_MTD_STD GetDC, ptr HDC
+      COM_MTD_STD GetFlipStatus, DWORD
+      COM_MTD_STD GetOverlayPosition, LPLONG, LPLONG
+      COM_MTD_STD GetPalette, ptr LPDIRECTDRAWPALETTE
+      COM_MTD_STD GetPixelFormat, LPDDPIXELFORMAT
+      COM_MTD_STD GetSurfaceDesc, LPDDSURFACEDESC
+      COM_MTD_STD Initialize, LPDIRECTDRAW, LPDDSURFACEDESC
+      COM_MTD_STD IsLost
+      COM_MTD_STD Lock_, LPRECT, LPDDSURFACEDESC, DWORD, HANDLE
+      COM_MTD_STD ReleaseDC, HDC
+      COM_MTD_STD Restore
+      COM_MTD_STD SetClipper, LPDIRECTDRAWCLIPPER
+      COM_MTD_STD SetColorKey, DWORD, LPDDCOLORKEY
+      COM_MTD_STD SetOverlayPosition, LONG, LONG
+      COM_MTD_STD SetPalette, LPDIRECTDRAWPALETTE
+      COM_MTD_STD Unlock, LPVOID
+      COM_MTD_STD UpdateOverlay, LPRECT, LPDIRECTDRAWSURFACE, LPRECT, DWORD, LPDDOVERLAYFX
+      COM_MTD_STD UpdateOverlayDisplay, DWORD
+      COM_MTD_STD UpdateOverlayZOrder, DWORD, LPDIRECTDRAWSURFACE
+    COM_INTERFACE_END
+
+    IDirectDrawSurface_QueryInterface macro p, a, b
+      .err <IDirectDrawSurface_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_AddRef macro p
+      .err <IDirectDrawSurface_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_Release macro p
+      .err <IDirectDrawSurface_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_AddAttachedSurface macro p, a
+      .err <IDirectDrawSurface_AddAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_AddOverlayDirtyRect macro p, a
+      .err <IDirectDrawSurface_AddOverlayDirtyRect: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_Blt macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface_Blt: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_BltBatch macro p, a, b, c_
+      .err <IDirectDrawSurface_BltBatch: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_BltFast macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface_BltFast: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_DeleteAttachedSurface macro p, a, b
+      .err <IDirectDrawSurface_DeleteAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_EnumAttachedSurfaces macro p, a, b
+      .err <IDirectDrawSurface_EnumAttachedSurfaces: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_EnumOverlayZOrders macro p, a, b, c_
+      .err <IDirectDrawSurface_EnumOverlayZOrders: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_Flip macro p, a, b
+      .err <IDirectDrawSurface_Flip: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_GetAttachedSurface macro p, a, b
+      .err <IDirectDrawSurface_GetAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_GetBltStatus macro p, a
+      .err <IDirectDrawSurface_GetBltStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_GetCaps macro p, b
+      .err <IDirectDrawSurface_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_GetClipper macro p, a
+      .err <IDirectDrawSurface_GetClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_GetColorKey macro p, a, b
+      .err <IDirectDrawSurface_GetColorKey: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_GetDC macro p, a
+      .err <IDirectDrawSurface_GetDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_GetFlipStatus macro p, a
+      .err <IDirectDrawSurface_GetFlipStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_GetOverlayPosition macro p, a, b
+      .err <IDirectDrawSurface_GetOverlayPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_GetPalette macro p, a
+      .err <IDirectDrawSurface_GetPalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_GetPixelFormat macro p, a
+      .err <IDirectDrawSurface_GetPixelFormat: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_GetSurfaceDesc macro p, a
+      .err <IDirectDrawSurface_GetSurfaceDesc: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_Initialize macro p, a, b
+      .err <IDirectDrawSurface_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_IsLost macro p
+      .err <IDirectDrawSurface_IsLost: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_Lock macro p, a, b, c_, d
+      .err <IDirectDrawSurface_Lock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_ReleaseDC macro p, a
+      .err <IDirectDrawSurface_ReleaseDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_Restore macro p
+      .err <IDirectDrawSurface_Restore: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_SetClipper macro p, a
+      .err <IDirectDrawSurface_SetClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_SetColorKey macro p, a, b
+      .err <IDirectDrawSurface_SetColorKey: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_SetOverlayPosition macro p, a, b
+      .err <IDirectDrawSurface_SetOverlayPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_SetPalette macro p, a
+      .err <IDirectDrawSurface_SetPalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_Unlock macro p, b
+      .err <IDirectDrawSurface_Unlock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_UpdateOverlay macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface_UpdateOverlay: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_UpdateOverlayDisplay macro p, a
+      .err <IDirectDrawSurface_UpdateOverlayDisplay: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface_UpdateOverlayZOrder macro p, a, b
+      .err <IDirectDrawSurface_UpdateOverlayZOrder: C code, not translated>
+      exitm <0>
+    endm
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDrawSurface2>
+    endif
+    COM_INTERFACE_BEG IDirectDrawSurface2, IUnknown, <57805885-6EEC-11CF-9441-A82303C10E27>
+      COM_MTD_STD AddAttachedSurface, LPDIRECTDRAWSURFACE2
+      COM_MTD_STD AddOverlayDirtyRect, LPRECT
+      COM_MTD_STD Blt, LPRECT, LPDIRECTDRAWSURFACE2, LPRECT, DWORD, LPDDBLTFX
+      COM_MTD_STD BltBatch, LPDDBLTBATCH, DWORD, DWORD
+      COM_MTD_STD BltFast, DWORD, DWORD, LPDIRECTDRAWSURFACE2, LPRECT, DWORD
+      COM_MTD_STD DeleteAttachedSurface, DWORD, LPDIRECTDRAWSURFACE2
+      COM_MTD_STD EnumAttachedSurfaces, LPVOID, LPDDENUMSURFACESCALLBACK
+      COM_MTD_STD EnumOverlayZOrders, DWORD, LPVOID, LPDDENUMSURFACESCALLBACK
+      COM_MTD_STD Flip, LPDIRECTDRAWSURFACE2, DWORD
+      COM_MTD_STD GetAttachedSurface, LPDDSCAPS, ptr LPDIRECTDRAWSURFACE2
+      COM_MTD_STD GetBltStatus, DWORD
+      COM_MTD_STD GetCaps, LPDDSCAPS
+      COM_MTD_STD GetClipper, ptr LPDIRECTDRAWCLIPPER
+      COM_MTD_STD GetColorKey, DWORD, LPDDCOLORKEY
+      COM_MTD_STD GetDC, ptr HDC
+      COM_MTD_STD GetFlipStatus, DWORD
+      COM_MTD_STD GetOverlayPosition, LPLONG, LPLONG
+      COM_MTD_STD GetPalette, ptr LPDIRECTDRAWPALETTE
+      COM_MTD_STD GetPixelFormat, LPDDPIXELFORMAT
+      COM_MTD_STD GetSurfaceDesc, LPDDSURFACEDESC
+      COM_MTD_STD Initialize, LPDIRECTDRAW, LPDDSURFACEDESC
+      COM_MTD_STD IsLost
+      COM_MTD_STD Lock_, LPRECT, LPDDSURFACEDESC, DWORD, HANDLE
+      COM_MTD_STD ReleaseDC, HDC
+      COM_MTD_STD Restore
+      COM_MTD_STD SetClipper, LPDIRECTDRAWCLIPPER
+      COM_MTD_STD SetColorKey, DWORD, LPDDCOLORKEY
+      COM_MTD_STD SetOverlayPosition, LONG, LONG
+      COM_MTD_STD SetPalette, LPDIRECTDRAWPALETTE
+      COM_MTD_STD Unlock, LPVOID
+      COM_MTD_STD UpdateOverlay, LPRECT, LPDIRECTDRAWSURFACE2, LPRECT, DWORD, LPDDOVERLAYFX
+      COM_MTD_STD UpdateOverlayDisplay, DWORD
+      COM_MTD_STD UpdateOverlayZOrder, DWORD, LPDIRECTDRAWSURFACE2
+      COM_MTD_STD GetDDInterface, ptr LPVOID
+      COM_MTD_STD PageLock, DWORD
+      COM_MTD_STD PageUnlock, DWORD
+    COM_INTERFACE_END
+
+    IDirectDrawSurface2_QueryInterface macro p, a, b
+      .err <IDirectDrawSurface2_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_AddRef macro p
+      .err <IDirectDrawSurface2_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_Release macro p
+      .err <IDirectDrawSurface2_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_AddAttachedSurface macro p, a
+      .err <IDirectDrawSurface2_AddAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_AddOverlayDirtyRect macro p, a
+      .err <IDirectDrawSurface2_AddOverlayDirtyRect: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_Blt macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface2_Blt: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_BltBatch macro p, a, b, c_
+      .err <IDirectDrawSurface2_BltBatch: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_BltFast macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface2_BltFast: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_DeleteAttachedSurface macro p, a, b
+      .err <IDirectDrawSurface2_DeleteAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_EnumAttachedSurfaces macro p, a, b
+      .err <IDirectDrawSurface2_EnumAttachedSurfaces: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_EnumOverlayZOrders macro p, a, b, c_
+      .err <IDirectDrawSurface2_EnumOverlayZOrders: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_Flip macro p, a, b
+      .err <IDirectDrawSurface2_Flip: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetAttachedSurface macro p, a, b
+      .err <IDirectDrawSurface2_GetAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetBltStatus macro p, a
+      .err <IDirectDrawSurface2_GetBltStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetCaps macro p, b
+      .err <IDirectDrawSurface2_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetClipper macro p, a
+      .err <IDirectDrawSurface2_GetClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetColorKey macro p, a, b
+      .err <IDirectDrawSurface2_GetColorKey: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetDC macro p, a
+      .err <IDirectDrawSurface2_GetDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetFlipStatus macro p, a
+      .err <IDirectDrawSurface2_GetFlipStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetOverlayPosition macro p, a, b
+      .err <IDirectDrawSurface2_GetOverlayPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetPalette macro p, a
+      .err <IDirectDrawSurface2_GetPalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetPixelFormat macro p, a
+      .err <IDirectDrawSurface2_GetPixelFormat: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetSurfaceDesc macro p, a
+      .err <IDirectDrawSurface2_GetSurfaceDesc: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_Initialize macro p, a, b
+      .err <IDirectDrawSurface2_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_IsLost macro p
+      .err <IDirectDrawSurface2_IsLost: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_Lock macro p, a, b, c_, d
+      .err <IDirectDrawSurface2_Lock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_ReleaseDC macro p, a
+      .err <IDirectDrawSurface2_ReleaseDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_Restore macro p
+      .err <IDirectDrawSurface2_Restore: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_SetClipper macro p, a
+      .err <IDirectDrawSurface2_SetClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_SetColorKey macro p, a, b
+      .err <IDirectDrawSurface2_SetColorKey: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_SetOverlayPosition macro p, a, b
+      .err <IDirectDrawSurface2_SetOverlayPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_SetPalette macro p, a
+      .err <IDirectDrawSurface2_SetPalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_Unlock macro p, b
+      .err <IDirectDrawSurface2_Unlock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_UpdateOverlay macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface2_UpdateOverlay: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_UpdateOverlayDisplay macro p, a
+      .err <IDirectDrawSurface2_UpdateOverlayDisplay: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_UpdateOverlayZOrder macro p, a, b
+      .err <IDirectDrawSurface2_UpdateOverlayZOrder: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_GetDDInterface macro p, a
+      .err <IDirectDrawSurface2_GetDDInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_PageLock macro p, a
+      .err <IDirectDrawSurface2_PageLock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface2_PageUnlock macro p, a
+      .err <IDirectDrawSurface2_PageUnlock: C code, not translated>
+      exitm <0>
+    endm
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDrawSurface3>
+    endif
+    COM_INTERFACE_BEG IDirectDrawSurface3, IUnknown, <DA044E00-69B2-11D0-A1D5-00AA00B8DFBB>
+      COM_MTD_STD AddAttachedSurface, LPDIRECTDRAWSURFACE3
+      COM_MTD_STD AddOverlayDirtyRect, LPRECT
+      COM_MTD_STD Blt, LPRECT, LPDIRECTDRAWSURFACE3, LPRECT, DWORD, LPDDBLTFX
+      COM_MTD_STD BltBatch, LPDDBLTBATCH, DWORD, DWORD
+      COM_MTD_STD BltFast, DWORD, DWORD, LPDIRECTDRAWSURFACE3, LPRECT, DWORD
+      COM_MTD_STD DeleteAttachedSurface, DWORD, LPDIRECTDRAWSURFACE3
+      COM_MTD_STD EnumAttachedSurfaces, LPVOID, LPDDENUMSURFACESCALLBACK
+      COM_MTD_STD EnumOverlayZOrders, DWORD, LPVOID, LPDDENUMSURFACESCALLBACK
+      COM_MTD_STD Flip, LPDIRECTDRAWSURFACE3, DWORD
+      COM_MTD_STD GetAttachedSurface, LPDDSCAPS, ptr LPDIRECTDRAWSURFACE3
+      COM_MTD_STD GetBltStatus, DWORD
+      COM_MTD_STD GetCaps, LPDDSCAPS
+      COM_MTD_STD GetClipper, ptr LPDIRECTDRAWCLIPPER
+      COM_MTD_STD GetColorKey, DWORD, LPDDCOLORKEY
+      COM_MTD_STD GetDC, ptr HDC
+      COM_MTD_STD GetFlipStatus, DWORD
+      COM_MTD_STD GetOverlayPosition, LPLONG, LPLONG
+      COM_MTD_STD GetPalette, ptr LPDIRECTDRAWPALETTE
+      COM_MTD_STD GetPixelFormat, LPDDPIXELFORMAT
+      COM_MTD_STD GetSurfaceDesc, LPDDSURFACEDESC
+      COM_MTD_STD Initialize, LPDIRECTDRAW, LPDDSURFACEDESC
+      COM_MTD_STD IsLost
+      COM_MTD_STD Lock_, LPRECT, LPDDSURFACEDESC, DWORD, HANDLE
+      COM_MTD_STD ReleaseDC, HDC
+      COM_MTD_STD Restore
+      COM_MTD_STD SetClipper, LPDIRECTDRAWCLIPPER
+      COM_MTD_STD SetColorKey, DWORD, LPDDCOLORKEY
+      COM_MTD_STD SetOverlayPosition, LONG, LONG
+      COM_MTD_STD SetPalette, LPDIRECTDRAWPALETTE
+      COM_MTD_STD Unlock, LPVOID
+      COM_MTD_STD UpdateOverlay, LPRECT, LPDIRECTDRAWSURFACE3, LPRECT, DWORD, LPDDOVERLAYFX
+      COM_MTD_STD UpdateOverlayDisplay, DWORD
+      COM_MTD_STD UpdateOverlayZOrder, DWORD, LPDIRECTDRAWSURFACE3
+      COM_MTD_STD GetDDInterface, ptr LPVOID
+      COM_MTD_STD PageLock, DWORD
+      COM_MTD_STD PageUnlock, DWORD
+      COM_MTD_STD SetSurfaceDesc, LPDDSURFACEDESC, DWORD
+    COM_INTERFACE_END
+
+    IDirectDrawSurface3_QueryInterface macro p, a, b
+      .err <IDirectDrawSurface3_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_AddRef macro p
+      .err <IDirectDrawSurface3_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_Release macro p
+      .err <IDirectDrawSurface3_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_AddAttachedSurface macro p, a
+      .err <IDirectDrawSurface3_AddAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_AddOverlayDirtyRect macro p, a
+      .err <IDirectDrawSurface3_AddOverlayDirtyRect: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_Blt macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface3_Blt: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_BltBatch macro p, a, b, c_
+      .err <IDirectDrawSurface3_BltBatch: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_BltFast macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface3_BltFast: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_DeleteAttachedSurface macro p, a, b
+      .err <IDirectDrawSurface3_DeleteAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_EnumAttachedSurfaces macro p, a, b
+      .err <IDirectDrawSurface3_EnumAttachedSurfaces: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_EnumOverlayZOrders macro p, a, b, c_
+      .err <IDirectDrawSurface3_EnumOverlayZOrders: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_Flip macro p, a, b
+      .err <IDirectDrawSurface3_Flip: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetAttachedSurface macro p, a, b
+      .err <IDirectDrawSurface3_GetAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetBltStatus macro p, a
+      .err <IDirectDrawSurface3_GetBltStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetCaps macro p, b
+      .err <IDirectDrawSurface3_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetClipper macro p, a
+      .err <IDirectDrawSurface3_GetClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetColorKey macro p, a, b
+      .err <IDirectDrawSurface3_GetColorKey: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetDC macro p, a
+      .err <IDirectDrawSurface3_GetDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetFlipStatus macro p, a
+      .err <IDirectDrawSurface3_GetFlipStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetOverlayPosition macro p, a, b
+      .err <IDirectDrawSurface3_GetOverlayPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetPalette macro p, a
+      .err <IDirectDrawSurface3_GetPalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetPixelFormat macro p, a
+      .err <IDirectDrawSurface3_GetPixelFormat: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetSurfaceDesc macro p, a
+      .err <IDirectDrawSurface3_GetSurfaceDesc: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_Initialize macro p, a, b
+      .err <IDirectDrawSurface3_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_IsLost macro p
+      .err <IDirectDrawSurface3_IsLost: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_Lock macro p, a, b, c_, d
+      .err <IDirectDrawSurface3_Lock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_ReleaseDC macro p, a
+      .err <IDirectDrawSurface3_ReleaseDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_Restore macro p
+      .err <IDirectDrawSurface3_Restore: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_SetClipper macro p, a
+      .err <IDirectDrawSurface3_SetClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_SetColorKey macro p, a, b
+      .err <IDirectDrawSurface3_SetColorKey: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_SetOverlayPosition macro p, a, b
+      .err <IDirectDrawSurface3_SetOverlayPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_SetPalette macro p, a
+      .err <IDirectDrawSurface3_SetPalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_Unlock macro p, b
+      .err <IDirectDrawSurface3_Unlock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_UpdateOverlay macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface3_UpdateOverlay: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_UpdateOverlayDisplay macro p, a
+      .err <IDirectDrawSurface3_UpdateOverlayDisplay: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_UpdateOverlayZOrder macro p, a, b
+      .err <IDirectDrawSurface3_UpdateOverlayZOrder: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_GetDDInterface macro p, a
+      .err <IDirectDrawSurface3_GetDDInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_PageLock macro p, a
+      .err <IDirectDrawSurface3_PageLock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_PageUnlock macro p, a
+      .err <IDirectDrawSurface3_PageUnlock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface3_SetSurfaceDesc macro p, a, b
+      .err <IDirectDrawSurface3_SetSurfaceDesc: C code, not translated>
+      exitm <0>
+    endm
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDrawSurface4>
+    endif
+    COM_INTERFACE_BEG IDirectDrawSurface4, IUnknown, <0B2B8630-AD35-11D0-8EA6-00609797EA5B>
+      COM_MTD_STD AddAttachedSurface, LPDIRECTDRAWSURFACE4
+      COM_MTD_STD AddOverlayDirtyRect, LPRECT
+      COM_MTD_STD Blt, LPRECT, LPDIRECTDRAWSURFACE4, LPRECT, DWORD, LPDDBLTFX
+      COM_MTD_STD BltBatch, LPDDBLTBATCH, DWORD, DWORD
+      COM_MTD_STD BltFast, DWORD, DWORD, LPDIRECTDRAWSURFACE4, LPRECT, DWORD
+      COM_MTD_STD DeleteAttachedSurface, DWORD, LPDIRECTDRAWSURFACE4
+      COM_MTD_STD EnumAttachedSurfaces, LPVOID, LPDDENUMSURFACESCALLBACK2
+      COM_MTD_STD EnumOverlayZOrders, DWORD, LPVOID, LPDDENUMSURFACESCALLBACK2
+      COM_MTD_STD Flip, LPDIRECTDRAWSURFACE4, DWORD
+      COM_MTD_STD GetAttachedSurface, LPDDSCAPS2, ptr LPDIRECTDRAWSURFACE4
+      COM_MTD_STD GetBltStatus, DWORD
+      COM_MTD_STD GetCaps, LPDDSCAPS2
+      COM_MTD_STD GetClipper, ptr LPDIRECTDRAWCLIPPER
+      COM_MTD_STD GetColorKey, DWORD, LPDDCOLORKEY
+      COM_MTD_STD GetDC, ptr HDC
+      COM_MTD_STD GetFlipStatus, DWORD
+      COM_MTD_STD GetOverlayPosition, LPLONG, LPLONG
+      COM_MTD_STD GetPalette, ptr LPDIRECTDRAWPALETTE
+      COM_MTD_STD GetPixelFormat, LPDDPIXELFORMAT
+      COM_MTD_STD GetSurfaceDesc, LPDDSURFACEDESC2
+      COM_MTD_STD Initialize, LPDIRECTDRAW, LPDDSURFACEDESC2
+      COM_MTD_STD IsLost
+      COM_MTD_STD Lock_, LPRECT, LPDDSURFACEDESC2, DWORD, HANDLE
+      COM_MTD_STD ReleaseDC, HDC
+      COM_MTD_STD Restore
+      COM_MTD_STD SetClipper, LPDIRECTDRAWCLIPPER
+      COM_MTD_STD SetColorKey, DWORD, LPDDCOLORKEY
+      COM_MTD_STD SetOverlayPosition, LONG, LONG
+      COM_MTD_STD SetPalette, LPDIRECTDRAWPALETTE
+      COM_MTD_STD Unlock, LPRECT
+      COM_MTD_STD UpdateOverlay, LPRECT, LPDIRECTDRAWSURFACE4, LPRECT, DWORD, LPDDOVERLAYFX
+      COM_MTD_STD UpdateOverlayDisplay, DWORD
+      COM_MTD_STD UpdateOverlayZOrder, DWORD, LPDIRECTDRAWSURFACE4
+      COM_MTD_STD GetDDInterface, ptr LPVOID
+      COM_MTD_STD PageLock, DWORD
+      COM_MTD_STD PageUnlock, DWORD
+      COM_MTD_STD SetSurfaceDesc, LPDDSURFACEDESC2, DWORD
+      COM_MTD_STD SetPrivateData, REFGUID, LPVOID, DWORD, DWORD
+      COM_MTD_STD GetPrivateData, REFGUID, LPVOID, LPDWORD
+      COM_MTD_STD FreePrivateData, REFGUID
+      COM_MTD_STD GetUniquenessValue, LPDWORD
+      COM_MTD_STD ChangeUniquenessValue
+    COM_INTERFACE_END
+
+    IDirectDrawSurface4_QueryInterface macro p, a, b
+      .err <IDirectDrawSurface4_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_AddRef macro p
+      .err <IDirectDrawSurface4_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_Release macro p
+      .err <IDirectDrawSurface4_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_AddAttachedSurface macro p, a
+      .err <IDirectDrawSurface4_AddAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_AddOverlayDirtyRect macro p, a
+      .err <IDirectDrawSurface4_AddOverlayDirtyRect: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_Blt macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface4_Blt: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_BltBatch macro p, a, b, c_
+      .err <IDirectDrawSurface4_BltBatch: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_BltFast macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface4_BltFast: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_DeleteAttachedSurface macro p, a, b
+      .err <IDirectDrawSurface4_DeleteAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_EnumAttachedSurfaces macro p, a, b
+      .err <IDirectDrawSurface4_EnumAttachedSurfaces: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_EnumOverlayZOrders macro p, a, b, c_
+      .err <IDirectDrawSurface4_EnumOverlayZOrders: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_Flip macro p, a, b
+      .err <IDirectDrawSurface4_Flip: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetAttachedSurface macro p, a, b
+      .err <IDirectDrawSurface4_GetAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetBltStatus macro p, a
+      .err <IDirectDrawSurface4_GetBltStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetCaps macro p, b
+      .err <IDirectDrawSurface4_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetClipper macro p, a
+      .err <IDirectDrawSurface4_GetClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetColorKey macro p, a, b
+      .err <IDirectDrawSurface4_GetColorKey: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetDC macro p, a
+      .err <IDirectDrawSurface4_GetDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetFlipStatus macro p, a
+      .err <IDirectDrawSurface4_GetFlipStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetOverlayPosition macro p, a, b
+      .err <IDirectDrawSurface4_GetOverlayPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetPalette macro p, a
+      .err <IDirectDrawSurface4_GetPalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetPixelFormat macro p, a
+      .err <IDirectDrawSurface4_GetPixelFormat: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetSurfaceDesc macro p, a
+      .err <IDirectDrawSurface4_GetSurfaceDesc: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_Initialize macro p, a, b
+      .err <IDirectDrawSurface4_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_IsLost macro p
+      .err <IDirectDrawSurface4_IsLost: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_Lock macro p, a, b, c_, d
+      .err <IDirectDrawSurface4_Lock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_ReleaseDC macro p, a
+      .err <IDirectDrawSurface4_ReleaseDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_Restore macro p
+      .err <IDirectDrawSurface4_Restore: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_SetClipper macro p, a
+      .err <IDirectDrawSurface4_SetClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_SetColorKey macro p, a, b
+      .err <IDirectDrawSurface4_SetColorKey: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_SetOverlayPosition macro p, a, b
+      .err <IDirectDrawSurface4_SetOverlayPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_SetPalette macro p, a
+      .err <IDirectDrawSurface4_SetPalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_Unlock macro p, b
+      .err <IDirectDrawSurface4_Unlock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_UpdateOverlay macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface4_UpdateOverlay: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_UpdateOverlayDisplay macro p, a
+      .err <IDirectDrawSurface4_UpdateOverlayDisplay: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_UpdateOverlayZOrder macro p, a, b
+      .err <IDirectDrawSurface4_UpdateOverlayZOrder: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetDDInterface macro p, a
+      .err <IDirectDrawSurface4_GetDDInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_PageLock macro p, a
+      .err <IDirectDrawSurface4_PageLock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_PageUnlock macro p, a
+      .err <IDirectDrawSurface4_PageUnlock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_SetSurfaceDesc macro p, a, b
+      .err <IDirectDrawSurface4_SetSurfaceDesc: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_SetPrivateData macro p, a, b, c_, d
+      .err <IDirectDrawSurface4_SetPrivateData: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetPrivateData macro p, a, b, c_
+      .err <IDirectDrawSurface4_GetPrivateData: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_FreePrivateData macro p, a
+      .err <IDirectDrawSurface4_FreePrivateData: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_GetUniquenessValue macro p, a
+      .err <IDirectDrawSurface4_GetUniquenessValue: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface4_ChangeUniquenessValue macro p
+      .err <IDirectDrawSurface4_ChangeUniquenessValue: C code, not translated>
+      exitm <0>
+    endm
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDrawSurface7>
+    endif
+    COM_INTERFACE_BEG IDirectDrawSurface7, IUnknown, <06675A80-3B9B-11D2-B92F-00609797EA5B>
+      COM_MTD_STD AddAttachedSurface, LPDIRECTDRAWSURFACE7
+      COM_MTD_STD AddOverlayDirtyRect, LPRECT
+      COM_MTD_STD Blt, LPRECT, LPDIRECTDRAWSURFACE7, LPRECT, DWORD, LPDDBLTFX
+      COM_MTD_STD BltBatch, LPDDBLTBATCH, DWORD, DWORD
+      COM_MTD_STD BltFast, DWORD, DWORD, LPDIRECTDRAWSURFACE7, LPRECT, DWORD
+      COM_MTD_STD DeleteAttachedSurface, DWORD, LPDIRECTDRAWSURFACE7
+      COM_MTD_STD EnumAttachedSurfaces, LPVOID, LPDDENUMSURFACESCALLBACK7
+      COM_MTD_STD EnumOverlayZOrders, DWORD, LPVOID, LPDDENUMSURFACESCALLBACK7
+      COM_MTD_STD Flip, LPDIRECTDRAWSURFACE7, DWORD
+      COM_MTD_STD GetAttachedSurface, LPDDSCAPS2, ptr LPDIRECTDRAWSURFACE7
+      COM_MTD_STD GetBltStatus, DWORD
+      COM_MTD_STD GetCaps, LPDDSCAPS2
+      COM_MTD_STD GetClipper, ptr LPDIRECTDRAWCLIPPER
+      COM_MTD_STD GetColorKey, DWORD, LPDDCOLORKEY
+      COM_MTD_STD GetDC, ptr HDC
+      COM_MTD_STD GetFlipStatus, DWORD
+      COM_MTD_STD GetOverlayPosition, LPLONG, LPLONG
+      COM_MTD_STD GetPalette, ptr LPDIRECTDRAWPALETTE
+      COM_MTD_STD GetPixelFormat, LPDDPIXELFORMAT
+      COM_MTD_STD GetSurfaceDesc, LPDDSURFACEDESC2
+      COM_MTD_STD Initialize, LPDIRECTDRAW, LPDDSURFACEDESC2
+      COM_MTD_STD IsLost
+      COM_MTD_STD Lock_, LPRECT, LPDDSURFACEDESC2, DWORD, HANDLE
+      COM_MTD_STD ReleaseDC, HDC
+      COM_MTD_STD Restore
+      COM_MTD_STD SetClipper, LPDIRECTDRAWCLIPPER
+      COM_MTD_STD SetColorKey, DWORD, LPDDCOLORKEY
+      COM_MTD_STD SetOverlayPosition, LONG, LONG
+      COM_MTD_STD SetPalette, LPDIRECTDRAWPALETTE
+      COM_MTD_STD Unlock, LPRECT
+      COM_MTD_STD UpdateOverlay, LPRECT, LPDIRECTDRAWSURFACE7, LPRECT, DWORD, LPDDOVERLAYFX
+      COM_MTD_STD UpdateOverlayDisplay, DWORD
+      COM_MTD_STD UpdateOverlayZOrder, DWORD, LPDIRECTDRAWSURFACE7
+      COM_MTD_STD GetDDInterface, ptr LPVOID
+      COM_MTD_STD PageLock, DWORD
+      COM_MTD_STD PageUnlock, DWORD
+      COM_MTD_STD SetSurfaceDesc, LPDDSURFACEDESC2, DWORD
+      COM_MTD_STD SetPrivateData, REFGUID, LPVOID, DWORD, DWORD
+      COM_MTD_STD GetPrivateData, REFGUID, LPVOID, LPDWORD
+      COM_MTD_STD FreePrivateData, REFGUID
+      COM_MTD_STD GetUniquenessValue, LPDWORD
+      COM_MTD_STD ChangeUniquenessValue
+      COM_MTD_STD SetPriority, DWORD
+      COM_MTD_STD GetPriority, LPDWORD
+      COM_MTD_STD SetLOD, DWORD
+      COM_MTD_STD GetLOD, LPDWORD
+    COM_INTERFACE_END
+
+    IDirectDrawSurface7_QueryInterface macro p, a, b
+      .err <IDirectDrawSurface7_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_AddRef macro p
+      .err <IDirectDrawSurface7_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_Release macro p
+      .err <IDirectDrawSurface7_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_AddAttachedSurface macro p, a
+      .err <IDirectDrawSurface7_AddAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_AddOverlayDirtyRect macro p, a
+      .err <IDirectDrawSurface7_AddOverlayDirtyRect: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_Blt macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface7_Blt: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_BltBatch macro p, a, b, c_
+      .err <IDirectDrawSurface7_BltBatch: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_BltFast macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface7_BltFast: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_DeleteAttachedSurface macro p, a, b
+      .err <IDirectDrawSurface7_DeleteAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_EnumAttachedSurfaces macro p, a, b
+      .err <IDirectDrawSurface7_EnumAttachedSurfaces: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_EnumOverlayZOrders macro p, a, b, c_
+      .err <IDirectDrawSurface7_EnumOverlayZOrders: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_Flip macro p, a, b
+      .err <IDirectDrawSurface7_Flip: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetAttachedSurface macro p, a, b
+      .err <IDirectDrawSurface7_GetAttachedSurface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetBltStatus macro p, a
+      .err <IDirectDrawSurface7_GetBltStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetCaps macro p, b
+      .err <IDirectDrawSurface7_GetCaps: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetClipper macro p, a
+      .err <IDirectDrawSurface7_GetClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetColorKey macro p, a, b
+      .err <IDirectDrawSurface7_GetColorKey: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetDC macro p, a
+      .err <IDirectDrawSurface7_GetDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetFlipStatus macro p, a
+      .err <IDirectDrawSurface7_GetFlipStatus: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetOverlayPosition macro p, a, b
+      .err <IDirectDrawSurface7_GetOverlayPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetPalette macro p, a
+      .err <IDirectDrawSurface7_GetPalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetPixelFormat macro p, a
+      .err <IDirectDrawSurface7_GetPixelFormat: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetSurfaceDesc macro p, a
+      .err <IDirectDrawSurface7_GetSurfaceDesc: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_Initialize macro p, a, b
+      .err <IDirectDrawSurface7_Initialize: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_IsLost macro p
+      .err <IDirectDrawSurface7_IsLost: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_Lock macro p, a, b, c_, d
+      .err <IDirectDrawSurface7_Lock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_ReleaseDC macro p, a
+      .err <IDirectDrawSurface7_ReleaseDC: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_Restore macro p
+      .err <IDirectDrawSurface7_Restore: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_SetClipper macro p, a
+      .err <IDirectDrawSurface7_SetClipper: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_SetColorKey macro p, a, b
+      .err <IDirectDrawSurface7_SetColorKey: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_SetOverlayPosition macro p, a, b
+      .err <IDirectDrawSurface7_SetOverlayPosition: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_SetPalette macro p, a
+      .err <IDirectDrawSurface7_SetPalette: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_Unlock macro p, b
+      .err <IDirectDrawSurface7_Unlock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_UpdateOverlay macro p, a, b, c_, d, e
+      .err <IDirectDrawSurface7_UpdateOverlay: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_UpdateOverlayDisplay macro p, a
+      .err <IDirectDrawSurface7_UpdateOverlayDisplay: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_UpdateOverlayZOrder macro p, a, b
+      .err <IDirectDrawSurface7_UpdateOverlayZOrder: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetDDInterface macro p, a
+      .err <IDirectDrawSurface7_GetDDInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_PageLock macro p, a
+      .err <IDirectDrawSurface7_PageLock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_PageUnlock macro p, a
+      .err <IDirectDrawSurface7_PageUnlock: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_SetSurfaceDesc macro p, a, b
+      .err <IDirectDrawSurface7_SetSurfaceDesc: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_SetPrivateData macro p, a, b, c_, d
+      .err <IDirectDrawSurface7_SetPrivateData: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetPrivateData macro p, a, b, c_
+      .err <IDirectDrawSurface7_GetPrivateData: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_FreePrivateData macro p, a
+      .err <IDirectDrawSurface7_FreePrivateData: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetUniquenessValue macro p, a
+      .err <IDirectDrawSurface7_GetUniquenessValue: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_ChangeUniquenessValue macro p
+      .err <IDirectDrawSurface7_ChangeUniquenessValue: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_SetPriority macro p, a
+      .err <IDirectDrawSurface7_SetPriority: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetPriority macro p, a
+      .err <IDirectDrawSurface7_GetPriority: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_SetLOD macro p, a
+      .err <IDirectDrawSurface7_SetLOD: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawSurface7_GetLOD macro p, a
+      .err <IDirectDrawSurface7_GetLOD: C code, not translated>
+      exitm <0>
+    endm
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDrawColorControl>
+    endif
+    COM_INTERFACE_BEG IDirectDrawColorControl, IUnknown, <4B9F0EE0-0D7E-11D0-9B06-00A0C903A3B8>
+      COM_MTD_STD GetColorControls, LPDDCOLORCONTROL
+      COM_MTD_STD SetColorControls, LPDDCOLORCONTROL
+    COM_INTERFACE_END
+
+    IDirectDrawColorControl_QueryInterface macro p, a, b
+      .err <IDirectDrawColorControl_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawColorControl_AddRef macro p
+      .err <IDirectDrawColorControl_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawColorControl_Release macro p
+      .err <IDirectDrawColorControl_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawColorControl_GetColorControls macro p, a
+      .err <IDirectDrawColorControl_GetColorControls: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawColorControl_SetColorControls macro p, a
+      .err <IDirectDrawColorControl_SetColorControls: C code, not translated>
+      exitm <0>
+    endm
+    ifndef INTERFACE
+    INTERFACE equ <IDirectDrawGammaControl>
+    endif
+    COM_INTERFACE_BEG IDirectDrawGammaControl, IUnknown, <69C11C3E-B46B-11D1-AD7A-00C04FC29B4E>
+      COM_MTD_STD GetGammaRamp, DWORD, LPDDGAMMARAMP
+      COM_MTD_STD SetGammaRamp, DWORD, LPDDGAMMARAMP
+    COM_INTERFACE_END
+
+    IDirectDrawGammaControl_QueryInterface macro p, a, b
+      .err <IDirectDrawGammaControl_QueryInterface: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawGammaControl_AddRef macro p
+      .err <IDirectDrawGammaControl_AddRef: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawGammaControl_Release macro p
+      .err <IDirectDrawGammaControl_Release: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawGammaControl_GetGammaRamp macro p, a, b
+      .err <IDirectDrawGammaControl_GetGammaRamp: C code, not translated>
+      exitm <0>
+    endm
+    IDirectDrawGammaControl_SetGammaRamp macro p, a, b
+      .err <IDirectDrawGammaControl_SetGammaRamp: C code, not translated>
+      exitm <0>
+    endm
     DDSURFACEDESC struct
       dwSize DWORD ?
       dwFlags DWORD ?
       dwHeight DWORD ?
       dwWidth DWORD ?
-      union DUMMYUNIONNAMEN(1)
+      union
         lPitch LONG ?
         dwLinearSize DWORD ?
       ends
       dwBackBufferCount DWORD ?
-      union DUMMYUNIONNAMEN(2)
+      union
         dwMipMapCount DWORD ?
         dwZBufferBitDepth DWORD ?
         dwRefreshRate DWORD ?
@@ -2199,22 +2437,21 @@ ifndef __DDRAW_INCLUDED__
       ddpfPixelFormat DDPIXELFORMAT <>
       ddsCaps DDSCAPS <>
     DDSURFACEDESC ends
-
     _DDSURFACEDESC typedef DDSURFACEDESC
     DDSURFACEDESC2 struct
       dwSize DWORD ?
       dwFlags DWORD ?
       dwHeight DWORD ?
       dwWidth DWORD ?
-      union DUMMYUNIONNAMEN(1)
+      union
         lPitch LONG ?
         dwLinearSize DWORD ?
       ends
-      union DUMMYUNIONNAMEN(5)
+      union
         dwBackBufferCount DWORD ?
         dwDepth DWORD ?
       ends
-      union DUMMYUNIONNAMEN(2)
+      union
         dwMipMapCount DWORD ?
         dwRefreshRate DWORD ?
         dwSrcVBHandle DWORD ?
@@ -2222,21 +2459,20 @@ ifndef __DDRAW_INCLUDED__
       dwAlphaBitDepth DWORD ?
       dwReserved DWORD ?
       lpSurface LPVOID ?
-      union DUMMYUNIONNAMEN(3)
+      union
         ddckCKDestOverlay DDCOLORKEY <>
         dwEmptyFaceColor DWORD ?
       ends
       ddckCKDestBlt DDCOLORKEY <>
       ddckCKSrcOverlay DDCOLORKEY <>
       ddckCKSrcBlt DDCOLORKEY <>
-      union DUMMYUNIONNAMEN(4)
+      union
         ddpfPixelFormat DDPIXELFORMAT <>
         dwFVF DWORD ?
       ends
       ddsCaps DDSCAPS2 <>
       dwTextureStage DWORD ?
     DDSURFACEDESC2 ends
-
     _DDSURFACEDESC2 typedef DDSURFACEDESC2
     DDSD_CAPS equ 00000001h
     DDSD_HEIGHT equ 00000002h
@@ -2267,7 +2503,6 @@ ifndef __DDRAW_INCLUDED__
       guid GUID <>
       dwCompressionRatio DWORD ?
     DDOPTSURFACEDESC ends
-
     _DDOPTSURFACEDESC typedef DDOPTSURFACEDESC
     DDOSD_GUID equ 00000001h
     DDOSD_COMPRESSION_RATIO equ 00000002h
@@ -2291,7 +2526,6 @@ ifndef __DDRAW_INCLUDED__
       lColorEnable LONG ?
       dwReserved1 DWORD ?
     DDCOLORCONTROL ends
-
     _DDCOLORCONTROL typedef DDCOLORCONTROL
     DDCOLOR_BRIGHTNESS equ 00000001h
     DDCOLOR_CONTRAST equ 00000002h
@@ -2347,7 +2581,7 @@ ifndef __DDRAW_INCLUDED__
     DDSCAPS2_CUBEMAP_NEGATIVEY equ 00002000h
     DDSCAPS2_CUBEMAP_POSITIVEZ equ 00004000h
     DDSCAPS2_CUBEMAP_NEGATIVEZ equ 00008000h
-    DDSCAPS2_CUBEMAP_ALLFACES equ <(DDSCAPS2_CUBEMAP_POSITIVEX or DDSCAPS2_CUBEMAP_NEGATIVEX or DDSCAPS2_CUBEMAP_POSITIVEY or DDSCAPS2_CUBEMAP_NEGATIVEY or DDSCAPS2_CUBEMAP_POSITIVEZ or DDSCAPS2_CUBEMAP_NEGATIVEZ)>
+    DDSCAPS2_CUBEMAP_ALLFACES equ (DDSCAPS2_CUBEMAP_POSITIVEX or DDSCAPS2_CUBEMAP_NEGATIVEX or DDSCAPS2_CUBEMAP_POSITIVEY or DDSCAPS2_CUBEMAP_NEGATIVEY or DDSCAPS2_CUBEMAP_POSITIVEZ or DDSCAPS2_CUBEMAP_NEGATIVEZ)
     DDSCAPS2_MIPMAPSUBLEVEL equ 00010000h
     DDSCAPS2_D3DTEXTUREMANAGE equ 00020000h
     DDSCAPS2_DONOTPERSIST equ 00040000h
@@ -2815,12 +3049,6 @@ ifndef __DDRAW_INCLUDED__
     DDERR_NODRIVERSUPPORT equ MAKE_DDHRESULT(697)
     DDERR_DEVICEDOESNTOWNSURFACE equ MAKE_DDHRESULT(699)
     DDERR_NOTINITIALIZED equ <CO_E_NOTINITIALIZED>
-    ifdef __cplusplus
-      ;[...]
-    endif
-    if _MSC_VER ge 1200
-    else
-    endif
+    ;[...]
   endif
 endif
-

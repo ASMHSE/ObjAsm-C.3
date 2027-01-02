@@ -27,7 +27,7 @@ RenderTypedef proc
   local dSquareBracketCount:DWORD, dPtrCount:DWORD, bValid:DWORD, dTypeCSpec:DWORD
   local cBuffer[256]:CHRA, cTransBuffer[128]:CHRA
   local pCurrToken:PTOKEN, dSize:DWORD, p1:POINTER, p2:POINTER
-  local InpStat:INP_STAT, PrevOutStat:STMOUT_STAT
+  local InpStat:INP_STAT, PrevOutStat:STMOUT_STAT, bGuard:DWORD
 
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("RenderTypedef")
   mov pType, NULL
@@ -213,6 +213,17 @@ RenderTypedef proc
               mov dPtrCount, 0
               jmp @TypedefWritten
             .endif
+            ;The structure itself can have this name already, e.g. rpcndr.h:
+            ;  typedef struct _X {...} X; typedef struct _X X;
+            mov bGuard, FALSE
+            .if dPtrCount == 0
+              OCall pRunStructs::List.Search, pName
+              mov bGuard, eax
+            .endif
+            .if bGuard != FALSE
+              OCall xbx::IncFile.StmWriteF, $OfsCStrA("ifndef %hs"), pName
+              OCall xbx::IncFile.StmWriteEoL
+            .endif
             OCall xbx::IncFile.StmWrite, pName
             OCall xbx::IncFile.StmWrite, $OfsCStrA(" typedef ")
             WritePtr
@@ -223,6 +234,10 @@ RenderTypedef proc
               OCall xbx::IncFile.StmWrite, pType
             .endif
             OCall xbx::IncFile.StmWriteEoL
+            .if bGuard != FALSE
+              OCall xbx::IncFile.StmWrite, $OfsCStrA("endif")
+              OCall xbx::IncFile.StmWriteEoL
+            .endif
 
 @TypedefWritten:
             invoke StrLengthA, pName
@@ -255,7 +270,7 @@ RenderTypedef proc
         test xax, xax
         jz @ErrorEoF
       .else
-        invoke IsFunction?
+        invoke IsFunction?, FALSE
         .if eax != FALSE
           mov xax, pName
           test xax, xax

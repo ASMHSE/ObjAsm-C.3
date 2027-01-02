@@ -1,17 +1,12 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\winsmcrd.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\shared\winsmcrd.h
+;             Created on (UTC) 27/11/2026 12:29:08
+;             Last modified on (UTC) 11/09/2021 15:27:36
 
 ifndef _NTDDSCRD_H2_
   _NTDDSCRD_H2_ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
   ifdef _WINSCARD_H_
     ULONG typedef DWORD
     UWORD typedef WORD
@@ -21,7 +16,9 @@ ifndef _NTDDSCRD_H2_
     BYTE typedef UCHAR
   endif
   ifndef DEVICE_TYPE_SMARTCARD
+    ifndef FILE_DEVICE_SMARTCARD
     FILE_DEVICE_SMARTCARD equ 00000031h
+    endif
   else
     if 00000031h ne FILE_DEVICE_SMARTCARD
       .err <"Incorrect Smart Card Device Definition">
@@ -33,7 +30,7 @@ ifndef _NTDDSCRD_H2_
   SCARD_PROTOCOL_T0 equ 00000001h
   SCARD_PROTOCOL_T1 equ 00000002h
   SCARD_PROTOCOL_RAW equ 00010000h
-  SCARD_PROTOCOL_Tx equ <(SCARD_PROTOCOL_T0 or SCARD_PROTOCOL_T1)>
+  SCARD_PROTOCOL_Tx equ (SCARD_PROTOCOL_T0 or SCARD_PROTOCOL_T1)
   SCARD_PROTOCOL_DEFAULT equ 80000000h
   SCARD_PROTOCOL_OPTIMAL equ 00000000h
   SCARD_POWER_DOWN equ 0
@@ -123,8 +120,12 @@ ifndef _NTDDSCRD_H2_
     SCARD_ATTR_DEVICE_FRIENDLY_NAME equ <SCARD_ATTR_DEVICE_FRIENDLY_NAME_W>
     SCARD_ATTR_DEVICE_SYSTEM_NAME equ <SCARD_ATTR_DEVICE_SYSTEM_NAME_W>
   else
+    ifndef SCARD_ATTR_DEVICE_FRIENDLY_NAME
     SCARD_ATTR_DEVICE_FRIENDLY_NAME equ <SCARD_ATTR_DEVICE_FRIENDLY_NAME_A>
+    endif
+    ifndef SCARD_ATTR_DEVICE_SYSTEM_NAME
     SCARD_ATTR_DEVICE_SYSTEM_NAME equ <SCARD_ATTR_DEVICE_SYSTEM_NAME_A>
+    endif
   endif
   SCARD_T0_HEADER_LENGTH equ 7
   SCARD_T0_CMD_LENGTH equ 5
@@ -143,35 +144,34 @@ ifndef _NTDDSCRD_H2_
     dwProtocol DWORD ?
     cbPciLength DWORD ?
   SCARD_IO_REQUEST ends
-
   _SCARD_IO_REQUEST typedef SCARD_IO_REQUEST
   PSCARD_IO_REQUEST typedef ptr SCARD_IO_REQUEST
   LPSCARD_IO_REQUEST typedef ptr SCARD_IO_REQUEST
-  
   LPCSCARD_IO_REQUEST typedef ptr SCARD_IO_REQUEST
   SCARD_T0_COMMAND struct
     bCla BYTE ?
+    bIns BYTE ?
+    bP1 BYTE ?
+    bP2 BYTE ?
+    bP3 BYTE ?
   SCARD_T0_COMMAND ends
-
   _SCARD_T0_COMMAND typedef SCARD_T0_COMMAND
   LPSCARD_T0_COMMAND typedef ptr SCARD_T0_COMMAND
-  
   SCARD_T0_REQUEST struct
     ioRequest SCARD_IO_REQUEST <>
     bSw1 BYTE ?
+    bSw2 BYTE ?
     union
       CmdBytes SCARD_T0_COMMAND <>
       rgbHeader BYTE 5 dup (?)
     ends
   SCARD_T0_REQUEST ends
-
   _SCARD_T0_REQUEST typedef SCARD_T0_REQUEST
   PSCARD_T0_REQUEST typedef ptr SCARD_T0_REQUEST
   LPSCARD_T0_REQUEST typedef ptr SCARD_T0_REQUEST
   SCARD_T1_REQUEST struct
     ioRequest SCARD_IO_REQUEST <>
   SCARD_T1_REQUEST ends
-
   _SCARD_T1_REQUEST typedef SCARD_T1_REQUEST
   PSCARD_T1_REQUEST typedef ptr SCARD_T1_REQUEST
   LPSCARD_T1_REQUEST typedef ptr SCARD_T1_REQUEST
@@ -192,10 +192,5 @@ ifndef _NTDDSCRD_H2_
   SCARD_READER_TYPE_NGC equ 400h
   SCARD_READER_TYPE_EMBEDDEDSE equ 800h
   SCARD_READER_TYPE_VENDOR equ 0F0h
-  if _MSC_VER ge 1200
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

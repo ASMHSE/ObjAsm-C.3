@@ -1,19 +1,22 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\interlockedapi.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\interlockedapi.h
+;             Created on (UTC) 27/11/2026 12:29:21
+;             Last modified on (UTC) 11/09/2021 15:27:42
 
-ifdef _MSC_VER
-endif
 ifndef _INTERLOCKAPI_H_
   _INTERLOCKAPI_H_ equ <>
   include apiset.inc
   include apisetcconv.inc
   include minwindef.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+    ifndef NOWINBASEINTERLOCK
+      ifndef _NTOS_
+      endif
+    endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     ifndef NOWINBASEINTERLOCK
       ifndef _NTOS_
         if Defined(_SLIST_HEADER_) and  not Defined(_NTOSP_)
@@ -30,8 +33,5 @@ ifndef _INTERLOCKAPI_H_
       endif
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

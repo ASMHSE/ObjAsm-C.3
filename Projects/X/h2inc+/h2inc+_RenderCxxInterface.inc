@@ -681,7 +681,7 @@ RenderCxxInterface proc uses xdi xsi
       .elseIfBitSet dQualifier, PTQ_STDCALL
         c2m pIID, $OfsCStrA("COM_MTD_STD"), xax
       .endif
-      invoke TranslateReservedWord, pMtd, addr cTransBuffer
+      invoke TranslateMethodName, pMtd, addr cTransBuffer
       mov pMtd, xax
       OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs %hs"), pIID, pMtd
       invoke IL_MethodBegin, pMtd                       ;-f interface list

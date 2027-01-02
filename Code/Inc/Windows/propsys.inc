@@ -1,13 +1,18 @@
-;Include file created by h2incX, Version B.01.01, 22/10/2018 23:24
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\propsys.h', last modified: 19/04/2018 10:45
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\propsys.h
+;             Created on (UTC) 11/09/2021 17:32:08
+;             Last modified on (UTC) 11/09/2021 17:32:08
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
+  ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
+  endif
 endif
 ifndef __REQUIRED_RPCSAL_H_VERSION__
+  ifndef __REQUIRED_RPCSAL_H_VERSION__
   __REQUIRED_RPCSAL_H_VERSION__ equ 100
+  endif
 endif
 include rpc.inc
 include rpcndr.inc
@@ -20,168 +25,105 @@ ifndef COM_NO_WINDOWS_H
 endif
 ifndef __propsys_h__
   __propsys_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   ifndef __IInitializeWithFile_FWD_DEFINED__
     __IInitializeWithFile_FWD_DEFINED__ equ <>
-    ;IInitializeWithFile typedef IInitializeWithFile
-    
   endif
   ifndef __IInitializeWithStream_FWD_DEFINED__
     __IInitializeWithStream_FWD_DEFINED__ equ <>
-    ;IInitializeWithStream typedef IInitializeWithStream
-    
   endif
   ifndef __IPropertyStore_FWD_DEFINED__
     __IPropertyStore_FWD_DEFINED__ equ <>
-    ;IPropertyStore typedef IPropertyStore
-    
   endif
   ifndef __INamedPropertyStore_FWD_DEFINED__
     __INamedPropertyStore_FWD_DEFINED__ equ <>
-    ;INamedPropertyStore typedef INamedPropertyStore
-    
   endif
   ifndef __IObjectWithPropertyKey_FWD_DEFINED__
     __IObjectWithPropertyKey_FWD_DEFINED__ equ <>
-    ;IObjectWithPropertyKey typedef IObjectWithPropertyKey
-    
   endif
   ifndef __IPropertyChange_FWD_DEFINED__
     __IPropertyChange_FWD_DEFINED__ equ <>
-    ;IPropertyChange typedef IPropertyChange
-    
   endif
   ifndef __IPropertyChangeArray_FWD_DEFINED__
     __IPropertyChangeArray_FWD_DEFINED__ equ <>
-    ;IPropertyChangeArray typedef IPropertyChangeArray
-    
   endif
   ifndef __IPropertyStoreCapabilities_FWD_DEFINED__
     __IPropertyStoreCapabilities_FWD_DEFINED__ equ <>
-    ;IPropertyStoreCapabilities typedef IPropertyStoreCapabilities
-    
   endif
   ifndef __IPropertyStoreCache_FWD_DEFINED__
     __IPropertyStoreCache_FWD_DEFINED__ equ <>
-    ;IPropertyStoreCache typedef IPropertyStoreCache
-    
   endif
   ifndef __IPropertyEnumType_FWD_DEFINED__
     __IPropertyEnumType_FWD_DEFINED__ equ <>
-    ;IPropertyEnumType typedef IPropertyEnumType
-    
   endif
   ifndef __IPropertyEnumType2_FWD_DEFINED__
     __IPropertyEnumType2_FWD_DEFINED__ equ <>
-    ;IPropertyEnumType2 typedef IPropertyEnumType2
-    
   endif
   ifndef __IPropertyEnumTypeList_FWD_DEFINED__
     __IPropertyEnumTypeList_FWD_DEFINED__ equ <>
-    ;IPropertyEnumTypeList typedef IPropertyEnumTypeList
-    
   endif
   ifndef __IPropertyDescription_FWD_DEFINED__
     __IPropertyDescription_FWD_DEFINED__ equ <>
-    ;IPropertyDescription typedef IPropertyDescription
-    
   endif
   ifndef __IPropertyDescription2_FWD_DEFINED__
     __IPropertyDescription2_FWD_DEFINED__ equ <>
-    ;IPropertyDescription2 typedef IPropertyDescription2
-    
   endif
   ifndef __IPropertyDescriptionAliasInfo_FWD_DEFINED__
     __IPropertyDescriptionAliasInfo_FWD_DEFINED__ equ <>
-    ;IPropertyDescriptionAliasInfo typedef IPropertyDescriptionAliasInfo
-    
   endif
   ifndef __IPropertyDescriptionSearchInfo_FWD_DEFINED__
     __IPropertyDescriptionSearchInfo_FWD_DEFINED__ equ <>
-    ;IPropertyDescriptionSearchInfo typedef IPropertyDescriptionSearchInfo
-    
   endif
   ifndef __IPropertyDescriptionRelatedPropertyInfo_FWD_DEFINED__
     __IPropertyDescriptionRelatedPropertyInfo_FWD_DEFINED__ equ <>
-    ;IPropertyDescriptionRelatedPropertyInfo typedef IPropertyDescriptionRelatedPropertyInfo
-    
   endif
   ifndef __IPropertySystem_FWD_DEFINED__
     __IPropertySystem_FWD_DEFINED__ equ <>
-    ;IPropertySystem typedef IPropertySystem
-    
   endif
   ifndef __IPropertyDescriptionList_FWD_DEFINED__
     __IPropertyDescriptionList_FWD_DEFINED__ equ <>
-    ;IPropertyDescriptionList typedef IPropertyDescriptionList
-    
   endif
   ifndef __IPropertyStoreFactory_FWD_DEFINED__
     __IPropertyStoreFactory_FWD_DEFINED__ equ <>
-    ;IPropertyStoreFactory typedef IPropertyStoreFactory
-    
   endif
   ifndef __IDelayedPropertyStoreFactory_FWD_DEFINED__
     __IDelayedPropertyStoreFactory_FWD_DEFINED__ equ <>
-    ;IDelayedPropertyStoreFactory typedef IDelayedPropertyStoreFactory
-    
   endif
   ifndef __IPersistSerializedPropStorage_FWD_DEFINED__
     __IPersistSerializedPropStorage_FWD_DEFINED__ equ <>
-    ;IPersistSerializedPropStorage typedef IPersistSerializedPropStorage
-    
   endif
   ifndef __IPersistSerializedPropStorage2_FWD_DEFINED__
     __IPersistSerializedPropStorage2_FWD_DEFINED__ equ <>
-    ;IPersistSerializedPropStorage2 typedef IPersistSerializedPropStorage2
-    
   endif
   ifndef __IPropertySystemChangeNotify_FWD_DEFINED__
     __IPropertySystemChangeNotify_FWD_DEFINED__ equ <>
-    ;IPropertySystemChangeNotify typedef IPropertySystemChangeNotify
-    
   endif
   ifndef __ICreateObject_FWD_DEFINED__
     __ICreateObject_FWD_DEFINED__ equ <>
-    ;ICreateObject typedef ICreateObject
-    
   endif
   ifndef __InMemoryPropertyStore_FWD_DEFINED__
     __InMemoryPropertyStore_FWD_DEFINED__ equ <>
-    ifdef __cplusplus
-      ;[...]
-    else
-      ;InMemoryPropertyStore typedef InMemoryPropertyStore
-      
-    endif
+    ;[...]
   endif
   ifndef __InMemoryPropertyStoreMarshalByValue_FWD_DEFINED__
     __InMemoryPropertyStoreMarshalByValue_FWD_DEFINED__ equ <>
-    ifdef __cplusplus
-      ;[...]
-    else
-      ;InMemoryPropertyStoreMarshalByValue typedef InMemoryPropertyStoreMarshalByValue
-      
-    endif
+    ;[...]
   endif
   ifndef __PropertySystem_FWD_DEFINED__
     __PropertySystem_FWD_DEFINED__ equ <>
-    ifdef __cplusplus
-      ;[...]
-    else
-      ;PropertySystem typedef PropertySystem
-      
-    endif
+    ;[...]
   endif
   include objidl.inc
   include oleidl.inc
   include ocidl.inc
   include shtypes.inc
   include StructuredQueryCondition.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   include winapifamily.inc
   ifndef PSSTDAPI
     if Defined(_PROPSYS_)
@@ -190,106 +132,58 @@ ifndef __propsys_h__
         exitm <STDAPI_(type_)>
       endm
     else
+      ifndef PSSTDAPI
       PSSTDAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+      endif
       PSSTDAPI_ macro type_
         exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
       endm
     endif
   endif
-  if 0
-    ;[...]
-  endif
+  ;[...]
   include propkeydef.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    if _MSC_VER ge 1200
-      ifndef _MSC_EXTENSIONS
-      endif
+    ifndef _MSC_EXTENSIONS
     endif
     externdef __MIDL_itf_propsys_0000_0000_v0_0_c_ifspec:RPC_IF_HANDLE
     externdef __MIDL_itf_propsys_0000_0000_v0_0_s_ifspec:RPC_IF_HANDLE
     ifndef __IInitializeWithFile_INTERFACE_DEFINED__
       __IInitializeWithFile_INTERFACE_DEFINED__ equ <>
       externdef IID_IInitializeWithFile:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IInitializeWithFileVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IInitializeWithFileVtbl>
-          STD_METHOD QueryInterface, :ptr IInitializeWithFile, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IInitializeWithFile
-          STD_METHOD Release, :ptr IInitializeWithFile
-          STD_METHOD Initialize, :ptr IInitializeWithFile, :LPCWSTR, :DWORD
-          ??Interface equ <>
-          END_INTERFACE
-        IInitializeWithFileVtbl ends
-        IInitializeWithFile struct
-          lpVtbl POINTER ?
-        IInitializeWithFile ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IInitializeWithFile, IUnknown, <b7d14566-0509-4cce-a71f-0a554233bd9b>
+        COM_MTD_STD Initialize, LPCWSTR, DWORD
+      COM_INTERFACE_END
     endif
     ifndef __IInitializeWithStream_INTERFACE_DEFINED__
       __IInitializeWithStream_INTERFACE_DEFINED__ equ <>
       externdef IID_IInitializeWithStream:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IInitializeWithStreamVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IInitializeWithStreamVtbl>
-          STD_METHOD QueryInterface, :ptr IInitializeWithStream, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IInitializeWithStream
-          STD_METHOD Release, :ptr IInitializeWithStream
-          STD_METHOD Initialize, :ptr IInitializeWithStream, :ptr IStream, :DWORD
-          ??Interface equ <>
-          END_INTERFACE
-        IInitializeWithStreamVtbl ends
-        IInitializeWithStream struct
-          lpVtbl POINTER ?
-        IInitializeWithStream ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
-      IInitializeWithStream_RemoteInitialize_Proxy proto WIN_STD_CALL_CONV :ptr IInitializeWithStream, :ptr IStream, :DWORD
-      IInitializeWithStream_RemoteInitialize_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+      ;[...]
+      COM_INTERFACE_BEG IInitializeWithStream, IUnknown, <b824b49d-22ac-4161-ac8a-9916e8fa3f7f>
+        COM_MTD_STD Initialize, ptr IStream, DWORD
+      COM_INTERFACE_END
+      @ProtoOnce IInitializeWithStream_RemoteInitialize_Proxy, <WIN_STD_CALL_CONV :ptr IInitializeWithStream, :ptr IStream, :DWORD>
+      @ProtoOnce IInitializeWithStream_RemoteInitialize_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_GAMES)
     externdef __MIDL_itf_propsys_0000_0002_v0_0_c_ifspec:RPC_IF_HANDLE
     externdef __MIDL_itf_propsys_0000_0002_v0_0_s_ifspec:RPC_IF_HANDLE
     ifndef __IPropertyStore_INTERFACE_DEFINED__
       __IPropertyStore_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertyStore:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyStoreVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyStoreVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyStore, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyStore
-          STD_METHOD Release, :ptr IPropertyStore
-          STD_METHOD GetCount, :ptr IPropertyStore, :ptr DWORD
-          STD_METHOD GetAt, :ptr IPropertyStore, :DWORD, :ptr PROPERTYKEY
-          STD_METHOD GetValue, :ptr IPropertyStore, :REFPROPERTYKEY, :ptr PROPVARIANT
-          STD_METHOD SetValue, :ptr IPropertyStore, :REFPROPERTYKEY, :REFPROPVARIANT
-          STD_METHOD Commit, :ptr IPropertyStore
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyStoreVtbl ends
-        IPropertyStore struct
-          lpVtbl POINTER ?
-        IPropertyStore ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyStore, IUnknown, <886d8eeb-8cf2-4446-8d02-cdba1dbdcf99>
+        COM_MTD_STD GetCount, ptr DWORD
+        COM_MTD_STD GetAt, DWORD, ptr PROPERTYKEY
+        COM_MTD_STD GetValue, REFPROPERTYKEY, ptr PROPVARIANT
+        COM_MTD_STD SetValue, REFPROPERTYKEY, REFPROPVARIANT
+        COM_MTD_STD Commit
+      COM_INTERFACE_END
     endif
     LPPROPERTYSTORE typedef ptr IPropertyStore
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     @DefProto DllImport, PropVariantToWinRTPropertyValue, WIN_STD_CALL_CONV,, <:REFPROPVARIANT, :REFIID, :ptr ptr>, 12
     @DefProto DllImport, WinRTPropertyValueToPropVariant, WIN_STD_CALL_CONV,, <:ptr IUnknown, :ptr PROPVARIANT>, 8
   endif
@@ -299,29 +193,13 @@ ifndef __propsys_h__
     ifndef __INamedPropertyStore_INTERFACE_DEFINED__
       __INamedPropertyStore_INTERFACE_DEFINED__ equ <>
       externdef IID_INamedPropertyStore:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        INamedPropertyStoreVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <INamedPropertyStoreVtbl>
-          STD_METHOD QueryInterface, :ptr INamedPropertyStore, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr INamedPropertyStore
-          STD_METHOD Release, :ptr INamedPropertyStore
-          STD_METHOD GetNamedValue, :ptr INamedPropertyStore, :LPCWSTR, :ptr PROPVARIANT
-          STD_METHOD SetNamedValue, :ptr INamedPropertyStore, :LPCWSTR, :REFPROPVARIANT
-          STD_METHOD GetNameCount, :ptr INamedPropertyStore, :ptr DWORD
-          STD_METHOD GetNameAt, :ptr INamedPropertyStore, :DWORD, :ptr BSTR
-          ??Interface equ <>
-          END_INTERFACE
-        INamedPropertyStoreVtbl ends
-        INamedPropertyStore struct
-          lpVtbl POINTER ?
-        INamedPropertyStore ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG INamedPropertyStore, IUnknown, <71604b0f-97b0-4764-8577-2f13e98a1422>
+        COM_MTD_STD GetNamedValue, LPCWSTR, ptr PROPVARIANT
+        COM_MTD_STD SetNamedValue, LPCWSTR, REFPROPVARIANT
+        COM_MTD_STD GetNameCount, ptr DWORD
+        COM_MTD_STD GetNameAt, DWORD, ptr BSTR
+      COM_INTERFACE_END
     endif
     GETPROPERTYSTOREFLAGS typedef SDWORD
     GPS_DEFAULT equ 0
@@ -339,121 +217,55 @@ ifndef __propsys_h__
     GPS_VOLATILEPROPERTIES equ 800h
     GPS_VOLATILEPROPERTIESONLY equ 1000h
     GPS_MASK_VALID equ 1fffh
-    
+
     DEFINE_ENUM_FLAG_OPERATORS(GETPROPERTYSTOREFLAGS)
     externdef __MIDL_itf_propsys_0000_0004_v0_0_c_ifspec:RPC_IF_HANDLE
     externdef __MIDL_itf_propsys_0000_0004_v0_0_s_ifspec:RPC_IF_HANDLE
     ifndef __IObjectWithPropertyKey_INTERFACE_DEFINED__
       __IObjectWithPropertyKey_INTERFACE_DEFINED__ equ <>
       externdef IID_IObjectWithPropertyKey:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IObjectWithPropertyKeyVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IObjectWithPropertyKeyVtbl>
-          STD_METHOD QueryInterface, :ptr IObjectWithPropertyKey, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IObjectWithPropertyKey
-          STD_METHOD Release, :ptr IObjectWithPropertyKey
-          STD_METHOD SetPropertyKey, :ptr IObjectWithPropertyKey, :REFPROPERTYKEY
-          STD_METHOD GetPropertyKey, :ptr IObjectWithPropertyKey, :ptr PROPERTYKEY
-          ??Interface equ <>
-          END_INTERFACE
-        IObjectWithPropertyKeyVtbl ends
-        IObjectWithPropertyKey struct
-          lpVtbl POINTER ?
-        IObjectWithPropertyKey ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IObjectWithPropertyKey, IUnknown, <fc0ca0a7-c316-4fd2-9031-3e628e6d4f23>
+        COM_MTD_STD SetPropertyKey, REFPROPERTYKEY
+        COM_MTD_STD GetPropertyKey, ptr PROPERTYKEY
+      COM_INTERFACE_END
     endif
     PKA_FLAGS typedef SDWORD
     PKA_SET equ 0
-    PKA_APPEND equ
-    PKA_DELETE equ
-    
+    PKA_APPEND equ (PKA_SET + 1)
+    PKA_DELETE equ (PKA_APPEND + 1)
+
     externdef __MIDL_itf_propsys_0000_0005_v0_0_c_ifspec:RPC_IF_HANDLE
     externdef __MIDL_itf_propsys_0000_0005_v0_0_s_ifspec:RPC_IF_HANDLE
     ifndef __IPropertyChange_INTERFACE_DEFINED__
       __IPropertyChange_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertyChange:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyChangeVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyChangeVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyChange, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyChange
-          STD_METHOD Release, :ptr IPropertyChange
-          STD_METHOD SetPropertyKey, :ptr IPropertyChange, :REFPROPERTYKEY
-          STD_METHOD GetPropertyKey, :ptr IPropertyChange, :ptr PROPERTYKEY
-          STD_METHOD ApplyToPropVariant, :ptr IPropertyChange, :REFPROPVARIANT, :ptr PROPVARIANT
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyChangeVtbl ends
-        IPropertyChange struct
-          lpVtbl POINTER ?
-        IPropertyChange ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyChange, IObjectWithPropertyKey, <f917bc8a-1bba-4478-a245-1bde03eb9431>
+        COM_MTD_STD ApplyToPropVariant, REFPROPVARIANT, ptr PROPVARIANT
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyChangeArray_INTERFACE_DEFINED__
       __IPropertyChangeArray_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertyChangeArray:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyChangeArrayVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyChangeArrayVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyChangeArray, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyChangeArray
-          STD_METHOD Release, :ptr IPropertyChangeArray
-          STD_METHOD GetCount, :ptr IPropertyChangeArray, :ptr UINT
-          STD_METHOD GetAt, :ptr IPropertyChangeArray, :UINT, :REFIID, :ptr ptr
-          STD_METHOD InsertAt, :ptr IPropertyChangeArray, :UINT, :ptr IPropertyChange
-          STD_METHOD Append, :ptr IPropertyChangeArray, :ptr IPropertyChange
-          STD_METHOD AppendOrReplace, :ptr IPropertyChangeArray, :ptr IPropertyChange
-          STD_METHOD RemoveAt, :ptr IPropertyChangeArray, :UINT
-          STD_METHOD IsKeyInArray, :ptr IPropertyChangeArray, :REFPROPERTYKEY
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyChangeArrayVtbl ends
-        IPropertyChangeArray struct
-          lpVtbl POINTER ?
-        IPropertyChangeArray ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyChangeArray, IUnknown, <380f5cad-1b5e-42f2-805d-637fd392d31e>
+        COM_MTD_STD GetCount, ptr UINT
+        COM_MTD_STD GetAt, UINT, REFIID, ptr ptr
+        COM_MTD_STD InsertAt, UINT, ptr IPropertyChange
+        COM_MTD_STD Append, ptr IPropertyChange
+        COM_MTD_STD AppendOrReplace, ptr IPropertyChange
+        COM_MTD_STD RemoveAt, UINT
+        COM_MTD_STD IsKeyInArray, REFPROPERTYKEY
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyStoreCapabilities_INTERFACE_DEFINED__
       __IPropertyStoreCapabilities_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertyStoreCapabilities:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyStoreCapabilitiesVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyStoreCapabilitiesVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyStoreCapabilities, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyStoreCapabilities
-          STD_METHOD Release, :ptr IPropertyStoreCapabilities
-          STD_METHOD IsPropertyWritable, :ptr IPropertyStoreCapabilities, :REFPROPERTYKEY
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyStoreCapabilitiesVtbl ends
-        IPropertyStoreCapabilities struct
-          lpVtbl POINTER ?
-        IPropertyStoreCapabilities ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyStoreCapabilities, IUnknown, <c8e2d566-186e-4d49-bf41-6909ead56acc>
+        COM_MTD_STD IsPropertyWritable, REFPROPERTYKEY
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyStoreCache_INTERFACE_DEFINED__
       __IPropertyStoreCache_INTERFACE_DEFINED__ equ <>
@@ -462,36 +274,15 @@ ifndef __propsys_h__
       PSC_NOTINSOURCE equ 1
       PSC_DIRTY equ 2
       PSC_READONLY equ 3
-      
+
       externdef IID_IPropertyStoreCache:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyStoreCacheVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyStoreCacheVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyStoreCache, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyStoreCache
-          STD_METHOD Release, :ptr IPropertyStoreCache
-          STD_METHOD GetCount, :ptr IPropertyStoreCache, :ptr DWORD
-          STD_METHOD GetAt, :ptr IPropertyStoreCache, :DWORD, :ptr PROPERTYKEY
-          STD_METHOD GetValue, :ptr IPropertyStoreCache, :REFPROPERTYKEY, :ptr PROPVARIANT
-          STD_METHOD SetValue, :ptr IPropertyStoreCache, :REFPROPERTYKEY, :REFPROPVARIANT
-          STD_METHOD Commit, :ptr IPropertyStoreCache
-          STD_METHOD GetState, :ptr IPropertyStoreCache, :REFPROPERTYKEY, :ptr PSC_STATE
-          STD_METHOD GetValueAndState, :ptr IPropertyStoreCache, :REFPROPERTYKEY, :ptr PROPVARIANT, :ptr PSC_STATE
-          STD_METHOD SetState, :ptr IPropertyStoreCache, :REFPROPERTYKEY, :PSC_STATE
-          STD_METHOD SetValueAndState, :ptr IPropertyStoreCache, :REFPROPERTYKEY, :ptr PROPVARIANT, :PSC_STATE
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyStoreCacheVtbl ends
-        IPropertyStoreCache struct
-          lpVtbl POINTER ?
-        IPropertyStoreCache ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyStoreCache, IPropertyStore, <3017056d-9a91-4e90-937d-746c72abbf4f>
+        COM_MTD_STD GetState, REFPROPERTYKEY, ptr PSC_STATE
+        COM_MTD_STD GetValueAndState, REFPROPERTYKEY, ptr PROPVARIANT, ptr PSC_STATE
+        COM_MTD_STD SetState, REFPROPERTYKEY, PSC_STATE
+        COM_MTD_STD SetValueAndState, REFPROPERTYKEY, ptr PROPVARIANT, PSC_STATE
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyEnumType_INTERFACE_DEFINED__
       __IPropertyEnumType_INTERFACE_DEFINED__ equ <>
@@ -500,88 +291,35 @@ ifndef __propsys_h__
       PET_RANGEDVALUE equ 1
       PET_DEFAULTVALUE equ 2
       PET_ENDRANGE equ 3
-      
+
       externdef IID_IPropertyEnumType:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyEnumTypeVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyEnumTypeVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyEnumType, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyEnumType
-          STD_METHOD Release, :ptr IPropertyEnumType
-          STD_METHOD GetEnumType, :ptr IPropertyEnumType, :ptr PROPENUMTYPE
-          STD_METHOD GetValue, :ptr IPropertyEnumType, :ptr PROPVARIANT
-          STD_METHOD GetRangeMinValue, :ptr IPropertyEnumType, :ptr PROPVARIANT
-          STD_METHOD GetRangeSetValue, :ptr IPropertyEnumType, :ptr PROPVARIANT
-          STD_METHOD GetDisplayText, :ptr IPropertyEnumType, :ptr LPWSTR
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyEnumTypeVtbl ends
-        IPropertyEnumType struct
-          lpVtbl POINTER ?
-        IPropertyEnumType ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyEnumType, IUnknown, <11e1fbf9-2d56-4a6b-8db3-7cd193a471f2>
+        COM_MTD_STD GetEnumType, ptr PROPENUMTYPE
+        COM_MTD_STD GetValue, ptr PROPVARIANT
+        COM_MTD_STD GetRangeMinValue, ptr PROPVARIANT
+        COM_MTD_STD GetRangeSetValue, ptr PROPVARIANT
+        COM_MTD_STD GetDisplayText, ptr LPWSTR
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyEnumType2_INTERFACE_DEFINED__
       __IPropertyEnumType2_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertyEnumType2:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyEnumType2Vtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyEnumType2Vtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyEnumType2, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyEnumType2
-          STD_METHOD Release, :ptr IPropertyEnumType2
-          STD_METHOD GetEnumType, :ptr IPropertyEnumType2, :ptr PROPENUMTYPE
-          STD_METHOD GetValue, :ptr IPropertyEnumType2, :ptr PROPVARIANT
-          STD_METHOD GetRangeMinValue, :ptr IPropertyEnumType2, :ptr PROPVARIANT
-          STD_METHOD GetRangeSetValue, :ptr IPropertyEnumType2, :ptr PROPVARIANT
-          STD_METHOD GetDisplayText, :ptr IPropertyEnumType2, :ptr LPWSTR
-          STD_METHOD GetImageReference, :ptr IPropertyEnumType2, :ptr LPWSTR
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyEnumType2Vtbl ends
-        IPropertyEnumType2 struct
-          lpVtbl POINTER ?
-        IPropertyEnumType2 ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyEnumType2, IPropertyEnumType, <9b6e051c-5ddd-4321-9070-fe2acb55e794>
+        COM_MTD_STD GetImageReference, ptr LPWSTR
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyEnumTypeList_INTERFACE_DEFINED__
       __IPropertyEnumTypeList_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertyEnumTypeList:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyEnumTypeListVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyEnumTypeListVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyEnumTypeList, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyEnumTypeList
-          STD_METHOD Release, :ptr IPropertyEnumTypeList
-          STD_METHOD GetCount, :ptr IPropertyEnumTypeList, :ptr UINT
-          STD_METHOD GetAt, :ptr IPropertyEnumTypeList, :UINT, :REFIID, :ptr ptr
-          STD_METHOD GetConditionAt, :ptr IPropertyEnumTypeList, :UINT, :REFIID, :ptr ptr
-          STD_METHOD FindMatchingIndex, :ptr IPropertyEnumTypeList, :REFPROPVARIANT, :ptr UINT
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyEnumTypeListVtbl ends
-        IPropertyEnumTypeList struct
-          lpVtbl POINTER ?
-        IPropertyEnumTypeList ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyEnumTypeList, IUnknown, <a99400f4-3d84-4557-94ba-1242fb2cc9a6>
+        COM_MTD_STD GetCount, ptr UINT
+        COM_MTD_STD GetAt, UINT, REFIID, ptr ptr
+        COM_MTD_STD GetConditionAt, UINT, REFIID, ptr ptr
+        COM_MTD_STD FindMatchingIndex, REFPROPVARIANT, ptr UINT
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyDescription_INTERFACE_DEFINED__
       __IPropertyDescription_INTERFACE_DEFINED__ equ <>
@@ -602,7 +340,7 @@ ifndef __propsys_h__
       PDTF_ALWAYSINSUPPLEMENTALSTORE equ 1000h
       PDTF_ISSYSTEMPROPERTY equ 80000000h
       PDTF_MASK_ALL equ 80001fffh
-      
+
       DEFINE_ENUM_FLAG_OPERATORS(PROPDESC_TYPE_FLAGS)
       PROPDESC_VIEW_FLAGS typedef SDWORD
       PDVF_DEFAULT equ 0
@@ -619,7 +357,7 @@ ifndef __propsys_h__
       PDVF_HIDDEN equ 800h
       PDVF_CANWRAP equ 1000h
       PDVF_MASK_ALL equ 1bffh
-      
+
       DEFINE_ENUM_FLAG_OPERATORS(PROPDESC_VIEW_FLAGS)
       PROPDESC_DISPLAYTYPE typedef SDWORD
       PDDT_STRING equ 0
@@ -627,7 +365,7 @@ ifndef __propsys_h__
       PDDT_BOOLEAN equ 2
       PDDT_DATETIME equ 3
       PDDT_ENUMERATED equ 4
-      
+
       PROPDESC_GROUPING_RANGE typedef SDWORD
       PDGR_DISCRETE equ 0
       PDGR_ALPHANUMERIC equ 1
@@ -636,7 +374,7 @@ ifndef __propsys_h__
       PDGR_DATE equ 4
       PDGR_PERCENT equ 5
       PDGR_ENUMERATED equ 6
-      
+
       PROPDESC_FORMAT_FLAGS typedef SDWORD
       PDFF_DEFAULT equ 0
       PDFF_PREFIXNAME equ 1h
@@ -653,7 +391,8 @@ ifndef __propsys_h__
       PDFF_USEEDITINVITATION equ 800h
       PDFF_READONLY equ 1000h
       PDFF_NOAUTOREADINGORDER equ 2000h
-      
+
+      PDFF_PREFERFRIENDLY equ static_cast lt PROPDESC_FORMAT_FLAGS gt (10000000h)
       DEFINE_ENUM_FLAG_OPERATORS(PROPDESC_FORMAT_FLAGS)
       PROPDESC_SORTDESCRIPTION typedef SDWORD
       PDSD_GENERAL equ 0
@@ -661,7 +400,7 @@ ifndef __propsys_h__
       PDSD_LOWEST_HIGHEST equ 2
       PDSD_SMALLEST_BIGGEST equ 3
       PDSD_OLDEST_NEWEST equ 4
-      
+
       PROPDESC_RELATIVEDESCRIPTION_TYPE typedef SDWORD
       PDRDT_GENERAL equ 0
       PDRDT_DATE equ 1
@@ -674,7 +413,7 @@ ifndef __propsys_h__
       PDRDT_RATE equ 8
       PDRDT_RATING equ 9
       PDRDT_PRIORITY equ 10
-      
+
       PROPDESC_AGGREGATION_TYPE typedef SDWORD
       PDAT_DEFAULT equ 0
       PDAT_FIRST equ 1
@@ -684,7 +423,7 @@ ifndef __propsys_h__
       PDAT_UNION equ 5
       PDAT_MAX equ 6
       PDAT_MIN equ 7
-      
+
       PROPDESC_CONDITION_TYPE typedef SDWORD
       PDCOT_NONE equ 0
       PDCOT_STRING equ 1
@@ -692,141 +431,51 @@ ifndef __propsys_h__
       PDCOT_DATETIME equ 3
       PDCOT_BOOLEAN equ 4
       PDCOT_NUMBER equ 5
-      
+
       externdef IID_IPropertyDescription:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyDescriptionVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyDescriptionVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyDescription, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyDescription
-          STD_METHOD Release, :ptr IPropertyDescription
-          STD_METHOD GetPropertyKey, :ptr IPropertyDescription, :ptr PROPERTYKEY
-          STD_METHOD GetCanonicalName, :ptr IPropertyDescription, :ptr LPWSTR
-          STD_METHOD GetPropertyType, :ptr IPropertyDescription, :ptr VARTYPE
-          STD_METHOD GetDisplayName, :ptr IPropertyDescription, :ptr LPWSTR
-          STD_METHOD GetEditInvitation, :ptr IPropertyDescription, :ptr LPWSTR
-          STD_METHOD GetTypeFlags, :ptr IPropertyDescription, :PROPDESC_TYPE_FLAGS, :ptr PROPDESC_TYPE_FLAGS
-          STD_METHOD GetViewFlags, :ptr IPropertyDescription, :ptr PROPDESC_VIEW_FLAGS
-          STD_METHOD GetDefaultColumnWidth, :ptr IPropertyDescription, :ptr UINT
-          STD_METHOD GetDisplayType, :ptr IPropertyDescription, :ptr PROPDESC_DISPLAYTYPE
-          STD_METHOD GetColumnState, :ptr IPropertyDescription, :ptr SHCOLSTATEF
-          STD_METHOD GetGroupingRange, :ptr IPropertyDescription, :ptr PROPDESC_GROUPING_RANGE
-          STD_METHOD GetRelativeDescriptionType, :ptr IPropertyDescription, :ptr PROPDESC_RELATIVEDESCRIPTION_TYPE
-          STD_METHOD GetRelativeDescription, :ptr IPropertyDescription, :REFPROPVARIANT, :REFPROPVARIANT, :ptr LPWSTR, :ptr LPWSTR
-          STD_METHOD GetSortDescription, :ptr IPropertyDescription, :ptr PROPDESC_SORTDESCRIPTION
-          STD_METHOD GetSortDescriptionLabel, :ptr IPropertyDescription, :BOOL, :ptr LPWSTR
-          STD_METHOD GetAggregationType, :ptr IPropertyDescription, :ptr PROPDESC_AGGREGATION_TYPE
-          STD_METHOD GetConditionType, :ptr IPropertyDescription, :ptr PROPDESC_CONDITION_TYPE, :ptr CONDITION_OPERATION
-          STD_METHOD GetEnumTypeList, :ptr IPropertyDescription, :REFIID, :ptr ptr
-          STD_METHOD CoerceToCanonicalValue, :ptr IPropertyDescription, :ptr PROPVARIANT
-          STD_METHOD FormatForDisplay, :ptr IPropertyDescription, :REFPROPVARIANT, :PROPDESC_FORMAT_FLAGS, :ptr LPWSTR
-          STD_METHOD IsValueCanonical, :ptr IPropertyDescription, :REFPROPVARIANT
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyDescriptionVtbl ends
-        IPropertyDescription struct
-          lpVtbl POINTER ?
-        IPropertyDescription ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
-      IPropertyDescription_RemoteCoerceToCanonicalValue_Proxy proto WIN_STD_CALL_CONV :ptr IPropertyDescription, :REFPROPVARIANT, :ptr PROPVARIANT
-      IPropertyDescription_RemoteCoerceToCanonicalValue_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+      ;[...]
+      COM_INTERFACE_BEG IPropertyDescription, IUnknown, <6f79d558-3e96-4549-a1d1-7d75d2288814>
+        COM_MTD_STD GetPropertyKey, ptr PROPERTYKEY
+        COM_MTD_STD GetCanonicalName, ptr LPWSTR
+        COM_MTD_STD GetPropertyType, ptr VARTYPE
+        COM_MTD_STD GetDisplayName, ptr LPWSTR
+        COM_MTD_STD GetEditInvitation, ptr LPWSTR
+        COM_MTD_STD GetTypeFlags, PROPDESC_TYPE_FLAGS, ptr PROPDESC_TYPE_FLAGS
+        COM_MTD_STD GetViewFlags, ptr PROPDESC_VIEW_FLAGS
+        COM_MTD_STD GetDefaultColumnWidth, ptr UINT
+        COM_MTD_STD GetDisplayType, ptr PROPDESC_DISPLAYTYPE
+        COM_MTD_STD GetColumnState, ptr SHCOLSTATEF
+        COM_MTD_STD GetGroupingRange, ptr PROPDESC_GROUPING_RANGE
+        COM_MTD_STD GetRelativeDescriptionType, ptr PROPDESC_RELATIVEDESCRIPTION_TYPE
+        COM_MTD_STD GetRelativeDescription, REFPROPVARIANT, REFPROPVARIANT, ptr LPWSTR, ptr LPWSTR
+        COM_MTD_STD GetSortDescription, ptr PROPDESC_SORTDESCRIPTION
+        COM_MTD_STD GetSortDescriptionLabel, BOOL, ptr LPWSTR
+        COM_MTD_STD GetAggregationType, ptr PROPDESC_AGGREGATION_TYPE
+        COM_MTD_STD GetConditionType, ptr PROPDESC_CONDITION_TYPE, ptr CONDITION_OPERATION
+        COM_MTD_STD GetEnumTypeList, REFIID, ptr ptr
+        COM_MTD_STD CoerceToCanonicalValue, ptr PROPVARIANT
+        COM_MTD_STD FormatForDisplay, REFPROPVARIANT, PROPDESC_FORMAT_FLAGS, ptr LPWSTR
+        COM_MTD_STD IsValueCanonical, REFPROPVARIANT
+      COM_INTERFACE_END
+      @ProtoOnce IPropertyDescription_RemoteCoerceToCanonicalValue_Proxy, <WIN_STD_CALL_CONV :ptr IPropertyDescription, :REFPROPVARIANT, :ptr PROPVARIANT>
+      @ProtoOnce IPropertyDescription_RemoteCoerceToCanonicalValue_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
     endif
     ifndef __IPropertyDescription2_INTERFACE_DEFINED__
       __IPropertyDescription2_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertyDescription2:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyDescription2Vtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyDescription2Vtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyDescription2, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyDescription2
-          STD_METHOD Release, :ptr IPropertyDescription2
-          STD_METHOD GetPropertyKey, :ptr IPropertyDescription2, :ptr PROPERTYKEY
-          STD_METHOD GetCanonicalName, :ptr IPropertyDescription2, :ptr LPWSTR
-          STD_METHOD GetPropertyType, :ptr IPropertyDescription2, :ptr VARTYPE
-          STD_METHOD GetDisplayName, :ptr IPropertyDescription2, :ptr LPWSTR
-          STD_METHOD GetEditInvitation, :ptr IPropertyDescription2, :ptr LPWSTR
-          STD_METHOD GetTypeFlags, :ptr IPropertyDescription2, :PROPDESC_TYPE_FLAGS, :ptr PROPDESC_TYPE_FLAGS
-          STD_METHOD GetViewFlags, :ptr IPropertyDescription2, :ptr PROPDESC_VIEW_FLAGS
-          STD_METHOD GetDefaultColumnWidth, :ptr IPropertyDescription2, :ptr UINT
-          STD_METHOD GetDisplayType, :ptr IPropertyDescription2, :ptr PROPDESC_DISPLAYTYPE
-          STD_METHOD GetColumnState, :ptr IPropertyDescription2, :ptr SHCOLSTATEF
-          STD_METHOD GetGroupingRange, :ptr IPropertyDescription2, :ptr PROPDESC_GROUPING_RANGE
-          STD_METHOD GetRelativeDescriptionType, :ptr IPropertyDescription2, :ptr PROPDESC_RELATIVEDESCRIPTION_TYPE
-          STD_METHOD GetRelativeDescription, :ptr IPropertyDescription2, :REFPROPVARIANT, :REFPROPVARIANT, :ptr LPWSTR, :ptr LPWSTR
-          STD_METHOD GetSortDescription, :ptr IPropertyDescription2, :ptr PROPDESC_SORTDESCRIPTION
-          STD_METHOD GetSortDescriptionLabel, :ptr IPropertyDescription2, :BOOL, :ptr LPWSTR
-          STD_METHOD GetAggregationType, :ptr IPropertyDescription2, :ptr PROPDESC_AGGREGATION_TYPE
-          STD_METHOD GetConditionType, :ptr IPropertyDescription2, :ptr PROPDESC_CONDITION_TYPE, :ptr CONDITION_OPERATION
-          STD_METHOD GetEnumTypeList, :ptr IPropertyDescription2, :REFIID, :ptr ptr
-          STD_METHOD CoerceToCanonicalValue, :ptr IPropertyDescription2, :ptr PROPVARIANT
-          STD_METHOD FormatForDisplay, :ptr IPropertyDescription2, :REFPROPVARIANT, :PROPDESC_FORMAT_FLAGS, :ptr LPWSTR
-          STD_METHOD IsValueCanonical, :ptr IPropertyDescription2, :REFPROPVARIANT
-          STD_METHOD GetImageReferenceForValue, :ptr IPropertyDescription2, :REFPROPVARIANT, :ptr LPWSTR
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyDescription2Vtbl ends
-        IPropertyDescription2 struct
-          lpVtbl POINTER ?
-        IPropertyDescription2 ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyDescription2, IPropertyDescription, <57d2eded-5062-400e-b107-5dae79fe57a6>
+        COM_MTD_STD GetImageReferenceForValue, REFPROPVARIANT, ptr LPWSTR
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyDescriptionAliasInfo_INTERFACE_DEFINED__
       __IPropertyDescriptionAliasInfo_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertyDescriptionAliasInfo:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyDescriptionAliasInfoVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyDescriptionAliasInfoVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyDescriptionAliasInfo, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyDescriptionAliasInfo
-          STD_METHOD Release, :ptr IPropertyDescriptionAliasInfo
-          STD_METHOD GetPropertyKey, :ptr IPropertyDescriptionAliasInfo, :ptr PROPERTYKEY
-          STD_METHOD GetCanonicalName, :ptr IPropertyDescriptionAliasInfo, :ptr LPWSTR
-          STD_METHOD GetPropertyType, :ptr IPropertyDescriptionAliasInfo, :ptr VARTYPE
-          STD_METHOD GetDisplayName, :ptr IPropertyDescriptionAliasInfo, :ptr LPWSTR
-          STD_METHOD GetEditInvitation, :ptr IPropertyDescriptionAliasInfo, :ptr LPWSTR
-          STD_METHOD GetTypeFlags, :ptr IPropertyDescriptionAliasInfo, :PROPDESC_TYPE_FLAGS, :ptr PROPDESC_TYPE_FLAGS
-          STD_METHOD GetViewFlags, :ptr IPropertyDescriptionAliasInfo, :ptr PROPDESC_VIEW_FLAGS
-          STD_METHOD GetDefaultColumnWidth, :ptr IPropertyDescriptionAliasInfo, :ptr UINT
-          STD_METHOD GetDisplayType, :ptr IPropertyDescriptionAliasInfo, :ptr PROPDESC_DISPLAYTYPE
-          STD_METHOD GetColumnState, :ptr IPropertyDescriptionAliasInfo, :ptr SHCOLSTATEF
-          STD_METHOD GetGroupingRange, :ptr IPropertyDescriptionAliasInfo, :ptr PROPDESC_GROUPING_RANGE
-          STD_METHOD GetRelativeDescriptionType, :ptr IPropertyDescriptionAliasInfo, :ptr PROPDESC_RELATIVEDESCRIPTION_TYPE
-          STD_METHOD GetRelativeDescription, :ptr IPropertyDescriptionAliasInfo, :REFPROPVARIANT, :REFPROPVARIANT, :ptr LPWSTR, :ptr LPWSTR
-          STD_METHOD GetSortDescription, :ptr IPropertyDescriptionAliasInfo, :ptr PROPDESC_SORTDESCRIPTION
-          STD_METHOD GetSortDescriptionLabel, :ptr IPropertyDescriptionAliasInfo, :BOOL, :ptr LPWSTR
-          STD_METHOD GetAggregationType, :ptr IPropertyDescriptionAliasInfo, :ptr PROPDESC_AGGREGATION_TYPE
-          STD_METHOD GetConditionType, :ptr IPropertyDescriptionAliasInfo, :ptr PROPDESC_CONDITION_TYPE, :ptr CONDITION_OPERATION
-          STD_METHOD GetEnumTypeList, :ptr IPropertyDescriptionAliasInfo, :REFIID, :ptr ptr
-          STD_METHOD CoerceToCanonicalValue, :ptr IPropertyDescriptionAliasInfo, :ptr PROPVARIANT
-          STD_METHOD FormatForDisplay, :ptr IPropertyDescriptionAliasInfo, :REFPROPVARIANT, :PROPDESC_FORMAT_FLAGS, :ptr LPWSTR
-          STD_METHOD IsValueCanonical, :ptr IPropertyDescriptionAliasInfo, :REFPROPVARIANT
-          STD_METHOD GetSortByAlias, :ptr IPropertyDescriptionAliasInfo, :REFIID, :ptr ptr
-          STD_METHOD GetAdditionalSortByAliases, :ptr IPropertyDescriptionAliasInfo, :REFIID, :ptr ptr
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyDescriptionAliasInfoVtbl ends
-        IPropertyDescriptionAliasInfo struct
-          lpVtbl POINTER ?
-        IPropertyDescriptionAliasInfo ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyDescriptionAliasInfo, IPropertyDescription, <f67104fc-2af9-46fd-b32d-243c1404f3d1>
+        COM_MTD_STD GetSortByAlias, REFIID, ptr ptr
+        COM_MTD_STD GetAdditionalSortByAliases, REFIID, ptr ptr
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyDescriptionSearchInfo_INTERFACE_DEFINED__
       __IPropertyDescriptionSearchInfo_INTERFACE_DEFINED__ equ <>
@@ -837,7 +486,7 @@ ifndef __propsys_h__
       PDSIF_ISCOLUMNSPARSE equ 4h
       PDSIF_ALWAYSINCLUDE equ 8h
       PDSIF_USEFORTYPEAHEAD equ 10h
-      
+
       DEFINE_ENUM_FLAG_OPERATORS(PROPDESC_SEARCHINFO_FLAGS)
       PROPDESC_COLUMNINDEX_TYPE typedef SDWORD
       PDCIT_NONE equ 0
@@ -846,97 +495,23 @@ ifndef __propsys_h__
       PDCIT_ONDEMAND equ 3
       PDCIT_ONDISKALL equ 4
       PDCIT_ONDISKVECTOR equ 5
-      
+
       externdef IID_IPropertyDescriptionSearchInfo:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyDescriptionSearchInfoVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyDescriptionSearchInfoVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyDescriptionSearchInfo, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyDescriptionSearchInfo
-          STD_METHOD Release, :ptr IPropertyDescriptionSearchInfo
-          STD_METHOD GetPropertyKey, :ptr IPropertyDescriptionSearchInfo, :ptr PROPERTYKEY
-          STD_METHOD GetCanonicalName, :ptr IPropertyDescriptionSearchInfo, :ptr LPWSTR
-          STD_METHOD GetPropertyType, :ptr IPropertyDescriptionSearchInfo, :ptr VARTYPE
-          STD_METHOD GetDisplayName, :ptr IPropertyDescriptionSearchInfo, :ptr LPWSTR
-          STD_METHOD GetEditInvitation, :ptr IPropertyDescriptionSearchInfo, :ptr LPWSTR
-          STD_METHOD GetTypeFlags, :ptr IPropertyDescriptionSearchInfo, :PROPDESC_TYPE_FLAGS, :ptr PROPDESC_TYPE_FLAGS
-          STD_METHOD GetViewFlags, :ptr IPropertyDescriptionSearchInfo, :ptr PROPDESC_VIEW_FLAGS
-          STD_METHOD GetDefaultColumnWidth, :ptr IPropertyDescriptionSearchInfo, :ptr UINT
-          STD_METHOD GetDisplayType, :ptr IPropertyDescriptionSearchInfo, :ptr PROPDESC_DISPLAYTYPE
-          STD_METHOD GetColumnState, :ptr IPropertyDescriptionSearchInfo, :ptr SHCOLSTATEF
-          STD_METHOD GetGroupingRange, :ptr IPropertyDescriptionSearchInfo, :ptr PROPDESC_GROUPING_RANGE
-          STD_METHOD GetRelativeDescriptionType, :ptr IPropertyDescriptionSearchInfo, :ptr PROPDESC_RELATIVEDESCRIPTION_TYPE
-          STD_METHOD GetRelativeDescription, :ptr IPropertyDescriptionSearchInfo, :REFPROPVARIANT, :REFPROPVARIANT, :ptr LPWSTR, :ptr LPWSTR
-          STD_METHOD GetSortDescription, :ptr IPropertyDescriptionSearchInfo, :ptr PROPDESC_SORTDESCRIPTION
-          STD_METHOD GetSortDescriptionLabel, :ptr IPropertyDescriptionSearchInfo, :BOOL, :ptr LPWSTR
-          STD_METHOD GetAggregationType, :ptr IPropertyDescriptionSearchInfo, :ptr PROPDESC_AGGREGATION_TYPE
-          STD_METHOD GetConditionType, :ptr IPropertyDescriptionSearchInfo, :ptr PROPDESC_CONDITION_TYPE, :ptr CONDITION_OPERATION
-          STD_METHOD GetEnumTypeList, :ptr IPropertyDescriptionSearchInfo, :REFIID, :ptr ptr
-          STD_METHOD CoerceToCanonicalValue, :ptr IPropertyDescriptionSearchInfo, :ptr PROPVARIANT
-          STD_METHOD FormatForDisplay, :ptr IPropertyDescriptionSearchInfo, :REFPROPVARIANT, :PROPDESC_FORMAT_FLAGS, :ptr LPWSTR
-          STD_METHOD IsValueCanonical, :ptr IPropertyDescriptionSearchInfo, :REFPROPVARIANT
-          STD_METHOD GetSearchInfoFlags, :ptr IPropertyDescriptionSearchInfo, :ptr PROPDESC_SEARCHINFO_FLAGS
-          STD_METHOD GetColumnIndexType, :ptr IPropertyDescriptionSearchInfo, :ptr PROPDESC_COLUMNINDEX_TYPE
-          STD_METHOD GetProjectionString, :ptr IPropertyDescriptionSearchInfo, :ptr LPWSTR
-          STD_METHOD GetMaxSize, :ptr IPropertyDescriptionSearchInfo, :ptr UINT
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyDescriptionSearchInfoVtbl ends
-        IPropertyDescriptionSearchInfo struct
-          lpVtbl POINTER ?
-        IPropertyDescriptionSearchInfo ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyDescriptionSearchInfo, IPropertyDescription, <078f91bd-29a2-440f-924e-46a291524520>
+        COM_MTD_STD GetSearchInfoFlags, ptr PROPDESC_SEARCHINFO_FLAGS
+        COM_MTD_STD GetColumnIndexType, ptr PROPDESC_COLUMNINDEX_TYPE
+        COM_MTD_STD GetProjectionString, ptr LPWSTR
+        COM_MTD_STD GetMaxSize, ptr UINT
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyDescriptionRelatedPropertyInfo_INTERFACE_DEFINED__
       __IPropertyDescriptionRelatedPropertyInfo_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertyDescriptionRelatedPropertyInfo:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyDescriptionRelatedPropertyInfoVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyDescriptionRelatedPropertyInfoVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyDescriptionRelatedPropertyInfo, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyDescriptionRelatedPropertyInfo
-          STD_METHOD Release, :ptr IPropertyDescriptionRelatedPropertyInfo
-          STD_METHOD GetPropertyKey, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr PROPERTYKEY
-          STD_METHOD GetCanonicalName, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr LPWSTR
-          STD_METHOD GetPropertyType, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr VARTYPE
-          STD_METHOD GetDisplayName, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr LPWSTR
-          STD_METHOD GetEditInvitation, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr LPWSTR
-          STD_METHOD GetTypeFlags, :ptr IPropertyDescriptionRelatedPropertyInfo, :PROPDESC_TYPE_FLAGS, :ptr PROPDESC_TYPE_FLAGS
-          STD_METHOD GetViewFlags, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr PROPDESC_VIEW_FLAGS
-          STD_METHOD GetDefaultColumnWidth, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr UINT
-          STD_METHOD GetDisplayType, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr PROPDESC_DISPLAYTYPE
-          STD_METHOD GetColumnState, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr SHCOLSTATEF
-          STD_METHOD GetGroupingRange, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr PROPDESC_GROUPING_RANGE
-          STD_METHOD GetRelativeDescriptionType, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr PROPDESC_RELATIVEDESCRIPTION_TYPE
-          STD_METHOD GetRelativeDescription, :ptr IPropertyDescriptionRelatedPropertyInfo, :REFPROPVARIANT, :REFPROPVARIANT, :ptr LPWSTR, :ptr LPWSTR
-          STD_METHOD GetSortDescription, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr PROPDESC_SORTDESCRIPTION
-          STD_METHOD GetSortDescriptionLabel, :ptr IPropertyDescriptionRelatedPropertyInfo, :BOOL, :ptr LPWSTR
-          STD_METHOD GetAggregationType, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr PROPDESC_AGGREGATION_TYPE
-          STD_METHOD GetConditionType, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr PROPDESC_CONDITION_TYPE, :ptr CONDITION_OPERATION
-          STD_METHOD GetEnumTypeList, :ptr IPropertyDescriptionRelatedPropertyInfo, :REFIID, :ptr ptr
-          STD_METHOD CoerceToCanonicalValue, :ptr IPropertyDescriptionRelatedPropertyInfo, :ptr PROPVARIANT
-          STD_METHOD FormatForDisplay, :ptr IPropertyDescriptionRelatedPropertyInfo, :REFPROPVARIANT, :PROPDESC_FORMAT_FLAGS, :ptr LPWSTR
-          STD_METHOD IsValueCanonical, :ptr IPropertyDescriptionRelatedPropertyInfo, :REFPROPVARIANT
-          STD_METHOD GetRelatedProperty, :ptr IPropertyDescriptionRelatedPropertyInfo, :LPCWSTR, :REFIID, :ptr ptr
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyDescriptionRelatedPropertyInfoVtbl ends
-        IPropertyDescriptionRelatedPropertyInfo struct
-          lpVtbl POINTER ?
-        IPropertyDescriptionRelatedPropertyInfo ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyDescriptionRelatedPropertyInfo, IPropertyDescription, <507393f4-2a3d-4a60-b59e-d9c75716c2dd>
+        COM_MTD_STD GetRelatedProperty, LPCWSTR, REFIID, ptr ptr
+      COM_INTERFACE_END
     endif
     PROPDESC_ENUMFILTER typedef SDWORD
     PDEF_ALL equ 0
@@ -946,125 +521,58 @@ ifndef __propsys_h__
     PDEF_QUERYABLE equ 4
     PDEF_INFULLTEXTQUERY equ 5
     PDEF_COLUMN equ 6
-    
+
     externdef __MIDL_itf_propsys_0000_0017_v0_0_c_ifspec:RPC_IF_HANDLE
     externdef __MIDL_itf_propsys_0000_0017_v0_0_s_ifspec:RPC_IF_HANDLE
     ifndef __IPropertySystem_INTERFACE_DEFINED__
       __IPropertySystem_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertySystem:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertySystemVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertySystemVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertySystem, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertySystem
-          STD_METHOD Release, :ptr IPropertySystem
-          STD_METHOD GetPropertyDescription, :ptr IPropertySystem, :REFPROPERTYKEY, :REFIID, :ptr ptr
-          STD_METHOD GetPropertyDescriptionByName, :ptr IPropertySystem, :LPCWSTR, :REFIID, :ptr ptr
-          STD_METHOD GetPropertyDescriptionListFromString, :ptr IPropertySystem, :LPCWSTR, :REFIID, :ptr ptr
-          STD_METHOD EnumeratePropertyDescriptions, :ptr IPropertySystem, :PROPDESC_ENUMFILTER, :REFIID, :ptr ptr
-          STD_METHOD FormatForDisplay, :ptr IPropertySystem, :REFPROPERTYKEY, :REFPROPVARIANT, :PROPDESC_FORMAT_FLAGS, :LPWSTR, :DWORD
-          STD_METHOD FormatForDisplayAlloc, :ptr IPropertySystem, :REFPROPERTYKEY, :REFPROPVARIANT, :PROPDESC_FORMAT_FLAGS, :ptr LPWSTR
-          STD_METHOD RegisterPropertySchema, :ptr IPropertySystem, :LPCWSTR
-          STD_METHOD UnregisterPropertySchema, :ptr IPropertySystem, :LPCWSTR
-          STD_METHOD RefreshPropertySchema, :ptr IPropertySystem
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertySystemVtbl ends
-        IPropertySystem struct
-          lpVtbl POINTER ?
-        IPropertySystem ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertySystem, IUnknown, <ca724e8a-c3e6-442b-88a4-6fb0db8035a3>
+        COM_MTD_STD GetPropertyDescription, REFPROPERTYKEY, REFIID, ptr ptr
+        COM_MTD_STD GetPropertyDescriptionByName, LPCWSTR, REFIID, ptr ptr
+        COM_MTD_STD GetPropertyDescriptionListFromString, LPCWSTR, REFIID, ptr ptr
+        COM_MTD_STD EnumeratePropertyDescriptions, PROPDESC_ENUMFILTER, REFIID, ptr ptr
+        COM_MTD_STD FormatForDisplay, REFPROPERTYKEY, REFPROPVARIANT, PROPDESC_FORMAT_FLAGS, LPWSTR, DWORD
+        COM_MTD_STD FormatForDisplayAlloc, REFPROPERTYKEY, REFPROPVARIANT, PROPDESC_FORMAT_FLAGS, ptr LPWSTR
+        COM_MTD_STD RegisterPropertySchema, LPCWSTR
+        COM_MTD_STD UnregisterPropertySchema, LPCWSTR
+        COM_MTD_STD RefreshPropertySchema
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyDescriptionList_INTERFACE_DEFINED__
       __IPropertyDescriptionList_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertyDescriptionList:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyDescriptionListVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyDescriptionListVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyDescriptionList, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyDescriptionList
-          STD_METHOD Release, :ptr IPropertyDescriptionList
-          STD_METHOD GetCount, :ptr IPropertyDescriptionList, :ptr UINT
-          STD_METHOD GetAt, :ptr IPropertyDescriptionList, :UINT, :REFIID, :ptr ptr
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyDescriptionListVtbl ends
-        IPropertyDescriptionList struct
-          lpVtbl POINTER ?
-        IPropertyDescriptionList ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyDescriptionList, IUnknown, <1f9fc1d0-c39b-4b26-817f-011967d3440e>
+        COM_MTD_STD GetCount, ptr UINT
+        COM_MTD_STD GetAt, UINT, REFIID, ptr ptr
+      COM_INTERFACE_END
     endif
     ifndef __IPropertyStoreFactory_INTERFACE_DEFINED__
       __IPropertyStoreFactory_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertyStoreFactory:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertyStoreFactoryVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertyStoreFactoryVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertyStoreFactory, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertyStoreFactory
-          STD_METHOD Release, :ptr IPropertyStoreFactory
-          STD_METHOD GetPropertyStore, :ptr IPropertyStoreFactory, :GETPROPERTYSTOREFLAGS, :ptr IUnknown, :REFIID, :ptr ptr
-          STD_METHOD GetPropertyStoreForKeys, :ptr IPropertyStoreFactory, :ptr PROPERTYKEY, :UINT, :GETPROPERTYSTOREFLAGS, :REFIID, :ptr ptr
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertyStoreFactoryVtbl ends
-        IPropertyStoreFactory struct
-          lpVtbl POINTER ?
-        IPropertyStoreFactory ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertyStoreFactory, IUnknown, <bc110b6d-57e8-4148-a9c6-91015ab2f3a5>
+        COM_MTD_STD GetPropertyStore, GETPROPERTYSTOREFLAGS, ptr IUnknown, REFIID, ptr ptr
+        COM_MTD_STD GetPropertyStoreForKeys, ptr PROPERTYKEY, UINT, GETPROPERTYSTOREFLAGS, REFIID, ptr ptr
+      COM_INTERFACE_END
     endif
     ifndef __IDelayedPropertyStoreFactory_INTERFACE_DEFINED__
       __IDelayedPropertyStoreFactory_INTERFACE_DEFINED__ equ <>
       externdef IID_IDelayedPropertyStoreFactory:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IDelayedPropertyStoreFactoryVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IDelayedPropertyStoreFactoryVtbl>
-          STD_METHOD QueryInterface, :ptr IDelayedPropertyStoreFactory, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IDelayedPropertyStoreFactory
-          STD_METHOD Release, :ptr IDelayedPropertyStoreFactory
-          STD_METHOD GetPropertyStore, :ptr IDelayedPropertyStoreFactory, :GETPROPERTYSTOREFLAGS, :ptr IUnknown, :REFIID, :ptr ptr
-          STD_METHOD GetPropertyStoreForKeys, :ptr IDelayedPropertyStoreFactory, :ptr PROPERTYKEY, :UINT, :GETPROPERTYSTOREFLAGS, :REFIID, :ptr ptr
-          STD_METHOD GetDelayedPropertyStore, :ptr IDelayedPropertyStoreFactory, :GETPROPERTYSTOREFLAGS, :DWORD, :REFIID, :ptr ptr
-          ??Interface equ <>
-          END_INTERFACE
-        IDelayedPropertyStoreFactoryVtbl ends
-        IDelayedPropertyStoreFactory struct
-          lpVtbl POINTER ?
-        IDelayedPropertyStoreFactory ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IDelayedPropertyStoreFactory, IPropertyStoreFactory, <40d4577f-e237-4bdb-bd69-58f089431b6a>
+        COM_MTD_STD GetDelayedPropertyStore, GETPROPERTYSTOREFLAGS, DWORD, REFIID, ptr ptr
+      COM_INTERFACE_END
     endif
     _PERSIST_SPROPSTORE_FLAGS typedef SDWORD
     FPSPS_DEFAULT equ 0
     FPSPS_READONLY equ 1h
     FPSPS_TREAT_NEW_VALUES_AS_DIRTY equ 2h
-    
+
     PERSIST_SPROPSTORE_FLAGS typedef SDWORD
-    SERIALIZEDPROPSTORAGE equ <>
-    
+    ;SERIALIZEDPROPSTORAGE typedef tagSERIALIZEDPROPSTORAGE (written after tagSERIALIZEDPROPSTORAGE)
     PUSERIALIZEDPROPSTORAGE typedef ptr SERIALIZEDPROPSTORAGE
     PCUSERIALIZEDPROPSTORAGE typedef ptr SERIALIZEDPROPSTORAGE
     externdef __MIDL_itf_propsys_0000_0021_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -1072,104 +580,37 @@ ifndef __propsys_h__
     ifndef __IPersistSerializedPropStorage_INTERFACE_DEFINED__
       __IPersistSerializedPropStorage_INTERFACE_DEFINED__ equ <>
       externdef IID_IPersistSerializedPropStorage:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPersistSerializedPropStorageVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPersistSerializedPropStorageVtbl>
-          STD_METHOD QueryInterface, :ptr IPersistSerializedPropStorage, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPersistSerializedPropStorage
-          STD_METHOD Release, :ptr IPersistSerializedPropStorage
-          STD_METHOD SetFlags, :ptr IPersistSerializedPropStorage, :PERSIST_SPROPSTORE_FLAGS
-          STD_METHOD SetPropertyStorage, :ptr IPersistSerializedPropStorage, :PCUSERIALIZEDPROPSTORAGE, :DWORD
-          STD_METHOD GetPropertyStorage, :ptr IPersistSerializedPropStorage, :ptr ptr SERIALIZEDPROPSTORAGE, :ptr DWORD
-          ??Interface equ <>
-          END_INTERFACE
-        IPersistSerializedPropStorageVtbl ends
-        IPersistSerializedPropStorage struct
-          lpVtbl POINTER ?
-        IPersistSerializedPropStorage ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPersistSerializedPropStorage, IUnknown, <e318ad57-0aa0-450f-aca5-6fab7103d917>
+        COM_MTD_STD SetFlags, PERSIST_SPROPSTORE_FLAGS
+        COM_MTD_STD SetPropertyStorage, PCUSERIALIZEDPROPSTORAGE, DWORD
+        COM_MTD_STD GetPropertyStorage, ptr ptr SERIALIZEDPROPSTORAGE, ptr DWORD
+      COM_INTERFACE_END
     endif
     ifndef __IPersistSerializedPropStorage2_INTERFACE_DEFINED__
       __IPersistSerializedPropStorage2_INTERFACE_DEFINED__ equ <>
       externdef IID_IPersistSerializedPropStorage2:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPersistSerializedPropStorage2Vtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPersistSerializedPropStorage2Vtbl>
-          STD_METHOD QueryInterface, :ptr IPersistSerializedPropStorage2, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPersistSerializedPropStorage2
-          STD_METHOD Release, :ptr IPersistSerializedPropStorage2
-          STD_METHOD SetFlags, :ptr IPersistSerializedPropStorage2, :PERSIST_SPROPSTORE_FLAGS
-          STD_METHOD SetPropertyStorage, :ptr IPersistSerializedPropStorage2, :PCUSERIALIZEDPROPSTORAGE, :DWORD
-          STD_METHOD GetPropertyStorage, :ptr IPersistSerializedPropStorage2, :ptr ptr SERIALIZEDPROPSTORAGE, :ptr DWORD
-          STD_METHOD GetPropertyStorageSize, :ptr IPersistSerializedPropStorage2, :ptr DWORD
-          STD_METHOD GetPropertyStorageBuffer, :ptr IPersistSerializedPropStorage2, :ptr SERIALIZEDPROPSTORAGE, :DWORD, :ptr DWORD
-          ??Interface equ <>
-          END_INTERFACE
-        IPersistSerializedPropStorage2Vtbl ends
-        IPersistSerializedPropStorage2 struct
-          lpVtbl POINTER ?
-        IPersistSerializedPropStorage2 ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPersistSerializedPropStorage2, IPersistSerializedPropStorage, <77effa68-4f98-4366-ba72-573b3d880571>
+        COM_MTD_STD GetPropertyStorageSize, ptr DWORD
+        COM_MTD_STD GetPropertyStorageBuffer, ptr SERIALIZEDPROPSTORAGE, DWORD, ptr DWORD
+      COM_INTERFACE_END
     endif
     ifndef __IPropertySystemChangeNotify_INTERFACE_DEFINED__
       __IPropertySystemChangeNotify_INTERFACE_DEFINED__ equ <>
       externdef IID_IPropertySystemChangeNotify:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IPropertySystemChangeNotifyVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IPropertySystemChangeNotifyVtbl>
-          STD_METHOD QueryInterface, :ptr IPropertySystemChangeNotify, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IPropertySystemChangeNotify
-          STD_METHOD Release, :ptr IPropertySystemChangeNotify
-          STD_METHOD SchemaRefreshed, :ptr IPropertySystemChangeNotify
-          ??Interface equ <>
-          END_INTERFACE
-        IPropertySystemChangeNotifyVtbl ends
-        IPropertySystemChangeNotify struct
-          lpVtbl POINTER ?
-        IPropertySystemChangeNotify ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IPropertySystemChangeNotify, IUnknown, <fa955fd9-38be-4879-a6ce-824cf52d609f>
+        COM_MTD_STD SchemaRefreshed
+      COM_INTERFACE_END
     endif
     ifndef __ICreateObject_INTERFACE_DEFINED__
       __ICreateObject_INTERFACE_DEFINED__ equ <>
       externdef IID_ICreateObject:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        ICreateObjectVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <ICreateObjectVtbl>
-          STD_METHOD QueryInterface, :ptr ICreateObject, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr ICreateObject
-          STD_METHOD Release, :ptr ICreateObject
-          STD_METHOD CreateObject, :ptr ICreateObject, :REFCLSID, :ptr IUnknown, :REFIID, :ptr ptr
-          ??Interface equ <>
-          END_INTERFACE
-        ICreateObjectVtbl ends
-        ICreateObject struct
-          lpVtbl POINTER ?
-        ICreateObject ends
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG ICreateObject, IUnknown, <75121952-e0d0-43e5-9380-1d80483acf72>
+        COM_MTD_STD CreateObject, REFCLSID, ptr IUnknown, REFIID, ptr ptr
+      COM_INTERFACE_END
     endif
     @DefProto DllImport, PSFormatForDisplay, WIN_STD_CALL_CONV,, <:REFPROPERTYKEY, :REFPROPVARIANT, :PROPDESC_FORMAT_FLAGS, :LPWSTR, :DWORD>, 20
     @DefProto DllImport, PSFormatForDisplayAlloc, WIN_STD_CALL_CONV,, <:REFPROPERTYKEY, :REFPROPVARIANT, :PROPDESC_FORMAT_FLAGS, :ptr PWSTR>, 16
@@ -1253,45 +694,32 @@ ifndef __propsys_h__
       __PropSysObjects_LIBRARY_DEFINED__ equ <>
       externdef LIBID_PropSysObjects:IID
       externdef CLSID_InMemoryPropertyStore:CLSID
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
       externdef CLSID_InMemoryPropertyStoreMarshalByValue:CLSID
-      ifdef __cplusplus
-        ;[...]
-      endif
       externdef CLSID_PropertySystem:CLSID
-      ifdef __cplusplus
-        ;[...]
-      endif
-    endif
-    if _MSC_VER ge 1200
     endif
   endif
   externdef __MIDL_itf_propsys_0000_0026_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_propsys_0000_0026_v0_0_s_ifspec:RPC_IF_HANDLE
-  BSTR_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR
-  BSTR_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR
-  LPSAFEARRAY_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr LPSAFEARRAY
-  BSTR_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR
-  BSTR_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR
-  BSTR_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR
-  LPSAFEARRAY_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY
-  LPSAFEARRAY_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr LPSAFEARRAY
-  IInitializeWithStream_Initialize_Proxy proto WIN_STD_CALL_CONV :ptr IInitializeWithStream, :ptr IStream, :DWORD
-  IInitializeWithStream_Initialize_Stub proto WIN_STD_CALL_CONV :ptr IInitializeWithStream, :ptr IStream, :DWORD
-  IPropertyDescription_CoerceToCanonicalValue_Proxy proto WIN_STD_CALL_CONV :ptr IPropertyDescription, :ptr PROPVARIANT
-  IPropertyDescription_CoerceToCanonicalValue_Stub proto WIN_STD_CALL_CONV :ptr IPropertyDescription, :REFPROPVARIANT, :ptr PROPVARIANT
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @ProtoOnce BSTR_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR>
+  @ProtoOnce BSTR_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR>
+  @ProtoOnce LPSAFEARRAY_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr LPSAFEARRAY>
+  @ProtoOnce BSTR_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr BSTR>
+  @ProtoOnce BSTR_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr BSTR>
+  @ProtoOnce BSTR_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BSTR>
+  @ProtoOnce LPSAFEARRAY_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr LPSAFEARRAY>
+  @ProtoOnce LPSAFEARRAY_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr LPSAFEARRAY>
+  @ProtoOnce IInitializeWithStream_Initialize_Proxy, <WIN_STD_CALL_CONV :ptr IInitializeWithStream, :ptr IStream, :DWORD>
+  @ProtoOnce IInitializeWithStream_Initialize_Stub, <WIN_STD_CALL_CONV :ptr IInitializeWithStream, :ptr IStream, :DWORD>
+  @ProtoOnce IPropertyDescription_CoerceToCanonicalValue_Proxy, <WIN_STD_CALL_CONV :ptr IPropertyDescription, :ptr PROPVARIANT>
+  @ProtoOnce IPropertyDescription_CoerceToCanonicalValue_Stub, <WIN_STD_CALL_CONV :ptr IPropertyDescription, :REFPROPVARIANT, :ptr PROPVARIANT>
+  ;[...]
 endif
-

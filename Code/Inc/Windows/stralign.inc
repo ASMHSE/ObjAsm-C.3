@@ -1,28 +1,31 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\stralign.h', last modified: 19/04/2018 10:45
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\stralign.h
+;             Created on (UTC) 21/06/2021 18:00:20
+;             Last modified on (UTC) 21/06/2021 18:00:20
 
 include winapifamily.inc
 if  not Defined(__STRALIGN_H_) and  not Defined(MIDL_PASS)
   __STRALIGN_H_ equ <>
   ifndef _STRALIGN_USE_SECURE_CRT
-    if Defined(__GOT_SECURE_LIB__) and __GOT_SECURE_LIB__ ge 200402
+    if Defined(__GOT_SECURE_LIB__) and DefinedValue(__GOT_SECURE_LIB__) ge 200402
       _STRALIGN_USE_SECURE_CRT equ 1
     else
+      ifndef _STRALIGN_USE_SECURE_CRT
       _STRALIGN_USE_SECURE_CRT equ 0
+      endif
     endif
   endif
   if  not Defined(_WINDOWS_INSECURE_DEPRECATE)
-    if Defined(_WINDOWS_SECURE_NO_DEPRECATE) or  not _STRALIGN_USE_SECURE_CRT
+    if Defined(_WINDOWS_SECURE_NO_DEPRECATE) or  0 eq _STRALIGN_USE_SECURE_CRT
       _WINDOWS_INSECURE_DEPRECATE equ <>
     else
+      ifndef _WINDOWS_INSECURE_DEPRECATE
       _WINDOWS_INSECURE_DEPRECATE equ <__declspec(deprecated)>
+      endif
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     if Defined(_AMD64_) or Defined(_ARM_) or Defined(_ARM64_)
     endif
@@ -41,10 +44,8 @@ if  not Defined(__STRALIGN_H_) and  not Defined(MIDL_PASS)
       if _STRALIGN_USE_SECURE_CRT
         ua_wcscpy_s equ <wcscpy_s>
       endif
-      ua_wcscpy proto WIN_STD_CALL_CONV :PUWSTR, :PCUWSTR
-      ifdef _PREFAST_
-        ;[...]
-      endif
+      @ProtoOnce ua_wcscpy, <WIN_STD_CALL_CONV :PUWSTR, :PCUWSTR>
+      ;[...]
     else
       if Defined(_AMD64_) or Defined(_ARM_) or Defined(_ARM64_)
         WSTR_ALIGNED macro s
@@ -52,7 +53,7 @@ if  not Defined(__STRALIGN_H_) and  not Defined(MIDL_PASS)
         endm
       else
         WSTR_ALIGNED macro s
-          exitm <(((s) and (sizeof(WCHAR) - 1)) == 0)>
+          exitm <(((s) and (sizeof(WCHAR) - 1)) eq 0)>
         endm
       endif
       uaw_CharUpperW proto WIN_STD_CALL_CONV :LPUWSTR
@@ -84,13 +85,8 @@ if  not Defined(__STRALIGN_H_) and  not Defined(MIDL_PASS)
         endif
         ua_wcschr proto WIN_STD_CALL_CONV :PCUWSTR, :WCHAR
         ua_wcsrchr proto WIN_STD_CALL_CONV :PCUWSTR, :WCHAR
-        if Defined(__cplusplus) and Defined(_WConst_Return)
-          ;[...]
-        endif
-        ua_wcscpy proto WIN_STD_CALL_CONV :PUWSTR, :PCUWSTR
-        ifdef _PREFAST_
-          ;[...]
-        endif
+        ;[...]
+        @ProtoOnce ua_wcscpy, <WIN_STD_CALL_CONV :PUWSTR, :PCUWSTR>
         if _STRALIGN_USE_SECURE_CRT
           ua_wcscpy_s proto WIN_STD_CALL_CONV :PUWSTR, :size_t, :PCUWSTR
         endif
@@ -109,26 +105,31 @@ if  not Defined(__STRALIGN_H_) and  not Defined(MIDL_PASS)
     endm
     if Defined(_AMD64_) or Defined(_ARM_) or Defined(_ARM64_) or Defined(_X86_)
       WSTR_ALIGNED_STACK_COPY macro d, s
-        exitm <(* (d) = (PCWSTR) (s))>
+        .err <WSTR_ALIGNED_STACK_COPY: C code, not translated>
+        exitm <0>
       endm
     else
       WSTR_ALIGNED_STACK_COPY macro d, s
-        exitm <{ PCUWSTR __ua_src ; size_t __ua_size ; PWSTR __ua_dst ; __ua_src = (s) ; if (WSTR_ALIGNED(__ua_src)) { __ua_dst = (PWSTR) __ua_src ; } else { __ua_size = __UA_WSTRSIZE(__ua_src) ; __ua_dst = (PWSTR) _alloca (__ua_size) ; memcpy_s (__ua_dst, __ua_size, __ua_src, __ua_size) ; } * (d) = (PCWSTR) __ua_dst ; }>
+        .err <WSTR_ALIGNED_STACK_COPY: C code, not translated>
+        exitm <0>
       endm
     endif
     ASTR_ALIGNED_STACK_COPY macro d, s
-      exitm <(* (d) = (PCSTR) (s))>
+      .err <ASTR_ALIGNED_STACK_COPY: C code, not translated>
+      exitm <0>
     endm
     if  not Defined(_AMD64_) and  not Defined(_ARM_) and  not Defined(_ARM64_) and  not Defined(_X86_)
       __UA_STRUC_ALIGNED macro t, s
-        exitm <(((s) and (TYPE_ALIGNMENT(t) - 1)) == 0)>
+        exitm <(((s) and (TYPE_ALIGNMENT(t) - 1)) eq 0)>
       endm
       STRUC_ALIGNED_STACK_COPY macro t, s
-        exitm <__UA_STRUC_ALIGNED(t, s) ? ((t const *) (s)) : ((t const *) __UA_STACKCOPY((s), sizeof(t)))>
+        .err <STRUC_ALIGNED_STACK_COPY: C code, not translated>
+        exitm <0>
       endm
     else
       STRUC_ALIGNED_STACK_COPY macro t, s
-        exitm <((CONST t *) (s))>
+        .err <STRUC_ALIGNED_STACK_COPY: C code, not translated>
+        exitm <0>
       endm
     endif
     if Defined(UNICODE)
@@ -153,20 +154,29 @@ if  not Defined(__STRALIGN_H_) and  not Defined(MIDL_PASS)
       TSTR_ALIGNED macro x
         exitm <TRUE>
       endm
+      ifndef ua_CharUpper
       ua_CharUpper equ <CharUpperA>
+      endif
+      ifndef ua_lstrcmp
       ua_lstrcmp equ <lstrcmpA>
+      endif
+      ifndef ua_lstrcmpi
       ua_lstrcmpi equ <lstrcmpiA>
+      endif
+      ifndef ua_lstrlen
       ua_lstrlen equ <lstrlenA>
+      endif
+      ifndef ua_tcscpy
       ua_tcscpy equ <strcpy>
+      endif
       if _STRALIGN_USE_SECURE_CRT
+        ifndef ua_tcscpy_s
         ua_tcscpy_s equ <strcpy_s>
+        endif
       endif
     endif
     if Defined(_AMD64_) or Defined(_ARM_) or Defined(_ARM64_)
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

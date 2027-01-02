@@ -1,20 +1,17 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\timezoneapi.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\timezoneapi.h
+;             Created on (UTC) 27/11/2026 12:29:31
+;             Last modified on (UTC) 11/09/2021 15:27:42
 
-ifdef _MSC_VER
-endif
 ifndef _TIMEZONEAPI_H_
   _TIMEZONEAPI_H_ equ <>
   include apiset.inc
   include apisetcconv.inc
   include minwindef.inc
   include minwinbase.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  ;[...]
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     TIME_ZONE_ID_INVALID equ (0FFFFFFFFh)
     TIME_ZONE_INFORMATION struct
       Bias LONG ?
@@ -25,11 +22,9 @@ ifndef _TIMEZONEAPI_H_
       DaylightDate SYSTEMTIME <>
       DaylightBias LONG ?
     TIME_ZONE_INFORMATION ends
-
     _TIME_ZONE_INFORMATION typedef TIME_ZONE_INFORMATION
     PTIME_ZONE_INFORMATION typedef ptr TIME_ZONE_INFORMATION
     LPTIME_ZONE_INFORMATION typedef ptr TIME_ZONE_INFORMATION
-    
     DYNAMIC_TIME_ZONE_INFORMATION struct
       Bias LONG ?
       StandardName WCHAR 32 dup (?)
@@ -41,23 +36,17 @@ ifndef _TIMEZONEAPI_H_
       TimeZoneKeyName WCHAR 128 dup (?)
       DynamicDaylightTimeDisabled BOOLEAN ?
     DYNAMIC_TIME_ZONE_INFORMATION ends
-
     _TIME_DYNAMIC_ZONE_INFORMATION typedef DYNAMIC_TIME_ZONE_INFORMATION
     PDYNAMIC_TIME_ZONE_INFORMATION typedef ptr DYNAMIC_TIME_ZONE_INFORMATION
-    
     @DefProto DllImport, SystemTimeToTzSpecificLocalTime, WIN_STD_CALL_CONV,, <:ptr TIME_ZONE_INFORMATION, :ptr SYSTEMTIME, :LPSYSTEMTIME>, 12
     @DefProto DllImport, TzSpecificLocalTimeToSystemTime, WIN_STD_CALL_CONV,, <:ptr TIME_ZONE_INFORMATION, :ptr SYSTEMTIME, :LPSYSTEMTIME>, 12
     @DefProto DllImport, FileTimeToSystemTime, WIN_STD_CALL_CONV,, <:ptr FILETIME, :LPSYSTEMTIME>, 8
     @DefProto DllImport, SystemTimeToFileTime, WIN_STD_CALL_CONV,, <:ptr SYSTEMTIME, :LPFILETIME>, 8
     @DefProto DllImport, GetTimeZoneInformation, WIN_STD_CALL_CONV,, <:LPTIME_ZONE_INFORMATION>, 4
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, SetTimeZoneInformation, WIN_STD_CALL_CONV,, <:ptr TIME_ZONE_INFORMATION>, 4
     if (_WIN32_WINNT ge 0600h)
       @DefProto DllImport, SetDynamicTimeZoneInformation, WIN_STD_CALL_CONV,, <:ptr DYNAMIC_TIME_ZONE_INFORMATION>, 4
     endif
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     if (_WIN32_WINNT ge 0600h)
       @DefProto DllImport, GetDynamicTimeZoneInformation, WIN_STD_CALL_CONV,, <:PDYNAMIC_TIME_ZONE_INFORMATION>, 4
     endif
@@ -70,9 +59,10 @@ ifndef _TIMEZONEAPI_H_
       @DefProto DllImport, SystemTimeToTzSpecificLocalTimeEx, WIN_STD_CALL_CONV,, <:ptr DYNAMIC_TIME_ZONE_INFORMATION, :ptr SYSTEMTIME, :LPSYSTEMTIME>, 12
       @DefProto DllImport, TzSpecificLocalTimeToSystemTimeEx, WIN_STD_CALL_CONV,, <:ptr DYNAMIC_TIME_ZONE_INFORMATION, :ptr SYSTEMTIME, :LPSYSTEMTIME>, 12
     endif
+    if (NTDDI_VERSION ge NTDDI_WIN10_RS5)
+      @DefProto DllImport, LocalFileTimeToLocalSystemTime, WIN_STD_CALL_CONV,, <:ptr TIME_ZONE_INFORMATION, :ptr FILETIME, :ptr SYSTEMTIME>, 12
+      @DefProto DllImport, LocalSystemTimeToLocalFileTime, WIN_STD_CALL_CONV,, <:ptr TIME_ZONE_INFORMATION, :ptr SYSTEMTIME, :ptr FILETIME>, 12
+    endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

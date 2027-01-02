@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\Shlwapi.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 18:28:22
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\shlwapi.h
+;             Created on (UTC) 11/09/2021 17:32:24
+;             Last modified on (UTC) 11/09/2021 17:32:24
 
 ifndef _INC_SHLWAPI
   _INC_SHLWAPI equ <>
@@ -24,11 +25,15 @@ ifndef _INC_SHLWAPI
             exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPIVCALLTYPE>
           endm
         else
+          ifndef LWSTDAPI
           LWSTDAPI equ <STDAPI>
+          endif
           LWSTDAPI_ macro type_
             exitm <STDAPI_(type_)>
           endm
+          ifndef LWSTDAPIV
           LWSTDAPIV equ <STDAPIV>
+          endif
           LWSTDAPIV_ macro type_
             exitm <STDAPIV_(type_)>
           endm
@@ -36,24 +41,15 @@ ifndef _INC_SHLWAPI
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      if _MSC_VER ge 1200
-      endif
-      ifdef _WIN32
-        include pshpack8.inc
-      endif
+      @PackPush 8
       if Defined(DEPRECATE_SUPPORTED)
       endif
       ifndef __IBindCtx_FWD_DEFINED__
+        ifndef __IBindCtx_FWD_DEFINED__
         __IBindCtx_FWD_DEFINED__ equ <>
-        ;IBindCtx typedef IBindCtx
-        
+        endif
       endif
-      ifdef __cplusplus
-        ;[...]
-      endif
-      if Defined(__cplusplus) and Defined(STRICT_CONST)
-        ;[...]
-      endif
+      ;[...]
     endif
     ifndef NO_SHLWAPI_STRFCNS
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
@@ -90,7 +86,7 @@ ifndef _INC_SHLWAPI
           tagSFBS_FLAGS typedef SDWORD
           SFBS_FLAGS_ROUND_TO_NEAREST_DISPLAYED_DIGIT equ 0001h
           SFBS_FLAGS_TRUNCATE_UNDISPLAYED_DECIMAL_DIGITS equ 0002h
-          
+
           SFBS_FLAGS typedef SDWORD
           @DefProto DllImport, StrFormatByteSizeEx, WIN_STD_CALL_CONV,, <:ULONGLONG, :SFBS_FLAGS, :PWSTR, :UINT>, 20
         endif
@@ -158,7 +154,7 @@ ifndef _INC_SHLWAPI
         endif
         @DefProto DllImport, StrTrimA, WIN_STD_CALL_CONV,, <:PSTR, :PCSTR>, 8
         @DefProto DllImport, StrTrimW, WIN_STD_CALL_CONV,, <:PWSTR, :PCWSTR>, 8
-        @DefProto DllImport, StrCatW_, WIN_STD_CALL_CONV,, <:PWSTR, :PCWSTR>, 8
+        @DefProto DllImport, StrCatW, WIN_STD_CALL_CONV, _, <:PWSTR, :PCWSTR>, 8
         @DefProto DllImport, StrCmpW, WIN_STD_CALL_CONV,, <:PCWSTR, :PCWSTR>, 8
         @DefProto DllImport, StrCmpIW, WIN_STD_CALL_CONV,, <:PCWSTR, :PCWSTR>, 8
         @DefProto DllImport, StrCpyW, WIN_STD_CALL_CONV,, <:PWSTR, :PCWSTR>, 8
@@ -188,25 +184,29 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           StrRetToStr equ <StrRetToStrW>
         else
+          ifndef StrRetToStr
           StrRetToStr equ <StrRetToStrA>
+          endif
         endif
         @DefProto DllImport, StrRetToBufA, WIN_STD_CALL_CONV,, <:ptr STRRET, :PCUITEMID_CHILD, :LPSTR, :UINT>, 16
         @DefProto DllImport, StrRetToBufW, WIN_STD_CALL_CONV,, <:ptr STRRET, :PCUITEMID_CHILD, :LPWSTR, :UINT>, 16
         ifdef UNICODE
           StrRetToBuf equ <StrRetToBufW>
         else
+          ifndef StrRetToBuf
           StrRetToBuf equ <StrRetToBufA>
+          endif
         endif
         @DefProto DllImport, SHStrDupA, WIN_STD_CALL_CONV,, <:LPCSTR, :ptr LPWSTR>, 8
         @DefProto DllImport, SHStrDupW, WIN_STD_CALL_CONV,, <:LPCWSTR, :ptr LPWSTR>, 8
         ifdef UNICODE
           SHStrDup equ <SHStrDupW>
         else
+          ifndef SHStrDup
           SHStrDup equ <SHStrDupA>
+          endif
         endif
-        ifdef __cplusplus
-          ;[...]
-        endif
+        ;[...]
         @DefProto DllImport, StrCmpLogicalW, WIN_STD_CALL_CONV,, <:PCWSTR, :PCWSTR>, 8
         @DefProto DllImport, StrCatChainW, WIN_STD_CALL_CONV,, <:PWSTR, :DWORD, :DWORD, :PCWSTR>, 16
         @DefProto DllImport, StrRetToBSTR, WIN_STD_CALL_CONV,, <:ptr STRRET, :PCUITEMID_CHILD, :ptr BSTR>, 12
@@ -221,21 +221,27 @@ ifndef _INC_SHLWAPI
           ifdef UNICODE
             IsCharSpace equ <IsCharSpaceW>
           else
+            ifndef IsCharSpace
             IsCharSpace equ <IsCharSpaceA>
+            endif
           endif
           @DefProto DllImport, StrCmpCA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR>, 8
           @DefProto DllImport, StrCmpCW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR>, 8
           ifdef UNICODE
             StrCmpC equ <StrCmpCW>
           else
+            ifndef StrCmpC
             StrCmpC equ <StrCmpCA>
+            endif
           endif
           @DefProto DllImport, StrCmpICA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR>, 8
           @DefProto DllImport, StrCmpICW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR>, 8
           ifdef UNICODE
             StrCmpIC equ <StrCmpICW>
           else
+            ifndef StrCmpIC
             StrCmpIC equ <StrCmpICA>
+            endif
           endif
         endif
         ifdef UNICODE
@@ -272,52 +278,116 @@ ifndef _INC_SHLWAPI
           wnsprintf equ <wnsprintfW>
           StrIsIntlEqual equ <StrIsIntlEqualW>
         else
+          ifndef StrChr
           StrChr equ <StrChrA>
-          StrRChr equ <StrRChrA>
-          StrChrI equ <StrChrIA>
-          StrRChrI equ <StrRChrIA>
-          StrCmpN equ <StrCmpNA>
-          StrCmpNI equ <StrCmpNIA>
-          StrStr equ <StrStrA>
-          StrStrI equ <StrStrIA>
-          StrDup equ <StrDupA>
-          StrRStrI equ <StrRStrIA>
-          StrCSpn equ <StrCSpnA>
-          StrCSpnI equ <StrCSpnIA>
-          StrSpn equ <StrSpnA>
-          StrToInt equ <StrToIntA>
-          StrPBrk equ <StrPBrkA>
-          StrToIntEx equ <StrToIntExA>
-          if (_WIN32_IE ge 0600h)
-            StrToInt64Ex equ <StrToInt64ExA>
           endif
+          ifndef StrRChr
+          StrRChr equ <StrRChrA>
+          endif
+          ifndef StrChrI
+          StrChrI equ <StrChrIA>
+          endif
+          ifndef StrRChrI
+          StrRChrI equ <StrRChrIA>
+          endif
+          ifndef StrCmpN
+          StrCmpN equ <StrCmpNA>
+          endif
+          ifndef StrCmpNI
+          StrCmpNI equ <StrCmpNIA>
+          endif
+          ifndef StrStr
+          StrStr equ <StrStrA>
+          endif
+          ifndef StrStrI
+          StrStrI equ <StrStrIA>
+          endif
+          ifndef StrDup
+          StrDup equ <StrDupA>
+          endif
+          ifndef StrRStrI
+          StrRStrI equ <StrRStrIA>
+          endif
+          ifndef StrCSpn
+          StrCSpn equ <StrCSpnA>
+          endif
+          ifndef StrCSpnI
+          StrCSpnI equ <StrCSpnIA>
+          endif
+          ifndef StrSpn
+          StrSpn equ <StrSpnA>
+          endif
+          ifndef StrToInt
+          StrToInt equ <StrToIntA>
+          endif
+          ifndef StrPBrk
+          StrPBrk equ <StrPBrkA>
+          endif
+          ifndef StrToIntEx
+          StrToIntEx equ <StrToIntExA>
+          endif
+          if (_WIN32_IE ge 0600h)
+            ifndef StrToInt64Ex
+            StrToInt64Ex equ <StrToInt64ExA>
+            endif
+          endif
+          ifndef StrFromTimeInterval
           StrFromTimeInterval equ <StrFromTimeIntervalA>
+          endif
+          ifndef StrIntlEqN
           StrIntlEqN equ <StrIntlEqNA>
+          endif
+          ifndef StrIntlEqNI
           StrIntlEqNI equ <StrIntlEqNIA>
+          endif
+          ifndef StrFormatByteSize
           StrFormatByteSize equ <StrFormatByteSizeA>
+          endif
+          ifndef StrFormatByteSize64
           StrFormatByteSize64 equ <StrFormatByteSize64A>
+          endif
+          ifndef StrFormatKBSize
           StrFormatKBSize equ <StrFormatKBSizeA>
+          endif
+          ifndef StrNCat
           StrNCat equ <StrNCatA>
+          endif
+          ifndef StrTrim
           StrTrim equ <StrTrimA>
+          endif
+          ifndef StrCatBuff
           StrCatBuff equ <StrCatBuffA>
+          endif
+          ifndef ChrCmpI
           ChrCmpI equ <ChrCmpIA>
+          endif
+          ifndef wvnsprintf
           wvnsprintf equ <wvnsprintfA>
+          endif
+          ifndef wnsprintf
           wnsprintf equ <wnsprintfA>
+          endif
+          ifndef StrIsIntlEqual
           StrIsIntlEqual equ <StrIsIntlEqualA>
+          endif
         endif
         @DefProto DllImport, StrCmpNCA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :SDWORD>, 12
         @DefProto DllImport, StrCmpNCW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :SDWORD>, 12
         ifdef UNICODE
           StrCmpNC equ <StrCmpNCW>
         else
+          ifndef StrCmpNC
           StrCmpNC equ <StrCmpNCA>
+          endif
         endif
         @DefProto DllImport, StrCmpNICA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :SDWORD>, 12
         @DefProto DllImport, StrCmpNICW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :SDWORD>, 12
         ifdef UNICODE
           StrCmpNIC equ <StrCmpNICW>
         else
+          ifndef StrCmpNIC
           StrCmpNIC equ <StrCmpNICA>
+          endif
         endif
         @DefProto DllImport, IntlStrEqWorkerA, WIN_STD_CALL_CONV,, <:BOOL, :LPCSTR, :LPCSTR, :SDWORD>, 16
         @DefProto DllImport, IntlStrEqWorkerW, WIN_STD_CALL_CONV,, <:BOOL, :LPCWSTR, :LPCWSTR, :SDWORD>, 16
@@ -337,8 +407,12 @@ ifndef _INC_SHLWAPI
           IntlStrEqN equ <IntlStrEqNW>
           IntlStrEqNI equ <IntlStrEqNIW>
         else
+          ifndef IntlStrEqN
           IntlStrEqN equ <IntlStrEqNA>
+          endif
+          ifndef IntlStrEqNI
           IntlStrEqNI equ <IntlStrEqNIA>
+          endif
         endif
         SZ_CONTENTTYPE_HTMLA equ <"text/html">
         SZ_CONTENTTYPE_HTMLW equ <L("text/html")>
@@ -348,8 +422,12 @@ ifndef _INC_SHLWAPI
           SZ_CONTENTTYPE_HTML equ <SZ_CONTENTTYPE_HTMLW>
           SZ_CONTENTTYPE_CDF equ <SZ_CONTENTTYPE_CDFW>
         else
+          ifndef SZ_CONTENTTYPE_HTML
           SZ_CONTENTTYPE_HTML equ <SZ_CONTENTTYPE_HTMLA>
+          endif
+          ifndef SZ_CONTENTTYPE_CDF
           SZ_CONTENTTYPE_CDF equ <SZ_CONTENTTYPE_CDFA>
+          endif
         endif
         PathIsHTMLFileA macro pszPath
           exitm <PathIsContentTypeA (pszPath, SZ_CONTENTTYPE_HTMLA)>
@@ -373,14 +451,28 @@ ifndef _INC_SHLWAPI
           StrCmpI equ <StrCmpIW>
           StrCpy equ <StrCpyW>
           StrCpyN equ <StrCpyNW>
+          ifndef StrCatBuff
           StrCatBuff equ <StrCatBuffW>
+          endif
         else
+          ifndef StrCat
           StrCat equ <lstrcatA>
+          endif
+          ifndef StrCmp
           StrCmp equ <lstrcmpA>
+          endif
+          ifndef StrCmpI
           StrCmpI equ <lstrcmpiA>
+          endif
+          ifndef StrCpy
           StrCpy equ <lstrcpyA>
+          endif
+          ifndef StrCpyN
           StrCpyN equ <lstrcpynA>
+          endif
+          ifndef StrCatBuff
           StrCatBuff equ <StrCatBuffA>
+          endif
         endif
       endif
     endif
@@ -391,14 +483,18 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           PathAddBackslash equ <PathAddBackslashW>
         else
+          ifndef PathAddBackslash
           PathAddBackslash equ <PathAddBackslashA>
+          endif
         endif
         @DefProto DllImport, PathAddExtensionA, WIN_STD_CALL_CONV,, <:LPSTR, :LPCSTR>, 8
         @DefProto DllImport, PathAddExtensionW, WIN_STD_CALL_CONV,, <:LPWSTR, :LPCWSTR>, 8
         ifdef UNICODE
           PathAddExtension equ <PathAddExtensionW>
         else
+          ifndef PathAddExtension
           PathAddExtension equ <PathAddExtensionA>
+          endif
         endif
         @DefProto DllImport, PathAppendA, WIN_STD_CALL_CONV,, <:LPSTR, :LPCSTR>, 8
         @DefProto DllImport, PathAppendW, WIN_STD_CALL_CONV,, <:LPWSTR, :LPCWSTR>, 8
@@ -407,7 +503,9 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           PathBuildRoot equ <PathBuildRootW>
         else
+          ifndef PathBuildRoot
           PathBuildRoot equ <PathBuildRootA>
+          endif
         endif
         @DefProto DllImport, PathCanonicalizeA, WIN_STD_CALL_CONV,, <:LPSTR, :LPCSTR>, 8
         @DefProto DllImport, PathCanonicalizeW, WIN_STD_CALL_CONV,, <:LPWSTR, :LPCWSTR>, 8
@@ -416,7 +514,9 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           PathCombine equ <PathCombineW>
         else
+          ifndef PathCombine
           PathCombine equ <PathCombineA>
+          endif
         endif
         @DefProto DllImport, PathCompactPathA, WIN_STD_CALL_CONV,, <:HDC, :LPSTR, :UINT>, 12
         @DefProto DllImport, PathCompactPathW, WIN_STD_CALL_CONV,, <:HDC, :LPWSTR, :UINT>, 12
@@ -429,7 +529,9 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           PathFileExists equ <PathFileExistsW>
         else
+          ifndef PathFileExists
           PathFileExists equ <PathFileExistsA>
+          endif
         endif
         ifdef USE_STRICT_CONST
           @DefProto DllImport, PathFindExtensionA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
@@ -437,43 +539,61 @@ ifndef _INC_SHLWAPI
           ifdef UNICODE
             PathFindExtension equ <PathFindExtensionW>
           else
+            ifndef PathFindExtension
             PathFindExtension equ <PathFindExtensionA>
+            endif
           endif
           @DefProto DllImport, PathFindFileNameA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
           @DefProto DllImport, PathFindFileNameW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
           ifdef UNICODE
             PathFindFileName equ <PathFindFileNameW>
           else
+            ifndef PathFindFileName
             PathFindFileName equ <PathFindFileNameA>
+            endif
           endif
           @DefProto DllImport, PathFindNextComponentA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
           @DefProto DllImport, PathFindNextComponentW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
           ifdef UNICODE
             PathFindNextComponent equ <PathFindNextComponentW>
           else
+            ifndef PathFindNextComponent
             PathFindNextComponent equ <PathFindNextComponentA>
+            endif
           endif
         else
           @DefProto DllImport, PathFindExtensionA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
           @DefProto DllImport, PathFindExtensionW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
           ifdef UNICODE
+            ifndef PathFindExtension
             PathFindExtension equ <PathFindExtensionW>
+            endif
           else
+            ifndef PathFindExtension
             PathFindExtension equ <PathFindExtensionA>
+            endif
           endif
           @DefProto DllImport, PathFindFileNameA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
           @DefProto DllImport, PathFindFileNameW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
           ifdef UNICODE
+            ifndef PathFindFileName
             PathFindFileName equ <PathFindFileNameW>
+            endif
           else
+            ifndef PathFindFileName
             PathFindFileName equ <PathFindFileNameA>
+            endif
           endif
           @DefProto DllImport, PathFindNextComponentA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
           @DefProto DllImport, PathFindNextComponentW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
           ifdef UNICODE
+            ifndef PathFindNextComponent
             PathFindNextComponent equ <PathFindNextComponentW>
+            endif
           else
+            ifndef PathFindNextComponent
             PathFindNextComponent equ <PathFindNextComponentA>
+            endif
           endif
         endif
         @DefProto DllImport, PathFindOnPathA, WIN_STD_CALL_CONV,, <:LPSTR, :PZPCSTR>, 8
@@ -483,7 +603,9 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           PathFindSuffixArray equ <PathFindSuffixArrayW>
         else
+          ifndef PathFindSuffixArray
           PathFindSuffixArray equ <PathFindSuffixArrayA>
+          endif
         endif
         ifdef USE_STRICT_CONST
           @DefProto DllImport, PathGetArgsA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
@@ -491,15 +613,21 @@ ifndef _INC_SHLWAPI
           ifdef UNICODE
             PathGetArgs equ <PathGetArgsW>
           else
+            ifndef PathGetArgs
             PathGetArgs equ <PathGetArgsA>
+            endif
           endif
         else
           @DefProto DllImport, PathGetArgsA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
           @DefProto DllImport, PathGetArgsW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
           ifdef UNICODE
+            ifndef PathGetArgs
             PathGetArgs equ <PathGetArgsW>
+            endif
           else
+            ifndef PathGetArgs
             PathGetArgs equ <PathGetArgsA>
+            endif
           endif
         endif
         @DefProto DllImport, PathIsLFNFileSpecA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
@@ -507,7 +635,9 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           PathIsLFNFileSpec equ <PathIsLFNFileSpecW>
         else
+          ifndef PathIsLFNFileSpec
           PathIsLFNFileSpec equ <PathIsLFNFileSpecA>
+          endif
         endif
         @DefProto DllImport, PathGetCharTypeA, WIN_STD_CALL_CONV,, <:UCHAR>, 4
         @DefProto DllImport, PathGetCharTypeW, WIN_STD_CALL_CONV,, <:WCHAR>, 4
@@ -521,84 +651,108 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           PathGetDriveNumber equ <PathGetDriveNumberW>
         else
+          ifndef PathGetDriveNumber
           PathGetDriveNumber equ <PathGetDriveNumberA>
+          endif
         endif
         @DefProto DllImport, PathIsDirectoryA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
         @DefProto DllImport, PathIsDirectoryW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
         ifdef UNICODE
           PathIsDirectory equ <PathIsDirectoryW>
         else
+          ifndef PathIsDirectory
           PathIsDirectory equ <PathIsDirectoryA>
+          endif
         endif
         @DefProto DllImport, PathIsDirectoryEmptyA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
         @DefProto DllImport, PathIsDirectoryEmptyW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
         ifdef UNICODE
           PathIsDirectoryEmpty equ <PathIsDirectoryEmptyW>
         else
+          ifndef PathIsDirectoryEmpty
           PathIsDirectoryEmpty equ <PathIsDirectoryEmptyA>
+          endif
         endif
         @DefProto DllImport, PathIsFileSpecA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
         @DefProto DllImport, PathIsFileSpecW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
         ifdef UNICODE
           PathIsFileSpec equ <PathIsFileSpecW>
         else
+          ifndef PathIsFileSpec
           PathIsFileSpec equ <PathIsFileSpecA>
+          endif
         endif
         @DefProto DllImport, PathIsPrefixA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR>, 8
         @DefProto DllImport, PathIsPrefixW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR>, 8
         ifdef UNICODE
           PathIsPrefix equ <PathIsPrefixW>
         else
+          ifndef PathIsPrefix
           PathIsPrefix equ <PathIsPrefixA>
+          endif
         endif
         @DefProto DllImport, PathIsRelativeA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
         @DefProto DllImport, PathIsRelativeW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
         ifdef UNICODE
           PathIsRelative equ <PathIsRelativeW>
         else
+          ifndef PathIsRelative
           PathIsRelative equ <PathIsRelativeA>
+          endif
         endif
         @DefProto DllImport, PathIsRootA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
         @DefProto DllImport, PathIsRootW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
         ifdef UNICODE
           PathIsRoot equ <PathIsRootW>
         else
+          ifndef PathIsRoot
           PathIsRoot equ <PathIsRootA>
+          endif
         endif
         @DefProto DllImport, PathIsSameRootA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR>, 8
         @DefProto DllImport, PathIsSameRootW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR>, 8
         ifdef UNICODE
           PathIsSameRoot equ <PathIsSameRootW>
         else
+          ifndef PathIsSameRoot
           PathIsSameRoot equ <PathIsSameRootA>
+          endif
         endif
         @DefProto DllImport, PathIsUNCA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
         @DefProto DllImport, PathIsUNCW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
         ifdef UNICODE
           PathIsUNC equ <PathIsUNCW>
         else
+          ifndef PathIsUNC
           PathIsUNC equ <PathIsUNCA>
+          endif
         endif
         @DefProto DllImport, PathIsNetworkPathA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
         @DefProto DllImport, PathIsNetworkPathW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
         ifdef UNICODE
           PathIsNetworkPath equ <PathIsNetworkPathW>
         else
+          ifndef PathIsNetworkPath
           PathIsNetworkPath equ <PathIsNetworkPathA>
+          endif
         endif
         @DefProto DllImport, PathIsUNCServerA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
         @DefProto DllImport, PathIsUNCServerW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
         ifdef UNICODE
           PathIsUNCServer equ <PathIsUNCServerW>
         else
+          ifndef PathIsUNCServer
           PathIsUNCServer equ <PathIsUNCServerA>
+          endif
         endif
         @DefProto DllImport, PathIsUNCServerShareA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
         @DefProto DllImport, PathIsUNCServerShareW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
         ifdef UNICODE
           PathIsUNCServerShare equ <PathIsUNCServerShareW>
         else
+          ifndef PathIsUNCServerShare
           PathIsUNCServerShare equ <PathIsUNCServerShareA>
+          endif
         endif
         @DefProto DllImport, PathIsContentTypeA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR>, 8
         @DefProto DllImport, PathIsContentTypeW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR>, 8
@@ -607,7 +761,9 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           PathIsURL equ <PathIsURLW>
         else
+          ifndef PathIsURL
           PathIsURL equ <PathIsURLA>
+          endif
         endif
         @DefProto DllImport, PathMakePrettyA, WIN_STD_CALL_CONV,, <:LPSTR>, 4
         @DefProto DllImport, PathMakePrettyW, WIN_STD_CALL_CONV,, <:LPWSTR>, 4
@@ -633,7 +789,9 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           PathRemoveBackslash equ <PathRemoveBackslashW>
         else
+          ifndef PathRemoveBackslash
           PathRemoveBackslash equ <PathRemoveBackslashA>
+          endif
         endif
         @DefProto DllImport, PathRemoveBlanksA, WIN_STD_CALL_CONV,, <:LPSTR>, 4
         @DefProto DllImport, PathRemoveBlanksW, WIN_STD_CALL_CONV,, <:LPWSTR>, 4
@@ -653,15 +811,21 @@ ifndef _INC_SHLWAPI
           ifdef UNICODE
             PathSkipRoot equ <PathSkipRootW>
           else
+            ifndef PathSkipRoot
             PathSkipRoot equ <PathSkipRootA>
+            endif
           endif
         else
           @DefProto DllImport, PathSkipRootA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
           @DefProto DllImport, PathSkipRootW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
           ifdef UNICODE
+            ifndef PathSkipRoot
             PathSkipRoot equ <PathSkipRootW>
+            endif
           else
+            ifndef PathSkipRoot
             PathSkipRoot equ <PathSkipRootA>
+            endif
           endif
         endif
         @DefProto DllImport, PathStripPathA, WIN_STD_CALL_CONV,, <:LPSTR>, 4
@@ -669,14 +833,18 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           PathStripPath equ <PathStripPathW>
         else
+          ifndef PathStripPath
           PathStripPath equ <PathStripPathA>
+          endif
         endif
         @DefProto DllImport, PathStripToRootA, WIN_STD_CALL_CONV,, <:LPSTR>, 4
         @DefProto DllImport, PathStripToRootW, WIN_STD_CALL_CONV,, <:LPWSTR>, 4
         ifdef UNICODE
           PathStripToRoot equ <PathStripToRootW>
         else
+          ifndef PathStripToRoot
           PathStripToRoot equ <PathStripToRootA>
+          endif
         endif
         @DefProto DllImport, PathUnquoteSpacesA, WIN_STD_CALL_CONV,, <:LPSTR>, 4
         @DefProto DllImport, PathUnquoteSpacesW, WIN_STD_CALL_CONV,, <:LPWSTR>, 4
@@ -685,35 +853,45 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           PathMakeSystemFolder equ <PathMakeSystemFolderW>
         else
+          ifndef PathMakeSystemFolder
           PathMakeSystemFolder equ <PathMakeSystemFolderA>
+          endif
         endif
         @DefProto DllImport, PathUnmakeSystemFolderA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
         @DefProto DllImport, PathUnmakeSystemFolderW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
         ifdef UNICODE
           PathUnmakeSystemFolder equ <PathUnmakeSystemFolderW>
         else
+          ifndef PathUnmakeSystemFolder
           PathUnmakeSystemFolder equ <PathUnmakeSystemFolderA>
+          endif
         endif
         @DefProto DllImport, PathIsSystemFolderA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD>, 8
         @DefProto DllImport, PathIsSystemFolderW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD>, 8
         ifdef UNICODE
           PathIsSystemFolder equ <PathIsSystemFolderW>
         else
+          ifndef PathIsSystemFolder
           PathIsSystemFolder equ <PathIsSystemFolderA>
+          endif
         endif
         @DefProto DllImport, PathUndecorateA, WIN_STD_CALL_CONV,, <:LPSTR>, 4
         @DefProto DllImport, PathUndecorateW, WIN_STD_CALL_CONV,, <:LPWSTR>, 4
         ifdef UNICODE
           PathUndecorate equ <PathUndecorateW>
         else
+          ifndef PathUndecorate
           PathUndecorate equ <PathUndecorateA>
+          endif
         endif
         @DefProto DllImport, PathUnExpandEnvStringsA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPSTR, :UINT>, 12
         @DefProto DllImport, PathUnExpandEnvStringsW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPWSTR, :UINT>, 12
         ifdef UNICODE
           PathUnExpandEnvStrings equ <PathUnExpandEnvStringsW>
         else
+          ifndef PathUnExpandEnvStrings
           PathUnExpandEnvStrings equ <PathUnExpandEnvStringsA>
+          endif
         endif
         ifdef UNICODE
           PathAppend equ <PathAppendW>
@@ -742,31 +920,77 @@ ifndef _INC_SHLWAPI
           PathSetDlgItemPath equ <PathSetDlgItemPathW>
           PathUnquoteSpaces equ <PathUnquoteSpacesW>
         else
+          ifndef PathAppend
           PathAppend equ <PathAppendA>
-          PathCanonicalize equ <PathCanonicalizeA>
-          PathCompactPath equ <PathCompactPathA>
-          PathCompactPathEx equ <PathCompactPathExA>
-          PathCommonPrefix equ <PathCommonPrefixA>
-          PathFindOnPath equ <PathFindOnPathA>
-          PathGetCharType equ <PathGetCharTypeA>
-          PathIsContentType equ <PathIsContentTypeA>
-          PathIsHTMLFile equ <PathIsHTMLFileA>
-          PathMakePretty equ <PathMakePrettyA>
-          PathMatchSpec equ <PathMatchSpecA>
-          if (_WIN32_IE ge _WIN32_IE_IE70)
-            PathMatchSpecEx equ <PathMatchSpecExA>
           endif
+          ifndef PathCanonicalize
+          PathCanonicalize equ <PathCanonicalizeA>
+          endif
+          ifndef PathCompactPath
+          PathCompactPath equ <PathCompactPathA>
+          endif
+          ifndef PathCompactPathEx
+          PathCompactPathEx equ <PathCompactPathExA>
+          endif
+          ifndef PathCommonPrefix
+          PathCommonPrefix equ <PathCommonPrefixA>
+          endif
+          ifndef PathFindOnPath
+          PathFindOnPath equ <PathFindOnPathA>
+          endif
+          ifndef PathGetCharType
+          PathGetCharType equ <PathGetCharTypeA>
+          endif
+          ifndef PathIsContentType
+          PathIsContentType equ <PathIsContentTypeA>
+          endif
+          ifndef PathIsHTMLFile
+          PathIsHTMLFile equ <PathIsHTMLFileA>
+          endif
+          ifndef PathMakePretty
+          PathMakePretty equ <PathMakePrettyA>
+          endif
+          ifndef PathMatchSpec
+          PathMatchSpec equ <PathMatchSpecA>
+          endif
+          if (_WIN32_IE ge _WIN32_IE_IE70)
+            ifndef PathMatchSpecEx
+            PathMatchSpecEx equ <PathMatchSpecExA>
+            endif
+          endif
+          ifndef PathParseIconLocation
           PathParseIconLocation equ <PathParseIconLocationA>
+          endif
+          ifndef PathQuoteSpaces
           PathQuoteSpaces equ <PathQuoteSpacesA>
+          endif
+          ifndef PathRelativePathTo
           PathRelativePathTo equ <PathRelativePathToA>
+          endif
+          ifndef PathRemoveArgs
           PathRemoveArgs equ <PathRemoveArgsA>
+          endif
+          ifndef PathRemoveBlanks
           PathRemoveBlanks equ <PathRemoveBlanksA>
+          endif
+          ifndef PathRemoveExtension
           PathRemoveExtension equ <PathRemoveExtensionA>
+          endif
+          ifndef PathRemoveFileSpec
           PathRemoveFileSpec equ <PathRemoveFileSpecA>
+          endif
+          ifndef PathRenameExtension
           PathRenameExtension equ <PathRenameExtensionA>
+          endif
+          ifndef PathSearchAndQualify
           PathSearchAndQualify equ <PathSearchAndQualifyA>
+          endif
+          ifndef PathSetDlgItemPath
           PathSetDlgItemPath equ <PathSetDlgItemPathA>
+          endif
+          ifndef PathUnquoteSpaces
           PathUnquoteSpaces equ <PathUnquoteSpacesA>
+          endif
         endif
         URL_SCHEME typedef SDWORD
         URL_SCHEME_INVALID equ -1
@@ -789,26 +1013,32 @@ ifndef _INC_SHLWAPI
         URL_SCHEME_VBSCRIPT equ 16
         URL_SCHEME_ABOUT equ 17
         URL_SCHEME_RES equ 18
+        H2I_EnumNext = 19
         if (_WIN32_IE ge _WIN32_IE_IE60)
           URL_SCHEME_MSSHELLROOTED equ 19
           URL_SCHEME_MSSHELLIDLIST equ 20
           URL_SCHEME_MSHELP equ 21
+          H2I_EnumNext = 22
         endif
         if (_WIN32_IE ge _WIN32_IE_IE70)
-          URL_SCHEME_MSSHELLDEVICE equ 22
-          URL_SCHEME_WILDCARD equ 23
+          URL_SCHEME_MSSHELLDEVICE equ H2I_EnumNext
+          URL_SCHEME_WILDCARD equ H2I_EnumNext + 1
+          H2I_EnumNext = H2I_EnumNext + 2
         endif
         if (NTDDI_VERSION ge NTDDI_VISTA)
-          URL_SCHEME_SEARCH_MS equ 24
+          URL_SCHEME_SEARCH_MS equ H2I_EnumNext
+          H2I_EnumNext = H2I_EnumNext + 1
         endif
         if (NTDDI_VERSION ge NTDDI_VISTASP1)
-          URL_SCHEME_SEARCH equ 25
+          URL_SCHEME_SEARCH equ H2I_EnumNext
+          H2I_EnumNext = H2I_EnumNext + 1
         endif
         if (NTDDI_VERSION ge NTDDI_WIN7)
-          URL_SCHEME_KNOWNFOLDER equ 26
+          URL_SCHEME_KNOWNFOLDER equ H2I_EnumNext
+          H2I_EnumNext = H2I_EnumNext + 1
         endif
-        URL_SCHEME_MAXVALUE equ 27
-        
+        URL_SCHEME_MAXVALUE equ H2I_EnumNext
+
         URL_PART typedef SDWORD
         URL_PART_NONE equ 0
         URL_PART_SCHEME equ 1
@@ -817,7 +1047,7 @@ ifndef _INC_SHLWAPI
         URL_PART_PASSWORD equ 4
         URL_PART_PORT equ 5
         URL_PART_QUERY equ 6
-        
+
         URLIS typedef SDWORD
         URLIS_URL equ 0
         URLIS_OPAQUE equ 1
@@ -826,7 +1056,7 @@ ifndef _INC_SHLWAPI
         URLIS_APPLIABLE equ 4
         URLIS_DIRECTORY equ 5
         URLIS_HASQUERY equ 6
-        
+
         URL_UNESCAPE equ 10000000h
         URL_ESCAPE_UNSAFE equ 20000000h
         URL_PLUGGABLE_PROTOCOL equ 40000000h
@@ -851,7 +1081,7 @@ ifndef _INC_SHLWAPI
         if (NTDDI_VERSION ge NTDDI_WIN8)
           URL_UNESCAPE_AS_UTF8 equ <URL_ESCAPE_AS_UTF8>
           URL_ESCAPE_ASCII_URI_COMPONENT equ 00080000h
-          URL_ESCAPE_URI_COMPONENT equ <(URL_ESCAPE_ASCII_URI_COMPONENT or URL_ESCAPE_AS_UTF8)>
+          URL_ESCAPE_URI_COMPONENT equ (URL_ESCAPE_ASCII_URI_COMPONENT or URL_ESCAPE_AS_UTF8)
           URL_UNESCAPE_URI_COMPONENT equ <URL_UNESCAPE_AS_UTF8>
         endif
         URL_ESCAPE_PERCENT equ 00001000h
@@ -917,20 +1147,48 @@ ifndef _INC_SHLWAPI
           UrlIs equ <UrlIsW>
           UrlFixup equ <UrlFixupW>
         else
+          ifndef UrlCompare
           UrlCompare equ <UrlCompareA>
+          endif
+          ifndef UrlCombine
           UrlCombine equ <UrlCombineA>
+          endif
+          ifndef UrlCanonicalize
           UrlCanonicalize equ <UrlCanonicalizeA>
+          endif
+          ifndef UrlIsOpaque
           UrlIsOpaque equ <UrlIsOpaqueA>
+          endif
+          ifndef UrlIsFileUrl
           UrlIsFileUrl equ <UrlIsFileUrlA>
+          endif
+          ifndef UrlGetLocation
           UrlGetLocation equ <UrlGetLocationA>
+          endif
+          ifndef UrlUnescape
           UrlUnescape equ <UrlUnescapeA>
+          endif
+          ifndef UrlEscape
           UrlEscape equ <UrlEscapeA>
+          endif
+          ifndef UrlCreateFromPath
           UrlCreateFromPath equ <UrlCreateFromPathA>
+          endif
+          ifndef PathCreateFromUrl
           PathCreateFromUrl equ <PathCreateFromUrlA>
+          endif
+          ifndef UrlHash
           UrlHash equ <UrlHashA>
+          endif
+          ifndef UrlGetPart
           UrlGetPart equ <UrlGetPartA>
+          endif
+          ifndef UrlApplyScheme
           UrlApplyScheme equ <UrlApplySchemeA>
+          endif
+          ifndef UrlIs
           UrlIs equ <UrlIsA>
+          endif
         endif
         UrlEscapeSpaces macro pszUrl, pszEscaped, pcchEscaped
           exitm <UrlCanonicalize (pszUrl, pszEscaped, pcchEscaped, URL_ESCAPE_SPACES_ONLY or URL_DONT_ESCAPE_EXTRA_INFO)>
@@ -938,7 +1196,7 @@ ifndef _INC_SHLWAPI
         UrlUnescapeInPlace macro pszUrl, dwFlags
           exitm <UrlUnescape (pszUrl, NULL, NULL, dwFlags or URL_UNESCAPE_INPLACE)>
         endm
-        PARSEDURLA struct
+        PARSEDURLA struct @Align
           cbSize DWORD ?
           pszProtocol LPCSTR ?
           cchProtocol UINT ?
@@ -946,11 +1204,9 @@ ifndef _INC_SHLWAPI
           cchSuffix UINT ?
           nScheme UINT ?
         PARSEDURLA ends
-
         tagPARSEDURLA typedef PARSEDURLA
         PPARSEDURLA typedef ptr PARSEDURLA
-        
-        PARSEDURLW struct
+        PARSEDURLW struct @Align
           cbSize DWORD ?
           pszProtocol LPCWSTR ?
           cchProtocol UINT ?
@@ -958,10 +1214,8 @@ ifndef _INC_SHLWAPI
           cchSuffix UINT ?
           nScheme UINT ?
         PARSEDURLW ends
-
         tagPARSEDURLW typedef PARSEDURLW
         PPARSEDURLW typedef ptr PARSEDURLW
-        
         ifdef UNICODE
           PARSEDURL typedef PARSEDURLW
           PPARSEDURL typedef PPARSEDURLW
@@ -974,7 +1228,9 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           ParseURL equ <ParseURLW>
         else
+          ifndef ParseURL
           ParseURL equ <ParseURLA>
+          endif
         endif
       endif
     endif
@@ -985,14 +1241,18 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           SHDeleteEmptyKey equ <SHDeleteEmptyKeyW>
         else
+          ifndef SHDeleteEmptyKey
           SHDeleteEmptyKey equ <SHDeleteEmptyKeyA>
+          endif
         endif
         @DefProto DllImport, SHDeleteKeyA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR>, 8
         @DefProto DllImport, SHDeleteKeyW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR>, 8
         ifdef UNICODE
           SHDeleteKey equ <SHDeleteKeyW>
         else
+          ifndef SHDeleteKey
           SHDeleteKey equ <SHDeleteKeyA>
+          endif
         endif
         @DefProto DllImport, SHRegDuplicateHKey, WIN_STD_CALL_CONV,, <:HKEY>, 4
         @DefProto DllImport, SHDeleteValueA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPCSTR>, 12
@@ -1000,21 +1260,27 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           SHDeleteValue equ <SHDeleteValueW>
         else
+          ifndef SHDeleteValue
           SHDeleteValue equ <SHDeleteValueA>
+          endif
         endif
         @DefProto DllImport, SHGetValueA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPCSTR, :ptr DWORD, :ptr, :ptr DWORD>, 24
         @DefProto DllImport, SHGetValueW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPCWSTR, :ptr DWORD, :ptr, :ptr DWORD>, 24
         ifdef UNICODE
           SHGetValue equ <SHGetValueW>
         else
+          ifndef SHGetValue
           SHGetValue equ <SHGetValueA>
+          endif
         endif
         @DefProto DllImport, SHSetValueA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPCSTR, :DWORD, :LPCVOID, :DWORD>, 24
         @DefProto DllImport, SHSetValueW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPCWSTR, :DWORD, :LPCVOID, :DWORD>, 24
         ifdef UNICODE
           SHSetValue equ <SHSetValueW>
         else
+          ifndef SHSetValue
           SHSetValue equ <SHSetValueA>
+          endif
         endif
         if (_WIN32_IE ge 0602h)
           SRRF typedef SDWORD
@@ -1025,8 +1291,8 @@ ifndef _INC_SHLWAPI
           SRRF_RT_REG_DWORD equ 00000010h
           SRRF_RT_REG_MULTI_SZ equ 00000020h
           SRRF_RT_REG_QWORD equ 00000040h
-          SRRF_RT_DWORD equ <(SRRF_RT_REG_BINARY or SRRF_RT_REG_DWORD)>
-          SRRF_RT_QWORD equ <(SRRF_RT_REG_BINARY or SRRF_RT_REG_QWORD)>
+          SRRF_RT_DWORD equ (SRRF_RT_REG_BINARY or SRRF_RT_REG_DWORD)
+          SRRF_RT_QWORD equ (SRRF_RT_REG_BINARY or SRRF_RT_REG_QWORD)
           SRRF_RT_ANY equ 0000ffffh
           SRRF_RM_ANY equ 00000000h
           SRRF_RM_NORMAL equ 00010000h
@@ -1040,7 +1306,9 @@ ifndef _INC_SHLWAPI
           ifdef UNICODE
             SHRegGetValue equ <SHRegGetValueW>
           else
+            ifndef SHRegGetValue
             SHRegGetValue equ <SHRegGetValueA>
+            endif
           endif
           @DefProto DllImport, SHRegSetValue, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPCWSTR, :SRRF, :DWORD, :LPCVOID, :DWORD>, 28
           @DefProto DllImport, SHRegGetValueFromHKCUHKLM, WIN_STD_CALL_CONV,, <:PCWSTR, :PCWSTR, :SRRF, :ptr DWORD, :ptr, :ptr DWORD>, 24
@@ -1051,7 +1319,9 @@ ifndef _INC_SHLWAPI
         ifdef UNICODE
           SHQueryValueEx equ <SHQueryValueExW>
         else
+          ifndef SHQueryValueEx
           SHQueryValueEx equ <SHQueryValueExA>
+          endif
         endif
         @DefProto DllImport, SHEnumKeyExA, WIN_STD_CALL_CONV,, <:HKEY, :DWORD, :LPSTR, :LPDWORD>, 16
         @DefProto DllImport, SHEnumKeyExW, WIN_STD_CALL_CONV,, <:HKEY, :DWORD, :LPWSTR, :LPDWORD>, 16
@@ -1073,30 +1343,42 @@ ifndef _INC_SHLWAPI
           SHRegGetPath equ <SHRegGetPathW>
           SHRegSetPath equ <SHRegSetPathW>
         else
+          ifndef SHEnumKeyEx
           SHEnumKeyEx equ <SHEnumKeyExA>
+          endif
+          ifndef SHEnumValue
           SHEnumValue equ <SHEnumValueA>
+          endif
+          ifndef SHQueryInfoKey
           SHQueryInfoKey equ <SHQueryInfoKeyA>
+          endif
+          ifndef SHCopyKey
           SHCopyKey equ <SHCopyKeyA>
+          endif
+          ifndef SHRegGetPath
           SHRegGetPath equ <SHRegGetPathA>
+          endif
+          ifndef SHRegSetPath
           SHRegSetPath equ <SHRegSetPathA>
+          endif
         endif
         SHREGDEL_FLAGS typedef SDWORD
         SHREGDEL_DEFAULT equ 00000000h
         SHREGDEL_HKCU equ 00000001h
         SHREGDEL_HKLM equ 00000010h
         SHREGDEL_BOTH equ 00000011h
-        
+
         SHREGENUM_FLAGS typedef SDWORD
         SHREGENUM_DEFAULT equ 00000000h
         SHREGENUM_HKCU equ 00000001h
         SHREGENUM_HKLM equ 00000010h
         SHREGENUM_BOTH equ 00000011h
-        
+
         SHREGSET_HKCU equ 00000001h
         SHREGSET_FORCE_HKCU equ 00000002h
         SHREGSET_HKLM equ 00000004h
         SHREGSET_FORCE_HKLM equ 00000008h
-        SHREGSET_DEFAULT equ <(SHREGSET_FORCE_HKCU or SHREGSET_HKLM)>
+        SHREGSET_DEFAULT equ (SHREGSET_FORCE_HKCU or SHREGSET_HKLM)
         HUSKEY typedef HANDLE
         PHUSKEY typedef ptr HUSKEY
         @DefProto DllImport, SHRegCreateUSKeyA, WIN_STD_CALL_CONV,, <:LPCSTR, :REGSAM, :HUSKEY, :PHUSKEY, :DWORD>, 20
@@ -1137,24 +1419,48 @@ ifndef _INC_SHLWAPI
           SHRegSetUSValue equ <SHRegSetUSValueW>
           SHRegGetInt equ <SHRegGetIntW>
         else
+          ifndef SHRegCreateUSKey
           SHRegCreateUSKey equ <SHRegCreateUSKeyA>
+          endif
+          ifndef SHRegOpenUSKey
           SHRegOpenUSKey equ <SHRegOpenUSKeyA>
+          endif
+          ifndef SHRegQueryUSValue
           SHRegQueryUSValue equ <SHRegQueryUSValueA>
+          endif
+          ifndef SHRegWriteUSValue
           SHRegWriteUSValue equ <SHRegWriteUSValueA>
+          endif
+          ifndef SHRegDeleteUSValue
           SHRegDeleteUSValue equ <SHRegDeleteUSValueA>
+          endif
+          ifndef SHRegDeleteEmptyUSKey
           SHRegDeleteEmptyUSKey equ <SHRegDeleteEmptyUSKeyA>
+          endif
+          ifndef SHRegEnumUSKey
           SHRegEnumUSKey equ <SHRegEnumUSKeyA>
+          endif
+          ifndef SHRegEnumUSValue
           SHRegEnumUSValue equ <SHRegEnumUSValueA>
+          endif
+          ifndef SHRegQueryInfoUSKey
           SHRegQueryInfoUSKey equ <SHRegQueryInfoUSKeyA>
+          endif
+          ifndef SHRegGetUSValue
           SHRegGetUSValue equ <SHRegGetUSValueA>
+          endif
+          ifndef SHRegSetUSValue
           SHRegSetUSValue equ <SHRegSetUSValueA>
+          endif
         endif
         @DefProto DllImport, SHRegGetBoolUSValueA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :BOOL, :BOOL>, 16
         @DefProto DllImport, SHRegGetBoolUSValueW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :BOOL, :BOOL>, 16
         ifdef UNICODE
           SHRegGetBoolUSValue equ <SHRegGetBoolUSValueW>
         else
+          ifndef SHRegGetBoolUSValue
           SHRegGetBoolUSValue equ <SHRegGetBoolUSValueA>
+          endif
         endif
         ASSOCF_NONE equ 00000000h
         ASSOCF_INIT_NOREMAPCLSID equ 00000001h
@@ -1181,7 +1487,7 @@ ifndef _INC_SHLWAPI
         if (NTDDI_VERSION ge NTDDI_WIN10_RS4)
           ASSOCF_APP_TO_APP equ 00010000h
         endif
-        
+
         ASSOCF typedef DWORD
         ASSOCSTR typedef SDWORD
         ASSOCSTR_COMMAND equ 1
@@ -1195,47 +1501,54 @@ ifndef _INC_SHLWAPI
         ASSOCSTR_DDEAPPLICATION equ 9
         ASSOCSTR_DDETOPIC equ 10
         ASSOCSTR_INFOTIP equ 11
+        H2I_EnumNext = 12
         if (_WIN32_IE ge _WIN32_IE_IE60)
           ASSOCSTR_QUICKTIP equ 12
           ASSOCSTR_TILEINFO equ 13
           ASSOCSTR_CONTENTTYPE equ 14
           ASSOCSTR_DEFAULTICON equ 15
           ASSOCSTR_SHELLEXTENSION equ 16
+          H2I_EnumNext = 17
         endif
         if (_WIN32_IE ge _WIN32_IE_IE80)
-          ASSOCSTR_DROPTARGET equ 17
-          ASSOCSTR_DELEGATEEXECUTE equ 18
+          ASSOCSTR_DROPTARGET equ H2I_EnumNext
+          ASSOCSTR_DELEGATEEXECUTE equ H2I_EnumNext + 1
+          H2I_EnumNext = H2I_EnumNext + 2
         endif
-        ASSOCSTR_SUPPORTED_URI_PROTOCOLS equ 19
+        ASSOCSTR_SUPPORTED_URI_PROTOCOLS equ H2I_EnumNext
+        H2I_EnumNext = H2I_EnumNext + 1
         if (NTDDI_VERSION ge NTDDI_WIN10)
-          ASSOCSTR_PROGID equ 20
-          ASSOCSTR_APPID equ 21
-          ASSOCSTR_APPPUBLISHER equ 22
-          ASSOCSTR_APPICONREFERENCE equ 23
+          ASSOCSTR_PROGID equ H2I_EnumNext
+          ASSOCSTR_APPID equ H2I_EnumNext + 1
+          ASSOCSTR_APPPUBLISHER equ H2I_EnumNext + 2
+          ASSOCSTR_APPICONREFERENCE equ H2I_EnumNext + 3
+          H2I_EnumNext = H2I_EnumNext + 4
         endif
-        ASSOCSTR_MAX equ 24
-        
+        ASSOCSTR_MAX equ H2I_EnumNext
+
         ASSOCKEY typedef SDWORD
         ASSOCKEY_SHELLEXECCLASS equ 1
         ASSOCKEY_APP equ 2
         ASSOCKEY_CLASS equ 3
         ASSOCKEY_BASECLASS equ 4
         ASSOCKEY_MAX equ 5
-        
+
         ASSOCDATA typedef SDWORD
         ASSOCDATA_MSIDESCRIPTOR equ 1
         ASSOCDATA_NOACTIVATEHANDLER equ 2
         ASSOCDATA_UNUSED1 equ 3
         ASSOCDATA_HASPERUSERASSOC equ 4
+        H2I_EnumNext = 5
         if (_WIN32_IE ge _WIN32_IE_IE60)
           ASSOCDATA_EDITFLAGS equ 5
           ASSOCDATA_VALUE equ 6
+          H2I_EnumNext = 7
         endif
-        ASSOCDATA_MAX equ 7
-        
+        ASSOCDATA_MAX equ H2I_EnumNext
+
         ASSOCENUM typedef SDWORD
         ASSOCENUM_NONE equ 0
-        
+
         FILETYPEATTRIBUTEFLAGS typedef SDWORD
         FTA_None equ 00000000h
         FTA_Exclude equ 00000001h
@@ -1258,38 +1571,44 @@ ifndef _INC_SHLWAPI
         FTA_NoRecentDocs equ 00100000h
         FTA_SafeForElevation equ 00200000h
         FTA_AlwaysUseDirectInvoke equ 00400000h
-        
+
         DEFINE_ENUM_FLAG_OPERATORS(FILETYPEATTRIBUTEFLAGS)
+        ifndef INTERFACE
         INTERFACE equ <IQueryAssociations>
-        DECLARE_INTERFACE_IID_ IQueryAssociations, IUnknown, "c46ca590-3c3f-11d2-bee6-0000f805ca57"
-          STD_METHOD Init, :THIS_, :LPCWSTR, :HKEY, :HWND
-          STD_METHOD GetString, :THIS_, :ASSOCSTR, :LPCWSTR, :LPWSTR, :ptr DWORD
-          STD_METHOD GetKey, :THIS_, :ASSOCKEY, :LPCWSTR, :ptr HKEY
-          STD_METHOD GetData, :THIS_, :ASSOCDATA, :LPCWSTR, :ptr, :ptr DWORD
-          STD_METHOD GetEnum, :THIS_, :ASSOCENUM, :LPCWSTR, :REFIID, :ptr ptr
-        END_DECLARE_INTERFACE_IID_
-        @DefProto DllImport, AssocCreate, WIN_STD_CALL_CONV,, <:CLSID, :REFIID, :ptr ptr>, 12
+        endif
+        COM_INTERFACE_BEG IQueryAssociations, IUnknown, <c46ca590-3c3f-11d2-bee6-0000f805ca57>
+          COM_MTD_STD GetData, ASSOCF, ASSOCDATA, LPCWSTR, ptr, ptr DWORD
+          COM_MTD_STD GetEnum, ASSOCF, ASSOCENUM, LPCWSTR, REFIID, ptr ptr
+        COM_INTERFACE_END
+
+        @DefProto DllImport, AssocCreate, WIN_STD_CALL_CONV,, <:CLSID, :REFIID, :ptr ptr>, 24
         @DefProto DllImport, SHGetAssocKeys, WIN_STD_CALL_CONV,, <:ptr IQueryAssociations, :ptr HKEY, :DWORD>, 12
         @DefProto DllImport, AssocQueryStringA, WIN_STD_CALL_CONV,, <:ASSOCF, :ASSOCSTR, :LPCSTR, :LPCSTR, :LPSTR, :ptr DWORD>, 24
         @DefProto DllImport, AssocQueryStringW, WIN_STD_CALL_CONV,, <:ASSOCF, :ASSOCSTR, :LPCWSTR, :LPCWSTR, :LPWSTR, :ptr DWORD>, 24
         ifdef UNICODE
           AssocQueryString equ <AssocQueryStringW>
         else
+          ifndef AssocQueryString
           AssocQueryString equ <AssocQueryStringA>
+          endif
         endif
         @DefProto DllImport, AssocQueryStringByKeyA, WIN_STD_CALL_CONV,, <:ASSOCF, :ASSOCSTR, :HKEY, :LPCSTR, :LPSTR, :ptr DWORD>, 24
         @DefProto DllImport, AssocQueryStringByKeyW, WIN_STD_CALL_CONV,, <:ASSOCF, :ASSOCSTR, :HKEY, :LPCWSTR, :LPWSTR, :ptr DWORD>, 24
         ifdef UNICODE
           AssocQueryStringByKey equ <AssocQueryStringByKeyW>
         else
+          ifndef AssocQueryStringByKey
           AssocQueryStringByKey equ <AssocQueryStringByKeyA>
+          endif
         endif
         @DefProto DllImport, AssocQueryKeyA, WIN_STD_CALL_CONV,, <:ASSOCF, :ASSOCKEY, :LPCSTR, :LPCSTR, :ptr HKEY>, 20
         @DefProto DllImport, AssocQueryKeyW, WIN_STD_CALL_CONV,, <:ASSOCF, :ASSOCKEY, :LPCWSTR, :LPCWSTR, :ptr HKEY>, 20
         ifdef UNICODE
           AssocQueryKey equ <AssocQueryKeyW>
         else
+          ifndef AssocQueryKey
           AssocQueryKey equ <AssocQueryKeyA>
+          endif
         endif
         if (_WIN32_IE ge 0601h)
           @DefProto DllImport, AssocIsDangerous, WIN_STD_CALL_CONV,, <:PCWSTR>, 4
@@ -1302,31 +1621,39 @@ ifndef _INC_SHLWAPI
     ifndef NO_SHLWAPI_STREAM
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         ifndef __IStream_FWD_DEFINED__
+          ifndef __IStream_FWD_DEFINED__
           __IStream_FWD_DEFINED__ equ <>
-          ;IStream typedef IStream
-          
+          endif
         endif
         @DefProto DllImport, SHOpenRegStreamA, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPCSTR, :DWORD>, 16
         @DefProto DllImport, SHOpenRegStreamW, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPCWSTR, :DWORD>, 16
         ifdef UNICODE
           SHOpenRegStream equ <SHOpenRegStreamW>
         else
+          ifndef SHOpenRegStream
           SHOpenRegStream equ <SHOpenRegStreamA>
+          endif
         endif
         @DefProto DllImport, SHOpenRegStream2A, WIN_STD_CALL_CONV,, <:HKEY, :LPCSTR, :LPCSTR, :DWORD>, 16
         @DefProto DllImport, SHOpenRegStream2W, WIN_STD_CALL_CONV,, <:HKEY, :LPCWSTR, :LPCWSTR, :DWORD>, 16
         ifdef UNICODE
           SHOpenRegStream2 equ <SHOpenRegStream2W>
         else
+          ifndef SHOpenRegStream2
           SHOpenRegStream2 equ <SHOpenRegStream2A>
+          endif
         endif
+        ifndef SHOpenRegStream
         SHOpenRegStream equ <SHOpenRegStream2>
+        endif
         @DefProto DllImport, SHCreateStreamOnFileA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :ptr ptr IStream>, 12
         @DefProto DllImport, SHCreateStreamOnFileW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :ptr ptr IStream>, 12
         ifdef UNICODE
           SHCreateStreamOnFile equ <SHCreateStreamOnFileW>
         else
+          ifndef SHCreateStreamOnFile
           SHCreateStreamOnFile equ <SHCreateStreamOnFileA>
+          endif
         endif
         if (_WIN32_IE ge 0600h)
           @DefProto DllImport, SHCreateStreamOnFileEx, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :DWORD, :BOOL, :ptr IStream, :ptr ptr IStream>, 24
@@ -1344,7 +1671,9 @@ ifndef _INC_SHLWAPI
           ifdef UNICODE
             GetAcceptLanguages equ <GetAcceptLanguagesW>
           else
+            ifndef GetAcceptLanguages
             GetAcceptLanguages equ <GetAcceptLanguagesA>
+            endif
           endif
         endif
       endif
@@ -1378,17 +1707,15 @@ ifndef _INC_SHLWAPI
       @DefProto DllImport, IUnknown_SetSite, WIN_STD_CALL_CONV,, <:ptr IUnknown, :ptr IUnknown>, 8
       @DefProto DllImport, IUnknown_GetSite, WIN_STD_CALL_CONV,, <:ptr IUnknown, :REFIID, :ptr ptr>, 12
       @DefProto DllImport, IUnknown_QueryService, WIN_STD_CALL_CONV,, <:ptr IUnknown, :REFGUID, :REFIID, :ptr ptr>, 16
-      if  not Defined(__cplusplus) and Defined(COBJMACROS)
-        ;[...]
-      endif
+      ;[...]
       @DefProto DllImport, IStream_Read, WIN_STD_CALL_CONV,, <:ptr IStream, :ptr, :ULONG>, 12
       @DefProto DllImport, IStream_Write, WIN_STD_CALL_CONV,, <:ptr IStream, :ptr, :ULONG>, 12
       @DefProto DllImport, IStream_Reset, WIN_STD_CALL_CONV,, <:ptr IStream>, 4
       @DefProto DllImport, IStream_Size, WIN_STD_CALL_CONV,, <:ptr IStream, :ptr ULARGE_INTEGER>, 8
       ifndef __IConnectionPoint_FWD_DEFINED__
+        ifndef __IConnectionPoint_FWD_DEFINED__
         __IConnectionPoint_FWD_DEFINED__ equ <>
-        ;IConnectionPoint typedef IConnectionPoint
-        
+        endif
       endif
       @DefProto DllImport, ConnectToConnectionPoint, WIN_STD_CALL_CONV,, <:ptr IUnknown, :REFIID, :BOOL, :ptr IUnknown, :ptr DWORD, :ptr ptr IConnectionPoint>, 24
       if (NTDDI_VERSION ge NTDDI_VISTA)
@@ -1408,15 +1735,15 @@ ifndef _INC_SHLWAPI
         SHGVSPB_INHERIT equ 00000010h
         SHGVSPB_ROAM equ 00000020h
         SHGVSPB_NOAUTODEFAULTS equ 80000000h
-        SHGVSPB_FOLDER equ <(SHGVSPB_PERUSER or SHGVSPB_PERFOLDER)>
-        SHGVSPB_FOLDERNODEFAULTS equ <(SHGVSPB_PERUSER or SHGVSPB_PERFOLDER or SHGVSPB_NOAUTODEFAULTS)>
-        SHGVSPB_USERDEFAULTS equ <(SHGVSPB_PERUSER or SHGVSPB_ALLFOLDERS)>
-        SHGVSPB_GLOBALDEFAULTS equ <(SHGVSPB_ALLUSERS or SHGVSPB_ALLFOLDERS)>
+        SHGVSPB_FOLDER equ (SHGVSPB_PERUSER or SHGVSPB_PERFOLDER)
+        SHGVSPB_FOLDERNODEFAULTS equ (SHGVSPB_PERUSER or SHGVSPB_PERFOLDER or SHGVSPB_NOAUTODEFAULTS)
+        SHGVSPB_USERDEFAULTS equ (SHGVSPB_PERUSER or SHGVSPB_ALLFOLDERS)
+        SHGVSPB_GLOBALDEFAULTS equ (SHGVSPB_ALLUSERS or SHGVSPB_ALLFOLDERS)
         @DefProto DllImport, SHGetViewStatePropertyBag, WIN_STD_CALL_CONV,, <:PCIDLIST_ABSOLUTE, :PCWSTR, :DWORD, :REFIID, :ptr ptr>, 20
       endif
       FDTF_SHORTTIME equ 00000001h
       FDTF_SHORTDATE equ 00000002h
-      FDTF_DEFAULT equ <(FDTF_SHORTDATE or FDTF_SHORTTIME)>
+      FDTF_DEFAULT equ (FDTF_SHORTDATE or FDTF_SHORTTIME)
       FDTF_LONGDATE equ 00000004h
       FDTF_LONGTIME equ 00000008h
       FDTF_RELATIVE equ 00000010h
@@ -1428,7 +1755,9 @@ ifndef _INC_SHLWAPI
       ifdef UNICODE
         SHFormatDateTime equ <SHFormatDateTimeW>
       else
+        ifndef SHFormatDateTime
         SHFormatDateTime equ <SHFormatDateTimeA>
+        endif
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
@@ -1470,21 +1799,27 @@ ifndef _INC_SHLWAPI
       ifdef UNICODE
         SHMessageBoxCheck equ <SHMessageBoxCheckW>
       else
+        ifndef SHMessageBoxCheck
         SHMessageBoxCheck equ <SHMessageBoxCheckA>
+        endif
       endif
       @DefProto DllImport, SHSendMessageBroadcastA, WIN_STD_CALL_CONV,, <:UINT, :WPARAM, :LPARAM>, 12
       @DefProto DllImport, SHSendMessageBroadcastW, WIN_STD_CALL_CONV,, <:UINT, :WPARAM, :LPARAM>, 12
       ifdef UNICODE
         SHSendMessageBroadcast equ <SHSendMessageBroadcastW>
       else
+        ifndef SHSendMessageBroadcast
         SHSendMessageBroadcast equ <SHSendMessageBroadcastA>
+        endif
       endif
       @DefProto DllImport, SHStripMneumonicA, WIN_STD_CALL_CONV,, <:LPSTR>, 4
       @DefProto DllImport, SHStripMneumonicW, WIN_STD_CALL_CONV,, <:LPWSTR>, 4
       ifdef UNICODE
         SHStripMneumonic equ <SHStripMneumonicW>
       else
+        ifndef SHStripMneumonic
         SHStripMneumonic equ <SHStripMneumonicA>
+        endif
       endif
       ifndef NO_SHLWAPI_ISOS
         OS_WINDOWS equ 0
@@ -1579,20 +1914,24 @@ ifndef _INC_SHLWAPI
       GLOBALCOUNTER_COMMONPLACES_LIST_CACHE equ 50
       GLOBALCOUNTER_PRIVATE_PROFILE_CACHE_MACHINEWIDE equ 51
       GLOBALCOUNTER_ASSOCCHANGED equ 52
+      H2I_EnumNext = 53
       if (NTDDI_VERSION ge NTDDI_WIN8)
         GLOBALCOUNTER_APP_ITEMS_STATE_STORE_CACHE equ 53
         GLOBALCOUNTER_SETTINGSYNC_ENABLED equ 54
         GLOBALCOUNTER_APPSFOLDER_FILETYPEASSOCIATION_COUNTER equ 55
         GLOBALCOUNTER_USERINFOCHANGED equ 56
+        H2I_EnumNext = 57
         if (NTDDI_VERSION ge NTDDI_WINBLUE)
           GLOBALCOUNTER_SYNC_ENGINE_INFORMATION_CACHE_MACHINEWIDE equ 57
+          H2I_EnumNext = 58
         endif
       endif
       if (NTDDI_VERSION ge NTDDI_WIN10_RS1)
-        GLOBALCOUNTER_BANNERS_DATAMODEL_CACHE_MACHINEWIDE equ 58
+        GLOBALCOUNTER_BANNERS_DATAMODEL_CACHE_MACHINEWIDE equ H2I_EnumNext
+        H2I_EnumNext = H2I_EnumNext + 1
       endif
-      GLOBALCOUNTER_MAXIMUMVALUE equ 59
-      
+      GLOBALCOUNTER_MAXIMUMVALUE equ H2I_EnumNext
+
       if (NTDDI_VERSION ge NTDDI_WIN7)
         @DefProto DllImport, SHGlobalCounterGetValue, WIN_STD_CALL_CONV,, <:SHGLOBALCOUNTER>, 4
         @DefProto DllImport, SHGlobalCounterIncrement, WIN_STD_CALL_CONV,, <:SHGLOBALCOUNTER>, 4
@@ -1609,23 +1948,20 @@ ifndef _INC_SHLWAPI
       PLATFORM_IE3 equ 1
       PLATFORM_BROWSERONLY equ 1
       PLATFORM_INTEGRATED equ 2
-      QITAB struct
+      QITAB struct @Align
         piid POINTER ?
         dwOffset DWORD ?
       QITAB ends
-
       LPQITAB typedef ptr QITAB
-      
       LPCQITAB typedef ptr QITAB
-      ifdef __cplusplus
-        ;[...]
-      else
-        QITABENTMULTI macro Cthis, Ifoo, Iimpl
-          exitm <{ (IID *) and IID_ ## Ifoo, OFFSETOFCLASS(Iimpl, Cthis) }>
-        endm
-      endif
+      ;[...]
+      QITABENTMULTI macro Cthis, Ifoo, Iimpl
+        .err <QITABENTMULTI: C code, not translated>
+        exitm <0>
+      endm
       QITABENTMULTI2 macro Cthis, Ifoo, Iimpl
-        exitm <{ (IID *) and Ifoo, OFFSETOFCLASS(Iimpl, Cthis) }>
+        .err <QITABENTMULTI2: C code, not translated>
+        exitm <0>
       endm
       QITABENT macro Cthis, Ifoo
         exitm <QITABENTMULTI(Cthis, Ifoo, Ifoo)>
@@ -1633,17 +1969,21 @@ ifndef _INC_SHLWAPI
       @DefProto DllImport, QISearch, WIN_STD_CALL_CONV,, <:ptr, :LPCQITAB, :REFIID, :ptr ptr>, 16
       ifndef STATIC_CAST
         STATIC_CAST macro typ
-          exitm <static_cast < typ >>
+          .err <STATIC_CAST: C code, not translated>
+          exitm <0>
         endm
         ifndef _X86_
+          ifndef STATIC_CAST
           STATIC_CAST macro typ
             exitm <(typ)>
           endm
+          endif
         endif
       endif
       ifndef OFFSETOFCLASS
         OFFSETOFCLASS macro base, derived
-          exitm <((STATIC_CAST(base *) ((derived *) 8)) - 8)>
+          .err <OFFSETOFCLASS: C code, not translated>
+          exitm <0>
         endm
       endif
       ILMM_IE4 equ 0
@@ -1652,7 +1992,7 @@ ifndef _INC_SHLWAPI
       @DefProto DllImport, SHGetInverseCMAP, WIN_STD_CALL_CONV,, <:ptr BYTE, :ULONG>, 8
       SHACF_DEFAULT equ 00000000h
       SHACF_FILESYSTEM equ 00000001h
-      SHACF_URLALL equ <(SHACF_URLHISTORY or SHACF_URLMRU)>
+      SHACF_URLALL equ (SHACF_URLHISTORY or SHACF_URLMRU)
       SHACF_URLHISTORY equ 00000002h
       SHACF_URLMRU equ 00000004h
       SHACF_USETAB equ 00000008h
@@ -1697,7 +2037,7 @@ ifndef _INC_SHLWAPI
         CTF_COINIT_MTA equ 00001000h
         CTF_NOADDREFLIB equ 00002000h
       endif
-      
+
       SHCT_FLAGS typedef DWORD
       @DefProto DllImport, SHCreateThread, WIN_STD_CALL_CONV,, <:LPTHREAD_START_ROUTINE, :ptr, :SHCT_FLAGS, :LPTHREAD_START_ROUTINE>, 16
       @DefProto DllImport, SHCreateThreadWithHandle, WIN_STD_CALL_CONV,, <:LPTHREAD_START_ROUTINE, :ptr, :SHCT_FLAGS, :LPTHREAD_START_ROUTINE, :ptr HANDLE>, 20
@@ -1714,23 +2054,21 @@ ifndef _INC_SHLWAPI
         @DefProto DllImport, ColorHLSToRGB, WIN_STD_CALL_CONV,, <:WORD, :WORD, :WORD>, 12
         @DefProto DllImport, ColorAdjustLuma, WIN_STD_CALL_CONV,, <:COLORREF, :SDWORD, :BOOL>, 12
       endif
-      DLLVERSIONINFO struct
+      DLLVERSIONINFO struct @Align
         cbSize DWORD ?
         dwMajorVersion DWORD ?
         dwMinorVersion DWORD ?
         dwBuildNumber DWORD ?
         dwPlatformID DWORD ?
       DLLVERSIONINFO ends
-
       _DLLVERSIONINFO typedef DLLVERSIONINFO
       DLLVER_PLATFORM_WINDOWS equ 00000001h
       DLLVER_PLATFORM_NT equ 00000002h
-      DLLVERSIONINFO2 struct
+      DLLVERSIONINFO2 struct @Align
         info1 DLLVERSIONINFO <>
         dwFlags DWORD ?
         ullVersion ULONGLONG ?
       DLLVERSIONINFO2 ends
-
       _DLLVERSIONINFO2 typedef DLLVERSIONINFO2
       DLLVER_MAJOR_MASK equ 0FFFF000000000000h
       DLLVER_MINOR_MASK equ 0000FFFF00000000h
@@ -1741,30 +2079,22 @@ ifndef _INC_SHLWAPI
       endm
       TYPE_DLLGETVERSIONPROC typedef proto WIN_STD_CALL_CONV :ptr DLLVERSIONINFO
       DLLGETVERSIONPROC typedef ptr TYPE_DLLGETVERSIONPROC
+
       @DefProto DllImport, DllInstall, WIN_STD_CALL_CONV,, <:BOOL, :PCWSTR>, 8
       if (_WIN32_IE ge 0602h)
         @DefProto DllImport, IsInternetESCEnabled, WIN_STD_CALL_CONV,, <>, 0
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
       endif
       if Defined(DEPRECATE_SUPPORTED)
       endif
-      ifdef _WIN32
-        include poppack.inc
-      endif
-      if _MSC_VER ge 1200
-      endif
+      @PackPop
     endif
   endif
 endif
-

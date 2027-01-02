@@ -1953,3 +1953,6 @@ include ADE_ScrollMap.inc                               ;Code map and marks of t
 include ADE_Git.inc                                     ;GitHub tool: git.exe in the background
 include ADE_GitView.inc                                 ;GitHub tool: list of files, changes, commits
 include ADE_GitHub.inc                                  ;GitHub tool: panel, windows and commands
+include ADE_GitText.inc                                 ;GitHub tool: text files that git calls binary
+include ADE_GitFilter.inc                               ;GitHub tool: filter of the changed files
+include ADE_GitTicked.inc                               ;GitHub tool: commands for all ticked files

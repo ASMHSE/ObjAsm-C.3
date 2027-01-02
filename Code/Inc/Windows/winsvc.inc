@@ -1,43 +1,50 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\winsvc.h', last modified: 19/04/2018 10:44
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\winsvc.h
+;             Created on (UTC) 11/09/2021 17:28:28
+;             Last modified on (UTC) 11/09/2021 17:28:28
 
 ifndef _WINSVC_
   _WINSVC_ equ <>
   include winapifamily.inc
   if  not Defined(WINADVAPI)
     if  not Defined(_ADVAPI32_)
+      ifndef WINADVAPI
       WINADVAPI equ <DECLSPEC_IMPORT>
+      endif
     else
+      ifndef WINADVAPI
       WINADVAPI equ <>
+      endif
     endif
   endif
-  if _MSC_VER ge 1200
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     SERVICES_ACTIVE_DATABASEW equ <L("ServicesActive")>
     SERVICES_FAILED_DATABASEW equ <L("ServicesFailed")>
     SERVICES_ACTIVE_DATABASEA equ <"ServicesActive">
     SERVICES_FAILED_DATABASEA equ <"ServicesFailed">
-    SC_GROUP_IDENTIFIERW equ <L' + '>
-    SC_GROUP_IDENTIFIERA equ <' + '>
+    SC_GROUP_IDENTIFIERW equ 02Bh
+    SC_GROUP_IDENTIFIERA equ 02Bh
     ifdef UNICODE
       SERVICES_ACTIVE_DATABASE equ <SERVICES_ACTIVE_DATABASEW>
       SERVICES_FAILED_DATABASE equ <SERVICES_FAILED_DATABASEW>
       SC_GROUP_IDENTIFIER equ <SC_GROUP_IDENTIFIERW>
     else
+      ifndef SERVICES_ACTIVE_DATABASE
       SERVICES_ACTIVE_DATABASE equ <SERVICES_ACTIVE_DATABASEA>
+      endif
+      ifndef SERVICES_FAILED_DATABASE
       SERVICES_FAILED_DATABASE equ <SERVICES_FAILED_DATABASEA>
+      endif
+      ifndef SC_GROUP_IDENTIFIER
       SC_GROUP_IDENTIFIER equ <SC_GROUP_IDENTIFIERA>
+      endif
     endif
     SERVICE_NO_CHANGE equ 0ffffffffh
     SERVICE_ACTIVE equ 00000001h
     SERVICE_INACTIVE equ 00000002h
-    SERVICE_STATE_ALL equ <(SERVICE_ACTIVE or SERVICE_INACTIVE)>
+    SERVICE_STATE_ALL equ (SERVICE_ACTIVE or SERVICE_INACTIVE)
     SERVICE_CONTROL_STOP equ 00000001h
     SERVICE_CONTROL_PAUSE equ 00000002h
     SERVICE_CONTROL_CONTINUE equ 00000003h
@@ -84,7 +91,7 @@ ifndef _WINSVC_
     SC_MANAGER_LOCK equ 0008h
     SC_MANAGER_QUERY_LOCK_STATUS equ 0010h
     SC_MANAGER_MODIFY_BOOT_CONFIG equ 0020h
-    SC_MANAGER_ALL_ACCESS equ <(STANDARD_RIGHTS_REQUIRED or SC_MANAGER_CONNECT or SC_MANAGER_CREATE_SERVICE or SC_MANAGER_ENUMERATE_SERVICE or SC_MANAGER_LOCK or SC_MANAGER_QUERY_LOCK_STATUS or SC_MANAGER_MODIFY_BOOT_CONFIG)>
+    SC_MANAGER_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SC_MANAGER_CONNECT or SC_MANAGER_CREATE_SERVICE or SC_MANAGER_ENUMERATE_SERVICE or SC_MANAGER_LOCK or SC_MANAGER_QUERY_LOCK_STATUS or SC_MANAGER_MODIFY_BOOT_CONFIG)
     SERVICE_QUERY_CONFIG equ 0001h
     SERVICE_CHANGE_CONFIG equ 0002h
     SERVICE_QUERY_STATUS equ 0004h
@@ -94,7 +101,7 @@ ifndef _WINSVC_
     SERVICE_PAUSE_CONTINUE equ 0040h
     SERVICE_INTERROGATE equ 0080h
     SERVICE_USER_DEFINED_CONTROL equ 0100h
-    SERVICE_ALL_ACCESS equ <(STANDARD_RIGHTS_REQUIRED or SERVICE_QUERY_CONFIG or SERVICE_CHANGE_CONFIG or SERVICE_QUERY_STATUS or SERVICE_ENUMERATE_DEPENDENTS or SERVICE_START or SERVICE_STOP or SERVICE_PAUSE_CONTINUE or SERVICE_INTERROGATE or SERVICE_USER_DEFINED_CONTROL)>
+    SERVICE_ALL_ACCESS = (STANDARD_RIGHTS_REQUIRED or SERVICE_QUERY_CONFIG or SERVICE_CHANGE_CONFIG or SERVICE_QUERY_STATUS or SERVICE_ENUMERATE_DEPENDENTS or SERVICE_START or SERVICE_STOP or SERVICE_PAUSE_CONTINUE or SERVICE_INTERROGATE or SERVICE_USER_DEFINED_CONTROL)
     SERVICE_RUNS_IN_SYSTEM_PROCESS equ 00000001h
     SERVICE_CONFIG_DESCRIPTION equ 1
     SERVICE_CONFIG_FAILURE_ACTIONS equ 2
@@ -204,7 +211,6 @@ ifndef _WINSVC_
     SERVICE_TRIGGER_CUSTOM_STATE_ID struct
       Data DWORD 2 dup (?)
     SERVICE_TRIGGER_CUSTOM_STATE_ID ends
-
     SERVICE_CUSTOM_SYSTEM_STATE_CHANGE_DATA_ITEM struct
       union u
         CustomStateId SERVICE_TRIGGER_CUSTOM_STATE_ID <>
@@ -214,27 +220,21 @@ ifndef _WINSVC_
         ends
       ends
     SERVICE_CUSTOM_SYSTEM_STATE_CHANGE_DATA_ITEM ends
-
     _SERVICE_CUSTOM_SYSTEM_STATE_CHANGE_DATA_ITEM typedef SERVICE_CUSTOM_SYSTEM_STATE_CHANGE_DATA_ITEM
     LPSERVICE_CUSTOM_SYSTEM_STATE_CHANGE_DATA_ITEM typedef ptr SERVICE_CUSTOM_SYSTEM_STATE_CHANGE_DATA_ITEM
-    
     SERVICE_TRIGGER_ACTION_SERVICE_START equ 1
     SERVICE_TRIGGER_ACTION_SERVICE_STOP equ 2
     SERVICE_TRIGGER_STARTED_ARGUMENT equ <L("TriggerStarted")>
     SERVICE_DESCRIPTIONA struct
       lpDescription LPSTR ?
     SERVICE_DESCRIPTIONA ends
-
     _SERVICE_DESCRIPTIONA typedef SERVICE_DESCRIPTIONA
     LPSERVICE_DESCRIPTIONA typedef ptr SERVICE_DESCRIPTIONA
-    
     SERVICE_DESCRIPTIONW struct
       lpDescription LPWSTR ?
     SERVICE_DESCRIPTIONW ends
-
     _SERVICE_DESCRIPTIONW typedef SERVICE_DESCRIPTIONW
     LPSERVICE_DESCRIPTIONW typedef ptr SERVICE_DESCRIPTIONW
-    
     ifdef UNICODE
       SERVICE_DESCRIPTION typedef SERVICE_DESCRIPTIONW
       LPSERVICE_DESCRIPTION typedef LPSERVICE_DESCRIPTIONW
@@ -249,49 +249,32 @@ ifndef _WINSVC_
     SC_ACTION_RUN_COMMAND equ 3
     SC_ACTION_OWN_RESTART equ 4
     _SC_ACTION_TYPE typedef SC_ACTION_TYPE
-    
+
     SC_ACTION struct
       Type_ SC_ACTION_TYPE ?
       Delay DWORD ?
     SC_ACTION ends
-
     _SC_ACTION typedef SC_ACTION
     LPSC_ACTION typedef ptr SC_ACTION
-    
     SERVICE_FAILURE_ACTIONSA struct
       dwResetPeriod DWORD ?
       lpRebootMsg LPSTR ?
       lpCommand LPSTR ?
-      ifdef __midl
-        ;[...]
-      endif
+      ;[...]
       cActions DWORD ?
-      ifdef __midl
-        ;[...]
-      endif
       lpsaActions POINTER ?
     SERVICE_FAILURE_ACTIONSA ends
-
     _SERVICE_FAILURE_ACTIONSA typedef SERVICE_FAILURE_ACTIONSA
     LPSERVICE_FAILURE_ACTIONSA typedef ptr SERVICE_FAILURE_ACTIONSA
-    
     SERVICE_FAILURE_ACTIONSW struct
       dwResetPeriod DWORD ?
       lpRebootMsg LPWSTR ?
       lpCommand LPWSTR ?
-      ifdef __midl
-        ;[...]
-      endif
       cActions DWORD ?
-      ifdef __midl
-        ;[...]
-      endif
       lpsaActions POINTER ?
     SERVICE_FAILURE_ACTIONSW ends
-
     _SERVICE_FAILURE_ACTIONSW typedef SERVICE_FAILURE_ACTIONSW
     LPSERVICE_FAILURE_ACTIONSW typedef ptr SERVICE_FAILURE_ACTIONSW
-    
     ifdef UNICODE
       SERVICE_FAILURE_ACTIONS typedef SERVICE_FAILURE_ACTIONSW
       LPSERVICE_FAILURE_ACTIONS typedef LPSERVICE_FAILURE_ACTIONSW
@@ -302,38 +285,28 @@ ifndef _WINSVC_
     SERVICE_DELAYED_AUTO_START_INFO struct
       fDelayedAutostart BOOL ?
     SERVICE_DELAYED_AUTO_START_INFO ends
-
     _SERVICE_DELAYED_AUTO_START_INFO typedef SERVICE_DELAYED_AUTO_START_INFO
     LPSERVICE_DELAYED_AUTO_START_INFO typedef ptr SERVICE_DELAYED_AUTO_START_INFO
-    
     SERVICE_FAILURE_ACTIONS_FLAG struct
       fFailureActionsOnNonCrashFailures BOOL ?
     SERVICE_FAILURE_ACTIONS_FLAG ends
-
     _SERVICE_FAILURE_ACTIONS_FLAG typedef SERVICE_FAILURE_ACTIONS_FLAG
     LPSERVICE_FAILURE_ACTIONS_FLAG typedef ptr SERVICE_FAILURE_ACTIONS_FLAG
-    
     SERVICE_SID_INFO struct
       dwServiceSidType DWORD ?
     SERVICE_SID_INFO ends
-
     _SERVICE_SID_INFO typedef SERVICE_SID_INFO
     LPSERVICE_SID_INFO typedef ptr SERVICE_SID_INFO
-    
     SERVICE_REQUIRED_PRIVILEGES_INFOA struct
       pmszRequiredPrivileges LPSTR ?
     SERVICE_REQUIRED_PRIVILEGES_INFOA ends
-
     _SERVICE_REQUIRED_PRIVILEGES_INFOA typedef SERVICE_REQUIRED_PRIVILEGES_INFOA
     LPSERVICE_REQUIRED_PRIVILEGES_INFOA typedef ptr SERVICE_REQUIRED_PRIVILEGES_INFOA
-    
     SERVICE_REQUIRED_PRIVILEGES_INFOW struct
       pmszRequiredPrivileges LPWSTR ?
     SERVICE_REQUIRED_PRIVILEGES_INFOW ends
-
     _SERVICE_REQUIRED_PRIVILEGES_INFOW typedef SERVICE_REQUIRED_PRIVILEGES_INFOW
     LPSERVICE_REQUIRED_PRIVILEGES_INFOW typedef ptr SERVICE_REQUIRED_PRIVILEGES_INFOW
-    
     ifdef UNICODE
       SERVICE_REQUIRED_PRIVILEGES_INFO typedef SERVICE_REQUIRED_PRIVILEGES_INFOW
       LPSERVICE_REQUIRED_PRIVILEGES_INFO typedef LPSERVICE_REQUIRED_PRIVILEGES_INFOW
@@ -344,92 +317,61 @@ ifndef _WINSVC_
     SERVICE_PRESHUTDOWN_INFO struct
       dwPreshutdownTimeout DWORD ?
     SERVICE_PRESHUTDOWN_INFO ends
-
     _SERVICE_PRESHUTDOWN_INFO typedef SERVICE_PRESHUTDOWN_INFO
     LPSERVICE_PRESHUTDOWN_INFO typedef ptr SERVICE_PRESHUTDOWN_INFO
-    
     SERVICE_TRIGGER_SPECIFIC_DATA_ITEM struct
       dwDataType DWORD ?
-      ifdef __midl
-        ;[...]
-      endif
+      ;[...]
       cbData DWORD ?
-      ifdef __midl
-        ;[...]
-      endif
       pData PBYTE ?
     SERVICE_TRIGGER_SPECIFIC_DATA_ITEM ends
-
     _SERVICE_TRIGGER_SPECIFIC_DATA_ITEM typedef SERVICE_TRIGGER_SPECIFIC_DATA_ITEM
     PSERVICE_TRIGGER_SPECIFIC_DATA_ITEM typedef ptr SERVICE_TRIGGER_SPECIFIC_DATA_ITEM
-    
     SERVICE_TRIGGER struct
       dwTriggerType DWORD ?
       dwAction DWORD ?
       pTriggerSubtype POINTER ?
-      ifdef __midl
-        ;[...]
-      endif
       cDataItems DWORD ?
-      ifdef __midl
-        ;[...]
-      endif
       pDataItems PSERVICE_TRIGGER_SPECIFIC_DATA_ITEM ?
     SERVICE_TRIGGER ends
-
     _SERVICE_TRIGGER typedef SERVICE_TRIGGER
     PSERVICE_TRIGGER typedef ptr SERVICE_TRIGGER
-    
     SERVICE_TRIGGER_INFO struct
-      ifdef __midl
-        ;[...]
-      endif
       cTriggers DWORD ?
-      ifdef __midl
-        ;[...]
-      endif
       pTriggers PSERVICE_TRIGGER ?
       pReserved PBYTE ?
     SERVICE_TRIGGER_INFO ends
-
     _SERVICE_TRIGGER_INFO typedef SERVICE_TRIGGER_INFO
     PSERVICE_TRIGGER_INFO typedef ptr SERVICE_TRIGGER_INFO
-    
     SC_AGGREGATE_STORAGE_KEY equ <L("System\CurrentControlSet\Control\ServiceAggregatedEvents")>
     SERVICE_PREFERRED_NODE_INFO struct
       usPreferredNode USHORT ?
       fDelete BOOLEAN ?
     SERVICE_PREFERRED_NODE_INFO ends
-
     _SERVICE_PREFERRED_NODE_INFO typedef SERVICE_PREFERRED_NODE_INFO
     LPSERVICE_PREFERRED_NODE_INFO typedef ptr SERVICE_PREFERRED_NODE_INFO
-    
     SERVICE_TIMECHANGE_INFO struct
       liNewTime LARGE_INTEGER <>
       liOldTime LARGE_INTEGER <>
     SERVICE_TIMECHANGE_INFO ends
-
     _SERVICE_TIMECHANGE_INFO typedef SERVICE_TIMECHANGE_INFO
     PSERVICE_TIMECHANGE_INFO typedef ptr SERVICE_TIMECHANGE_INFO
-    
     SERVICE_LAUNCH_PROTECTED_INFO struct
       dwLaunchProtected DWORD ?
     SERVICE_LAUNCH_PROTECTED_INFO ends
-
     _SERVICE_LAUNCH_PROTECTED_INFO typedef SERVICE_LAUNCH_PROTECTED_INFO
     PSERVICE_LAUNCH_PROTECTED_INFO typedef ptr SERVICE_LAUNCH_PROTECTED_INFO
-    
     DECLARE_HANDLE SC_HANDLE
     LPSC_HANDLE typedef ptr SC_HANDLE
     DECLARE_HANDLE SERVICE_STATUS_HANDLE
     SC_STATUS_TYPE typedef SDWORD
     SC_STATUS_PROCESS_INFO equ 0
     _SC_STATUS_TYPE typedef SC_STATUS_TYPE
-    
+
     SC_ENUM_TYPE typedef SDWORD
     SC_ENUM_PROCESS_INFO equ 0
     _SC_ENUM_TYPE typedef SC_ENUM_TYPE
-    
+
     SERVICE_STATUS struct
       dwServiceType DWORD ?
       dwCurrentState DWORD ?
@@ -439,10 +381,8 @@ ifndef _WINSVC_
       dwCheckPoint DWORD ?
       dwWaitHint DWORD ?
     SERVICE_STATUS ends
-
     _SERVICE_STATUS typedef SERVICE_STATUS
     LPSERVICE_STATUS typedef ptr SERVICE_STATUS
-    
     SERVICE_STATUS_PROCESS struct
       dwServiceType DWORD ?
       dwCurrentState DWORD ?
@@ -454,28 +394,22 @@ ifndef _WINSVC_
       dwProcessId DWORD ?
       dwServiceFlags DWORD ?
     SERVICE_STATUS_PROCESS ends
-
     _SERVICE_STATUS_PROCESS typedef SERVICE_STATUS_PROCESS
     LPSERVICE_STATUS_PROCESS typedef ptr SERVICE_STATUS_PROCESS
-    
     ENUM_SERVICE_STATUSA struct
       lpServiceName LPSTR ?
       lpDisplayName LPSTR ?
       ServiceStatus SERVICE_STATUS <>
     ENUM_SERVICE_STATUSA ends
-
     _ENUM_SERVICE_STATUSA typedef ENUM_SERVICE_STATUSA
     LPENUM_SERVICE_STATUSA typedef ptr ENUM_SERVICE_STATUSA
-    
     ENUM_SERVICE_STATUSW struct
       lpServiceName LPWSTR ?
       lpDisplayName LPWSTR ?
       ServiceStatus SERVICE_STATUS <>
     ENUM_SERVICE_STATUSW ends
-
     _ENUM_SERVICE_STATUSW typedef ENUM_SERVICE_STATUSW
     LPENUM_SERVICE_STATUSW typedef ptr ENUM_SERVICE_STATUSW
-    
     ifdef UNICODE
       ENUM_SERVICE_STATUS typedef ENUM_SERVICE_STATUSW
       LPENUM_SERVICE_STATUS typedef LPENUM_SERVICE_STATUSW
@@ -488,19 +422,15 @@ ifndef _WINSVC_
       lpDisplayName LPSTR ?
       ServiceStatusProcess SERVICE_STATUS_PROCESS <>
     ENUM_SERVICE_STATUS_PROCESSA ends
-
     _ENUM_SERVICE_STATUS_PROCESSA typedef ENUM_SERVICE_STATUS_PROCESSA
     LPENUM_SERVICE_STATUS_PROCESSA typedef ptr ENUM_SERVICE_STATUS_PROCESSA
-    
     ENUM_SERVICE_STATUS_PROCESSW struct
       lpServiceName LPWSTR ?
       lpDisplayName LPWSTR ?
       ServiceStatusProcess SERVICE_STATUS_PROCESS <>
     ENUM_SERVICE_STATUS_PROCESSW ends
-
     _ENUM_SERVICE_STATUS_PROCESSW typedef ENUM_SERVICE_STATUS_PROCESSW
     LPENUM_SERVICE_STATUS_PROCESSW typedef ptr ENUM_SERVICE_STATUS_PROCESSW
-    
     ifdef UNICODE
       ENUM_SERVICE_STATUS_PROCESS typedef ENUM_SERVICE_STATUS_PROCESSW
       LPENUM_SERVICE_STATUS_PROCESS typedef LPENUM_SERVICE_STATUS_PROCESSW
@@ -514,19 +444,15 @@ ifndef _WINSVC_
       lpLockOwner LPSTR ?
       dwLockDuration DWORD ?
     QUERY_SERVICE_LOCK_STATUSA ends
-
     _QUERY_SERVICE_LOCK_STATUSA typedef QUERY_SERVICE_LOCK_STATUSA
     LPQUERY_SERVICE_LOCK_STATUSA typedef ptr QUERY_SERVICE_LOCK_STATUSA
-    
     QUERY_SERVICE_LOCK_STATUSW struct
       fIsLocked DWORD ?
       lpLockOwner LPWSTR ?
       dwLockDuration DWORD ?
     QUERY_SERVICE_LOCK_STATUSW ends
-
     _QUERY_SERVICE_LOCK_STATUSW typedef QUERY_SERVICE_LOCK_STATUSW
     LPQUERY_SERVICE_LOCK_STATUSW typedef ptr QUERY_SERVICE_LOCK_STATUSW
-    
     ifdef UNICODE
       QUERY_SERVICE_LOCK_STATUS typedef QUERY_SERVICE_LOCK_STATUSW
       LPQUERY_SERVICE_LOCK_STATUS typedef LPQUERY_SERVICE_LOCK_STATUSW
@@ -545,10 +471,8 @@ ifndef _WINSVC_
       lpServiceStartName LPSTR ?
       lpDisplayName LPSTR ?
     QUERY_SERVICE_CONFIGA ends
-
     _QUERY_SERVICE_CONFIGA typedef QUERY_SERVICE_CONFIGA
     LPQUERY_SERVICE_CONFIGA typedef ptr QUERY_SERVICE_CONFIGA
-    
     QUERY_SERVICE_CONFIGW struct
       dwServiceType DWORD ?
       dwStartType DWORD ?
@@ -560,10 +484,8 @@ ifndef _WINSVC_
       lpServiceStartName LPWSTR ?
       lpDisplayName LPWSTR ?
     QUERY_SERVICE_CONFIGW ends
-
     _QUERY_SERVICE_CONFIGW typedef QUERY_SERVICE_CONFIGW
     LPQUERY_SERVICE_CONFIGW typedef ptr QUERY_SERVICE_CONFIGW
-    
     ifdef UNICODE
       QUERY_SERVICE_CONFIG typedef QUERY_SERVICE_CONFIGW
       LPQUERY_SERVICE_CONFIG typedef LPQUERY_SERVICE_CONFIGW
@@ -576,33 +498,35 @@ ifndef _WINSVC_
     ifdef UNICODE
       SERVICE_MAIN_FUNCTION equ <SERVICE_MAIN_FUNCTIONW>
     else
+      ifndef SERVICE_MAIN_FUNCTION
       SERVICE_MAIN_FUNCTION equ <SERVICE_MAIN_FUNCTIONA>
+      endif
     endif
     TYPE_LPSERVICE_MAIN_FUNCTIONW typedef proto WIN_STD_CALL_CONV :DWORD, :ptr LPWSTR
     LPSERVICE_MAIN_FUNCTIONW typedef ptr TYPE_LPSERVICE_MAIN_FUNCTIONW
+
     TYPE_LPSERVICE_MAIN_FUNCTIONA typedef proto WIN_STD_CALL_CONV :DWORD, :ptr LPSTR
     LPSERVICE_MAIN_FUNCTIONA typedef ptr TYPE_LPSERVICE_MAIN_FUNCTIONA
+
     ifdef UNICODE
       LPSERVICE_MAIN_FUNCTION equ <LPSERVICE_MAIN_FUNCTIONW>
     else
+      ifndef LPSERVICE_MAIN_FUNCTION
       LPSERVICE_MAIN_FUNCTION equ <LPSERVICE_MAIN_FUNCTIONA>
+      endif
     endif
     SERVICE_TABLE_ENTRYA struct
       lpServiceName LPSTR ?
       lpServiceProc LPSERVICE_MAIN_FUNCTIONA ?
     SERVICE_TABLE_ENTRYA ends
-
     _SERVICE_TABLE_ENTRYA typedef SERVICE_TABLE_ENTRYA
     LPSERVICE_TABLE_ENTRYA typedef ptr SERVICE_TABLE_ENTRYA
-    
     SERVICE_TABLE_ENTRYW struct
       lpServiceName LPWSTR ?
       lpServiceProc LPSERVICE_MAIN_FUNCTIONW ?
     SERVICE_TABLE_ENTRYW ends
-
     _SERVICE_TABLE_ENTRYW typedef SERVICE_TABLE_ENTRYW
     LPSERVICE_TABLE_ENTRYW typedef ptr SERVICE_TABLE_ENTRYW
-    
     ifdef UNICODE
       SERVICE_TABLE_ENTRY typedef SERVICE_TABLE_ENTRYW
       LPSERVICE_TABLE_ENTRY typedef LPSERVICE_TABLE_ENTRYW
@@ -614,10 +538,13 @@ ifndef _WINSVC_
     HANDLER_FUNCTION_EX typedef proto :DWORD, :DWORD, :LPVOID, :LPVOID
     TYPE_LPHANDLER_FUNCTION typedef proto WIN_STD_CALL_CONV :DWORD
     LPHANDLER_FUNCTION typedef ptr TYPE_LPHANDLER_FUNCTION
+
     TYPE_LPHANDLER_FUNCTION_EX typedef proto WIN_STD_CALL_CONV :DWORD, :DWORD, :LPVOID, :LPVOID
     LPHANDLER_FUNCTION_EX typedef ptr TYPE_LPHANDLER_FUNCTION_EX
+
     TYPE_PFN_SC_NOTIFY_CALLBACK typedef proto WIN_STD_CALL_CONV :PVOID
     PFN_SC_NOTIFY_CALLBACK typedef ptr TYPE_PFN_SC_NOTIFY_CALLBACK
+
     SERVICE_NOTIFY_1 struct
       dwVersion DWORD ?
       pfnNotifyCallback PFN_SC_NOTIFY_CALLBACK ?
@@ -625,10 +552,8 @@ ifndef _WINSVC_
       dwNotificationStatus DWORD ?
       ServiceStatus SERVICE_STATUS_PROCESS <>
     SERVICE_NOTIFY_1 ends
-
     _SERVICE_NOTIFY_1 typedef SERVICE_NOTIFY_1
     PSERVICE_NOTIFY_1 typedef ptr SERVICE_NOTIFY_1
-    
     SERVICE_NOTIFY_2A struct
       dwVersion DWORD ?
       pfnNotifyCallback PFN_SC_NOTIFY_CALLBACK ?
@@ -638,10 +563,8 @@ ifndef _WINSVC_
       dwNotificationTriggered DWORD ?
       pszServiceNames LPSTR ?
     SERVICE_NOTIFY_2A ends
-
     _SERVICE_NOTIFY_2A typedef SERVICE_NOTIFY_2A
     PSERVICE_NOTIFY_2A typedef ptr SERVICE_NOTIFY_2A
-    
     SERVICE_NOTIFY_2W struct
       dwVersion DWORD ?
       pfnNotifyCallback PFN_SC_NOTIFY_CALLBACK ?
@@ -651,10 +574,8 @@ ifndef _WINSVC_
       dwNotificationTriggered DWORD ?
       pszServiceNames LPWSTR ?
     SERVICE_NOTIFY_2W ends
-
     _SERVICE_NOTIFY_2W typedef SERVICE_NOTIFY_2W
     PSERVICE_NOTIFY_2W typedef ptr SERVICE_NOTIFY_2W
-    
     ifdef UNICODE
       SERVICE_NOTIFY_2 typedef SERVICE_NOTIFY_2W
       PSERVICE_NOTIFY_2 typedef PSERVICE_NOTIFY_2W
@@ -678,19 +599,15 @@ ifndef _WINSVC_
       pszComment LPSTR ?
       ServiceStatus SERVICE_STATUS_PROCESS <>
     SERVICE_CONTROL_STATUS_REASON_PARAMSA ends
-
     _SERVICE_CONTROL_STATUS_REASON_PARAMSA typedef SERVICE_CONTROL_STATUS_REASON_PARAMSA
     PSERVICE_CONTROL_STATUS_REASON_PARAMSA typedef ptr SERVICE_CONTROL_STATUS_REASON_PARAMSA
-    
     SERVICE_CONTROL_STATUS_REASON_PARAMSW struct
       dwReason DWORD ?
       pszComment LPWSTR ?
       ServiceStatus SERVICE_STATUS_PROCESS <>
     SERVICE_CONTROL_STATUS_REASON_PARAMSW ends
-
     _SERVICE_CONTROL_STATUS_REASON_PARAMSW typedef SERVICE_CONTROL_STATUS_REASON_PARAMSW
     PSERVICE_CONTROL_STATUS_REASON_PARAMSW typedef ptr SERVICE_CONTROL_STATUS_REASON_PARAMSW
-    
     ifdef UNICODE
       SERVICE_CONTROL_STATUS_REASON_PARAMS typedef SERVICE_CONTROL_STATUS_REASON_PARAMSW
       PSERVICE_CONTROL_STATUS_REASON_PARAMS typedef PSERVICE_CONTROL_STATUS_REASON_PARAMSW
@@ -701,23 +618,25 @@ ifndef _WINSVC_
     SERVICE_START_REASON struct
       dwReason DWORD ?
     SERVICE_START_REASON ends
-
     _SERVICE_START_REASON typedef SERVICE_START_REASON
     PSERVICE_START_REASON typedef ptr SERVICE_START_REASON
-    
     @DefProto DllImport, ChangeServiceConfigA, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :DWORD, :DWORD, :LPCSTR, :LPCSTR, :LPDWORD, :LPCSTR, :LPCSTR, :LPCSTR, :LPCSTR>, 44
     @DefProto DllImport, ChangeServiceConfigW, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :DWORD, :DWORD, :LPCWSTR, :LPCWSTR, :LPDWORD, :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPCWSTR>, 44
     ifdef UNICODE
       ChangeServiceConfig equ <ChangeServiceConfigW>
     else
+      ifndef ChangeServiceConfig
       ChangeServiceConfig equ <ChangeServiceConfigA>
+      endif
     endif
     @DefProto DllImport, ChangeServiceConfig2A, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :LPVOID>, 12
     @DefProto DllImport, ChangeServiceConfig2W, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :LPVOID>, 12
     ifdef UNICODE
       ChangeServiceConfig2 equ <ChangeServiceConfig2W>
     else
+      ifndef ChangeServiceConfig2
       ChangeServiceConfig2 equ <ChangeServiceConfig2A>
+      endif
     endif
     @DefProto DllImport, CloseServiceHandle, WIN_STD_CALL_CONV,, <:SC_HANDLE>, 4
     @DefProto DllImport, ControlService, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :LPSERVICE_STATUS>, 12
@@ -726,7 +645,9 @@ ifndef _WINSVC_
     ifdef UNICODE
       CreateService equ <CreateServiceW>
     else
+      ifndef CreateService
       CreateService equ <CreateServiceA>
+      endif
     endif
     @DefProto DllImport, DeleteService, WIN_STD_CALL_CONV,, <:SC_HANDLE>, 4
     @DefProto DllImport, EnumDependentServicesA, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :LPENUM_SERVICE_STATUSA, :DWORD, :LPDWORD, :LPDWORD>, 24
@@ -734,7 +655,9 @@ ifndef _WINSVC_
     ifdef UNICODE
       EnumDependentServices equ <EnumDependentServicesW>
     else
+      ifndef EnumDependentServices
       EnumDependentServices equ <EnumDependentServicesA>
+      endif
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
@@ -743,7 +666,9 @@ ifndef _WINSVC_
     ifdef UNICODE
       EnumServicesStatus equ <EnumServicesStatusW>
     else
+      ifndef EnumServicesStatus
       EnumServicesStatus equ <EnumServicesStatusA>
+      endif
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
@@ -752,21 +677,27 @@ ifndef _WINSVC_
     ifdef UNICODE
       EnumServicesStatusEx equ <EnumServicesStatusExW>
     else
+      ifndef EnumServicesStatusEx
       EnumServicesStatusEx equ <EnumServicesStatusExA>
+      endif
     endif
     @DefProto DllImport, GetServiceKeyNameA, WIN_STD_CALL_CONV,, <:SC_HANDLE, :LPCSTR, :LPSTR, :LPDWORD>, 16
     @DefProto DllImport, GetServiceKeyNameW, WIN_STD_CALL_CONV,, <:SC_HANDLE, :LPCWSTR, :LPWSTR, :LPDWORD>, 16
     ifdef UNICODE
       GetServiceKeyName equ <GetServiceKeyNameW>
     else
+      ifndef GetServiceKeyName
       GetServiceKeyName equ <GetServiceKeyNameA>
+      endif
     endif
     @DefProto DllImport, GetServiceDisplayNameA, WIN_STD_CALL_CONV,, <:SC_HANDLE, :LPCSTR, :LPSTR, :LPDWORD>, 16
     @DefProto DllImport, GetServiceDisplayNameW, WIN_STD_CALL_CONV,, <:SC_HANDLE, :LPCWSTR, :LPWSTR, :LPDWORD>, 16
     ifdef UNICODE
       GetServiceDisplayName equ <GetServiceDisplayNameW>
     else
+      ifndef GetServiceDisplayName
       GetServiceDisplayName equ <GetServiceDisplayNameA>
+      endif
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
@@ -779,28 +710,36 @@ ifndef _WINSVC_
     ifdef UNICODE
       OpenSCManager equ <OpenSCManagerW>
     else
+      ifndef OpenSCManager
       OpenSCManager equ <OpenSCManagerA>
+      endif
     endif
     @DefProto DllImport, OpenServiceA, WIN_STD_CALL_CONV,, <:SC_HANDLE, :LPCSTR, :DWORD>, 12
     @DefProto DllImport, OpenServiceW, WIN_STD_CALL_CONV,, <:SC_HANDLE, :LPCWSTR, :DWORD>, 12
     ifdef UNICODE
       OpenService equ <OpenServiceW>
     else
+      ifndef OpenService
       OpenService equ <OpenServiceA>
+      endif
     endif
     @DefProto DllImport, QueryServiceConfigA, WIN_STD_CALL_CONV,, <:SC_HANDLE, :LPQUERY_SERVICE_CONFIGA, :DWORD, :LPDWORD>, 16
     @DefProto DllImport, QueryServiceConfigW, WIN_STD_CALL_CONV,, <:SC_HANDLE, :LPQUERY_SERVICE_CONFIGW, :DWORD, :LPDWORD>, 16
     ifdef UNICODE
       QueryServiceConfig equ <QueryServiceConfigW>
     else
+      ifndef QueryServiceConfig
       QueryServiceConfig equ <QueryServiceConfigA>
+      endif
     endif
     @DefProto DllImport, QueryServiceConfig2A, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :LPBYTE, :DWORD, :LPDWORD>, 20
     @DefProto DllImport, QueryServiceConfig2W, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :LPBYTE, :DWORD, :LPDWORD>, 20
     ifdef UNICODE
       QueryServiceConfig2 equ <QueryServiceConfig2W>
     else
+      ifndef QueryServiceConfig2
       QueryServiceConfig2 equ <QueryServiceConfig2A>
+      endif
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
@@ -809,7 +748,9 @@ ifndef _WINSVC_
     ifdef UNICODE
       QueryServiceLockStatus equ <QueryServiceLockStatusW>
     else
+      ifndef QueryServiceLockStatus
       QueryServiceLockStatus equ <QueryServiceLockStatusA>
+      endif
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
@@ -821,14 +762,18 @@ ifndef _WINSVC_
     ifdef UNICODE
       RegisterServiceCtrlHandler equ <RegisterServiceCtrlHandlerW>
     else
+      ifndef RegisterServiceCtrlHandler
       RegisterServiceCtrlHandler equ <RegisterServiceCtrlHandlerA>
+      endif
     endif
     @DefProto DllImport, RegisterServiceCtrlHandlerExA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPHANDLER_FUNCTION_EX, :LPVOID>, 12
     @DefProto DllImport, RegisterServiceCtrlHandlerExW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPHANDLER_FUNCTION_EX, :LPVOID>, 12
     ifdef UNICODE
       RegisterServiceCtrlHandlerEx equ <RegisterServiceCtrlHandlerExW>
     else
+      ifndef RegisterServiceCtrlHandlerEx
       RegisterServiceCtrlHandlerEx equ <RegisterServiceCtrlHandlerExA>
+      endif
     endif
     @DefProto DllImport, SetServiceObjectSecurity, WIN_STD_CALL_CONV,, <:SC_HANDLE, :SECURITY_INFORMATION, :PSECURITY_DESCRIPTOR>, 12
     @DefProto DllImport, SetServiceStatus, WIN_STD_CALL_CONV,, <:SERVICE_STATUS_HANDLE, :LPSERVICE_STATUS>, 8
@@ -837,14 +782,18 @@ ifndef _WINSVC_
     ifdef UNICODE
       StartServiceCtrlDispatcher equ <StartServiceCtrlDispatcherW>
     else
+      ifndef StartServiceCtrlDispatcher
       StartServiceCtrlDispatcher equ <StartServiceCtrlDispatcherA>
+      endif
     endif
     @DefProto DllImport, StartServiceA, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :ptr LPCSTR>, 12
     @DefProto DllImport, StartServiceW, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :ptr LPCWSTR>, 12
     ifdef UNICODE
       StartService equ <StartServiceW>
     else
+      ifndef StartService
       StartService equ <StartServiceA>
+      endif
     endif
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
@@ -857,14 +806,18 @@ ifndef _WINSVC_
       ifdef UNICODE
         NotifyServiceStatusChange equ <NotifyServiceStatusChangeW>
       else
+        ifndef NotifyServiceStatusChange
         NotifyServiceStatusChange equ <NotifyServiceStatusChangeA>
+        endif
       endif
       @DefProto DllImport, ControlServiceExA, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :DWORD, :PVOID>, 16
       @DefProto DllImport, ControlServiceExW, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :DWORD, :PVOID>, 16
       ifdef UNICODE
         ControlServiceEx equ <ControlServiceExW>
       else
+        ifndef ControlServiceEx
         ControlServiceEx equ <ControlServiceExA>
+        endif
       endif
       @DefProto DllImport, QueryServiceDynamicInformation, WIN_STD_CALL_CONV,, <:SERVICE_STATUS_HANDLE, :DWORD, :ptr PVOID>, 12
     endif
@@ -875,11 +828,9 @@ ifndef _WINSVC_
       SC_EVENT_STATUS_CHANGE equ 2
       _SC_EVENT_TYPE typedef SC_EVENT_TYPE
       PSC_EVENT_TYPE typedef ptr SC_EVENT_TYPE
-      
       SC_NOTIFICATION_CALLBACK typedef proto :DWORD, :PVOID
       PSC_NOTIFICATION_CALLBACK typedef ptr SC_NOTIFICATION_CALLBACK
       PSC_NOTIFICATION_REGISTRATION typedef ptr _SC_NOTIFICATION_REGISTRATION
-      
       @DefProto DllImport, SubscribeServiceChangeNotifications, WIN_STD_CALL_CONV,, <:SC_HANDLE, :SC_EVENT_TYPE, :PSC_NOTIFICATION_CALLBACK, :PVOID, :ptr PSC_NOTIFICATION_REGISTRATION>, 20
       @DefProto DllImport, UnsubscribeServiceChangeNotifications, WIN_STD_CALL_CONV,, <:PSC_NOTIFICATION_REGISTRATION>, 4
       @DefProto DllImport, WaitServiceState, WIN_STD_CALL_CONV,, <:SC_HANDLE, :DWORD, :DWORD, :HANDLE>, 16
@@ -889,14 +840,26 @@ ifndef _WINSVC_
       ServiceRegistryStateParameters equ 0
       ServiceRegistryStatePersistent equ 1
       MaxServiceRegistryStateType equ 2
-      
+
       GetServiceRegistryStateKey proto WIN_STD_CALL_CONV :SERVICE_STATUS_HANDLE, :SERVICE_REGISTRY_STATE_TYPE, :DWORD, :ptr HKEY
     endif
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
-endif
+    if (NTDDI_VERSION ge NTDDI_WIN10_RS5)
+      SERVICE_DIRECTORY_TYPE typedef SDWORD
+      ServiceDirectoryPersistentState equ 0
+      ServiceDirectoryTypeMax equ 1
 
+      GetServiceDirectory proto WIN_STD_CALL_CONV :SERVICE_STATUS_HANDLE, :SERVICE_DIRECTORY_TYPE, :PWCHAR, :DWORD, :ptr DWORD
+    endif
+    if (NTDDI_VERSION ge NTDDI_WIN10_MN)
+      SERVICE_SHARED_REGISTRY_STATE_TYPE typedef SDWORD
+      ServiceSharedRegistryPersistentState equ 0
+
+      GetSharedServiceRegistryStateKey proto WIN_STD_CALL_CONV :SC_HANDLE, :SERVICE_SHARED_REGISTRY_STATE_TYPE, :DWORD, :ptr HKEY
+      SERVICE_SHARED_DIRECTORY_TYPE typedef SDWORD
+      ServiceSharedDirectoryPersistentState equ 0
+
+      GetSharedServiceDirectory proto WIN_STD_CALL_CONV :SC_HANDLE, :SERVICE_SHARED_DIRECTORY_TYPE, :PWCHAR, :DWORD, :ptr DWORD
+    endif
+  endif
+  ;[...]
+endif

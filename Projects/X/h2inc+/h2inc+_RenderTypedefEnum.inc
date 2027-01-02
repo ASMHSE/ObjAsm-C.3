@@ -43,6 +43,16 @@ RenderTypedefEnum proc uses xbx bIsTypedef:BOOL
     OCall xbx::IncFile.GetNextTokenC
     test xax, xax
     jz @ErrorEoF
+    .if CHRA ptr [xax] != '{' && CHRA ptr [xax] != ':' && CHRA ptr [xax] != '*'
+      ;A macro between tag and block, e.g. "enum CertKeyType WINCRYPT_DWORD_CPP_ONLY {", is ignored
+      mov pToken, xax
+      OCall xbx::IncFile.PeekNextTokenC
+      .if xax != NULL && CHRA ptr [xax] == '{'
+        OCall xbx::IncFile.GetNextTokenC
+      .else
+        mov xax, pToken
+      .endif
+    .endif
   .endif
   mov pToken, xax
 

@@ -1,82 +1,64 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\mmiscapi.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 18:28:22
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\mmiscapi.h
+;             Created on (UTC) 27/11/2026 12:29:23
+;             Last modified on (UTC) 11/09/2021 15:27:50
 
-ifdef _MSC_VER
-endif
 ifndef _MMISCAPI_H_
   _MMISCAPI_H_ equ <>
   include apiset.inc
   include apisetcconv.inc
   include mmsyscom.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifndef MMNODRV
-      ifdef _WIN32
-        DRVCONFIGINFOEX struct
+      DRVCONFIGINFOEX struct @Align
+        dwDCISize DWORD ?
+        lpszDCISectionName LPCWSTR ?
+        lpszDCIAliasName LPCWSTR ?
+        dnDevNode DWORD ?
+      DRVCONFIGINFOEX ends
+      PDRVCONFIGINFOEX typedef ptr DRVCONFIGINFOEX
+      NPDRVCONFIGINFOEX typedef ptr DRVCONFIGINFOEX
+      LPDRVCONFIGINFOEX typedef ptr DRVCONFIGINFOEX
+      ;[...]
+      ifndef DRV_LOAD
+        DRV_LOAD equ 0001h
+        DRV_ENABLE equ 0002h
+        DRV_OPEN equ 0003h
+        DRV_CLOSE equ 0004h
+        DRV_DISABLE equ 0005h
+        DRV_FREE equ 0006h
+        DRV_CONFIGURE equ 0007h
+        DRV_QUERYCONFIGURE equ 0008h
+        DRV_INSTALL equ 0009h
+        DRV_REMOVE equ 000Ah
+        DRV_EXITSESSION equ 000Bh
+        DRV_POWER equ 000Fh
+        DRV_RESERVED equ 0800h
+        DRV_USER equ 4000h
+        DRVCONFIGINFO struct @Align
           dwDCISize DWORD ?
           lpszDCISectionName LPCWSTR ?
           lpszDCIAliasName LPCWSTR ?
-          dnDevNode DWORD ?
-        DRVCONFIGINFOEX ends
-
-        PDRVCONFIGINFOEX typedef ptr DRVCONFIGINFOEX
-        NPDRVCONFIGINFOEX typedef ptr DRVCONFIGINFOEX
-        LPDRVCONFIGINFOEX typedef ptr DRVCONFIGINFOEX
-        
-      else
+        DRVCONFIGINFO ends
+        tagDRVCONFIGINFO typedef DRVCONFIGINFO
+        PDRVCONFIGINFO typedef ptr DRVCONFIGINFO
+        NPDRVCONFIGINFO typedef ptr DRVCONFIGINFO
+        LPDRVCONFIGINFO typedef ptr DRVCONFIGINFO
         ;[...]
-      endif
-      if (WINVER lt 030ah) or Defined(_WIN32)
-        ifndef DRV_LOAD
-          DRV_LOAD equ 0001h
-          DRV_ENABLE equ 0002h
-          DRV_OPEN equ 0003h
-          DRV_CLOSE equ 0004h
-          DRV_DISABLE equ 0005h
-          DRV_FREE equ 0006h
-          DRV_CONFIGURE equ 0007h
-          DRV_QUERYCONFIGURE equ 0008h
-          DRV_INSTALL equ 0009h
-          DRV_REMOVE equ 000Ah
-          DRV_EXITSESSION equ 000Bh
-          DRV_POWER equ 000Fh
-          DRV_RESERVED equ 0800h
-          DRV_USER equ 4000h
-          ifdef _WIN32
-            DRVCONFIGINFO struct
-              dwDCISize DWORD ?
-              lpszDCISectionName LPCWSTR ?
-              lpszDCIAliasName LPCWSTR ?
-            DRVCONFIGINFO ends
+        DRVCNF_CANCEL equ 0000h
+        DRVCNF_OK equ 0001h
+        DRVCNF_RESTART equ 0002h
+        TYPE_DRIVERPROC typedef proto WIN_STD_CALL_CONV :DWORD_PTR, :HDRVR, :UINT, :LPARAM, :LPARAM
+        DRIVERPROC typedef ptr TYPE_DRIVERPROC
 
-            tagDRVCONFIGINFO typedef DRVCONFIGINFO
-            PDRVCONFIGINFO typedef ptr DRVCONFIGINFO
-            NPDRVCONFIGINFO typedef ptr DRVCONFIGINFO
-            LPDRVCONFIGINFO typedef ptr DRVCONFIGINFO
-            
-          else
-            ;[...]
-          endif
-          DRVCNF_CANCEL equ 0000h
-          DRVCNF_OK equ 0001h
-          DRVCNF_RESTART equ 0002h
-          ifdef _WIN32
-            TYPE_DRIVERPROC typedef proto WIN_STD_CALL_CONV :DWORD_PTR, :HDRVR, :UINT, :LPARAM, :LPARAM
-            DRIVERPROC typedef ptr TYPE_DRIVERPROC
-            @DefProto DllImport, CloseDriver, WIN_STD_CALL_CONV,, <:HDRVR, :LPARAM, :LPARAM>, 12
-            @DefProto DllImport, OpenDriver, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :LPARAM>, 12
-            @DefProto DllImport, SendDriverMessage, WIN_STD_CALL_CONV,, <:HDRVR, :UINT, :LPARAM, :LPARAM>, 16
-            @DefProto DllImport, DrvGetModuleHandle, WIN_STD_CALL_CONV,, <:HDRVR>, 4
-            @DefProto DllImport, GetDriverModuleHandle, WIN_STD_CALL_CONV,, <:HDRVR>, 4
-            @DefProto DllImport, DefDriverProc, WIN_STD_CALL_CONV,, <:DWORD_PTR, :HDRVR, :UINT, :LPARAM, :LPARAM>, 20
-          else
-            ;[...]
-          endif
-        endif
+        @DefProto DllImport, CloseDriver, WIN_STD_CALL_CONV,, <:HDRVR, :LPARAM, :LPARAM>, 12
+        @DefProto DllImport, OpenDriver, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :LPARAM>, 12
+        @DefProto DllImport, SendDriverMessage, WIN_STD_CALL_CONV,, <:HDRVR, :UINT, :LPARAM, :LPARAM>, 16
+        @DefProto DllImport, DrvGetModuleHandle, WIN_STD_CALL_CONV,, <:HDRVR>, 4
+        @DefProto DllImport, GetDriverModuleHandle, WIN_STD_CALL_CONV,, <:HDRVR>, 4
+        @DefProto DllImport, DefDriverProc, WIN_STD_CALL_CONV,, <:DWORD_PTR, :HDRVR, :UINT, :LPARAM, :LPARAM>, 20
       endif
       if (WINVER ge 030ah)
         DRV_CANCEL equ <DRVCNF_CANCEL>
@@ -89,6 +71,7 @@ ifndef _MMISCAPI_H_
       sndOpenSound proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :INT32, :PHANDLE
       TYPE_DRIVERMSGPROC typedef proto WIN_STD_CALL_CONV :DWORD, :DWORD, :DWORD_PTR, :DWORD_PTR, :DWORD_PTR
       DRIVERMSGPROC typedef ptr TYPE_DRIVERMSGPROC
+
       mmDrvInstall proto WIN_STD_CALL_CONV :HDRVR, :LPCWSTR, :DRIVERMSGPROC, :UINT
     endif
     ifndef MMNOMMIO
@@ -109,14 +92,15 @@ ifndef _MMISCAPI_H_
       MMIOERR_NETWORKERROR equ (MMIOERR_BASE + 14)
       MMIOERR_TOOMANYOPENFILES equ (MMIOERR_BASE + 15)
       MMIOERR_INVALIDFILE equ (MMIOERR_BASE + 16)
-      CFSEPCHAR equ <' + '>
+      CFSEPCHAR equ 02Bh
       FOURCC typedef DWORD
       HPSTR typedef ptr SBYTE
       DECLARE_HANDLE HMMIO
       TYPE_MMIOPROC typedef proto WIN_STD_CALL_CONV :LPSTR, :UINT, :LPARAM, :LPARAM
       MMIOPROC typedef ptr TYPE_MMIOPROC
+
       LPMMIOPROC typedef ptr MMIOPROC
-      MMIOINFO struct
+      MMIOINFO struct @Align
         dwFlags DWORD ?
         fccIOProc FOURCC ?
         pIOProc LPMMIOPROC ?
@@ -134,26 +118,22 @@ ifndef _MMISCAPI_H_
         dwReserved2 DWORD ?
         hmmio HMMIO ?
       MMIOINFO ends
-
       _MMIOINFO typedef MMIOINFO
       PMMIOINFO typedef ptr MMIOINFO
       NPMMIOINFO typedef ptr MMIOINFO
       LPMMIOINFO typedef ptr MMIOINFO
-      
       LPCMMIOINFO typedef ptr MMIOINFO
-      MMCKINFO struct
+      MMCKINFO struct @Align
         ckid FOURCC ?
         cksize DWORD ?
         fccType FOURCC ?
         dwDataOffset DWORD ?
         dwFlags DWORD ?
       MMCKINFO ends
-
       _MMCKINFO typedef MMCKINFO
       PMMCKINFO typedef ptr MMCKINFO
       NPMMCKINFO typedef ptr MMCKINFO
       LPMMCKINFO typedef ptr MMCKINFO
-      
       LPCMMCKINFO typedef ptr MMCKINFO
       MMIO_RWMODE equ 00000003h
       MMIO_SHAREMODE equ 00000070h
@@ -195,10 +175,10 @@ ifndef _MMISCAPI_H_
         MMIOM_RENAME equ 6
       endif
       MMIOM_USER equ 8000h
-      FOURCC_RIFF equ <mmioFOURCC('R', 'I', 'F', 'F')>
-      FOURCC_LIST equ <mmioFOURCC('L', 'I', 'S', 'T')>
-      FOURCC_DOS equ <mmioFOURCC('D', 'O', 'S', ' ')>
-      FOURCC_MEM equ <mmioFOURCC('M', 'E', 'M', ' ')>
+      FOURCC_RIFF equ mmioFOURCC(052h, 049h, 046h, 046h)
+      FOURCC_LIST equ mmioFOURCC(04Ch, 049h, 053h, 054h)
+      FOURCC_DOS equ mmioFOURCC(044h, 04Fh, 053h, 020h)
+      FOURCC_MEM equ mmioFOURCC(04Dh, 045h, 04Dh, 020h)
       ifndef SEEK_SET
         SEEK_SET equ 0
         SEEK_CUR equ 1
@@ -208,38 +188,43 @@ ifndef _MMISCAPI_H_
       mmioFOURCC macro ch0, ch1, ch2, ch3
         exitm <MAKEFOURCC(ch0, ch1, ch2, ch3)>
       endm
-      ifdef _WIN32
-        @DefProto DllImport, mmioStringToFOURCCA, WIN_STD_CALL_CONV,, <:LPCSTR, :UINT>, 8
-        @DefProto DllImport, mmioStringToFOURCCW, WIN_STD_CALL_CONV,, <:LPCWSTR, :UINT>, 8
-        ifdef UNICODE
-          mmioStringToFOURCC equ <mmioStringToFOURCCW>
-        else
-          mmioStringToFOURCC equ <mmioStringToFOURCCA>
-        endif
-        @DefProto DllImport, mmioInstallIOProcA, WIN_STD_CALL_CONV,, <:FOURCC, :LPMMIOPROC, :DWORD>, 12
-        @DefProto DllImport, mmioInstallIOProcW, WIN_STD_CALL_CONV,, <:FOURCC, :LPMMIOPROC, :DWORD>, 12
-        ifdef UNICODE
-          mmioInstallIOProc equ <mmioInstallIOProcW>
-        else
-          mmioInstallIOProc equ <mmioInstallIOProcA>
-        endif
-        @DefProto DllImport, mmioOpenA, WIN_STD_CALL_CONV,, <:LPSTR, :LPMMIOINFO, :DWORD>, 12
-        @DefProto DllImport, mmioOpenW, WIN_STD_CALL_CONV,, <:LPWSTR, :LPMMIOINFO, :DWORD>, 12
-        ifdef UNICODE
-          mmioOpen equ <mmioOpenW>
-        else
-          mmioOpen equ <mmioOpenA>
-        endif
-        @DefProto DllImport, mmioRenameA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :LPCMMIOINFO, :DWORD>, 16
-        @DefProto DllImport, mmioRenameW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :LPCMMIOINFO, :DWORD>, 16
-        ifdef UNICODE
-          mmioRename equ <mmioRenameW>
-        else
-          mmioRename equ <mmioRenameA>
-        endif
+      @DefProto DllImport, mmioStringToFOURCCA, WIN_STD_CALL_CONV,, <:LPCSTR, :UINT>, 8
+      @DefProto DllImport, mmioStringToFOURCCW, WIN_STD_CALL_CONV,, <:LPCWSTR, :UINT>, 8
+      ifdef UNICODE
+        mmioStringToFOURCC equ <mmioStringToFOURCCW>
       else
-        ;[...]
+        ifndef mmioStringToFOURCC
+        mmioStringToFOURCC equ <mmioStringToFOURCCA>
+        endif
       endif
+      @DefProto DllImport, mmioInstallIOProcA, WIN_STD_CALL_CONV,, <:FOURCC, :LPMMIOPROC, :DWORD>, 12
+      @DefProto DllImport, mmioInstallIOProcW, WIN_STD_CALL_CONV,, <:FOURCC, :LPMMIOPROC, :DWORD>, 12
+      ifdef UNICODE
+        mmioInstallIOProc equ <mmioInstallIOProcW>
+      else
+        ifndef mmioInstallIOProc
+        mmioInstallIOProc equ <mmioInstallIOProcA>
+        endif
+      endif
+      @DefProto DllImport, mmioOpenA, WIN_STD_CALL_CONV,, <:LPSTR, :LPMMIOINFO, :DWORD>, 12
+      @DefProto DllImport, mmioOpenW, WIN_STD_CALL_CONV,, <:LPWSTR, :LPMMIOINFO, :DWORD>, 12
+      ifdef UNICODE
+        mmioOpen equ <mmioOpenW>
+      else
+        ifndef mmioOpen
+        mmioOpen equ <mmioOpenA>
+        endif
+      endif
+      @DefProto DllImport, mmioRenameA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :LPCMMIOINFO, :DWORD>, 16
+      @DefProto DllImport, mmioRenameW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :LPCMMIOINFO, :DWORD>, 16
+      ifdef UNICODE
+        mmioRename equ <mmioRenameW>
+      else
+        ifndef mmioRename
+        mmioRename equ <mmioRenameA>
+        endif
+      endif
+      ;[...]
       @DefProto DllImport, mmioClose, WIN_STD_CALL_CONV,, <:HMMIO, :UINT>, 8
       @DefProto DllImport, mmioRead, WIN_STD_CALL_CONV,, <:HMMIO, :HPSTR, :LONG>, 12
       @DefProto DllImport, mmioWrite, WIN_STD_CALL_CONV,, <:HMMIO, :ptr SBYTE, :LONG>, 12
@@ -255,8 +240,5 @@ ifndef _MMISCAPI_H_
       @DefProto DllImport, mmioCreateChunk, WIN_STD_CALL_CONV,, <:HMMIO, :LPMMCKINFO, :UINT>, 12
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

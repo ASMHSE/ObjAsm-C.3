@@ -138,9 +138,20 @@ Method Application.GetAppOptions, uses xbx xdi xsi, pArgList:POINTER, dCount:DWO
   xor edi, edi
   mov xsi, pArgList
   .while edi < dCount
+    ;Options can be prepended by '-' or '/'. The option table only contains the '-' form.
+    mov pBadArg, NULL
+    mov xax, PSTRINGW ptr [xsi + xdi*sizeof(PSTRINGW)]
+    .if CHRW ptr [xax] == '/'
+      mov CHRW ptr [xax], '-'
+      mov pBadArg, xax
+    .endif
     invoke GetOption, offset OptionDefTable, addr [xbx].Options, \
                       PSTRINGW ptr [xsi + xdi*sizeof(PSTRINGW)]
     .if eax == FALSE
+      mov xcx, pBadArg
+      .if xcx != NULL
+        mov CHRW ptr [xcx], '/'                         ;Not an option => restore the argument
+      .endif
       lea eax, [edi + 1]
       .if eax == dCount                                 ;Last argument?
         mov xsi, [xsi + xdi*sizeof(PSTRINGW)]
@@ -341,6 +352,12 @@ Method Application.Init, uses xbx xdi xsi
         invoke FileExistW, addr cFullSearchPath
         .if eax == FALSE
           lea xsi, cMessage
+          .if [xbx].Options.bBatchmode != FALSE         ;No user interaction => continue without it
+            WriteF xsi, "include directory \=¦SU\= doesn\-t exist, skipped", \
+                   addr cFullSearchPath
+            OCall xbx.ShowWarning, WARNING_SEVERE, addr cMessage
+            jmp @@NextDir
+          .endif
           WriteF xsi, "Include directory \=¦SU\= doesn\-t exist, continue without it?", \
                  addr cFullSearchPath
           OCall xbx.ShowQuestion, addr cMessage
@@ -353,6 +370,7 @@ Method Application.Init, uses xbx xdi xsi
           OCall [xbx].SearchPathColl::StrCollectionW.Insert, xax
         .endif
       .endif
+@@NextDir:
       .break .if xdi == NULL
       mov xsi, xdi
     .endw
@@ -676,6 +694,9 @@ endif
                    addr cHeaderFullFileName
             OCall xbx.ShowInfo, VERBOSITY_NORMAL, addr cMessage
           .endif
+          mov dResult, FALSE                            ;Keep the existing file, like answer "N"
+          mov ecx, ITF_SKIPPED
+          jmp @F
         .else
           lea xdi, cMessage
           WriteF xdi, "File \=¦SU\= already exists, overwrite it?", \

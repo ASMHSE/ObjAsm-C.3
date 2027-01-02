@@ -75,7 +75,8 @@ ifndef _INC_VADEFS
       exitm <(__va_start (and ap, x))>
     endm
     _crt_va_arg macro ap, t
-      exitm <((sizeof(t) > sizeof(__int64) or (sizeof(t) and (sizeof(t) - 1)) != 0) ? * * (t * *) ((ap + sizeof(__int64)) - sizeof(__int64)) : * (t *) ((ap + sizeof(__int64)) - sizeof(__int64)))>
+      .err <_crt_va_arg: C code, not translated>
+      exitm <0>
     endm
     _crt_va_end macro ap
       exitm <(ap = (va_list) 0)>

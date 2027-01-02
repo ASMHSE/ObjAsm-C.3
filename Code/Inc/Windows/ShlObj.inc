@@ -1,40 +1,44 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\ShlObj.h', last modified: 19/04/2018 21:54
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\shlobj.h
+;             Created on (UTC) 27/11/2026 12:29:29
+;             Last modified on (UTC) 11/09/2021 15:40:36
 
 ifndef _SHLOBJ_H_
   _SHLOBJ_H_ equ <>
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    if (_MSC_VER ge 800)
-      if (_MSC_VER ge 1200)
-        ifndef _MSC_EXTENSIONS
-        endif
-      endif
+    ifndef _MSC_EXTENSIONS
     endif
     ifndef SNDMSG
-      ifdef __cplusplus
-        ;[...]
-      else
-        SNDMSG equ <SendMessage>
+      ;[...]
+      ifndef SNDMSG
+      SNDMSG equ <SendMessage>
       endif
     endif
     ifndef WINSHELLAPI
       if Defined(_SHELL32_)
+        ifndef WINSHELLAPI
         WINSHELLAPI equ <>
+        endif
       else
+        ifndef WINSHELLAPI
         WINSHELLAPI equ <DECLSPEC_IMPORT>
+        endif
       endif
     endif
     ifndef SHSTDAPI
       if Defined(_SHELL32_)
+        ifndef SHSTDAPI
         SHSTDAPI equ <STDAPI>
+        endif
         SHSTDAPI_ macro type_
           exitm <STDAPI_(type_)>
         endm
       else
+        ifndef SHSTDAPI
         SHSTDAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+        endif
         SHSTDAPI_ macro type_
           exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
         endm
@@ -42,12 +46,16 @@ ifndef _SHLOBJ_H_
     endif
     ifndef SHDOCAPI
       if Defined(_SHDOCVW_)
+        ifndef SHDOCAPI
         SHDOCAPI equ <STDAPI>
+        endif
         SHDOCAPI_ macro type_
           exitm <STDAPI_(type_)>
         endm
       else
+        ifndef SHDOCAPI
         SHDOCAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+        endif
         SHDOCAPI_ macro type_
           exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
         endm
@@ -60,7 +68,9 @@ ifndef _SHLOBJ_H_
           exitm <STDAPI_(type_)>
         endm
       else
+        ifndef SHSTDDOCAPI
         SHSTDDOCAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+        endif
         SHSTDDOCAPI_ macro type_
           exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
         endm
@@ -73,7 +83,9 @@ ifndef _SHLOBJ_H_
           exitm <STDAPI_(type_)>
         endm
       else
+        ifndef BROWSEUIAPI
         BROWSEUIAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+        endif
         BROWSEUIAPI_ macro type_
           exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
         endm
@@ -83,7 +95,9 @@ ifndef _SHLOBJ_H_
       if Defined(_SHFOLDER_) or Defined(_SHELL32_)
         SHFOLDERAPI equ <STDAPI>
       else
+        ifndef SHFOLDERAPI
         SHFOLDERAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+        endif
       endif
     endif
     include ole2.inc
@@ -96,75 +110,82 @@ ifndef _SHLOBJ_H_
     include shtypes.inc
     include shobjidl.inc
     include shlobj_core.inc
-    if Defined(_MSC_VER) and (_MSC_VER ge 1200)
-    endif
-    ifdef __cplusplus
-      ;[...]
-    endif
-    include pshpack1.inc
-    if  not Defined(__cplusplus) and Defined(_MSC_VER) and (_MSC_VER ge 1200)
-    endif
-    if  not Defined(__cplusplus) and Defined(_MSC_VER) and (_MSC_VER ge 1200)
-    endif
+    ;[...]
+    @PackPush 1
+    ifndef INTERFACE
     INTERFACE equ <INewShortcutHookA>
-    DECLARE_INTERFACE_IID_ INewShortcutHookA, IUnknown, "000214e1-0000-0000-c000-000000000046"
-;      STD_METHOD QueryInterface, :THIS_, :ptr ptr
-;      STD_METHOD AddRef, :THIS_
-;      STD_METHOD Release, :THIS_
-      STD_METHOD SetReferent, :THIS_, :HWND
-      STD_METHOD GetReferent, :THIS_, :SDWORD
-      STD_METHOD SetFolder, :THIS_
-      STD_METHOD GetFolder, :THIS_, :SDWORD
-      STD_METHOD GetName, :THIS_, :SDWORD
-      STD_METHOD GetExtension, :THIS_, :SDWORD
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG INewShortcutHookA, IUnknown, <000214e1-0000-0000-c000-000000000046>
+      COM_MTD_STD SetReferent, PCSTR, HWND
+      COM_MTD_STD GetReferent, PSTR, SDWORD
+      COM_MTD_STD SetFolder, PCSTR
+      COM_MTD_STD GetFolder, PSTR, SDWORD
+      COM_MTD_STD GetName, PSTR, SDWORD
+      COM_MTD_STD GetExtension, PSTR, SDWORD
+    COM_INTERFACE_END
+
+    ifndef INTERFACE
     INTERFACE equ <INewShortcutHookW>
-    DECLARE_INTERFACE_IID_ INewShortcutHookW, IUnknown, "000214f7-0000-0000-c000-000000000046"
-;      STD_METHOD QueryInterface, :THIS_, :ptr ptr
-;      STD_METHOD AddRef, :THIS_
-;      STD_METHOD Release, :THIS_
-      STD_METHOD SetReferent, :THIS_, :HWND
-      STD_METHOD GetReferent, :THIS_, :SDWORD
-      STD_METHOD SetFolder, :THIS_
-      STD_METHOD GetFolder, :THIS_, :SDWORD
-      STD_METHOD GetName, :THIS_, :SDWORD
-      STD_METHOD GetExtension, :THIS_, :SDWORD
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG INewShortcutHookW, IUnknown, <000214f7-0000-0000-c000-000000000046>
+      COM_MTD_STD SetReferent, PCWSTR, HWND
+      COM_MTD_STD GetReferent, PWSTR, SDWORD
+      COM_MTD_STD SetFolder, PCWSTR
+      COM_MTD_STD GetFolder, PWSTR, SDWORD
+      COM_MTD_STD GetName, PWSTR, SDWORD
+      COM_MTD_STD GetExtension, PWSTR, SDWORD
+    COM_INTERFACE_END
+
     ifdef UNICODE
       INewShortcutHook equ <INewShortcutHookW>
       INewShortcutHookVtbl equ <INewShortcutHookWVtbl>
     else
+      ifndef INewShortcutHook
       INewShortcutHook equ <INewShortcutHookA>
+      endif
+      ifndef INewShortcutHookVtbl
       INewShortcutHookVtbl equ <INewShortcutHookAVtbl>
+      endif
     endif
+    ifndef INTERFACE
     INTERFACE equ <ICopyHookA>
-    DECLARE_INTERFACE_IID_ ICopyHookA, IUnknown, "000214EF-0000-0000-c000-000000000046"
-      STD_METHOD CopyCallback, :THIS_, :UINT, :UINT, :PCSTR, :DWORD, :PCSTR, :DWORD
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG ICopyHookA, IUnknown, <000214EF-0000-0000-c000-000000000046>
+    COM_INTERFACE_END
+
     LPCOPYHOOKA typedef ptr ICopyHookA
+    ifndef INTERFACE
     INTERFACE equ <ICopyHookW>
-    DECLARE_INTERFACE_IID_ ICopyHookW, IUnknown, "000214FC-0000-0000-c000-000000000046"
-      STD_METHOD CopyCallback, :THIS_, :UINT, :UINT, :PCWSTR, :DWORD, :PCWSTR, :DWORD
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG ICopyHookW, IUnknown, <000214FC-0000-0000-c000-000000000046>
+    COM_INTERFACE_END
+
     LPCOPYHOOKW typedef ptr ICopyHookW
     ifdef UNICODE
       ICopyHook equ <ICopyHookW>
       ICopyHookVtbl equ <ICopyHookWVtbl>
       LPCOPYHOOK equ <LPCOPYHOOKW>
     else
+      ifndef ICopyHook
       ICopyHook equ <ICopyHookA>
+      endif
+      ifndef ICopyHookVtbl
       ICopyHookVtbl equ <ICopyHookAVtbl>
+      endif
+      ifndef LPCOPYHOOK
       LPCOPYHOOK equ <LPCOPYHOOKA>
+      endif
     endif
     if (NTDDI_VERSION lt NTDDI_WIN2K)
+      ifndef INTERFACE
       INTERFACE equ <IFileViewerSite>
-      DECLARE_INTERFACE_IID_ IFileViewerSite, IUnknown, "000214f3-0000-0000-c000-000000000046"
-        STD_METHOD SetPinnedWindow, :THIS_
-        STD_METHOD GetPinnedWindow, :ptr THIS_
-      END_DECLARE_INTERFACE_IID_
+      endif
+      COM_INTERFACE_BEG IFileViewerSite, IUnknown, <000214f3-0000-0000-c000-000000000046>
+      COM_INTERFACE_END
+
       LPFILEVIEWERSITE typedef ptr IFileViewerSite
-      include pshpack8.inc
-      FVSHOWINFO struct
+      @PackPush 8
+      FVSHOWINFO struct @Align
         cbSize DWORD ?
         hwndOwner HWND ?
         iShow SDWORD ?
@@ -174,33 +195,42 @@ ifndef _SHLOBJ_H_
         strNewFile OLECHAR MAX_PATH dup (?)
       FVSHOWINFO ends
       LPFVSHOWINFO typedef ptr FVSHOWINFO
-      
-      include poppack.inc
+      @PackPop
       FVSIF_RECT equ 00000001h
       FVSIF_PINNED equ 00000002h
       FVSIF_NEWFAILED equ 08000000h
       FVSIF_NEWFILE equ 80000000h
       FVSIF_CANVIEWIT equ 40000000h
+      ifndef INTERFACE
       INTERFACE equ <IFileViewerA>
-      DECLARE_INTERFACE_IID IFileViewerA, "000214f0-0000-0000-c000-000000000046"
-        STD_METHOD ShowInitialize, :THIS_
-        STD_METHOD Show, :THIS_
-        STD_METHOD PrintTo, :THIS_, :BOOL
-      END_DECLARE_INTERFACE_IID
+      endif
+      COM_INTERFACE_BEG IFileViewerA,, <000214f0-0000-0000-c000-000000000046>
+        COM_MTD_STD ShowInitialize, LPFILEVIEWERSITE
+        COM_MTD_STD Show, LPFVSHOWINFO
+        COM_MTD_STD PrintTo, PSTR, BOOL
+      COM_INTERFACE_END
+
       LPFILEVIEWERA typedef ptr IFileViewerA
+      ifndef INTERFACE
       INTERFACE equ <IFileViewerW>
-      DECLARE_INTERFACE_IID IFileViewerW, "000214f8-0000-0000-c000-000000000046"
-        STD_METHOD ShowInitialize, :THIS_
-        STD_METHOD Show, :THIS_
-        STD_METHOD PrintTo, :THIS_, :BOOL
-      END_DECLARE_INTERFACE_IID
+      endif
+      COM_INTERFACE_BEG IFileViewerW,, <000214f8-0000-0000-c000-000000000046>
+        COM_MTD_STD ShowInitialize, LPFILEVIEWERSITE
+        COM_MTD_STD Show, LPFVSHOWINFO
+        COM_MTD_STD PrintTo, PWSTR, BOOL
+      COM_INTERFACE_END
+
       LPFILEVIEWERW typedef ptr IFileViewerW
       ifdef UNICODE
         IFileViewer equ <IFileViewerW>
         LPFILEVIEWER equ <LPFILEVIEWERW>
       else
+        ifndef IFileViewer
         IFileViewer equ <IFileViewerA>
+        endif
+        ifndef LPFILEVIEWER
         LPFILEVIEWER equ <LPFILEVIEWERA>
+        endif
       endif
     endif
     FCIDM_TOOLBAR equ (FCIDM_BROWSERFIRST + 0)
@@ -220,70 +250,72 @@ ifndef _SHLOBJ_H_
     if (_WIN32_IE ge _WIN32_IE_IE60)
       PANE_PRIVACY equ 7
     endif
+    ifndef INTERFACE
     INTERFACE equ <ICurrentWorkingDirectory>
-    DECLARE_INTERFACE_IID_ ICurrentWorkingDirectory, IUnknown, "91956D21-9276-11d1-921A-006097DF5BD4"
-      STD_METHOD GetDirectory, :THIS_, :DWORD
-      STD_METHOD SetDirectory, :THIS_
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG ICurrentWorkingDirectory, IUnknown, <91956D21-9276-11d1-921A-006097DF5BD4>
+    COM_INTERFACE_END
+
     DWFRF_NORMAL equ 0000h
     DWFRF_DELETECONFIGDATA equ 0001h
     DWFAF_HIDDEN equ 0001h
     DWFAF_GROUP1 equ 0002h
     DWFAF_GROUP2 equ 0004h
     DWFAF_AUTOHIDE equ 0010h
+    ifndef INTERFACE
     INTERFACE equ <IDockingWindowFrame>
-    DECLARE_INTERFACE_IID_ IDockingWindowFrame, IOleWindow, "47d2657a-7b27-11d0-8ca9-00a0c92dbfe8"
-      STD_METHOD AddToolbar, :ptr THIS_, :PCWSTR, :DWORD
-      STD_METHOD RemoveToolbar, :ptr THIS_, :DWORD
-      STD_METHOD FindToolbar, :THIS_, :REFIID, :ptr ptr
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IDockingWindowFrame, IOleWindow, <47d2657a-7b27-11d0-8ca9-00a0c92dbfe8>
+    COM_INTERFACE_END
+
+    ifndef INTERFACE
     INTERFACE equ <IThumbnailCapture>
-    DECLARE_INTERFACE_IID_ IThumbnailCapture, IUnknown, "4ea39266-7211-409f-b622-f63dbd16c533"
-      STD_METHOD CaptureThumbnail, :ptr THIS_, :ptr IUnknown, :ptr HBITMAP
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IThumbnailCapture, IUnknown, <4ea39266-7211-409f-b622-f63dbd16c533>
+    COM_INTERFACE_END
+
     LPTHUMBNAILCAPTURE typedef ptr IThumbnailCapture
     if (NTDDI_VERSION ge NTDDI_WIN2K and NTDDI_VERSION lt NTDDI_VISTA)
-      include pshpack8.inc
-      ENUMSHELLIMAGESTOREDATA struct
+      @PackPush 8
+      ENUMSHELLIMAGESTOREDATA struct @Align
         szPath WCHAR MAX_PATH dup (?)
         ftTimeStamp FILETIME <>
       ENUMSHELLIMAGESTOREDATA ends
       _EnumImageStoreDATAtag typedef ENUMSHELLIMAGESTOREDATA
       PENUMSHELLIMAGESTOREDATA typedef ptr ENUMSHELLIMAGESTOREDATA
-      
-      include poppack.inc
+      @PackPop
+      ifndef INTERFACE
       INTERFACE equ <IEnumShellImageStore>
-      DECLARE_INTERFACE_IID_ IEnumShellImageStore, IUnknown, "6DFD582B-92E3-11D1-98A3-00C04FB687DA"
-;        STD_METHOD QueryInterface, :THIS_, :ptr ptr
-;        STD_METHOD AddRef, :THIS_
-;        STD_METHOD Release, :THIS_
-        STD_METHOD Reset, :THIS_
-        STD_METHOD Next, :THIS_, :ptr PENUMSHELLIMAGESTOREDATA, :ptr ULONG
-        STD_METHOD Skip, :THIS_
-        STD_METHOD Clone, :ptr ptr THIS_
-      END_DECLARE_INTERFACE_IID_
+      endif
+      COM_INTERFACE_BEG IEnumShellImageStore, IUnknown, <6DFD582B-92E3-11D1-98A3-00C04FB687DA>
+        COM_MTD_STD Reset
+        COM_MTD_STD Next, ULONG, ptr PENUMSHELLIMAGESTOREDATA, ptr ULONG
+        COM_MTD_STD Skip, ULONG
+        COM_MTD_STD Clone, ptr ptr IEnumShellImageStore
+      COM_INTERFACE_END
+
       LPENUMSHELLIMAGESTORE typedef ptr IEnumShellImageStore
       SHIMSTCAPFLAG_LOCKABLE equ 0001h
       SHIMSTCAPFLAG_PURGEABLE equ 0002h
+      ifndef INTERFACE
       INTERFACE equ <IShellImageStore>
-      DECLARE_INTERFACE_IID_ IShellImageStore, IUnknown, "48C8118C-B924-11D1-98D5-00C04FB687DA"
-;        STD_METHOD QueryInterface, :THIS_, :ptr ptr
-;        STD_METHOD AddRef, :THIS_
-;        STD_METHOD Release, :THIS_
-        STD_METHOD Open, :THIS_, :ptr DWORD
-        STD_METHOD Create, :THIS_, :ptr DWORD
-        STD_METHOD ReleaseLock, :ptr THIS_
-        STD_METHOD Close, :ptr THIS_
-        STD_METHOD Commit, :ptr THIS_
-        STD_METHOD IsLocked, :THIS_
-        STD_METHOD GetMode, :ptr THIS_
-        STD_METHOD GetCapabilities, :ptr THIS_
-        STD_METHOD AddEntry, :THIS_, :ptr FILETIME, :DWORD, :HBITMAP
-        STD_METHOD GetEntry, :THIS_, :DWORD, :ptr HBITMAP
-        STD_METHOD DeleteEntry, :THIS_
-        STD_METHOD IsEntryInStore, :THIS_, :ptr FILETIME
-        STD_METHOD Enum, :ptr THIS_
-      END_DECLARE_INTERFACE_IID_
+      endif
+      COM_INTERFACE_BEG IShellImageStore, IUnknown, <48C8118C-B924-11D1-98D5-00C04FB687DA>
+        COM_MTD_STD Open, DWORD, ptr DWORD
+        COM_MTD_STD Create, DWORD, ptr DWORD
+        COM_MTD_STD ReleaseLock, ptr DWORD
+        COM_MTD_STD Close, ptr DWORD
+        COM_MTD_STD Commit, ptr DWORD
+        COM_MTD_STD IsLocked
+        COM_MTD_STD GetMode, ptr DWORD
+        COM_MTD_STD GetCapabilities, ptr DWORD
+        COM_MTD_STD AddEntry, PCWSTR, ptr FILETIME, DWORD, HBITMAP
+        COM_MTD_STD GetEntry, PCWSTR, DWORD, ptr HBITMAP
+        COM_MTD_STD DeleteEntry, PCWSTR
+        COM_MTD_STD IsEntryInStore, PCWSTR, ptr FILETIME
+        COM_MTD_STD Enum, ptr LPENUMSHELLIMAGESTORE
+      COM_INTERFACE_END
+
       LPSHELLIMAGESTORE typedef ptr IShellImageStore
     endif
     ISFB_MASK_STATE equ 00000001h
@@ -306,8 +338,8 @@ ifndef _SHLOBJ_H_
     if (_WIN32_IE lt _WIN32_IE_IE70)
       ISFBVIEWMODE_LOGOS equ 0003h
     endif
-    include pshpack8.inc
-    BANDINFOSFB struct
+    @PackPush 8
+    BANDINFOSFB struct @Align
       dwMask DWORD ?
       dwStateMask DWORD ?
       dwState DWORD ?
@@ -320,23 +352,21 @@ ifndef _SHLOBJ_H_
       pidl PIDLIST_ABSOLUTE ?
     BANDINFOSFB ends
     PBANDINFOSFB typedef ptr BANDINFOSFB
-    
-    include poppack.inc
+    @PackPop
+    ifndef INTERFACE
     INTERFACE equ <IShellFolderBand>
-    DECLARE_INTERFACE_IID_ IShellFolderBand, IUnknown, "7FE80CC8-C247-11d0-B93A-00A0C90312E1"
-      STD_METHOD InitializeSFB, :ptr THIS_, :PCIDLIST_ABSOLUTE
-      STD_METHOD SetBandInfoSFB, :THIS_
-      STD_METHOD GetBandInfoSFB, :THIS_
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IShellFolderBand, IUnknown, <7FE80CC8-C247-11d0-B93A-00A0C90312E1>
+    COM_INTERFACE_END
+
     SFBID_PIDLCHANGED equ 0
-    
+
+    ifndef INTERFACE
     INTERFACE equ <IDeskBarClient>
-    DECLARE_INTERFACE_IID_ IDeskBarClient, IOleWindow, "EB0FE175-1A3A-11D0-89B3-00A0C90A90AC"
-      STD_METHOD SetDeskBarSite, :ptr THIS_
-      STD_METHOD SetModeDBC, :THIS_
-      STD_METHOD UIActivateDBC, :THIS_
-      STD_METHOD GetSize, :THIS_, :LPRECT
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IDeskBarClient, IOleWindow, <EB0FE175-1A3A-11D0-89B3-00A0C90A90AC>
+    COM_INTERFACE_END
+
     DBC_GS_IDEAL equ 0
     DBC_GS_SIZEDOWN equ 1
     DBC_HIDE equ 0
@@ -347,7 +377,8 @@ ifndef _SHLOBJ_H_
     DBCID_CLSIDOFBAR equ 2
     DBCID_RESIZE equ 3
     DBCID_GETBAR equ 4
-    
+    DBCID_UPDATESIZE equ 5
+
     SSM_CLEAR equ 0000h
     SSM_SET equ 0001h
     SSM_REFRESH equ 0002h
@@ -360,31 +391,31 @@ ifndef _SHLOBJ_H_
     SCHEME_UPDATE equ 0020h
     SCHEME_DONOTUSE equ 0040h
     SCHEME_CREATE equ 0080h
+    ifndef INTERFACE
     INTERFACE equ <IActiveDesktopP>
-    DECLARE_INTERFACE_IID_ IActiveDesktopP, IUnknown, "52502EE0-EC80-11D0-89AB-00C04FC2972D"
-;      STD_METHOD QueryInterface, :THIS_, :ptr ptr
-;      STD_METHOD AddRef, :THIS_
-;      STD_METHOD Release, :THIS_
-      STD_METHOD SetSafeMode, :THIS_
-      STD_METHOD EnsureUpdateHTML, :THIS_
-      STD_METHOD SetScheme, :THIS_, :DWORD
-      STD_METHOD GetScheme, :THIS_, :ptr DWORD, :DWORD
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IActiveDesktopP, IUnknown, <52502EE0-EC80-11D0-89AB-00C04FC2972D>
+      COM_MTD_STD SetSafeMode, DWORD
+      COM_MTD_STD EnsureUpdateHTML
+      COM_MTD_STD SetScheme, PCWSTR, DWORD
+      COM_MTD_STD GetScheme, PWSTR, ptr DWORD, DWORD
+    COM_INTERFACE_END
+
     LPACTIVEDESKTOPP typedef ptr IActiveDesktopP
     GADOF_DIRTY equ 00000001h
+    ifndef INTERFACE
     INTERFACE equ <IADesktopP2>
-    DECLARE_INTERFACE_IID_ IADesktopP2, IUnknown, "B22754E2-4574-11d1-9888-006097DEACF9"
-;      STD_METHOD QueryInterface, :THIS_, :ptr ptr
-;      STD_METHOD AddRef, :THIS_
-;      STD_METHOD Release, :THIS_
-      STD_METHOD ReReadWallpaper, :THIS_
-      STD_METHOD GetADObjectFlags, :ptr THIS_, :DWORD
-      STD_METHOD UpdateAllDesktopSubscriptions, :THIS_
-      STD_METHOD MakeDynamicChanges, :ptr THIS_
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IADesktopP2, IUnknown, <B22754E2-4574-11d1-9888-006097DEACF9>
+      COM_MTD_STD ReReadWallpaper
+      COM_MTD_STD GetADObjectFlags, ptr DWORD, DWORD
+      COM_MTD_STD UpdateAllDesktopSubscriptions
+      COM_MTD_STD MakeDynamicChanges, ptr IOleObject
+    COM_INTERFACE_END
+
     LPADESKTOPP2 typedef ptr IADesktopP2
-    include pshpack1.inc
-    SHCOLUMNINFO struct
+    @PackPush 1
+    SHCOLUMNINFO struct @Align
       scid SHCOLUMNID <>
       vt VARTYPE ?
       fmt DWORD ?
@@ -394,20 +425,18 @@ ifndef _SHLOBJ_H_
       wszDescription WCHAR MAX_COLUMN_DESC_LEN dup (?)
     SHCOLUMNINFO ends
     LPSHCOLUMNINFO typedef ptr SHCOLUMNINFO
-    
     LPCSHCOLUMNINFO typedef ptr SHCOLUMNINFO
-    include poppack.inc
-    include pshpack8.inc
-    SHCOLUMNINIT struct
+    @PackPop
+    @PackPush 8
+    SHCOLUMNINIT struct @Align
       dwFlags ULONG ?
       dwReserved ULONG ?
       wszFolder WCHAR MAX_PATH dup (?)
     SHCOLUMNINIT ends
     LPSHCOLUMNINIT typedef ptr SHCOLUMNINIT
-    
     LPCSHCOLUMNINIT typedef ptr SHCOLUMNINIT
     SHCDF_UPDATEITEM equ 00000001h
-    SHCOLUMNDATA struct
+    SHCOLUMNDATA struct @Align
       dwFlags ULONG ?
       dwFileAttributes DWORD ?
       dwReserved ULONG ?
@@ -415,27 +444,25 @@ ifndef _SHLOBJ_H_
       wszFile WCHAR MAX_PATH dup (?)
     SHCOLUMNDATA ends
     LPSHCOLUMNDATA typedef ptr SHCOLUMNDATA
-    
     LPCSHCOLUMNDATA typedef ptr SHCOLUMNDATA
-    include poppack.inc
+    @PackPop
+    ifndef INTERFACE
     INTERFACE equ <IColumnProvider>
-    DECLARE_INTERFACE_IID_ IColumnProvider, IUnknown, "E8025004-1C42-11d2-BE2C-00A0C9A83DA1"
-;      STD_METHOD QueryInterface, :THIS_, :ptr ptr
-;      STD_METHOD AddRef, :THIS_
-;      STD_METHOD Release, :THIS_
-      STD_METHOD Initialize, :THIS_
-      STD_METHOD GetColumnInfo, :THIS_, :ptr SHCOLUMNINFO
-      STD_METHOD GetItemData, :THIS_, :LPCSHCOLUMNDATA, :ptr VARIANT
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IColumnProvider, IUnknown, <E8025004-1C42-11d2-BE2C-00A0C9A83DA1>
+      COM_MTD_STD Initialize, LPCSHCOLUMNINIT
+      COM_MTD_STD GetColumnInfo, DWORD, ptr SHCOLUMNINFO
+      COM_MTD_STD GetItemData, LPCSHCOLUMNID, LPCSHCOLUMNDATA, ptr VARIANT
+    COM_INTERFACE_END
+
     if (NTDDI_VERSION ge NTDDI_WIN2K)
-      SHChangeProductKeyAsIDList struct
+      SHChangeProductKeyAsIDList struct @Align
         cb USHORT ?
         wszProductKey WCHAR 39 dup (?)
         cbZero USHORT ?
       SHChangeProductKeyAsIDList ends
       _SHChangeProductKeyAsIDList typedef SHChangeProductKeyAsIDList
       LPSHChangeProductKeyAsIDList typedef ptr SHChangeProductKeyAsIDList
-      
     endif
     if (NTDDI_VERSION ge NTDDI_VISTA)
       @DefProto DllImport, SHChangeNotifyRegisterThread, WIN_STD_CALL_CONV,, <:SCNRT_STATUS>, 4
@@ -448,18 +475,20 @@ ifndef _SHLOBJ_H_
     ifdef UNICODE
       PathIsSlow equ <PathIsSlowW>
     else
+      ifndef PathIsSlow
       PathIsSlow equ <PathIsSlowA>
+      endif
     endif
     @DefProto DllImport, GetFileNameFromBrowse, WIN_STD_CALL_CONV,, <:HWND, :PWSTR, :UINT, :PCWSTR, :PCWSTR, :PCWSTR, :PCWSTR>, 28
     @DefProto DllImport, DriveType, WIN_STD_CALL_CONV,, <:SDWORD>, 4
     @DefProto DllImport, SHCreatePropSheetExtArray, WIN_STD_CALL_CONV,, <:HKEY, :PCWSTR, :UINT>, 12
     if (NTDDI_VERSION ge NTDDI_WIN2K and NTDDI_VERSION lt NTDDI_VISTA)
+      ifndef INTERFACE
       INTERFACE equ <IDefViewFrame>
-      DECLARE_INTERFACE_IID_ IDefViewFrame, IUnknown, "710EB7A0-45ED-11D0-924A-0020AFC7AC4D"
-        STD_METHOD GetWindowLV, :ptr THIS_
-        STD_METHOD ReleaseWindowLV, :THIS_
-        STD_METHOD GetShellFolder, :ptr ptr THIS_
-      END_DECLARE_INTERFACE_IID_
+      endif
+      COM_INTERFACE_BEG IDefViewFrame, IUnknown, <710EB7A0-45ED-11D0-924A-0020AFC7AC4D>
+      COM_INTERFACE_END
+
     endif
     if (NTDDI_VERSION lt NTDDI_VISTA)
       PPCF_ADDQUOTES equ 00000001h
@@ -472,31 +501,35 @@ ifndef _SHLOBJ_H_
     if (NTDDI_VERSION lt NTDDI_VISTA)
       @DefProto DllImport, SHLoadOLE, WIN_STD_CALL_CONV,, <:LPARAM>, 4
     endif
+    ifndef INTERFACE
     INTERFACE equ <IDocViewSite>
-    DECLARE_INTERFACE_IID_ IDocViewSite, IUnknown, "87D605E0-C511-11CF-89A9-00A0C9054129"
-      STD_METHOD OnSetTitle, :ptr THIS_
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IDocViewSite, IUnknown, <87D605E0-C511-11CF-89A9-00A0C9054129>
+    COM_INTERFACE_END
+
     OPENPROPS_NONE equ 0000h
     OPENPROPS_INHIBITPIF equ 8000h
     GETPROPS_NONE equ 0000h
     SETPROPS_NONE equ 0000h
     CLOSEPROPS_NONE equ 0000h
     CLOSEPROPS_DISCARD equ 0001h
+    ifndef INTERFACE
     INTERFACE equ <IInitializeObject>
-    DECLARE_INTERFACE_IID_ IInitializeObject, IUnknown, "4622AD16-FF23-11d0-8D34-00A0C90F2719"
-      STD_METHOD Initialize, :THIS_
-    END_DECLARE_INTERFACE_IID_
+    endif
+    COM_INTERFACE_BEG IInitializeObject, IUnknown, <4622AD16-FF23-11d0-8D34-00A0C90F2719>
+    COM_INTERFACE_END
+
     BMICON_LARGE equ 0
     BMICON_SMALL equ 1
-    
+
+    ifndef INTERFACE
     INTERFACE equ <IBanneredBar>
-    DECLARE_INTERFACE_IID_ IBanneredBar, IUnknown, "596A9A94-013E-11d1-8D34-00A0C90F2719"
-      STD_METHOD SetIconSize, :THIS_
-      STD_METHOD GetIconSize, :ptr THIS_
-      STD_METHOD SetBitmap, :THIS_
-      STD_METHOD GetBitmap, :ptr THIS_
-    END_DECLARE_INTERFACE_IID_
-    include pshpack8.inc
+    endif
+    COM_INTERFACE_BEG IBanneredBar, IUnknown, <596A9A94-013E-11d1-8D34-00A0C90F2719>
+      COM_MTD_STD GetBitmap, ptr HBITMAP
+    COM_INTERFACE_END
+
+    @PackPush 8
     TBIF_APPEND equ 0
     TBIF_PREPEND equ 1
     TBIF_REPLACE equ 2
@@ -504,7 +537,7 @@ ifndef _SHLOBJ_H_
     TBIF_INTERNETBAR equ 00010000h
     TBIF_STANDARDTOOLBAR equ 00020000h
     TBIF_NOTOOLBAR equ 00030000h
-    TBINFO struct
+    TBINFO struct @Align
       cbuttons UINT ?
       uFlags UINT ?
     TBINFO ends
@@ -515,7 +548,9 @@ ifndef _SHLOBJ_H_
     ifdef UNICODE
       SHOpenPropSheet equ <SHOpenPropSheetW>
     else
+      ifndef SHOpenPropSheet
       SHOpenPropSheet equ <SHOpenPropSheetA>
+      endif
     endif
     SFVM_REARRANGE equ 00000001h
     ShellFolderView_ReArrange macro _hwnd, _lparam
@@ -537,7 +572,7 @@ ifndef _SHLOBJ_H_
     ShellFolderView_GetSelectedObjects macro _hwnd, ppidl
       exitm <SHShellFolderView_Message (_hwnd, SFVM_GETSELECTEDOBJECTS, (ppidl))>
     endm
-    SFV_SETITEMPOS struct
+    SFV_SETITEMPOS struct @Align
       pidl PCUITEMID_CHILD ?
       pt POINT <>
     SFV_SETITEMPOS ends
@@ -546,7 +581,8 @@ ifndef _SHLOBJ_H_
     PCSFV_SETITEMPOS typedef ptr SFV_SETITEMPOS
     SFVM_SETITEMPOS equ 0000000eh
     ShellFolderView_SetItemPos macro _hwnd, _pidl, _x, _y
-      exitm <{ SFV_SETITEMPOS _sip = { _pidl, { _x, _y } } ; SHShellFolderView_Message (_hwnd, SFVM_SETITEMPOS, (LPSFV_SETITEMPOS) and _sip) ; }>
+      .err <ShellFolderView_SetItemPos: C code, not translated>
+      exitm <0>
     endm
     SFVM_SETCLIPBOARD equ 00000010h
     ShellFolderView_SetClipboard macro _hwnd, _dwEffect
@@ -556,13 +592,13 @@ ifndef _SHLOBJ_H_
     ShellFolderView_SetPoints macro _hwnd, _pdtobj
       exitm <SHShellFolderView_Message (_hwnd, SFVM_SETPOINTS, (_pdtobj))>
     endm
-    include poppack.inc
+    @PackPop
     ifdef __urlmon_h__
       @DefProto DllImport, SoftwareUpdateMessageBox, WIN_STD_CALL_CONV,, <:HWND, :PCWSTR, :DWORD, :LPSOFTDISTINFO>, 16
     endif
     if (NTDDI_VERSION ge NTDDI_WINXP)
-      include pshpack8.inc
-      include poppack.inc
+      @PackPush 8
+      @PackPop
     endif
     if (NTDDI_VERSION ge NTDDI_WIN2K)
       @DefProto DllImport, SHMultiFileProperties, WIN_STD_CALL_CONV,, <:ptr IDataObject, :DWORD>, 8
@@ -570,16 +606,15 @@ ifndef _SHLOBJ_H_
     @DefProto DllImport, SHCreateQueryCancelAutoPlayMoniker, WIN_STD_CALL_CONV,, <:ptr ptr IMoniker>, 4
     @DefProto DllImport, PerUserInit, WIN_STD_CALL_CONV,, <>, 0
     @DefProto DllImport, SHRunControlPanel, WIN_STD_CALL_CONV,, <:PCWSTR, :HWND>, 8
-    include pshpack8.inc
-    AASHELLMENUFILENAME struct
+    @PackPush 8
+    AASHELLMENUFILENAME struct @Align
       cbTotal SHORT_ ?
       rgbReserved BYTE 12 dup (?)
       szFileName WCHAR 1 dup (?)
     AASHELLMENUFILENAME ends
     tagAAMENUFILENAME typedef AASHELLMENUFILENAME
     LPAASHELLMENUFILENAME typedef ptr AASHELLMENUFILENAME
-    
-    AASHELLMENUITEM struct
+    AASHELLMENUITEM struct @Align
       lpReserved1 POINTER ?
       iReserved SDWORD ?
       uiReserved UINT ?
@@ -588,25 +623,14 @@ ifndef _SHLOBJ_H_
     AASHELLMENUITEM ends
     tagAASHELLMENUITEM typedef AASHELLMENUITEM
     LPAASHELLMENUITEM typedef ptr AASHELLMENUITEM
-    
-    include poppack.inc
+    @PackPop
     if (_WIN32_IE ge _WIN32_IE_XP)
       @DefProto DllImport, ImportPrivacySettings, WIN_STD_CALL_CONV,, <:PCWSTR, :ptr BOOL, :ptr BOOL>, 12
       ifndef IEnumPrivacyRecords
-        ;IEnumPrivacyRecords typedef IEnumPrivacyRecords
-        
       endif
       @DefProto DllImport, DoPrivacyDlg, WIN_STD_CALL_CONV,, <:HWND, :PCWSTR, :ptr IEnumPrivacyRecords, :BOOL>, 16
     endif
-    include poppack.inc
-    ifdef __cplusplus
-      ;[...]
-    endif
-    if (_MSC_VER ge 800)
-      if (_MSC_VER ge 1200)
-      else
-      endif
-    endif
+    @PackPop
+    ;[...]
   endif
 endif
-

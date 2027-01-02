@@ -17,10 +17,10 @@ ifndef _INC_EXCPT
   _EXCEPTION_DISPOSITION typedef EXCEPTION_DISPOSITION
   
   ifdef _M_IX86
-    _except_handler proto c :ptr _EXCEPTION_RECORD, :ptr, :ptr _CONTEXT, :ptr
+    _except_handler proto c :ptr EXCEPTION_RECORD, :ptr, :ptr CONTEXT, :ptr
   elseif Defined(_M_X64) or Defined(_M_ARM)
     ifndef _M_CEE_PURE
-      @DefProto DllImport, __C_specific_handler, WIN_STD_CALL_CONV,, <:ptr _EXCEPTION_RECORD, :ptr, :ptr _CONTEXT, :ptr _DISPATCHER_CONTEXT>, 16
+      @DefProto DllImport, __C_specific_handler, WIN_STD_CALL_CONV,, <:ptr EXCEPTION_RECORD, :ptr, :ptr CONTEXT, :ptr DISPATCHER_CONTEXT>, 16
     endif
   endif
   GetExceptionCode equ <_exception_code>

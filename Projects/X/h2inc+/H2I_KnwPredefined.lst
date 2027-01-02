@@ -62,3 +62,4 @@ _M_HYBRID=0
 __INTEL_COMPILER=undef
 _CRTBLD=undef
 __ICL=undef
+_CONTROL_FLOW_GUARD_XFG=undef

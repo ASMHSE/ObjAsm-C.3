@@ -1,18 +1,16 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\specstrings.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\shared\specstrings.h
+;             Created on (UTC) 27/11/2026 12:29:08
+;             Last modified on (UTC) 01/09/2021 16:14:10
 
 ifndef SPECSTRINGS_H
   SPECSTRINGS_H equ <>
-  if _MSC_VER
-  endif
-  if _MSC_VER ge 1200
-  endif
   if  not Defined(_SAL_VERSION_SAL2)
     if Defined(__BUILDMACHINE__) or Defined(_USE_SAL2_ONLY)
       _SAL_VERSION_SAL2 macro _A
-        exitm <SAL_2_Clean_Violation_using ## _A>
+        .err <_SAL_VERSION_SAL2: C code, not translated>
+        exitm <0>
       endm
     else
       _SAL_VERSION_SAL2 macro _A
@@ -41,11 +39,13 @@ ifndef SPECSTRINGS_H
   ifndef _SAL_L_Source_
     if _USE_ATTRIBUTES_FOR_SAL
       _SAL_L_Source_ macro Name_, args, annotes
-        exitm <_SA_annotes3(SAL_name, # Name_,, "2") _Group_(annotes _SAL_nop_impl_)>
+        .err <_SAL_L_Source_: C code, not translated>
+        exitm <0>
       endm
     else
       _SAL_L_Source_ macro Name_, args, annotes
-        exitm <_SA_annotes3(SAL_name, # Name_,, "2") _GrouP_(annotes _SAL_nop_impl_)>
+        .err <_SAL_L_Source_: C code, not translated>
+        exitm <0>
       endm
     endif
   endif
@@ -53,33 +53,28 @@ ifndef SPECSTRINGS_H
   ifndef __SAL_H_FULL_VER
     __SAL_H_FULL_VER equ 140050727
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if __SAL_H_FULL_VER le 140050727
-    if  not Defined(__midl) and Defined(_PREFAST_) and _MSC_VER ge 1000
-      ;[...]
-    else
-      __inner_bound equ <>
-      __inner_range macro lb, ub
-        exitm <>
-      endm
-      __inner_assume_bound_dec equ <>
-      __inner_assume_bound macro i
-        exitm <>
-      endm
-      __inner_allocator equ <>
-      __static_context macro ctx, annotes
-        exitm <>
-      endm
-      __failure macro x
-        exitm <>
-      endm
-      __valueUndefined equ <>
-      __failureDefault macro x
-        exitm <>
-      endm
-    endif
+    ;[...]
+    __inner_bound equ <>
+    __inner_range macro lb, ub
+      exitm <>
+    endm
+    __inner_assume_bound_dec equ <>
+    __inner_assume_bound macro i
+      exitm <>
+    endm
+    __inner_allocator equ <>
+    __static_context macro ctx, annotes
+      exitm <>
+    endm
+    __failure macro x
+      exitm <>
+    endm
+    __valueUndefined equ <>
+    __failureDefault macro x
+      exitm <>
+    endm
     __xcount macro size_
       exitm <_SAL1_Source_(__xcount, (size_), __notnull __inexpressible_writableTo(size_))>
     endm
@@ -129,7 +124,7 @@ ifndef SPECSTRINGS_H
       exitm <_SAL1_Source_(__inout_xcount_full_opt, (size_), __inout_xcount_full(size_) __exceptthat __maybenull)>
     endm
     __deref_xcount macro size_
-      exitm <_SAL1_Source_(__deref_xcount, (size_), __ecount(1) _Post_ __elem_readableTo 1 _Post_ __deref __notnull _Post_ __deref __inexpressible_writableTo(size_))>
+      exitm <_SAL1_Source_(__deref_xcount, (size_), __ecount(1) _Post_ __elem_readableTo(1) _Post_ __deref __notnull _Post_ __deref __inexpressible_writableTo(size_))>
     endm
     __deref_in equ <_SAL1_Source_(__deref_in,, __in _Pre_ __deref __deref __readonly)>
     __deref_in_ecount macro size_
@@ -157,9 +152,11 @@ ifndef SPECSTRINGS_H
       exitm <_SAL1_Source_(__inout_xcount_opt, (size_), __inout_xcount(size_) __exceptthat __maybenull)>
     endm
     __deref_xcount macro size_
-      exitm <_SAL1_Source_(__deref_xcount, (size_), __ecount(1) _Post_ __elem_readableTo 1 _Post_ __deref __notnull _Post_ __deref __inexpressible_writableTo(size_))>
+      exitm <_SAL1_Source_(__deref_xcount, (size_), __ecount(1) _Post_ __elem_readableTo(1) _Post_ __deref __notnull _Post_ __deref __inexpressible_writableTo(size_))>
     endm
+    ifndef __deref_in
     __deref_in equ <_SAL1_Source_(__deref_in,, __in _Pre_ __deref __deref __readonly)>
+    endif
     __deref_in_ecount macro size_
       exitm <_SAL1_Source_(__deref_in_ecount, (size_), __deref_in _Pre_ __deref __elem_readableTo(size_))>
     endm
@@ -285,13 +282,16 @@ ifndef SPECSTRINGS_H
       exitm <_SAL1_Source_(__deref_opt_inout_scount_full_opt, (size_), __deref_inout_xcount_full_opt(size_) __exceptthat __maybenull)>
     endm
     __deref_in_ecount_iterator macro size_, incr
-      exitm <_SAL1_Source_(__deref_in_ecount_iterator, (size_, incr), __inout _Pre_ __deref __elem_readableTo(size_) __deref_out_range(==, _Old_ (* _Curr_) + incr))>
+      .err <__deref_in_ecount_iterator: C code, not translated>
+      exitm <0>
     endm
     __deref_out_ecount_iterator macro size_, incr
-      exitm <_SAL1_Source_(__deref_out_ecount_iterator, (size_, incr), __inout _Pre_ __deref __elem_writableTo(size_) __deref_out_range(==, _Old_ (* _Curr_) + incr))>
+      .err <__deref_out_ecount_iterator: C code, not translated>
+      exitm <0>
     endm
     __deref_inout_ecount_iterator macro size_, incr
-      exitm <_SAL1_Source_(__deref_inout_ecount_iterator, (size_, incr), __inout _Pre_ __deref __elem_readableTo(size_) _Pre_ __deref __elem_writableTo(size_) __deref_out_range(==, _Old_ (* _Curr_) + incr))>
+      .err <__deref_inout_ecount_iterator: C code, not translated>
+      exitm <0>
     endm
     __post_bcount macro size_
       exitm <_SAL1_Source_(__post_bcount, (size_), _Post_ __byte_writableTo(size_))>
@@ -303,106 +303,105 @@ ifndef SPECSTRINGS_H
       exitm <_SAL1_Source_(__deref_realloc_bcount, (insize, outsize), __inout _Pre_ __deref __byte_readableTo(insize) _Post_ __deref __byte_writableTo(outsize))>
     endm
     __in_ecount_or_z macro c_
-      exitm <_SAL1_Source_(__in_ecount_or_z, (c_), _When_(_String_length_ (_Curr_) < (c_), __in_z) _When_(_String_length_ (_Curr_) >= (c_), __in_ecount(c_)))>
+      exitm <_SAL1_Source_(__in_ecount_or_z, (c_), _When_(_String_length_ (_Curr_) lt (c_), __in_z) _When_(_String_length_ (_Curr_) ge (c_), __in_ecount(c_)))>
     endm
     __post_nullnullterminated equ <>
-    ifndef RC_INVOKED
-      __nullnullterminated equ <_SAL1_Source_(__nullnullterminated,, __inexpressible_readableTo("string terminated by two nulls") __nullterminated)>
-      __post_nullnullterminated equ <_SAL1_Source_(__post_nullnullterminated,, _Post_ __inexpressible_readableTo("string terminated by two nulls") _Post_ __nullterminated)>
+    ifndef __nullnullterminated
+    __nullnullterminated equ <_SAL1_Source_(__nullnullterminated,, __inexpressible_readableTo("string terminated by two nulls") __nullterminated)>
+    endif
+    ifndef __post_nullnullterminated
+    __post_nullnullterminated equ <_SAL1_Source_(__post_nullnullterminated,, _Post_ __inexpressible_readableTo("string terminated by two nulls") _Post_ __nullterminated)>
     endif
   endif
-  if (_MSC_VER ge 1000) and  not Defined(__midl) and Defined(_PREFAST_)
-    ;[...]
-  else
-    __file_parser macro typ
-      exitm <>
-    endm
-    __file_parser_class macro typ
-      exitm <>
-    endm
-    __file_parser_library macro typ
-      exitm <>
-    endm
-    __source_code_content macro typ
-      exitm <>
-    endm
-    __class_code_content macro typ
-      exitm <>
-    endm
-    __analysis_assert macro e
-      exitm <>
-    endm
-    __analysis_hint macro hint
-      exitm <>
-    endm
-    __analysis_noreturn equ <>
-    __inner_data_source macro src_raw
-      exitm <>
-    endm
-    __inner_this_data_source macro src_raw
-      exitm <>
-    endm
-    __inner_out_validated macro typ_raw
-      exitm <>
-    endm
-    __inner_this_out_validated macro typ_raw
-      exitm <>
-    endm
-    __inner_assume_validated_dec equ <>
-    __inner_assume_validated macro p
-      exitm <>
-    endm
-    __inner_transfer macro formal
-      exitm <>
-    endm
-    __inner_encoded equ <>
-    __inner_adt_prop macro adt, prop
-      exitm <>
-    endm
-    __inner_adt_add_prop macro adt, prop
-      exitm <>
-    endm
-    __inner_adt_remove_prop macro adt, prop
-      exitm <>
-    endm
-    __inner_adt_transfer_prop macro arg
-      exitm <>
-    endm
-    __inner_adt_type_props macro typ
-      exitm <>
-    endm
-    __inner_volatile equ <>
-    __inner_nonvolatile equ <>
-    __inner_possibly_notnullterminated equ <>
-    _Memory_origin_ macro context
-      exitm <>
-    endm
-    _Memory_origin_when_ macro previousContext, context
-      exitm <>
-    endm
-    _Accessible_bytes_ macro context, expr
-      exitm <>
-    endm
-    _Accessible_bytes_when_ macro previousContext, context, expr
-      exitm <>
-    endm
-    _Pre_accessible_bytes_ macro context, expr
-      exitm <>
-    endm
-    _Pre_accessible_bytes_when_ macro context, previousContext, expr
-      exitm <>
-    endm
-    _User_ equ <>
-    _User_on_ macro expr
-      exitm <>
-    endm
-    _User_always_ equ <>
-    _User_always_and_needs_probe_on_ macro mode
-      exitm <>
-    endm
-    _Kernel_entry_ equ <>
-    _Kernel_entry_always_ equ <>
-  endif
+  ;[...]
+  __file_parser macro typ
+    exitm <>
+  endm
+  __file_parser_class macro typ
+    exitm <>
+  endm
+  __file_parser_library macro typ
+    exitm <>
+  endm
+  __source_code_content macro typ
+    exitm <>
+  endm
+  __class_code_content macro typ
+    exitm <>
+  endm
+  __analysis_assert macro e
+    exitm <>
+  endm
+  __analysis_hint macro hint
+    exitm <>
+  endm
+  __analysis_noreturn equ <>
+  __inner_data_source macro src_raw
+    exitm <>
+  endm
+  __inner_this_data_source macro src_raw
+    exitm <>
+  endm
+  __inner_out_validated macro typ_raw
+    exitm <>
+  endm
+  __inner_this_out_validated macro typ_raw
+    exitm <>
+  endm
+  __inner_assume_validated_dec equ <>
+  __inner_assume_validated macro p
+    exitm <>
+  endm
+  __inner_transfer macro formal
+    exitm <>
+  endm
+  __inner_encoded equ <>
+  __inner_adt_prop macro adt, prop
+    exitm <>
+  endm
+  __inner_adt_add_prop macro adt, prop
+    exitm <>
+  endm
+  __inner_adt_remove_prop macro adt, prop
+    exitm <>
+  endm
+  __inner_adt_transfer_prop macro arg
+    exitm <>
+  endm
+  __inner_adt_type_props macro typ
+    exitm <>
+  endm
+  __inner_volatile equ <>
+  __inner_nonvolatile equ <>
+  __inner_possibly_notnullterminated equ <>
+  _Memory_origin_ macro context
+    exitm <>
+  endm
+  _Memory_origin_when_ macro previousContext, context
+    exitm <>
+  endm
+  _Accessible_bytes_ macro context, expr
+    exitm <>
+  endm
+  _Accessible_bytes_when_ macro previousContext, context, expr
+    exitm <>
+  endm
+  _Pre_accessible_bytes_ macro context, expr
+    exitm <>
+  endm
+  _Pre_accessible_bytes_when_ macro context, previousContext, expr
+    exitm <>
+  endm
+  _User_ equ <>
+  _User_on_ macro expr
+    exitm <>
+  endm
+  _User_always_ equ <>
+  _User_always_and_needs_probe_on_ macro mode
+    exitm <>
+  endm
+  _Kernel_entry_ equ <>
+  _Kernel_entry_always_ equ <>
   __field_ecount macro size_
     exitm <_SAL1_Source_(__field_ecount, (size_), __notnull __elem_writableTo(size_))>
   endm
@@ -465,10 +464,12 @@ ifndef SPECSTRINGS_H
     exitm <_SAL1_Source_(__struct_xcount, (size_), __inexpressible_writableTo(size_))>
   endm
   __out_awcount macro expr, size_
-    exitm <_SAL1_Source_(__out_awcount, (expr, size_), _Pre_ __notnull __byte_writableTo((expr) ? (size_) : (size_) * 2) _Post_ __valid __refparam)>
+    .err <__out_awcount: C code, not translated>
+    exitm <0>
   endm
   __in_awcount macro expr, size_
-    exitm <_SAL1_Source_(__in_awcount, (expr, size_), _Pre_ __valid _Pre_ _Notref_ __deref __readonly __byte_readableTo((expr) ? (size_) : (size_) * 2))>
+    .err <__in_awcount: C code, not translated>
+    exitm <0>
   endm
   __post_invalid equ <_SAL1_Source_(__post_invalid,, _Post_ __notvalid)>
   __allocator equ <_SAL_L_Source_(__allocator,, __inner_allocator)>
@@ -504,28 +505,36 @@ ifndef SPECSTRINGS_H
     exitm <_SAL_L_Source_(__field_range, (lb, ub), __range(lb, ub))>
   endm
   __field_data_source macro src_sym
-    exitm <_SAL_L_Source_(__field_data_source, (lb, ub), __inner_data_source(# src_sym))>
+    .err <__field_data_source: C code, not translated>
+    exitm <0>
   endm
   __range_max macro a, b
-    exitm <_SAL_L_Source_(__range_max, (a, b), __range(==, a > b ? a : b))>
+    .err <__range_max: C code, not translated>
+    exitm <0>
   endm
   __range_min macro a, b
-    exitm <_SAL_L_Source_(__range_min, (a, b), __range(==, a < b ? a : b))>
+    .err <__range_min: C code, not translated>
+    exitm <0>
   endm
   __in_data_source macro src_sym
-    exitm <_SAL_L_Source_(__in_data_source, (src_sym), _Pre_ __inner_data_source(# src_sym))>
+    .err <__in_data_source: C code, not translated>
+    exitm <0>
   endm
   __out_data_source macro src_sym
-    exitm <_SAL_L_Source_(__out_data_source, (src_sym), _Post_ __inner_data_source(# src_sym))>
+    .err <__out_data_source: C code, not translated>
+    exitm <0>
   endm
   __out_validated macro typ_sym
-    exitm <_SAL_L_Source_(__out_validated, (src_sym), __inner_out_validated(# typ_sym))>
+    .err <__out_validated: C code, not translated>
+    exitm <0>
   endm
   __this_out_data_source macro src_sym
-    exitm <_SAL_L_Source_(__this_out_data_source, (src_sym), __inner_this_data_source(# src_sym))>
+    .err <__this_out_data_source: C code, not translated>
+    exitm <0>
   endm
   __this_out_validated macro typ_sym
-    exitm <_SAL_L_Source_(__this_out_validated, (src_sym), __inner_this_out_validated(# typ_sym))>
+    .err <__this_out_validated: C code, not translated>
+    exitm <0>
   endm
   __transfer macro formal
     exitm <_SAL_L_Source_(__transfer, (src_sym), _Post_ __inner_transfer(formal))>
@@ -582,30 +591,30 @@ ifndef SPECSTRINGS_H
     _Frees_ptr_opt_ equ <_SAL_L_Source_(_Frees_ptr_opt_,, _Pre_maybenull_ _Post_ptr_invalid_ __drv_freesMem(Mem))>
   endif
   _Reallocation_function_ macro after, before, size_
-    exitm <_Success_((after) != NULL or (size_) == 0) _At_((after), _Post_maybenull_ _Post_writable_byte_size_(size_) _When_(((before) == NULL or (size_) > 0), _Must_inspect_result_)) _At_((before), _Post_ptr_invalid_ __drv_freesMem(Mem))>
+    exitm <_Success_((after) ne NULL or (size_) eq 0) _At_((after), _Post_maybenull_ _Post_writable_byte_size_(size_) _When_(((before) eq NULL or (size_) gt 0), _Must_inspect_result_)) _At_((before), _Post_ptr_invalid_ __drv_freesMem(Mem))>
   endm
   _Ret_reallocated_bytes_ macro before, size_
     exitm <_Reallocation_function_(_Curr_, before, size_)>
   endm
   _In_NLS_string_ macro size_
-    exitm <_SAL_L_Source_(_In_NLS_string_, (size_), _When_((size_) < 0, _In_z_) _When_((size_) >= 0, _In_reads_(size_)))>
+    exitm <_SAL_L_Source_(_In_NLS_string_, (size_), _When_((size_) lt 0, _In_z_) _When_((size_) ge 0, _In_reads_(size_)))>
   endm
-  _Flt_CompletionContext_Outptr_ equ _SAL_L_Source_(_Flt_CompletionContext_Outptr_,, _Outptr_result_maybenull_ _Pre_valid_ _At_(* _Curr_, _Pre_null_ _When_(return != FLT_PREOP_SUCCESS_WITH_CALLBACK and return != FLT_PREOP_SYNCHRONIZE, _Post_null_)))
-  _Flt_ConnectionCookie_Outptr_ equ <_SAL_L_Source_(_Flt_ConnectionCookie_Outptr_,, _Outptr_result_maybenull_ _Pre_valid_ _At_(* _Curr_, _Pre_null_ _On_failure_(_Post_null_)))>
+  ;_Flt_CompletionContext_Outptr_: C code, not translated
+  _Flt_ConnectionCookie_Outptr_ equ _SAL_L_Source_(_Flt_ConnectionCookie_Outptr_,, _Outptr_result_maybenull_ _Pre_valid_ _At_(* _Curr_, _Pre_null_ _On_failure_(_Post_null_)))
   ifndef _Writes_and_advances_ptr_
     _Writes_and_advances_ptr_ macro size_
-      exitm <_SAL2_Source_(_Writes_and_advances_ptr_, (size_), _At_(_Curr_, _Inout_) _At_(_Curr_, _Pre_writable_size_(size_) _Post_writable_size_(size_) _Post_satisfies_(_Curr_ - _Old_ (_Curr_) == _Old_ (size_) - size_)) _At_(_Old_ (_Curr_), _Post_readable_size_(_Old_ (size_) - size_)))>
+      exitm <_SAL2_Source_(_Writes_and_advances_ptr_, (size_), _At_(_Curr_, _Inout_) _At_(_Curr_, _Pre_writable_size_(size_) _Post_writable_size_(size_) _Post_satisfies_(_Curr_ - _Old_ (_Curr_) eq _Old_ (size_) - size_)) _At_(_Old_ (_Curr_), _Post_readable_size_(_Old_ (size_) - size_)))>
     endm
   endif
   ifndef _Writes_bytes_and_advances_ptr_
     _Writes_bytes_and_advances_ptr_ macro size_
-      exitm <_SAL2_Source_(_Writes_bytes_and_advances_ptr, (size_), _At_(_Curr_, _Inout_) _At_(_Curr_, _Pre_writable_byte_size_(size_) _Post_writable_byte_size_(size_) _Post_satisfies_((_Curr_) - (_Old_ (_Curr_)) == _Old_ (size_) - size_)) _At_(_Old_ (_Curr_), _Post_readable_byte_size_(_Old_ (size_) - size_)))>
+      exitm <_SAL2_Source_(_Writes_bytes_and_advances_ptr, (size_), _At_(_Curr_, _Inout_) _At_(_Curr_, _Pre_writable_byte_size_(size_) _Post_writable_byte_size_(size_) _Post_satisfies_((_Curr_) - (_Old_ (_Curr_)) eq _Old_ (size_) - size_)) _At_(_Old_ (_Curr_), _Post_readable_byte_size_(_Old_ (size_) - size_)))>
     endm
   endif
-  _Post_equals_last_error_ equ _SAL2_Source_(_Post_equals_last_error_,, _Post_satisfies_(_Curr_ != 0))
+  _Post_equals_last_error_ equ _SAL2_Source_(_Post_equals_last_error_,, _Post_satisfies_(_Curr_ ne 0))
   ifndef _Translates_Win32_to_HRESULT_
     _Translates_Win32_to_HRESULT_ macro errorCode
-      exitm <_SAL2_Source_(_Translates_Win32_to_HRESULT_, (errorCode), _Always_(_When_(errorCode <= 0, _At_(_Curr_, _Post_equal_to_(errorCode))) _When_(errorCode > 0, _At_(_Curr_, _Post_equal_to_(((errorCode and 0000FFFFh) or (FACILITY_WIN32 shl 16) or 80000000h))))))>
+      exitm <_SAL2_Source_(_Translates_Win32_to_HRESULT_, (errorCode), _Always_(_When_(errorCode le 0, _At_(_Curr_, _Post_equal_to_(errorCode))) _When_(errorCode gt 0, _At_(_Curr_, _Post_equal_to_(((errorCode and 0000FFFFh) or (FACILITY_WIN32 shl 16) or 80000000h))))))>
     endm
   endif
   ifndef _Translates_NTSTATUS_to_HRESULT_
@@ -616,39 +625,39 @@ ifndef SPECSTRINGS_H
   ifndef _Translates_last_error_to_HRESULT_
     _Translates_last_error_to_HRESULT_ equ _SAL2_Source_(_Translates_last_error_to_HRESULT_,, _Always_(_Post_satisfies_(_Curr_ lt 0)))
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   ifdef _PREFIX_
-    if __cplusplus
-      ;[...]
-    else
-      __pfx_assert proto WIN_STD_CALL_CONV :SDWORD, :ptr SBYTE
-      __pfx_assume proto WIN_STD_CALL_CONV :SDWORD, :ptr SBYTE
-    endif
+    ;[...]
+    __pfx_assert proto WIN_STD_CALL_CONV :SDWORD, :ptr SBYTE
+    __pfx_assume proto WIN_STD_CALL_CONV :SDWORD, :ptr SBYTE
+    ifndef __analysis_assume
     __analysis_assume macro e
-      exitm <(__pfx_assume (e, "pfx_assume"), __assume (e)) ;>
+      .err <__analysis_assume: C code, not translated>
+      exitm <0>
     endm
+    endif
+    ifndef __analysis_assert
     __analysis_assert macro e
-      exitm <(__pfx_assert (e, "pfx_assert"), __assume (e)) ;>
+      .err <__analysis_assert: C code, not translated>
+      exitm <0>
     endm
+    endif
   endif
-  if  not (Defined(RC_INVOKED) or Defined(SORTPP_PASS))
-    include specstrings_strict.inc
-  endif
-  if ( not Defined(_Outptr_) or _MSC_FULL_VER le 160000000) and  not (Defined(MIDL_PASS) or Defined(__midl) or Defined(RC_INVOKED))
+  include specstrings_strict.inc
+  if ( not Defined(_Outptr_) or _MSC_FULL_VER le 160000000) and  0 eq (Defined(MIDL_PASS) or Defined(__midl) or Defined(RC_INVOKED))
+    ifndef __ANNOTATION
     __ANNOTATION macro fun
       exitm <>
     endm
+    endif
+    ifndef __PRIMOP
     __PRIMOP macro type_, fun
       exitm <>
     endm
+    endif
   endif
   include driverspecs.inc
-  if ( not Defined(_Outptr_) or _MSC_FULL_VER le 160000000) and  not (Defined(MIDL_PASS) or Defined(__midl) or Defined(RC_INVOKED)) and  not (Defined(_SDV_))
+  if ( not Defined(_Outptr_) or _MSC_FULL_VER le 160000000) and  0 eq (Defined(MIDL_PASS) or Defined(__midl) or Defined(RC_INVOKED)) and  0 eq (Defined(_SDV_))
     include no_sal2.inc
   endif
-  if _MSC_VER ge 1200
-  endif
 endif
-

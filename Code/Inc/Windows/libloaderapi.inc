@@ -1,65 +1,72 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\libloaderapi.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 18:28:22
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\libloaderapi.h
+;             Created on (UTC) 27/11/2026 12:29:21
+;             Last modified on (UTC) 11/09/2021 15:27:42
 
-ifdef _MSC_VER
-endif
 ifndef _APISETLIBLOADER_
   _APISETLIBLOADER_ equ <>
   include apiset.inc
   include apisetcconv.inc
   include minwindef.inc
   include minwinbase.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    FIND_RESOURCE_DIRECTORY_TYPES equ 0100h
-    FIND_RESOURCE_DIRECTORY_NAMES equ 0200h
-    FIND_RESOURCE_DIRECTORY_LANGUAGES equ 0400h
-    RESOURCE_ENUM_LN equ 0001h
-    RESOURCE_ENUM_MUI equ 0002h
-    RESOURCE_ENUM_MUI_SYSTEM equ 0004h
-    RESOURCE_ENUM_VALIDATE equ 0008h
-    RESOURCE_ENUM_MODULE_EXACT equ 0010h
+  ;[...]
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+    FIND_RESOURCE_DIRECTORY_TYPES equ (0100h)
+    FIND_RESOURCE_DIRECTORY_NAMES equ (0200h)
+    FIND_RESOURCE_DIRECTORY_LANGUAGES equ (0400h)
+    RESOURCE_ENUM_LN equ (0001h)
+    RESOURCE_ENUM_MUI equ (0002h)
+    RESOURCE_ENUM_MUI_SYSTEM equ (0004h)
+    RESOURCE_ENUM_VALIDATE equ (0008h)
+    RESOURCE_ENUM_MODULE_EXACT equ (0010h)
     SUPPORT_LANG_NUMBER equ 32
     ENUMUILANG struct
       NumOfEnumUILang ULONG ?
       SizeOfEnumUIBuffer ULONG ?
       pEnumUIBuffer POINTER ?
     ENUMUILANG ends
-
     tagENUMUILANG typedef ENUMUILANG
     PENUMUILANG typedef ptr ENUMUILANG
-    
     ifdef STRICT
       TYPE_ENUMRESLANGPROCA typedef proto WIN_STD_CALL_CONV :HMODULE, :LPCSTR, :LPCSTR, :WORD, :LONG_PTR
       ENUMRESLANGPROCA typedef ptr TYPE_ENUMRESLANGPROCA
+
       TYPE_ENUMRESLANGPROCW typedef proto WIN_STD_CALL_CONV :HMODULE, :LPCWSTR, :LPCWSTR, :WORD, :LONG_PTR
       ENUMRESLANGPROCW typedef ptr TYPE_ENUMRESLANGPROCW
+
       ifdef UNICODE
         ENUMRESLANGPROC equ <ENUMRESLANGPROCW>
       else
+        ifndef ENUMRESLANGPROC
         ENUMRESLANGPROC equ <ENUMRESLANGPROCA>
+        endif
       endif
       TYPE_ENUMRESNAMEPROCA typedef proto WIN_STD_CALL_CONV :HMODULE, :LPCSTR, :LPSTR, :LONG_PTR
       ENUMRESNAMEPROCA typedef ptr TYPE_ENUMRESNAMEPROCA
+
       TYPE_ENUMRESNAMEPROCW typedef proto WIN_STD_CALL_CONV :HMODULE, :LPCWSTR, :LPWSTR, :LONG_PTR
       ENUMRESNAMEPROCW typedef ptr TYPE_ENUMRESNAMEPROCW
+
       ifdef UNICODE
         ENUMRESNAMEPROC equ <ENUMRESNAMEPROCW>
       else
+        ifndef ENUMRESNAMEPROC
         ENUMRESNAMEPROC equ <ENUMRESNAMEPROCA>
+        endif
       endif
       TYPE_ENUMRESTYPEPROCA typedef proto WIN_STD_CALL_CONV :HMODULE, :LPSTR, :LONG_PTR
       ENUMRESTYPEPROCA typedef ptr TYPE_ENUMRESTYPEPROCA
+
       TYPE_ENUMRESTYPEPROCW typedef proto WIN_STD_CALL_CONV :HMODULE, :LPWSTR, :LONG_PTR
       ENUMRESTYPEPROCW typedef ptr TYPE_ENUMRESTYPEPROCW
+
       ifdef UNICODE
         ENUMRESTYPEPROC equ <ENUMRESTYPEPROCW>
       else
+        ifndef ENUMRESTYPEPROC
         ENUMRESTYPEPROC equ <ENUMRESTYPEPROCA>
+        endif
       endif
     else
       ENUMRESTYPEPROCA typedef FARPROC
@@ -85,74 +92,91 @@ ifndef _APISETLIBLOADER_
       endif
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, DisableThreadLibraryCalls, WIN_STD_CALL_CONV,, <:HMODULE>, 4
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, FindResourceExW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :LPCWSTR, :WORD>, 16
     ifdef UNICODE
       FindResourceEx equ <FindResourceExW>
     endif
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     if (_WIN32_WINNT ge _WIN32_WINNT_WIN7)
       @DefProto DllImport, FindStringOrdinal, WIN_STD_CALL_CONV,, <:DWORD, :LPCWSTR, :SDWORD, :LPCWSTR, :SDWORD, :BOOL>, 24
     endif
     @DefProto DllImport, FreeLibrary, WIN_STD_CALL_CONV,, <:HMODULE>, 4
     @DefProto DllImport, FreeLibraryAndExitThread, WIN_STD_CALL_CONV,, <:HMODULE, :DWORD>, 8
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, FreeResource, WIN_STD_CALL_CONV,, <:HGLOBAL>, 4
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, GetModuleFileNameA, WIN_STD_CALL_CONV,, <:HMODULE, :LPSTR, :DWORD>, 12
     @DefProto DllImport, GetModuleFileNameW, WIN_STD_CALL_CONV,, <:HMODULE, :LPWSTR, :DWORD>, 12
     ifdef UNICODE
       GetModuleFileName equ <GetModuleFileNameW>
     else
+      ifndef GetModuleFileName
       GetModuleFileName equ <GetModuleFileNameA>
+      endif
     endif
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, GetModuleHandleA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
     @DefProto DllImport, GetModuleHandleW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
     ifdef UNICODE
       GetModuleHandle equ <GetModuleHandleW>
     else
+      ifndef GetModuleHandle
       GetModuleHandle equ <GetModuleHandleA>
-    endif
-    if  not Defined(RC_INVOKED)
-      GET_MODULE_HANDLE_EX_FLAG_PIN equ 00000001h
-      GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT equ 00000002h
-      GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS equ 00000004h
-      TYPE_PGET_MODULE_HANDLE_EXA typedef proto WIN_STD_CALL_CONV :DWORD, :LPCSTR, :ptr HMODULE
-      PGET_MODULE_HANDLE_EXA typedef ptr TYPE_PGET_MODULE_HANDLE_EXA
-      TYPE_PGET_MODULE_HANDLE_EXW typedef proto WIN_STD_CALL_CONV :DWORD, :LPCWSTR, :ptr HMODULE
-      PGET_MODULE_HANDLE_EXW typedef ptr TYPE_PGET_MODULE_HANDLE_EXW
-      ifdef UNICODE
-        PGET_MODULE_HANDLE_EX equ <PGET_MODULE_HANDLE_EXW>
-      else
-        PGET_MODULE_HANDLE_EX equ <PGET_MODULE_HANDLE_EXA>
-      endif
-      @DefProto DllImport, GetModuleHandleExA, WIN_STD_CALL_CONV,, <:DWORD, :LPCSTR, :ptr HMODULE>, 12
-      @DefProto DllImport, GetModuleHandleExW, WIN_STD_CALL_CONV,, <:DWORD, :LPCWSTR, :ptr HMODULE>, 12
-      ifdef UNICODE
-        GetModuleHandleEx equ <GetModuleHandleExW>
-      else
-        GetModuleHandleEx equ <GetModuleHandleExA>
       endif
     endif
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+    GET_MODULE_HANDLE_EX_FLAG_PIN equ (00000001h)
+    GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT equ (00000002h)
+    GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS equ (00000004h)
+    TYPE_PGET_MODULE_HANDLE_EXA typedef proto WIN_STD_CALL_CONV :DWORD, :LPCSTR, :ptr HMODULE
+    PGET_MODULE_HANDLE_EXA typedef ptr TYPE_PGET_MODULE_HANDLE_EXA
+
+    TYPE_PGET_MODULE_HANDLE_EXW typedef proto WIN_STD_CALL_CONV :DWORD, :LPCWSTR, :ptr HMODULE
+    PGET_MODULE_HANDLE_EXW typedef ptr TYPE_PGET_MODULE_HANDLE_EXW
+
+    ifdef UNICODE
+      PGET_MODULE_HANDLE_EX equ <PGET_MODULE_HANDLE_EXW>
+    else
+      ifndef PGET_MODULE_HANDLE_EX
+      PGET_MODULE_HANDLE_EX equ <PGET_MODULE_HANDLE_EXA>
+      endif
+    endif
+    @DefProto DllImport, GetModuleHandleExA, WIN_STD_CALL_CONV,, <:DWORD, :LPCSTR, :ptr HMODULE>, 12
+    @DefProto DllImport, GetModuleHandleExW, WIN_STD_CALL_CONV,, <:DWORD, :LPCWSTR, :ptr HMODULE>, 12
+    ifdef UNICODE
+      GetModuleHandleEx equ <GetModuleHandleExW>
+    else
+      ifndef GetModuleHandleEx
+      GetModuleHandleEx equ <GetModuleHandleExA>
+      endif
+    endif
     @DefProto DllImport, GetProcAddress, WIN_STD_CALL_CONV,, <:HMODULE, :LPCSTR>, 8
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+    CURRENT_IMPORT_REDIRECTION_VERSION equ 1
+    REDIRECTION_FUNCTION_DESCRIPTOR struct
+      DllName PCSTR ?
+      FunctionName PCSTR ?
+      RedirectionTarget PVOID ?
+    REDIRECTION_FUNCTION_DESCRIPTOR ends
+    _REDIRECTION_FUNCTION_DESCRIPTOR typedef REDIRECTION_FUNCTION_DESCRIPTOR
+    PREDIRECTION_FUNCTION_DESCRIPTOR typedef ptr REDIRECTION_FUNCTION_DESCRIPTOR
+    PCREDIRECTION_FUNCTION_DESCRIPTOR typedef ptr REDIRECTION_FUNCTION_DESCRIPTOR
+    REDIRECTION_DESCRIPTOR struct
+      Version ULONG ?
+      FunctionCount ULONG ?
+      Redirections PCREDIRECTION_FUNCTION_DESCRIPTOR ?
+    REDIRECTION_DESCRIPTOR ends
+    _REDIRECTION_DESCRIPTOR typedef REDIRECTION_DESCRIPTOR
+    PREDIRECTION_DESCRIPTOR typedef ptr REDIRECTION_DESCRIPTOR
+    PCREDIRECTION_DESCRIPTOR typedef ptr REDIRECTION_DESCRIPTOR
     @DefProto DllImport, LoadLibraryExA, WIN_STD_CALL_CONV,, <:LPCSTR, :HANDLE, :DWORD>, 12
     @DefProto DllImport, LoadLibraryExW, WIN_STD_CALL_CONV,, <:LPCWSTR, :HANDLE, :DWORD>, 12
     ifdef UNICODE
       LoadLibraryEx equ <LoadLibraryExW>
     else
+      ifndef LoadLibraryEx
       LoadLibraryEx equ <LoadLibraryExA>
+      endif
     endif
     DONT_RESOLVE_DLL_REFERENCES equ 00000001h
     LOAD_LIBRARY_AS_DATAFILE equ 00000002h
@@ -170,27 +194,27 @@ ifndef _APISETLIBLOADER_
       LOAD_LIBRARY_SAFE_CURRENT_DIRS equ 00002000h
       LOAD_LIBRARY_SEARCH_SYSTEM32_NO_FORWARDER equ 00004000h
     else
+      ifndef LOAD_LIBRARY_SEARCH_SYSTEM32_NO_FORWARDER
       LOAD_LIBRARY_SEARCH_SYSTEM32_NO_FORWARDER equ <LOAD_LIBRARY_SEARCH_SYSTEM32>
+      endif
     endif
     if (NTDDI_VERSION ge NTDDI_WIN10_RS2)
       LOAD_LIBRARY_OS_INTEGRITY_CONTINUITY equ 00008000h
     endif
     @DefProto DllImport, LoadResource, WIN_STD_CALL_CONV,, <:HMODULE, :HRSRC>, 8
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, LoadStringA, WIN_STD_CALL_CONV,, <:HINSTANCE, :UINT, :LPSTR, :SDWORD>, 16
     @DefProto DllImport, LoadStringW, WIN_STD_CALL_CONV,, <:HINSTANCE, :UINT, :LPWSTR, :SDWORD>, 16
     ifdef UNICODE
       LoadString equ <LoadStringW>
     else
+      ifndef LoadString
       LoadString equ <LoadStringA>
+      endif
     endif
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, LockResource, WIN_STD_CALL_CONV,, <:HGLOBAL>, 4
     @DefProto DllImport, SizeofResource, WIN_STD_CALL_CONV,, <:HMODULE, :HRSRC>, 8
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     DLL_DIRECTORY_COOKIE typedef PVOID
     PDLL_DIRECTORY_COOKIE typedef ptr PVOID
     @DefProto DllImport, AddDllDirectory, WIN_STD_CALL_CONV,, <:PCWSTR>, 4
@@ -204,25 +228,31 @@ ifndef _APISETLIBLOADER_
       ifdef UNICODE
         EnumResourceLanguagesEx equ <EnumResourceLanguagesExW>
       else
+        ifndef EnumResourceLanguagesEx
         EnumResourceLanguagesEx equ <EnumResourceLanguagesExA>
+        endif
       endif
       @DefProto DllImport, EnumResourceNamesExA, WIN_STD_CALL_CONV,, <:HMODULE, :LPCSTR, :ENUMRESNAMEPROCA, :LONG_PTR, :DWORD, :LANGID>, 24
       @DefProto DllImport, EnumResourceNamesExW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :ENUMRESNAMEPROCW, :LONG_PTR, :DWORD, :LANGID>, 24
       ifdef UNICODE
         EnumResourceNamesEx equ <EnumResourceNamesExW>
       else
+        ifndef EnumResourceNamesEx
         EnumResourceNamesEx equ <EnumResourceNamesExA>
+        endif
       endif
       @DefProto DllImport, EnumResourceTypesExA, WIN_STD_CALL_CONV,, <:HMODULE, :ENUMRESTYPEPROCA, :LONG_PTR, :DWORD, :LANGID>, 20
       @DefProto DllImport, EnumResourceTypesExW, WIN_STD_CALL_CONV,, <:HMODULE, :ENUMRESTYPEPROCW, :LONG_PTR, :DWORD, :LANGID>, 20
       ifdef UNICODE
         EnumResourceTypesEx equ <EnumResourceTypesExW>
       else
+        ifndef EnumResourceTypesEx
         EnumResourceTypesEx equ <EnumResourceTypesExA>
+        endif
       endif
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, FindResourceW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :LPCWSTR>, 12
     ifdef UNICODE
       FindResource equ <FindResourceW>
@@ -232,17 +262,21 @@ ifndef _APISETLIBLOADER_
     ifdef UNICODE
       LoadLibrary equ <LoadLibraryW>
     else
+      ifndef LoadLibrary
       LoadLibrary equ <LoadLibraryA>
+      endif
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, EnumResourceNamesW, WIN_STD_CALL_CONV,, <:HMODULE, :LPCWSTR, :ENUMRESNAMEPROCW, :LONG_PTR>, 16
+    @DefProto DllImport, EnumResourceNamesA, WIN_STD_CALL_CONV,, <:HMODULE, :LPCSTR, :ENUMRESNAMEPROCA, :LONG_PTR>, 16
     ifdef UNICODE
       EnumResourceNames equ <EnumResourceNamesW>
+    else
+      ifndef EnumResourceNames
+      EnumResourceNames equ <EnumResourceNamesA>
+      endif
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

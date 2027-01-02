@@ -1,51 +1,58 @@
-;Include file created by h2incX, Version C.01.00, 11/10/2020 17:39
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'D:\OA_Dev\Projects\32\h2IncX\Header_10.0.17763.0\SetupAPI.h', last modified: 01/10/2017 02:00
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 18:28:22
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\setupapi.h
+;             Created on (UTC) 27/11/2026 12:29:29
+;             Last modified on (UTC) 01/09/2021 16:14:42
 
 ifndef _INC_SETUPAPI
   _INC_SETUPAPI equ <>
-  if _MSC_VER gt 1000
-  endif
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    if Defined(_MSC_VER) and (_MSC_VER ge 1200)
-    endif
     if  not Defined(_SETUPAPI_)
       WINSETUPAPI equ <DECLSPEC_IMPORT>
     else
+      ifndef WINSETUPAPI
       WINSETUPAPI equ <>
+      endif
     endif
     ifndef _SETUPAPI_VER
-      if Defined(_WIN32_WINNT) and ( not Defined(_WIN32_WINDOWS) or (_WIN32_WINNT lt _WIN32_WINDOWS))
+      if Defined(_WIN32_WINNT) and ( not Defined(_WIN32_WINDOWS) or (DefinedValue(_WIN32_WINNT) lt DefinedValue(_WIN32_WINDOWS)))
         _SETUPAPI_VER equ <_WIN32_WINNT>
       elseif Defined(_WIN32_WINDOWS)
         if _WIN32_WINDOWS ge 0490h
+          ifndef _SETUPAPI_VER
           _SETUPAPI_VER equ <_WIN32_WINNT_WIN2K>
+          endif
         elseif _WIN32_WINDOWS ge 0410h
+          ifndef _SETUPAPI_VER
           _SETUPAPI_VER equ 0410h
+          endif
         else
+          ifndef _SETUPAPI_VER
           _SETUPAPI_VER equ <_WIN32_WINNT_NT4>
+          endif
         endif
       else
+        ifndef _SETUPAPI_VER
         _SETUPAPI_VER equ <_WIN32_WINNT_WINXP>
+        endif
       endif
     endif
     ifndef __LPGUID_DEFINED__
+      ifndef __LPGUID_DEFINED__
       __LPGUID_DEFINED__ equ <>
+      endif
       LPGUID typedef ptr GUID
     endif
     include spapidef.inc
     include commctrl.inc
     include devpropdef.inc
     if Defined(_WIN64)
-      include pshpack8.inc
+      @PackPush 8
     else
-      include pshpack1.inc
+      @PackPush 1
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     LINE_LEN equ 256
     MAX_INF_STRING_LENGTH equ 4096
     MAX_INF_SECTION_NAME_LENGTH equ 255
@@ -56,7 +63,7 @@ ifndef _INC_SETUPAPI
     MAX_SUBTITLE_LEN equ 256
     SP_MAX_MACHINENAME_LENGTH equ (MAX_PATH + 3)
     HINF typedef PVOID
-    INFCONTEXT struct
+    INFCONTEXT struct @Align
       Inf PVOID ?
       CurrentInf PVOID ?
       Section UINT ?
@@ -64,16 +71,14 @@ ifndef _INC_SETUPAPI
     INFCONTEXT ends
     _INFCONTEXT typedef INFCONTEXT
     PINFCONTEXT typedef ptr INFCONTEXT
-    
-    SP_INF_INFORMATION struct
+    SP_INF_INFORMATION struct @Align
       InfStyle DWORD ?
       InfCount DWORD ?
       VersionData BYTE ANYSIZE_ARRAY dup (?)
     SP_INF_INFORMATION ends
     _SP_INF_INFORMATION typedef SP_INF_INFORMATION
     PSP_INF_INFORMATION typedef ptr SP_INF_INFORMATION
-    
-    SP_ALTPLATFORM_INFO_V3 struct
+    SP_ALTPLATFORM_INFO_V3 struct @Align
       cbSize DWORD ?
       Platform DWORD ?
       MajorVersion DWORD ?
@@ -91,8 +96,7 @@ ifndef _INC_SETUPAPI
     SP_ALTPLATFORM_INFO_V3 ends
     _SP_ALTPLATFORM_INFO_V3 typedef SP_ALTPLATFORM_INFO_V3
     PSP_ALTPLATFORM_INFO_V3 typedef ptr SP_ALTPLATFORM_INFO_V3
-    
-    SP_ALTPLATFORM_INFO_V2 struct
+    SP_ALTPLATFORM_INFO_V2 struct @Align
       cbSize DWORD ?
       Platform DWORD ?
       MajorVersion DWORD ?
@@ -107,8 +111,7 @@ ifndef _INC_SETUPAPI
     SP_ALTPLATFORM_INFO_V2 ends
     _SP_ALTPLATFORM_INFO_V2 typedef SP_ALTPLATFORM_INFO_V2
     PSP_ALTPLATFORM_INFO_V2 typedef ptr SP_ALTPLATFORM_INFO_V2
-    
-    SP_ALTPLATFORM_INFO_V1 struct
+    SP_ALTPLATFORM_INFO_V1 struct @Align
       cbSize DWORD ?
       Platform DWORD ?
       MajorVersion DWORD ?
@@ -118,7 +121,6 @@ ifndef _INC_SETUPAPI
     SP_ALTPLATFORM_INFO_V1 ends
     _SP_ALTPLATFORM_INFO_V1 typedef SP_ALTPLATFORM_INFO_V1
     PSP_ALTPLATFORM_INFO_V1 typedef ptr SP_ALTPLATFORM_INFO_V1
-    
     if USE_SP_ALTPLATFORM_INFO_V1 or (_SETUPAPI_VER lt _WIN32_WINNT_WINXP)
       SP_ALTPLATFORM_INFO typedef SP_ALTPLATFORM_INFO_V1
       PSP_ALTPLATFORM_INFO typedef PSP_ALTPLATFORM_INFO_V1
@@ -130,27 +132,25 @@ ifndef _INC_SETUPAPI
       PSP_ALTPLATFORM_INFO typedef PSP_ALTPLATFORM_INFO_V2
     endif
     if _WIN32_WINNT ge _WIN32_WINNT_WINXP
-      SP_ALTPLATFORM_FLAGS_VERSION_RANGE equ 0001h
+      SP_ALTPLATFORM_FLAGS_VERSION_RANGE equ (0001h)
     endif
     if NTDDI_VERSION ge NTDDI_WIN10_RS1
-      SP_ALTPLATFORM_FLAGS_SUITE_MASK equ 0002h
+      SP_ALTPLATFORM_FLAGS_SUITE_MASK equ (0002h)
     endif
-    SP_ORIGINAL_FILE_INFO_A struct
+    SP_ORIGINAL_FILE_INFO_A struct @Align
       cbSize DWORD ?
       OriginalInfName CHAR MAX_PATH dup (?)
       OriginalCatalogName CHAR MAX_PATH dup (?)
     SP_ORIGINAL_FILE_INFO_A ends
     _SP_ORIGINAL_FILE_INFO_A typedef SP_ORIGINAL_FILE_INFO_A
     PSP_ORIGINAL_FILE_INFO_A typedef ptr SP_ORIGINAL_FILE_INFO_A
-    
-    SP_ORIGINAL_FILE_INFO_W struct
+    SP_ORIGINAL_FILE_INFO_W struct @Align
       cbSize DWORD ?
       OriginalInfName WCHAR MAX_PATH dup (?)
       OriginalCatalogName WCHAR MAX_PATH dup (?)
     SP_ORIGINAL_FILE_INFO_W ends
     _SP_ORIGINAL_FILE_INFO_W typedef SP_ORIGINAL_FILE_INFO_W
     PSP_ORIGINAL_FILE_INFO_W typedef ptr SP_ORIGINAL_FILE_INFO_W
-    
     ifdef UNICODE
       SP_ORIGINAL_FILE_INFO typedef SP_ORIGINAL_FILE_INFO_W
       PSP_ORIGINAL_FILE_INFO typedef PSP_ORIGINAL_FILE_INFO_W
@@ -206,12 +206,16 @@ ifndef _INC_SETUPAPI
     DIRID_USER equ 8000h
     TYPE_PSP_FILE_CALLBACK_A typedef proto WIN_STD_CALL_CONV :PVOID, :UINT, :UINT_PTR, :UINT_PTR
     PSP_FILE_CALLBACK_A typedef ptr TYPE_PSP_FILE_CALLBACK_A
+
     TYPE_PSP_FILE_CALLBACK_W typedef proto WIN_STD_CALL_CONV :PVOID, :UINT, :UINT_PTR, :UINT_PTR
     PSP_FILE_CALLBACK_W typedef ptr TYPE_PSP_FILE_CALLBACK_W
+
     ifdef UNICODE
       PSP_FILE_CALLBACK equ <PSP_FILE_CALLBACK_W>
     else
+      ifndef PSP_FILE_CALLBACK
       PSP_FILE_CALLBACK equ <PSP_FILE_CALLBACK_A>
+      endif
     endif
     SPFILENOTIFY_STARTQUEUE equ 00000001h
     SPFILENOTIFY_ENDQUEUE equ 00000002h
@@ -269,7 +273,7 @@ ifndef _INC_SETUPAPI
     COPYFLG_IN_USE_TRY_RENAME equ 00004000h
     DELFLG_IN_USE equ 00000001h
     DELFLG_IN_USE1 equ 00010000h
-    FILEPATHS_A struct
+    FILEPATHS_A struct @Align
       Target PCSTR ?
       Source PCSTR ?
       Win32Error UINT ?
@@ -277,8 +281,7 @@ ifndef _INC_SETUPAPI
     FILEPATHS_A ends
     _FILEPATHS_A typedef FILEPATHS_A
     PFILEPATHS_A typedef ptr FILEPATHS_A
-    
-    FILEPATHS_W struct
+    FILEPATHS_W struct @Align
       Target PCWSTR ?
       Source PCWSTR ?
       Win32Error UINT ?
@@ -286,7 +289,6 @@ ifndef _INC_SETUPAPI
     FILEPATHS_W ends
     _FILEPATHS_W typedef FILEPATHS_W
     PFILEPATHS_W typedef ptr FILEPATHS_W
-    
     ifdef UNICODE
       FILEPATHS typedef FILEPATHS_W
       PFILEPATHS typedef PFILEPATHS_W
@@ -295,7 +297,7 @@ ifndef _INC_SETUPAPI
       PFILEPATHS typedef PFILEPATHS_A
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
-      FILEPATHS_SIGNERINFO_A struct
+      FILEPATHS_SIGNERINFO_A struct @Align
         Target PCSTR ?
         Source PCSTR ?
         Win32Error UINT ?
@@ -306,8 +308,7 @@ ifndef _INC_SETUPAPI
       FILEPATHS_SIGNERINFO_A ends
       _FILEPATHS_SIGNERINFO_A typedef FILEPATHS_SIGNERINFO_A
       PFILEPATHS_SIGNERINFO_A typedef ptr FILEPATHS_SIGNERINFO_A
-      
-      FILEPATHS_SIGNERINFO_W struct
+      FILEPATHS_SIGNERINFO_W struct @Align
         Target PCWSTR ?
         Source PCWSTR ?
         Win32Error UINT ?
@@ -318,7 +319,6 @@ ifndef _INC_SETUPAPI
       FILEPATHS_SIGNERINFO_W ends
       _FILEPATHS_SIGNERINFO_W typedef FILEPATHS_SIGNERINFO_W
       PFILEPATHS_SIGNERINFO_W typedef ptr FILEPATHS_SIGNERINFO_W
-      
       ifdef UNICODE
         FILEPATHS_SIGNERINFO typedef FILEPATHS_SIGNERINFO_W
         PFILEPATHS_SIGNERINFO typedef PFILEPATHS_SIGNERINFO_W
@@ -327,7 +327,7 @@ ifndef _INC_SETUPAPI
         PFILEPATHS_SIGNERINFO typedef PFILEPATHS_SIGNERINFO_A
       endif
     endif
-    SOURCE_MEDIA_A struct
+    SOURCE_MEDIA_A struct @Align
       Reserved PCSTR ?
       Tagfile PCSTR ?
       Description PCSTR ?
@@ -337,8 +337,7 @@ ifndef _INC_SETUPAPI
     SOURCE_MEDIA_A ends
     _SOURCE_MEDIA_A typedef SOURCE_MEDIA_A
     PSOURCE_MEDIA_A typedef ptr SOURCE_MEDIA_A
-    
-    SOURCE_MEDIA_W struct
+    SOURCE_MEDIA_W struct @Align
       Reserved PCWSTR ?
       Tagfile PCWSTR ?
       Description PCWSTR ?
@@ -348,7 +347,6 @@ ifndef _INC_SETUPAPI
     SOURCE_MEDIA_W ends
     _SOURCE_MEDIA_W typedef SOURCE_MEDIA_W
     PSOURCE_MEDIA_W typedef ptr SOURCE_MEDIA_W
-    
     ifdef UNICODE
       SOURCE_MEDIA typedef SOURCE_MEDIA_W
       PSOURCE_MEDIA typedef PSOURCE_MEDIA_W
@@ -356,7 +354,7 @@ ifndef _INC_SETUPAPI
       SOURCE_MEDIA typedef SOURCE_MEDIA_A
       PSOURCE_MEDIA typedef PSOURCE_MEDIA_A
     endif
-    CABINET_INFO_A struct
+    CABINET_INFO_A struct @Align
       CabinetPath PCSTR ?
       CabinetFile PCSTR ?
       DiskName PCSTR ?
@@ -365,8 +363,7 @@ ifndef _INC_SETUPAPI
     CABINET_INFO_A ends
     _CABINET_INFO_A typedef CABINET_INFO_A
     PCABINET_INFO_A typedef ptr CABINET_INFO_A
-    
-    CABINET_INFO_W struct
+    CABINET_INFO_W struct @Align
       CabinetPath PCWSTR ?
       CabinetFile PCWSTR ?
       DiskName PCWSTR ?
@@ -375,7 +372,6 @@ ifndef _INC_SETUPAPI
     CABINET_INFO_W ends
     _CABINET_INFO_W typedef CABINET_INFO_W
     PCABINET_INFO_W typedef ptr CABINET_INFO_W
-    
     ifdef UNICODE
       CABINET_INFO typedef CABINET_INFO_W
       PCABINET_INFO typedef PCABINET_INFO_W
@@ -383,7 +379,7 @@ ifndef _INC_SETUPAPI
       CABINET_INFO typedef CABINET_INFO_A
       PCABINET_INFO typedef PCABINET_INFO_A
     endif
-    FILE_IN_CABINET_INFO_A struct
+    FILE_IN_CABINET_INFO_A struct @Align
       NameInCabinet PCSTR ?
       FileSize DWORD ?
       Win32Error DWORD ?
@@ -394,8 +390,7 @@ ifndef _INC_SETUPAPI
     FILE_IN_CABINET_INFO_A ends
     _FILE_IN_CABINET_INFO_A typedef FILE_IN_CABINET_INFO_A
     PFILE_IN_CABINET_INFO_A typedef ptr FILE_IN_CABINET_INFO_A
-    
-    FILE_IN_CABINET_INFO_W struct
+    FILE_IN_CABINET_INFO_W struct @Align
       NameInCabinet PCWSTR ?
       FileSize DWORD ?
       Win32Error DWORD ?
@@ -406,7 +401,6 @@ ifndef _INC_SETUPAPI
     FILE_IN_CABINET_INFO_W ends
     _FILE_IN_CABINET_INFO_W typedef FILE_IN_CABINET_INFO_W
     PFILE_IN_CABINET_INFO_W typedef ptr FILE_IN_CABINET_INFO_W
-    
     ifdef UNICODE
       FILE_IN_CABINET_INFO typedef FILE_IN_CABINET_INFO_W
       PFILE_IN_CABINET_INFO typedef PFILE_IN_CABINET_INFO_W
@@ -414,7 +408,7 @@ ifndef _INC_SETUPAPI
       FILE_IN_CABINET_INFO typedef FILE_IN_CABINET_INFO_A
       PFILE_IN_CABINET_INFO typedef PFILE_IN_CABINET_INFO_A
     endif
-    SP_REGISTER_CONTROL_STATUSA struct
+    SP_REGISTER_CONTROL_STATUSA struct @Align
       cbSize DWORD ?
       FileName PCSTR ?
       Win32Error DWORD ?
@@ -422,8 +416,7 @@ ifndef _INC_SETUPAPI
     SP_REGISTER_CONTROL_STATUSA ends
     _SP_REGISTER_CONTROL_STATUSA typedef SP_REGISTER_CONTROL_STATUSA
     PSP_REGISTER_CONTROL_STATUSA typedef ptr SP_REGISTER_CONTROL_STATUSA
-    
-    SP_REGISTER_CONTROL_STATUSW struct
+    SP_REGISTER_CONTROL_STATUSW struct @Align
       cbSize DWORD ?
       FileName PCWSTR ?
       Win32Error DWORD ?
@@ -431,7 +424,6 @@ ifndef _INC_SETUPAPI
     SP_REGISTER_CONTROL_STATUSW ends
     _SP_REGISTER_CONTROL_STATUSW typedef SP_REGISTER_CONTROL_STATUSW
     PSP_REGISTER_CONTROL_STATUSW typedef ptr SP_REGISTER_CONTROL_STATUSW
-    
     ifdef UNICODE
       SP_REGISTER_CONTROL_STATUS typedef SP_REGISTER_CONTROL_STATUSW
       PSP_REGISTER_CONTROL_STATUS typedef PSP_REGISTER_CONTROL_STATUSW
@@ -447,7 +439,7 @@ ifndef _INC_SETUPAPI
     SPREG_TIMEOUT equ 00000005h
     SPREG_UNKNOWN equ 0FFFFFFFFh
     HSPFILEQ typedef PVOID
-    SP_FILE_COPY_PARAMS_A struct
+    SP_FILE_COPY_PARAMS_A struct @Align
       cbSize DWORD ?
       QueueHandle HSPFILEQ ?
       SourceRootPath PCSTR ?
@@ -463,8 +455,7 @@ ifndef _INC_SETUPAPI
     SP_FILE_COPY_PARAMS_A ends
     _SP_FILE_COPY_PARAMS_A typedef SP_FILE_COPY_PARAMS_A
     PSP_FILE_COPY_PARAMS_A typedef ptr SP_FILE_COPY_PARAMS_A
-    
-    SP_FILE_COPY_PARAMS_W struct
+    SP_FILE_COPY_PARAMS_W struct @Align
       cbSize DWORD ?
       QueueHandle HSPFILEQ ?
       SourceRootPath PCWSTR ?
@@ -480,7 +471,6 @@ ifndef _INC_SETUPAPI
     SP_FILE_COPY_PARAMS_W ends
     _SP_FILE_COPY_PARAMS_W typedef SP_FILE_COPY_PARAMS_W
     PSP_FILE_COPY_PARAMS_W typedef ptr SP_FILE_COPY_PARAMS_W
-    
     ifdef UNICODE
       SP_FILE_COPY_PARAMS typedef SP_FILE_COPY_PARAMS_W
       PSP_FILE_COPY_PARAMS typedef PSP_FILE_COPY_PARAMS_W
@@ -490,7 +480,7 @@ ifndef _INC_SETUPAPI
     endif
     HDSKSPC typedef PVOID
     HDEVINFO typedef PVOID
-    SP_DEVINFO_DATA struct
+    SP_DEVINFO_DATA struct @Align
       cbSize DWORD ?
       ClassGuid GUID <>
       DevInst DWORD ?
@@ -498,8 +488,7 @@ ifndef _INC_SETUPAPI
     SP_DEVINFO_DATA ends
     _SP_DEVINFO_DATA typedef SP_DEVINFO_DATA
     PSP_DEVINFO_DATA typedef ptr SP_DEVINFO_DATA
-    
-    SP_DEVICE_INTERFACE_DATA struct
+    SP_DEVICE_INTERFACE_DATA struct @Align
       cbSize DWORD ?
       InterfaceClassGuid GUID <>
       Flags DWORD ?
@@ -507,7 +496,6 @@ ifndef _INC_SETUPAPI
     SP_DEVICE_INTERFACE_DATA ends
     _SP_DEVICE_INTERFACE_DATA typedef SP_DEVICE_INTERFACE_DATA
     PSP_DEVICE_INTERFACE_DATA typedef ptr SP_DEVICE_INTERFACE_DATA
-    
     SPINT_ACTIVE equ 00000001h
     SPINT_DEFAULT equ 00000002h
     SPINT_REMOVED equ 00000004h
@@ -516,20 +504,18 @@ ifndef _INC_SETUPAPI
     SPID_ACTIVE equ <SPINT_ACTIVE>
     SPID_DEFAULT equ <SPINT_DEFAULT>
     SPID_REMOVED equ <SPINT_REMOVED>
-    SP_DEVICE_INTERFACE_DETAIL_DATA_A struct
+    SP_DEVICE_INTERFACE_DETAIL_DATA_A struct @Align
       cbSize DWORD ?
       DevicePath CHAR ANYSIZE_ARRAY dup (?)
     SP_DEVICE_INTERFACE_DETAIL_DATA_A ends
     _SP_DEVICE_INTERFACE_DETAIL_DATA_A typedef SP_DEVICE_INTERFACE_DETAIL_DATA_A
     PSP_DEVICE_INTERFACE_DETAIL_DATA_A typedef ptr SP_DEVICE_INTERFACE_DETAIL_DATA_A
-    
-    SP_DEVICE_INTERFACE_DETAIL_DATA_W struct
+    SP_DEVICE_INTERFACE_DETAIL_DATA_W struct @Align
       cbSize DWORD ?
       DevicePath WCHAR ANYSIZE_ARRAY dup (?)
     SP_DEVICE_INTERFACE_DETAIL_DATA_W ends
     _SP_DEVICE_INTERFACE_DETAIL_DATA_W typedef SP_DEVICE_INTERFACE_DETAIL_DATA_W
     PSP_DEVICE_INTERFACE_DETAIL_DATA_W typedef ptr SP_DEVICE_INTERFACE_DETAIL_DATA_W
-    
     ifdef UNICODE
       SP_DEVICE_INTERFACE_DETAIL_DATA typedef SP_DEVICE_INTERFACE_DETAIL_DATA_W
       PSP_DEVICE_INTERFACE_DETAIL_DATA typedef PSP_DEVICE_INTERFACE_DETAIL_DATA_W
@@ -548,7 +534,7 @@ ifndef _INC_SETUPAPI
       SP_INTERFACE_DEVICE_DETAIL_DATA typedef SP_INTERFACE_DEVICE_DETAIL_DATA_A
       PSP_INTERFACE_DEVICE_DETAIL_DATA typedef PSP_INTERFACE_DEVICE_DETAIL_DATA_A
     endif
-    SP_DEVINFO_LIST_DETAIL_DATA_A struct
+    SP_DEVINFO_LIST_DETAIL_DATA_A struct @Align
       cbSize DWORD ?
       ClassGuid GUID <>
       RemoteMachineHandle HANDLE ?
@@ -556,8 +542,7 @@ ifndef _INC_SETUPAPI
     SP_DEVINFO_LIST_DETAIL_DATA_A ends
     _SP_DEVINFO_LIST_DETAIL_DATA_A typedef SP_DEVINFO_LIST_DETAIL_DATA_A
     PSP_DEVINFO_LIST_DETAIL_DATA_A typedef ptr SP_DEVINFO_LIST_DETAIL_DATA_A
-    
-    SP_DEVINFO_LIST_DETAIL_DATA_W struct
+    SP_DEVINFO_LIST_DETAIL_DATA_W struct @Align
       cbSize DWORD ?
       ClassGuid GUID <>
       RemoteMachineHandle HANDLE ?
@@ -565,7 +550,6 @@ ifndef _INC_SETUPAPI
     SP_DEVINFO_LIST_DETAIL_DATA_W ends
     _SP_DEVINFO_LIST_DETAIL_DATA_W typedef SP_DEVINFO_LIST_DETAIL_DATA_W
     PSP_DEVINFO_LIST_DETAIL_DATA_W typedef ptr SP_DEVINFO_LIST_DETAIL_DATA_W
-    
     ifdef UNICODE
       SP_DEVINFO_LIST_DETAIL_DATA typedef SP_DEVINFO_LIST_DETAIL_DATA_W
       PSP_DEVINFO_LIST_DETAIL_DATA typedef PSP_DEVINFO_LIST_DETAIL_DATA_W
@@ -617,7 +601,7 @@ ifndef _INC_SETUPAPI
     DIF_RESERVED2 equ 00000030h
     DIF_MOVEDEVICE equ 0000000Eh
     DI_FUNCTION typedef UINT
-    SP_DEVINSTALL_PARAMS_A struct
+    SP_DEVINSTALL_PARAMS_A struct @Align
       cbSize DWORD ?
       Flags DWORD ?
       FlagsEx DWORD ?
@@ -631,8 +615,7 @@ ifndef _INC_SETUPAPI
     SP_DEVINSTALL_PARAMS_A ends
     _SP_DEVINSTALL_PARAMS_A typedef SP_DEVINSTALL_PARAMS_A
     PSP_DEVINSTALL_PARAMS_A typedef ptr SP_DEVINSTALL_PARAMS_A
-    
-    SP_DEVINSTALL_PARAMS_W struct
+    SP_DEVINSTALL_PARAMS_W struct @Align
       cbSize DWORD ?
       Flags DWORD ?
       FlagsEx DWORD ?
@@ -646,7 +629,6 @@ ifndef _INC_SETUPAPI
     SP_DEVINSTALL_PARAMS_W ends
     _SP_DEVINSTALL_PARAMS_W typedef SP_DEVINSTALL_PARAMS_W
     PSP_DEVINSTALL_PARAMS_W typedef ptr SP_DEVINSTALL_PARAMS_W
-    
     ifdef UNICODE
       SP_DEVINSTALL_PARAMS typedef SP_DEVINSTALL_PARAMS_W
       PSP_DEVINSTALL_PARAMS typedef PSP_DEVINSTALL_PARAMS_W
@@ -724,21 +706,19 @@ ifndef _INC_SETUPAPI
       DI_FLAGSEX_RECURSIVESEARCH equ 40000000h
       DI_FLAGSEX_SEARCH_PUBLISHED_INFS equ 80000000h
     endif
-    SP_CLASSINSTALL_HEADER struct
+    SP_CLASSINSTALL_HEADER struct @Align
       cbSize DWORD ?
       InstallFunction DI_FUNCTION ?
     SP_CLASSINSTALL_HEADER ends
     _SP_CLASSINSTALL_HEADER typedef SP_CLASSINSTALL_HEADER
     PSP_CLASSINSTALL_HEADER typedef ptr SP_CLASSINSTALL_HEADER
-    
-    SP_ENABLECLASS_PARAMS struct
+    SP_ENABLECLASS_PARAMS struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       ClassGuid GUID <>
       EnableMessage DWORD ?
     SP_ENABLECLASS_PARAMS ends
     _SP_ENABLECLASS_PARAMS typedef SP_ENABLECLASS_PARAMS
     PSP_ENABLECLASS_PARAMS typedef ptr SP_ENABLECLASS_PARAMS
-    
     ENABLECLASS_QUERY equ 0
     ENABLECLASS_SUCCESS equ 1
     ENABLECLASS_FAILURE equ 2
@@ -750,7 +730,7 @@ ifndef _INC_SETUPAPI
     DICS_FLAG_GLOBAL equ 00000001h
     DICS_FLAG_CONFIGSPECIFIC equ 00000002h
     DICS_FLAG_CONFIGGENERAL equ 00000004h
-    SP_PROPCHANGE_PARAMS struct
+    SP_PROPCHANGE_PARAMS struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       StateChange DWORD ?
       Scope DWORD ?
@@ -758,27 +738,24 @@ ifndef _INC_SETUPAPI
     SP_PROPCHANGE_PARAMS ends
     _SP_PROPCHANGE_PARAMS typedef SP_PROPCHANGE_PARAMS
     PSP_PROPCHANGE_PARAMS typedef ptr SP_PROPCHANGE_PARAMS
-    
-    SP_REMOVEDEVICE_PARAMS struct
+    SP_REMOVEDEVICE_PARAMS struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       Scope DWORD ?
       HwProfile DWORD ?
     SP_REMOVEDEVICE_PARAMS ends
     _SP_REMOVEDEVICE_PARAMS typedef SP_REMOVEDEVICE_PARAMS
     PSP_REMOVEDEVICE_PARAMS typedef ptr SP_REMOVEDEVICE_PARAMS
-    
     DI_REMOVEDEVICE_GLOBAL equ 00000001h
     DI_REMOVEDEVICE_CONFIGSPECIFIC equ 00000002h
-    SP_UNREMOVEDEVICE_PARAMS struct
+    SP_UNREMOVEDEVICE_PARAMS struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       Scope DWORD ?
       HwProfile DWORD ?
     SP_UNREMOVEDEVICE_PARAMS ends
     _SP_UNREMOVEDEVICE_PARAMS typedef SP_UNREMOVEDEVICE_PARAMS
     PSP_UNREMOVEDEVICE_PARAMS typedef ptr SP_UNREMOVEDEVICE_PARAMS
-    
     DI_UNREMOVEDEVICE_CONFIGSPECIFIC equ 00000002h
-    SP_SELECTDEVICE_PARAMS_A struct
+    SP_SELECTDEVICE_PARAMS_A struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       Title_ CHAR MAX_TITLE_LEN dup (?)
       Instructions CHAR MAX_INSTRUCTION_LEN dup (?)
@@ -788,8 +765,7 @@ ifndef _INC_SETUPAPI
     SP_SELECTDEVICE_PARAMS_A ends
     _SP_SELECTDEVICE_PARAMS_A typedef SP_SELECTDEVICE_PARAMS_A
     PSP_SELECTDEVICE_PARAMS_A typedef ptr SP_SELECTDEVICE_PARAMS_A
-    
-    SP_SELECTDEVICE_PARAMS_W struct
+    SP_SELECTDEVICE_PARAMS_W struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       Title_ WCHAR MAX_TITLE_LEN dup (?)
       Instructions WCHAR MAX_INSTRUCTION_LEN dup (?)
@@ -798,7 +774,6 @@ ifndef _INC_SETUPAPI
     SP_SELECTDEVICE_PARAMS_W ends
     _SP_SELECTDEVICE_PARAMS_W typedef SP_SELECTDEVICE_PARAMS_W
     PSP_SELECTDEVICE_PARAMS_W typedef ptr SP_SELECTDEVICE_PARAMS_W
-    
     ifdef UNICODE
       SP_SELECTDEVICE_PARAMS typedef SP_SELECTDEVICE_PARAMS_W
       PSP_SELECTDEVICE_PARAMS typedef PSP_SELECTDEVICE_PARAMS_W
@@ -808,16 +783,16 @@ ifndef _INC_SETUPAPI
     endif
     TYPE_PDETECT_PROGRESS_NOTIFY typedef proto WIN_STD_CALL_CONV :PVOID, :DWORD
     PDETECT_PROGRESS_NOTIFY typedef ptr TYPE_PDETECT_PROGRESS_NOTIFY
-    SP_DETECTDEVICE_PARAMS struct
+
+    SP_DETECTDEVICE_PARAMS struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       DetectProgressNotify PDETECT_PROGRESS_NOTIFY ?
       ProgressNotifyParam PVOID ?
     SP_DETECTDEVICE_PARAMS ends
     _SP_DETECTDEVICE_PARAMS typedef SP_DETECTDEVICE_PARAMS
     PSP_DETECTDEVICE_PARAMS typedef ptr SP_DETECTDEVICE_PARAMS
-    
     MAX_INSTALLWIZARD_DYNAPAGES equ 20
-    SP_INSTALLWIZARD_DATA struct
+    SP_INSTALLWIZARD_DATA struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       Flags DWORD ?
       DynamicPages HPROPSHEETPAGE MAX_INSTALLWIZARD_DYNAPAGES dup (?)
@@ -829,7 +804,6 @@ ifndef _INC_SETUPAPI
     SP_INSTALLWIZARD_DATA ends
     _SP_INSTALLWIZARD_DATA typedef SP_INSTALLWIZARD_DATA
     PSP_INSTALLWIZARD_DATA typedef ptr SP_INSTALLWIZARD_DATA
-    
     NDW_INSTALLFLAG_DIDFACTDEFS equ 00000001h
     NDW_INSTALLFLAG_HARDWAREALLREADYIN equ 00000002h
     NDW_INSTALLFLAG_NEEDRESTART equ <DI_NEEDRESTART>
@@ -863,7 +837,7 @@ ifndef _INC_SETUPAPI
     IDD_DYNAWIZ_INSTALLDETECTED_PREVPAGE equ 10006
     IDD_DYNAWIZ_INSTALLDETECTED_NEXTPAGE equ 10007
     IDD_DYNAWIZ_INSTALLDETECTED_NODEVS equ 10008
-    SP_NEWDEVICEWIZARD_DATA struct
+    SP_NEWDEVICEWIZARD_DATA struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       Flags DWORD ?
       DynamicPages HPROPSHEETPAGE MAX_INSTALLWIZARD_DYNAPAGES dup (?)
@@ -872,25 +846,22 @@ ifndef _INC_SETUPAPI
     SP_NEWDEVICEWIZARD_DATA ends
     _SP_NEWDEVICEWIZARD_DATA typedef SP_NEWDEVICEWIZARD_DATA
     PSP_NEWDEVICEWIZARD_DATA typedef ptr SP_NEWDEVICEWIZARD_DATA
-    
     SP_ADDPROPERTYPAGE_DATA typedef SP_NEWDEVICEWIZARD_DATA
     PSP_ADDPROPERTYPAGE_DATA typedef PSP_NEWDEVICEWIZARD_DATA
-    SP_TROUBLESHOOTER_PARAMS_A struct
+    SP_TROUBLESHOOTER_PARAMS_A struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       ChmFile CHAR MAX_PATH dup (?)
       HtmlTroubleShooter CHAR MAX_PATH dup (?)
     SP_TROUBLESHOOTER_PARAMS_A ends
     _SP_TROUBLESHOOTER_PARAMS_A typedef SP_TROUBLESHOOTER_PARAMS_A
     PSP_TROUBLESHOOTER_PARAMS_A typedef ptr SP_TROUBLESHOOTER_PARAMS_A
-    
-    SP_TROUBLESHOOTER_PARAMS_W struct
+    SP_TROUBLESHOOTER_PARAMS_W struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       ChmFile WCHAR MAX_PATH dup (?)
       HtmlTroubleShooter WCHAR MAX_PATH dup (?)
     SP_TROUBLESHOOTER_PARAMS_W ends
     _SP_TROUBLESHOOTER_PARAMS_W typedef SP_TROUBLESHOOTER_PARAMS_W
     PSP_TROUBLESHOOTER_PARAMS_W typedef ptr SP_TROUBLESHOOTER_PARAMS_W
-    
     ifdef UNICODE
       SP_TROUBLESHOOTER_PARAMS typedef SP_TROUBLESHOOTER_PARAMS_W
       PSP_TROUBLESHOOTER_PARAMS typedef PSP_TROUBLESHOOTER_PARAMS_W
@@ -898,20 +869,18 @@ ifndef _INC_SETUPAPI
       SP_TROUBLESHOOTER_PARAMS typedef SP_TROUBLESHOOTER_PARAMS_A
       PSP_TROUBLESHOOTER_PARAMS typedef PSP_TROUBLESHOOTER_PARAMS_A
     endif
-    SP_POWERMESSAGEWAKE_PARAMS_A struct
+    SP_POWERMESSAGEWAKE_PARAMS_A struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       PowerMessageWake CHAR LINE_LEN * 2 dup (?)
     SP_POWERMESSAGEWAKE_PARAMS_A ends
     _SP_POWERMESSAGEWAKE_PARAMS_A typedef SP_POWERMESSAGEWAKE_PARAMS_A
     PSP_POWERMESSAGEWAKE_PARAMS_A typedef ptr SP_POWERMESSAGEWAKE_PARAMS_A
-    
-    SP_POWERMESSAGEWAKE_PARAMS_W struct
+    SP_POWERMESSAGEWAKE_PARAMS_W struct @Align
       ClassInstallHeader SP_CLASSINSTALL_HEADER <>
       PowerMessageWake WCHAR LINE_LEN * 2 dup (?)
     SP_POWERMESSAGEWAKE_PARAMS_W ends
     _SP_POWERMESSAGEWAKE_PARAMS_W typedef SP_POWERMESSAGEWAKE_PARAMS_W
     PSP_POWERMESSAGEWAKE_PARAMS_W typedef ptr SP_POWERMESSAGEWAKE_PARAMS_W
-    
     ifdef UNICODE
       SP_POWERMESSAGEWAKE_PARAMS typedef SP_POWERMESSAGEWAKE_PARAMS_W
       PSP_POWERMESSAGEWAKE_PARAMS typedef PSP_POWERMESSAGEWAKE_PARAMS_W
@@ -919,7 +888,7 @@ ifndef _INC_SETUPAPI
       SP_POWERMESSAGEWAKE_PARAMS typedef SP_POWERMESSAGEWAKE_PARAMS_A
       PSP_POWERMESSAGEWAKE_PARAMS typedef PSP_POWERMESSAGEWAKE_PARAMS_A
     endif
-    SP_DRVINFO_DATA_V2_A struct
+    SP_DRVINFO_DATA_V2_A struct @Align
       cbSize DWORD ?
       DriverType DWORD ?
       Reserved ULONG_PTR ?
@@ -931,8 +900,7 @@ ifndef _INC_SETUPAPI
     SP_DRVINFO_DATA_V2_A ends
     _SP_DRVINFO_DATA_V2_A typedef SP_DRVINFO_DATA_V2_A
     PSP_DRVINFO_DATA_V2_A typedef ptr SP_DRVINFO_DATA_V2_A
-    
-    SP_DRVINFO_DATA_V2_W struct
+    SP_DRVINFO_DATA_V2_W struct @Align
       cbSize DWORD ?
       DriverType DWORD ?
       Reserved ULONG_PTR ?
@@ -944,8 +912,7 @@ ifndef _INC_SETUPAPI
     SP_DRVINFO_DATA_V2_W ends
     _SP_DRVINFO_DATA_V2_W typedef SP_DRVINFO_DATA_V2_W
     PSP_DRVINFO_DATA_V2_W typedef ptr SP_DRVINFO_DATA_V2_W
-    
-    SP_DRVINFO_DATA_V1_A struct
+    SP_DRVINFO_DATA_V1_A struct @Align
       cbSize DWORD ?
       DriverType DWORD ?
       Reserved ULONG_PTR ?
@@ -955,8 +922,7 @@ ifndef _INC_SETUPAPI
     SP_DRVINFO_DATA_V1_A ends
     _SP_DRVINFO_DATA_V1_A typedef SP_DRVINFO_DATA_V1_A
     PSP_DRVINFO_DATA_V1_A typedef ptr SP_DRVINFO_DATA_V1_A
-    
-    SP_DRVINFO_DATA_V1_W struct
+    SP_DRVINFO_DATA_V1_W struct @Align
       cbSize DWORD ?
       DriverType DWORD ?
       Reserved ULONG_PTR ?
@@ -966,7 +932,6 @@ ifndef _INC_SETUPAPI
     SP_DRVINFO_DATA_V1_W ends
     _SP_DRVINFO_DATA_V1_W typedef SP_DRVINFO_DATA_V1_W
     PSP_DRVINFO_DATA_V1_W typedef ptr SP_DRVINFO_DATA_V1_W
-    
     ifdef UNICODE
       SP_DRVINFO_DATA_V1 typedef SP_DRVINFO_DATA_V1_W
       PSP_DRVINFO_DATA_V1 typedef PSP_DRVINFO_DATA_V1_W
@@ -993,7 +958,7 @@ ifndef _INC_SETUPAPI
       SP_DRVINFO_DATA typedef SP_DRVINFO_DATA_V2
       PSP_DRVINFO_DATA typedef PSP_DRVINFO_DATA_V2
     endif
-    SP_DRVINFO_DETAIL_DATA_A struct
+    SP_DRVINFO_DETAIL_DATA_A struct @Align
       cbSize DWORD ?
       InfDate FILETIME <>
       CompatIDsOffset DWORD ?
@@ -1006,8 +971,7 @@ ifndef _INC_SETUPAPI
     SP_DRVINFO_DETAIL_DATA_A ends
     _SP_DRVINFO_DETAIL_DATA_A typedef SP_DRVINFO_DETAIL_DATA_A
     PSP_DRVINFO_DETAIL_DATA_A typedef ptr SP_DRVINFO_DETAIL_DATA_A
-    
-    SP_DRVINFO_DETAIL_DATA_W struct
+    SP_DRVINFO_DETAIL_DATA_W struct @Align
       cbSize DWORD ?
       InfDate FILETIME <>
       CompatIDsOffset DWORD ?
@@ -1020,7 +984,6 @@ ifndef _INC_SETUPAPI
     SP_DRVINFO_DETAIL_DATA_W ends
     _SP_DRVINFO_DETAIL_DATA_W typedef SP_DRVINFO_DETAIL_DATA_W
     PSP_DRVINFO_DETAIL_DATA_W typedef ptr SP_DRVINFO_DETAIL_DATA_W
-    
     ifdef UNICODE
       SP_DRVINFO_DETAIL_DATA typedef SP_DRVINFO_DETAIL_DATA_W
       PSP_DRVINFO_DETAIL_DATA typedef PSP_DRVINFO_DETAIL_DATA_W
@@ -1028,7 +991,7 @@ ifndef _INC_SETUPAPI
       SP_DRVINFO_DETAIL_DATA typedef SP_DRVINFO_DETAIL_DATA_A
       PSP_DRVINFO_DETAIL_DATA typedef PSP_DRVINFO_DETAIL_DATA_A
     endif
-    SP_DRVINSTALL_PARAMS struct
+    SP_DRVINSTALL_PARAMS struct @Align
       cbSize DWORD ?
       Rank DWORD ?
       Flags DWORD ?
@@ -1037,7 +1000,6 @@ ifndef _INC_SETUPAPI
     SP_DRVINSTALL_PARAMS ends
     _SP_DRVINSTALL_PARAMS typedef SP_DRVINSTALL_PARAMS
     PSP_DRVINSTALL_PARAMS typedef ptr SP_DRVINSTALL_PARAMS
-    
     DNF_DUPDESC equ 00000001h
     DNF_OLDDRIVER equ 00000002h
     DNF_EXCLUDEFROMLIST equ 00000004h
@@ -1084,34 +1046,39 @@ ifndef _INC_SETUPAPI
       DRIVER_UNTRUSTED_RANK equ 80000000h
       DRIVER_W9X_SUSPECT_RANK equ 0C0000000h
     else
+      ifndef DRIVER_HARDWAREID_RANK
       DRIVER_HARDWAREID_RANK equ 00000FFFh
+      endif
       DRIVER_COMPATID_RANK equ 00003FFFh
+      ifndef DRIVER_UNTRUSTED_RANK
       DRIVER_UNTRUSTED_RANK equ 00008000h
+      endif
       DRIVER_UNTRUSTED_HARDWAREID_RANK equ 00008FFFh
       DRIVER_UNTRUSTED_COMPATID_RANK equ 0000BFFFh
+      ifndef DRIVER_W9X_SUSPECT_RANK
       DRIVER_W9X_SUSPECT_RANK equ 0000C000h
+      endif
       DRIVER_W9X_SUSPECT_HARDWAREID_RANK equ 0000CFFFh
       DRIVER_W9X_SUSPECT_COMPATID_RANK equ 0000FFFFh
     endif
     TYPE_PSP_DETSIG_CMPPROC typedef proto WIN_STD_CALL_CONV :HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DEVINFO_DATA, :PVOID
     PSP_DETSIG_CMPPROC typedef ptr TYPE_PSP_DETSIG_CMPPROC
-    COINSTALLER_CONTEXT_DATA struct
+
+    COINSTALLER_CONTEXT_DATA struct @Align
       PostProcessing BOOL ?
       InstallResult DWORD ?
       PrivateData PVOID ?
     COINSTALLER_CONTEXT_DATA ends
     _COINSTALLER_CONTEXT_DATA typedef COINSTALLER_CONTEXT_DATA
     PCOINSTALLER_CONTEXT_DATA typedef ptr COINSTALLER_CONTEXT_DATA
-    
-    SP_CLASSIMAGELIST_DATA struct
+    SP_CLASSIMAGELIST_DATA struct @Align
       cbSize DWORD ?
       ImageList HIMAGELIST ?
       Reserved ULONG_PTR ?
     SP_CLASSIMAGELIST_DATA ends
     _SP_CLASSIMAGELIST_DATA typedef SP_CLASSIMAGELIST_DATA
     PSP_CLASSIMAGELIST_DATA typedef ptr SP_CLASSIMAGELIST_DATA
-    
-    SP_PROPSHEETPAGE_REQUEST struct
+    SP_PROPSHEETPAGE_REQUEST struct @Align
       cbSize DWORD ?
       PageRequested DWORD ?
       DeviceInfoSet HDEVINFO ?
@@ -1119,11 +1086,10 @@ ifndef _INC_SETUPAPI
     SP_PROPSHEETPAGE_REQUEST ends
     _SP_PROPSHEETPAGE_REQUEST typedef SP_PROPSHEETPAGE_REQUEST
     PSP_PROPSHEETPAGE_REQUEST typedef ptr SP_PROPSHEETPAGE_REQUEST
-    
     SPPSR_SELECT_DEVICE_RESOURCES equ 1
     SPPSR_ENUM_BASIC_DEVICE_PROPERTIES equ 2
     SPPSR_ENUM_ADV_DEVICE_PROPERTIES equ 3
-    SP_BACKUP_QUEUE_PARAMS_V2_A struct
+    SP_BACKUP_QUEUE_PARAMS_V2_A struct @Align
       cbSize DWORD ?
       FullInfPath CHAR MAX_PATH dup (?)
       FilenameOffset INT_ ?
@@ -1131,8 +1097,7 @@ ifndef _INC_SETUPAPI
     SP_BACKUP_QUEUE_PARAMS_V2_A ends
     _SP_BACKUP_QUEUE_PARAMS_V2_A typedef SP_BACKUP_QUEUE_PARAMS_V2_A
     PSP_BACKUP_QUEUE_PARAMS_V2_A typedef ptr SP_BACKUP_QUEUE_PARAMS_V2_A
-    
-    SP_BACKUP_QUEUE_PARAMS_V2_W struct
+    SP_BACKUP_QUEUE_PARAMS_V2_W struct @Align
       cbSize DWORD ?
       FullInfPath WCHAR MAX_PATH dup (?)
       FilenameOffset INT_ ?
@@ -1140,23 +1105,20 @@ ifndef _INC_SETUPAPI
     SP_BACKUP_QUEUE_PARAMS_V2_W ends
     _SP_BACKUP_QUEUE_PARAMS_V2_W typedef SP_BACKUP_QUEUE_PARAMS_V2_W
     PSP_BACKUP_QUEUE_PARAMS_V2_W typedef ptr SP_BACKUP_QUEUE_PARAMS_V2_W
-    
-    SP_BACKUP_QUEUE_PARAMS_V1_A struct
+    SP_BACKUP_QUEUE_PARAMS_V1_A struct @Align
       cbSize DWORD ?
       FullInfPath CHAR MAX_PATH dup (?)
       FilenameOffset INT_ ?
     SP_BACKUP_QUEUE_PARAMS_V1_A ends
     _SP_BACKUP_QUEUE_PARAMS_V1_A typedef SP_BACKUP_QUEUE_PARAMS_V1_A
     PSP_BACKUP_QUEUE_PARAMS_V1_A typedef ptr SP_BACKUP_QUEUE_PARAMS_V1_A
-    
-    SP_BACKUP_QUEUE_PARAMS_V1_W struct
+    SP_BACKUP_QUEUE_PARAMS_V1_W struct @Align
       cbSize DWORD ?
       FullInfPath WCHAR MAX_PATH dup (?)
       FilenameOffset INT_ ?
     SP_BACKUP_QUEUE_PARAMS_V1_W ends
     _SP_BACKUP_QUEUE_PARAMS_V1_W typedef SP_BACKUP_QUEUE_PARAMS_V1_W
     PSP_BACKUP_QUEUE_PARAMS_V1_W typedef ptr SP_BACKUP_QUEUE_PARAMS_V1_W
-    
     ifdef UNICODE
       SP_BACKUP_QUEUE_PARAMS_V1 typedef SP_BACKUP_QUEUE_PARAMS_V1_W
       PSP_BACKUP_QUEUE_PARAMS_V1 typedef PSP_BACKUP_QUEUE_PARAMS_V1_W
@@ -1287,28 +1249,36 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupGetInfInformation equ <SetupGetInfInformationW>
     else
+      ifndef SetupGetInfInformation
       SetupGetInfInformation equ <SetupGetInfInformationA>
+      endif
     endif
     @DefProto DllImport, SetupQueryInfFileInformationA, WIN_STD_CALL_CONV,, <:PSP_INF_INFORMATION, :UINT, :PSTR, :DWORD, :PDWORD>, 20
     @DefProto DllImport, SetupQueryInfFileInformationW, WIN_STD_CALL_CONV,, <:PSP_INF_INFORMATION, :UINT, :PWSTR, :DWORD, :PDWORD>, 20
     ifdef UNICODE
       SetupQueryInfFileInformation equ <SetupQueryInfFileInformationW>
     else
+      ifndef SetupQueryInfFileInformation
       SetupQueryInfFileInformation equ <SetupQueryInfFileInformationA>
+      endif
     endif
     @DefProto DllImport, SetupQueryInfOriginalFileInformationA, WIN_STD_CALL_CONV,, <:PSP_INF_INFORMATION, :UINT, :PSP_ALTPLATFORM_INFO, :PSP_ORIGINAL_FILE_INFO_A>, 16
     @DefProto DllImport, SetupQueryInfOriginalFileInformationW, WIN_STD_CALL_CONV,, <:PSP_INF_INFORMATION, :UINT, :PSP_ALTPLATFORM_INFO, :PSP_ORIGINAL_FILE_INFO_W>, 16
     ifdef UNICODE
       SetupQueryInfOriginalFileInformation equ <SetupQueryInfOriginalFileInformationW>
     else
+      ifndef SetupQueryInfOriginalFileInformation
       SetupQueryInfOriginalFileInformation equ <SetupQueryInfOriginalFileInformationA>
+      endif
     endif
     @DefProto DllImport, SetupQueryInfVersionInformationA, WIN_STD_CALL_CONV,, <:PSP_INF_INFORMATION, :UINT, :PCSTR, :PSTR, :DWORD, :PDWORD>, 24
     @DefProto DllImport, SetupQueryInfVersionInformationW, WIN_STD_CALL_CONV,, <:PSP_INF_INFORMATION, :UINT, :PCWSTR, :PWSTR, :DWORD, :PDWORD>, 24
     ifdef UNICODE
       SetupQueryInfVersionInformation equ <SetupQueryInfVersionInformationW>
     else
+      ifndef SetupQueryInfVersionInformation
       SetupQueryInfVersionInformation equ <SetupQueryInfVersionInformationA>
+      endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_LONGHORN
       @DefProto DllImport, SetupGetInfDriverStoreLocationA, WIN_STD_CALL_CONV,, <:PCSTR, :PSP_ALTPLATFORM_INFO, :PCSTR, :PSTR, :DWORD, :PDWORD>, 24
@@ -1316,14 +1286,18 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupGetInfDriverStoreLocation equ <SetupGetInfDriverStoreLocationW>
       else
+        ifndef SetupGetInfDriverStoreLocation
         SetupGetInfDriverStoreLocation equ <SetupGetInfDriverStoreLocationA>
+        endif
       endif
       @DefProto DllImport, SetupGetInfPublishedNameA, WIN_STD_CALL_CONV,, <:PCSTR, :PSTR, :DWORD, :PDWORD>, 16
       @DefProto DllImport, SetupGetInfPublishedNameW, WIN_STD_CALL_CONV,, <:PCWSTR, :PWSTR, :DWORD, :PDWORD>, 16
       ifdef UNICODE
         SetupGetInfPublishedName equ <SetupGetInfPublishedNameW>
       else
+        ifndef SetupGetInfPublishedName
         SetupGetInfPublishedName equ <SetupGetInfPublishedNameA>
+        endif
       endif
     endif
     @DefProto DllImport, SetupGetInfFileListA, WIN_STD_CALL_CONV,, <:PCSTR, :DWORD, :PSTR, :DWORD, :PDWORD>, 20
@@ -1331,14 +1305,18 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupGetInfFileList equ <SetupGetInfFileListW>
     else
+      ifndef SetupGetInfFileList
       SetupGetInfFileList equ <SetupGetInfFileListA>
+      endif
     endif
     @DefProto DllImport, SetupOpenInfFileW, WIN_STD_CALL_CONV,, <:PCWSTR, :PCWSTR, :DWORD, :PUINT>, 16
     @DefProto DllImport, SetupOpenInfFileA, WIN_STD_CALL_CONV,, <:PCSTR, :PCSTR, :DWORD, :PUINT>, 16
     ifdef UNICODE
       SetupOpenInfFile equ <SetupOpenInfFileW>
     else
+      ifndef SetupOpenInfFile
       SetupOpenInfFile equ <SetupOpenInfFileA>
+      endif
     endif
     @DefProto DllImport, SetupOpenMasterInf, WIN_STD_CALL_CONV,, <>, 0
     @DefProto DllImport, SetupOpenAppendInfFileW, WIN_STD_CALL_CONV,, <:PCWSTR, :HINF, :PUINT>, 12
@@ -1346,7 +1324,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupOpenAppendInfFile equ <SetupOpenAppendInfFileW>
     else
+      ifndef SetupOpenAppendInfFile
       SetupOpenAppendInfFile equ <SetupOpenAppendInfFileA>
+      endif
     endif
     @DefProto DllImport, SetupCloseInfFile, WIN_STD_CALL_CONV,, <:HINF>, 4
     @DefProto DllImport, SetupFindFirstLineA, WIN_STD_CALL_CONV,, <:HINF, :PCSTR, :PCSTR, :PINFCONTEXT>, 16
@@ -1354,7 +1334,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupFindFirstLine equ <SetupFindFirstLineW>
     else
+      ifndef SetupFindFirstLine
       SetupFindFirstLine equ <SetupFindFirstLineA>
+      endif
     endif
     @DefProto DllImport, SetupFindNextLine, WIN_STD_CALL_CONV,, <:PINFCONTEXT, :PINFCONTEXT>, 8
     @DefProto DllImport, SetupFindNextMatchLineA, WIN_STD_CALL_CONV,, <:PINFCONTEXT, :PCSTR, :PINFCONTEXT>, 12
@@ -1362,28 +1344,36 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupFindNextMatchLine equ <SetupFindNextMatchLineW>
     else
+      ifndef SetupFindNextMatchLine
       SetupFindNextMatchLine equ <SetupFindNextMatchLineA>
+      endif
     endif
     @DefProto DllImport, SetupGetLineByIndexA, WIN_STD_CALL_CONV,, <:HINF, :PCSTR, :DWORD, :PINFCONTEXT>, 16
     @DefProto DllImport, SetupGetLineByIndexW, WIN_STD_CALL_CONV,, <:HINF, :PCWSTR, :DWORD, :PINFCONTEXT>, 16
     ifdef UNICODE
       SetupGetLineByIndex equ <SetupGetLineByIndexW>
     else
+      ifndef SetupGetLineByIndex
       SetupGetLineByIndex equ <SetupGetLineByIndexA>
+      endif
     endif
     @DefProto DllImport, SetupGetLineCountA, WIN_STD_CALL_CONV,, <:HINF, :PCSTR>, 8
     @DefProto DllImport, SetupGetLineCountW, WIN_STD_CALL_CONV,, <:HINF, :PCWSTR>, 8
     ifdef UNICODE
       SetupGetLineCount equ <SetupGetLineCountW>
     else
+      ifndef SetupGetLineCount
       SetupGetLineCount equ <SetupGetLineCountA>
+      endif
     endif
     @DefProto DllImport, SetupGetLineTextA, WIN_STD_CALL_CONV,, <:PINFCONTEXT, :HINF, :PCSTR, :PCSTR, :PSTR, :DWORD, :PDWORD>, 28
     @DefProto DllImport, SetupGetLineTextW, WIN_STD_CALL_CONV,, <:PINFCONTEXT, :HINF, :PCWSTR, :PCWSTR, :PWSTR, :DWORD, :PDWORD>, 28
     ifdef UNICODE
       SetupGetLineText equ <SetupGetLineTextW>
     else
+      ifndef SetupGetLineText
       SetupGetLineText equ <SetupGetLineTextA>
+      endif
     endif
     @DefProto DllImport, SetupGetFieldCount, WIN_STD_CALL_CONV,, <:PINFCONTEXT>, 4
     @DefProto DllImport, SetupGetStringFieldA, WIN_STD_CALL_CONV,, <:PINFCONTEXT, :DWORD, :PSTR, :DWORD, :PDWORD>, 20
@@ -1391,7 +1381,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupGetStringField equ <SetupGetStringFieldW>
     else
+      ifndef SetupGetStringField
       SetupGetStringField equ <SetupGetStringFieldA>
+      endif
     endif
     @DefProto DllImport, SetupGetIntField, WIN_STD_CALL_CONV,, <:PINFCONTEXT, :DWORD, :PINT>, 12
     @DefProto DllImport, SetupGetMultiSzFieldA, WIN_STD_CALL_CONV,, <:PINFCONTEXT, :DWORD, :PSTR, :DWORD, :LPDWORD>, 20
@@ -1399,7 +1391,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupGetMultiSzField equ <SetupGetMultiSzFieldW>
     else
+      ifndef SetupGetMultiSzField
       SetupGetMultiSzField equ <SetupGetMultiSzFieldA>
+      endif
     endif
     @DefProto DllImport, SetupGetBinaryField, WIN_STD_CALL_CONV,, <:PINFCONTEXT, :DWORD, :PBYTE, :DWORD, :LPDWORD>, 20
     @DefProto DllImport, SetupGetFileCompressionInfoA, WIN_STD_CALL_CONV,, <:PCSTR, :ptr PSTR, :PDWORD, :PDWORD, :PUINT>, 20
@@ -1407,7 +1401,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupGetFileCompressionInfo equ <SetupGetFileCompressionInfoW>
     else
+      ifndef SetupGetFileCompressionInfo
       SetupGetFileCompressionInfo equ <SetupGetFileCompressionInfoA>
+      endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
       @DefProto DllImport, SetupGetFileCompressionInfoExA, WIN_STD_CALL_CONV,, <:PCSTR, :PSTR, :DWORD, :PDWORD, :PDWORD, :PDWORD, :PUINT>, 28
@@ -1415,7 +1411,9 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupGetFileCompressionInfoEx equ <SetupGetFileCompressionInfoExW>
       else
+        ifndef SetupGetFileCompressionInfoEx
         SetupGetFileCompressionInfoEx equ <SetupGetFileCompressionInfoExA>
+        endif
       endif
     endif
     FILE_COMPRESSION_NONE equ 0
@@ -1427,28 +1425,36 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDecompressOrCopyFile equ <SetupDecompressOrCopyFileW>
     else
+      ifndef SetupDecompressOrCopyFile
       SetupDecompressOrCopyFile equ <SetupDecompressOrCopyFileA>
+      endif
     endif
     @DefProto DllImport, SetupGetSourceFileLocationA, WIN_STD_CALL_CONV,, <:HINF, :PINFCONTEXT, :PCSTR, :PUINT, :PSTR, :DWORD, :PDWORD>, 28
     @DefProto DllImport, SetupGetSourceFileLocationW, WIN_STD_CALL_CONV,, <:HINF, :PINFCONTEXT, :PCWSTR, :PUINT, :PWSTR, :DWORD, :PDWORD>, 28
     ifdef UNICODE
       SetupGetSourceFileLocation equ <SetupGetSourceFileLocationW>
     else
+      ifndef SetupGetSourceFileLocation
       SetupGetSourceFileLocation equ <SetupGetSourceFileLocationA>
+      endif
     endif
     @DefProto DllImport, SetupGetSourceFileSizeA, WIN_STD_CALL_CONV,, <:HINF, :PINFCONTEXT, :PCSTR, :PCSTR, :PDWORD, :UINT>, 24
     @DefProto DllImport, SetupGetSourceFileSizeW, WIN_STD_CALL_CONV,, <:HINF, :PINFCONTEXT, :PCWSTR, :PCWSTR, :PDWORD, :UINT>, 24
     ifdef UNICODE
       SetupGetSourceFileSize equ <SetupGetSourceFileSizeW>
     else
+      ifndef SetupGetSourceFileSize
       SetupGetSourceFileSize equ <SetupGetSourceFileSizeA>
+      endif
     endif
     @DefProto DllImport, SetupGetTargetPathA, WIN_STD_CALL_CONV,, <:HINF, :PINFCONTEXT, :PCSTR, :PSTR, :DWORD, :PDWORD>, 24
     @DefProto DllImport, SetupGetTargetPathW, WIN_STD_CALL_CONV,, <:HINF, :PINFCONTEXT, :PCWSTR, :PWSTR, :DWORD, :PDWORD>, 24
     ifdef UNICODE
       SetupGetTargetPath equ <SetupGetTargetPathW>
     else
+      ifndef SetupGetTargetPath
       SetupGetTargetPath equ <SetupGetTargetPathA>
+      endif
     endif
     SRCLIST_TEMPORARY equ 00000001h
     SRCLIST_NOBROWSE equ 00000002h
@@ -1463,7 +1469,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupSetSourceList equ <SetupSetSourceListW>
     else
+      ifndef SetupSetSourceList
       SetupSetSourceList equ <SetupSetSourceListA>
+      endif
     endif
     @DefProto DllImport, SetupCancelTemporarySourceList, WIN_STD_CALL_CONV,, <>, 0
     @DefProto DllImport, SetupAddToSourceListA, WIN_STD_CALL_CONV,, <:DWORD, :PCSTR>, 8
@@ -1471,63 +1479,81 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupAddToSourceList equ <SetupAddToSourceListW>
     else
+      ifndef SetupAddToSourceList
       SetupAddToSourceList equ <SetupAddToSourceListA>
+      endif
     endif
     @DefProto DllImport, SetupRemoveFromSourceListA, WIN_STD_CALL_CONV,, <:DWORD, :PCSTR>, 8
     @DefProto DllImport, SetupRemoveFromSourceListW, WIN_STD_CALL_CONV,, <:DWORD, :PCWSTR>, 8
     ifdef UNICODE
       SetupRemoveFromSourceList equ <SetupRemoveFromSourceListW>
     else
+      ifndef SetupRemoveFromSourceList
       SetupRemoveFromSourceList equ <SetupRemoveFromSourceListA>
+      endif
     endif
     @DefProto DllImport, SetupQuerySourceListA, WIN_STD_CALL_CONV,, <:DWORD, :ptr ptr PCSTR, :PUINT>, 12
     @DefProto DllImport, SetupQuerySourceListW, WIN_STD_CALL_CONV,, <:DWORD, :ptr ptr PCWSTR, :PUINT>, 12
     ifdef UNICODE
       SetupQuerySourceList equ <SetupQuerySourceListW>
     else
+      ifndef SetupQuerySourceList
       SetupQuerySourceList equ <SetupQuerySourceListA>
+      endif
     endif
     @DefProto DllImport, SetupFreeSourceListA, WIN_STD_CALL_CONV,, <:ptr ptr PCSTR, :UINT>, 8
     @DefProto DllImport, SetupFreeSourceListW, WIN_STD_CALL_CONV,, <:ptr ptr PCWSTR, :UINT>, 8
     ifdef UNICODE
       SetupFreeSourceList equ <SetupFreeSourceListW>
     else
+      ifndef SetupFreeSourceList
       SetupFreeSourceList equ <SetupFreeSourceListA>
+      endif
     endif
     @DefProto DllImport, SetupPromptForDiskA, WIN_STD_CALL_CONV,, <:HWND, :PCSTR, :PCSTR, :PCSTR, :PCSTR, :PCSTR, :DWORD, :PSTR, :DWORD, :PDWORD>, 40
     @DefProto DllImport, SetupPromptForDiskW, WIN_STD_CALL_CONV,, <:HWND, :PCWSTR, :PCWSTR, :PCWSTR, :PCWSTR, :PCWSTR, :DWORD, :PWSTR, :DWORD, :PDWORD>, 40
     ifdef UNICODE
       SetupPromptForDisk equ <SetupPromptForDiskW>
     else
+      ifndef SetupPromptForDisk
       SetupPromptForDisk equ <SetupPromptForDiskA>
+      endif
     endif
     @DefProto DllImport, SetupCopyErrorA, WIN_STD_CALL_CONV,, <:HWND, :PCSTR, :PCSTR, :PCSTR, :PCSTR, :PCSTR, :UINT, :DWORD, :PSTR, :DWORD, :PDWORD>, 44
     @DefProto DllImport, SetupCopyErrorW, WIN_STD_CALL_CONV,, <:HWND, :PCWSTR, :PCWSTR, :PCWSTR, :PCWSTR, :PCWSTR, :UINT, :DWORD, :PWSTR, :DWORD, :PDWORD>, 44
     ifdef UNICODE
       SetupCopyError equ <SetupCopyErrorW>
     else
+      ifndef SetupCopyError
       SetupCopyError equ <SetupCopyErrorA>
+      endif
     endif
     @DefProto DllImport, SetupRenameErrorA, WIN_STD_CALL_CONV,, <:HWND, :PCSTR, :PCSTR, :PCSTR, :UINT, :DWORD>, 24
     @DefProto DllImport, SetupRenameErrorW, WIN_STD_CALL_CONV,, <:HWND, :PCWSTR, :PCWSTR, :PCWSTR, :UINT, :DWORD>, 24
     ifdef UNICODE
       SetupRenameError equ <SetupRenameErrorW>
     else
+      ifndef SetupRenameError
       SetupRenameError equ <SetupRenameErrorA>
+      endif
     endif
     @DefProto DllImport, SetupDeleteErrorA, WIN_STD_CALL_CONV,, <:HWND, :PCSTR, :PCSTR, :UINT, :DWORD>, 20
     @DefProto DllImport, SetupDeleteErrorW, WIN_STD_CALL_CONV,, <:HWND, :PCWSTR, :PCWSTR, :UINT, :DWORD>, 20
     ifdef UNICODE
       SetupDeleteError equ <SetupDeleteErrorW>
     else
+      ifndef SetupDeleteError
       SetupDeleteError equ <SetupDeleteErrorA>
+      endif
     endif
     @DefProto DllImport, SetupBackupErrorA, WIN_STD_CALL_CONV,, <:HWND, :PCSTR, :PCSTR, :PCSTR, :UINT, :DWORD>, 24
     @DefProto DllImport, SetupBackupErrorW, WIN_STD_CALL_CONV,, <:HWND, :PCWSTR, :PCWSTR, :PCWSTR, :UINT, :DWORD>, 24
     ifdef UNICODE
       SetupBackupError equ <SetupBackupErrorW>
     else
+      ifndef SetupBackupError
       SetupBackupError equ <SetupBackupErrorA>
+      endif
     endif
     IDF_NOBROWSE equ 00000001h
     IDF_NOSKIP equ 00000002h
@@ -1552,14 +1578,18 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupSetDirectoryId equ <SetupSetDirectoryIdW>
     else
+      ifndef SetupSetDirectoryId
       SetupSetDirectoryId equ <SetupSetDirectoryIdA>
+      endif
     endif
     @DefProto DllImport, SetupSetDirectoryIdExA, WIN_STD_CALL_CONV,, <:HINF, :DWORD, :PCSTR, :DWORD, :DWORD, :PVOID>, 24
     @DefProto DllImport, SetupSetDirectoryIdExW, WIN_STD_CALL_CONV,, <:HINF, :DWORD, :PCWSTR, :DWORD, :DWORD, :PVOID>, 24
     ifdef UNICODE
       SetupSetDirectoryIdEx equ <SetupSetDirectoryIdExW>
     else
+      ifndef SetupSetDirectoryIdEx
       SetupSetDirectoryIdEx equ <SetupSetDirectoryIdExA>
+      endif
     endif
     SETDIRID_NOT_FULL_PATH equ 00000001h
     @DefProto DllImport, SetupGetSourceInfoA, WIN_STD_CALL_CONV,, <:HINF, :UINT, :UINT, :PSTR, :DWORD, :PDWORD>, 24
@@ -1567,7 +1597,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupGetSourceInfo equ <SetupGetSourceInfoW>
     else
+      ifndef SetupGetSourceInfo
       SetupGetSourceInfo equ <SetupGetSourceInfoA>
+      endif
     endif
     SRCINFO_PATH equ 1
     SRCINFO_TAGFILE equ 2
@@ -1575,21 +1607,25 @@ ifndef _INC_SETUPAPI
     SRCINFO_FLAGS equ 4
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
       SRCINFO_TAGFILE2 equ 5
-      SRC_FLAGS_CABFILE equ 0010h
+      SRC_FLAGS_CABFILE equ (0010h)
     endif
     @DefProto DllImport, SetupInstallFileA, WIN_STD_CALL_CONV,, <:HINF, :PINFCONTEXT, :PCSTR, :PCSTR, :PCSTR, :DWORD, :PSP_FILE_CALLBACK_A, :PVOID>, 32
     @DefProto DllImport, SetupInstallFileW, WIN_STD_CALL_CONV,, <:HINF, :PINFCONTEXT, :PCWSTR, :PCWSTR, :PCWSTR, :DWORD, :PSP_FILE_CALLBACK_W, :PVOID>, 32
     ifdef UNICODE
       SetupInstallFile equ <SetupInstallFileW>
     else
+      ifndef SetupInstallFile
       SetupInstallFile equ <SetupInstallFileA>
+      endif
     endif
     @DefProto DllImport, SetupInstallFileExA, WIN_STD_CALL_CONV,, <:HINF, :PINFCONTEXT, :PCSTR, :PCSTR, :PCSTR, :DWORD, :PSP_FILE_CALLBACK_A, :PVOID, :PBOOL>, 36
     @DefProto DllImport, SetupInstallFileExW, WIN_STD_CALL_CONV,, <:HINF, :PINFCONTEXT, :PCWSTR, :PCWSTR, :PCWSTR, :DWORD, :PSP_FILE_CALLBACK_W, :PVOID, :PBOOL>, 36
     ifdef UNICODE
       SetupInstallFileEx equ <SetupInstallFileExW>
     else
+      ifndef SetupInstallFileEx
       SetupInstallFileEx equ <SetupInstallFileExA>
+      endif
     endif
     SP_COPY_DELETESOURCE equ 0000001h
     SP_COPY_REPLACEONLY equ 0000002h
@@ -1641,84 +1677,108 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupSetFileQueueAlternatePlatform equ <SetupSetFileQueueAlternatePlatformW>
     else
+      ifndef SetupSetFileQueueAlternatePlatform
       SetupSetFileQueueAlternatePlatform equ <SetupSetFileQueueAlternatePlatformA>
+      endif
     endif
     @DefProto DllImport, SetupSetPlatformPathOverrideA, WIN_STD_CALL_CONV,, <:PCSTR>, 4
     @DefProto DllImport, SetupSetPlatformPathOverrideW, WIN_STD_CALL_CONV,, <:PCWSTR>, 4
     ifdef UNICODE
       SetupSetPlatformPathOverride equ <SetupSetPlatformPathOverrideW>
     else
+      ifndef SetupSetPlatformPathOverride
       SetupSetPlatformPathOverride equ <SetupSetPlatformPathOverrideA>
+      endif
     endif
     @DefProto DllImport, SetupQueueCopyA, WIN_STD_CALL_CONV,, <:HSPFILEQ, :PCSTR, :PCSTR, :PCSTR, :PCSTR, :PCSTR, :PCSTR, :PCSTR, :DWORD>, 36
     @DefProto DllImport, SetupQueueCopyW, WIN_STD_CALL_CONV,, <:HSPFILEQ, :PCWSTR, :PCWSTR, :PCWSTR, :PCWSTR, :PCWSTR, :PCWSTR, :PCWSTR, :DWORD>, 36
     ifdef UNICODE
       SetupQueueCopy equ <SetupQueueCopyW>
     else
+      ifndef SetupQueueCopy
       SetupQueueCopy equ <SetupQueueCopyA>
+      endif
     endif
     @DefProto DllImport, SetupQueueCopyIndirectA, WIN_STD_CALL_CONV,, <:PSP_FILE_COPY_PARAMS_A>, 4
     @DefProto DllImport, SetupQueueCopyIndirectW, WIN_STD_CALL_CONV,, <:PSP_FILE_COPY_PARAMS_W>, 4
     ifdef UNICODE
       SetupQueueCopyIndirect equ <SetupQueueCopyIndirectW>
     else
+      ifndef SetupQueueCopyIndirect
       SetupQueueCopyIndirect equ <SetupQueueCopyIndirectA>
+      endif
     endif
     @DefProto DllImport, SetupQueueDefaultCopyA, WIN_STD_CALL_CONV,, <:HSPFILEQ, :HINF, :PCSTR, :PCSTR, :PCSTR, :DWORD>, 24
     @DefProto DllImport, SetupQueueDefaultCopyW, WIN_STD_CALL_CONV,, <:HSPFILEQ, :HINF, :PCWSTR, :PCWSTR, :PCWSTR, :DWORD>, 24
     ifdef UNICODE
       SetupQueueDefaultCopy equ <SetupQueueDefaultCopyW>
     else
+      ifndef SetupQueueDefaultCopy
       SetupQueueDefaultCopy equ <SetupQueueDefaultCopyA>
+      endif
     endif
     @DefProto DllImport, SetupQueueCopySectionA, WIN_STD_CALL_CONV,, <:HSPFILEQ, :PCSTR, :HINF, :HINF, :PCSTR, :DWORD>, 24
     @DefProto DllImport, SetupQueueCopySectionW, WIN_STD_CALL_CONV,, <:HSPFILEQ, :PCWSTR, :HINF, :HINF, :PCWSTR, :DWORD>, 24
     ifdef UNICODE
       SetupQueueCopySection equ <SetupQueueCopySectionW>
     else
+      ifndef SetupQueueCopySection
       SetupQueueCopySection equ <SetupQueueCopySectionA>
+      endif
     endif
     @DefProto DllImport, SetupQueueDeleteA, WIN_STD_CALL_CONV,, <:HSPFILEQ, :PCSTR, :PCSTR>, 12
     @DefProto DllImport, SetupQueueDeleteW, WIN_STD_CALL_CONV,, <:HSPFILEQ, :PCWSTR, :PCWSTR>, 12
     ifdef UNICODE
       SetupQueueDelete equ <SetupQueueDeleteW>
     else
+      ifndef SetupQueueDelete
       SetupQueueDelete equ <SetupQueueDeleteA>
+      endif
     endif
     @DefProto DllImport, SetupQueueDeleteSectionA, WIN_STD_CALL_CONV,, <:HSPFILEQ, :HINF, :HINF, :PCSTR>, 16
     @DefProto DllImport, SetupQueueDeleteSectionW, WIN_STD_CALL_CONV,, <:HSPFILEQ, :HINF, :HINF, :PCWSTR>, 16
     ifdef UNICODE
       SetupQueueDeleteSection equ <SetupQueueDeleteSectionW>
     else
+      ifndef SetupQueueDeleteSection
       SetupQueueDeleteSection equ <SetupQueueDeleteSectionA>
+      endif
     endif
     @DefProto DllImport, SetupQueueRenameA, WIN_STD_CALL_CONV,, <:HSPFILEQ, :PCSTR, :PCSTR, :PCSTR, :PCSTR>, 20
     @DefProto DllImport, SetupQueueRenameW, WIN_STD_CALL_CONV,, <:HSPFILEQ, :PCWSTR, :PCWSTR, :PCWSTR, :PCWSTR>, 20
     ifdef UNICODE
       SetupQueueRename equ <SetupQueueRenameW>
     else
+      ifndef SetupQueueRename
       SetupQueueRename equ <SetupQueueRenameA>
+      endif
     endif
     @DefProto DllImport, SetupQueueRenameSectionA, WIN_STD_CALL_CONV,, <:HSPFILEQ, :HINF, :HINF, :PCSTR>, 16
     @DefProto DllImport, SetupQueueRenameSectionW, WIN_STD_CALL_CONV,, <:HSPFILEQ, :HINF, :HINF, :PCWSTR>, 16
     ifdef UNICODE
       SetupQueueRenameSection equ <SetupQueueRenameSectionW>
     else
+      ifndef SetupQueueRenameSection
       SetupQueueRenameSection equ <SetupQueueRenameSectionA>
+      endif
     endif
     @DefProto DllImport, SetupCommitFileQueueA, WIN_STD_CALL_CONV,, <:HWND, :HSPFILEQ, :PSP_FILE_CALLBACK_A, :PVOID>, 16
     @DefProto DllImport, SetupCommitFileQueueW, WIN_STD_CALL_CONV,, <:HWND, :HSPFILEQ, :PSP_FILE_CALLBACK_W, :PVOID>, 16
     ifdef UNICODE
       SetupCommitFileQueue equ <SetupCommitFileQueueW>
     else
+      ifndef SetupCommitFileQueue
       SetupCommitFileQueue equ <SetupCommitFileQueueA>
+      endif
     endif
     @DefProto DllImport, SetupScanFileQueueA, WIN_STD_CALL_CONV,, <:HSPFILEQ, :DWORD, :HWND, :PSP_FILE_CALLBACK_A, :PVOID, :PDWORD>, 24
     @DefProto DllImport, SetupScanFileQueueW, WIN_STD_CALL_CONV,, <:HSPFILEQ, :DWORD, :HWND, :PSP_FILE_CALLBACK_W, :PVOID, :PDWORD>, 24
     ifdef UNICODE
       SetupScanFileQueue equ <SetupScanFileQueueW>
     else
+      ifndef SetupScanFileQueue
       SetupScanFileQueue equ <SetupScanFileQueueA>
+      endif
     endif
     SPQ_SCAN_FILE_PRESENCE equ 00000001h
     SPQ_SCAN_FILE_VALIDITY equ 00000002h
@@ -1755,7 +1815,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupCopyOEMInf equ <SetupCopyOEMInfW>
     else
+      ifndef SetupCopyOEMInf
       SetupCopyOEMInf equ <SetupCopyOEMInfA>
+      endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
       SUOI_FORCEDELETE equ 00000001h
@@ -1769,7 +1831,9 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupUninstallOEMInf equ <SetupUninstallOEMInfW>
       else
+        ifndef SetupUninstallOEMInf
         SetupUninstallOEMInf equ <SetupUninstallOEMInfA>
+        endif
       endif
       @DefProto DllImport, SetupUninstallNewlyCopiedInfs, WIN_STD_CALL_CONV,, <:HSPFILEQ, :DWORD, :PVOID>, 12
     endif
@@ -1778,7 +1842,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupCreateDiskSpaceList equ <SetupCreateDiskSpaceListW>
     else
+      ifndef SetupCreateDiskSpaceList
       SetupCreateDiskSpaceList equ <SetupCreateDiskSpaceListA>
+      endif
     endif
     SPDSL_IGNORE_DISK equ 00000001h
     SPDSL_DISALLOW_NEGATIVE_ADJUST equ 00000002h
@@ -1787,7 +1853,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDuplicateDiskSpaceList equ <SetupDuplicateDiskSpaceListW>
     else
+      ifndef SetupDuplicateDiskSpaceList
       SetupDuplicateDiskSpaceList equ <SetupDuplicateDiskSpaceListA>
+      endif
     endif
     @DefProto DllImport, SetupDestroyDiskSpaceList, WIN_STD_CALL_CONV,, <:HDSKSPC>, 4
     @DefProto DllImport, SetupQueryDrivesInDiskSpaceListA, WIN_STD_CALL_CONV,, <:HDSKSPC, :PSTR, :DWORD, :PDWORD>, 16
@@ -1795,70 +1863,90 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupQueryDrivesInDiskSpaceList equ <SetupQueryDrivesInDiskSpaceListW>
     else
+      ifndef SetupQueryDrivesInDiskSpaceList
       SetupQueryDrivesInDiskSpaceList equ <SetupQueryDrivesInDiskSpaceListA>
+      endif
     endif
     @DefProto DllImport, SetupQuerySpaceRequiredOnDriveA, WIN_STD_CALL_CONV,, <:HDSKSPC, :PCSTR, :ptr LONGLONG, :PVOID, :UINT>, 20
     @DefProto DllImport, SetupQuerySpaceRequiredOnDriveW, WIN_STD_CALL_CONV,, <:HDSKSPC, :PCWSTR, :ptr LONGLONG, :PVOID, :UINT>, 20
     ifdef UNICODE
       SetupQuerySpaceRequiredOnDrive equ <SetupQuerySpaceRequiredOnDriveW>
     else
+      ifndef SetupQuerySpaceRequiredOnDrive
       SetupQuerySpaceRequiredOnDrive equ <SetupQuerySpaceRequiredOnDriveA>
+      endif
     endif
     @DefProto DllImport, SetupAdjustDiskSpaceListA, WIN_STD_CALL_CONV,, <:HDSKSPC, :LPCSTR, :LONGLONG, :PVOID, :UINT>, 24
     @DefProto DllImport, SetupAdjustDiskSpaceListW, WIN_STD_CALL_CONV,, <:HDSKSPC, :LPCWSTR, :LONGLONG, :PVOID, :UINT>, 24
     ifdef UNICODE
       SetupAdjustDiskSpaceList equ <SetupAdjustDiskSpaceListW>
     else
+      ifndef SetupAdjustDiskSpaceList
       SetupAdjustDiskSpaceList equ <SetupAdjustDiskSpaceListA>
+      endif
     endif
     @DefProto DllImport, SetupAddToDiskSpaceListA, WIN_STD_CALL_CONV,, <:HDSKSPC, :PCSTR, :LONGLONG, :UINT, :PVOID, :UINT>, 28
     @DefProto DllImport, SetupAddToDiskSpaceListW, WIN_STD_CALL_CONV,, <:HDSKSPC, :PCWSTR, :LONGLONG, :UINT, :PVOID, :UINT>, 28
     ifdef UNICODE
       SetupAddToDiskSpaceList equ <SetupAddToDiskSpaceListW>
     else
+      ifndef SetupAddToDiskSpaceList
       SetupAddToDiskSpaceList equ <SetupAddToDiskSpaceListA>
+      endif
     endif
     @DefProto DllImport, SetupAddSectionToDiskSpaceListA, WIN_STD_CALL_CONV,, <:HDSKSPC, :HINF, :HINF, :PCSTR, :UINT, :PVOID, :UINT>, 28
     @DefProto DllImport, SetupAddSectionToDiskSpaceListW, WIN_STD_CALL_CONV,, <:HDSKSPC, :HINF, :HINF, :PCWSTR, :UINT, :PVOID, :UINT>, 28
     ifdef UNICODE
       SetupAddSectionToDiskSpaceList equ <SetupAddSectionToDiskSpaceListW>
     else
+      ifndef SetupAddSectionToDiskSpaceList
       SetupAddSectionToDiskSpaceList equ <SetupAddSectionToDiskSpaceListA>
+      endif
     endif
     @DefProto DllImport, SetupAddInstallSectionToDiskSpaceListA, WIN_STD_CALL_CONV,, <:HDSKSPC, :HINF, :HINF, :PCSTR, :PVOID, :UINT>, 24
     @DefProto DllImport, SetupAddInstallSectionToDiskSpaceListW, WIN_STD_CALL_CONV,, <:HDSKSPC, :HINF, :HINF, :PCWSTR, :PVOID, :UINT>, 24
     ifdef UNICODE
       SetupAddInstallSectionToDiskSpaceList equ <SetupAddInstallSectionToDiskSpaceListW>
     else
+      ifndef SetupAddInstallSectionToDiskSpaceList
       SetupAddInstallSectionToDiskSpaceList equ <SetupAddInstallSectionToDiskSpaceListA>
+      endif
     endif
     @DefProto DllImport, SetupRemoveFromDiskSpaceListA, WIN_STD_CALL_CONV,, <:HDSKSPC, :PCSTR, :UINT, :PVOID, :UINT>, 20
     @DefProto DllImport, SetupRemoveFromDiskSpaceListW, WIN_STD_CALL_CONV,, <:HDSKSPC, :PCWSTR, :UINT, :PVOID, :UINT>, 20
     ifdef UNICODE
       SetupRemoveFromDiskSpaceList equ <SetupRemoveFromDiskSpaceListW>
     else
+      ifndef SetupRemoveFromDiskSpaceList
       SetupRemoveFromDiskSpaceList equ <SetupRemoveFromDiskSpaceListA>
+      endif
     endif
     @DefProto DllImport, SetupRemoveSectionFromDiskSpaceListA, WIN_STD_CALL_CONV,, <:HDSKSPC, :HINF, :HINF, :PCSTR, :UINT, :PVOID, :UINT>, 28
     @DefProto DllImport, SetupRemoveSectionFromDiskSpaceListW, WIN_STD_CALL_CONV,, <:HDSKSPC, :HINF, :HINF, :PCWSTR, :UINT, :PVOID, :UINT>, 28
     ifdef UNICODE
       SetupRemoveSectionFromDiskSpaceList equ <SetupRemoveSectionFromDiskSpaceListW>
     else
+      ifndef SetupRemoveSectionFromDiskSpaceList
       SetupRemoveSectionFromDiskSpaceList equ <SetupRemoveSectionFromDiskSpaceListA>
+      endif
     endif
     @DefProto DllImport, SetupRemoveInstallSectionFromDiskSpaceListA, WIN_STD_CALL_CONV,, <:HDSKSPC, :HINF, :HINF, :PCSTR, :PVOID, :UINT>, 24
     @DefProto DllImport, SetupRemoveInstallSectionFromDiskSpaceListW, WIN_STD_CALL_CONV,, <:HDSKSPC, :HINF, :HINF, :PCWSTR, :PVOID, :UINT>, 24
     ifdef UNICODE
       SetupRemoveInstallSectionFromDiskSpaceList equ <SetupRemoveInstallSectionFromDiskSpaceListW>
     else
+      ifndef SetupRemoveInstallSectionFromDiskSpaceList
       SetupRemoveInstallSectionFromDiskSpaceList equ <SetupRemoveInstallSectionFromDiskSpaceListA>
+      endif
     endif
     @DefProto DllImport, SetupIterateCabinetA, WIN_STD_CALL_CONV,, <:PCSTR, :DWORD, :PSP_FILE_CALLBACK_A, :PVOID>, 16
     @DefProto DllImport, SetupIterateCabinetW, WIN_STD_CALL_CONV,, <:PCWSTR, :DWORD, :PSP_FILE_CALLBACK_W, :PVOID>, 16
     ifdef UNICODE
       SetupIterateCabinet equ <SetupIterateCabinetW>
     else
+      ifndef SetupIterateCabinet
       SetupIterateCabinet equ <SetupIterateCabinetA>
+      endif
     endif
     @DefProto DllImport, SetupPromptReboot, WIN_STD_CALL_CONV,, <:HSPFILEQ, :HWND, :BOOL>, 12
     SPFILEQ_FILE_IN_USE equ 00000001h
@@ -1872,33 +1960,35 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDefaultQueueCallback equ <SetupDefaultQueueCallbackW>
     else
+      ifndef SetupDefaultQueueCallback
       SetupDefaultQueueCallback equ <SetupDefaultQueueCallbackA>
+      endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
-      FLG_ADDREG_DELREG_BIT equ 00008000h
+      FLG_ADDREG_DELREG_BIT equ (00008000h)
     endif
-    FLG_ADDREG_BINVALUETYPE equ 00000001h
-    FLG_ADDREG_NOCLOBBER equ 00000002h
-    FLG_ADDREG_DELVAL equ 00000004h
-    FLG_ADDREG_APPEND equ 00000008h
-    FLG_ADDREG_KEYONLY equ 00000010h
-    FLG_ADDREG_OVERWRITEONLY equ 00000020h
+    FLG_ADDREG_BINVALUETYPE equ (00000001h)
+    FLG_ADDREG_NOCLOBBER equ (00000002h)
+    FLG_ADDREG_DELVAL equ (00000004h)
+    FLG_ADDREG_APPEND equ (00000008h)
+    FLG_ADDREG_KEYONLY equ (00000010h)
+    FLG_ADDREG_OVERWRITEONLY equ (00000020h)
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
-      FLG_ADDREG_64BITKEY equ 00001000h
-      FLG_ADDREG_KEYONLY_COMMON equ 00002000h
-      FLG_ADDREG_32BITKEY equ 00004000h
+      FLG_ADDREG_64BITKEY equ (00001000h)
+      FLG_ADDREG_KEYONLY_COMMON equ (00002000h)
+      FLG_ADDREG_32BITKEY equ (00004000h)
     endif
     FLG_ADDREG_TYPE_MASK equ (0FFFF0000h or FLG_ADDREG_BINVALUETYPE)
-    FLG_ADDREG_TYPE_SZ equ 00000000h
-    FLG_ADDREG_TYPE_MULTI_SZ equ 00010000h
-    FLG_ADDREG_TYPE_EXPAND_SZ equ 00020000h
+    FLG_ADDREG_TYPE_SZ equ (00000000h)
+    FLG_ADDREG_TYPE_MULTI_SZ equ (00010000h)
+    FLG_ADDREG_TYPE_EXPAND_SZ equ (00020000h)
     FLG_ADDREG_TYPE_BINARY equ (00000000h or FLG_ADDREG_BINVALUETYPE)
     FLG_ADDREG_TYPE_DWORD equ (00010000h or FLG_ADDREG_BINVALUETYPE)
     FLG_ADDREG_TYPE_NONE equ (00020000h or FLG_ADDREG_BINVALUETYPE)
     if _SETUPAPI_VER ge _WIN32_WINNT_WIN10
       FLG_ADDREG_TYPE_QWORD equ (000B0000h or FLG_ADDREG_BINVALUETYPE)
     endif
-    FLG_DELREG_VALUE equ 00000000h
+    FLG_DELREG_VALUE equ (00000000h)
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
       FLG_DELREG_TYPE_MASK equ <FLG_ADDREG_TYPE_MASK>
       FLG_DELREG_TYPE_SZ equ <FLG_ADDREG_TYPE_SZ>
@@ -1910,40 +2000,42 @@ ifndef _INC_SETUPAPI
       FLG_DELREG_64BITKEY equ <FLG_ADDREG_64BITKEY>
       FLG_DELREG_KEYONLY_COMMON equ <FLG_ADDREG_KEYONLY_COMMON>
       FLG_DELREG_32BITKEY equ <FLG_ADDREG_32BITKEY>
-      FLG_DELREG_OPERATION_MASK equ 000000FEh
+      FLG_DELREG_OPERATION_MASK equ (000000FEh)
       FLG_DELREG_MULTI_SZ_DELSTRING equ (FLG_DELREG_TYPE_MULTI_SZ or FLG_ADDREG_DELREG_BIT or 00000002h)
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WIN10
       FLG_DELREG_TYPE_QWORD equ <FLG_ADDREG_TYPE_QWORD>
     endif
-    FLG_BITREG_CLEARBITS equ 00000000h
-    FLG_BITREG_SETBITS equ 00000001h
+    FLG_BITREG_CLEARBITS equ (00000000h)
+    FLG_BITREG_SETBITS equ (00000001h)
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
-      FLG_BITREG_64BITKEY equ 00001000h
-      FLG_BITREG_32BITKEY equ 00004000h
+      FLG_BITREG_64BITKEY equ (00001000h)
+      FLG_BITREG_32BITKEY equ (00004000h)
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
-      FLG_INI2REG_64BITKEY equ 00001000h
-      FLG_INI2REG_32BITKEY equ 00004000h
+      FLG_INI2REG_64BITKEY equ (00001000h)
+      FLG_INI2REG_32BITKEY equ (00004000h)
     endif
-    FLG_REGSVR_DLLREGISTER equ 00000001h
-    FLG_REGSVR_DLLINSTALL equ 00000002h
-    FLG_PROFITEM_CURRENTUSER equ 00000001h
-    FLG_PROFITEM_DELETE equ 00000002h
-    FLG_PROFITEM_GROUP equ 00000004h
-    FLG_PROFITEM_CSIDL equ 00000008h
-    FLG_ADDPROPERTY_NOCLOBBER equ 00000001h
-    FLG_ADDPROPERTY_OVERWRITEONLY equ 00000002h
-    FLG_ADDPROPERTY_APPEND equ 00000004h
-    FLG_ADDPROPERTY_OR equ 00000008h
-    FLG_ADDPROPERTY_AND equ 00000010h
-    FLG_DELPROPERTY_MULTI_SZ_DELSTRING equ 00000001h
+    FLG_REGSVR_DLLREGISTER equ (00000001h)
+    FLG_REGSVR_DLLINSTALL equ (00000002h)
+    FLG_PROFITEM_CURRENTUSER equ (00000001h)
+    FLG_PROFITEM_DELETE equ (00000002h)
+    FLG_PROFITEM_GROUP equ (00000004h)
+    FLG_PROFITEM_CSIDL equ (00000008h)
+    FLG_ADDPROPERTY_NOCLOBBER equ (00000001h)
+    FLG_ADDPROPERTY_OVERWRITEONLY equ (00000002h)
+    FLG_ADDPROPERTY_APPEND equ (00000004h)
+    FLG_ADDPROPERTY_OR equ (00000008h)
+    FLG_ADDPROPERTY_AND equ (00000010h)
+    FLG_DELPROPERTY_MULTI_SZ_DELSTRING equ (00000001h)
     @DefProto DllImport, SetupInstallFromInfSectionA, WIN_STD_CALL_CONV,, <:HWND, :HINF, :PCSTR, :UINT, :HKEY, :PCSTR, :UINT, :PSP_FILE_CALLBACK_A, :PVOID, :HDEVINFO, :PSP_DEVINFO_DATA>, 44
     @DefProto DllImport, SetupInstallFromInfSectionW, WIN_STD_CALL_CONV,, <:HWND, :HINF, :PCWSTR, :UINT, :HKEY, :PCWSTR, :UINT, :PSP_FILE_CALLBACK_W, :PVOID, :HDEVINFO, :PSP_DEVINFO_DATA>, 44
     ifdef UNICODE
       SetupInstallFromInfSection equ <SetupInstallFromInfSectionW>
     else
+      ifndef SetupInstallFromInfSection
       SetupInstallFromInfSection equ <SetupInstallFromInfSectionA>
+      endif
     endif
     SPINST_LOGCONFIG equ 00000001h
     SPINST_INIFILES equ 00000002h
@@ -1960,10 +2052,14 @@ ifndef _INC_SETUPAPI
         SPINST_PROPERTIES equ 00000400h
         SPINST_ALL equ 000007ffh
       else
+        ifndef SPINST_ALL
         SPINST_ALL equ 000003ffh
+        endif
       endif
     else
+      ifndef SPINST_ALL
       SPINST_ALL equ 000001ffh
+      endif
     endif
     SPINST_SINGLESECTION equ 00010000h
     SPINST_LOGCONFIG_IS_FORCED equ 00020000h
@@ -1979,50 +2075,61 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupInstallFilesFromInfSection equ <SetupInstallFilesFromInfSectionW>
     else
+      ifndef SetupInstallFilesFromInfSection
       SetupInstallFilesFromInfSection equ <SetupInstallFilesFromInfSectionA>
+      endif
     endif
-    SPSVCINST_TAGTOFRONT equ 00000001h
-    SPSVCINST_ASSOCSERVICE equ 00000002h
-    SPSVCINST_DELETEEVENTLOGENTRY equ 00000004h
-    SPSVCINST_NOCLOBBER_DISPLAYNAME equ 00000008h
-    SPSVCINST_NOCLOBBER_STARTTYPE equ 00000010h
-    SPSVCINST_NOCLOBBER_ERRORCONTROL equ 00000020h
-    SPSVCINST_NOCLOBBER_LOADORDERGROUP equ 00000040h
-    SPSVCINST_NOCLOBBER_DEPENDENCIES equ 00000080h
-    SPSVCINST_NOCLOBBER_DESCRIPTION equ 00000100h
-    SPSVCINST_STOPSERVICE equ 00000200h
+    SPSVCINST_TAGTOFRONT equ (00000001h)
+    SPSVCINST_ASSOCSERVICE equ (00000002h)
+    SPSVCINST_DELETEEVENTLOGENTRY equ (00000004h)
+    SPSVCINST_NOCLOBBER_DISPLAYNAME equ (00000008h)
+    SPSVCINST_NOCLOBBER_STARTTYPE equ (00000010h)
+    SPSVCINST_NOCLOBBER_ERRORCONTROL equ (00000020h)
+    SPSVCINST_NOCLOBBER_LOADORDERGROUP equ (00000040h)
+    SPSVCINST_NOCLOBBER_DEPENDENCIES equ (00000080h)
+    SPSVCINST_NOCLOBBER_DESCRIPTION equ (00000100h)
+    SPSVCINST_STOPSERVICE equ (00000200h)
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
-      SPSVCINST_CLOBBER_SECURITY equ 00000400h
+      SPSVCINST_CLOBBER_SECURITY equ (00000400h)
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_LONGHORN
-      SPSVCINST_STARTSERVICE equ 00000800h
+      SPSVCINST_STARTSERVICE equ (00000800h)
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WIN7
-      SPSVCINST_NOCLOBBER_REQUIREDPRIVILEGES equ 00001000h
+      SPSVCINST_NOCLOBBER_REQUIREDPRIVILEGES equ (00001000h)
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WIN10
-      SPSVCINST_NOCLOBBER_TRIGGERS equ 00002000h
+      SPSVCINST_NOCLOBBER_TRIGGERS equ (00002000h)
+      SPSVCINST_NOCLOBBER_SERVICESIDTYPE equ (00004000h)
+      SPSVCINST_NOCLOBBER_DELAYEDAUTOSTART equ (00008000h)
+      SPSVCINST_UNIQUE_NAME equ (00010000h)
     endif
     @DefProto DllImport, SetupInstallServicesFromInfSectionA, WIN_STD_CALL_CONV,, <:HINF, :PCSTR, :DWORD>, 12
     @DefProto DllImport, SetupInstallServicesFromInfSectionW, WIN_STD_CALL_CONV,, <:HINF, :PCWSTR, :DWORD>, 12
     ifdef UNICODE
       SetupInstallServicesFromInfSection equ <SetupInstallServicesFromInfSectionW>
     else
+      ifndef SetupInstallServicesFromInfSection
       SetupInstallServicesFromInfSection equ <SetupInstallServicesFromInfSectionA>
+      endif
     endif
     @DefProto DllImport, SetupInstallServicesFromInfSectionExA, WIN_STD_CALL_CONV,, <:HINF, :PCSTR, :DWORD, :HDEVINFO, :PSP_DEVINFO_DATA, :PVOID, :PVOID>, 28
     @DefProto DllImport, SetupInstallServicesFromInfSectionExW, WIN_STD_CALL_CONV,, <:HINF, :PCWSTR, :DWORD, :HDEVINFO, :PSP_DEVINFO_DATA, :PVOID, :PVOID>, 28
     ifdef UNICODE
       SetupInstallServicesFromInfSectionEx equ <SetupInstallServicesFromInfSectionExW>
     else
+      ifndef SetupInstallServicesFromInfSectionEx
       SetupInstallServicesFromInfSectionEx equ <SetupInstallServicesFromInfSectionExA>
+      endif
     endif
     InstallHinfSectionA proto WIN_STD_CALL_CONV :HWND, :HINSTANCE, :PCSTR, :INT_
     InstallHinfSectionW proto WIN_STD_CALL_CONV :HWND, :HINSTANCE, :PCWSTR, :INT_
     ifdef UNICODE
       InstallHinfSection equ <InstallHinfSectionW>
     else
+      ifndef InstallHinfSection
       InstallHinfSection equ <InstallHinfSectionA>
+      endif
     endif
     HSPFILELOG typedef PVOID
     @DefProto DllImport, SetupInitializeFileLogA, WIN_STD_CALL_CONV,, <:PCSTR, :DWORD>, 8
@@ -2030,7 +2137,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupInitializeFileLog equ <SetupInitializeFileLogW>
     else
+      ifndef SetupInitializeFileLog
       SetupInitializeFileLog equ <SetupInitializeFileLogA>
+      endif
     endif
     SPFILELOG_SYSTEMLOG equ 00000001h
     SPFILELOG_FORCENEW equ 00000002h
@@ -2041,7 +2150,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupLogFile equ <SetupLogFileW>
     else
+      ifndef SetupLogFile
       SetupLogFile equ <SetupLogFileA>
+      endif
     endif
     SPFILELOG_OEMFILE equ 00000001h
     @DefProto DllImport, SetupRemoveFileLogEntryA, WIN_STD_CALL_CONV,, <:HSPFILELOG, :PCSTR, :PCSTR>, 12
@@ -2049,7 +2160,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupRemoveFileLogEntry equ <SetupRemoveFileLogEntryW>
     else
+      ifndef SetupRemoveFileLogEntry
       SetupRemoveFileLogEntry equ <SetupRemoveFileLogEntryA>
+      endif
     endif
     SetupFileLogInfo typedef SDWORD
     SetupFileLogSourceFilename equ 0
@@ -2058,13 +2171,15 @@ ifndef _INC_SETUPAPI
     SetupFileLogDiskDescription equ 3
     SetupFileLogOtherInfo equ 4
     SetupFileLogMax equ 5
-    
+
     @DefProto DllImport, SetupQueryFileLogA, WIN_STD_CALL_CONV,, <:HSPFILELOG, :PCSTR, :PCSTR, :SetupFileLogInfo, :PSTR, :DWORD, :PDWORD>, 28
     @DefProto DllImport, SetupQueryFileLogW, WIN_STD_CALL_CONV,, <:HSPFILELOG, :PCWSTR, :PCWSTR, :SetupFileLogInfo, :PWSTR, :DWORD, :PDWORD>, 28
     ifdef UNICODE
       SetupQueryFileLog equ <SetupQueryFileLogW>
     else
+      ifndef SetupQueryFileLog
       SetupQueryFileLog equ <SetupQueryFileLogA>
+      endif
     endif
     LogSeverity equ <DWORD>
     LogSevInformation equ 00000000h
@@ -2078,22 +2193,26 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupLogError equ <SetupLogErrorW>
     else
+      ifndef SetupLogError
       SetupLogError equ <SetupLogErrorA>
+      endif
     endif
     @DefProto DllImport, SetupCloseLog, WIN_STD_CALL_CONV,, <>, 0
     if _SETUPAPI_VER ge _WIN32_WINNT_LONGHORN
       @DefProto DllImport, SetupGetThreadLogToken, WIN_STD_CALL_CONV,, <>, 0
-      @DefProto DllImport, SetupSetThreadLogToken, WIN_STD_CALL_CONV,, <:SP_LOG_TOKEN>, 4
-      @DefProto DllImport, SetupWriteTextLog, WIN_STD_CALL_CONV,, <:SP_LOG_TOKEN, :DWORD, :DWORD, :PCSTR, :vararg>, 20
-      @DefProto DllImport, SetupWriteTextLogError, WIN_STD_CALL_CONV,, <:SP_LOG_TOKEN, :DWORD, :DWORD, :DWORD, :PCSTR, :vararg>, 24
-      @DefProto DllImport, SetupWriteTextLogInfLine, WIN_STD_CALL_CONV,, <:SP_LOG_TOKEN, :DWORD, :HINF, :PINFCONTEXT>, 16
+      @DefProto DllImport, SetupSetThreadLogToken, WIN_STD_CALL_CONV,, <:SP_LOG_TOKEN>, 8
+      @DefProto DllImport, SetupWriteTextLog, WIN_STD_CALL_CONV,, <:SP_LOG_TOKEN, :DWORD, :DWORD, :PCSTR, :vararg>, 24
+      @DefProto DllImport, SetupWriteTextLogError, WIN_STD_CALL_CONV,, <:SP_LOG_TOKEN, :DWORD, :DWORD, :DWORD, :PCSTR, :vararg>, 28
+      @DefProto DllImport, SetupWriteTextLogInfLine, WIN_STD_CALL_CONV,, <:SP_LOG_TOKEN, :DWORD, :HINF, :PINFCONTEXT>, 20
     endif
     @DefProto DllImport, SetupGetBackupInformationA, WIN_STD_CALL_CONV,, <:HSPFILEQ, :PSP_BACKUP_QUEUE_PARAMS_A>, 8
     @DefProto DllImport, SetupGetBackupInformationW, WIN_STD_CALL_CONV,, <:HSPFILEQ, :PSP_BACKUP_QUEUE_PARAMS_W>, 8
     ifdef UNICODE
       SetupGetBackupInformation equ <SetupGetBackupInformationW>
     else
+      ifndef SetupGetBackupInformation
       SetupGetBackupInformation equ <SetupGetBackupInformationA>
+      endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
       @DefProto DllImport, SetupPrepareQueueForRestoreA, WIN_STD_CALL_CONV,, <:HSPFILEQ, :PCSTR, :DWORD>, 12
@@ -2101,7 +2220,9 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupPrepareQueueForRestore equ <SetupPrepareQueueForRestoreW>
       else
+        ifndef SetupPrepareQueueForRestore
         SetupPrepareQueueForRestore equ <SetupPrepareQueueForRestoreA>
+        endif
       endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
@@ -2114,7 +2235,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiCreateDeviceInfoListEx equ <SetupDiCreateDeviceInfoListExW>
     else
+      ifndef SetupDiCreateDeviceInfoListEx
       SetupDiCreateDeviceInfoListEx equ <SetupDiCreateDeviceInfoListExA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetDeviceInfoListClass, WIN_STD_CALL_CONV,, <:HDEVINFO, :LPGUID>, 8
     @DefProto DllImport, SetupDiGetDeviceInfoListDetailA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_LIST_DETAIL_DATA_A>, 8
@@ -2122,7 +2245,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiGetDeviceInfoListDetail equ <SetupDiGetDeviceInfoListDetailW>
     else
+      ifndef SetupDiGetDeviceInfoListDetail
       SetupDiGetDeviceInfoListDetail equ <SetupDiGetDeviceInfoListDetailA>
+      endif
     endif
     DICD_GENERATE_ID equ 00000001h
     DICD_INHERIT_CLASSDRVS equ 00000002h
@@ -2131,7 +2256,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiCreateDeviceInfo equ <SetupDiCreateDeviceInfoW>
     else
+      ifndef SetupDiCreateDeviceInfo
       SetupDiCreateDeviceInfo equ <SetupDiCreateDeviceInfoA>
+      endif
     endif
     DIOD_INHERIT_CLASSDRVS equ 00000002h
     DIOD_CANCEL_REMOVE equ 00000004h
@@ -2140,14 +2267,18 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiOpenDeviceInfo equ <SetupDiOpenDeviceInfoW>
     else
+      ifndef SetupDiOpenDeviceInfo
       SetupDiOpenDeviceInfo equ <SetupDiOpenDeviceInfoA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetDeviceInstanceIdA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSTR, :DWORD, :PDWORD>, 20
     @DefProto DllImport, SetupDiGetDeviceInstanceIdW, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PWSTR, :DWORD, :PDWORD>, 20
     ifdef UNICODE
       SetupDiGetDeviceInstanceId equ <SetupDiGetDeviceInstanceIdW>
     else
+      ifndef SetupDiGetDeviceInstanceId
       SetupDiGetDeviceInstanceId equ <SetupDiGetDeviceInstanceIdA>
+      endif
     endif
     @DefProto DllImport, SetupDiDeleteDeviceInfo, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA>, 8
     @DefProto DllImport, SetupDiEnumDeviceInfo, WIN_STD_CALL_CONV,, <:HDEVINFO, :DWORD, :PSP_DEVINFO_DATA>, 12
@@ -2159,14 +2290,18 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiCreateDeviceInterface equ <SetupDiCreateDeviceInterfaceW>
     else
+      ifndef SetupDiCreateDeviceInterface
       SetupDiCreateDeviceInterface equ <SetupDiCreateDeviceInterfaceA>
+      endif
     endif
     SetupDiCreateInterfaceDeviceW equ <SetupDiCreateDeviceInterfaceW>
     SetupDiCreateInterfaceDeviceA equ <SetupDiCreateDeviceInterfaceA>
     ifdef UNICODE
       SetupDiCreateInterfaceDevice equ <SetupDiCreateDeviceInterfaceW>
     else
+      ifndef SetupDiCreateInterfaceDevice
       SetupDiCreateInterfaceDevice equ <SetupDiCreateDeviceInterfaceA>
+      endif
     endif
     DIODI_NO_ADD equ 00000001h
     @DefProto DllImport, SetupDiOpenDeviceInterfaceA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PCSTR, :DWORD, :PSP_DEVICE_INTERFACE_DATA>, 16
@@ -2174,14 +2309,18 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiOpenDeviceInterface equ <SetupDiOpenDeviceInterfaceW>
     else
+      ifndef SetupDiOpenDeviceInterface
       SetupDiOpenDeviceInterface equ <SetupDiOpenDeviceInterfaceA>
+      endif
     endif
     SetupDiOpenInterfaceDeviceW equ <SetupDiOpenDeviceInterfaceW>
     SetupDiOpenInterfaceDeviceA equ <SetupDiOpenDeviceInterfaceA>
     ifdef UNICODE
       SetupDiOpenInterfaceDevice equ <SetupDiOpenDeviceInterfaceW>
     else
+      ifndef SetupDiOpenInterfaceDevice
       SetupDiOpenInterfaceDevice equ <SetupDiOpenDeviceInterfaceA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetDeviceInterfaceAlias, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVICE_INTERFACE_DATA, :ptr GUID, :PSP_DEVICE_INTERFACE_DATA>, 16
     SetupDiGetInterfaceDeviceAlias equ <SetupDiGetDeviceInterfaceAlias>
@@ -2194,14 +2333,18 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiGetDeviceInterfaceDetail equ <SetupDiGetDeviceInterfaceDetailW>
     else
+      ifndef SetupDiGetDeviceInterfaceDetail
       SetupDiGetDeviceInterfaceDetail equ <SetupDiGetDeviceInterfaceDetailA>
+      endif
     endif
     SetupDiGetInterfaceDeviceDetailW equ <SetupDiGetDeviceInterfaceDetailW>
     SetupDiGetInterfaceDeviceDetailA equ <SetupDiGetDeviceInterfaceDetailA>
     ifdef UNICODE
       SetupDiGetInterfaceDeviceDetail equ <SetupDiGetDeviceInterfaceDetailW>
     else
+      ifndef SetupDiGetInterfaceDeviceDetail
       SetupDiGetInterfaceDeviceDetail equ <SetupDiGetDeviceInterfaceDetailA>
+      endif
     endif
     @DefProto DllImport, SetupDiInstallDeviceInterfaces, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA>, 8
     SetupDiInstallInterfaceDevices equ <SetupDiInstallDeviceInterfaces>
@@ -2220,28 +2363,36 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiEnumDriverInfo equ <SetupDiEnumDriverInfoW>
     else
+      ifndef SetupDiEnumDriverInfo
       SetupDiEnumDriverInfo equ <SetupDiEnumDriverInfoA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetSelectedDriverA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DRVINFO_DATA_A>, 12
     @DefProto DllImport, SetupDiGetSelectedDriverW, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DRVINFO_DATA_W>, 12
     ifdef UNICODE
       SetupDiGetSelectedDriver equ <SetupDiGetSelectedDriverW>
     else
+      ifndef SetupDiGetSelectedDriver
       SetupDiGetSelectedDriver equ <SetupDiGetSelectedDriverA>
+      endif
     endif
     @DefProto DllImport, SetupDiSetSelectedDriverA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DRVINFO_DATA_A>, 12
     @DefProto DllImport, SetupDiSetSelectedDriverW, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DRVINFO_DATA_W>, 12
     ifdef UNICODE
       SetupDiSetSelectedDriver equ <SetupDiSetSelectedDriverW>
     else
+      ifndef SetupDiSetSelectedDriver
       SetupDiSetSelectedDriver equ <SetupDiSetSelectedDriverA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetDriverInfoDetailA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DRVINFO_DATA_A, :PSP_DRVINFO_DETAIL_DATA_A, :DWORD, :PDWORD>, 24
     @DefProto DllImport, SetupDiGetDriverInfoDetailW, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DRVINFO_DATA_W, :PSP_DRVINFO_DETAIL_DATA_W, :DWORD, :PDWORD>, 24
     ifdef UNICODE
       SetupDiGetDriverInfoDetail equ <SetupDiGetDriverInfoDetailW>
     else
+      ifndef SetupDiGetDriverInfoDetail
       SetupDiGetDriverInfoDetail equ <SetupDiGetDriverInfoDetailA>
+      endif
     endif
     @DefProto DllImport, SetupDiDestroyDriverInfoList, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :DWORD>, 12
     DIGCF_DEFAULT equ 00000001h
@@ -2255,21 +2406,27 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiGetClassDevs equ <SetupDiGetClassDevsW>
     else
+      ifndef SetupDiGetClassDevs
       SetupDiGetClassDevs equ <SetupDiGetClassDevsA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetClassDevsExA, WIN_STD_CALL_CONV,, <:ptr GUID, :PCSTR, :HWND, :DWORD, :HDEVINFO, :PCSTR, :PVOID>, 28
     @DefProto DllImport, SetupDiGetClassDevsExW, WIN_STD_CALL_CONV,, <:ptr GUID, :PCWSTR, :HWND, :DWORD, :HDEVINFO, :PCWSTR, :PVOID>, 28
     ifdef UNICODE
       SetupDiGetClassDevsEx equ <SetupDiGetClassDevsExW>
     else
+      ifndef SetupDiGetClassDevsEx
       SetupDiGetClassDevsEx equ <SetupDiGetClassDevsExA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetINFClassA, WIN_STD_CALL_CONV,, <:PCSTR, :LPGUID, :PSTR, :DWORD, :PDWORD>, 20
     @DefProto DllImport, SetupDiGetINFClassW, WIN_STD_CALL_CONV,, <:PCWSTR, :LPGUID, :PWSTR, :DWORD, :PDWORD>, 20
     ifdef UNICODE
       SetupDiGetINFClass equ <SetupDiGetINFClassW>
     else
+      ifndef SetupDiGetINFClass
       SetupDiGetINFClass equ <SetupDiGetINFClassA>
+      endif
     endif
     DIBCI_NOINSTALLCLASS equ 00000001h
     DIBCI_NODISPLAYCLASS equ 00000002h
@@ -2279,21 +2436,27 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiBuildClassInfoListEx equ <SetupDiBuildClassInfoListExW>
     else
+      ifndef SetupDiBuildClassInfoListEx
       SetupDiBuildClassInfoListEx equ <SetupDiBuildClassInfoListExA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetClassDescriptionA, WIN_STD_CALL_CONV,, <:ptr GUID, :PSTR, :DWORD, :PDWORD>, 16
     @DefProto DllImport, SetupDiGetClassDescriptionW, WIN_STD_CALL_CONV,, <:ptr GUID, :PWSTR, :DWORD, :PDWORD>, 16
     ifdef UNICODE
       SetupDiGetClassDescription equ <SetupDiGetClassDescriptionW>
     else
+      ifndef SetupDiGetClassDescription
       SetupDiGetClassDescription equ <SetupDiGetClassDescriptionA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetClassDescriptionExA, WIN_STD_CALL_CONV,, <:ptr GUID, :PSTR, :DWORD, :PDWORD, :PCSTR, :PVOID>, 24
     @DefProto DllImport, SetupDiGetClassDescriptionExW, WIN_STD_CALL_CONV,, <:ptr GUID, :PWSTR, :DWORD, :PDWORD, :PCWSTR, :PVOID>, 24
     ifdef UNICODE
       SetupDiGetClassDescriptionEx equ <SetupDiGetClassDescriptionExW>
     else
+      ifndef SetupDiGetClassDescriptionEx
       SetupDiGetClassDescriptionEx equ <SetupDiGetClassDescriptionExA>
+      endif
     endif
     @DefProto DllImport, SetupDiCallClassInstaller, WIN_STD_CALL_CONV,, <:DI_FUNCTION, :HDEVINFO, :PSP_DEVINFO_DATA>, 12
     @DefProto DllImport, SetupDiSelectDevice, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA>, 8
@@ -2312,14 +2475,18 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiInstallClass equ <SetupDiInstallClassW>
     else
+      ifndef SetupDiInstallClass
       SetupDiInstallClass equ <SetupDiInstallClassA>
+      endif
     endif
     @DefProto DllImport, SetupDiInstallClassExA, WIN_STD_CALL_CONV,, <:HWND, :PCSTR, :DWORD, :HSPFILEQ, :ptr GUID, :PVOID, :PVOID>, 28
     @DefProto DllImport, SetupDiInstallClassExW, WIN_STD_CALL_CONV,, <:HWND, :PCWSTR, :DWORD, :HSPFILEQ, :ptr GUID, :PVOID, :PVOID>, 28
     ifdef UNICODE
       SetupDiInstallClassEx equ <SetupDiInstallClassExW>
     else
+      ifndef SetupDiInstallClassEx
       SetupDiInstallClassEx equ <SetupDiInstallClassExA>
+      endif
     endif
     @DefProto DllImport, SetupDiOpenClassRegKey, WIN_STD_CALL_CONV,, <:ptr GUID, :REGSAM>, 8
     DIOCR_INSTALLER equ 00000001h
@@ -2329,21 +2496,27 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiOpenClassRegKeyEx equ <SetupDiOpenClassRegKeyExW>
     else
+      ifndef SetupDiOpenClassRegKeyEx
       SetupDiOpenClassRegKeyEx equ <SetupDiOpenClassRegKeyExA>
+      endif
     endif
     @DefProto DllImport, SetupDiCreateDeviceInterfaceRegKeyA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVICE_INTERFACE_DATA, :DWORD, :REGSAM, :HINF, :PCSTR>, 24
     @DefProto DllImport, SetupDiCreateDeviceInterfaceRegKeyW, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVICE_INTERFACE_DATA, :DWORD, :REGSAM, :HINF, :PCWSTR>, 24
     ifdef UNICODE
       SetupDiCreateDeviceInterfaceRegKey equ <SetupDiCreateDeviceInterfaceRegKeyW>
     else
+      ifndef SetupDiCreateDeviceInterfaceRegKey
       SetupDiCreateDeviceInterfaceRegKey equ <SetupDiCreateDeviceInterfaceRegKeyA>
+      endif
     endif
     SetupDiCreateInterfaceDeviceRegKeyW equ <SetupDiCreateDeviceInterfaceRegKeyW>
     SetupDiCreateInterfaceDeviceRegKeyA equ <SetupDiCreateDeviceInterfaceRegKeyA>
     ifdef UNICODE
       SetupDiCreateInterfaceDeviceRegKey equ <SetupDiCreateDeviceInterfaceRegKeyW>
     else
+      ifndef SetupDiCreateInterfaceDeviceRegKey
       SetupDiCreateInterfaceDeviceRegKey equ <SetupDiCreateDeviceInterfaceRegKeyA>
+      endif
     endif
     @DefProto DllImport, SetupDiOpenDeviceInterfaceRegKey, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVICE_INTERFACE_DATA, :DWORD, :REGSAM>, 16
     SetupDiOpenInterfaceDeviceRegKey equ <SetupDiOpenDeviceInterfaceRegKey>
@@ -2357,7 +2530,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiCreateDevRegKey equ <SetupDiCreateDevRegKeyW>
     else
+      ifndef SetupDiCreateDevRegKey
       SetupDiCreateDevRegKey equ <SetupDiCreateDevRegKeyA>
+      endif
     endif
     @DefProto DllImport, SetupDiOpenDevRegKey, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :DWORD, :DWORD, :DWORD, :REGSAM>, 24
     @DefProto DllImport, SetupDiDeleteDevRegKey, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :DWORD, :DWORD, :DWORD>, 20
@@ -2367,7 +2542,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiGetHwProfileListEx equ <SetupDiGetHwProfileListExW>
     else
+      ifndef SetupDiGetHwProfileListEx
       SetupDiGetHwProfileListEx equ <SetupDiGetHwProfileListExA>
+      endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_LONGHORN
       @DefProto DllImport, SetupDiGetDevicePropertyKeys, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :ptr DEVPROPKEY, :DWORD, :PDWORD, :DWORD>, 24
@@ -2412,58 +2589,60 @@ ifndef _INC_SETUPAPI
         SetupDiSetClassPropertyEx equ <SetupDiSetClassPropertyExW>
       endif
     endif
-    SPDRP_DEVICEDESC equ 00000000h
-    SPDRP_HARDWAREID equ 00000001h
-    SPDRP_COMPATIBLEIDS equ 00000002h
-    SPDRP_UNUSED0 equ 00000003h
-    SPDRP_SERVICE equ 00000004h
-    SPDRP_UNUSED1 equ 00000005h
-    SPDRP_UNUSED2 equ 00000006h
-    SPDRP_CLASS equ 00000007h
-    SPDRP_CLASSGUID equ 00000008h
-    SPDRP_DRIVER equ 00000009h
-    SPDRP_CONFIGFLAGS equ 0000000Ah
-    SPDRP_MFG equ 0000000Bh
-    SPDRP_FRIENDLYNAME equ 0000000Ch
-    SPDRP_LOCATION_INFORMATION equ 0000000Dh
-    SPDRP_PHYSICAL_DEVICE_OBJECT_NAME equ 0000000Eh
-    SPDRP_CAPABILITIES equ 0000000Fh
-    SPDRP_UI_NUMBER equ 00000010h
-    SPDRP_UPPERFILTERS equ 00000011h
-    SPDRP_LOWERFILTERS equ 00000012h
-    SPDRP_BUSTYPEGUID equ 00000013h
-    SPDRP_LEGACYBUSTYPE equ 00000014h
-    SPDRP_BUSNUMBER equ 00000015h
-    SPDRP_ENUMERATOR_NAME equ 00000016h
-    SPDRP_SECURITY equ 00000017h
-    SPDRP_SECURITY_SDS equ 00000018h
-    SPDRP_DEVTYPE equ 00000019h
-    SPDRP_EXCLUSIVE equ 0000001Ah
-    SPDRP_CHARACTERISTICS equ 0000001Bh
-    SPDRP_ADDRESS equ 0000001Ch
-    SPDRP_UI_NUMBER_DESC_FORMAT equ 0000001Dh
-    SPDRP_DEVICE_POWER_DATA equ 0000001Eh
-    SPDRP_REMOVAL_POLICY equ 0000001Fh
-    SPDRP_REMOVAL_POLICY_HW_DEFAULT equ 00000020h
-    SPDRP_REMOVAL_POLICY_OVERRIDE equ 00000021h
-    SPDRP_INSTALL_STATE equ 00000022h
-    SPDRP_LOCATION_PATHS equ 00000023h
-    SPDRP_BASE_CONTAINERID equ 00000024h
-    SPDRP_MAXIMUM_PROPERTY equ 00000025h
-    SPCRP_UPPERFILTERS equ 00000011h
-    SPCRP_LOWERFILTERS equ 00000012h
-    SPCRP_SECURITY equ 00000017h
-    SPCRP_SECURITY_SDS equ 00000018h
-    SPCRP_DEVTYPE equ 00000019h
-    SPCRP_EXCLUSIVE equ 0000001Ah
-    SPCRP_CHARACTERISTICS equ 0000001Bh
-    SPCRP_MAXIMUM_PROPERTY equ 0000001Ch
+    SPDRP_DEVICEDESC equ (00000000h)
+    SPDRP_HARDWAREID equ (00000001h)
+    SPDRP_COMPATIBLEIDS equ (00000002h)
+    SPDRP_UNUSED0 equ (00000003h)
+    SPDRP_SERVICE equ (00000004h)
+    SPDRP_UNUSED1 equ (00000005h)
+    SPDRP_UNUSED2 equ (00000006h)
+    SPDRP_CLASS equ (00000007h)
+    SPDRP_CLASSGUID equ (00000008h)
+    SPDRP_DRIVER equ (00000009h)
+    SPDRP_CONFIGFLAGS equ (0000000Ah)
+    SPDRP_MFG equ (0000000Bh)
+    SPDRP_FRIENDLYNAME equ (0000000Ch)
+    SPDRP_LOCATION_INFORMATION equ (0000000Dh)
+    SPDRP_PHYSICAL_DEVICE_OBJECT_NAME equ (0000000Eh)
+    SPDRP_CAPABILITIES equ (0000000Fh)
+    SPDRP_UI_NUMBER equ (00000010h)
+    SPDRP_UPPERFILTERS equ (00000011h)
+    SPDRP_LOWERFILTERS equ (00000012h)
+    SPDRP_BUSTYPEGUID equ (00000013h)
+    SPDRP_LEGACYBUSTYPE equ (00000014h)
+    SPDRP_BUSNUMBER equ (00000015h)
+    SPDRP_ENUMERATOR_NAME equ (00000016h)
+    SPDRP_SECURITY equ (00000017h)
+    SPDRP_SECURITY_SDS equ (00000018h)
+    SPDRP_DEVTYPE equ (00000019h)
+    SPDRP_EXCLUSIVE equ (0000001Ah)
+    SPDRP_CHARACTERISTICS equ (0000001Bh)
+    SPDRP_ADDRESS equ (0000001Ch)
+    SPDRP_UI_NUMBER_DESC_FORMAT equ (0000001Dh)
+    SPDRP_DEVICE_POWER_DATA equ (0000001Eh)
+    SPDRP_REMOVAL_POLICY equ (0000001Fh)
+    SPDRP_REMOVAL_POLICY_HW_DEFAULT equ (00000020h)
+    SPDRP_REMOVAL_POLICY_OVERRIDE equ (00000021h)
+    SPDRP_INSTALL_STATE equ (00000022h)
+    SPDRP_LOCATION_PATHS equ (00000023h)
+    SPDRP_BASE_CONTAINERID equ (00000024h)
+    SPDRP_MAXIMUM_PROPERTY equ (00000025h)
+    SPCRP_UPPERFILTERS equ (00000011h)
+    SPCRP_LOWERFILTERS equ (00000012h)
+    SPCRP_SECURITY equ (00000017h)
+    SPCRP_SECURITY_SDS equ (00000018h)
+    SPCRP_DEVTYPE equ (00000019h)
+    SPCRP_EXCLUSIVE equ (0000001Ah)
+    SPCRP_CHARACTERISTICS equ (0000001Bh)
+    SPCRP_MAXIMUM_PROPERTY equ (0000001Ch)
     @DefProto DllImport, SetupDiGetDeviceRegistryPropertyA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :DWORD, :PDWORD, :PBYTE, :DWORD, :PDWORD>, 28
     @DefProto DllImport, SetupDiGetDeviceRegistryPropertyW, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :DWORD, :PDWORD, :PBYTE, :DWORD, :PDWORD>, 28
     ifdef UNICODE
       SetupDiGetDeviceRegistryProperty equ <SetupDiGetDeviceRegistryPropertyW>
     else
+      ifndef SetupDiGetDeviceRegistryProperty
       SetupDiGetDeviceRegistryProperty equ <SetupDiGetDeviceRegistryPropertyA>
+      endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
       @DefProto DllImport, SetupDiGetClassRegistryPropertyA, WIN_STD_CALL_CONV,, <:ptr GUID, :DWORD, :PDWORD, :PBYTE, :DWORD, :PDWORD, :PCSTR, :PVOID>, 32
@@ -2471,7 +2650,9 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupDiGetClassRegistryProperty equ <SetupDiGetClassRegistryPropertyW>
       else
+        ifndef SetupDiGetClassRegistryProperty
         SetupDiGetClassRegistryProperty equ <SetupDiGetClassRegistryPropertyA>
+        endif
       endif
     endif
     @DefProto DllImport, SetupDiSetDeviceRegistryPropertyA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :DWORD, :ptr BYTE, :DWORD>, 20
@@ -2479,7 +2660,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiSetDeviceRegistryProperty equ <SetupDiSetDeviceRegistryPropertyW>
     else
+      ifndef SetupDiSetDeviceRegistryProperty
       SetupDiSetDeviceRegistryProperty equ <SetupDiSetDeviceRegistryPropertyA>
+      endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
       @DefProto DllImport, SetupDiSetClassRegistryPropertyA, WIN_STD_CALL_CONV,, <:ptr GUID, :DWORD, :ptr BYTE, :DWORD, :PCSTR, :PVOID>, 24
@@ -2487,7 +2670,9 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupDiSetClassRegistryProperty equ <SetupDiSetClassRegistryPropertyW>
       else
+        ifndef SetupDiSetClassRegistryProperty
         SetupDiSetClassRegistryProperty equ <SetupDiSetClassRegistryPropertyA>
+        endif
       endif
     endif
     @DefProto DllImport, SetupDiGetDeviceInstallParamsA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DEVINSTALL_PARAMS_A>, 12
@@ -2495,42 +2680,54 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiGetDeviceInstallParams equ <SetupDiGetDeviceInstallParamsW>
     else
+      ifndef SetupDiGetDeviceInstallParams
       SetupDiGetDeviceInstallParams equ <SetupDiGetDeviceInstallParamsA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetClassInstallParamsA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_CLASSINSTALL_HEADER, :DWORD, :PDWORD>, 20
     @DefProto DllImport, SetupDiGetClassInstallParamsW, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_CLASSINSTALL_HEADER, :DWORD, :PDWORD>, 20
     ifdef UNICODE
       SetupDiGetClassInstallParams equ <SetupDiGetClassInstallParamsW>
     else
+      ifndef SetupDiGetClassInstallParams
       SetupDiGetClassInstallParams equ <SetupDiGetClassInstallParamsA>
+      endif
     endif
     @DefProto DllImport, SetupDiSetDeviceInstallParamsA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DEVINSTALL_PARAMS_A>, 12
     @DefProto DllImport, SetupDiSetDeviceInstallParamsW, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DEVINSTALL_PARAMS_W>, 12
     ifdef UNICODE
       SetupDiSetDeviceInstallParams equ <SetupDiSetDeviceInstallParamsW>
     else
+      ifndef SetupDiSetDeviceInstallParams
       SetupDiSetDeviceInstallParams equ <SetupDiSetDeviceInstallParamsA>
+      endif
     endif
     @DefProto DllImport, SetupDiSetClassInstallParamsA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_CLASSINSTALL_HEADER, :DWORD>, 16
     @DefProto DllImport, SetupDiSetClassInstallParamsW, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_CLASSINSTALL_HEADER, :DWORD>, 16
     ifdef UNICODE
       SetupDiSetClassInstallParams equ <SetupDiSetClassInstallParamsW>
     else
+      ifndef SetupDiSetClassInstallParams
       SetupDiSetClassInstallParams equ <SetupDiSetClassInstallParamsA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetDriverInstallParamsA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DRVINFO_DATA_A, :PSP_DRVINSTALL_PARAMS>, 16
     @DefProto DllImport, SetupDiGetDriverInstallParamsW, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DRVINFO_DATA_W, :PSP_DRVINSTALL_PARAMS>, 16
     ifdef UNICODE
       SetupDiGetDriverInstallParams equ <SetupDiGetDriverInstallParamsW>
     else
+      ifndef SetupDiGetDriverInstallParams
       SetupDiGetDriverInstallParams equ <SetupDiGetDriverInstallParamsA>
+      endif
     endif
     @DefProto DllImport, SetupDiSetDriverInstallParamsA, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DRVINFO_DATA_A, :PSP_DRVINSTALL_PARAMS>, 16
     @DefProto DllImport, SetupDiSetDriverInstallParamsW, WIN_STD_CALL_CONV,, <:HDEVINFO, :PSP_DEVINFO_DATA, :PSP_DRVINFO_DATA_W, :PSP_DRVINSTALL_PARAMS>, 16
     ifdef UNICODE
       SetupDiSetDriverInstallParams equ <SetupDiSetDriverInstallParamsW>
     else
+      ifndef SetupDiSetDriverInstallParams
       SetupDiSetDriverInstallParams equ <SetupDiSetDriverInstallParamsA>
+      endif
     endif
     @DefProto DllImport, SetupDiLoadClassIcon, WIN_STD_CALL_CONV,, <:ptr GUID, :ptr HICON, :PINT>, 12
     if _SETUPAPI_VER ge _WIN32_WINNT_LONGHORN
@@ -2539,7 +2736,7 @@ ifndef _INC_SETUPAPI
     DMI_MASK equ 00000001h
     DMI_BKCOLOR equ 00000002h
     DMI_USERECT equ 00000004h
-    @DefProto DllImport, SetupDiDrawMiniIcon, WIN_STD_CALL_CONV,, <:HDC, :RECT, :INT_, :DWORD>, 16
+    @DefProto DllImport, SetupDiDrawMiniIcon, WIN_STD_CALL_CONV,, <:HDC, :RECT, :INT_, :DWORD>, 28
     @DefProto DllImport, SetupDiGetClassBitmapIndex, WIN_STD_CALL_CONV,, <:ptr GUID, :PINT>, 8
     @DefProto DllImport, SetupDiGetClassImageList, WIN_STD_CALL_CONV,, <:PSP_CLASSIMAGELIST_DATA>, 4
     @DefProto DllImport, SetupDiGetClassImageListExA, WIN_STD_CALL_CONV,, <:PSP_CLASSIMAGELIST_DATA, :PCSTR, :PVOID>, 12
@@ -2547,7 +2744,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiGetClassImageListEx equ <SetupDiGetClassImageListExW>
     else
+      ifndef SetupDiGetClassImageListEx
       SetupDiGetClassImageListEx equ <SetupDiGetClassImageListExA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetClassImageIndex, WIN_STD_CALL_CONV,, <:PSP_CLASSIMAGELIST_DATA, :ptr GUID, :PINT>, 12
     @DefProto DllImport, SetupDiDestroyClassImageList, WIN_STD_CALL_CONV,, <:PSP_CLASSIMAGELIST_DATA>, 4
@@ -2562,7 +2761,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiGetClassDevPropertySheets equ <SetupDiGetClassDevPropertySheetsW>
     else
+      ifndef SetupDiGetClassDevPropertySheets
       SetupDiGetClassDevPropertySheets equ <SetupDiGetClassDevPropertySheetsA>
+      endif
     endif
     IDI_RESOURCEFIRST equ 159
     IDI_RESOURCE equ 159
@@ -2582,42 +2783,54 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiClassNameFromGuid equ <SetupDiClassNameFromGuidW>
     else
+      ifndef SetupDiClassNameFromGuid
       SetupDiClassNameFromGuid equ <SetupDiClassNameFromGuidA>
+      endif
     endif
     @DefProto DllImport, SetupDiClassNameFromGuidExA, WIN_STD_CALL_CONV,, <:ptr GUID, :PSTR, :DWORD, :PDWORD, :PCSTR, :PVOID>, 24
     @DefProto DllImport, SetupDiClassNameFromGuidExW, WIN_STD_CALL_CONV,, <:ptr GUID, :PWSTR, :DWORD, :PDWORD, :PCWSTR, :PVOID>, 24
     ifdef UNICODE
       SetupDiClassNameFromGuidEx equ <SetupDiClassNameFromGuidExW>
     else
+      ifndef SetupDiClassNameFromGuidEx
       SetupDiClassNameFromGuidEx equ <SetupDiClassNameFromGuidExA>
+      endif
     endif
     @DefProto DllImport, SetupDiClassGuidsFromNameA, WIN_STD_CALL_CONV,, <:PCSTR, :LPGUID, :DWORD, :PDWORD>, 16
     @DefProto DllImport, SetupDiClassGuidsFromNameW, WIN_STD_CALL_CONV,, <:PCWSTR, :LPGUID, :DWORD, :PDWORD>, 16
     ifdef UNICODE
       SetupDiClassGuidsFromName equ <SetupDiClassGuidsFromNameW>
     else
+      ifndef SetupDiClassGuidsFromName
       SetupDiClassGuidsFromName equ <SetupDiClassGuidsFromNameA>
+      endif
     endif
     @DefProto DllImport, SetupDiClassGuidsFromNameExA, WIN_STD_CALL_CONV,, <:PCSTR, :LPGUID, :DWORD, :PDWORD, :PCSTR, :PVOID>, 24
     @DefProto DllImport, SetupDiClassGuidsFromNameExW, WIN_STD_CALL_CONV,, <:PCWSTR, :LPGUID, :DWORD, :PDWORD, :PCWSTR, :PVOID>, 24
     ifdef UNICODE
       SetupDiClassGuidsFromNameEx equ <SetupDiClassGuidsFromNameExW>
     else
+      ifndef SetupDiClassGuidsFromNameEx
       SetupDiClassGuidsFromNameEx equ <SetupDiClassGuidsFromNameExA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetHwProfileFriendlyNameA, WIN_STD_CALL_CONV,, <:DWORD, :PSTR, :DWORD, :PDWORD>, 16
     @DefProto DllImport, SetupDiGetHwProfileFriendlyNameW, WIN_STD_CALL_CONV,, <:DWORD, :PWSTR, :DWORD, :PDWORD>, 16
     ifdef UNICODE
       SetupDiGetHwProfileFriendlyName equ <SetupDiGetHwProfileFriendlyNameW>
     else
+      ifndef SetupDiGetHwProfileFriendlyName
       SetupDiGetHwProfileFriendlyName equ <SetupDiGetHwProfileFriendlyNameA>
+      endif
     endif
     @DefProto DllImport, SetupDiGetHwProfileFriendlyNameExA, WIN_STD_CALL_CONV,, <:DWORD, :PSTR, :DWORD, :PDWORD, :PCSTR, :PVOID>, 24
     @DefProto DllImport, SetupDiGetHwProfileFriendlyNameExW, WIN_STD_CALL_CONV,, <:DWORD, :PWSTR, :DWORD, :PDWORD, :PCWSTR, :PVOID>, 24
     ifdef UNICODE
       SetupDiGetHwProfileFriendlyNameEx equ <SetupDiGetHwProfileFriendlyNameExW>
     else
+      ifndef SetupDiGetHwProfileFriendlyNameEx
       SetupDiGetHwProfileFriendlyNameEx equ <SetupDiGetHwProfileFriendlyNameExA>
+      endif
     endif
     SPWPT_SELECTDEVICE equ 00000001h
     SPWP_USE_DEVINFO_DATA equ 00000001h
@@ -2630,7 +2843,9 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupDiGetActualModelsSection equ <SetupDiGetActualModelsSectionW>
       else
+        ifndef SetupDiGetActualModelsSection
         SetupDiGetActualModelsSection equ <SetupDiGetActualModelsSectionA>
+        endif
       endif
     endif
     @DefProto DllImport, SetupDiGetActualSectionToInstallA, WIN_STD_CALL_CONV,, <:HINF, :PCSTR, :PSTR, :DWORD, :PDWORD, :ptr PSTR>, 24
@@ -2638,7 +2853,9 @@ ifndef _INC_SETUPAPI
     ifdef UNICODE
       SetupDiGetActualSectionToInstall equ <SetupDiGetActualSectionToInstallW>
     else
+      ifndef SetupDiGetActualSectionToInstall
       SetupDiGetActualSectionToInstall equ <SetupDiGetActualSectionToInstallA>
+      endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
       @DefProto DllImport, SetupDiGetActualSectionToInstallExA, WIN_STD_CALL_CONV,, <:HINF, :PCSTR, :PSP_ALTPLATFORM_INFO, :PSTR, :DWORD, :PDWORD, :ptr PSTR, :PVOID>, 32
@@ -2646,7 +2863,9 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupDiGetActualSectionToInstallEx equ <SetupDiGetActualSectionToInstallExW>
       else
+        ifndef SetupDiGetActualSectionToInstallEx
         SetupDiGetActualSectionToInstallEx equ <SetupDiGetActualSectionToInstallExA>
+        endif
       endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
@@ -2655,11 +2874,13 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupEnumInfSections equ <SetupEnumInfSectionsW>
       else
+        ifndef SetupEnumInfSections
         SetupEnumInfSections equ <SetupEnumInfSectionsA>
+        endif
       endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
-      SP_INF_SIGNER_INFO_V1_A struct
+      SP_INF_SIGNER_INFO_V1_A struct @Align
         cbSize DWORD ?
         CatalogFile CHAR MAX_PATH dup (?)
         DigitalSigner CHAR MAX_PATH dup (?)
@@ -2667,8 +2888,7 @@ ifndef _INC_SETUPAPI
       SP_INF_SIGNER_INFO_V1_A ends
       _SP_INF_SIGNER_INFO_V1_A typedef SP_INF_SIGNER_INFO_V1_A
       PSP_INF_SIGNER_INFO_V1_A typedef ptr SP_INF_SIGNER_INFO_V1_A
-      
-      SP_INF_SIGNER_INFO_V1_W struct
+      SP_INF_SIGNER_INFO_V1_W struct @Align
         cbSize DWORD ?
         CatalogFile WCHAR MAX_PATH dup (?)
         DigitalSigner WCHAR MAX_PATH dup (?)
@@ -2676,7 +2896,6 @@ ifndef _INC_SETUPAPI
       SP_INF_SIGNER_INFO_V1_W ends
       _SP_INF_SIGNER_INFO_V1_W typedef SP_INF_SIGNER_INFO_V1_W
       PSP_INF_SIGNER_INFO_V1_W typedef ptr SP_INF_SIGNER_INFO_V1_W
-      
       ifdef UNICODE
         SP_INF_SIGNER_INFO_V1 typedef SP_INF_SIGNER_INFO_V1_W
         PSP_INF_SIGNER_INFO_V1 typedef PSP_INF_SIGNER_INFO_V1_W
@@ -2685,7 +2904,7 @@ ifndef _INC_SETUPAPI
         PSP_INF_SIGNER_INFO_V1 typedef PSP_INF_SIGNER_INFO_V1_A
       endif
       if _SETUPAPI_VER ge _WIN32_WINNT_LONGHORN
-        SP_INF_SIGNER_INFO_V2_A struct
+        SP_INF_SIGNER_INFO_V2_A struct @Align
           cbSize DWORD ?
           CatalogFile CHAR MAX_PATH dup (?)
           DigitalSigner CHAR MAX_PATH dup (?)
@@ -2694,8 +2913,7 @@ ifndef _INC_SETUPAPI
         SP_INF_SIGNER_INFO_V2_A ends
         _SP_INF_SIGNER_INFO_V2_A typedef SP_INF_SIGNER_INFO_V2_A
         PSP_INF_SIGNER_INFO_V2_A typedef ptr SP_INF_SIGNER_INFO_V2_A
-        
-        SP_INF_SIGNER_INFO_V2_W struct
+        SP_INF_SIGNER_INFO_V2_W struct @Align
           cbSize DWORD ?
           CatalogFile WCHAR MAX_PATH dup (?)
           DigitalSigner WCHAR MAX_PATH dup (?)
@@ -2704,7 +2922,6 @@ ifndef _INC_SETUPAPI
         SP_INF_SIGNER_INFO_V2_W ends
         _SP_INF_SIGNER_INFO_V2_W typedef SP_INF_SIGNER_INFO_V2_W
         PSP_INF_SIGNER_INFO_V2_W typedef ptr SP_INF_SIGNER_INFO_V2_W
-        
         ifdef UNICODE
           SP_INF_SIGNER_INFO_V2 typedef SP_INF_SIGNER_INFO_V2_W
           PSP_INF_SIGNER_INFO_V2 typedef PSP_INF_SIGNER_INFO_V2_W
@@ -2744,7 +2961,9 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupVerifyInfFile equ <SetupVerifyInfFileW>
       else
+        ifndef SetupVerifyInfFile
         SetupVerifyInfFile equ <SetupVerifyInfFileA>
+        endif
       endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WINXP
@@ -2754,7 +2973,9 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupDiGetCustomDeviceProperty equ <SetupDiGetCustomDevicePropertyW>
       else
+        ifndef SetupDiGetCustomDeviceProperty
         SetupDiGetCustomDeviceProperty equ <SetupDiGetCustomDevicePropertyA>
+        endif
       endif
     endif
     if _SETUPAPI_VER ge _WIN32_WINNT_WS03
@@ -2764,15 +2985,12 @@ ifndef _INC_SETUPAPI
       ifdef UNICODE
         SetupConfigureWmiFromInfSection equ <SetupConfigureWmiFromInfSectionW>
       else
+        ifndef SetupConfigureWmiFromInfSection
         SetupConfigureWmiFromInfSection equ <SetupConfigureWmiFromInfSectionA>
+        endif
       endif
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
-    include poppack.inc
-    if Defined(_MSC_VER) and (_MSC_VER ge 1200)
-    endif
+    ;[...]
+    @PackPop
   endif
 endif
- 

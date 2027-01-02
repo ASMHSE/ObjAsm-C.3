@@ -477,10 +477,10 @@ IsString? endp
 ;               + if '*' is found before next ';' or ',', then it is a function.
 ;               + if '(' is found before next ';' or ',', then it is a function.
 ;               + if '{' is found before next ';' or ',', then it is a structure.
-; Arguments:  None.
+; Arguments:  Arg1: TRUE to ignore "__declspec(...)", used for "struct" and "union".
 ; Return:     eax = TRUE if it is a function, otherwise FALSE.
 
-IsFunction? proc
+IsFunction? proc bSkipDeclSpec:DWORD
   local dReturn:DWORD, InpStat:INP_STAT
 
   OCall xbx::IncFile.InputStatusSave, addr InpStat
@@ -490,6 +490,18 @@ IsFunction? proc
     OCall xbx::IncFile.GetNextTokenC
     .break .if xax == NULL
     .continue .if !IsIfLevelActive?(InpStat)
+    ;Skip "__declspec(...)", e.g. struct __declspec(deprecated("...")) _EVENTSFORLOGFILE {...};
+    .if bSkipDeclSpec != FALSE
+      .if $DoesStringMatchA?([xax], <__declspec>)
+        OCall xbx::IncFile.GetNextTokenC
+        .break .if xax == NULL
+        .if CHRA ptr [xax] == '('
+          invoke SkipBraces, '(', ')'
+          .break .if xax == NULL
+        .endif
+        .continue
+      .endif
+    .endif
     mov cl, [xax]
     .break .if cl == ';' || cl == ')' || cl == '{'
     .if cl == ',' || cl == '*' || cl == '('
@@ -633,7 +645,9 @@ TranslateToken endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  TranslateReservedWord
-; Purpose:    Check if token is a reserved name, if yes, add a "_" suffix
+; Purpose:    Check if token is a reserved name, if yes, add a "_" suffix.
+;             Names like "Byte" are written exactly so in the headers only if they are not a type,
+;             e.g. the members of IN6_ADDR. BYTE, WORD, etc. are types and remain unchanged.
 ; Arguments:  Arg1: -> Token.
 ;             Arg2: -> Buffer for translation. Holds translated token + suffix.
 ; Return:     xax -> Translated token.
@@ -641,6 +655,9 @@ TranslateToken endp
 
 TranslateReservedWord proc pToken:PTOKEN, pTransBuffer:PSTRINGA
   invoke IsReservedWord?, pToken
+  .if eax == FALSE
+    invoke IsInNameList?, addr TypeLikeNames, pToken
+  .endif
   .if eax != FALSE
     OCall xbx::IncFile.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("reserved word '%hs' replaced"), pToken
     invoke StrECopyA, pTransBuffer, pToken
@@ -653,6 +670,26 @@ TranslateReservedWord proc pToken:PTOKEN, pTransBuffer:PSTRINGA
   mov xax, pToken
   ret
 TranslateReservedWord endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  TranslateMethodName
+; Purpose:    Same as TranslateReservedWord for the name of a COM method. "Invoke" is not changed,
+;             since COM_MTD_xxx adds a prefix to the name and ObjAsm uses IDispatch.Invoke.
+; Arguments:  Arg1: -> Token.
+;             Arg2: -> Buffer for translation. Holds translated token + suffix.
+; Return:     xax -> Translated token.
+;             edx: TRUE if translation occured, otherwise FALSE.
+
+TranslateMethodName proc pToken:PTOKEN, pTransBuffer:PSTRINGA
+  invoke StrCompA, pToken, $OfsCStrA("Invoke")
+  .if eax == 0
+    xor edx, edx
+    mov xax, pToken
+    ret
+  .endif
+  invoke TranslateReservedWord, pToken, pTransBuffer
+  ret
+TranslateMethodName endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  TranslateStruct
@@ -2124,69 +2161,108 @@ IsInNameList? endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  HasIncludeGuard?
-; Purpose:    Check if the translated content starts with a classic include guard:
-;               ifndef NAME
+; Purpose:    Check if the translated content is protected by a classic include guard:
+;               ifndef NAME             or   if  not Defined(NAME)
 ;                 NAME equ ...
+;               endif
+;             Only lines that can be repeated without harm are allowed outside of the guard:
+;             "include", "if" / "else" / "endif", ".err" and equates.
 ; Arguments:  Arg1: -> Translated content (ANSI, CRLF separated lines).
 ; Return:     eax = TRUE if found, otherwise FALSE.
 
 HasIncludeGuard? proc uses xdi xsi pContent:PSTRINGA
-  local cName[MAX_NAME_CHARS]:CHRA
+  local cName[MAX_NAME_CHARS]:CHRA, dDepth:DWORD, bFound:DWORD, bInside:DWORD, pLine:PSTRINGA
 
   mov xsi, pContent
-  ;Skip blank lines and comment lines
+  mov dDepth, 0
+  mov bFound, FALSE
+  mov bInside, FALSE                                    ;TRUE while xsi is inside the guard
   .while TRUE
-    mov al, [xsi]
-    .if al == ' ' || al == 9 || al == 13 || al == 10
+    ;Skip blanks and empty lines
+    .while CHRA ptr [xsi] == ' ' || CHRA ptr [xsi] == 9 || CHRA ptr [xsi] == 13 || CHRA ptr [xsi] == 10
       inc xsi
-    .elseif al == ';'
-      .repeat
-        inc xsi
-        mov al, [xsi]
-      .until al == 0 || al == 10
-    .else
-      .break
+    .endw
+    .break .if CHRA ptr [xsi] == 0
+
+    .if DWORD ptr [xsi] == "idne" && CHRA ptr [xsi + 4] == 'f'
+      .if dDepth != 0
+        dec dDepth
+        .if ZERO?
+          mov bInside, FALSE
+        .endif
+      .endif
+
+    .elseif WORD ptr [xsi] == "fi" && (CHRA ptr [xsi + 2] == ' ' || CHRA ptr [xsi + 2] == 'n' || CHRA ptr [xsi + 2] == 'd' || CHRA ptr [xsi + 2] == 'b' || CHRA ptr [xsi + 2] == 'i')
+      .if dDepth == 0
+        ;Get the name
+        xor ecx, ecx
+        .if DWORD ptr [xsi] == "dnfi" && WORD ptr [xsi + 4] == "fe" && CHRA ptr [xsi + 6] == ' '
+          lea xcx, [xsi + 7]                            ;"ifndef NAME"
+        .elseif DWORD ptr [xsi + 2] == "on  " && DWORD ptr [xsi + 6] == "eD t" && DWORD ptr [xsi + 10] == "enif" && WORD ptr [xsi + 14] == "(d"
+          lea xcx, [xsi + 16]                           ;"if  not Defined(NAME)"
+        .endif
+        .if xcx != NULL
+          mov pLine, xsi
+          mov xsi, xcx
+          lea xdi, cName
+          xor ecx, ecx
+          .while ecx < MAX_NAME_CHARS - 1
+            mov al, [xsi]
+            .break .if al == 13 || al == 10 || al == ' ' || al == 0 || al == ';' || al == ')'
+            mov [xdi], al
+            inc xsi
+            inc xdi
+            inc ecx
+          .endw
+          mov CHRA ptr [xdi], 0
+          .if CHRA ptr [xsi] == ')'
+            inc xsi
+          .endif
+          .if ecx != 0 && (CHRA ptr [xsi] == 13 || CHRA ptr [xsi] == 10)
+            ;Next line: "NAME equ"
+            .while CHRA ptr [xsi] == ' ' || CHRA ptr [xsi] == 13 || CHRA ptr [xsi] == 10
+              inc xsi
+            .endw
+            lea xdi, cName
+            .while CHRA ptr [xdi] != 0
+              mov al, [xdi]
+              .break .if al != [xsi]
+              inc xsi
+              inc xdi
+            .endw
+            .if CHRA ptr [xdi] == 0 && CHRA ptr [xsi] == ' ' && DWORD ptr [xsi + 1] == " uqe"
+              mov bFound, TRUE
+              mov bInside, TRUE
+            .endif
+          .endif
+          mov xsi, pLine
+        .endif
+      .endif
+      inc dDepth
+
+    .elseif bInside == FALSE && CHRA ptr [xsi] != ';'
+      .if DWORD ptr [xsi] == "lcni" && DWORD ptr [xsi + 4] == " edu"
+      .elseif DWORD ptr [xsi] == "esle"
+      .elseif DWORD ptr [xsi] == "rre."
+      .else
+        ;"NAME equ"?
+        mov xdi, xsi
+        .while CHRA ptr [xdi] != ' ' && CHRA ptr [xdi] != 13 && CHRA ptr [xdi] != 10 && CHRA ptr [xdi] != 0
+          inc xdi
+        .endw
+        .if CHRA ptr [xdi] != ' ' || DWORD ptr [xdi + 1] != " uqe"
+          xor eax, eax                                  ;Code outside of the guard
+          ret
+        .endif
+      .endif
     .endif
+
+    ;Skip the rest of the line
+    .while CHRA ptr [xsi] != 10 && CHRA ptr [xsi] != 0
+      inc xsi
+    .endw
   .endw
-  .if DWORD ptr [xsi] != "dnfi" || WORD ptr [xsi + 4] != "fe" || CHRA ptr [xsi + 6] != ' '
-    xor eax, eax                                        ;Not "ifndef "
-    ret
-  .endif
-  add xsi, 7
-  lea xdi, cName
-  xor ecx, ecx
-  .while ecx < MAX_NAME_CHARS - 1
-    mov al, [xsi]
-    .break .if al == 13 || al == 10 || al == ' ' || al == 0 || al == ';'
-    mov [xdi], al
-    inc xsi
-    inc xdi
-    inc ecx
-  .endw
-  mov CHRA ptr [xdi], 0
-  .if ecx == 0
-    xor eax, eax
-    ret
-  .endif
-  ;Next line: "NAME equ"
-  .while CHRA ptr [xsi] == ' ' || CHRA ptr [xsi] == 13 || CHRA ptr [xsi] == 10
-    inc xsi
-  .endw
-  lea xdi, cName
-  .while CHRA ptr [xdi] != 0
-    mov al, [xdi]
-    .if al != [xsi]
-      xor eax, eax
-      ret
-    .endif
-    inc xsi
-    inc xdi
-  .endw
-  .if CHRA ptr [xsi] == ' ' && DWORD ptr [xsi + 1] == " uqe"
-    mov eax, TRUE
-  .else
-    xor eax, eax
-  .endif
+  mov eax, bFound
   ret
 HasIncludeGuard? endp
 
@@ -2199,6 +2275,8 @@ HasIncludeGuard? endp
 ; Return:     Nothing.
 
 EmitPendingAliases proc uses xdi xsi pStruct:PSTRINGA
+  local bGuard:DWORD
+
   mov xax, pStruct
   .if xax == NULL || CHRA ptr [xax] == 0
     ret
@@ -2210,8 +2288,18 @@ EmitPendingAliases proc uses xdi xsi pStruct:PSTRINGA
     lea xax, [xax + xdx + sizeof(DWORD)]                ;xax -> Struct
     invoke StrCompA, xax, pStruct
     .if eax == 0
+      OCall pRunStructs::List.Search, xdi               ;The structure can have this name already
+      mov bGuard, eax
+      .if eax != FALSE
+        OCall xbx::IncFile.StmWriteF, $OfsCStrA("ifndef %hs"), xdi
+        OCall xbx::IncFile.StmWriteEoL
+      .endif
       OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs typedef %hs"), xdi, pStruct
       OCall xbx::IncFile.StmWriteEoL
+      .if bGuard != FALSE
+        OCall xbx::IncFile.StmWrite, $OfsCStrA("endif")
+        OCall xbx::IncFile.StmWriteEoL
+      .endif
     .endif
   .ColNext
   ret
@@ -2879,6 +2967,15 @@ ReportUnresolved endp
 
 .const
 ;Types provided by the assembler or WinAsm.inc, ZTC separated
+TypeLikeNames label CHRA                                ;Names that the assembler takes for a type
+  CHRA "Byte", 0
+  CHRA "Word", 0
+  CHRA "DWord", 0
+  CHRA "Dword", 0
+  CHRA "QWord", 0
+  CHRA "Qword", 0
+  CHRA 0
+
 WinAsmTypes label CHRA
   CHRA "REAL4", 0
   CHRA "REAL8", 0

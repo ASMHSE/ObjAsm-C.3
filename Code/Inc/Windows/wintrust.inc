@@ -1,33 +1,26 @@
-;Include file created by h2incX, Version C.01.00, 20/08/2023 08:22
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'C:\Program Files (x86)\Windows Kits\10\Include\10.0.22621.0\um\wintrust.h', last modified: 08/05/2023 18:08
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\wintrust.h
+;             Created on (UTC) 01/09/2021 18:14:54
+;             Last modified on (UTC) 01/09/2021 18:14:54
 
 ifndef WINTRUST_H
   WINTRUST_H equ <>
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_PKG_WINTRUST)
     include wincrypt.inc
-    if Defined(_MSC_VER) and (_MSC_VER ge 800)
-      if _MSC_VER gt 1000
-      endif
-      if _MSC_VER ge 1200
-      endif
-    endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     ifndef WIN_CERT_REVISION_1_0
       WT_DEFINE_ALL_APIS equ <>
     else
     endif
-    include pshpack8.inc
+    @PackPush 8
     WINTRUST_CONFIG_REGPATH equ <L("Software\Microsoft\Cryptography\Wintrust\Config")>
     WINTRUST_MAX_HEADER_BYTES_TO_MAP_VALUE_NAME equ <L("MaxHeaderBytesToMap")>
     WINTRUST_MAX_HEADER_BYTES_TO_MAP_DEFAULT equ 00A00000h
     WINTRUST_MAX_HASH_BYTES_TO_MAP_VALUE_NAME equ <L("MaxHashBytesToMap")>
     WINTRUST_MAX_HASH_BYTES_TO_MAP_DEFAULT equ 00100000h
-    WINTRUST_DATA struct
+    WINTRUST_DATA struct @Align
       cbStruct DWORD ?
       pPolicyCallbackData LPVOID ?
       pSIPClientData LPVOID ?
@@ -45,6 +38,7 @@ ifndef WINTRUST_H
       WTD_CHOICE_BLOB equ 3
       WTD_CHOICE_SIGNER equ 4
       WTD_CHOICE_CERT equ 5
+      align TARGET_BITNESS/8
       union
         pFile POINTER ?
         pCatalog POINTER ?
@@ -86,9 +80,8 @@ ifndef WINTRUST_H
     WINTRUST_DATA ends
     _WINTRUST_DATA typedef WINTRUST_DATA
     PWINTRUST_DATA typedef ptr WINTRUST_DATA
-    
     if (NTDDI_VERSION ge NTDDI_WIN8)
-      WINTRUST_SIGNATURE_SETTINGS struct
+      WINTRUST_SIGNATURE_SETTINGS struct @Align
         cbStruct DWORD ?
         dwIndex DWORD ?
         dwFlags DWORD ?
@@ -98,7 +91,6 @@ ifndef WINTRUST_H
       WINTRUST_SIGNATURE_SETTINGS ends
       WINTRUST_SIGNATURE_SETTINGS_ typedef WINTRUST_SIGNATURE_SETTINGS
       PWINTRUST_SIGNATURE_SETTINGS typedef ptr WINTRUST_SIGNATURE_SETTINGS
-      
       WSS_VERIFY_SPECIFIC equ 00000001h
       WSS_GET_SECONDARY_SIG_COUNT equ 00000002h
       if (NTDDI_VERSION ge NTDDI_WINBLUE)
@@ -110,7 +102,7 @@ ifndef WINTRUST_H
         WSS_OUTPUT_FLAG_MASK equ 0e0000000h
       endif
     endif
-    WINTRUST_FILE_INFO struct
+    WINTRUST_FILE_INFO struct @Align
       cbStruct DWORD ?
       pcwszFilePath LPCWSTR ?
       hFile HANDLE ?
@@ -118,9 +110,8 @@ ifndef WINTRUST_H
     WINTRUST_FILE_INFO ends
     WINTRUST_FILE_INFO_ typedef WINTRUST_FILE_INFO
     PWINTRUST_FILE_INFO typedef ptr WINTRUST_FILE_INFO
-    
     HCATADMIN typedef HANDLE
-    WINTRUST_CATALOG_INFO struct
+    WINTRUST_CATALOG_INFO struct @Align
       cbStruct DWORD ?
       dwCatalogVersion DWORD ?
       pcwszCatalogFilePath LPCWSTR ?
@@ -136,8 +127,7 @@ ifndef WINTRUST_H
     WINTRUST_CATALOG_INFO ends
     WINTRUST_CATALOG_INFO_ typedef WINTRUST_CATALOG_INFO
     PWINTRUST_CATALOG_INFO typedef ptr WINTRUST_CATALOG_INFO
-    
-    WINTRUST_BLOB_INFO struct
+    WINTRUST_BLOB_INFO struct @Align
       cbStruct DWORD ?
       gSubject GUID <>
       pcwszDisplayName LPCWSTR ?
@@ -148,8 +138,7 @@ ifndef WINTRUST_H
     WINTRUST_BLOB_INFO ends
     WINTRUST_BLOB_INFO_ typedef WINTRUST_BLOB_INFO
     PWINTRUST_BLOB_INFO typedef ptr WINTRUST_BLOB_INFO
-    
-    WINTRUST_SGNR_INFO struct
+    WINTRUST_SGNR_INFO struct @Align
       cbStruct DWORD ?
       pcwszDisplayName LPCWSTR ?
       psSignerInfo POINTER ?
@@ -158,8 +147,7 @@ ifndef WINTRUST_H
     WINTRUST_SGNR_INFO ends
     WINTRUST_SGNR_INFO_ typedef WINTRUST_SGNR_INFO
     PWINTRUST_SGNR_INFO typedef ptr WINTRUST_SGNR_INFO
-    
-    WINTRUST_CERT_INFO struct
+    WINTRUST_CERT_INFO struct @Align
       cbStruct DWORD ?
       pcwszDisplayName LPCWSTR ?
       psCertContext POINTER ?
@@ -173,8 +161,7 @@ ifndef WINTRUST_H
     WINTRUST_CERT_INFO ends
     WINTRUST_CERT_INFO_ typedef WINTRUST_CERT_INFO
     PWINTRUST_CERT_INFO typedef ptr WINTRUST_CERT_INFO
-    
-    include poppack.inc
+    @PackPop
     WinVerifyTrust proto WIN_STD_CALL_CONV :HWND, :ptr GUID, :LPVOID
     WinVerifyTrustEx proto WIN_STD_CALL_CONV :HWND, :ptr GUID, :ptr WINTRUST_DATA
     WTPF_TRUSTTEST equ 00000020h
@@ -219,43 +206,59 @@ ifndef WINTRUST_H
     TRUSTERROR_MAX_STEPS equ 38
     TYPE_PFN_CPD_MEM_ALLOC typedef proto WIN_STD_CALL_CONV :DWORD
     PFN_CPD_MEM_ALLOC typedef ptr TYPE_PFN_CPD_MEM_ALLOC
+
     TYPE_PFN_CPD_MEM_FREE typedef proto WIN_STD_CALL_CONV :ptr
     PFN_CPD_MEM_FREE typedef ptr TYPE_PFN_CPD_MEM_FREE
-    TYPE_PFN_CPD_ADD_STORE typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA, :HCERTSTORE
+
+    TYPE_PFN_CPD_ADD_STORE typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA, :HCERTSTORE
     PFN_CPD_ADD_STORE typedef ptr TYPE_PFN_CPD_ADD_STORE
-    TYPE_PFN_CPD_ADD_SGNR typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA, :BOOL, :DWORD, :ptr _CRYPT_PROVIDER_SGNR
+
+    TYPE_PFN_CPD_ADD_SGNR typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA, :BOOL, :DWORD, :ptr CRYPT_PROVIDER_SGNR
     PFN_CPD_ADD_SGNR typedef ptr TYPE_PFN_CPD_ADD_SGNR
-    TYPE_PFN_CPD_ADD_CERT typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA, :DWORD, :BOOL, :DWORD, :PCCERT_CONTEXT
+
+    TYPE_PFN_CPD_ADD_CERT typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA, :DWORD, :BOOL, :DWORD, :PCCERT_CONTEXT
     PFN_CPD_ADD_CERT typedef ptr TYPE_PFN_CPD_ADD_CERT
-    TYPE_PFN_CPD_ADD_PRIVDATA typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA, :ptr _CRYPT_PROVIDER_PRIVDATA
+
+    TYPE_PFN_CPD_ADD_PRIVDATA typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA, :ptr CRYPT_PROVIDER_PRIVDATA
     PFN_CPD_ADD_PRIVDATA typedef ptr TYPE_PFN_CPD_ADD_PRIVDATA
-    TYPE_PFN_PROVIDER_INIT_CALL typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA
+
+    TYPE_PFN_PROVIDER_INIT_CALL typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA
     PFN_PROVIDER_INIT_CALL typedef ptr TYPE_PFN_PROVIDER_INIT_CALL
-    TYPE_PFN_PROVIDER_OBJTRUST_CALL typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA
+
+    TYPE_PFN_PROVIDER_OBJTRUST_CALL typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA
     PFN_PROVIDER_OBJTRUST_CALL typedef ptr TYPE_PFN_PROVIDER_OBJTRUST_CALL
-    TYPE_PFN_PROVIDER_SIGTRUST_CALL typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA
+
+    TYPE_PFN_PROVIDER_SIGTRUST_CALL typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA
     PFN_PROVIDER_SIGTRUST_CALL typedef ptr TYPE_PFN_PROVIDER_SIGTRUST_CALL
-    TYPE_PFN_PROVIDER_CERTTRUST_CALL typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA
+
+    TYPE_PFN_PROVIDER_CERTTRUST_CALL typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA
     PFN_PROVIDER_CERTTRUST_CALL typedef ptr TYPE_PFN_PROVIDER_CERTTRUST_CALL
-    TYPE_PFN_PROVIDER_FINALPOLICY_CALL typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA
+
+    TYPE_PFN_PROVIDER_FINALPOLICY_CALL typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA
     PFN_PROVIDER_FINALPOLICY_CALL typedef ptr TYPE_PFN_PROVIDER_FINALPOLICY_CALL
-    TYPE_PFN_PROVIDER_TESTFINALPOLICY_CALL typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA
+
+    TYPE_PFN_PROVIDER_TESTFINALPOLICY_CALL typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA
     PFN_PROVIDER_TESTFINALPOLICY_CALL typedef ptr TYPE_PFN_PROVIDER_TESTFINALPOLICY_CALL
-    TYPE_PFN_PROVIDER_CLEANUP_CALL typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA
+
+    TYPE_PFN_PROVIDER_CLEANUP_CALL typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA
     PFN_PROVIDER_CLEANUP_CALL typedef ptr TYPE_PFN_PROVIDER_CLEANUP_CALL
-    TYPE_PFN_PROVIDER_CERTCHKPOLICY_CALL typedef proto WIN_STD_CALL_CONV :ptr _CRYPT_PROVIDER_DATA, :DWORD, :BOOL, :DWORD
+
+    TYPE_PFN_PROVIDER_CERTCHKPOLICY_CALL typedef proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA, :DWORD, :BOOL, :DWORD
     PFN_PROVIDER_CERTCHKPOLICY_CALL typedef ptr TYPE_PFN_PROVIDER_CERTCHKPOLICY_CALL
+
     WVT_OFFSETOF macro t, f
-      exitm <(((and ((t *) 0) - f)))>
+      .err <WVT_OFFSETOF: C code, not translated>
+      exitm <0>
     endm
     WVT_ISINSTRUCT macro structtypedef, structpassedsize, member
-      exitm <((WVT_OFFSETOF(structtypedef, member) + sizeof(((structtypedef *) 0) - member) <= structpassedsize) ? TRUE : FALSE)>
+      .err <WVT_ISINSTRUCT: C code, not translated>
+      exitm <0>
     endm
     WVT_IS_CBSTRUCT_GT_MEMBEROFFSET macro structtypedef, structpassedsize, member
       exitm <WVT_ISINSTRUCT(structtypedef, structpassedsize, member)>
     endm
-    include pshpack8.inc
-    CRYPT_PROVIDER_DATA struct
+    @PackPush 8
+    CRYPT_PROVIDER_DATA struct @Align
       cbStruct DWORD ?
       pWintrustData POINTER ?
       fOpenedFile BOOL ?
@@ -278,6 +281,7 @@ ifndef WINTRUST_H
       pasProvPrivData POINTER ?
       dwSubjectChoice DWORD ?
       CPD_CHOICE_SIP equ 1
+      align TARGET_BITNESS/8
       union
         pPDSip POINTER ?
       ends
@@ -292,7 +296,6 @@ ifndef WINTRUST_H
       CPD_REVOCATION_CHECK_CHAIN equ 00040000h
       CPD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT equ 00080000h
       CPD_RETURN_LOWER_QUALITY_CHAINS equ 00100000h
-      CPD_RFC3161v21 equ 00200000h
       dwFinalError DWORD ?
       pRequestUsage PCERT_USAGE_MATCH ?
       dwTrustPubSettings DWORD ?
@@ -308,9 +311,8 @@ ifndef WINTRUST_H
     CRYPT_PROVIDER_DATA ends
     _CRYPT_PROVIDER_DATA typedef CRYPT_PROVIDER_DATA
     PCRYPT_PROVIDER_DATA typedef ptr CRYPT_PROVIDER_DATA
-    
     if (NTDDI_VERSION ge NTDDI_WIN8)
-      CRYPT_PROVIDER_SIGSTATE struct
+      CRYPT_PROVIDER_SIGSTATE struct @Align
         cbStruct DWORD ?
         rhSecondarySigs POINTER ?
         hPrimarySig HCRYPTMSG ?
@@ -328,12 +330,11 @@ ifndef WINTRUST_H
       CRYPT_PROVIDER_SIGSTATE ends
       _CRYPT_PROVIDER_SIGSTATE typedef CRYPT_PROVIDER_SIGSTATE
       PCRYPT_PROVIDER_SIGSTATE typedef ptr CRYPT_PROVIDER_SIGSTATE
-      
       WSS_OBJTRUST_SUPPORT equ 00000001h
       WSS_SIGTRUST_SUPPORT equ 00000002h
       WSS_CERTTRUST_SUPPORT equ 00000004h
     endif
-    CRYPT_PROVIDER_FUNCTIONS struct
+    CRYPT_PROVIDER_FUNCTIONS struct @Align
       cbStruct DWORD ?
       pfnAlloc PFN_CPD_MEM_ALLOC ?
       pfnFree PFN_CPD_MEM_FREE ?
@@ -353,10 +354,10 @@ ifndef WINTRUST_H
     CRYPT_PROVIDER_FUNCTIONS ends
     _CRYPT_PROVIDER_FUNCTIONS typedef CRYPT_PROVIDER_FUNCTIONS
     PCRYPT_PROVIDER_FUNCTIONS typedef ptr CRYPT_PROVIDER_FUNCTIONS
-    
-    TYPE_PFN_PROVUI_CALL typedef proto WIN_STD_CALL_CONV :HWND, :ptr _CRYPT_PROVIDER_DATA
+    TYPE_PFN_PROVUI_CALL typedef proto WIN_STD_CALL_CONV :HWND, :ptr CRYPT_PROVIDER_DATA
     PFN_PROVUI_CALL typedef ptr TYPE_PFN_PROVUI_CALL
-    CRYPT_PROVUI_FUNCS struct
+
+    CRYPT_PROVUI_FUNCS struct @Align
       cbStruct DWORD ?
       psUIData POINTER ?
       pfnOnMoreInfoClick PFN_PROVUI_CALL ?
@@ -366,8 +367,7 @@ ifndef WINTRUST_H
     CRYPT_PROVUI_FUNCS ends
     _CRYPT_PROVUI_FUNCS typedef CRYPT_PROVUI_FUNCS
     PCRYPT_PROVUI_FUNCS typedef ptr CRYPT_PROVUI_FUNCS
-    
-    CRYPT_PROVUI_DATA struct
+    CRYPT_PROVUI_DATA struct @Align
       cbStruct DWORD ?
       dwFinalError DWORD ?
       pYesButtonText POINTER ?
@@ -380,8 +380,7 @@ ifndef WINTRUST_H
     CRYPT_PROVUI_DATA ends
     _CRYPT_PROVUI_DATA typedef CRYPT_PROVUI_DATA
     PCRYPT_PROVUI_DATA typedef ptr CRYPT_PROVUI_DATA
-    
-    CRYPT_PROVIDER_SGNR struct
+    CRYPT_PROVIDER_SGNR struct @Align
       cbStruct DWORD ?
       sftVerifyAsOf FILETIME <>
       csCertChain DWORD ?
@@ -392,19 +391,18 @@ ifndef WINTRUST_H
       dwError DWORD ?
       csCounterSigners DWORD ?
       pasCounterSigners POINTER ?
-      pChainContext POINTER ?
+      pChainContext PCCERT_CHAIN_CONTEXT ?
     CRYPT_PROVIDER_SGNR ends
     _CRYPT_PROVIDER_SGNR typedef CRYPT_PROVIDER_SGNR
     PCRYPT_PROVIDER_SGNR typedef ptr CRYPT_PROVIDER_SGNR
-    
-    CRYPT_PROVIDER_CERT struct
+    CRYPT_PROVIDER_CERT struct @Align
       cbStruct DWORD ?
       pCert PCCERT_CONTEXT ?
       fCommercial BOOL ?
       fTrustedRoot BOOL ?
       fSelfSigned BOOL ?
       fTestCert BOOL ?
-      ;dwRevokedReason DWORD ?
+      dwRevokedReason DWORD ?
       dwConfidence DWORD ?
       CERT_CONFIDENCE_SIG equ 10000000h
       CERT_CONFIDENCE_TIME equ 01000000h
@@ -422,8 +420,7 @@ ifndef WINTRUST_H
     CRYPT_PROVIDER_CERT ends
     _CRYPT_PROVIDER_CERT typedef CRYPT_PROVIDER_CERT
     PCRYPT_PROVIDER_CERT typedef ptr CRYPT_PROVIDER_CERT
-    
-    CRYPT_PROVIDER_PRIVDATA struct
+    CRYPT_PROVIDER_PRIVDATA struct @Align
       cbStruct DWORD ?
       gProviderID GUID <>
       cbProvData DWORD ?
@@ -431,8 +428,7 @@ ifndef WINTRUST_H
     CRYPT_PROVIDER_PRIVDATA ends
     _CRYPT_PROVIDER_PRIVDATA typedef CRYPT_PROVIDER_PRIVDATA
     PCRYPT_PROVIDER_PRIVDATA typedef ptr CRYPT_PROVIDER_PRIVDATA
-    
-    PROVDATA_SIP struct
+    PROVDATA_SIP struct @Align
       cbStruct DWORD ?
       gSubject GUID <>
       pSip POINTER ?
@@ -443,17 +439,15 @@ ifndef WINTRUST_H
     PROVDATA_SIP ends
     _PROVDATA_SIP typedef PROVDATA_SIP
     PPROVDATA_SIP typedef ptr PROVDATA_SIP
-    
     WT_CURRENT_VERSION equ 00000200h
-    CRYPT_TRUST_REG_ENTRY struct
+    CRYPT_TRUST_REG_ENTRY struct @Align
       cbStruct DWORD ?
       pwszDLLName POINTER ?
       pwszFunctionName POINTER ?
     CRYPT_TRUST_REG_ENTRY ends
     _CRYPT_TRUST_REG_ENTRY typedef CRYPT_TRUST_REG_ENTRY
     PCRYPT_TRUST_REG_ENTRY typedef ptr CRYPT_TRUST_REG_ENTRY
-    
-    CRYPT_REGISTER_ACTIONID struct
+    CRYPT_REGISTER_ACTIONID struct @Align
       cbStruct DWORD ?
       sInitProvider CRYPT_TRUST_REG_ENTRY <>
       sObjectProvider CRYPT_TRUST_REG_ENTRY <>
@@ -466,12 +460,13 @@ ifndef WINTRUST_H
     CRYPT_REGISTER_ACTIONID ends
     _CRYPT_REGISTER_ACTIONID typedef CRYPT_REGISTER_ACTIONID
     PCRYPT_REGISTER_ACTIONID typedef ptr CRYPT_REGISTER_ACTIONID
-    
-    TYPE_PFN_ALLOCANDFILLDEFUSAGE typedef proto WIN_STD_CALL_CONV :ptr SBYTE, :ptr _CRYPT_PROVIDER_DEFUSAGE
+    TYPE_PFN_ALLOCANDFILLDEFUSAGE typedef proto WIN_STD_CALL_CONV :ptr SBYTE, :ptr CRYPT_PROVIDER_DEFUSAGE
     PFN_ALLOCANDFILLDEFUSAGE typedef ptr TYPE_PFN_ALLOCANDFILLDEFUSAGE
-    TYPE_PFN_FREEDEFUSAGE typedef proto WIN_STD_CALL_CONV :ptr SBYTE, :ptr _CRYPT_PROVIDER_DEFUSAGE
+
+    TYPE_PFN_FREEDEFUSAGE typedef proto WIN_STD_CALL_CONV :ptr SBYTE, :ptr CRYPT_PROVIDER_DEFUSAGE
     PFN_FREEDEFUSAGE typedef ptr TYPE_PFN_FREEDEFUSAGE
-    CRYPT_PROVIDER_REGDEFUSAGE struct
+
+    CRYPT_PROVIDER_REGDEFUSAGE struct @Align
       cbStruct DWORD ?
       pgActionID POINTER ?
       pwszDllName POINTER ?
@@ -480,8 +475,7 @@ ifndef WINTRUST_H
     CRYPT_PROVIDER_REGDEFUSAGE ends
     _CRYPT_PROVIDER_REGDEFUSAGE typedef CRYPT_PROVIDER_REGDEFUSAGE
     PCRYPT_PROVIDER_REGDEFUSAGE typedef ptr CRYPT_PROVIDER_REGDEFUSAGE
-    
-    CRYPT_PROVIDER_DEFUSAGE struct
+    CRYPT_PROVIDER_DEFUSAGE struct @Align
       cbStruct DWORD ?
       gActionID GUID <>
       pDefPolicyCallbackData LPVOID ?
@@ -489,8 +483,7 @@ ifndef WINTRUST_H
     CRYPT_PROVIDER_DEFUSAGE ends
     _CRYPT_PROVIDER_DEFUSAGE typedef CRYPT_PROVIDER_DEFUSAGE
     PCRYPT_PROVIDER_DEFUSAGE typedef ptr CRYPT_PROVIDER_DEFUSAGE
-    
-    include poppack.inc
+    @PackPop
     WT_PROVIDER_DLL_NAME equ <L("WINTRUST.DLL")>
     WT_PROVIDER_CERTTRUST_FUNCTION equ <L("WintrustCertificateTrust")>
     WintrustAddActionID proto WIN_STD_CALL_CONV :ptr GUID, :DWORD, :ptr CRYPT_REGISTER_ACTIONID
@@ -507,7 +500,7 @@ ifndef WINTRUST_H
     WTHelperGetProvPrivateDataFromChain proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA, :ptr GUID
     WTHelperCertIsSelfSigned proto WIN_STD_CALL_CONV :DWORD, :ptr CERT_INFO
     WTHelperCertCheckValidSignature proto WIN_STD_CALL_CONV :ptr CRYPT_PROVIDER_DATA
-    include pshpack8.inc
+    @PackPush 8
     szOID_TRUSTED_CODESIGNING_CA_LIST equ <"1.3.6.1.4.1.311.2.2.1">
     szOID_TRUSTED_CLIENT_AUTH_CA_LIST equ <"1.3.6.1.4.1.311.2.2.2">
     szOID_TRUSTED_SERVER_AUTH_CA_LIST equ <"1.3.6.1.4.1.311.2.2.3">
@@ -567,14 +560,13 @@ ifndef WINTRUST_H
       BYTE SPC_UUID_LENGTH dup (?)
     SPC_UUID ends
     SpcSerializedObjectAttributesClassId equ { 0A6h, 0B5h, 86h, 0D5h, 0B4h, 0A1h, 24h, 66h, 0AEh, 05h, 0A2h, 17h, 0DAh, 8Eh, 60h, 0D6h }
-    SPC_SERIALIZED_OBJECT struct
+    SPC_SERIALIZED_OBJECT struct @Align
       ClassId SPC_UUID <>
       SerializedData CRYPT_DATA_BLOB <>
     SPC_SERIALIZED_OBJECT ends
     _SPC_SERIALIZED_OBJECT typedef SPC_SERIALIZED_OBJECT
     PSPC_SERIALIZED_OBJECT typedef ptr SPC_SERIALIZED_OBJECT
-    
-    SPC_SIGINFO struct
+    SPC_SIGINFO struct @Align
       dwSipVersion DWORD ?
       gSIPGuid GUID <>
       dwReserved1 DWORD ?
@@ -585,12 +577,12 @@ ifndef WINTRUST_H
     SPC_SIGINFO ends
     SPC_SIGINFO_ typedef SPC_SIGINFO
     PSPC_SIGINFO typedef ptr SPC_SIGINFO
-    
-    SPC_LINK struct
+    SPC_LINK struct @Align
       dwLinkChoice DWORD ?
       SPC_URL_LINK_CHOICE equ 1
       SPC_MONIKER_LINK_CHOICE equ 2
       SPC_FILE_LINK_CHOICE equ 3
+      align TARGET_BITNESS/8
       union
         pwszUrl LPWSTR ?
         Moniker SPC_SERIALIZED_OBJECT <>
@@ -599,30 +591,26 @@ ifndef WINTRUST_H
     SPC_LINK ends
     SPC_LINK_ typedef SPC_LINK
     PSPC_LINK typedef ptr SPC_LINK
-    
-    SPC_PE_IMAGE_DATA struct
+    SPC_PE_IMAGE_DATA struct @Align
       Flags CRYPT_BIT_BLOB <>
       pFile PSPC_LINK ?
     SPC_PE_IMAGE_DATA ends
     _SPC_PE_IMAGE_DATA typedef SPC_PE_IMAGE_DATA
     PSPC_PE_IMAGE_DATA typedef ptr SPC_PE_IMAGE_DATA
-    
-    SPC_INDIRECT_DATA_CONTENT struct
+    SPC_INDIRECT_DATA_CONTENT struct @Align
       Data CRYPT_ATTRIBUTE_TYPE_VALUE <>
       DigestAlgorithm CRYPT_ALGORITHM_IDENTIFIER <>
       Digest CRYPT_HASH_BLOB <>
     SPC_INDIRECT_DATA_CONTENT ends
     _SPC_INDIRECT_DATA_CONTENT typedef SPC_INDIRECT_DATA_CONTENT
     PSPC_INDIRECT_DATA_CONTENT typedef ptr SPC_INDIRECT_DATA_CONTENT
-    
-    SPC_FINANCIAL_CRITERIA struct
+    SPC_FINANCIAL_CRITERIA struct @Align
       fFinancialInfoAvailable BOOL ?
       fMeetsCriteria BOOL ?
     SPC_FINANCIAL_CRITERIA ends
     _SPC_FINANCIAL_CRITERIA typedef SPC_FINANCIAL_CRITERIA
     PSPC_FINANCIAL_CRITERIA typedef ptr SPC_FINANCIAL_CRITERIA
-    
-    SPC_IMAGE struct
+    SPC_IMAGE struct @Align
       pImageLink POINTER ?
       Bitmap CRYPT_DATA_BLOB <>
       Metafile CRYPT_DATA_BLOB <>
@@ -631,8 +619,7 @@ ifndef WINTRUST_H
     SPC_IMAGE ends
     _SPC_IMAGE typedef SPC_IMAGE
     PSPC_IMAGE typedef ptr SPC_IMAGE
-    
-    SPC_SP_AGENCY_INFO struct
+    SPC_SP_AGENCY_INFO struct @Align
       pPolicyInformation POINTER ?
       pwszPolicyDisplayText LPWSTR ?
       pLogoImage PSPC_IMAGE ?
@@ -640,55 +627,48 @@ ifndef WINTRUST_H
     SPC_SP_AGENCY_INFO ends
     _SPC_SP_AGENCY_INFO typedef SPC_SP_AGENCY_INFO
     PSPC_SP_AGENCY_INFO typedef ptr SPC_SP_AGENCY_INFO
-    
-    SPC_STATEMENT_TYPE struct
+    SPC_STATEMENT_TYPE struct @Align
       cKeyPurposeId DWORD ?
       rgpszKeyPurposeId POINTER ?
     SPC_STATEMENT_TYPE ends
     _SPC_STATEMENT_TYPE typedef SPC_STATEMENT_TYPE
     PSPC_STATEMENT_TYPE typedef ptr SPC_STATEMENT_TYPE
-    
-    SPC_SP_OPUS_INFO struct
+    SPC_SP_OPUS_INFO struct @Align
       pwszProgramName LPCWSTR ?
       pMoreInfo POINTER ?
       pPublisherInfo POINTER ?
     SPC_SP_OPUS_INFO ends
     _SPC_SP_OPUS_INFO typedef SPC_SP_OPUS_INFO
     PSPC_SP_OPUS_INFO typedef ptr SPC_SP_OPUS_INFO
-    
-    CAT_NAMEVALUE struct
+    CAT_NAMEVALUE struct @Align
       pwszTag LPWSTR ?
       fdwFlags DWORD ?
       Value CRYPT_DATA_BLOB <>
     CAT_NAMEVALUE ends
     _CAT_NAMEVALUE typedef CAT_NAMEVALUE
     PCAT_NAMEVALUE typedef ptr CAT_NAMEVALUE
-    
-    CAT_MEMBERINFO struct
+    CAT_MEMBERINFO struct @Align
       pwszSubjGuid LPWSTR ?
       dwCertVersion DWORD ?
     CAT_MEMBERINFO ends
     _CAT_MEMBERINFO typedef CAT_MEMBERINFO
     PCAT_MEMBERINFO typedef ptr CAT_MEMBERINFO
-    
     if (NTDDI_VERSION ge NTDDI_WIN8)
-      CAT_MEMBERINFO2 struct
+      CAT_MEMBERINFO2 struct @Align
         SubjectGuid GUID <>
         dwCertVersion DWORD ?
       CAT_MEMBERINFO2 ends
       _CAT_MEMBERINFO2 typedef CAT_MEMBERINFO2
       PCAT_MEMBERINFO2 typedef ptr CAT_MEMBERINFO2
-      
     endif
     if (NTDDI_VERSION ge NTDDI_WIN7)
-      INTENT_TO_SEAL_ATTRIBUTE struct
+      INTENT_TO_SEAL_ATTRIBUTE struct @Align
         version ULONG ?
         seal BOOLEAN ?
       INTENT_TO_SEAL_ATTRIBUTE ends
       _INTENT_TO_SEAL_ATTRIBUTE typedef INTENT_TO_SEAL_ATTRIBUTE
       PINTENT_TO_SEAL_ATTRIBUTE typedef ptr INTENT_TO_SEAL_ATTRIBUTE
-      
-      SEALING_SIGNATURE_ATTRIBUTE struct
+      SEALING_SIGNATURE_ATTRIBUTE struct @Align
         version ULONG ?
         signerIndex ULONG ?
         signatureAlgorithm CRYPT_ALGORITHM_IDENTIFIER <>
@@ -696,19 +676,17 @@ ifndef WINTRUST_H
       SEALING_SIGNATURE_ATTRIBUTE ends
       _SEALING_SIGNATURE_ATTRIBUTE typedef SEALING_SIGNATURE_ATTRIBUTE
       PSEALING_SIGNATURE_ATTRIBUTE typedef ptr SEALING_SIGNATURE_ATTRIBUTE
-      
-      SEALING_TIMESTAMP_ATTRIBUTE struct
+      SEALING_TIMESTAMP_ATTRIBUTE struct @Align
         version ULONG ?
         signerIndex ULONG ?
         sealTimeStampToken CRYPT_DATA_BLOB <>
       SEALING_TIMESTAMP_ATTRIBUTE ends
       _SEALING_TIMESTAMP_ATTRIBUTE typedef SEALING_TIMESTAMP_ATTRIBUTE
       PSEALING_TIMESTAMP_ATTRIBUTE typedef ptr SEALING_TIMESTAMP_ATTRIBUTE
-      
     endif
-    include poppack.inc
+    @PackPop
     ifdef WT_DEFINE_ALL_APIS
-      WIN_CERTIFICATE struct
+      WIN_CERTIFICATE struct @Align
         dwLength DWORD ?
         wRevision WORD ?
         wCertificateType WORD ?
@@ -716,63 +694,57 @@ ifndef WINTRUST_H
       WIN_CERTIFICATE ends
       _WIN_CERTIFICATE typedef WIN_CERTIFICATE
       LPWIN_CERTIFICATE typedef ptr WIN_CERTIFICATE
-      
-      WIN_CERT_REVISION_1_0 equ 0100h
-      WIN_CERT_REVISION_2_0 equ 0200h
-      WIN_CERT_TYPE_X509 equ 0001h
-      WIN_CERT_TYPE_PKCS_SIGNED_DATA equ 0002h
-      WIN_CERT_TYPE_RESERVED_1 equ 0003h
-      WIN_CERT_TYPE_TS_STACK_SIGNED equ 0004h
+      WIN_CERT_REVISION_1_0 equ (0100h)
+      WIN_CERT_REVISION_2_0 equ (0200h)
+      WIN_CERT_TYPE_X509 equ (0001h)
+      WIN_CERT_TYPE_PKCS_SIGNED_DATA equ (0002h)
+      WIN_CERT_TYPE_RESERVED_1 equ (0003h)
+      WIN_CERT_TYPE_TS_STACK_SIGNED equ (0004h)
       WIN_TRUST_SUBJECT typedef LPVOID
-      WIN_TRUST_ACTDATA_CONTEXT_WITH_SUBJECT struct
+      WIN_TRUST_ACTDATA_CONTEXT_WITH_SUBJECT struct @Align
         hClientToken HANDLE ?
         SubjectType POINTER ?
         Subject WIN_TRUST_SUBJECT ?
       WIN_TRUST_ACTDATA_CONTEXT_WITH_SUBJECT ends
       _WIN_TRUST_ACTDATA_CONTEXT_WITH_SUBJECT typedef WIN_TRUST_ACTDATA_CONTEXT_WITH_SUBJECT
       LPWIN_TRUST_ACTDATA_CONTEXT_WITH_SUBJECT typedef ptr WIN_TRUST_ACTDATA_CONTEXT_WITH_SUBJECT
-      
-      WIN_TRUST_ACTDATA_SUBJECT_ONLY struct
+      WIN_TRUST_ACTDATA_SUBJECT_ONLY struct @Align
         SubjectType POINTER ?
         Subject WIN_TRUST_SUBJECT ?
       WIN_TRUST_ACTDATA_SUBJECT_ONLY ends
       _WIN_TRUST_ACTDATA_SUBJECT_ONLY typedef WIN_TRUST_ACTDATA_SUBJECT_ONLY
       LPWIN_TRUST_ACTDATA_SUBJECT_ONLY typedef ptr WIN_TRUST_ACTDATA_SUBJECT_ONLY
-      
       WIN_TRUST_SUBJTYPE_RAW_FILE equ { 959dc450h, 8d9eh, 11cfh, { 87h, 36h, 00h, 0aah, 00h, 0a4h, 85h, 0ebh } }
       WIN_TRUST_SUBJTYPE_PE_IMAGE equ { 43c9a1e0h, 8da0h, 11cfh, { 87h, 36h, 00h, 0aah, 00h, 0a4h, 85h, 0ebh } }
       WIN_TRUST_SUBJTYPE_JAVA_CLASS equ { 08ad3990h, 8da1h, 11cfh, { 87h, 36h, 00h, 0aah, 00h, 0a4h, 85h, 0ebh } }
       WIN_TRUST_SUBJTYPE_CABINET equ { 0d17c5374h, 0a392h, 11cfh, { 9dh, 0f5h, 0h, 0aah, 0h, 0c1h, 84h, 0e0h } }
-      WIN_TRUST_SUBJECT_FILE struct
+      WIN_TRUST_SUBJECT_FILE struct @Align
         hFile HANDLE ?
         lpPath LPCWSTR ?
       WIN_TRUST_SUBJECT_FILE ends
       _WIN_TRUST_SUBJECT_FILE typedef WIN_TRUST_SUBJECT_FILE
       LPWIN_TRUST_SUBJECT_FILE typedef ptr WIN_TRUST_SUBJECT_FILE
-      
       WIN_TRUST_SUBJTYPE_RAW_FILEEX equ { 6f458110h, 0c2f1h, 11cfh, { 8ah, 69h, 0h, 0aah, 0h, 6ch, 37h, 6h } }
       WIN_TRUST_SUBJTYPE_PE_IMAGEEX equ { 6f458111h, 0c2f1h, 11cfh, { 8ah, 69h, 0h, 0aah, 0h, 6ch, 37h, 6h } }
       WIN_TRUST_SUBJTYPE_JAVA_CLASSEX equ { 6f458113h, 0c2f1h, 11cfh, { 8ah, 69h, 0h, 0aah, 0h, 6ch, 37h, 6h } }
       WIN_TRUST_SUBJTYPE_CABINETEX equ { 6f458114h, 0c2f1h, 11cfh, { 8ah, 69h, 0h, 0aah, 0h, 6ch, 37h, 6h } }
-      WIN_TRUST_SUBJECT_FILE_AND_DISPLAY struct
+      WIN_TRUST_SUBJECT_FILE_AND_DISPLAY struct @Align
         hFile HANDLE ?
         lpPath LPCWSTR ?
         lpDisplayName LPCWSTR ?
       WIN_TRUST_SUBJECT_FILE_AND_DISPLAY ends
       _WIN_TRUST_SUBJECT_FILE_AND_DISPLAY typedef WIN_TRUST_SUBJECT_FILE_AND_DISPLAY
       LPWIN_TRUST_SUBJECT_FILE_AND_DISPLAY typedef ptr WIN_TRUST_SUBJECT_FILE_AND_DISPLAY
-      
       WIN_TRUST_SUBJTYPE_OLE_STORAGE equ { 0c257e740h, 8da0h, 11cfh, { 87h, 36h, 00h, 0aah, 00h, 0a4h, 85h, 0ebh } }
       WIN_SPUB_ACTION_TRUSTED_PUBLISHER equ { 66426730h, 8da1h, 11cfh, { 87h, 36h, 00h, 0aah, 00h, 0a4h, 85h, 0ebh } }
       WIN_SPUB_ACTION_NT_ACTIVATE_IMAGE equ { 8bc96b00h, 8da1h, 11cfh, { 87h, 36h, 00h, 0aah, 00h, 0a4h, 85h, 0ebh } }
       WIN_SPUB_ACTION_PUBLISHED_SOFTWARE equ { 64b9d180h, 8da2h, 11cfh, { 87h, 36h, 00h, 0aah, 00h, 0a4h, 85h, 0ebh } }
-      WIN_SPUB_TRUSTED_PUBLISHER_DATA struct
+      WIN_SPUB_TRUSTED_PUBLISHER_DATA struct @Align
         hClientToken HANDLE ?
         lpCertificate LPWIN_CERTIFICATE ?
       WIN_SPUB_TRUSTED_PUBLISHER_DATA ends
       _WIN_SPUB_TRUSTED_PUBLISHER_DATA typedef WIN_SPUB_TRUSTED_PUBLISHER_DATA
       LPWIN_SPUB_TRUSTED_PUBLISHER_DATA typedef ptr WIN_SPUB_TRUSTED_PUBLISHER_DATA
-      
     endif
     OpenPersonalTrustDBDialogEx proto WIN_STD_CALL_CONV :HWND, :DWORD, :ptr PVOID
     WT_TRUSTDBDIALOG_NO_UI_FLAG equ 00000001h
@@ -781,14 +753,6 @@ ifndef WINTRUST_H
     WT_TRUSTDBDIALOG_WRITE_IEAK_STORE_FLAG equ 00000200h
     OpenPersonalTrustDBDialog proto WIN_STD_CALL_CONV :HWND
     WintrustSetDefaultIncludePEPageHashes proto WIN_STD_CALL_CONV :BOOL
-    ifdef __cplusplus
-      ;[...]
-    endif
-    if Defined(_MSC_VER) and (_MSC_VER ge 800)
-      if _MSC_VER ge 1200
-      else
-      endif
-    endif
+    ;[...]
   endif
 endif
- 

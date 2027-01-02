@@ -222,6 +222,7 @@ ViewFreeze            proto :HWND                       ;ADE_Explorer.inc
 GitPanelShow          proto
 GitPreTranslate       proto :POINTER
 GitStop               proto
+GitCloseAsk           proto
 externdef hGitPanel:HWND
 externdef pGitDiffWnd:POINTER
 externdef pGitHistWnd:POINTER

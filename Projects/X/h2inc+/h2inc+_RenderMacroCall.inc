@@ -154,7 +154,7 @@ RenderMacroCall proc uses xsi pMacroName:PSTRINGA, dMacroFlags:DWORD, bWriteLF:D
           jmp @Exit
         .endif
         .if pName != NULL
-          invoke TranslateReservedWord, pName, addr cTransBuffer
+          invoke TranslateMethodName, pName, addr cTransBuffer
           mov pStr, xax
           OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs %hs"), pMtdMacro, pStr
           invoke IL_MethodBegin, pStr                   ;-f interface list

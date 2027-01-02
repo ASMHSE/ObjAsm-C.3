@@ -1,10 +1,14 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\inaddr.h', last modified: 19/04/2018 10:44
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\shared\inaddr.h
+;             Created on (UTC) 27/11/2026 12:29:06
+;             Last modified on (UTC) 01/09/2021 16:14:04
+
+ifndef H2I_ONCE_inaddr_h
+H2I_ONCE_inaddr_h equ 1
 
 ifndef s_addr
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     IN_ADDR struct
       union S_un
         struct S_un_b
@@ -26,11 +30,10 @@ ifndef s_addr
       s_impno equ <S_un.S_un_b.s_b4>
       s_lh equ <S_un.S_un_b.s_b3>
     IN_ADDR ends
-
     in_addr typedef IN_ADDR
     PIN_ADDR typedef ptr IN_ADDR
     LPIN_ADDR typedef ptr IN_ADDR
-    
   endif
 endif
 
+endif

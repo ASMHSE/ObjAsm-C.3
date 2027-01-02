@@ -1,25 +1,22 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\oleauto.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 18:28:22
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\oleauto.h
+;             Created on (UTC) 28/07/2021 17:13:06
+;             Last modified on (UTC) 28/07/2021 17:13:06
 
 include winapifamily.inc
-if _MSC_VER ge 1200
-endif
 if  not Defined(_OLEAUTO_H_)
   _OLEAUTO_H_ equ <>
-  if _MSC_VER gt 1000
-  endif
-  ifndef RC_INVOKED
-    include pshpack8.inc
-  endif
+  @PackPush 8
   ifdef _OLEAUT32_
     WINOLEAUTAPI equ <STDAPI>
     WINOLEAUTAPI_ macro type_
       exitm <STDAPI_(type_)>
     endm
   else
+    ifndef WINOLEAUTAPI
     WINOLEAUTAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
+    endif
     WINOLEAUTAPI_ macro type_
       exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
     endm
@@ -33,11 +30,17 @@ if  not Defined(_OLEAUTO_H_)
   STDOLE2_LCID equ 0000h
   ifndef _LCID_DEFINED
     LCID typedef DWORD
+    ifndef _LCID_DEFINED
     _LCID_DEFINED equ <>
+    endif
   endif
   ifndef BEGIN_INTERFACE
+    ifndef BEGIN_INTERFACE
     BEGIN_INTERFACE equ <>
+    endif
+    ifndef END_INTERFACE
     END_INTERFACE equ <>
+    endif
   endif
   include oaidl.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
@@ -49,20 +52,16 @@ if  not Defined(_OLEAUTO_H_)
     @DefProto DllImport, SysReleaseString, WIN_STD_CALL_CONV,, <:BSTR>, 4
     @DefProto DllImport, SysFreeString, WIN_STD_CALL_CONV,, <:BSTR>, 4
     @DefProto DllImport, SysStringLen, WIN_STD_CALL_CONV,, <:BSTR>, 4
-    if (Defined(_WIN32) or Defined(_WIN64))
-      @DefProto DllImport, SysStringByteLen, WIN_STD_CALL_CONV,, <:BSTR>, 4
-      @DefProto DllImport, SysAllocStringByteLen, WIN_STD_CALL_CONV,, <:LPCSTR, :UINT>, 8
-    endif
+    @DefProto DllImport, SysStringByteLen, WIN_STD_CALL_CONV,, <:BSTR>, 4
+    @DefProto DllImport, SysAllocStringByteLen, WIN_STD_CALL_CONV,, <:LPCSTR, :UINT>, 8
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, DosDateTimeToVariantTime, WIN_STD_CALL_CONV,, <:USHORT, :USHORT, :ptr DOUBLE>, 12
     @DefProto DllImport, VariantTimeToDosDateTime, WIN_STD_CALL_CONV,, <:DOUBLE, :ptr USHORT, :ptr USHORT>, 16
   endif
-  if (Defined(_WIN32) or Defined(_WIN64))
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      @DefProto DllImport, SystemTimeToVariantTime, WIN_STD_CALL_CONV,, <:LPSYSTEMTIME, :ptr DOUBLE>, 8
-      @DefProto DllImport, VariantTimeToSystemTime, WIN_STD_CALL_CONV,, <:DOUBLE, :LPSYSTEMTIME>, 12
-    endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+    @DefProto DllImport, SystemTimeToVariantTime, WIN_STD_CALL_CONV,, <:LPSYSTEMTIME, :ptr DOUBLE>, 8
+    @DefProto DllImport, VariantTimeToSystemTime, WIN_STD_CALL_CONV,, <:DOUBLE, :LPSYSTEMTIME>, 12
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, SafeArrayAllocDescriptor, WIN_STD_CALL_CONV,, <:UINT, :ptr ptr SAFEARRAY>, 8
@@ -363,20 +362,24 @@ if  not Defined(_OLEAUTO_H_)
     @DefProto DllImport, VarDecFromUI8, WIN_STD_CALL_CONV,, <:ULONG64, :ptr DECIMAL>, 12
   endif
   VarUI4FromUI4 macro in_, pOut
-    exitm <(* (pOut) = (in_))>
+    .err <VarUI4FromUI4: C code, not translated>
+    exitm <0>
   endm
   VarI4FromI4 macro in_, pOut
-    exitm <(* (pOut) = (in_))>
+    .err <VarI4FromI4: C code, not translated>
+    exitm <0>
   endm
-;  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-;    @DefProto DllImport, VarI4FromI8, WIN_STD_CALL_CONV,, <:LONG64, :ptr LONG>, 12
-;    @DefProto DllImport, VarI4FromUI8, WIN_STD_CALL_CONV,, <:ULONG64, :ptr LONG>, 12
-;  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+    @DefProto DllImport, VarI4FromI8, WIN_STD_CALL_CONV,, <:LONG64, :ptr LONG>, 12
+    @DefProto DllImport, VarI4FromUI8, WIN_STD_CALL_CONV,, <:ULONG64, :ptr LONG>, 12
+  endif
   VarUI8FromUI8 macro in_, pOut
-    exitm <(* (pOut) = (in_))>
+    .err <VarUI8FromUI8: C code, not translated>
+    exitm <0>
   endm
   VarI8FromI8 macro in_, pOut
-    exitm <(* (pOut) = (in_))>
+    .err <VarI8FromI8: C code, not translated>
+    exitm <0>
   endm
   VarUI1FromInt equ <VarUI1FromI4>
   VarUI1FromUint equ <VarUI1FromUI4>
@@ -441,7 +444,7 @@ if  not Defined(_OLEAUTO_H_)
   VarUintFromUI8 equ <VarUI4FromUI8>
   VarUintFromDec equ <VarUI4FromDec>
   VarUintFromInt equ <VarUI4FromI4>
-  NUMPARSE struct
+  NUMPARSE struct @Align
     cDig INT_ ?
     dwInFlags ULONG ?
     dwOutFlags ULONG ?
@@ -503,9 +506,7 @@ if  not Defined(_OLEAUTO_H_)
     @DefProto DllImport, VarRound, WIN_STD_CALL_CONV,, <:LPVARIANT, :SDWORD, :LPVARIANT>, 12
     @DefProto DllImport, VarCmp, WIN_STD_CALL_CONV,, <:LPVARIANT, :LPVARIANT, :LCID, :ULONG>, 16
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, VarDecAdd, WIN_STD_CALL_CONV,, <:LPDECIMAL, :LPDECIMAL, :LPDECIMAL>, 12
     @DefProto DllImport, VarDecDiv, WIN_STD_CALL_CONV,, <:LPDECIMAL, :LPDECIMAL, :LPDECIMAL>, 12
@@ -517,7 +518,7 @@ if  not Defined(_OLEAUTO_H_)
     @DefProto DllImport, VarDecNeg, WIN_STD_CALL_CONV,, <:LPDECIMAL, :LPDECIMAL>, 8
     @DefProto DllImport, VarDecRound, WIN_STD_CALL_CONV,, <:LPDECIMAL, :SDWORD, :LPDECIMAL>, 12
     @DefProto DllImport, VarDecCmp, WIN_STD_CALL_CONV,, <:LPDECIMAL, :LPDECIMAL>, 8
-    @DefProto DllImport, VarDecCmpR8, WIN_STD_CALL_CONV,, <:LPDECIMAL, :REAL8>, 8
+    @DefProto DllImport, VarDecCmpR8, WIN_STD_CALL_CONV,, <:LPDECIMAL, :REAL8>, 12
     @DefProto DllImport, VarCyAdd, WIN_STD_CALL_CONV,, <:CY, :CY, :LPCY>, 20
     @DefProto DllImport, VarCyMul, WIN_STD_CALL_CONV,, <:CY, :CY, :LPCY>, 20
     @DefProto DllImport, VarCyMulI4, WIN_STD_CALL_CONV,, <:CY, :LONG, :LPCY>, 16
@@ -529,19 +530,19 @@ if  not Defined(_OLEAUTO_H_)
     @DefProto DllImport, VarCyNeg, WIN_STD_CALL_CONV,, <:CY, :LPCY>, 12
     @DefProto DllImport, VarCyRound, WIN_STD_CALL_CONV,, <:CY, :SDWORD, :LPCY>, 16
     @DefProto DllImport, VarCyCmp, WIN_STD_CALL_CONV,, <:CY, :CY>, 16
-    @DefProto DllImport, VarCyCmpR8, WIN_STD_CALL_CONV,, <:CY, :REAL8>, 12
+    @DefProto DllImport, VarCyCmpR8, WIN_STD_CALL_CONV,, <:CY, :REAL8>, 16
     @DefProto DllImport, VarBstrCat, WIN_STD_CALL_CONV,, <:BSTR, :BSTR, :LPBSTR>, 12
     @DefProto DllImport, VarBstrCmp, WIN_STD_CALL_CONV,, <:BSTR, :BSTR, :LCID, :ULONG>, 16
-    @DefProto DllImport, VarR8Pow, WIN_STD_CALL_CONV,, <:REAL8, :REAL8, :ptr REAL8>, 12
-    @DefProto DllImport, VarR4CmpR8, WIN_STD_CALL_CONV,, <:REAL4, :REAL8>, 8
-    @DefProto DllImport, VarR8Round, WIN_STD_CALL_CONV,, <:REAL8, :SDWORD, :ptr REAL8>, 12
+    @DefProto DllImport, VarR8Pow, WIN_STD_CALL_CONV,, <:REAL8, :REAL8, :ptr REAL8>, 20
+    @DefProto DllImport, VarR4CmpR8, WIN_STD_CALL_CONV,, <:REAL4, :REAL8>, 12
+    @DefProto DllImport, VarR8Round, WIN_STD_CALL_CONV,, <:REAL8, :SDWORD, :ptr REAL8>, 16
   endif
   VARCMP_LT equ 0
   VARCMP_EQ equ 1
   VARCMP_GT equ 2
   VARCMP_NULL equ 3
   VT_HARDTYPE equ <VT_RESERVED>
-  UDATE struct
+  UDATE struct @Align
     st_ SYSTEMTIME <>
     wDayOfYear USHORT ?
   UDATE ends
@@ -582,9 +583,7 @@ if  not Defined(_OLEAUTO_H_)
     LPTYPECOMP typedef ptr ITypeComp
     LPCREATETYPELIB typedef ptr ICreateTypeLib
     LPCREATETYPEINFO typedef ptr ICreateTypeInfo
-    if (Defined(_WIN32) or Defined(_WIN64))
-      @DefProto DllImport, LHashValOfNameSysA, WIN_STD_CALL_CONV,, <:SYSKIND, :LCID, :LPCSTR>, 12
-    endif
+    @DefProto DllImport, LHashValOfNameSysA, WIN_STD_CALL_CONV,, <:SYSKIND, :LCID, :LPCSTR>, 12
     @DefProto DllImport, LHashValOfNameSys, WIN_STD_CALL_CONV,, <:SYSKIND, :LCID, :ptr OLECHAR>, 12
     LHashValOfName macro lcid, szName
       exitm <LHashValOfNameSys (SYS_WIN32, lcid, szName)>
@@ -593,7 +592,7 @@ if  not Defined(_OLEAUTO_H_)
       exitm <((0000ffffh and (lhashval)))>
     endm
     IsHashValCompatible macro lhashval1, lhashval2
-      exitm <(((00ff0000h and (lhashval1)) == (00ff0000h and (lhashval2))))>
+      exitm <(((00ff0000h and (lhashval1)) eq (00ff0000h and (lhashval2))))>
     endm
     @DefProto DllImport, LoadTypeLib, WIN_STD_CALL_CONV,, <:LPCOLESTR, :ptr ptr ITypeLib>, 8
     REGKIND typedef SDWORD
@@ -601,10 +600,10 @@ if  not Defined(_OLEAUTO_H_)
     REGKIND_REGISTER equ 1
     REGKIND_NONE equ 2
     tagREGKIND typedef REGKIND
-    
+
     LOAD_TLB_AS_32BIT equ 20h
     LOAD_TLB_AS_64BIT equ 40h
-    MASK_TO_RESET_TLB_BITS equ <not (LOAD_TLB_AS_32BIT or LOAD_TLB_AS_64BIT)>
+    MASK_TO_RESET_TLB_BITS equ not (LOAD_TLB_AS_32BIT or LOAD_TLB_AS_64BIT)
     @DefProto DllImport, LoadTypeLibEx, WIN_STD_CALL_CONV,, <:LPCOLESTR, :REGKIND, :ptr ptr ITypeLib>, 12
     @DefProto DllImport, LoadRegTypeLib, WIN_STD_CALL_CONV,, <:REFGUID, :WORD, :WORD, :LCID, :ptr ptr ITypeLib>, 20
     @DefProto DllImport, QueryPathOfRegTypeLib, WIN_STD_CALL_CONV,, <:REFGUID, :USHORT, :USHORT, :LCID, :LPBSTR>, 20
@@ -615,14 +614,13 @@ if  not Defined(_OLEAUTO_H_)
     @DefProto DllImport, CreateTypeLib, WIN_STD_CALL_CONV,, <:SYSKIND, :LPCOLESTR, :ptr ptr ICreateTypeLib>, 12
     @DefProto DllImport, CreateTypeLib2, WIN_STD_CALL_CONV,, <:SYSKIND, :LPCOLESTR, :ptr ptr ICreateTypeLib2>, 12
     LPDISPATCH typedef ptr IDispatch
-    PARAMDATA struct
+    PARAMDATA struct @Align
       szName POINTER ?
       vt VARTYPE ?
     PARAMDATA ends
     tagPARAMDATA typedef PARAMDATA
     LPPARAMDATA typedef ptr PARAMDATA
-    
-    METHODDATA struct
+    METHODDATA struct @Align
       szName POINTER ?
       ppdata POINTER ?
       dispid DISPID ?
@@ -634,14 +632,12 @@ if  not Defined(_OLEAUTO_H_)
     METHODDATA ends
     tagMETHODDATA typedef METHODDATA
     LPMETHODDATA typedef ptr METHODDATA
-    
-    INTERFACEDATA struct
+    INTERFACEDATA struct @Align
       pmethdata POINTER ?
       cMembers UINT ?
     INTERFACEDATA ends
     tagINTERFACEDATA typedef INTERFACEDATA
     LPINTERFACEDATA typedef ptr INTERFACEDATA
-    
     @DefProto DllImport, DispGetParam, WIN_STD_CALL_CONV,, <:ptr DISPPARAMS, :UINT, :VARTYPE, :ptr VARIANT, :ptr UINT>, 20
     @DefProto DllImport, DispGetIDsOfNames, WIN_STD_CALL_CONV,, <:ptr ITypeInfo, :ptr LPOLESTR, :UINT, :ptr DISPID>, 16
   endif
@@ -651,7 +647,7 @@ if  not Defined(_OLEAUTO_H_)
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, CreateDispTypeInfo, WIN_STD_CALL_CONV,, <:ptr INTERFACEDATA, :LCID, :ptr ptr ITypeInfo>, 12
     @DefProto DllImport, CreateStdDispatch, WIN_STD_CALL_CONV,, <:ptr IUnknown, :ptr, :ptr ITypeInfo, :ptr ptr IUnknown>, 16
-    @DefProto DllImport, DispCallFunc, WIN_STD_CALL_CONV,, <:ptr, :ULONG_PTR, :CALLCONV, :VARTYPE, :UINT, :ptr VARTYPE, :ptr ptr VARIANTARG, :ptr VARIANT>, 36
+    @DefProto DllImport, DispCallFunc, WIN_STD_CALL_CONV,, <:ptr, :ULONG_PTR, :CALLCONV, :VARTYPE, :UINT, :ptr VARTYPE, :ptr ptr VARIANTARG, :ptr VARIANT>, 32
     ACTIVEOBJECT_STRONG equ 0h
     ACTIVEOBJECT_WEAK equ 1h
     @DefProto DllImport, RegisterActiveObject, WIN_STD_CALL_CONV,, <:ptr IUnknown, :REFCLSID, :DWORD, :ptr DWORD>, 16
@@ -670,29 +666,37 @@ if  not Defined(_OLEAUTO_H_)
   endif
   if (__STDC__ and  not Defined(_FORCENAMELESSUNION)) or Defined(NONAMELESSUNION) or ( not Defined(_MSC_EXTENSIONS) and  not Defined(_FORCENAMELESSUNION))
     V_UNION macro X, Y
-      exitm <((X) - n1.n2.n3.Y)>
+      .err <V_UNION: C code, not translated>
+      exitm <0>
     endm
     V_VT macro X
-      exitm <((X) - n1.n2.vt)>
+      .err <V_VT: C code, not translated>
+      exitm <0>
     endm
     V_RECORDINFO macro X
-      exitm <((X) - n1.n2.n3.brecVal.pRecInfo)>
+      .err <V_RECORDINFO: C code, not translated>
+      exitm <0>
     endm
     V_RECORD macro X
-      exitm <((X) - n1.n2.n3.brecVal.pvRecord)>
+      .err <V_RECORD: C code, not translated>
+      exitm <0>
     endm
   else
     V_UNION macro X, Y
-      exitm <((X) - Y)>
+      .err <V_UNION: C code, not translated>
+      exitm <0>
     endm
     V_VT macro X
-      exitm <((X) - vt)>
+      .err <V_VT: C code, not translated>
+      exitm <0>
     endm
     V_RECORDINFO macro X
-      exitm <((X) - pRecInfo)>
+      .err <V_RECORDINFO: C code, not translated>
+      exitm <0>
     endm
     V_RECORD macro X
-      exitm <((X) - pvRecord)>
+      .err <V_RECORD: C code, not translated>
+      exitm <0>
     endm
   endif
   V_ISBYREF macro X
@@ -866,10 +870,5 @@ if  not Defined(_OLEAUTO_H_)
   V_DECIMALREF macro X
     exitm <V_UNION(X, pdecVal)>
   endm
-  ifndef RC_INVOKED
-    include poppack.inc
-  endif
+  @PackPop
 endif
-if _MSC_VER ge 1200
-endif
-

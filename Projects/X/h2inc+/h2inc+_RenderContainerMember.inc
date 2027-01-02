@@ -67,6 +67,17 @@ WriteContainerMember proc pName:PTOKEN, pType:PTOKEN, pDupList:POINTER, dPtrCoun
       .endif
 
       IsStructure? pType
+      .if eax == FALSE                                  ;Reserved words are listed with their
+        invoke TranslateReservedWord, pType, addr cTransBuffer  ;  translated name, e.g. SIZE_
+        .if edx != FALSE
+          IsStructure? <addr cTransBuffer>
+        .else
+          xor eax, eax
+        .endif
+      .endif
+      .if eax == FALSE                                  ;Tag names, e.g. in6_addr
+        OCall pRunStructs::List.Search, pType
+      .endif
       .if eax != FALSE
         OCall xbx::IncFile.StmWrite, $OfsCStrA("<>")
       .else
@@ -99,7 +110,7 @@ RenderContainerMember proc uses xdi pToken:PTOKEN, pContainerName:PSTRINGA
   local dTypeCSpec:DWORD, dPtrCount:DWORD, InpStat:INP_STAT
   local pType:PSTRINGA, pName:PSTRINGA, pDupList:POINTER, pEndToken:PSTRINGA
   local cSuffix[UDWORD2DEC_MAX_CHARS + 20]:CHRA, dSquareBracketCount:DWORD, dPtr32:DWORD
-  local cFuncPtrParent[UDWORD2DEC_MAX_CHARS + 20]:CHRA
+  local cFuncPtrParent[UDWORD2DEC_MAX_CHARS + 20]:CHRA, bFunction:DWORD
 
   OCall $ObjTmpl(Application)::Application.ShowInfo, VERBOSITY_DEAFENING, $OfsCStr("RenderContainerMember")
   ;Initialize ---------------------------------------------------------------------------
@@ -109,6 +120,7 @@ RenderContainerMember proc uses xdi pToken:PTOKEN, pContainerName:PSTRINGA
   mov pType, NULL
   mov pDupList, NULL
   mov dPtrCount, 0
+  mov bFunction, FALSE
 
   mov xax, pToken                                       ;Use token passed to this proc
   .while TRUE
@@ -238,7 +250,23 @@ RenderContainerMember proc uses xdi pToken:PTOKEN, pContainerName:PSTRINGA
     .endif
 
     .if $DoesStringMatchA?([xax], <enum>)
-      jmp @GetNextToken
+      ;"enum class X : Type {...};" only declares a type, it is not a member
+      OCall xbx::IncFile.PeekNextTokenC
+      test xax, xax
+      jz @ErrorEoF
+      .if !$DoesStringMatchA?([xax], <class>)
+        .if !$DoesStringMatchA?([xax], <struct>)
+          jmp @GetNextToken
+        .endif
+      .endif
+      OCall xbx::IncFile.GetNextTokenC                  ;Consume 'class' or 'struct'
+      test xax, xax
+      jz @ErrorEoF
+      invoke RenderEnum, pContainerName
+      test eax, eax
+      jz @ErrorEoF
+      c2m pEndToken, offset(szSemiColon), xax
+      jmp @Exit
     .endif
 
     .if $DoesStringMatchA?([xax], <const>)
@@ -338,6 +366,7 @@ RenderContainerMember proc uses xdi pToken:PTOKEN, pContainerName:PSTRINGA
           inc $ObjTmpl(Application).dRecordNameSuffix
           lea xax, cFuncPtrParent
         .endif
+        mov bFunction, TRUE                             ;pType is the type of the return value
         invoke RenderTypedefFuncPtr, xax, TRUE
         test xax, xax
         jz @ErrorEoF
@@ -347,8 +376,32 @@ RenderContainerMember proc uses xdi pToken:PTOKEN, pContainerName:PSTRINGA
         mov xax, pToken
         .continue
       .else
-        invoke IsFunction?
+        ;C++ constructor "Name(<parameters>)<: initializers>{...}", e.g. GdiplusStartupInput => skip it
+        .if pName == NULL && pType != NULL && pContainerName != NULL && dPtrCount == 0
+          invoke StrCompA, pType, pContainerName
+          .if eax == 0
+            invoke SkipBraces, '(', ')'
+            test xax, xax
+            jz @ErrorEoF
+            .while TRUE
+              OCall xbx::IncFile.GetNextTokenC
+              test xax, xax
+              jz @ErrorEoF
+              .break .if CHRA ptr [xax] == ';'          ;Only declared
+              .if CHRA ptr [xax] == '{'
+                invoke SkipBraces, '{', '}'
+                test xax, xax
+                jz @ErrorEoF
+                .break
+              .endif
+            .endw
+            c2m pEndToken, offset(szSemiColon), xax
+            jmp @Exit
+          .endif
+        .endif
+        invoke IsFunction?, FALSE
         .if eax != FALSE
+          mov bFunction, TRUE
           mov xax, pName
           test xax, xax
           cmovz xax, pType
@@ -466,6 +519,23 @@ RenderContainerMember proc uses xdi pToken:PTOKEN, pContainerName:PSTRINGA
     OCall xbx::IncFile.GetNextTokenC
   .endw
   mov pEndToken, xax
+
+  ;Unnamed member (Microsoft extension), e.g. "struct _HTTP_REQUEST_V1;" in HTTP_REQUEST_V2 or
+  ;"INET_PORT_RESERVATION;". If the type isn't defined yet, it is only a forward declaration.
+  .if bFunction == FALSE && pName == NULL && pType != NULL && dPtrCount == 0 && pDupList == NULL
+    OCall pRunStructs::List.Search, pType
+    .if eax == FALSE
+      IsStructure? pType                                ;Alias, e.g. INET_PORT_RESERVATION
+    .endif
+    .if eax != FALSE
+      OCall xbx::IncFile.StmWriteF, $OfsCStrA("%hs ", 3Ch, 3Eh), pType
+      OCall xbx::IncFile.StmWriteEoL
+      OCall xbx::IncFile.StmWriteComment
+      invoke UseType, pType, 0                          ;-r: unresolved types
+      invoke SL_AddMember, $OfsCStrA("?"), pType, NULL, 0 ;-t structure list
+      jmp @Exit
+    .endif
+  .endif
   invoke WriteContainerMember, pName, pType, pDupList, dPtrCount
 
   ;Exit ---------------------------------------------------------------------------------

@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\wnnc.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\shared\wnnc.h
+;             Created on (UTC) 27/11/2026 12:29:08
+;             Last modified on (UTC) 11/09/2021 15:27:40
 
 include winapifamily.inc
 ifndef _WNNC_
@@ -77,8 +78,8 @@ ifndef _WNNC_
     WNNC_NET_DOCUSHARE equ 00450000h
     WNNC_NET_AURISTOR_FS equ 00460000h
     WNNC_NET_SECUREAGENT equ 00470000h
+    WNNC_NET_9P equ 00480000h
     WNNC_CRED_MANAGER equ 0FFFF0000h
     WNNC_NET_LANMAN equ <WNNC_NET_SMB>
   endif
 endif
-

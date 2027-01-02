@@ -1,13 +1,18 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\servprov.h', last modified: 19/04/2018 10:45
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\servprov.h
+;             Created on (UTC) 11/09/2021 17:31:46
+;             Last modified on (UTC) 11/09/2021 17:31:46
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
+  ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
+  endif
 endif
 ifndef __REQUIRED_RPCSAL_H_VERSION__
+  ifndef __REQUIRED_RPCSAL_H_VERSION__
   __REQUIRED_RPCSAL_H_VERSION__ equ 100
+  endif
 endif
 include rpc.inc
 include rpcndr.inc
@@ -20,17 +25,17 @@ ifndef COM_NO_WINDOWS_H
 endif
 ifndef __servprov_h__
   __servprov_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   ifndef __IServiceProvider_FWD_DEFINED__
     __IServiceProvider_FWD_DEFINED__ equ <>
-    ;IServiceProvider typedef IServiceProvider
-    
   endif
   include objidl.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     externdef __MIDL_itf_servprov_0000_0000_v0_0_c_ifspec:RPC_IF_HANDLE
@@ -38,43 +43,18 @@ ifndef __servprov_h__
     ifndef __IServiceProvider_INTERFACE_DEFINED__
       __IServiceProvider_INTERFACE_DEFINED__ equ <>
       LPSERVICEPROVIDER typedef ptr IServiceProvider
-      if (_MSC_VER ge 1100) and Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        externdef IID_IServiceProvider:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IServiceProviderVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IServiceProviderVtbl>
-            STD_METHOD QueryInterface, :ptr IServiceProvider, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IServiceProvider
-            STD_METHOD Release, :ptr IServiceProvider
-            STD_METHOD QueryService, :ptr IServiceProvider, :REFGUID, :REFIID, :ptr ptr
-            ??Interface equ <>
-            END_INTERFACE
-          IServiceProviderVtbl ends
-
-          IServiceProvider struct
-            lpVtbl POINTER ?
-          IServiceProvider ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IServiceProvider_RemoteQueryService_Proxy proto WIN_STD_CALL_CONV :ptr IServiceProvider, :REFGUID, :REFIID, :ptr ptr IUnknown
-        IServiceProvider_RemoteQueryService_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
-      endif
+      ;[...]
+      externdef IID_IServiceProvider:IID
+      COM_INTERFACE_BEG IServiceProvider, IUnknown, <6d5140c1-7436-11ce-8034-00aa006009fa>
+        COM_MTD_STD QueryService, REFGUID, REFIID, ptr ptr
+      COM_INTERFACE_END
+      @ProtoOnce IServiceProvider_RemoteQueryService_Proxy, <WIN_STD_CALL_CONV :ptr IServiceProvider, :REFGUID, :REFIID, :ptr ptr IUnknown>
+      @ProtoOnce IServiceProvider_RemoteQueryService_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
     endif
   endif
   externdef __MIDL_itf_servprov_0000_0001_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_servprov_0000_0001_v0_0_s_ifspec:RPC_IF_HANDLE
-  IServiceProvider_QueryService_Proxy proto WIN_STD_CALL_CONV :ptr IServiceProvider, :REFGUID, :REFIID, :ptr ptr
-  IServiceProvider_QueryService_Stub proto WIN_STD_CALL_CONV :ptr IServiceProvider, :REFGUID, :REFIID, :ptr ptr IUnknown
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @ProtoOnce IServiceProvider_QueryService_Proxy, <WIN_STD_CALL_CONV :ptr IServiceProvider, :REFGUID, :REFIID, :ptr ptr>
+  @ProtoOnce IServiceProvider_QueryService_Stub, <WIN_STD_CALL_CONV :ptr IServiceProvider, :REFGUID, :REFIID, :ptr ptr IUnknown>
+  ;[...]
 endif
-

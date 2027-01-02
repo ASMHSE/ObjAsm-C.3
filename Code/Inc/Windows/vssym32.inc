@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version C.01.00, 15/01/2023 23:58
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'C:\Program Files (x86)\Windows Kits\10\Include\10.0.22621.0\um\vssym32.h', last modified: 13/10/2022 20:13
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\vssym32.h
+;             Created on (UTC) 27/11/2026 12:29:33
+;             Last modified on (UTC) 01/09/2021 16:15:48
 
 ifndef __VSSYM32_H__
   __VSSYM32_H__ equ <>
@@ -10,43 +11,43 @@ ifndef __VSSYM32_H__
   BT_IMAGEFILE equ 0
   BT_BORDERFILL equ 1
   BT_NONE equ 2
-  
+
   IMAGELAYOUT typedef SDWORD
   IL_VERTICAL equ 0
   IL_HORIZONTAL equ 1
-  
+
   BORDERTYPE typedef SDWORD
   BT_RECT equ 0
   BT_ROUNDRECT equ 1
   BT_ELLIPSE equ 2
-  
+
   FILLTYPE typedef SDWORD
   FT_SOLID equ 0
   FT_VERTGRADIENT equ 1
   FT_HORZGRADIENT equ 2
   FT_RADIALGRADIENT equ 3
   FT_TILEIMAGE equ 4
-  
+
   SIZINGTYPE typedef SDWORD
   ST_TRUESIZE equ 0
   ST_STRETCH equ 1
   ST_TILE equ 2
-  
+
   HALIGN typedef SDWORD
   HA_LEFT equ 0
   HA_CENTER equ 1
   HA_RIGHT equ 2
-  
+
   CONTENTALIGNMENT typedef SDWORD
   CA_LEFT equ 0
   CA_CENTER equ 1
   CA_RIGHT equ 2
-  
+
   VALIGN typedef SDWORD
   VA_TOP equ 0
   VA_CENTER equ 1
   VA_BOTTOM equ 2
-  
+
   OFFSETTYPE typedef SDWORD
   OT_TOPLEFT equ 0
   OT_TOPRIGHT equ 1
@@ -62,39 +63,39 @@ ifndef __VSSYM32_H__
   OT_RIGHTOFLASTBUTTON equ 11
   OT_ABOVELASTBUTTON equ 12
   OT_BELOWLASTBUTTON equ 13
-  
+
   ICONEFFECT typedef SDWORD
   ICE_NONE equ 0
   ICE_GLOW equ 1
   ICE_SHADOW equ 2
   ICE_PULSE equ 3
   ICE_ALPHA equ 4
-  
+
   TEXTSHADOWTYPE typedef SDWORD
   TST_NONE equ 0
   TST_SINGLE equ 1
   TST_CONTINUOUS equ 2
-  
+
   GLYPHTYPE typedef SDWORD
   GT_NONE equ 0
   GT_IMAGEGLYPH equ 1
   GT_FONTGLYPH equ 2
-  
+
   IMAGESELECTTYPE typedef SDWORD
   IST_NONE equ 0
   IST_SIZE equ 1
   IST_DPI equ 2
-  
+
   TRUESIZESCALINGTYPE typedef SDWORD
   TSST_NONE equ 0
   TSST_SIZE equ 1
   TSST_DPI equ 2
-  
+
   GLYPHFONTSIZINGTYPE typedef SDWORD
   GFST_NONE equ 0
   GFST_SIZE equ 1
   GFST_DPI equ 2
-  
+
   TMT_RESERVEDLOW equ 0
   TMT_RESERVEDHIGH equ 7999
   TMT_DIBDATA equ 2
@@ -357,27 +358,27 @@ ifndef __VSSYM32_H__
   endif
   LINKPARTS typedef SDWORD
   LP_HYPERLINK equ 1
-  
+
   HYPERLINKSTATES typedef SDWORD
   HLS_NORMALTEXT equ 1
   HLS_LINKTEXT equ 2
-  
+
   ifndef VSCLASS_EMPTYMARKUP
     VSCLASS_EMPTYMARKUP equ <L("EMPTYMARKUP")>
   endif
   EMPTYMARKUPPARTS typedef SDWORD
   EMP_MARKUPTEXT equ 1
-  
+
   MARKUPTEXTSTATES typedef SDWORD
   EMT_NORMALTEXT equ 1
   EMT_LINKTEXT equ 2
-  
+
   ifndef VSCLASS_STATIC
     VSCLASS_STATIC equ <L("STATIC")>
   endif
   STATICPARTS typedef SDWORD
   STAT_TEXT equ 1
-  
+
   ifndef VSCLASS_PAGE
     VSCLASS_PAGE equ <L("PAGE")>
   endif
@@ -386,7 +387,7 @@ ifndef __VSSYM32_H__
   PGRP_DOWN equ 2
   PGRP_UPHORZ equ 3
   PGRP_DOWNHORZ equ 4
-  
+
   ifndef VSCLASS_MONTHCAL
     VSCLASS_MONTHCAL equ <L("MONTHCAL")>
   endif
@@ -402,7 +403,7 @@ ifndef __VSSYM32_H__
   MC_TRAILINGGRIDCELLUPPER equ 9
   MC_NAVNEXT equ 10
   MC_NAVPREV equ 11
-  
+
   GRIDCELLBACKGROUNDSTATES typedef SDWORD
   MCGCB_SELECTED equ 1
   MCGCB_HOT equ 2
@@ -410,7 +411,7 @@ ifndef __VSSYM32_H__
   MCGCB_SELECTEDNOTFOCUSED equ 4
   MCGCB_TODAY equ 5
   MCGCB_TODAYSELECTED equ 6
-  
+
   GRIDCELLSTATES typedef SDWORD
   MCGC_HOT equ 1
   MCGC_HASSTATE equ 2
@@ -419,14 +420,14 @@ ifndef __VSSYM32_H__
   MCGC_TODAYSELECTED equ 5
   MCGC_SELECTED equ 6
   MCGC_SELECTEDHOT equ 7
-  
+
   GRIDCELLUPPERSTATES typedef SDWORD
   MCGCU_HOT equ 1
   MCGCU_HASSTATE equ 2
   MCGCU_HASSTATEHOT equ 3
   MCGCU_SELECTED equ 4
   MCGCU_SELECTEDHOT equ 5
-  
+
   TRAILINGGRIDCELLSTATES typedef SDWORD
   MCTGC_HOT equ 1
   MCTGC_HASSTATE equ 2
@@ -435,44 +436,44 @@ ifndef __VSSYM32_H__
   MCTGC_TODAYSELECTED equ 5
   MCTGC_SELECTED equ 6
   MCTGC_SELECTEDHOT equ 7
-  
+
   TRAILINGGRIDCELLUPPERSTATES typedef SDWORD
   MCTGCU_HOT equ 1
   MCTGCU_HASSTATE equ 2
   MCTGCU_HASSTATEHOT equ 3
   MCTGCU_SELECTED equ 4
   MCTGCU_SELECTEDHOT equ 5
-  
+
   NAVNEXTSTATES typedef SDWORD
   MCNN_NORMAL equ 1
   MCNN_HOT equ 2
   MCNN_PRESSED equ 3
   MCNN_DISABLED equ 4
-  
+
   NAVPREVSTATES typedef SDWORD
   MCNP_NORMAL equ 1
   MCNP_HOT equ 2
   MCNP_PRESSED equ 3
   MCNP_DISABLED equ 4
-  
+
   ifndef VSCLASS_CLOCK
     VSCLASS_CLOCK equ <L("CLOCK")>
   endif
   CLOCKPARTS typedef SDWORD
   CLP_TIME equ 1
-  
+
   CLOCKSTATES typedef SDWORD
   CLS_NORMAL equ 1
   CLS_HOT equ 2
   CLS_PRESSED equ 3
-  
+
   ifndef VSCLASS_TRAYNOTIFY
     VSCLASS_TRAYNOTIFY equ <L("TRAYNOTIFY")>
   endif
   TRAYNOTIFYPARTS typedef SDWORD
   TNP_BACKGROUND equ 1
   TNP_ANIMBACKGROUND equ 2
-  
+
   ifndef VSCLASS_TASKBAR
     VSCLASS_TASKBAR equ <L("TASKBAR")>
   endif
@@ -485,7 +486,7 @@ ifndef __VSSYM32_H__
   TBP_SIZINGBARRIGHT equ 6
   TBP_SIZINGBARTOP equ 7
   TBP_SIZINGBARLEFT equ 8
-  
+
   ifndef VSCLASS_TASKBAND
     VSCLASS_TASKBAND equ <L("TASKBAND")>
   endif
@@ -493,7 +494,7 @@ ifndef __VSSYM32_H__
   TDP_GROUPCOUNT equ 1
   TDP_FLASHBUTTON equ 2
   TDP_FLASHBUTTONGROUPMENU equ 3
-  
+
   ifndef VSCLASS_STARTPANEL
     VSCLASS_STARTPANEL equ <L("STARTPANEL")>
   endif
@@ -517,50 +518,50 @@ ifndef __VSSYM32_H__
   SPP_MOREPROGRAMSARROWBACK equ 17
   SPP_TOPMATCH equ 18
   SPP_LOGOFFSPLITBUTTONDROPDOWN equ 19
-  
+
   MOREPROGRAMSTABSTATES typedef SDWORD
   SPMPT_NORMAL equ 1
   SPMPT_HOT equ 2
   SPMPT_SELECTED equ 3
   SPMPT_DISABLED equ 4
   SPMPT_FOCUSED equ 5
-  
+
   SOFTWAREEXPLORERSTATES typedef SDWORD
   SPSE_NORMAL equ 1
   SPSE_HOT equ 2
   SPSE_SELECTED equ 3
   SPSE_DISABLED equ 4
   SPSE_FOCUSED equ 5
-  
+
   OPENBOXSTATES typedef SDWORD
   SPOB_NORMAL equ 1
   SPOB_HOT equ 2
   SPOB_SELECTED equ 3
   SPOB_DISABLED equ 4
   SPOB_FOCUSED equ 5
-  
+
   MOREPROGRAMSARROWSTATES typedef SDWORD
   SPS_NORMAL equ 1
   SPS_HOT equ 2
   SPS_PRESSED equ 3
-  
+
   MOREPROGRAMSARROWBACKSTATES typedef SDWORD
   SPSB_NORMAL equ 1
   SPSB_HOT equ 2
   SPSB_PRESSED equ 3
-  
+
   LOGOFFBUTTONSSTATES typedef SDWORD
   SPLS_NORMAL equ 1
   SPLS_HOT equ 2
   SPLS_PRESSED equ 3
-  
+
   ifndef VSCLASS_MENUBAND
     VSCLASS_MENUBAND equ <L("MENUBAND")>
   endif
   MENUBANDPARTS typedef SDWORD
   MDP_NEWAPPBUTTON equ 1
   MDP_SEPERATOR equ 2
-  
+
   MENUBANDSTATES typedef SDWORD
   MDS_NORMAL equ 1
   MDS_HOT equ 2
@@ -568,6 +569,5 @@ ifndef __VSSYM32_H__
   MDS_DISABLED equ 4
   MDS_CHECKED equ 5
   MDS_HOTCHECKED equ 6
-  
+
 endif
- 

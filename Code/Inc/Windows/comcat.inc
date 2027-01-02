@@ -1,13 +1,18 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\comcat.h', last modified: 19/04/2018 10:44
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\comcat.h
+;             Created on (UTC) 11/09/2021 17:29:48
+;             Last modified on (UTC) 11/09/2021 17:29:48
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
+  ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
+  endif
 endif
 ifndef __REQUIRED_RPCSAL_H_VERSION__
+  ifndef __REQUIRED_RPCSAL_H_VERSION__
   __REQUIRED_RPCSAL_H_VERSION__ equ 100
+  endif
 endif
 include rpc.inc
 include rpcndr.inc
@@ -20,32 +25,26 @@ ifndef COM_NO_WINDOWS_H
 endif
 ifndef __comcat_h__
   __comcat_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   ifndef __IEnumGUID_FWD_DEFINED__
     __IEnumGUID_FWD_DEFINED__ equ <>
-    ;IEnumGUID typedef IEnumGUID
-    
   endif
   ifndef __IEnumCATEGORYINFO_FWD_DEFINED__
     __IEnumCATEGORYINFO_FWD_DEFINED__ equ <>
-    ;IEnumCATEGORYINFO typedef IEnumCATEGORYINFO
-    
   endif
   ifndef __ICatRegister_FWD_DEFINED__
     __ICatRegister_FWD_DEFINED__ equ <>
-    ;ICatRegister typedef ICatRegister
-    
   endif
   ifndef __ICatInformation_FWD_DEFINED__
     __ICatInformation_FWD_DEFINED__ equ <>
-    ;ICatInformation typedef ICatInformation
-    
   endif
   include unknwn.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
   endif
@@ -93,33 +92,15 @@ ifndef __comcat_h__
         __IEnumGUID_INTERFACE_DEFINED__ equ <>
         LPENUMGUID typedef ptr IEnumGUID
         externdef IID_IEnumGUID:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IEnumGUIDVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumGUIDVtbl>
-            STD_METHOD QueryInterface, :ptr IEnumGUID, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IEnumGUID
-            STD_METHOD Release, :ptr IEnumGUID
-            STD_METHOD Next, :ptr IEnumGUID, :ULONG, :ptr GUID, :ptr ULONG
-            STD_METHOD Skip, :ptr IEnumGUID, :ULONG
-            STD_METHOD Reset, :ptr IEnumGUID
-            STD_METHOD Clone, :ptr IEnumGUID, :ptr ptr IEnumGUID
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumGUIDVtbl ends
-
-          IEnumGUID struct
-            lpVtbl POINTER ?
-          IEnumGUID ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IEnumGUID_RemoteNext_Proxy proto WIN_STD_CALL_CONV :ptr IEnumGUID, :ULONG, :ptr GUID, :ptr ULONG
-        IEnumGUID_RemoteNext_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IEnumGUID, IUnknown, <0002E000-0000-0000-C000-000000000046>
+          COM_MTD_STD Next, ULONG, ptr GUID, ptr ULONG
+          COM_MTD_STD Skip, ULONG
+          COM_MTD_STD Reset
+          COM_MTD_STD Clone, ptr ptr IEnumGUID
+        COM_INTERFACE_END
+        @ProtoOnce IEnumGUID_RemoteNext_Proxy, <WIN_STD_CALL_CONV :ptr IEnumGUID, :ULONG, :ptr GUID, :ptr ULONG>
+        @ProtoOnce IEnumGUID_RemoteNext_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
     endif
   endif
@@ -136,36 +117,16 @@ ifndef __comcat_h__
           lcid LCID ?
           szDescription OLECHAR 128 dup (?)
         CATEGORYINFO ends
-
         tagCATEGORYINFO typedef CATEGORYINFO
-        LPCATEGORYINFO typedef ptr tagCATEGORYINFO
-        
+        LPCATEGORYINFO typedef ptr CATEGORYINFO
         externdef IID_IEnumCATEGORYINFO:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IEnumCATEGORYINFOVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumCATEGORYINFOVtbl>
-            STD_METHOD QueryInterface, :ptr IEnumCATEGORYINFO, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IEnumCATEGORYINFO
-            STD_METHOD Release, :ptr IEnumCATEGORYINFO
-            STD_METHOD Next, :ptr IEnumCATEGORYINFO, :ULONG, :ptr CATEGORYINFO, :ptr ULONG
-            STD_METHOD Skip, :ptr IEnumCATEGORYINFO, :ULONG
-            STD_METHOD Reset, :ptr IEnumCATEGORYINFO
-            STD_METHOD Clone, :ptr IEnumCATEGORYINFO, :ptr ptr IEnumCATEGORYINFO
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumCATEGORYINFOVtbl ends
-
-          IEnumCATEGORYINFO struct
-            lpVtbl POINTER ?
-          IEnumCATEGORYINFO ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IEnumCATEGORYINFO, IUnknown, <0002E011-0000-0000-C000-000000000046>
+          COM_MTD_STD Next, ULONG, ptr CATEGORYINFO, ptr ULONG
+          COM_MTD_STD Skip, ULONG
+          COM_MTD_STD Reset
+          COM_MTD_STD Clone, ptr ptr IEnumCATEGORYINFO
+        COM_INTERFACE_END
       endif
     endif
     ifndef _LPCATREGISTER_DEFINED
@@ -176,33 +137,15 @@ ifndef __comcat_h__
         __ICatRegister_INTERFACE_DEFINED__ equ <>
         LPCATREGISTER typedef ptr ICatRegister
         externdef IID_ICatRegister:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          ICatRegisterVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <ICatRegisterVtbl>
-            STD_METHOD QueryInterface, :ptr ICatRegister, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr ICatRegister
-            STD_METHOD Release, :ptr ICatRegister
-            STD_METHOD RegisterCategories, :ptr ICatRegister, :ULONG, :ptr CATEGORYINFO
-            STD_METHOD UnRegisterCategories, :ptr ICatRegister, :ULONG, :ptr CATID
-            STD_METHOD RegisterClassImplCategories, :ptr ICatRegister, :REFCLSID, :ULONG, :ptr CATID
-            STD_METHOD UnRegisterClassImplCategories, :ptr ICatRegister, :REFCLSID, :ULONG, :ptr CATID
-            STD_METHOD RegisterClassReqCategories, :ptr ICatRegister, :REFCLSID, :ULONG, :ptr CATID
-            STD_METHOD UnRegisterClassReqCategories, :ptr ICatRegister, :REFCLSID, :ULONG, :ptr CATID
-            ??Interface equ <>
-            END_INTERFACE
-          ICatRegisterVtbl ends
-
-          ICatRegister struct
-            lpVtbl POINTER ?
-          ICatRegister ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG ICatRegister, IUnknown, <0002E012-0000-0000-C000-000000000046>
+          COM_MTD_STD RegisterCategories, ULONG, ptr CATEGORYINFO
+          COM_MTD_STD UnRegisterCategories, ULONG, ptr CATID
+          COM_MTD_STD RegisterClassImplCategories, REFCLSID, ULONG, ptr CATID
+          COM_MTD_STD UnRegisterClassImplCategories, REFCLSID, ULONG, ptr CATID
+          COM_MTD_STD RegisterClassReqCategories, REFCLSID, ULONG, ptr CATID
+          COM_MTD_STD UnRegisterClassReqCategories, REFCLSID, ULONG, ptr CATID
+        COM_INTERFACE_END
       endif
     endif
     ifndef _LPCATINFORMATION_DEFINED
@@ -213,50 +156,29 @@ ifndef __comcat_h__
         __ICatInformation_INTERFACE_DEFINED__ equ <>
         LPCATINFORMATION typedef ptr ICatInformation
         externdef IID_ICatInformation:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          ICatInformationVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <ICatInformationVtbl>
-            STD_METHOD QueryInterface, :ptr ICatInformation, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr ICatInformation
-            STD_METHOD Release, :ptr ICatInformation
-            STD_METHOD EnumCategories, :ptr ICatInformation, :LCID, :ptr ptr IEnumCATEGORYINFO
-            STD_METHOD GetCategoryDesc, :ptr ICatInformation, :REFCATID, :LCID, :ptr LPWSTR
-            STD_METHOD EnumClassesOfCategories, :ptr ICatInformation, :ULONG, :ptr CATID, :ULONG, :ptr CATID, :ptr ptr IEnumGUID
-            STD_METHOD IsClassOfCategories, :ptr ICatInformation, :REFCLSID, :ULONG, :ptr CATID, :ULONG, :ptr CATID
-            STD_METHOD EnumImplCategoriesOfClass, :ptr ICatInformation, :REFCLSID, :ptr ptr IEnumGUID
-            STD_METHOD EnumReqCategoriesOfClass, :ptr ICatInformation, :REFCLSID, :ptr ptr IEnumGUID
-            ??Interface equ <>
-            END_INTERFACE
-          ICatInformationVtbl ends
-
-          ICatInformation struct
-            lpVtbl POINTER ?
-          ICatInformation ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        ICatInformation_RemoteEnumClassesOfCategories_Proxy proto WIN_STD_CALL_CONV :ptr ICatInformation, :ULONG, :ptr CATID, :ULONG, :ptr CATID, :ptr ptr IEnumGUID
-        ICatInformation_RemoteEnumClassesOfCategories_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
-        ICatInformation_RemoteIsClassOfCategories_Proxy proto WIN_STD_CALL_CONV :ptr ICatInformation, :REFCLSID, :ULONG, :ptr CATID, :ULONG, :ptr CATID
-        ICatInformation_RemoteIsClassOfCategories_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG ICatInformation, IUnknown, <0002E013-0000-0000-C000-000000000046>
+          COM_MTD_STD EnumCategories, LCID, ptr ptr IEnumCATEGORYINFO
+          COM_MTD_STD GetCategoryDesc, REFCATID, LCID, ptr LPWSTR
+          COM_MTD_STD EnumClassesOfCategories, ULONG, ptr CATID, ULONG, ptr CATID, ptr ptr IEnumGUID
+          COM_MTD_STD IsClassOfCategories, REFCLSID, ULONG, ptr CATID, ULONG, ptr CATID
+          COM_MTD_STD EnumImplCategoriesOfClass, REFCLSID, ptr ptr IEnumGUID
+          COM_MTD_STD EnumReqCategoriesOfClass, REFCLSID, ptr ptr IEnumGUID
+        COM_INTERFACE_END
+        @ProtoOnce ICatInformation_RemoteEnumClassesOfCategories_Proxy, <WIN_STD_CALL_CONV :ptr ICatInformation, :ULONG, :ptr CATID, :ULONG, :ptr CATID, :ptr ptr IEnumGUID>
+        @ProtoOnce ICatInformation_RemoteEnumClassesOfCategories_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
+        @ProtoOnce ICatInformation_RemoteIsClassOfCategories_Proxy, <WIN_STD_CALL_CONV :ptr ICatInformation, :REFCLSID, :ULONG, :ptr CATID, :ULONG, :ptr CATID>
+        @ProtoOnce ICatInformation_RemoteIsClassOfCategories_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
     endif
   endif
   externdef __MIDL_itf_comcat_0000_0004_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_comcat_0000_0004_v0_0_s_ifspec:RPC_IF_HANDLE
-  IEnumGUID_Next_Proxy proto WIN_STD_CALL_CONV :ptr IEnumGUID, :ULONG, :ptr GUID, :ptr ULONG
-  IEnumGUID_Next_Stub proto WIN_STD_CALL_CONV :ptr IEnumGUID, :ULONG, :ptr GUID, :ptr ULONG
-  ICatInformation_EnumClassesOfCategories_Proxy proto WIN_STD_CALL_CONV :ptr ICatInformation, :ULONG, :ptr CATID, :ULONG, :ptr CATID, :ptr ptr IEnumGUID
-  ICatInformation_EnumClassesOfCategories_Stub proto WIN_STD_CALL_CONV :ptr ICatInformation, :ULONG, :ptr CATID, :ULONG, :ptr CATID, :ptr ptr IEnumGUID
-  ICatInformation_IsClassOfCategories_Proxy proto WIN_STD_CALL_CONV :ptr ICatInformation, :REFCLSID, :ULONG, :ptr CATID, :ULONG, :ptr CATID
-  ICatInformation_IsClassOfCategories_Stub proto WIN_STD_CALL_CONV :ptr ICatInformation, :REFCLSID, :ULONG, :ptr CATID, :ULONG, :ptr CATID
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @ProtoOnce IEnumGUID_Next_Proxy, <WIN_STD_CALL_CONV :ptr IEnumGUID, :ULONG, :ptr GUID, :ptr ULONG>
+  @ProtoOnce IEnumGUID_Next_Stub, <WIN_STD_CALL_CONV :ptr IEnumGUID, :ULONG, :ptr GUID, :ptr ULONG>
+  @ProtoOnce ICatInformation_EnumClassesOfCategories_Proxy, <WIN_STD_CALL_CONV :ptr ICatInformation, :ULONG, :ptr CATID, :ULONG, :ptr CATID, :ptr ptr IEnumGUID>
+  @ProtoOnce ICatInformation_EnumClassesOfCategories_Stub, <WIN_STD_CALL_CONV :ptr ICatInformation, :ULONG, :ptr CATID, :ULONG, :ptr CATID, :ptr ptr IEnumGUID>
+  @ProtoOnce ICatInformation_IsClassOfCategories_Proxy, <WIN_STD_CALL_CONV :ptr ICatInformation, :REFCLSID, :ULONG, :ptr CATID, :ULONG, :ptr CATID>
+  @ProtoOnce ICatInformation_IsClassOfCategories_Stub, <WIN_STD_CALL_CONV :ptr ICatInformation, :REFCLSID, :ULONG, :ptr CATID, :ULONG, :ptr CATID>
+  ;[...]
 endif
-

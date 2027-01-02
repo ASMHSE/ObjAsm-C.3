@@ -1,40 +1,55 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\ole.h', last modified: 19/04/2018 21:50
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\ole.h
+;             Created on (UTC) 21/06/2021 17:56:14
+;             Last modified on (UTC) 21/06/2021 17:56:14
 
 include winapifamily.inc
 ifndef _INC_OLE
   _INC_OLE equ <>
-  if _MSC_VER gt 1000
-  endif
   ifdef WIN16
-    include pshpack1.inc
+    @PackPush 1
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   ifndef WINAPI
+    ifndef WINAPI
     WINAPI equ <FAR PASCAL>
+    endif
+    ifndef CALLBACK
     CALLBACK equ <FAR PASCAL>
-    LPCSTR equ <LPSTR>
-    LRESULT equ <LONG_PTR>
+    endif
+    ifndef LPCSTR
+    LPCSTR equ <POINTER>
+    endif
+    ifndef LRESULT
+    LRESULT equ <SXWORD>
+    endif
+    ifndef HGLOBAL
     HGLOBAL equ <HANDLE>
+    endif
   endif
   ifdef STRICT
     OLE_LPCSTR equ <LPCSTR>
-    OLE_CONST equ <>
+    OLE_CONST equ <const>
   else
+    ifndef OLE_LPCSTR
     OLE_LPCSTR equ <LPSTR>
+    endif
+    ifndef OLE_CONST
     OLE_CONST equ <>
+    endif
   endif
-  LRESULT equ <LONG_PTR>
+  ifndef LRESULT
+  LRESULT equ <SXWORD>
+  endif
+  ifndef HGLOBAL
   HGLOBAL equ <HANDLE>
+  endif
   OT_LINK equ 1
   OT_EMBEDDED equ 2
   OT_STATIC equ 3
   OLEVERB_PRIMARY equ 0
-  OLETARGETDEVICE struct
+  OLETARGETDEVICE struct @Align
     otdDeviceNameOffset USHORT ?
     otdDriverNameOffset USHORT ?
     otdPortNameOffset USHORT ?
@@ -108,7 +123,7 @@ ifndef _INC_OLE
   OLE_ERROR_STATIC_FROM_OTHER_OS equ 55
   OLE_ERROR_FILE_VER equ 56
   OLE_WARN_DELETE_DATA equ 1000
-  
+
   OLE_NOTIFICATION typedef SDWORD
   OLE_CHANGED equ 0
   OLE_SAVED equ 1
@@ -117,7 +132,7 @@ ifndef _INC_OLE
   OLE_QUERY_PAINT equ 4
   OLE_RELEASE equ 5
   OLE_QUERY_RETRY equ 6
-  
+
   OLE_RELEASE_METHOD typedef SDWORD
   OLE_NONE equ 0
   OLE_DELETE equ 1
@@ -141,142 +156,184 @@ ifndef _INC_OLE
   OLE_COPYFROMLNK equ 19
   OLE_CREATEFROMFILE equ 20
   OLE_CREATEINVISIBLE equ 21
-  
+
   OLEOPT_RENDER typedef SDWORD
   olerender_none equ 0
   olerender_draw equ 1
   olerender_format equ 2
-  
+
   OLECLIPFORMAT typedef WORD
   OLEOPT_UPDATE typedef SDWORD
   oleupdate_always equ 0
   oleupdate_onsave equ 1
+  H2I_EnumNext = 2
   ifdef OLE_INTERNAL
     oleupdate_oncall equ 2
-    oleupdate_onclose
+    oleupdate_onclose equ 3
+    H2I_EnumNext = 4
   else
+    oleupdate_oncall equ H2I_EnumNext
+    H2I_EnumNext = H2I_EnumNext + 1
   endif
-   equ 3
-  
+
   HOBJECT typedef HANDLE
   LHSERVER typedef LONG_PTR
   LHCLIENTDOC typedef LONG_PTR
   LHSERVERDOC typedef LONG_PTR
-  LPOLEOBJECT typedef ptr _OLEOBJECT
-  
-  LPOLESTREAM typedef ptr _OLESTREAM
-  
-  LPOLECLIENT typedef ptr _OLECLIENT
-  
-  OLEOBJECTVTBL struct
-    TYPE_QueryProtocol typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLE_LPCSTR
-    QueryProtocol typedef ptr TYPE_QueryProtocol
-    TYPE_Release typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
-    Release typedef ptr TYPE_Release
-    TYPE_Show typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :BOOL
-    Show typedef ptr TYPE_Show
-    TYPE_DoVerb typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :UINT, :BOOL, :BOOL
-    DoVerb typedef ptr TYPE_DoVerb
-    TYPE_GetData typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLECLIPFORMAT, :ptr HANDLE
-    GetData typedef ptr TYPE_GetData
-    TYPE_SetData typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLECLIPFORMAT, :HANDLE
-    SetData typedef ptr TYPE_SetData
-    TYPE_SetTargetDevice typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :HGLOBAL
-    SetTargetDevice typedef ptr TYPE_SetTargetDevice
-    TYPE_SetBounds typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr OLE_CONST
-    SetBounds typedef ptr TYPE_SetBounds
-    TYPE_EnumFormats typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLECLIPFORMAT
-    EnumFormats typedef ptr TYPE_EnumFormats
-    TYPE_SetColorScheme typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr OLE_CONST
-    SetColorScheme typedef ptr TYPE_SetColorScheme
+  LPOLEOBJECT typedef ptr OLEOBJECT
+  LPOLESTREAM typedef ptr OLESTREAM
+  LPOLECLIENT typedef ptr OLECLIENT
+  OLEOBJECTVTBL struct @Align
+    TYPE_OLEOBJECTVTBL_QueryProtocol typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLE_LPCSTR
+    POLEOBJECTVTBL_QueryProtocol typedef ptr TYPE_OLEOBJECTVTBL_QueryProtocol
+    QueryProtocol POLEOBJECTVTBL_QueryProtocol ?
+    TYPE_OLEOBJECTVTBL_Release typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
+    POLEOBJECTVTBL_Release typedef ptr TYPE_OLEOBJECTVTBL_Release
+    Release POLEOBJECTVTBL_Release ?
+    TYPE_OLEOBJECTVTBL_Show typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :BOOL
+    POLEOBJECTVTBL_Show typedef ptr TYPE_OLEOBJECTVTBL_Show
+    Show POLEOBJECTVTBL_Show ?
+    TYPE_OLEOBJECTVTBL_DoVerb typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :UINT, :BOOL, :BOOL
+    POLEOBJECTVTBL_DoVerb typedef ptr TYPE_OLEOBJECTVTBL_DoVerb
+    DoVerb POLEOBJECTVTBL_DoVerb ?
+    TYPE_OLEOBJECTVTBL_GetData typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLECLIPFORMAT, :ptr HANDLE
+    POLEOBJECTVTBL_GetData typedef ptr TYPE_OLEOBJECTVTBL_GetData
+    GetData POLEOBJECTVTBL_GetData ?
+    TYPE_OLEOBJECTVTBL_SetData typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLECLIPFORMAT, :HANDLE
+    POLEOBJECTVTBL_SetData typedef ptr TYPE_OLEOBJECTVTBL_SetData
+    SetData POLEOBJECTVTBL_SetData ?
+    TYPE_OLEOBJECTVTBL_SetTargetDevice typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :HGLOBAL
+    POLEOBJECTVTBL_SetTargetDevice typedef ptr TYPE_OLEOBJECTVTBL_SetTargetDevice
+    SetTargetDevice POLEOBJECTVTBL_SetTargetDevice ?
+    TYPE_OLEOBJECTVTBL_SetBounds typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr OLE_CONST
+    POLEOBJECTVTBL_SetBounds typedef ptr TYPE_OLEOBJECTVTBL_SetBounds
+    SetBounds POLEOBJECTVTBL_SetBounds ?
+    TYPE_OLEOBJECTVTBL_EnumFormats typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLECLIPFORMAT
+    POLEOBJECTVTBL_EnumFormats typedef ptr TYPE_OLEOBJECTVTBL_EnumFormats
+    EnumFormats POLEOBJECTVTBL_EnumFormats ?
+    TYPE_OLEOBJECTVTBL_SetColorScheme typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr OLE_CONST
+    POLEOBJECTVTBL_SetColorScheme typedef ptr TYPE_OLEOBJECTVTBL_SetColorScheme
+    SetColorScheme POLEOBJECTVTBL_SetColorScheme ?
     ifndef SERVERONLY
-      TYPE_Delete typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
-      Delete typedef ptr TYPE_Delete
-      TYPE_SetHostNames typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLE_LPCSTR, :OLE_LPCSTR
-      SetHostNames typedef ptr TYPE_SetHostNames
-      TYPE_SaveToStream typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :LPOLESTREAM
-      SaveToStream typedef ptr TYPE_SaveToStream
-      TYPE_Clone typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :LPOLECLIENT, :LHCLIENTDOC, :OLE_LPCSTR, :ptr LPOLEOBJECT
-      Clone typedef ptr TYPE_Clone
-      TYPE_CopyFromLink typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :LPOLECLIENT, :LHCLIENTDOC, :OLE_LPCSTR, :ptr LPOLEOBJECT
-      CopyFromLink typedef ptr TYPE_CopyFromLink
-      TYPE_Equal typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :LPOLEOBJECT
-      Equal typedef ptr TYPE_Equal
-      TYPE_CopyToClipboard typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
-      CopyToClipboard typedef ptr TYPE_CopyToClipboard
-      TYPE_Draw typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :HDC, :ptr OLE_CONST, :ptr OLE_CONST, :HDC
-      Draw typedef ptr TYPE_Draw
-      TYPE_Activate typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :UINT, :BOOL, :BOOL, :HWND, :ptr OLE_CONST
-      Activate typedef ptr TYPE_Activate
-      TYPE_Execute typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :HGLOBAL, :UINT
-      Execute typedef ptr TYPE_Execute
-      TYPE_Close typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
-      Close typedef ptr TYPE_Close
-      TYPE_Update typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
-      Update typedef ptr TYPE_Update
-      TYPE_Reconnect typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
-      Reconnect typedef ptr TYPE_Reconnect
-      TYPE_ObjectConvert typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLE_LPCSTR, :LPOLECLIENT, :LHCLIENTDOC, :OLE_LPCSTR, :ptr LPOLEOBJECT
-      ObjectConvert typedef ptr TYPE_ObjectConvert
-      TYPE_GetLinkUpdateOptions typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr OLEOPT_UPDATE
-      GetLinkUpdateOptions typedef ptr TYPE_GetLinkUpdateOptions
-      TYPE_SetLinkUpdateOptions typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLEOPT_UPDATE
-      SetLinkUpdateOptions typedef ptr TYPE_SetLinkUpdateOptions
-      TYPE_Rename typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLE_LPCSTR
-      Rename typedef ptr TYPE_Rename
-      TYPE_QueryName typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :LPSTR, :ptr UINT
-      QueryName typedef ptr TYPE_QueryName
-      TYPE_QueryType typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr LONG
-      QueryType typedef ptr TYPE_QueryType
-      TYPE_QueryBounds typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr RECT
-      QueryBounds typedef ptr TYPE_QueryBounds
-      TYPE_QuerySize typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr DWORD
-      QuerySize typedef ptr TYPE_QuerySize
-      TYPE_QueryOpen typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
-      QueryOpen typedef ptr TYPE_QueryOpen
-      TYPE_QueryOutOfDate typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
-      QueryOutOfDate typedef ptr TYPE_QueryOutOfDate
-      TYPE_QueryReleaseStatus typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
-      QueryReleaseStatus typedef ptr TYPE_QueryReleaseStatus
-      TYPE_QueryReleaseError typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
-      QueryReleaseError typedef ptr TYPE_QueryReleaseError
-      TYPE_QueryReleaseMethod typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
-      QueryReleaseMethod typedef ptr TYPE_QueryReleaseMethod
-      TYPE_RequestData typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLECLIPFORMAT
-      RequestData typedef ptr TYPE_RequestData
-      TYPE_ObjectLong typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :UINT, :ptr LONG
-      ObjectLong typedef ptr TYPE_ObjectLong
-      TYPE_ChangeData typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :HANDLE, :LPOLECLIENT, :BOOL
-      ChangeData typedef ptr TYPE_ChangeData
+      TYPE_OLEOBJECTVTBL_Delete typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
+      POLEOBJECTVTBL_Delete typedef ptr TYPE_OLEOBJECTVTBL_Delete
+      Delete POLEOBJECTVTBL_Delete ?
+      TYPE_OLEOBJECTVTBL_SetHostNames typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLE_LPCSTR, :OLE_LPCSTR
+      POLEOBJECTVTBL_SetHostNames typedef ptr TYPE_OLEOBJECTVTBL_SetHostNames
+      SetHostNames POLEOBJECTVTBL_SetHostNames ?
+      TYPE_OLEOBJECTVTBL_SaveToStream typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :LPOLESTREAM
+      POLEOBJECTVTBL_SaveToStream typedef ptr TYPE_OLEOBJECTVTBL_SaveToStream
+      SaveToStream POLEOBJECTVTBL_SaveToStream ?
+      TYPE_OLEOBJECTVTBL_Clone typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :LPOLECLIENT, :LHCLIENTDOC, :OLE_LPCSTR, :ptr LPOLEOBJECT
+      POLEOBJECTVTBL_Clone typedef ptr TYPE_OLEOBJECTVTBL_Clone
+      Clone POLEOBJECTVTBL_Clone ?
+      TYPE_OLEOBJECTVTBL_CopyFromLink typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :LPOLECLIENT, :LHCLIENTDOC, :OLE_LPCSTR, :ptr LPOLEOBJECT
+      POLEOBJECTVTBL_CopyFromLink typedef ptr TYPE_OLEOBJECTVTBL_CopyFromLink
+      CopyFromLink POLEOBJECTVTBL_CopyFromLink ?
+      TYPE_OLEOBJECTVTBL_Equal typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :LPOLEOBJECT
+      POLEOBJECTVTBL_Equal typedef ptr TYPE_OLEOBJECTVTBL_Equal
+      Equal POLEOBJECTVTBL_Equal ?
+      TYPE_OLEOBJECTVTBL_CopyToClipboard typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
+      POLEOBJECTVTBL_CopyToClipboard typedef ptr TYPE_OLEOBJECTVTBL_CopyToClipboard
+      CopyToClipboard POLEOBJECTVTBL_CopyToClipboard ?
+      TYPE_OLEOBJECTVTBL_Draw typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :HDC, :ptr OLE_CONST, :ptr OLE_CONST, :HDC
+      POLEOBJECTVTBL_Draw typedef ptr TYPE_OLEOBJECTVTBL_Draw
+      Draw POLEOBJECTVTBL_Draw ?
+      TYPE_OLEOBJECTVTBL_Activate typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :UINT, :BOOL, :BOOL, :HWND, :ptr OLE_CONST
+      POLEOBJECTVTBL_Activate typedef ptr TYPE_OLEOBJECTVTBL_Activate
+      Activate POLEOBJECTVTBL_Activate ?
+      TYPE_OLEOBJECTVTBL_Execute typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :HGLOBAL, :UINT
+      POLEOBJECTVTBL_Execute typedef ptr TYPE_OLEOBJECTVTBL_Execute
+      Execute POLEOBJECTVTBL_Execute ?
+      TYPE_OLEOBJECTVTBL_Close typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
+      POLEOBJECTVTBL_Close typedef ptr TYPE_OLEOBJECTVTBL_Close
+      Close POLEOBJECTVTBL_Close ?
+      TYPE_OLEOBJECTVTBL_Update typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
+      POLEOBJECTVTBL_Update typedef ptr TYPE_OLEOBJECTVTBL_Update
+      Update POLEOBJECTVTBL_Update ?
+      TYPE_OLEOBJECTVTBL_Reconnect typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
+      POLEOBJECTVTBL_Reconnect typedef ptr TYPE_OLEOBJECTVTBL_Reconnect
+      Reconnect POLEOBJECTVTBL_Reconnect ?
+      TYPE_OLEOBJECTVTBL_ObjectConvert typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLE_LPCSTR, :LPOLECLIENT, :LHCLIENTDOC, :OLE_LPCSTR, :ptr LPOLEOBJECT
+      POLEOBJECTVTBL_ObjectConvert typedef ptr TYPE_OLEOBJECTVTBL_ObjectConvert
+      ObjectConvert POLEOBJECTVTBL_ObjectConvert ?
+      TYPE_OLEOBJECTVTBL_GetLinkUpdateOptions typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr OLEOPT_UPDATE
+      POLEOBJECTVTBL_GetLinkUpdateOptions typedef ptr TYPE_OLEOBJECTVTBL_GetLinkUpdateOptions
+      GetLinkUpdateOptions POLEOBJECTVTBL_GetLinkUpdateOptions ?
+      TYPE_OLEOBJECTVTBL_SetLinkUpdateOptions typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLEOPT_UPDATE
+      POLEOBJECTVTBL_SetLinkUpdateOptions typedef ptr TYPE_OLEOBJECTVTBL_SetLinkUpdateOptions
+      SetLinkUpdateOptions POLEOBJECTVTBL_SetLinkUpdateOptions ?
+      TYPE_OLEOBJECTVTBL_Rename typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLE_LPCSTR
+      POLEOBJECTVTBL_Rename typedef ptr TYPE_OLEOBJECTVTBL_Rename
+      Rename POLEOBJECTVTBL_Rename ?
+      TYPE_OLEOBJECTVTBL_QueryName typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :LPSTR, :ptr UINT
+      POLEOBJECTVTBL_QueryName typedef ptr TYPE_OLEOBJECTVTBL_QueryName
+      QueryName POLEOBJECTVTBL_QueryName ?
+      TYPE_OLEOBJECTVTBL_QueryType typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr LONG
+      POLEOBJECTVTBL_QueryType typedef ptr TYPE_OLEOBJECTVTBL_QueryType
+      QueryType POLEOBJECTVTBL_QueryType ?
+      TYPE_OLEOBJECTVTBL_QueryBounds typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr RECT
+      POLEOBJECTVTBL_QueryBounds typedef ptr TYPE_OLEOBJECTVTBL_QueryBounds
+      QueryBounds POLEOBJECTVTBL_QueryBounds ?
+      TYPE_OLEOBJECTVTBL_QuerySize typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr DWORD
+      POLEOBJECTVTBL_QuerySize typedef ptr TYPE_OLEOBJECTVTBL_QuerySize
+      QuerySize POLEOBJECTVTBL_QuerySize ?
+      TYPE_OLEOBJECTVTBL_QueryOpen typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
+      POLEOBJECTVTBL_QueryOpen typedef ptr TYPE_OLEOBJECTVTBL_QueryOpen
+      QueryOpen POLEOBJECTVTBL_QueryOpen ?
+      TYPE_OLEOBJECTVTBL_QueryOutOfDate typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
+      POLEOBJECTVTBL_QueryOutOfDate typedef ptr TYPE_OLEOBJECTVTBL_QueryOutOfDate
+      QueryOutOfDate POLEOBJECTVTBL_QueryOutOfDate ?
+      TYPE_OLEOBJECTVTBL_QueryReleaseStatus typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
+      POLEOBJECTVTBL_QueryReleaseStatus typedef ptr TYPE_OLEOBJECTVTBL_QueryReleaseStatus
+      QueryReleaseStatus POLEOBJECTVTBL_QueryReleaseStatus ?
+      TYPE_OLEOBJECTVTBL_QueryReleaseError typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
+      POLEOBJECTVTBL_QueryReleaseError typedef ptr TYPE_OLEOBJECTVTBL_QueryReleaseError
+      QueryReleaseError POLEOBJECTVTBL_QueryReleaseError ?
+      TYPE_OLEOBJECTVTBL_QueryReleaseMethod typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT
+      POLEOBJECTVTBL_QueryReleaseMethod typedef ptr TYPE_OLEOBJECTVTBL_QueryReleaseMethod
+      QueryReleaseMethod POLEOBJECTVTBL_QueryReleaseMethod ?
+      TYPE_OLEOBJECTVTBL_RequestData typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :OLECLIPFORMAT
+      POLEOBJECTVTBL_RequestData typedef ptr TYPE_OLEOBJECTVTBL_RequestData
+      RequestData POLEOBJECTVTBL_RequestData ?
+      TYPE_OLEOBJECTVTBL_ObjectLong typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :UINT, :ptr LONG
+      POLEOBJECTVTBL_ObjectLong typedef ptr TYPE_OLEOBJECTVTBL_ObjectLong
+      ObjectLong POLEOBJECTVTBL_ObjectLong ?
+      TYPE_OLEOBJECTVTBL_ChangeData typedef proto WIN_STD_CALL_CONV :LPOLEOBJECT, :HANDLE, :LPOLECLIENT, :BOOL
+      POLEOBJECTVTBL_ChangeData typedef ptr TYPE_OLEOBJECTVTBL_ChangeData
+      ChangeData POLEOBJECTVTBL_ChangeData ?
     endif
   OLEOBJECTVTBL ends
   _OLEOBJECTVTBL typedef OLEOBJECTVTBL
   LPOLEOBJECTVTBL typedef ptr OLEOBJECTVTBL
   ifndef OLE_INTERNAL
-    OLEOBJECT struct
+    OLEOBJECT struct @Align
       lpvtbl LPOLEOBJECTVTBL ?
     OLEOBJECT ends
     _OLEOBJECT typedef OLEOBJECT
   endif
-  OLECLIENTVTBL struct
-    TYPE_CallBack typedef proto WIN_STD_CALL_CONV :LPOLECLIENT, :OLE_NOTIFICATION, :LPOLEOBJECT
-    CallBack typedef ptr TYPE_CallBack
+  OLECLIENTVTBL struct @Align
+    TYPE_OLECLIENTVTBL_CallBack typedef proto WIN_STD_CALL_CONV :LPOLECLIENT, :OLE_NOTIFICATION, :LPOLEOBJECT
+    POLECLIENTVTBL_CallBack typedef ptr TYPE_OLECLIENTVTBL_CallBack
+    CallBack POLECLIENTVTBL_CallBack ?
   OLECLIENTVTBL ends
   _OLECLIENTVTBL typedef OLECLIENTVTBL
   LPOLECLIENTVTBL typedef ptr OLECLIENTVTBL
-  OLECLIENT struct
+  OLECLIENT struct @Align
     lpvtbl LPOLECLIENTVTBL ?
   OLECLIENT ends
   _OLECLIENT typedef OLECLIENT
-  OLESTREAMVTBL struct
-    TYPE_Get typedef proto WIN_STD_CALL_CONV :LPOLESTREAM, :ptr, :DWORD
-    Get typedef ptr TYPE_Get
-    TYPE_Put typedef proto WIN_STD_CALL_CONV :LPOLESTREAM, :ptr OLE_CONST, :DWORD
-    Put typedef ptr TYPE_Put
+  OLESTREAMVTBL struct @Align
+    TYPE_OLESTREAMVTBL_Get typedef proto WIN_STD_CALL_CONV :LPOLESTREAM, :ptr, :DWORD
+    POLESTREAMVTBL_Get typedef ptr TYPE_OLESTREAMVTBL_Get
+    Get POLESTREAMVTBL_Get ?
+    TYPE_OLESTREAMVTBL_Put typedef proto WIN_STD_CALL_CONV :LPOLESTREAM, :ptr OLE_CONST, :DWORD
+    POLESTREAMVTBL_Put typedef ptr TYPE_OLESTREAMVTBL_Put
+    Put POLESTREAMVTBL_Put ?
   OLESTREAMVTBL ends
   _OLESTREAMVTBL typedef OLESTREAMVTBL
   LPOLESTREAMVTBL typedef ptr OLESTREAMVTBL
-  OLESTREAM struct
+  OLESTREAM struct @Align
     lpstbl LPOLESTREAMVTBL ?
   OLESTREAM ends
   _OLESTREAM typedef OLESTREAM
@@ -339,74 +396,84 @@ ifndef _INC_OLE
     OLE_SERVER_USE typedef SDWORD
     OLE_SERVER_MULTI equ 0
     OLE_SERVER_SINGLE equ 1
-    
-    LPOLESERVER typedef ptr _OLESERVER
-    
+
+    LPOLESERVER typedef ptr OLESERVER
     OleRegisterServer proto WIN_STD_CALL_CONV :LPCSTR, :LPOLESERVER, :ptr LHSERVER, :HINSTANCE, :OLE_SERVER_USE
     OleRevokeServer proto WIN_STD_CALL_CONV :LHSERVER
     OleBlockServer proto WIN_STD_CALL_CONV :LHSERVER
     OleUnblockServer proto WIN_STD_CALL_CONV :LHSERVER, :ptr BOOL
     OleLockServer proto WIN_STD_CALL_CONV :LPOLEOBJECT, :ptr LHSERVER
     OleUnlockServer proto WIN_STD_CALL_CONV :LHSERVER
-    LPOLESERVERDOC typedef ptr _OLESERVERDOC
-    
+    LPOLESERVERDOC typedef ptr OLESERVERDOC
     OleRegisterServerDoc proto WIN_STD_CALL_CONV :LHSERVER, :LPCSTR, :LPOLESERVERDOC, :ptr LHSERVERDOC
     OleRevokeServerDoc proto WIN_STD_CALL_CONV :LHSERVERDOC
     OleRenameServerDoc proto WIN_STD_CALL_CONV :LHSERVERDOC, :LPCSTR
     OleRevertServerDoc proto WIN_STD_CALL_CONV :LHSERVERDOC
     OleSavedServerDoc proto WIN_STD_CALL_CONV :LHSERVERDOC
   endif
-  OLESERVERVTBL struct
-    TYPE_Open typedef proto WIN_STD_CALL_CONV :LPOLESERVER, :LHSERVERDOC, :OLE_LPCSTR, :ptr LPOLESERVERDOC
-    Open typedef ptr TYPE_Open
-    TYPE_Create typedef proto WIN_STD_CALL_CONV :LPOLESERVER, :LHSERVERDOC, :OLE_LPCSTR, :OLE_LPCSTR, :ptr LPOLESERVERDOC
-    Create typedef ptr TYPE_Create
-    TYPE_CreateFromTemplate typedef proto WIN_STD_CALL_CONV :LPOLESERVER, :LHSERVERDOC, :OLE_LPCSTR, :OLE_LPCSTR, :OLE_LPCSTR, :ptr LPOLESERVERDOC
-    CreateFromTemplate typedef ptr TYPE_CreateFromTemplate
-    TYPE_Edit typedef proto WIN_STD_CALL_CONV :LPOLESERVER, :LHSERVERDOC, :OLE_LPCSTR, :OLE_LPCSTR, :ptr LPOLESERVERDOC
-    Edit typedef ptr TYPE_Edit
-    TYPE_Exit typedef proto WIN_STD_CALL_CONV :LPOLESERVER
-    Exit typedef ptr TYPE_Exit
-    TYPE_Release typedef proto WIN_STD_CALL_CONV :LPOLESERVER
-    Release typedef ptr TYPE_Release
-    TYPE_Execute typedef proto WIN_STD_CALL_CONV :LPOLESERVER, :HGLOBAL
-    Execute typedef ptr TYPE_Execute
+  OLESERVERVTBL struct @Align
+    TYPE_OLESERVERVTBL_Open typedef proto WIN_STD_CALL_CONV :LPOLESERVER, :LHSERVERDOC, :OLE_LPCSTR, :ptr LPOLESERVERDOC
+    POLESERVERVTBL_Open typedef ptr TYPE_OLESERVERVTBL_Open
+    Open POLESERVERVTBL_Open ?
+    TYPE_OLESERVERVTBL_Create typedef proto WIN_STD_CALL_CONV :LPOLESERVER, :LHSERVERDOC, :OLE_LPCSTR, :OLE_LPCSTR, :ptr LPOLESERVERDOC
+    POLESERVERVTBL_Create typedef ptr TYPE_OLESERVERVTBL_Create
+    Create POLESERVERVTBL_Create ?
+    TYPE_OLESERVERVTBL_CreateFromTemplate typedef proto WIN_STD_CALL_CONV :LPOLESERVER, :LHSERVERDOC, :OLE_LPCSTR, :OLE_LPCSTR, :OLE_LPCSTR, :ptr LPOLESERVERDOC
+    POLESERVERVTBL_CreateFromTemplate typedef ptr TYPE_OLESERVERVTBL_CreateFromTemplate
+    CreateFromTemplate POLESERVERVTBL_CreateFromTemplate ?
+    TYPE_OLESERVERVTBL_Edit typedef proto WIN_STD_CALL_CONV :LPOLESERVER, :LHSERVERDOC, :OLE_LPCSTR, :OLE_LPCSTR, :ptr LPOLESERVERDOC
+    POLESERVERVTBL_Edit typedef ptr TYPE_OLESERVERVTBL_Edit
+    Edit POLESERVERVTBL_Edit ?
+    TYPE_OLESERVERVTBL_Exit typedef proto WIN_STD_CALL_CONV :LPOLESERVER
+    POLESERVERVTBL_Exit typedef ptr TYPE_OLESERVERVTBL_Exit
+    Exit POLESERVERVTBL_Exit ?
+    TYPE_OLESERVERVTBL_Release typedef proto WIN_STD_CALL_CONV :LPOLESERVER
+    POLESERVERVTBL_Release typedef ptr TYPE_OLESERVERVTBL_Release
+    Release POLESERVERVTBL_Release ?
+    TYPE_OLESERVERVTBL_Execute typedef proto WIN_STD_CALL_CONV :LPOLESERVER, :HGLOBAL
+    POLESERVERVTBL_Execute typedef ptr TYPE_OLESERVERVTBL_Execute
+    Execute POLESERVERVTBL_Execute ?
   OLESERVERVTBL ends
   _OLESERVERVTBL typedef OLESERVERVTBL
   LPOLESERVERVTBL typedef ptr OLESERVERVTBL
-  OLESERVER struct
+  OLESERVER struct @Align
     lpvtbl LPOLESERVERVTBL ?
   OLESERVER ends
   _OLESERVER typedef OLESERVER
-  OLESERVERDOCVTBL struct
-    TYPE_Save typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC
-    Save typedef ptr TYPE_Save
-    TYPE_Close typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC
-    Close typedef ptr TYPE_Close
-    TYPE_SetHostNames typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC, :OLE_LPCSTR, :OLE_LPCSTR
-    SetHostNames typedef ptr TYPE_SetHostNames
-    TYPE_SetDocDimensions typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC, :ptr OLE_CONST
-    SetDocDimensions typedef ptr TYPE_SetDocDimensions
-    TYPE_GetObject typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC, :OLE_LPCSTR, :ptr LPOLEOBJECT, :LPOLECLIENT
-    GetObject typedef ptr TYPE_GetObject
-    TYPE_Release typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC
-    Release typedef ptr TYPE_Release
-    TYPE_SetColorScheme typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC, :ptr OLE_CONST
-    SetColorScheme typedef ptr TYPE_SetColorScheme
-    TYPE_Execute typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC, :HGLOBAL
-    Execute typedef ptr TYPE_Execute
+  OLESERVERDOCVTBL struct @Align
+    TYPE_OLESERVERDOCVTBL_Save typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC
+    POLESERVERDOCVTBL_Save typedef ptr TYPE_OLESERVERDOCVTBL_Save
+    Save POLESERVERDOCVTBL_Save ?
+    TYPE_OLESERVERDOCVTBL_Close typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC
+    POLESERVERDOCVTBL_Close typedef ptr TYPE_OLESERVERDOCVTBL_Close
+    Close POLESERVERDOCVTBL_Close ?
+    TYPE_OLESERVERDOCVTBL_SetHostNames typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC, :OLE_LPCSTR, :OLE_LPCSTR
+    POLESERVERDOCVTBL_SetHostNames typedef ptr TYPE_OLESERVERDOCVTBL_SetHostNames
+    SetHostNames POLESERVERDOCVTBL_SetHostNames ?
+    TYPE_OLESERVERDOCVTBL_SetDocDimensions typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC, :ptr OLE_CONST
+    POLESERVERDOCVTBL_SetDocDimensions typedef ptr TYPE_OLESERVERDOCVTBL_SetDocDimensions
+    SetDocDimensions POLESERVERDOCVTBL_SetDocDimensions ?
+    TYPE_OLESERVERDOCVTBL_GetObject typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC, :OLE_LPCSTR, :ptr LPOLEOBJECT, :LPOLECLIENT
+    POLESERVERDOCVTBL_GetObject typedef ptr TYPE_OLESERVERDOCVTBL_GetObject
+    GetObject POLESERVERDOCVTBL_GetObject ?
+    TYPE_OLESERVERDOCVTBL_Release typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC
+    POLESERVERDOCVTBL_Release typedef ptr TYPE_OLESERVERDOCVTBL_Release
+    Release POLESERVERDOCVTBL_Release ?
+    TYPE_OLESERVERDOCVTBL_SetColorScheme typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC, :ptr OLE_CONST
+    POLESERVERDOCVTBL_SetColorScheme typedef ptr TYPE_OLESERVERDOCVTBL_SetColorScheme
+    SetColorScheme POLESERVERDOCVTBL_SetColorScheme ?
+    TYPE_OLESERVERDOCVTBL_Execute typedef proto WIN_STD_CALL_CONV :LPOLESERVERDOC, :HGLOBAL
+    POLESERVERDOCVTBL_Execute typedef ptr TYPE_OLESERVERDOCVTBL_Execute
+    Execute POLESERVERDOCVTBL_Execute ?
   OLESERVERDOCVTBL ends
   _OLESERVERDOCVTBL typedef OLESERVERDOCVTBL
   LPOLESERVERDOCVTBL typedef ptr OLESERVERDOCVTBL
-  OLESERVERDOC struct
+  OLESERVERDOC struct @Align
     lpvtbl LPOLESERVERDOCVTBL ?
   OLESERVERDOC ends
   _OLESERVERDOC typedef OLESERVERDOC
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   ifdef WIN16
-    include poppack.inc
+    @PackPop
   endif
 endif
-

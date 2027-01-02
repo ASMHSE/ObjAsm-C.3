@@ -1,6 +1,8 @@
-;Include file created by h2incX, Version C.01.00, 05/02/2023 07:58
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'odbcinst.h', last modified: 13/10/2022 20:10
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\odbcinst.h
+;             Created on (UTC) 27/11/2026 12:29:26
+;             Last modified on (UTC) 21/06/2021 16:00:28
 
 ifndef __ODBCINST_H
   __ODBCINST_H equ <>
@@ -9,14 +11,16 @@ ifndef __ODBCINST_H
     ifndef __SQL
       include sql.inc
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     ifndef ODBCVER
+      ifndef ODBCVER
       ODBCVER equ 0380h
+      endif
     endif
     ifndef WINVER
+      ifndef WINVER
       WINVER equ 0400h
+      endif
     endif
     ODBC_ADD_DSN equ 1
     ODBC_CONFIG_DSN equ 2
@@ -67,109 +71,152 @@ ifndef __ODBCINST_H
       ODBC_ERROR_MAX equ <ODBC_ERROR_NOTRANINFO>
     endif
     ifndef EXPORT_
+      ifndef EXPORT_
       EXPORT_ equ <>
+      endif
     endif
-    ifndef RC_INVOKED
-      INSTAPI equ <__stdcall>
-      SQLInstallODBC proto WIN_STD_CALL_CONV :HWND, :LPCSTR, :LPCSTR, :LPCSTR
-      SQLManageDataSources proto WIN_STD_CALL_CONV :HWND
-      SQLCreateDataSource proto WIN_STD_CALL_CONV :HWND, :LPCSTR
-      SQLGetTranslator proto WIN_STD_CALL_CONV :HWND, :LPSTR, :WORD, :ptr WORD, :LPSTR, :WORD, :ptr WORD, :ptr DWORD
-      SQLInstallDriver proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD
-      SQLInstallDriverManager proto WIN_STD_CALL_CONV :LPSTR, :WORD, :ptr WORD
-      SQLGetInstalledDrivers proto WIN_STD_CALL_CONV :LPSTR, :WORD, :ptr WORD
-      SQLGetAvailableDrivers proto WIN_STD_CALL_CONV :LPCSTR, :LPSTR, :WORD, :ptr WORD
-      SQLConfigDataSource proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCSTR, :LPCSTR
-      SQLRemoveDefaultDataSource proto WIN_STD_CALL_CONV
-      SQLWriteDSNToIni proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR
-      SQLRemoveDSNFromIni proto WIN_STD_CALL_CONV :LPCSTR
-      SQLValidDSN proto WIN_STD_CALL_CONV :LPCSTR
-      SQLWritePrivateProfileString proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR, :LPCSTR
-      SQLGetPrivateProfileString proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR, :LPSTR, :SDWORD, :LPCSTR
-      if (ODBCVER ge 0250h)
-        SQLRemoveDriverManager proto WIN_STD_CALL_CONV :LPDWORD
-        SQLInstallTranslator proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
-        SQLRemoveTranslator proto WIN_STD_CALL_CONV :LPCSTR, :LPDWORD
-        SQLRemoveDriver proto WIN_STD_CALL_CONV :LPCSTR, :BOOL, :LPDWORD
-        SQLConfigDriver proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD
-      endif
-      if (ODBCVER ge 0300h)
-        SQLInstallerError proto WIN_STD_CALL_CONV :WORD, :ptr DWORD, :LPSTR, :WORD, :ptr WORD
-        SQLPostInstallerError proto WIN_STD_CALL_CONV :DWORD, :LPCSTR
-        SQLWriteFileDSN proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR, :LPCSTR
-        SQLReadFileDSN proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD
-        SQLInstallDriverEx proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
-        SQLInstallTranslatorEx proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
-        SQLGetConfigMode proto WIN_STD_CALL_CONV :ptr UWORD
-        SQLSetConfigMode proto WIN_STD_CALL_CONV :UWORD
-      endif
-      ConfigDSN proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCSTR, :LPCSTR
-      ConfigTranslator proto WIN_STD_CALL_CONV :HWND, :ptr DWORD
-      if (ODBCVER ge 0250h)
-        ConfigDriver proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD
-      endif
-      SQLInstallODBCW proto WIN_STD_CALL_CONV :HWND, :LPCWSTR, :LPCWSTR, :LPCWSTR
-      SQLCreateDataSourceW proto WIN_STD_CALL_CONV :HWND, :LPCWSTR
-      SQLGetTranslatorW proto WIN_STD_CALL_CONV :HWND, :LPWSTR, :WORD, :ptr WORD, :LPWSTR, :WORD, :ptr WORD, :ptr DWORD
-      SQLInstallDriverW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD
-      SQLInstallDriverManagerW proto WIN_STD_CALL_CONV :LPWSTR, :WORD, :ptr WORD
-      SQLGetInstalledDriversW proto WIN_STD_CALL_CONV :LPWSTR, :WORD, :ptr WORD
-      SQLGetAvailableDriversW proto WIN_STD_CALL_CONV :LPCWSTR, :LPWSTR, :WORD, :ptr WORD
-      SQLConfigDataSourceW proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCWSTR, :LPCWSTR
-      SQLWriteDSNToIniW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR
-      SQLRemoveDSNFromIniW proto WIN_STD_CALL_CONV :LPCWSTR
-      SQLValidDSNW proto WIN_STD_CALL_CONV :LPCWSTR
-      SQLWritePrivateProfileStringW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPCWSTR
-      SQLGetPrivateProfileStringW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPWSTR, :SDWORD, :LPCWSTR
-      if (ODBCVER ge 0250h)
-        SQLInstallTranslatorW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
-        SQLRemoveTranslatorW proto WIN_STD_CALL_CONV :LPCWSTR, :LPDWORD
-        SQLRemoveDriverW proto WIN_STD_CALL_CONV :LPCWSTR, :BOOL, :LPDWORD
-        SQLConfigDriverW proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD
-      endif
-      if (ODBCVER ge 0300h)
-        SQLInstallerErrorW proto WIN_STD_CALL_CONV :WORD, :ptr DWORD, :LPWSTR, :WORD, :ptr WORD
-        SQLPostInstallerErrorW proto WIN_STD_CALL_CONV :DWORD, :LPCWSTR
-        SQLWriteFileDSNW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPCWSTR
-        SQLReadFileDSNW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD
-        SQLInstallDriverExW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
-        SQLInstallTranslatorExW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
-      endif
-      ConfigDSNW proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCWSTR, :LPCWSTR
-      if (ODBCVER ge 0250h)
-        ConfigDriverW proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD
-      endif
-      ifndef SQL_NOUNICODEMAP
-        ifdef UNICODE
-          SQLInstallODBC equ <SQLInstallODBCW>
-          SQLCreateDataSource equ <SQLCreateDataSourceW>
-          SQLGetTranslator equ <SQLGetTranslatorW>
-          SQLInstallDriver equ <SQLInstallDriverW>
-          SQLInstallDriverManager equ <SQLInstallDriverManagerW>
-          SQLGetInstalledDrivers equ <SQLGetInstalledDriversW>
-          SQLGetAvailableDrivers equ <SQLGetAvailableDriversW>
-          SQLConfigDataSource equ <SQLConfigDataSourceW>
-          SQLWriteDSNToIni equ <SQLWriteDSNToIniW>
-          SQLRemoveDSNFromIni equ <SQLRemoveDSNFromIniW>
-          SQLValidDSN equ <SQLValidDSNW>
-          SQLWritePrivateProfileString equ <SQLWritePrivateProfileStringW>
-          SQLGetPrivateProfileString equ <SQLGetPrivateProfileStringW>
-          SQLInstallTranslator equ <SQLInstallTranslatorW>
-          SQLRemoveTranslator equ <SQLRemoveTranslatorW>
-          SQLRemoveDriver equ <SQLRemoveDriverW>
-          SQLConfigDriver equ <SQLConfigDriverW>
-          SQLInstallerError equ <SQLInstallerErrorW>
-          SQLPostInstallerError equ <SQLPostInstallerErrorW>
-          SQLReadFileDSN equ <SQLReadFileDSNW>
-          SQLWriteFileDSN equ <SQLWriteFileDSNW>
-          SQLInstallDriverEx equ <SQLInstallDriverExW>
-          SQLInstallTranslatorEx equ <SQLInstallTranslatorExW>
+    INSTAPI equ <__stdcall>
+    SQLInstallODBC proto WIN_STD_CALL_CONV :HWND, :LPCSTR, :LPCSTR, :LPCSTR
+    SQLManageDataSources proto WIN_STD_CALL_CONV :HWND
+    SQLCreateDataSource proto WIN_STD_CALL_CONV :HWND, :LPCSTR
+    SQLGetTranslator proto WIN_STD_CALL_CONV :HWND, :LPSTR, :WORD, :ptr WORD, :LPSTR, :WORD, :ptr WORD, :ptr DWORD
+    SQLInstallDriver proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD
+    SQLInstallDriverManager proto WIN_STD_CALL_CONV :LPSTR, :WORD, :ptr WORD
+    SQLGetInstalledDrivers proto WIN_STD_CALL_CONV :LPSTR, :WORD, :ptr WORD
+    SQLGetAvailableDrivers proto WIN_STD_CALL_CONV :LPCSTR, :LPSTR, :WORD, :ptr WORD
+    SQLConfigDataSource proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCSTR, :LPCSTR
+    SQLRemoveDefaultDataSource proto WIN_STD_CALL_CONV
+    SQLWriteDSNToIni proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR
+    SQLRemoveDSNFromIni proto WIN_STD_CALL_CONV :LPCSTR
+    SQLValidDSN proto WIN_STD_CALL_CONV :LPCSTR
+    SQLWritePrivateProfileString proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR, :LPCSTR
+    SQLGetPrivateProfileString proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR, :LPSTR, :SDWORD, :LPCSTR
+    if (ODBCVER ge 0250h)
+      SQLRemoveDriverManager proto WIN_STD_CALL_CONV :LPDWORD
+      SQLInstallTranslator proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
+      SQLRemoveTranslator proto WIN_STD_CALL_CONV :LPCSTR, :LPDWORD
+      SQLRemoveDriver proto WIN_STD_CALL_CONV :LPCSTR, :BOOL, :LPDWORD
+      SQLConfigDriver proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD
+    endif
+    if (ODBCVER ge 0300h)
+      SQLInstallerError proto WIN_STD_CALL_CONV :WORD, :ptr DWORD, :LPSTR, :WORD, :ptr WORD
+      SQLPostInstallerError proto WIN_STD_CALL_CONV :DWORD, :LPCSTR
+      SQLWriteFileDSN proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR, :LPCSTR
+      SQLReadFileDSN proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD
+      SQLInstallDriverEx proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
+      SQLInstallTranslatorEx proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
+      SQLGetConfigMode proto WIN_STD_CALL_CONV :ptr UWORD
+      SQLSetConfigMode proto WIN_STD_CALL_CONV :UWORD
+    endif
+    ConfigDSN proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCSTR, :LPCSTR
+    ConfigTranslator proto WIN_STD_CALL_CONV :HWND, :ptr DWORD
+    if (ODBCVER ge 0250h)
+      ConfigDriver proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCSTR, :LPCSTR, :LPSTR, :WORD, :ptr WORD
+    endif
+    SQLInstallODBCW proto WIN_STD_CALL_CONV :HWND, :LPCWSTR, :LPCWSTR, :LPCWSTR
+    SQLCreateDataSourceW proto WIN_STD_CALL_CONV :HWND, :LPCWSTR
+    SQLGetTranslatorW proto WIN_STD_CALL_CONV :HWND, :LPWSTR, :WORD, :ptr WORD, :LPWSTR, :WORD, :ptr WORD, :ptr DWORD
+    SQLInstallDriverW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD
+    SQLInstallDriverManagerW proto WIN_STD_CALL_CONV :LPWSTR, :WORD, :ptr WORD
+    SQLGetInstalledDriversW proto WIN_STD_CALL_CONV :LPWSTR, :WORD, :ptr WORD
+    SQLGetAvailableDriversW proto WIN_STD_CALL_CONV :LPCWSTR, :LPWSTR, :WORD, :ptr WORD
+    SQLConfigDataSourceW proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCWSTR, :LPCWSTR
+    SQLWriteDSNToIniW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR
+    SQLRemoveDSNFromIniW proto WIN_STD_CALL_CONV :LPCWSTR
+    SQLValidDSNW proto WIN_STD_CALL_CONV :LPCWSTR
+    SQLWritePrivateProfileStringW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPCWSTR
+    SQLGetPrivateProfileStringW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPWSTR, :SDWORD, :LPCWSTR
+    if (ODBCVER ge 0250h)
+      SQLInstallTranslatorW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
+      SQLRemoveTranslatorW proto WIN_STD_CALL_CONV :LPCWSTR, :LPDWORD
+      SQLRemoveDriverW proto WIN_STD_CALL_CONV :LPCWSTR, :BOOL, :LPDWORD
+      SQLConfigDriverW proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD
+    endif
+    if (ODBCVER ge 0300h)
+      SQLInstallerErrorW proto WIN_STD_CALL_CONV :WORD, :ptr DWORD, :LPWSTR, :WORD, :ptr WORD
+      SQLPostInstallerErrorW proto WIN_STD_CALL_CONV :DWORD, :LPCWSTR
+      SQLWriteFileDSNW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPCWSTR
+      SQLReadFileDSNW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD
+      SQLInstallDriverExW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
+      SQLInstallTranslatorExW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD, :WORD, :LPDWORD
+    endif
+    ConfigDSNW proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCWSTR, :LPCWSTR
+    if (ODBCVER ge 0250h)
+      ConfigDriverW proto WIN_STD_CALL_CONV :HWND, :WORD, :LPCWSTR, :LPCWSTR, :LPWSTR, :WORD, :ptr WORD
+    endif
+    ifndef SQL_NOUNICODEMAP
+      ifdef UNICODE
+        ifndef SQLInstallODBC
+        SQLInstallODBC equ <SQLInstallODBCW>
+        endif
+        ifndef SQLCreateDataSource
+        SQLCreateDataSource equ <SQLCreateDataSourceW>
+        endif
+        ifndef SQLGetTranslator
+        SQLGetTranslator equ <SQLGetTranslatorW>
+        endif
+        ifndef SQLInstallDriver
+        SQLInstallDriver equ <SQLInstallDriverW>
+        endif
+        ifndef SQLInstallDriverManager
+        SQLInstallDriverManager equ <SQLInstallDriverManagerW>
+        endif
+        ifndef SQLGetInstalledDrivers
+        SQLGetInstalledDrivers equ <SQLGetInstalledDriversW>
+        endif
+        ifndef SQLGetAvailableDrivers
+        SQLGetAvailableDrivers equ <SQLGetAvailableDriversW>
+        endif
+        ifndef SQLConfigDataSource
+        SQLConfigDataSource equ <SQLConfigDataSourceW>
+        endif
+        ifndef SQLWriteDSNToIni
+        SQLWriteDSNToIni equ <SQLWriteDSNToIniW>
+        endif
+        ifndef SQLRemoveDSNFromIni
+        SQLRemoveDSNFromIni equ <SQLRemoveDSNFromIniW>
+        endif
+        ifndef SQLValidDSN
+        SQLValidDSN equ <SQLValidDSNW>
+        endif
+        ifndef SQLWritePrivateProfileString
+        SQLWritePrivateProfileString equ <SQLWritePrivateProfileStringW>
+        endif
+        ifndef SQLGetPrivateProfileString
+        SQLGetPrivateProfileString equ <SQLGetPrivateProfileStringW>
+        endif
+        ifndef SQLInstallTranslator
+        SQLInstallTranslator equ <SQLInstallTranslatorW>
+        endif
+        ifndef SQLRemoveTranslator
+        SQLRemoveTranslator equ <SQLRemoveTranslatorW>
+        endif
+        ifndef SQLRemoveDriver
+        SQLRemoveDriver equ <SQLRemoveDriverW>
+        endif
+        ifndef SQLConfigDriver
+        SQLConfigDriver equ <SQLConfigDriverW>
+        endif
+        ifndef SQLInstallerError
+        SQLInstallerError equ <SQLInstallerErrorW>
+        endif
+        ifndef SQLPostInstallerError
+        SQLPostInstallerError equ <SQLPostInstallerErrorW>
+        endif
+        ifndef SQLReadFileDSN
+        SQLReadFileDSN equ <SQLReadFileDSNW>
+        endif
+        ifndef SQLWriteFileDSN
+        SQLWriteFileDSN equ <SQLWriteFileDSNW>
+        endif
+        ifndef SQLInstallDriverEx
+        SQLInstallDriverEx equ <SQLInstallDriverExW>
+        endif
+        ifndef SQLInstallTranslatorEx
+        SQLInstallTranslatorEx equ <SQLInstallTranslatorExW>
         endif
       endif
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
   endif
 endif
- 

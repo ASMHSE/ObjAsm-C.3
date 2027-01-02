@@ -1,13 +1,18 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\docobj.h', last modified: 19/04/2018 10:45
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\docobj.h
+;             Created on (UTC) 11/09/2021 17:30:48
+;             Last modified on (UTC) 11/09/2021 17:30:48
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
+  ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
+  endif
 endif
 ifndef __REQUIRED_RPCSAL_H_VERSION__
+  ifndef __REQUIRED_RPCSAL_H_VERSION__
   __REQUIRED_RPCSAL_H_VERSION__ equ 100
+  endif
 endif
 include rpc.inc
 include rpcndr.inc
@@ -20,62 +25,44 @@ ifndef COM_NO_WINDOWS_H
 endif
 ifndef __docobj_h__
   __docobj_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   ifndef __IOleDocument_FWD_DEFINED__
     __IOleDocument_FWD_DEFINED__ equ <>
-    ;IOleDocument typedef IOleDocument
-    
   endif
   ifndef __IOleDocumentSite_FWD_DEFINED__
     __IOleDocumentSite_FWD_DEFINED__ equ <>
-    ;IOleDocumentSite typedef IOleDocumentSite
-    
   endif
   ifndef __IOleDocumentView_FWD_DEFINED__
     __IOleDocumentView_FWD_DEFINED__ equ <>
-    ;IOleDocumentView typedef IOleDocumentView
-    
   endif
   ifndef __IEnumOleDocumentViews_FWD_DEFINED__
     __IEnumOleDocumentViews_FWD_DEFINED__ equ <>
-    ;IEnumOleDocumentViews typedef IEnumOleDocumentViews
-    
   endif
   ifndef __IContinueCallback_FWD_DEFINED__
     __IContinueCallback_FWD_DEFINED__ equ <>
-    ;IContinueCallback typedef IContinueCallback
-    
   endif
   ifndef __IPrint_FWD_DEFINED__
     __IPrint_FWD_DEFINED__ equ <>
-    ;IPrint typedef IPrint
-    
   endif
   ifndef __IOleCommandTarget_FWD_DEFINED__
     __IOleCommandTarget_FWD_DEFINED__ equ <>
-    ;IOleCommandTarget typedef IOleCommandTarget
-    
   endif
   ifndef __IZoomEvents_FWD_DEFINED__
     __IZoomEvents_FWD_DEFINED__ equ <>
-    ;IZoomEvents typedef IZoomEvents
-    
   endif
   ifndef __IProtectFocus_FWD_DEFINED__
     __IProtectFocus_FWD_DEFINED__ equ <>
-    ;IProtectFocus typedef IProtectFocus
-    
   endif
   ifndef __IProtectedModeMenuServices_FWD_DEFINED__
     __IProtectedModeMenuServices_FWD_DEFINED__ equ <>
-    ;IProtectedModeMenuServices typedef IProtectedModeMenuServices
-    
   endif
   include ocidl.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifndef _LPOLEDOCUMENT_DEFINED
@@ -91,32 +78,14 @@ ifndef __docobj_h__
         DOCMISC_CANTOPENEDIT equ 4
         DOCMISC_NOFILESUPPORT equ 8
         __MIDL_IOleDocument_0001 typedef DOCMISC
-        
+
         externdef IID_IOleDocument:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IOleDocumentVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IOleDocumentVtbl>
-            STD_METHOD QueryInterface, :ptr IOleDocument, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IOleDocument
-            STD_METHOD Release, :ptr IOleDocument
-            STD_METHOD CreateView, :ptr IOleDocument, :ptr IOleInPlaceSite, :ptr IStream, :DWORD, :ptr ptr IOleDocumentView
-            STD_METHOD GetDocMiscStatus, :ptr IOleDocument, :ptr DWORD
-            STD_METHOD EnumViews, :ptr IOleDocument, :ptr ptr IEnumOleDocumentViews, :ptr ptr IOleDocumentView
-            ??Interface equ <>
-            END_INTERFACE
-          IOleDocumentVtbl ends
-
-          IOleDocument struct
-            lpVtbl POINTER ?
-          IOleDocument ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IOleDocument, IUnknown, <b722bcc5-4e68-101b-a2bc-00aa00404770>
+          COM_MTD_STD CreateView, ptr IOleInPlaceSite, ptr IStream, DWORD, ptr ptr IOleDocumentView
+          COM_MTD_STD GetDocMiscStatus, ptr DWORD
+          COM_MTD_STD EnumViews, ptr ptr IEnumOleDocumentViews, ptr ptr IOleDocumentView
+        COM_INTERFACE_END
       endif
     endif
     ifndef _LPOLEDOCUMENTSITE_DEFINED
@@ -127,28 +96,10 @@ ifndef __docobj_h__
         __IOleDocumentSite_INTERFACE_DEFINED__ equ <>
         LPOLEDOCUMENTSITE typedef ptr IOleDocumentSite
         externdef IID_IOleDocumentSite:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IOleDocumentSiteVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IOleDocumentSiteVtbl>
-            STD_METHOD QueryInterface, :ptr IOleDocumentSite, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IOleDocumentSite
-            STD_METHOD Release, :ptr IOleDocumentSite
-            STD_METHOD ActivateMe, :ptr IOleDocumentSite, :ptr IOleDocumentView
-            ??Interface equ <>
-            END_INTERFACE
-          IOleDocumentSiteVtbl ends
-
-          IOleDocumentSite struct
-            lpVtbl POINTER ?
-          IOleDocumentSite ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IOleDocumentSite, IUnknown, <b722bcc7-4e68-101b-a2bc-00aa00404770>
+          COM_MTD_STD ActivateMe, ptr IOleDocumentView
+        COM_INTERFACE_END
       endif
     endif
     ifndef _LPOLEDOCUMENTVIEW_DEFINED
@@ -159,40 +110,22 @@ ifndef __docobj_h__
         __IOleDocumentView_INTERFACE_DEFINED__ equ <>
         LPOLEDOCUMENTVIEW typedef ptr IOleDocumentView
         externdef IID_IOleDocumentView:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IOleDocumentViewVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IOleDocumentViewVtbl>
-            STD_METHOD QueryInterface, :ptr IOleDocumentView, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IOleDocumentView
-            STD_METHOD Release, :ptr IOleDocumentView
-            STD_METHOD SetInPlaceSite, :ptr IOleDocumentView, :ptr IOleInPlaceSite
-            STD_METHOD GetInPlaceSite, :ptr IOleDocumentView, :ptr ptr IOleInPlaceSite
-            STD_METHOD GetDocument, :ptr IOleDocumentView, :ptr ptr IUnknown
-            STD_METHOD SetRect, :ptr IOleDocumentView, :LPRECT
-            STD_METHOD GetRect, :ptr IOleDocumentView, :LPRECT
-            STD_METHOD SetRectComplex, :ptr IOleDocumentView, :LPRECT, :LPRECT, :LPRECT, :LPRECT
-            STD_METHOD Show, :ptr IOleDocumentView, :BOOL
-            STD_METHOD UIActivate, :ptr IOleDocumentView, :BOOL
-            STD_METHOD Open, :ptr IOleDocumentView
-            STD_METHOD CloseView, :ptr IOleDocumentView, :DWORD
-            STD_METHOD SaveViewState, :ptr IOleDocumentView, :LPSTREAM
-            STD_METHOD ApplyViewState, :ptr IOleDocumentView, :LPSTREAM
-            STD_METHOD Clone, :ptr IOleDocumentView, :ptr IOleInPlaceSite, :ptr ptr IOleDocumentView
-            ??Interface equ <>
-            END_INTERFACE
-          IOleDocumentViewVtbl ends
-
-          IOleDocumentView struct
-            lpVtbl POINTER ?
-          IOleDocumentView ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IOleDocumentView, IUnknown, <b722bcc6-4e68-101b-a2bc-00aa00404770>
+          COM_MTD_STD SetInPlaceSite, ptr IOleInPlaceSite
+          COM_MTD_STD GetInPlaceSite, ptr ptr IOleInPlaceSite
+          COM_MTD_STD GetDocument, ptr ptr IUnknown
+          COM_MTD_STD SetRect, LPRECT
+          COM_MTD_STD GetRect, LPRECT
+          COM_MTD_STD SetRectComplex, LPRECT, LPRECT, LPRECT, LPRECT
+          COM_MTD_STD Show, BOOL
+          COM_MTD_STD UIActivate, BOOL
+          COM_MTD_STD Open
+          COM_MTD_STD CloseView, DWORD
+          COM_MTD_STD SaveViewState, LPSTREAM
+          COM_MTD_STD ApplyViewState, LPSTREAM
+          COM_MTD_STD Clone, ptr IOleInPlaceSite, ptr ptr IOleDocumentView
+        COM_INTERFACE_END
       endif
     endif
     ifndef _LPENUMOLEDOCUMENTVIEWS_DEFINED
@@ -203,33 +136,15 @@ ifndef __docobj_h__
         __IEnumOleDocumentViews_INTERFACE_DEFINED__ equ <>
         LPENUMOLEDOCUMENTVIEWS typedef ptr IEnumOleDocumentViews
         externdef IID_IEnumOleDocumentViews:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IEnumOleDocumentViewsVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IEnumOleDocumentViewsVtbl>
-            STD_METHOD QueryInterface, :ptr IEnumOleDocumentViews, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IEnumOleDocumentViews
-            STD_METHOD Release, :ptr IEnumOleDocumentViews
-            STD_METHOD Next, :ptr IEnumOleDocumentViews, :ULONG, :ptr ptr IOleDocumentView, :ptr ULONG
-            STD_METHOD Skip, :ptr IEnumOleDocumentViews, :ULONG
-            STD_METHOD Reset, :ptr IEnumOleDocumentViews
-            STD_METHOD Clone, :ptr IEnumOleDocumentViews, :ptr ptr IEnumOleDocumentViews
-            ??Interface equ <>
-            END_INTERFACE
-          IEnumOleDocumentViewsVtbl ends
-
-          IEnumOleDocumentViews struct
-            lpVtbl POINTER ?
-          IEnumOleDocumentViews ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IEnumOleDocumentViews_RemoteNext_Proxy proto WIN_STD_CALL_CONV :ptr IEnumOleDocumentViews, :ULONG, :ptr ptr IOleDocumentView, :ptr ULONG
-        IEnumOleDocumentViews_RemoteNext_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IEnumOleDocumentViews, IUnknown, <b722bcc8-4e68-101b-a2bc-00aa00404770>
+          COM_MTD_STD Next, ULONG, ptr ptr IOleDocumentView, ptr ULONG
+          COM_MTD_STD Skip, ULONG
+          COM_MTD_STD Reset
+          COM_MTD_STD Clone, ptr ptr IEnumOleDocumentViews
+        COM_INTERFACE_END
+        @ProtoOnce IEnumOleDocumentViews_RemoteNext_Proxy, <WIN_STD_CALL_CONV :ptr IEnumOleDocumentViews, :ULONG, :ptr ptr IOleDocumentView, :ptr ULONG>
+        @ProtoOnce IEnumOleDocumentViews_RemoteNext_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
     endif
     ifndef _LPCONTINUECALLBACK_DEFINED
@@ -240,29 +155,11 @@ ifndef __docobj_h__
         __IContinueCallback_INTERFACE_DEFINED__ equ <>
         LPCONTINUECALLBACK typedef ptr IContinueCallback
         externdef IID_IContinueCallback:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IContinueCallbackVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IContinueCallbackVtbl>
-            STD_METHOD QueryInterface, :ptr IContinueCallback, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IContinueCallback
-            STD_METHOD Release, :ptr IContinueCallback
-            STD_METHOD FContinue, :ptr IContinueCallback
-            STD_METHOD FContinuePrinting, :ptr IContinueCallback, :LONG, :LONG, :ptr wchar_t
-            ??Interface equ <>
-            END_INTERFACE
-          IContinueCallbackVtbl ends
-
-          IContinueCallback struct
-            lpVtbl POINTER ?
-          IContinueCallback ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IContinueCallback, IUnknown, <b722bcca-4e68-101b-a2bc-00aa00404770>
+          COM_MTD_STD FContinue
+          COM_MTD_STD FContinuePrinting, LONG, LONG, ptr wchar_t
+        COM_INTERFACE_END
       endif
     endif
     ifndef _LPPRINT_DEFINED
@@ -281,12 +178,11 @@ ifndef __docobj_h__
         PRINTFLAG_FORCEPROPERTIES equ 32
         PRINTFLAG_PRINTTOFILE equ 64
         __MIDL_IPrint_0001 typedef PRINTFLAG
-        
+
         PAGERANGE struct
           nFromPage LONG ?
           nToPage LONG ?
         PAGERANGE ends
-
         tagPAGERANGE typedef PAGERANGE
         PAGESET struct
           cbStruct ULONG ?
@@ -295,36 +191,17 @@ ifndef __docobj_h__
           cPageRange ULONG ?
           rgPages PAGERANGE 1 dup (<>)
         PAGESET ends
-
         tagPAGESET typedef PAGESET
-        PAGESET_TOLASTPAGE equ (- 1)
+        PAGESET_TOLASTPAGE equ ((- 1))
         externdef IID_IPrint:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IPrintVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IPrintVtbl>
-            STD_METHOD QueryInterface, :ptr IPrint, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IPrint
-            STD_METHOD Release, :ptr IPrint
-            STD_METHOD SetInitialPageNum, :ptr IPrint, :LONG
-            STD_METHOD GetPageInfo, :ptr IPrint, :ptr LONG, :ptr LONG
-            STD_METHOD Print, :ptr IPrint, :DWORD, :ptr ptr DVTARGETDEVICE, :ptr ptr PAGESET, :ptr STGMEDIUM, :ptr IContinueCallback, :LONG, :ptr LONG, :ptr LONG
-            ??Interface equ <>
-            END_INTERFACE
-          IPrintVtbl ends
-
-          IPrint struct
-            lpVtbl POINTER ?
-          IPrint ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
-        IPrint_RemotePrint_Proxy proto WIN_STD_CALL_CONV :ptr IPrint, :DWORD, :ptr ptr DVTARGETDEVICE, :ptr ptr PAGESET, :ptr RemSTGMEDIUM, :ptr IContinueCallback, :LONG, :ptr LONG, :ptr LONG
-        IPrint_RemotePrint_Stub proto WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD
+        ;[...]
+        COM_INTERFACE_BEG IPrint, IUnknown, <b722bcc9-4e68-101b-a2bc-00aa00404770>
+          COM_MTD_STD SetInitialPageNum, LONG
+          COM_MTD_STD GetPageInfo, ptr LONG, ptr LONG
+          COM_MTD_STD Print, DWORD, ptr ptr DVTARGETDEVICE, ptr ptr PAGESET, ptr STGMEDIUM, ptr IContinueCallback, LONG, ptr LONG, ptr LONG
+        COM_INTERFACE_END
+        @ProtoOnce IPrint_RemotePrint_Proxy, <WIN_STD_CALL_CONV :ptr IPrint, :DWORD, :ptr ptr DVTARGETDEVICE, :ptr ptr PAGESET, :ptr RemSTGMEDIUM, :ptr IContinueCallback, :LONG, :ptr LONG, :ptr LONG>
+        @ProtoOnce IPrint_RemotePrint_Stub, <WIN_STD_CALL_CONV :ptr IRpcStubBuffer, :ptr IRpcChannelBuffer, :PRPC_MESSAGE, :ptr DWORD>
       endif
     endif
     ifndef _LPOLECOMMANDTARGET_DEFINED
@@ -341,12 +218,11 @@ ifndef __docobj_h__
         OLECMDF_NINCHED equ 8h
         OLECMDF_INVISIBLE equ 10h
         OLECMDF_DEFHIDEONCTXTMENU equ 20h
-        
+
         OLECMD struct
           cmdID ULONG ?
           cmdf DWORD ?
         OLECMD ends
-
         _tagOLECMD typedef OLECMD
         OLECMDTEXT struct
           cmdtextf DWORD ?
@@ -354,19 +230,18 @@ ifndef __docobj_h__
           cwBuf ULONG ?
           rgwz wchar_t 1 dup (?)
         OLECMDTEXT ends
-
         _tagOLECMDTEXT typedef OLECMDTEXT
         OLECMDTEXTF typedef SDWORD
         OLECMDTEXTF_NONE equ 0
         OLECMDTEXTF_NAME equ 1
         OLECMDTEXTF_STATUS equ 2
-        
+
         OLECMDEXECOPT typedef SDWORD
         OLECMDEXECOPT_DODEFAULT equ 0
         OLECMDEXECOPT_PROMPTUSER equ 1
         OLECMDEXECOPT_DONTPROMPTUSER equ 2
         OLECMDEXECOPT_SHOWHELP equ 3
-        
+
         OLECMDID typedef SDWORD
         OLECMDID_OPEN equ 1
         OLECMDID_NEW equ 2
@@ -451,13 +326,13 @@ ifndef __docobj_h__
         OLECMDID_ONBEFOREUNLOAD equ 83
         OLECMDID_SHOWMESSAGE_BLOCKABLE equ 84
         OLECMDID_SHOWTASKDLG_BLOCKABLE equ 85
-        
+
         MEDIAPLAYBACK_STATE typedef SDWORD
         MEDIAPLAYBACK_RESUME equ 0
         MEDIAPLAYBACK_PAUSE equ 1
         MEDIAPLAYBACK_PAUSE_AND_SUSPEND equ 2
         MEDIAPLAYBACK_RESUME_FROM_SUSPEND equ 3
-        
+
         OLECMDERR_E_FIRST equ (OLE_E_LAST + 1)
         OLECMDERR_E_NOTSUPPORTED equ <(OLECMDERR_E_FIRST)>
         OLECMDERR_E_DISABLED equ (OLECMDERR_E_FIRST + 1)
@@ -486,36 +361,18 @@ ifndef __docobj_h__
           IGNOREMIME typedef SDWORD
           IGNOREMIME_PROMPT equ 1h
           IGNOREMIME_TEXT equ 2h
-          
+
           WPCSETTING typedef SDWORD
           WPCSETTING_LOGGING_ENABLED equ 1h
           WPCSETTING_FILEDOWNLOAD_BLOCKED equ 2h
-          
+
         endif
         externdef IID_IOleCommandTarget:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IOleCommandTargetVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IOleCommandTargetVtbl>
-            STD_METHOD QueryInterface, :ptr IOleCommandTarget, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IOleCommandTarget
-            STD_METHOD Release, :ptr IOleCommandTarget
-            STD_METHOD QueryStatus, :ptr IOleCommandTarget, :ptr GUID, :ULONG, :ptr OLECMD, :ptr OLECMDTEXT
-            STD_METHOD Exec, :ptr IOleCommandTarget, :ptr GUID, :DWORD, :DWORD, :ptr VARIANT, :ptr VARIANT
-            ??Interface equ <>
-            END_INTERFACE
-          IOleCommandTargetVtbl ends
-
-          IOleCommandTarget struct
-            lpVtbl POINTER ?
-          IOleCommandTarget ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IOleCommandTarget, IUnknown, <b722bccb-4e68-101b-a2bc-00aa00404770>
+          COM_MTD_STD QueryStatus, ptr GUID, ULONG, ptr OLECMD, ptr OLECMDTEXT
+          COM_MTD_STD Exec, ptr GUID, DWORD, DWORD, ptr VARIANT, ptr VARIANT
+        COM_INTERFACE_END
       endif
     endif
     OLECMDID_REFRESHFLAG typedef SDWORD
@@ -549,7 +406,7 @@ ifndef __docobj_h__
     OLECMDIDF_REFRESH_PAGEACTION_MIXEDCONTENT equ 02000000h
     OLECMDIDF_REFRESH_PAGEACTION_INVALID_CERT equ 04000000h
     OLECMDIDF_REFRESH_PAGEACTION_ALLOW_VERSION equ 08000000h
-    
+
     if (NTDDI_VERSION ge NTDDI_WINXPSP2)
       OLECMDID_PAGEACTIONFLAG typedef SDWORD
       OLECMDIDF_PAGEACTION_FILEDOWNLOAD equ 00000001h
@@ -585,7 +442,7 @@ ifndef __docobj_h__
       OLECMDIDF_PAGEACTION_NORESETACTIVEX equ 20000000h
       OLECMDIDF_PAGEACTION_GENERIC_STATE equ 40000000h
       OLECMDIDF_PAGEACTION_RESET equ 80000000h
-      
+
       OLECMDID_BROWSERSTATEFLAG typedef SDWORD
       OLECMDIDF_BROWSERSTATE_EXTENSIONSOFF equ 00000001h
       OLECMDIDF_BROWSERSTATE_IESECURITY equ 00000002h
@@ -594,32 +451,32 @@ ifndef __docobj_h__
       OLECMDIDF_BROWSERSTATE_REQUIRESACTIVEX equ 00000010h
       OLECMDIDF_BROWSERSTATE_DESKTOPHTMLDIALOG equ 00000020h
       OLECMDIDF_BROWSERSTATE_BLOCKEDVERSION equ 00000040h
-      
+
       OLECMDID_OPTICAL_ZOOMFLAG typedef SDWORD
       OLECMDIDF_OPTICAL_ZOOM_NOPERSIST equ 00000001h
       OLECMDIDF_OPTICAL_ZOOM_NOLAYOUT equ 00000010h
       OLECMDIDF_OPTICAL_ZOOM_NOTRANSIENT equ 00000020h
       OLECMDIDF_OPTICAL_ZOOM_RELOADFORNEWTAB equ 00000040h
-      
+
       PAGEACTION_UI typedef SDWORD
       PAGEACTION_UI_DEFAULT equ 0
       PAGEACTION_UI_MODAL equ 1
       PAGEACTION_UI_MODELESS equ 2
       PAGEACTION_UI_SILENT equ 3
-      
+
     endif
     OLECMDID_WINDOWSTATE_FLAG typedef SDWORD
     OLECMDIDF_WINDOWSTATE_USERVISIBLE equ 00000001h
     OLECMDIDF_WINDOWSTATE_ENABLED equ 00000002h
     OLECMDIDF_WINDOWSTATE_USERVISIBLE_VALID equ 00010000h
     OLECMDIDF_WINDOWSTATE_ENABLED_VALID equ 00020000h
-    
+
     OLECMDID_VIEWPORT_MODE_FLAG typedef SDWORD
     OLECMDIDF_VIEWPORTMODE_FIXED_LAYOUT_WIDTH equ 00000001h
     OLECMDIDF_VIEWPORTMODE_EXCLUDE_VISUAL_BOTTOM equ 00000002h
     OLECMDIDF_VIEWPORTMODE_FIXED_LAYOUT_WIDTH_VALID equ 00010000h
     OLECMDIDF_VIEWPORTMODE_EXCLUDE_VISUAL_BOTTOM_VALID equ 00020000h
-    
+
     IMsoDocument equ <IOleDocument>
     IMsoDocumentSite equ <IOleDocumentSite>
     IMsoView equ <IOleDocumentView>
@@ -674,54 +531,18 @@ ifndef __docobj_h__
     ifndef __IZoomEvents_INTERFACE_DEFINED__
       __IZoomEvents_INTERFACE_DEFINED__ equ <>
       externdef IID_IZoomEvents:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IZoomEventsVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IZoomEventsVtbl>
-          STD_METHOD QueryInterface, :ptr IZoomEvents, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IZoomEvents
-          STD_METHOD Release, :ptr IZoomEvents
-          STD_METHOD OnZoomPercentChanged, :ptr IZoomEvents, :ULONG
-          ??Interface equ <>
-          END_INTERFACE
-        IZoomEventsVtbl ends
-
-        IZoomEvents struct
-          lpVtbl POINTER ?
-        IZoomEvents ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IZoomEvents, IUnknown, <41B68150-904C-4e17-A0BA-A438182E359D>
+        COM_MTD_STD OnZoomPercentChanged, ULONG
+      COM_INTERFACE_END
     endif
     ifndef __IProtectFocus_INTERFACE_DEFINED__
       __IProtectFocus_INTERFACE_DEFINED__ equ <>
       externdef IID_IProtectFocus:IID
-      if Defined(__cplusplus) and  not Defined(CINTERFACE)
-        ;[...]
-      else
-        IProtectFocusVtbl struct
-          BEGIN_INTERFACE
-          ??Interface equ <IProtectFocusVtbl>
-          STD_METHOD QueryInterface, :ptr IProtectFocus, :REFIID, :ptr ptr
-          STD_METHOD AddRef, :ptr IProtectFocus
-          STD_METHOD Release, :ptr IProtectFocus
-          STD_METHOD AllowFocusChange, :ptr IProtectFocus, :ptr BOOL
-          ??Interface equ <>
-          END_INTERFACE
-        IProtectFocusVtbl ends
-
-        IProtectFocus struct
-          lpVtbl POINTER ?
-        IProtectFocus ends
-
-        ifdef COBJMACROS
-          ;[...]
-        endif
-      endif
+      ;[...]
+      COM_INTERFACE_BEG IProtectFocus, IUnknown, <d81f90a3-8156-44f7-ad28-5abb87003274>
+        COM_MTD_STD AllowFocusChange, ptr BOOL
+      COM_INTERFACE_END
     endif
     SID_SProtectFocus equ <IID_IProtectFocus>
     ifndef _LPPROTECTEDMODEMENUSERVICES_DEFINED
@@ -731,63 +552,41 @@ ifndef __docobj_h__
       ifndef __IProtectedModeMenuServices_INTERFACE_DEFINED__
         __IProtectedModeMenuServices_INTERFACE_DEFINED__ equ <>
         externdef IID_IProtectedModeMenuServices:IID
-        if Defined(__cplusplus) and  not Defined(CINTERFACE)
-          ;[...]
-        else
-          IProtectedModeMenuServicesVtbl struct
-            BEGIN_INTERFACE
-            ??Interface equ <IProtectedModeMenuServicesVtbl>
-            STD_METHOD QueryInterface, :ptr IProtectedModeMenuServices, :REFIID, :ptr ptr
-            STD_METHOD AddRef, :ptr IProtectedModeMenuServices
-            STD_METHOD Release, :ptr IProtectedModeMenuServices
-            STD_METHOD CreateMenu, :ptr IProtectedModeMenuServices, :ptr HMENU
-            STD_METHOD LoadMenu, :ptr IProtectedModeMenuServices, :LPCWSTR, :LPCWSTR, :ptr HMENU
-            STD_METHOD LoadMenuID, :ptr IProtectedModeMenuServices, :LPCWSTR, :WORD, :ptr HMENU
-            ??Interface equ <>
-            END_INTERFACE
-          IProtectedModeMenuServicesVtbl ends
-
-          IProtectedModeMenuServices struct
-            lpVtbl POINTER ?
-          IProtectedModeMenuServices ends
-
-          ifdef COBJMACROS
-            ;[...]
-          endif
-        endif
+        ;[...]
+        COM_INTERFACE_BEG IProtectedModeMenuServices, IUnknown, <73c105ee-9dff-4a07-b83c-7eff290c266e>
+          COM_MTD_STD CreateMenu, ptr HMENU
+          COM_MTD_STD LoadMenu, LPCWSTR, LPCWSTR, ptr HMENU
+          COM_MTD_STD LoadMenuID, LPCWSTR, WORD, ptr HMENU
+        COM_INTERFACE_END
       endif
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP) and  not WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP) and  0 eq WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     PAGESET struct
     PAGESET ends
-
     tagPAGESET typedef PAGESET
   endif
   externdef __MIDL_itf_docobj_0000_0010_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_docobj_0000_0010_v0_0_s_ifspec:RPC_IF_HANDLE
-  HMENU_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr HMENU
-  HMENU_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HMENU
-  HMENU_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HMENU
-  HMENU_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr HMENU
-  VARIANT_UserSize proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT
-  VARIANT_UserMarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserUnmarshal proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserFree proto WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT
-  HMENU_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr HMENU
-  HMENU_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HMENU
-  HMENU_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HMENU
-  HMENU_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr HMENU
-  VARIANT_UserSize64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT
-  VARIANT_UserMarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserUnmarshal64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT
-  VARIANT_UserFree64 proto WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT
-  IEnumOleDocumentViews_Next_Proxy proto WIN_STD_CALL_CONV :ptr IEnumOleDocumentViews, :ULONG, :ptr ptr IOleDocumentView, :ptr ULONG
-  IEnumOleDocumentViews_Next_Stub proto WIN_STD_CALL_CONV :ptr IEnumOleDocumentViews, :ULONG, :ptr ptr IOleDocumentView, :ptr ULONG
-  IPrint_Print_Proxy proto WIN_STD_CALL_CONV :ptr IPrint, :DWORD, :ptr ptr DVTARGETDEVICE, :ptr ptr PAGESET, :ptr STGMEDIUM, :ptr IContinueCallback, :LONG, :ptr LONG, :ptr LONG
-  IPrint_Print_Stub proto WIN_STD_CALL_CONV :ptr IPrint, :DWORD, :ptr ptr DVTARGETDEVICE, :ptr ptr PAGESET, :ptr RemSTGMEDIUM, :ptr IContinueCallback, :LONG, :ptr LONG, :ptr LONG
-  ifdef __cplusplus
-    ;[...]
-  endif
+  @ProtoOnce HMENU_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr HMENU>
+  @ProtoOnce HMENU_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HMENU>
+  @ProtoOnce HMENU_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HMENU>
+  @ProtoOnce HMENU_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr HMENU>
+  @ProtoOnce VARIANT_UserSize, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserMarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserUnmarshal, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserFree, <WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT>
+  @ProtoOnce HMENU_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr HMENU>
+  @ProtoOnce HMENU_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HMENU>
+  @ProtoOnce HMENU_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr HMENU>
+  @ProtoOnce HMENU_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr HMENU>
+  @ProtoOnce VARIANT_UserSize64, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserMarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserUnmarshal64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr BYTE, :ptr VARIANT>
+  @ProtoOnce VARIANT_UserFree64, <WIN_STD_CALL_CONV :ptr DWORD, :ptr VARIANT>
+  @ProtoOnce IEnumOleDocumentViews_Next_Proxy, <WIN_STD_CALL_CONV :ptr IEnumOleDocumentViews, :ULONG, :ptr ptr IOleDocumentView, :ptr ULONG>
+  @ProtoOnce IEnumOleDocumentViews_Next_Stub, <WIN_STD_CALL_CONV :ptr IEnumOleDocumentViews, :ULONG, :ptr ptr IOleDocumentView, :ptr ULONG>
+  @ProtoOnce IPrint_Print_Proxy, <WIN_STD_CALL_CONV :ptr IPrint, :DWORD, :ptr ptr DVTARGETDEVICE, :ptr ptr PAGESET, :ptr STGMEDIUM, :ptr IContinueCallback, :LONG, :ptr LONG, :ptr LONG>
+  @ProtoOnce IPrint_Print_Stub, <WIN_STD_CALL_CONV :ptr IPrint, :DWORD, :ptr ptr DVTARGETDEVICE, :ptr ptr PAGESET, :ptr RemSTGMEDIUM, :ptr IContinueCallback, :LONG, :ptr LONG, :ptr LONG>
+  ;[...]
 endif
-

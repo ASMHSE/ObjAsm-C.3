@@ -24,6 +24,9 @@ GIT_OUT_MAX         equ   64*1024*1024                  ;More output is not kept
 GCF_GOON            equ   BIT00                         ;Its failure does not matter
 GCF_UNDO            equ   BIT01                         ;Runs only if a command before has failed
 GCF_INDEX           equ   BIT02                         ;Works with the copy of the index (GITJOB.pEnv)
+GCF_STDIN           equ   BIT03                         ;GITJOB.cFile2 is the standard input
+GCF_COUNT           equ   BIT04                         ;Fails if the output has not GITJOB.dParam entries (-z)
+GCF_TEXT            equ   BIT05                         ;Runs only in the last step (GitTextStep, ADE_GitText.inc)
 
 GITCMD struct
   pLine             PSTRING   ?                         ;Command line without git.exe
@@ -44,6 +47,7 @@ GITJOB struct
   dCount            DWORD     ?                         ;Commands
   dFailed           DWORD     ?                         ;Index of the command that failed or -1
   dParam            DWORD     ?                         ;For the creator
+  dNumber           DWORD     ?                         ;GJ_DIFF: see dGitDiffNumber
   hJobObj           HANDLE    ?                         ;All processes of this job
   cRoot             CHR       ADE_PATH_CHARS dup(?)     ;Folder of the repository
   cPath             CHR       ADE_PATH_CHARS dup(?)     ;For the creator
@@ -55,9 +59,16 @@ GITJOB struct
   pEnv              POINTER   ?                         ;Environment for the copy of the index or NULL
   dOldSize          DWORD     ?                         ;.gitignore before the change, -1 = no file
   dNewSize          DWORD     ?                         ;.gitignore after the change, 0 = not changed
+  pList             POINTER   ?                         ;Paths (UTF-8, a zero behind each) for GitTextStep or NULL
+  dList             DWORD     ?                         ;Bytes of the list
+  dFiles            DWORD     ?                         ;Files in the list
+  pFlags            POINTER   ?                         ;A byte for each file: TRUE = it is text
+  cConfig           CHR       1000 dup(?)               ;Git settings for it: the diff drivers of the files are text
   Cmd               GITCMD    GIT_CMDS dup({})
 GITJOB ends
 PGITJOB typedef ptr GITJOB
+
+GitTextStep         proto :PGITJOB                      ;ADE_GitText.inc
 
 .data
 align ALIGN_DATA
@@ -68,6 +79,7 @@ hGitTarget          HWND      0                         ;Receives WM_ADE_GIT
 pGitEnv             POINTER   NULL                      ;Environment of git.exe
 dGitFound           DWORD     0                         ;0 = not searched, 1 = found, 2 = missing
 dGitTemp            DWORD     0                         ;Counter for temporary files
+dGitQuit            DWORD     FALSE                     ;ADE closes, a long GitTextStep ends
 
 .data?
 cGitExe             CHR       ADE_PATH_CHARS dup(?)
@@ -287,14 +299,16 @@ GitCmdArg endp
 ; Return:     eax = TRUE if succeeded.
 
 GitTempFile proc uses xbx xdi pName:PSTRING, pBytes:POINTER, dBytes:DWORD
-  local cDir[MAX_PATH]:CHR, cName[64]:CHR, dDone:DWORD, dTick:DWORD, dProc:DWORD
+  local cDir[MAX_PATH]:CHR, cName[64]:CHR, dDone:DWORD, dTick:DWORD, dProc:DWORD, dNumber:DWORD
 
   mov cDir[0], 0
   invoke GetTempPath, MAX_PATH - 48, addr cDir
-  inc dGitTemp
+  mov eax, 1                                            ;Used by the GUI and by the thread
+  lock xadd dGitTemp, eax
+  mov dNumber, eax
   mov dTick, $32($invoke(GetTickCount))
   mov dProc, $32($invoke(GetCurrentProcessId))
-  invoke wsprintf, addr cName, $OfsCStr("ADE_Git_%u_%u_%u.txt"), dProc, dTick, dGitTemp
+  invoke wsprintf, addr cName, $OfsCStr("ADE_Git_%u_%u_%u.txt"), dProc, dTick, dNumber
   invoke StrCopy, pName, addr cDir
   invoke StrCat, pName, addr cName
   xor edi, edi
@@ -350,6 +364,12 @@ GitJobFree proc uses xbx xdi xsi pJob:PGITJOB
   .endif
   .if [xbx].GITJOB.pEnv != NULL
     MemFree [xbx].GITJOB.pEnv
+  .endif
+  .if [xbx].GITJOB.pList != NULL
+    MemFree [xbx].GITJOB.pList
+  .endif
+  .if [xbx].GITJOB.pFlags != NULL
+    MemFree [xbx].GITJOB.pFlags
   .endif
   .if [xbx].GITJOB.hJobObj != 0
     invoke CloseHandle, [xbx].GITJOB.hJobObj
@@ -446,11 +466,18 @@ GitExec proc uses xbx xdi xsi pJob:PGITJOB, pCmd:PGITCMD
   invoke CreatePipe, addr hErrRead, addr hErrWrite, addr SecAttr, GIT_PIPE
   invoke SetHandleInformation, hOutRead, HANDLE_FLAG_INHERIT, 0
   invoke SetHandleInformation, hErrRead, HANDLE_FLAG_INHERIT, 0
-  invoke CreateFile, $OfsCStr("NUL"), GENERIC_READ, FILE_SHARE_READ or FILE_SHARE_WRITE, addr SecAttr, \
+  mov xcx, $OfsCStr("NUL")
+  .if [xdi].GITCMD.dFlags & GCF_STDIN
+    lea xcx, [xbx].GITJOB.cFile2
+  .endif
+  mov pLine, xcx
+  invoke CreateFile, pLine, GENERIC_READ, FILE_SHARE_READ or FILE_SHARE_WRITE, addr SecAttr, \
                      OPEN_EXISTING, 0, 0
   mov hNul, xax
 
-  MemAlloc (GIT_LINE + ADE_PATH_CHARS + 8)*sizeof(CHR), MEM_INIT_ZERO
+  invoke StrLength, [xdi].GITCMD.pLine
+  lea eax, [sizeof(CHR)*eax + (ADE_PATH_CHARS + 8)*sizeof(CHR)]
+  MemAlloc eax, MEM_INIT_ZERO
   mov pLine, xax
   invoke StrCopy, pLine, $OfsCStr(22h)
   invoke StrCat, pLine, addr cGitExe
@@ -523,14 +550,32 @@ GitThread proc uses xbx xdi xsi pJob:PGITJOB
     mov eax, [xdi].GITCMD.dFlags
     and eax, GCF_UNDO
     mov ecx, [xbx].GITJOB.dFailed
-    .if (eax == 0 && ecx == -1) || (eax != 0 && ecx != -1)
+    .if [xdi].GITCMD.dFlags & GCF_TEXT
+    .elseif (eax == 0 && ecx == -1) || (eax != 0 && ecx != -1)
       invoke GitExec, xbx, xdi
+      .if ([xdi].GITCMD.dFlags & GCF_COUNT) && [xdi].GITCMD.dExit == 0
+        xor ecx, ecx
+        xor edx, edx
+        mov xax, [xdi].GITCMD.pOut
+        .while edx < [xdi].GITCMD.dOut
+          .if BYTE ptr [xax + xdx] == 0
+            inc ecx
+          .endif
+          inc edx
+        .endw
+        .if ecx != [xbx].GITJOB.dParam
+          mov [xdi].GITCMD.dExit, 1
+        .endif
+      .endif
       .if [xdi].GITCMD.dExit != 0 && !([xdi].GITCMD.dFlags & (GCF_GOON or GCF_UNDO))
         mov [xbx].GITJOB.dFailed, esi
       .endif
     .endif
     inc esi
   .endw
+  .if [xbx].GITJOB.pList != NULL && [xbx].GITJOB.dFailed == -1
+    invoke GitTextStep, xbx
+  .endif
   invoke PostMessage, hGitTarget, WM_ADE_GIT, 0, xbx
   xor eax, eax
   ret
@@ -618,6 +663,27 @@ GitJobPending proc dKind:DWORD, dRunning:DWORD
 GitJobPending endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  GitJobDrop
+; Purpose:    Remove the waiting jobs of a kind. The running one goes on.
+; Arguments:  Arg1: GJ_xxx.
+; Return:     Nothing.
+
+GitJobDrop proc uses xbx xdi dKind:DWORD
+  lea xdi, pGitQueue                                    ;-> POINTER to the job
+  .while POINTER ptr [xdi] != NULL
+    mov xbx, POINTER ptr [xdi]
+    mov eax, [xbx].GITJOB.dKind
+    .if eax == dKind
+      m2m POINTER ptr [xdi], [xbx].GITJOB.pNext, xax
+      invoke GitJobFree, xbx
+    .else
+      lea xdi, [xbx].GITJOB.pNext
+    .endif
+  .endw
+  ret
+GitJobDrop endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  GitJobEnded
 ; Purpose:    Take a finished job out of the engine (WM_ADE_GIT). The caller releases it with GitJobFree
 ;             and calls GitNext.
@@ -663,6 +729,7 @@ GitStop proc uses xbx
     invoke GitJobFree, xcx
   .endw
   m2z pGitQueue
+  mov dGitQuit, TRUE
   .if hGitThread != 0
     invoke WaitForSingleObject, hGitThread, 5000        ;A commit is never cut off
     .if eax == WAIT_OBJECT_0

@@ -1,18 +1,17 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\dciddi.h', last modified: 19/04/2018 10:47
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\shared\dciddi.h
+;             Created on (UTC) 27/11/2026 12:29:06
+;             Last modified on (UTC) 21/06/2021 16:00:22
 
 ifndef _INC_DCIDDI
   _INC_DCIDDI equ <>
-  if _MSC_VER gt 1000
-  endif
   include winapifamily.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    ifndef DCICOMMAND
     DCICOMMAND equ 3075
+    endif
     DCI_VERSION equ 0100h
     DCICREATEPRIMARYSURFACE equ 1
     DCICREATEOFFSCREENSURFACE equ 2
@@ -48,7 +47,7 @@ ifndef _INC_DCIDDI
     DCI_STATUS_CHROMAKEYCHANGED equ 16
     DCI_STATUS_WASSTILLDRAWING equ 32
     DCI_SUCCESS macro error_
-      exitm <(((DCIRVAL) error_) >= 0)>
+      exitm <(((DCIRVAL) error_) ge 0)>
     endm
     DCI_SURFACE_TYPE equ 0000000Fh
     DCI_PRIMARY equ 00000000h
@@ -63,10 +62,10 @@ ifndef _INC_DCIDDI
     DCI_ASYNC equ 00000400h
     DCI_CAN_STRETCHX equ 00001000h
     DCI_CAN_STRETCHY equ 00002000h
-    DCI_CAN_STRETCHXY equ <(DCI_CAN_STRETCHX or DCI_CAN_STRETCHY)>
+    DCI_CAN_STRETCHXY equ (DCI_CAN_STRETCHX or DCI_CAN_STRETCHY)
     DCI_CAN_STRETCHXN equ 00004000h
     DCI_CAN_STRETCHYN equ 00008000h
-    DCI_CAN_STRETCHXYN equ <(DCI_CAN_STRETCHXN or DCI_CAN_STRETCHYN)>
+    DCI_CAN_STRETCHXYN equ (DCI_CAN_STRETCHXN or DCI_CAN_STRETCHYN)
     DCI_CANOVERLAY equ 00010000h
     if (WINVER lt 0400h)
       ifndef RDH_RECTANGLES
@@ -76,13 +75,14 @@ ifndef _INC_DCIDDI
           right LONG ?
           bottom LONG ?
         RECTL ends
-
         tagRECTL typedef RECTL
         PRECTL typedef ptr RECTL
         NPRECTL typedef ptr RECTL
         LPRECTL typedef ptr RECTL
         LPCRECTL typedef ptr RECTL
+        ifndef RDH_RECTANGLES
         RDH_RECTANGLES equ 0
+        endif
         RGNDATAHEADER struct
           dwSize DWORD ?
           iType DWORD ?
@@ -90,7 +90,6 @@ ifndef _INC_DCIDDI
           nRgnSize DWORD ?
           rcBound RECTL <>
         RGNDATAHEADER ends
-
         tagRGNDATAHEADER typedef RGNDATAHEADER
         PRGNDATAHEADER typedef ptr RGNDATAHEADER
         NPRGNDATAHEADER typedef ptr RGNDATAHEADER
@@ -100,7 +99,6 @@ ifndef _INC_DCIDDI
           rdh RGNDATAHEADER <>
           Buffer SBYTE 1 dup (?)
         RGNDATA ends
-
         tagRGNDATA typedef RGNDATA
         PRGNDATA typedef ptr RGNDATA
         NPRGNDATA typedef ptr RGNDATA
@@ -116,7 +114,6 @@ ifndef _INC_DCIDDI
       dwVersion DWORD ?
       dwReserved DWORD ?
     DCICMD ends
-
     _DCICMD typedef DCICMD
     DCICREATEINPUT struct
       cmd DCICMD <>
@@ -128,10 +125,8 @@ ifndef _INC_DCIDDI
       dwBitCount DWORD ?
       lpSurface LPVOID ?
     DCICREATEINPUT ends
-
     _DCICREATEINPUT typedef DCICREATEINPUT
     LPDCICREATEINPUT typedef ptr DCICREATEINPUT
-    
     DCISURFACEINFO struct
       dwSize DWORD ?
       dwDCICaps DWORD ?
@@ -147,76 +142,73 @@ ifndef _INC_DCIDDI
       dwReserved1 DWORD ?
       dwReserved2 DWORD ?
       dwReserved3 DWORD ?
-      TYPE_BeginAccess typedef proto WIN_STD_CALL_CONV :LPVOID, :LPRECT
-      BeginAccess typedef ptr TYPE_BeginAccess
-      TYPE_EndAccess typedef proto WIN_STD_CALL_CONV :LPVOID
-      EndAccess typedef ptr TYPE_EndAccess
-      TYPE_DestroySurface typedef proto WIN_STD_CALL_CONV :LPVOID
-      DestroySurface typedef ptr TYPE_DestroySurface
+      TYPE_DCISURFACEINFO_BeginAccess typedef proto WIN_STD_CALL_CONV :LPVOID, :LPRECT
+      PDCISURFACEINFO_BeginAccess typedef ptr TYPE_DCISURFACEINFO_BeginAccess
+      BeginAccess PDCISURFACEINFO_BeginAccess ?
+      TYPE_DCISURFACEINFO_EndAccess typedef proto WIN_STD_CALL_CONV :LPVOID
+      PDCISURFACEINFO_EndAccess typedef ptr TYPE_DCISURFACEINFO_EndAccess
+      EndAccess PDCISURFACEINFO_EndAccess ?
+      TYPE_DCISURFACEINFO_DestroySurface typedef proto WIN_STD_CALL_CONV :LPVOID
+      PDCISURFACEINFO_DestroySurface typedef ptr TYPE_DCISURFACEINFO_DestroySurface
+      DestroySurface PDCISURFACEINFO_DestroySurface ?
     DCISURFACEINFO ends
-
     _DCISURFACEINFO typedef DCISURFACEINFO
     LPDCISURFACEINFO typedef ptr DCISURFACEINFO
-    
     TYPE_ENUM_CALLBACK typedef proto WIN_STD_CALL_CONV :LPDCISURFACEINFO, :LPVOID
     ENUM_CALLBACK typedef ptr TYPE_ENUM_CALLBACK
+
     DCIENUMINPUT struct
       cmd DCICMD <>
       rSrc RECT <>
       rDst RECT <>
-      TYPE_EnumCallback typedef proto WIN_STD_CALL_CONV :LPDCISURFACEINFO, :LPVOID
-      EnumCallback typedef ptr TYPE_EnumCallback
+      TYPE_DCIENUMINPUT_EnumCallback typedef proto WIN_STD_CALL_CONV :LPDCISURFACEINFO, :LPVOID
+      PDCIENUMINPUT_EnumCallback typedef ptr TYPE_DCIENUMINPUT_EnumCallback
+      EnumCallback PDCIENUMINPUT_EnumCallback ?
       lpContext LPVOID ?
     DCIENUMINPUT ends
-
     _DCIENUMINPUT typedef DCIENUMINPUT
     LPDCIENUMINPUT typedef ptr DCIENUMINPUT
-    
     DCIPRIMARY typedef DCISURFACEINFO
     LPDCIPRIMARY typedef ptr DCISURFACEINFO
     DCIOFFSCREEN struct
       dciInfo DCISURFACEINFO <>
-      TYPE_Draw typedef proto WIN_STD_CALL_CONV :LPVOID
-      Draw typedef ptr TYPE_Draw
-      TYPE_SetClipList typedef proto WIN_STD_CALL_CONV :LPVOID, :LPRGNDATA
-      SetClipList typedef ptr TYPE_SetClipList
-      TYPE_SetDestination typedef proto WIN_STD_CALL_CONV :LPVOID, :LPRECT, :LPRECT
-      SetDestination typedef ptr TYPE_SetDestination
+      TYPE_DCIOFFSCREEN_Draw typedef proto WIN_STD_CALL_CONV :LPVOID
+      PDCIOFFSCREEN_Draw typedef ptr TYPE_DCIOFFSCREEN_Draw
+      Draw PDCIOFFSCREEN_Draw ?
+      TYPE_DCIOFFSCREEN_SetClipList typedef proto WIN_STD_CALL_CONV :LPVOID, :LPRGNDATA
+      PDCIOFFSCREEN_SetClipList typedef ptr TYPE_DCIOFFSCREEN_SetClipList
+      SetClipList PDCIOFFSCREEN_SetClipList ?
+      TYPE_DCIOFFSCREEN_SetDestination typedef proto WIN_STD_CALL_CONV :LPVOID, :LPRECT, :LPRECT
+      PDCIOFFSCREEN_SetDestination typedef ptr TYPE_DCIOFFSCREEN_SetDestination
+      SetDestination PDCIOFFSCREEN_SetDestination ?
     DCIOFFSCREEN ends
-
     _DCIOFFSCREEN typedef DCIOFFSCREEN
     LPDCIOFFSCREEN typedef ptr DCIOFFSCREEN
-    
     DCIOVERLAY struct
       dciInfo DCISURFACEINFO <>
       dwChromakeyValue DWORD ?
       dwChromakeyMask DWORD ?
     DCIOVERLAY ends
-
     _DCIOVERLAY typedef DCIOVERLAY
     LPDCIOVERLAY typedef ptr DCIOVERLAY
-    
     ifndef YVU9
-      YVU9 equ <mmioFOURCC('Y', 'V', 'U', '9')>
+      YVU9 equ mmioFOURCC(059h, 056h, 055h, 039h)
     endif
     ifndef Y411
-      Y411 equ <mmioFOURCC('Y', '4', '1', '1')>
+      Y411 equ mmioFOURCC(059h, 034h, 031h, 031h)
     endif
     ifndef YUY2
-      YUY2 equ <mmioFOURCC('Y', 'U', 'Y', '2')>
+      YUY2 equ mmioFOURCC(059h, 055h, 059h, 032h)
     endif
     ifndef YVYU
-      YVYU equ <mmioFOURCC('Y', 'V', 'Y', 'U')>
+      YVYU equ mmioFOURCC(059h, 056h, 059h, 055h)
     endif
     ifndef UYVY
-      UYVY equ <mmioFOURCC('U', 'Y', 'V', 'Y')>
+      UYVY equ mmioFOURCC(055h, 059h, 056h, 059h)
     endif
     ifndef Y211
-      Y211 equ <mmioFOURCC('Y', '2', '1', '1')>
+      Y211 equ mmioFOURCC(059h, 032h, 031h, 031h)
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

@@ -964,6 +964,7 @@ no_sal2.h(1038): guarded redefinition: _Post_readable_byte_size_
 no_sal2.h(1040): guarded redefinition: _Post_writable_byte_size_
 minwindef.h(109): guarded redefinition: cdecl
 minwindef.h(111): guarded redefinition: CDECL
+minwindef.h(153): replaced by Overrides: CONST
 winnt.h(34): header replaced (Header Mapping): ctype.h
 winnt.h(68): guarded redefinition: DUMMYUNIONNAME
 winnt.h(69): guarded redefinition: DUMMYUNIONNAME2
@@ -1449,6 +1450,7 @@ winnt.h(18567): guarded redefinition: IMAGE_NT_OPTIONAL_HDR_MAGIC
 winnt.h(18597): macro with C code not translated: IMAGE_FIRST_SECTION
 winnt.h(19381): macro with C code not translated: EXT_IMM64
 winnt.h(19384): macro with C code not translated: INS_IMM64
+winnt.h(19541): replaced by Overrides: IMAGE_ARCHIVE_START
 winnt.h(19684): guarded redefinition: IMAGE_ORDINAL_FLAG
 apiset.h(26): macro with C code not translated: API_SET_OVERRIDE
 apiset.h(27): macro with C code not translated: API_SET_LEGACY_OVERRIDE_DEF
@@ -1524,6 +1526,9 @@ apiset.h(129): macro with C code not translated: API_SET_LEGACY_WITH_OPTIONAL_OR
 winnt.h(21303): header replaced (Header Mapping): string.h
 winnt.h(21629): function body skipped: HEAP_MAKE_TAG_FLAGS
 winnt.h(21687): function body skipped: memcpy_inline
+winnt.h(21693): replaced by Overrides: RtlMoveMemory
+winnt.h(21695): replaced by Overrides: RtlFillMemory
+winnt.h(21696): replaced by Overrides: RtlZeroMemory
 winnt.h(21735): function body skipped: RtlSecureZeroMemory
 winnt.h(21904): macro with C code not translated: VER_SET_CONDITION
 winnt.h(22288): guarded redefinition: RtlGetNonVolatileToken
@@ -2594,7 +2599,7 @@ shellapi.h(1631): guarded redefinition: SHSetUnreadMailCount
 shellapi.h(1657): guarded redefinition: SHIL_LAST
 winperf.h(765): guarded redefinition: MAX_PERF_OBJECTS_IN_QUERY_FUNCTION
 winsock.h(81): macro with C code not translated: FD_CLR
-winsock.h(96): macro with C code not translated: FD_SET
+winsock.h(96): replaced by Overrides: FD_SET
 winsock.h(101): macro with C code not translated: FD_ZERO
 winsock.h(103): macro with C code not translated: FD_ISSET
 winsock.h(118): macro with C code not translated: timerisset
@@ -2659,7 +2664,7 @@ wincrypt.h(85): guarded redefinition: WINADVAPI
 wincrypt.h(89): guarded redefinition: WINAPI
 wincrypt.h(93): guarded redefinition: CALLBACK
 wincrypt.h(97): guarded redefinition: DECLSPEC_IMPORT
-wincrypt.h(101): guarded redefinition: CONST
+wincrypt.h(101): replaced by Overrides: CONST
 wincrypt.h(105): guarded redefinition: IN
 wincrypt.h(109): guarded redefinition: OUT
 wincrypt.h(113): guarded redefinition: OPTIONAL
@@ -2688,7 +2693,7 @@ wincrypt.h(1447): guarded redefinition: CryptGetDefaultProvider
 wincrypt.h(1475): guarded redefinition: CryptEnumProviderTypes
 wincrypt.h(1503): guarded redefinition: CryptEnumProviders
 bcrypt.h(35): guarded redefinition: WINAPI
-bcrypt.h(48): guarded redefinition: CONST
+bcrypt.h(48): replaced by Overrides: CONST
 bcrypt.h(52): guarded redefinition: IN
 bcrypt.h(56): guarded redefinition: OUT
 bcrypt.h(60): guarded redefinition: OPTIONAL
@@ -2716,6 +2721,8 @@ wincrypt.h(6817): typedef deferred until the struct is defined: CMSG_RECIPIENT_E
 wincrypt.h(9235): macro with C code not translated: _szPROP_ID
 wincrypt.h(9241): macro with C code not translated: __CRYPT32WTEXT
 wincrypt.h(13811): typedef deferred until the struct is defined: CERT_REVOCATION_CHAIN_PARA
+wincrypt.h(14460): replaced by Overrides: CryptSignCertificate
+wincrypt.h(14491): replaced by Overrides: CryptSignAndEncodeCertificate
 wincrypt.h(15401): guarded redefinition: CertRDNValueToStr
 wincrypt.h(15524): guarded redefinition: CertNameToStr
 wincrypt.h(15696): guarded redefinition: CertStrToName
@@ -2773,6 +2780,7 @@ rpcndr.h(165): guarded redefinition: TARGET_IS_NT51_OR_LATER
 rpcndr.h(171): guarded redefinition: TARGET_IS_NT50_OR_LATER
 rpcndr.h(177): guarded redefinition: TARGET_IS_NT40_OR_LATER
 rpcndr.h(183): guarded redefinition: TARGET_IS_NT351_OR_WIN95_OR_LATER
+rpcndr.h(191): replaced by Overrides: byte
 rpcndr.h(231): guarded redefinition: midl_user_allocate
 rpcndr.h(232): guarded redefinition: midl_user_free
 rpcndr.h(233): guarded redefinition: __MIDL_USER_DEFINED
@@ -2849,6 +2857,8 @@ winioctl.h(5115): function body skipped: DeviceDsmInitializeOutput
 winioctl.h(5170): function body skipped: DeviceDsmValidateOutput
 winioctl.h(6402): macro with C code not translated: SetReadCopyNumberBypassCacheToKey
 winioctl.h(8525): guarded redefinition: __WRAPPED__
+winioctl.h(8731): replaced by Overrides: IsRecognizedPartition
+winioctl.h(8744): replaced by Overrides: IsRecognizedPartition
 winioctl.h(9352): macro with C code not translated: DiskGeometryGetDetect
 winioctl.h(9356): macro with C code not translated: DiskGeometryGetPartition
 winioctl.h(9359): macro with C code not translated: DiskGeometryGetDetect
@@ -3832,10 +3842,8 @@ exdisp.h(13): guarded redefinition: __REQUIRED_RPCNDR_H_VERSION__
 exdisp.h(18): guarded redefinition: __REQUIRED_RPCSAL_H_VERSION__
 shldisp.h(13): guarded redefinition: __REQUIRED_RPCNDR_H_VERSION__
 shldisp.h(18): guarded redefinition: __REQUIRED_RPCSAL_H_VERSION__
-knownfolders.h(16): guarded redefinition: DEFINE_KNOWN_FOLDER
-knownfolders.h(16): macro with C code not translated: DEFINE_KNOWN_FOLDER
-knownfolders.h(20): guarded redefinition: DEFINE_KNOWN_FOLDER
-knownfolders.h(20): macro with C code not translated: DEFINE_KNOWN_FOLDER
+knownfolders.h(16): replaced by Overrides: DEFINE_KNOWN_FOLDER
+knownfolders.h(20): replaced by Overrides: DEFINE_KNOWN_FOLDER
 shlobj_core.h(234): guarded redefinition: INTERFACE
 shlobj_core.h(256): guarded redefinition: INTERFACE
 shlobj_core.h(282): guarded redefinition: IExtractIcon
@@ -4255,7 +4263,7 @@ ws2def.h(766): macro with C code not translated: WSA_CMSG_FIRSTHDR
 ws2def.h(787): macro with C code not translated: WSA_CMSG_NXTHDR
 winsock2.h(133): guarded redefinition: FD_SETSIZE
 winsock2.h(143): macro with C code not translated: FD_CLR
-winsock2.h(158): macro with C code not translated: FD_SET
+winsock2.h(158): replaced by Overrides: FD_SET
 winsock2.h(173): macro with C code not translated: FD_ZERO
 winsock2.h(175): macro with C code not translated: FD_ISSET
 winsock2.h(190): macro with C code not translated: timerisset
@@ -7076,6 +7084,14 @@ gdipluspixelformats.h(86): function body skipped: IsIndexedPixelFormat
 gdipluspixelformats.h(92): function body skipped: IsAlphaPixelFormat
 gdipluspixelformats.h(98): function body skipped: IsExtendedPixelFormat
 gdipluspixelformats.h(112): function body skipped: IsCanonicalPixelFormat
+gdipluscolormatrix.h(87): replaced by Overrides: ColorMap
+gdiplusgpstubs.h(89): replaced by Overrides: GpPointF
+gdiplusgpstubs.h(90): replaced by Overrides: GpPoint
+gdiplusgpstubs.h(91): replaced by Overrides: GpRectF
+gdiplusgpstubs.h(92): replaced by Overrides: GpRect
+gdiplusgpstubs.h(93): replaced by Overrides: GpSizeF
+gdiplusgpstubs.h(105): replaced by Overrides: GpMatrix
+gdiplusgpstubs.h(109): replaced by Overrides: GpPathData
 gdiplusflat.h(23): guarded redefinition: WINGDIPAPI
 gdiplusstringformat.h(327): function body skipped: GenericDefault
 gdiplusstringformat.h(340): function body skipped: GenericTypographic
@@ -8981,6 +8997,9 @@ wininet.h(3968): guarded redefinition: InternetSetDialState
 wininet.h(3994): guarded redefinition: InternetSetPerSiteCookieDecision
 wininet.h(4008): guarded redefinition: InternetGetPerSiteCookieDecision
 wininet.h(4029): guarded redefinition: InternetEnumPerSiteCookieDecision
+winternl.h(439): replaced by Overrides: RtlMoveMemory
+winternl.h(440): replaced by Overrides: RtlFillMemory
+winternl.h(441): replaced by Overrides: RtlZeroMemory
 winternl.h(943): macro with C code not translated: InitializeObjectAttributes
 DDVIDEOPORTCONTAINERCALLBACKS: typedef not written, undefined struct: IDDVideoPortContainerVtbl
 DIRECTDRAW2CALLBACKS: typedef not written, undefined struct: IDirectDraw2Vtbl
@@ -9012,7 +9031,6 @@ TP_WORK: typedef not written, undefined struct: _TP_WORK
 s_RIFFWAVE_inst: typedef not written, undefined struct: tag_s_RIFFWAVE_INST
 gdiplusregion.h(405): unresolved type: ?_
 sphelper.h(2917): unresolved type: CComPtr
-gdipluscolormatrix.h(88): unresolved type: Color
 gdipluslinecaps.h(72): unresolved type: DllExports
 gdiplusgpstubs.h(105): unresolved type: Matrix
 gdiplusfontfamily.h(26): unresolved type: Ok
@@ -9040,8 +9058,6 @@ gdiplusregion.h(485): unresolved type: count
 gdiplusmetafile.h(334): unresolved type: data
 gdiplusmetafile.h(333): unresolved type: dataSize
 gdiplusfont.h(252): unresolved type: dpi
-gdiplusflat.h(456): unresolved type: dx_
-gdiplusflat.h(2732): unresolved type: eFlags_
 gdipluslinecaps.h(73): unresolved type: endCap
 gdiplusfont.h(198): unresolved type: family
 gdiplusmetafile.h(332): unresolved type: flags
@@ -9050,7 +9066,6 @@ gdiplusfont.h(241): unresolved type: graphics
 gdiplusmetafile.h(298): unresolved type: header
 gdiplusfontfamily.h(134): unresolved type: language_
 gdipluslinecaps.h(173): unresolved type: lastStatus
-gdiplusflat.h(155): unresolved type: length_
 gdiplusfont.h(159): unresolved type: logfontA
 gdiplusfont.h(167): unresolved type: logfontW
 gdiplusgraphics.h(2444): unresolved type: matrix
@@ -9064,7 +9079,6 @@ gdiplusgraphics.h(2451): unresolved type: nativeMatrix
 gdiplusgraphics.h(2451): unresolved type: nativePen
 gdiplusfontcollection.h(78): unresolved type: numFound
 gdiplusfontcollection.h(61): unresolved type: numSought
-gdiplusflat.h(124): unresolved type: offset_
 gdiplusgraphics.h(2447): unresolved type: pen
 gdiplusregion.h(404): unresolved type: point.X
 gdiplusregion.h(404): unresolved type: point.Y
@@ -9077,12 +9091,10 @@ gdiplusregion.h(417): unresolved type: rect.Y
 gdiplusregion.h(484): unresolved type: rects
 gdiplusregion.h(117): unresolved type: region
 gdiplusregion.h(391): unresolved type: sizeFilled
-gdiplusflat.h(419): unresolved type: size_
 gdipluslinecaps.h(73): unresolved type: startCap
 gdiplusfontcollection.h(79): unresolved type: status
 gdiplusfontfamily.h(143): unresolved type: style
 winuser.h(309): unresolved type: va_list
-gdiplusflat.h(172): unresolved type: width_
 gdiplusgraphics.h(2488): unresolved type: x
 ddrawi.h(390): unresolved type: xxx
 gdiplusgraphics.h(2488): unresolved type: y

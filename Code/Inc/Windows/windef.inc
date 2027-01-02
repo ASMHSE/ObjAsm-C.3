@@ -1,26 +1,24 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\windef.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\windef.h
+;             Created on (UTC) 11/09/2021 17:35:24
+;             Last modified on (UTC) 11/09/2021 17:35:24
 
 include winapifamily.inc
 ifndef _WINDEF_
   _WINDEF_ equ <>
-  ifdef __cplusplus
-    ;[...]
-  endif
-  ifdef _M_CEE_PURE
-    ;[...]
-  endif
+  ;[...]
   include minwindef.inc
   ifndef WINVER
+    ifndef WINVER
     WINVER equ 0500h
+    endif
   endif
   ifndef NT_INCLUDED
     include winnt.inc
   endif
   ifndef WIN_INTERNAL
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
       DECLARE_HANDLE HWND
       DECLARE_HANDLE HHOOK
     endif
@@ -30,80 +28,59 @@ ifndef _WINDEF_
       endif
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    if  not Defined(_MAC) or  not Defined(GDI_INTERNAL)
-      ifdef STRICT
-        HGDIOBJ typedef ptr
-      else
-        DECLARE_HANDLE HGDIOBJ
-      endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
+    ifdef STRICT
+      HGDIOBJ typedef ptr
+    else
+      DECLARE_HANDLE HGDIOBJ
     endif
-    if  not Defined(_MAC) or  not Defined(WIN_INTERNAL)
-      DECLARE_HANDLE HACCEL
-    endif
-    if  not Defined(_MAC) or  not Defined(GDI_INTERNAL)
-      DECLARE_HANDLE HBITMAP
-      DECLARE_HANDLE HBRUSH
-    endif
+    DECLARE_HANDLE HACCEL
+    DECLARE_HANDLE HBITMAP
+    DECLARE_HANDLE HBRUSH
     if (WINVER ge 0400h)
       DECLARE_HANDLE HCOLORSPACE
     endif
-    if  not Defined(_MAC) or  not Defined(GDI_INTERNAL)
-      DECLARE_HANDLE HDC
-    endif
+    DECLARE_HANDLE HDC
     DECLARE_HANDLE HGLRC
     DECLARE_HANDLE HDESK
     DECLARE_HANDLE HENHMETAFILE
-    if  not Defined(_MAC) or  not Defined(GDI_INTERNAL)
-      DECLARE_HANDLE HFONT
-    endif
+    DECLARE_HANDLE HFONT
     DECLARE_HANDLE HICON
-    if  not Defined(_MAC) or  not Defined(WIN_INTERNAL)
-      DECLARE_HANDLE HMENU
-    endif
-    if  not Defined(_MAC) or  not Defined(GDI_INTERNAL)
-      DECLARE_HANDLE HPALETTE
-      DECLARE_HANDLE HPEN
-    endif
+    DECLARE_HANDLE HMENU
+    DECLARE_HANDLE HPALETTE
+    DECLARE_HANDLE HPEN
     if (WINVER ge 0400h)
       DECLARE_HANDLE HWINEVENTHOOK
     endif
   endif
   if (WINVER ge 0500h)
-    ifndef _MAC
-      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        DECLARE_HANDLE HMONITOR
-      endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+      DECLARE_HANDLE HMONITOR
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       DECLARE_HANDLE HUMPD
     endif
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    ifndef _MAC
-      HCURSOR typedef HICON
-    else
-      ;[...]
-    endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
+    HCURSOR typedef HICON
+    ;[...]
     COLORREF typedef DWORD
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     LPCOLORREF typedef ptr DWORD
     HFILE_ERROR equ (- 1)
   endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     RECT struct
       left LONG ?
       top LONG ?
       right LONG ?
       bottom LONG ?
     RECT ends
-
     tagRECT typedef RECT
     PRECT typedef ptr RECT
     NPRECT typedef ptr RECT
     LPRECT typedef ptr RECT
-    
     LPCRECT typedef ptr RECT
     RECTL struct
       left LONG ?
@@ -111,55 +88,46 @@ ifndef _WINDEF_
       right LONG ?
       bottom LONG ?
     RECTL ends
-
     _RECTL typedef RECTL
     PRECTL typedef ptr RECTL
     LPRECTL typedef ptr RECTL
-    
     LPCRECTL typedef ptr RECTL
     POINT struct
       x LONG ?
       y LONG ?
     POINT ends
-
     tagPOINT typedef POINT
     PPOINT typedef ptr POINT
     NPPOINT typedef ptr POINT
     LPPOINT typedef ptr POINT
-    
     POINTL struct
       x LONG ?
       y LONG ?
     POINTL ends
-
     _POINTL typedef POINTL
     PPOINTL typedef ptr POINTL
-    
     SIZE_ struct
       cx_ LONG ?
       cy LONG ?
     SIZE_ ends
-
     tagSIZE typedef SIZE_
     PSIZE typedef ptr SIZE_
     LPSIZE typedef ptr SIZE_
-    
     SIZEL typedef SIZE_
     PSIZEL typedef ptr SIZE_
     LPSIZEL typedef ptr SIZE_
     POINTS struct
-      ifndef _MAC
-        x SHORT_ ?
-        y SHORT_ ?
-      else
-        ;[...]
-      endif
+      x SHORT_ ?
+      y SHORT_ ?
+      ;[...]
     POINTS ends
-
     tagPOINTS typedef POINTS
     PPOINTS typedef ptr POINTS
     LPPOINTS typedef ptr POINTS
-    
+    APP_LOCAL_DEVICE_ID_SIZE equ 32
+    APP_LOCAL_DEVICE_ID struct
+      value BYTE APP_LOCAL_DEVICE_ID_SIZE dup (?)
+    APP_LOCAL_DEVICE_ID ends
   endif
   DM_UPDATE equ 1
   DM_COPY equ 2
@@ -187,9 +155,7 @@ ifndef _WINDEF_
   DC_PAPERNAMES equ 16
   DC_ORIENTATION equ 17
   DC_COPIES equ 18
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     _DPI_AWARENESS_CONTEXTS_ equ <>
     DECLARE_HANDLE DPI_AWARENESS_CONTEXT
@@ -198,17 +164,16 @@ ifndef _WINDEF_
     DPI_AWARENESS_UNAWARE equ 0
     DPI_AWARENESS_SYSTEM_AWARE equ 1
     DPI_AWARENESS_PER_MONITOR_AWARE equ 2
-    
-    DPI_AWARENESS_CONTEXT_UNAWARE equ -1
-    DPI_AWARENESS_CONTEXT_SYSTEM_AWARE equ -2
-    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE equ -3
-    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 equ -4
-    DPI_AWARENESS_CONTEXT_UNAWARE_GDISCALED equ -5
+
+    DPI_AWARENESS_CONTEXT_UNAWARE equ (- 1)
+    DPI_AWARENESS_CONTEXT_SYSTEM_AWARE equ (- 2)
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE equ (- 3)
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 equ (- 4)
+    DPI_AWARENESS_CONTEXT_UNAWARE_GDISCALED equ (- 5)
     DPI_HOSTING_BEHAVIOR typedef SDWORD
     DPI_HOSTING_BEHAVIOR_INVALID equ -1
     DPI_HOSTING_BEHAVIOR_DEFAULT equ 0
     DPI_HOSTING_BEHAVIOR_MIXED equ 1
-    
+
   endif
 endif
-

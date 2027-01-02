@@ -375,7 +375,7 @@ Method OcxClientSite.Connect, uses xdi xsi
   .endif
 
   .if [xsi].pIOleInPlaceObject != NULL
-    ICall [xsi].pIOleInPlaceObject::IOleInPlaceObject.GetWindow_, addr [xsi].hCtrlWnd
+    ICall [xsi].pIOleInPlaceObject::IOleInPlaceObject.GetWindow, addr [xsi].hCtrlWnd
   .endif
 
   ;Establish a connection between a server (control) ConnectionPoint and IPropertyNotifySink

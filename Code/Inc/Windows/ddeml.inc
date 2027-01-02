@@ -1,16 +1,13 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\ddeml.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\ddeml.h
+;             Created on (UTC) 11/09/2021 17:35:14
+;             Last modified on (UTC) 11/09/2021 17:35:14
 
 include winapifamily.inc
 ifndef _INC_DDEMLH
   _INC_DDEMLH equ <>
-  if _MSC_VER ge 1200
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     DECLARE_HANDLE HCONVLIST
     DECLARE_HANDLE HCONV
@@ -21,10 +18,8 @@ ifndef _INC_DDEMLH
       hszSvc HSZ ?
       hszTopic HSZ ?
     HSZPAIR ends
-
     tagHSZPAIR typedef HSZPAIR
     PHSZPAIR typedef ptr HSZPAIR
-    
     CONVCONTEXT struct
       cb UINT ?
       wFlags UINT ?
@@ -34,10 +29,8 @@ ifndef _INC_DDEMLH
       dwSecurity DWORD ?
       qos SECURITY_QUALITY_OF_SERVICE <>
     CONVCONTEXT ends
-
     tagCONVCONTEXT typedef CONVCONTEXT
     PCONVCONTEXT typedef ptr CONVCONTEXT
-    
     CONVINFO struct
       cb DWORD ?
       hUser DWORD_PTR ?
@@ -56,10 +49,8 @@ ifndef _INC_DDEMLH
       hwnd HWND ?
       hwndPartner HWND ?
     CONVINFO ends
-
     tagCONVINFO typedef CONVINFO
     PCONVINFO typedef ptr CONVINFO
-    
     XST_NULL equ 0
     XST_INCOMPLETE equ 1
     XST_CONNECTED equ 2
@@ -95,9 +86,9 @@ ifndef _INC_DDEMLH
     DDE_FREQUESTED equ 1000h
     DDE_FAPPSTATUS equ 00ffh
     DDE_FNOTPROCESSED equ 0000h
-    DDE_FACKRESERVED equ <(not (DDE_FACK or DDE_FBUSY or DDE_FAPPSTATUS))>
-    DDE_FADVRESERVED equ <(not (DDE_FACKREQ or DDE_FDEFERUPD))>
-    DDE_FDATRESERVED equ <(not (DDE_FACKREQ or DDE_FRELEASE or DDE_FREQUESTED))>
+    DDE_FACKRESERVED equ (not (DDE_FACK or DDE_FBUSY or DDE_FAPPSTATUS))
+    DDE_FADVRESERVED equ (not (DDE_FACKREQ or DDE_FDEFERUPD))
+    DDE_FDATRESERVED equ (not (DDE_FACKREQ or DDE_FRELEASE or DDE_FREQUESTED))
     DDE_FPOKRESERVED equ <(not (DDE_FRELEASE))>
     MSGF_DDEMGR equ 8001h
     CP_WINANSI equ 1004
@@ -105,7 +96,9 @@ ifndef _INC_DDEMLH
     ifdef UNICODE
       CP_WINNEUTRAL equ <CP_WINUNICODE>
     else
+      ifndef CP_WINNEUTRAL
       CP_WINNEUTRAL equ <CP_WINANSI>
+      endif
     endif
     XTYPF_NOBLOCK equ 0002h
     XTYPF_NODATA equ 0004h
@@ -144,25 +137,44 @@ ifndef _INC_DDEMLH
       SZDDESYS_ITEM_HELP equ <L("Help")>
       SZDDE_ITEM_ITEMLIST equ <L("TopicItemList")>
     else
+      ifndef SZDDESYS_TOPIC
       SZDDESYS_TOPIC equ <"System">
+      endif
+      ifndef SZDDESYS_ITEM_TOPICS
       SZDDESYS_ITEM_TOPICS equ <"Topics">
+      endif
+      ifndef SZDDESYS_ITEM_SYSITEMS
       SZDDESYS_ITEM_SYSITEMS equ <"SysItems">
+      endif
+      ifndef SZDDESYS_ITEM_RTNMSG
       SZDDESYS_ITEM_RTNMSG equ <"ReturnMessage">
+      endif
+      ifndef SZDDESYS_ITEM_STATUS
       SZDDESYS_ITEM_STATUS equ <"Status">
+      endif
+      ifndef SZDDESYS_ITEM_FORMATS
       SZDDESYS_ITEM_FORMATS equ <"Formats">
+      endif
+      ifndef SZDDESYS_ITEM_HELP
       SZDDESYS_ITEM_HELP equ <"Help">
+      endif
+      ifndef SZDDE_ITEM_ITEMLIST
       SZDDE_ITEM_ITEMLIST equ <"TopicItemList">
+      endif
     endif
     FNCALLBACK typedef proto :UINT, :UINT, :HCONV, :HSZ, :HSZ, :HDDEDATA, :ULONG_PTR, :ULONG_PTR
     TYPE_PFNCALLBACK typedef proto WIN_STD_CALL_CONV :UINT, :UINT, :HCONV, :HSZ, :HSZ, :HDDEDATA, :ULONG_PTR, :ULONG_PTR
     PFNCALLBACK typedef ptr TYPE_PFNCALLBACK
-    CBR_BLOCK equ -1
+
+    CBR_BLOCK equ (- 1)
     DdeInitializeA proto WIN_STD_CALL_CONV :LPDWORD, :PFNCALLBACK, :DWORD, :DWORD
     DdeInitializeW proto WIN_STD_CALL_CONV :LPDWORD, :PFNCALLBACK, :DWORD, :DWORD
     ifdef UNICODE
       DdeInitialize equ <DdeInitializeW>
     else
+      ifndef DdeInitialize
       DdeInitialize equ <DdeInitializeA>
+      endif
     endif
     CBF_FAIL_SELFCONNECTIONS equ 00001000h
     CBF_FAIL_CONNECTIONS equ 00002000h
@@ -238,14 +250,18 @@ ifndef _INC_DDEMLH
     ifdef UNICODE
       DdeCreateStringHandle equ <DdeCreateStringHandleW>
     else
+      ifndef DdeCreateStringHandle
       DdeCreateStringHandle equ <DdeCreateStringHandleA>
+      endif
     endif
     DdeQueryStringA proto WIN_STD_CALL_CONV :DWORD, :HSZ, :LPSTR, :DWORD, :SDWORD
     DdeQueryStringW proto WIN_STD_CALL_CONV :DWORD, :HSZ, :LPWSTR, :DWORD, :SDWORD
     ifdef UNICODE
       DdeQueryString equ <DdeQueryStringW>
     else
+      ifndef DdeQueryString
       DdeQueryString equ <DdeQueryStringA>
+      endif
     endif
     DdeFreeStringHandle proto WIN_STD_CALL_CONV :DWORD, :HSZ
     DdeKeepStringHandle proto WIN_STD_CALL_CONV :DWORD, :HSZ
@@ -257,10 +273,8 @@ ifndef _INC_DDEMLH
         cbData DWORD ?
         Data DWORD 8 dup (?)
       DDEML_MSG_HOOK_DATA ends
-
       tagDDEML_MSG_HOOK_DATA typedef DDEML_MSG_HOOK_DATA
       PDDEML_MSG_HOOK_DATA typedef ptr DDEML_MSG_HOOK_DATA
-      
       MONMSGSTRUCT struct
         cb UINT ?
         hwndTo HWND ?
@@ -271,10 +285,8 @@ ifndef _INC_DDEMLH
         lParam LPARAM ?
         dmhd DDEML_MSG_HOOK_DATA <>
       MONMSGSTRUCT ends
-
       tagMONMSGSTRUCT typedef MONMSGSTRUCT
       PMONMSGSTRUCT typedef ptr MONMSGSTRUCT
-      
       MONCBSTRUCT struct
         cb UINT ?
         dwTime DWORD ?
@@ -292,10 +304,8 @@ ifndef _INC_DDEMLH
         cbData DWORD ?
         Data DWORD 8 dup (?)
       MONCBSTRUCT ends
-
       tagMONCBSTRUCT typedef MONCBSTRUCT
       PMONCBSTRUCT typedef ptr MONCBSTRUCT
-      
       MONHSZSTRUCTA struct
         cb UINT ?
         fsAction BOOL ?
@@ -304,10 +314,8 @@ ifndef _INC_DDEMLH
         hTask HANDLE ?
         str_ CHAR 1 dup (?)
       MONHSZSTRUCTA ends
-
       tagMONHSZSTRUCTA typedef MONHSZSTRUCTA
       PMONHSZSTRUCTA typedef ptr MONHSZSTRUCTA
-      
       MONHSZSTRUCTW struct
         cb UINT ?
         fsAction BOOL ?
@@ -316,10 +324,8 @@ ifndef _INC_DDEMLH
         hTask HANDLE ?
         str_ WCHAR 1 dup (?)
       MONHSZSTRUCTW ends
-
       tagMONHSZSTRUCTW typedef MONHSZSTRUCTW
       PMONHSZSTRUCTW typedef ptr MONHSZSTRUCTW
-      
       ifdef UNICODE
         MONHSZSTRUCT typedef MONHSZSTRUCTW
         PMONHSZSTRUCT typedef PMONHSZSTRUCTW
@@ -337,10 +343,8 @@ ifndef _INC_DDEMLH
         dwTime DWORD ?
         hTask HANDLE ?
       MONERRSTRUCT ends
-
       tagMONERRSTRUCT typedef MONERRSTRUCT
       PMONERRSTRUCT typedef ptr MONERRSTRUCT
-      
       MONLINKSTRUCT struct
         cb UINT ?
         dwTime DWORD ?
@@ -355,10 +359,8 @@ ifndef _INC_DDEMLH
         hConvServer HCONV ?
         hConvClient HCONV ?
       MONLINKSTRUCT ends
-
       tagMONLINKSTRUCT typedef MONLINKSTRUCT
       PMONLINKSTRUCT typedef ptr MONLINKSTRUCT
-      
       MONCONVSTRUCT struct
         cb UINT ?
         fConnect BOOL ?
@@ -369,10 +371,8 @@ ifndef _INC_DDEMLH
         hConvClient HCONV ?
         hConvServer HCONV ?
       MONCONVSTRUCT ends
-
       tagMONCONVSTRUCT typedef MONCONVSTRUCT
       PMONCONVSTRUCT typedef ptr MONCONVSTRUCT
-      
       MAX_MONITORS equ 4
       APPCLASS_MONITOR equ 00000001h
       XTYP_MONITOR equ (00F0h or XCLASS_NOTIFICATION or XTYPF_NOBLOCK)
@@ -386,10 +386,5 @@ ifndef _INC_DDEMLH
       MF_MASK equ 0FF000000h
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
 endif
-

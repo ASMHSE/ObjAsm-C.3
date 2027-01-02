@@ -1,7 +1,7 @@
 ; ==================================================================================================
 ; Title:      Debug.inc
 ; Author:     G. Friedrich
-; Version:    C.2.4
+; Version:    C.2.5
 ; Purpose:    ObjAsm debug macros.
 ; Notes:      Version C.1.0, October 2017
 ;               - Initial release.
@@ -33,6 +33,9 @@
 ;               - Display information added to the statusbar.
 ;             Version C.2.4, November 2024
 ;               - XY Plotting added (DbgCht...).
+;             Version C.2.5, January 2027
+;               - DbgText works on UEFI too.
+;               - Color variables are initialized on UEFI with the DBG_COLOR_xxx_CON values.
 ; ==================================================================================================
 
 ;Supported debugging macros:
@@ -234,6 +237,29 @@ if DEBUGGING
     pObjErrTableStart   POINTER   ?
     dObjErrTableCount   DWORD     ?
 
+  if TARGET_PLATFORM eq PLATFORM_UEFI
+  .data
+    ;SysInit doesn't set the colors on UEFI
+    DbgColorForeground  DWORD     DBG_COLOR_FOREGROUND_CON
+    DbgColorBackground  DWORD     DBG_COLOR_BACKGROUND_CON
+    DbgColorComment     DWORD     DBG_COLOR_COMMENT_CON
+    DbgColorWarning     DWORD     DBG_COLOR_WARNING_CON
+    DbgColorError       DWORD     DBG_COLOR_ERROR_CON
+    DbgColorString      DWORD     DBG_COLOR_STRING_CON
+    DbgColorMessage     DWORD     DBG_COLOR_MESSAGE_CON
+    DbgColorObject      DWORD     DBG_COLOR_OBJECT_CON
+    DbgColorInterface   DWORD     DBG_COLOR_INTERFACE_CON
+    DbgColorVMT         DWORD     DBG_COLOR_VMT_CON
+    DbgColorFPU         DWORD     DBG_COLOR_FPU_CON
+    DbgColorMemory      DWORD     DBG_COLOR_MEMORY_CON
+    DbgColorDefaultPre  DWORD     DBG_COLOR_DEFAULT_PRE_CON
+    DbgColorDefaultVar  DWORD     DBG_COLOR_DEFAULT_VAR_CON
+    DbgColorLine        DWORD     DBG_COLOR_LINE_CON
+    DbgColorRed         DWORD     DBG_COLOR_RED_CON
+    DbgColorGreen       DWORD     DBG_COLOR_GREEN_CON
+    DbgColorBlue        DWORD     DBG_COLOR_BLUE_CON
+  .data?
+  else
     ;Initial value set by SysInit
     DbgColorForeground  DWORD     ?
     DbgColorBackground  DWORD     ?
@@ -253,6 +279,7 @@ if DEBUGGING
     DbgColorRed         DWORD     ?
     DbgColorGreen       DWORD     ?
     DbgColorBlue        DWORD     ?
+  endif
 
     ifidn DBG_DEVICE, <WND>
       DbgHighContrast   HIGHCONTRAST  {}                ;Used by SysInit to get the High Contrast
@@ -653,19 +680,23 @@ endm
 
 DbgText macro Var, Dest
   if DEBUGGING
-    if TARGET_PLATFORM eq PLATFORM_WINDOWS
-      DbgSaveContext
-      DbgSetDestWnd Dest
-      ifb <&Var>
-        invoke DbgOutTextA, $OfsCStrA(@CatStr(<!">,<%@FileCur>,<!">)), \
-                            DbgColorForeground, DbgColorBackground, DBG_EFFECT_NORMAL, ??DbgDstWnd
-      else
-        invoke DbgOutTextA, $OfsCStrA($Esc(<&Var>)), \
-                            DbgColorForeground, DbgColorBackground, DBG_EFFECT_NORMAL, ??DbgDstWnd
-      endif
-      DbgShowSrcInfo ??DbgDstWnd
-      DbgLoadContext
+    DbgSaveContext
+    if TARGET_PLATFORM eq PLATFORM_UEFI
+      .if pConsoleOut != NULL                           ;;NULL after ExitUefiBoot
     endif
+    DbgSetDestWnd Dest
+    ifb <&Var>
+      invoke DbgOutTextA, $OfsCStrA(@CatStr(<!">,<%@FileCur>,<!">)), \
+                          DbgColorForeground, DbgColorBackground, DBG_EFFECT_NORMAL, ??DbgDstWnd
+    else
+      invoke DbgOutTextA, $OfsCStrA($Esc(<&Var>)), \
+                          DbgColorForeground, DbgColorBackground, DBG_EFFECT_NORMAL, ??DbgDstWnd
+    endif
+    DbgShowSrcInfo ??DbgDstWnd
+    if TARGET_PLATFORM eq PLATFORM_UEFI
+      .endif
+    endif
+    DbgLoadContext
   endif
 endm
 

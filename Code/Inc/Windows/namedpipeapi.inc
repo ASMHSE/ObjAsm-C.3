@@ -1,26 +1,27 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\namedpipeapi.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\namedpipeapi.h
+;             Created on (UTC) 27/11/2026 12:29:25
+;             Last modified on (UTC) 11/09/2021 15:27:42
 
-ifdef _MSC_VER
-endif
 ifndef _NAMEDPIPE_H_
   _NAMEDPIPE_H_ equ <>
   include apiset.inc
   include apisetcconv.inc
   include minwindef.inc
   include minwinbase.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+  ;[...]
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, CreatePipe, WIN_STD_CALL_CONV,, <:PHANDLE, :PHANDLE, :LPSECURITY_ATTRIBUTES, :DWORD>, 16
     @DefProto DllImport, ConnectNamedPipe, WIN_STD_CALL_CONV,, <:HANDLE, :LPOVERLAPPED>, 8
     @DefProto DllImport, DisconnectNamedPipe, WIN_STD_CALL_CONV,, <:HANDLE>, 4
     @DefProto DllImport, SetNamedPipeHandleState, WIN_STD_CALL_CONV,, <:HANDLE, :LPDWORD, :LPDWORD, :LPDWORD>, 16
     @DefProto DllImport, PeekNamedPipe, WIN_STD_CALL_CONV,, <:HANDLE, :LPVOID, :DWORD, :LPDWORD, :LPDWORD, :LPDWORD>, 24
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, TransactNamedPipe, WIN_STD_CALL_CONV,, <:HANDLE, :LPVOID, :DWORD, :LPVOID, :DWORD, :LPDWORD, :LPOVERLAPPED>, 28
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, CreateNamedPipeW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :LPSECURITY_ATTRIBUTES>, 32
     ifdef UNICODE
       CreateNamedPipe equ <CreateNamedPipeW>
@@ -29,6 +30,8 @@ ifndef _NAMEDPIPE_H_
     ifdef UNICODE
       WaitNamedPipe equ <WaitNamedPipeW>
     endif
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     if (_WIN32_WINNT ge 0600h)
       @DefProto DllImport, GetNamedPipeClientComputerNameW, WIN_STD_CALL_CONV,, <:HANDLE, :LPWSTR, :ULONG>, 12
     endif
@@ -50,8 +53,5 @@ ifndef _NAMEDPIPE_H_
       CallNamedPipe equ <CallNamedPipeW>
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

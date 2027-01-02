@@ -1,10 +1,9 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\consoleapi2.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\consoleapi2.h
+;             Created on (UTC) 27/11/2026 12:29:14
+;             Last modified on (UTC) 11/09/2021 15:27:54
 
-ifdef _MSC_VER
-endif
 ifndef _APISETCONSOLEL2_
   _APISETCONSOLEL2_ equ <>
   include apiset.inc
@@ -13,9 +12,7 @@ ifndef _APISETCONSOLEL2_
   include minwinbase.inc
   include wincontypes.inc
   include windef.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     FOREGROUND_BLUE equ 0001h
     FOREGROUND_GREEN equ 0002h
@@ -38,7 +35,9 @@ ifndef _APISETCONSOLEL2_
     ifdef UNICODE
       FillConsoleOutputCharacter equ <FillConsoleOutputCharacterW>
     else
+      ifndef FillConsoleOutputCharacter
       FillConsoleOutputCharacter equ <FillConsoleOutputCharacterA>
+      endif
     endif
     @DefProto DllImport, FillConsoleOutputAttribute, WIN_STD_CALL_CONV,, <:HANDLE, :WORD, :DWORD, :COORD, :LPDWORD>, 20
     @DefProto DllImport, GenerateConsoleCtrlEvent, WIN_STD_CALL_CONV,, <:DWORD, :DWORD>, 8
@@ -51,10 +50,8 @@ ifndef _APISETCONSOLEL2_
       dwSize DWORD ?
       bVisible BOOL ?
     CONSOLE_CURSOR_INFO ends
-
     _CONSOLE_CURSOR_INFO typedef CONSOLE_CURSOR_INFO
     PCONSOLE_CURSOR_INFO typedef ptr CONSOLE_CURSOR_INFO
-    
     @DefProto DllImport, GetConsoleCursorInfo, WIN_STD_CALL_CONV,, <:HANDLE, :PCONSOLE_CURSOR_INFO>, 8
     @DefProto DllImport, SetConsoleCursorInfo, WIN_STD_CALL_CONV,, <:HANDLE, :ptr CONSOLE_CURSOR_INFO>, 8
     CONSOLE_SCREEN_BUFFER_INFO struct
@@ -64,10 +61,8 @@ ifndef _APISETCONSOLEL2_
       srWindow SMALL_RECT <>
       dwMaximumWindowSize COORD <>
     CONSOLE_SCREEN_BUFFER_INFO ends
-
     _CONSOLE_SCREEN_BUFFER_INFO typedef CONSOLE_SCREEN_BUFFER_INFO
     PCONSOLE_SCREEN_BUFFER_INFO typedef ptr CONSOLE_SCREEN_BUFFER_INFO
-    
     @DefProto DllImport, GetConsoleScreenBufferInfo, WIN_STD_CALL_CONV,, <:HANDLE, :PCONSOLE_SCREEN_BUFFER_INFO>, 8
     CONSOLE_SCREEN_BUFFER_INFOEX struct
       cbSize ULONG ?
@@ -80,10 +75,8 @@ ifndef _APISETCONSOLEL2_
       bFullscreenSupported BOOL ?
       ColorTable COLORREF 16 dup (?)
     CONSOLE_SCREEN_BUFFER_INFOEX ends
-
     _CONSOLE_SCREEN_BUFFER_INFOEX typedef CONSOLE_SCREEN_BUFFER_INFOEX
     PCONSOLE_SCREEN_BUFFER_INFOEX typedef ptr CONSOLE_SCREEN_BUFFER_INFOEX
-    
     @DefProto DllImport, GetConsoleScreenBufferInfoEx, WIN_STD_CALL_CONV,, <:HANDLE, :PCONSOLE_SCREEN_BUFFER_INFOEX>, 8
     @DefProto DllImport, SetConsoleScreenBufferInfoEx, WIN_STD_CALL_CONV,, <:HANDLE, :PCONSOLE_SCREEN_BUFFER_INFOEX>, 8
     @DefProto DllImport, SetConsoleScreenBufferSize, WIN_STD_CALL_CONV,, <:HANDLE, :COORD>, 8
@@ -96,7 +89,9 @@ ifndef _APISETCONSOLEL2_
     ifdef UNICODE
       WriteConsoleOutputCharacter equ <WriteConsoleOutputCharacterW>
     else
+      ifndef WriteConsoleOutputCharacter
       WriteConsoleOutputCharacter equ <WriteConsoleOutputCharacterA>
+      endif
     endif
     @DefProto DllImport, WriteConsoleOutputAttribute, WIN_STD_CALL_CONV,, <:HANDLE, :ptr WORD, :DWORD, :COORD, :LPDWORD>, 20
     @DefProto DllImport, ReadConsoleOutputCharacterA, WIN_STD_CALL_CONV,, <:HANDLE, :LPSTR, :DWORD, :COORD, :LPDWORD>, 20
@@ -104,7 +99,9 @@ ifndef _APISETCONSOLEL2_
     ifdef UNICODE
       ReadConsoleOutputCharacter equ <ReadConsoleOutputCharacterW>
     else
+      ifndef ReadConsoleOutputCharacter
       ReadConsoleOutputCharacter equ <ReadConsoleOutputCharacterA>
+      endif
     endif
     @DefProto DllImport, ReadConsoleOutputAttribute, WIN_STD_CALL_CONV,, <:HANDLE, :LPWORD, :DWORD, :COORD, :LPDWORD>, 20
     @DefProto DllImport, WriteConsoleInputA, WIN_STD_CALL_CONV,, <:HANDLE, :ptr INPUT_RECORD, :DWORD, :LPDWORD>, 16
@@ -112,35 +109,45 @@ ifndef _APISETCONSOLEL2_
     ifdef UNICODE
       WriteConsoleInput equ <WriteConsoleInputW>
     else
+      ifndef WriteConsoleInput
       WriteConsoleInput equ <WriteConsoleInputA>
+      endif
     endif
     @DefProto DllImport, ScrollConsoleScreenBufferA, WIN_STD_CALL_CONV,, <:HANDLE, :ptr SMALL_RECT, :ptr SMALL_RECT, :COORD, :ptr CHAR_INFO>, 20
     @DefProto DllImport, ScrollConsoleScreenBufferW, WIN_STD_CALL_CONV,, <:HANDLE, :ptr SMALL_RECT, :ptr SMALL_RECT, :COORD, :ptr CHAR_INFO>, 20
     ifdef UNICODE
       ScrollConsoleScreenBuffer equ <ScrollConsoleScreenBufferW>
     else
+      ifndef ScrollConsoleScreenBuffer
       ScrollConsoleScreenBuffer equ <ScrollConsoleScreenBufferA>
+      endif
     endif
     @DefProto DllImport, WriteConsoleOutputA, WIN_STD_CALL_CONV,, <:HANDLE, :ptr CHAR_INFO, :COORD, :COORD, :PSMALL_RECT>, 20
     @DefProto DllImport, WriteConsoleOutputW, WIN_STD_CALL_CONV,, <:HANDLE, :ptr CHAR_INFO, :COORD, :COORD, :PSMALL_RECT>, 20
     ifdef UNICODE
       WriteConsoleOutput equ <WriteConsoleOutputW>
     else
+      ifndef WriteConsoleOutput
       WriteConsoleOutput equ <WriteConsoleOutputA>
+      endif
     endif
     @DefProto DllImport, ReadConsoleOutputA, WIN_STD_CALL_CONV,, <:HANDLE, :PCHAR_INFO, :COORD, :COORD, :PSMALL_RECT>, 20
     @DefProto DllImport, ReadConsoleOutputW, WIN_STD_CALL_CONV,, <:HANDLE, :PCHAR_INFO, :COORD, :COORD, :PSMALL_RECT>, 20
     ifdef UNICODE
       ReadConsoleOutput equ <ReadConsoleOutputW>
     else
+      ifndef ReadConsoleOutput
       ReadConsoleOutput equ <ReadConsoleOutputA>
+      endif
     endif
     @DefProto DllImport, GetConsoleTitleA, WIN_STD_CALL_CONV,, <:LPSTR, :DWORD>, 8
     @DefProto DllImport, GetConsoleTitleW, WIN_STD_CALL_CONV,, <:LPWSTR, :DWORD>, 8
     ifdef UNICODE
       GetConsoleTitle equ <GetConsoleTitleW>
     else
+      ifndef GetConsoleTitle
       GetConsoleTitle equ <GetConsoleTitleA>
+      endif
     endif
     if (_WIN32_WINNT ge 0600h)
       @DefProto DllImport, GetConsoleOriginalTitleA, WIN_STD_CALL_CONV,, <:LPSTR, :DWORD>, 8
@@ -148,7 +155,9 @@ ifndef _APISETCONSOLEL2_
       ifdef UNICODE
         GetConsoleOriginalTitle equ <GetConsoleOriginalTitleW>
       else
+        ifndef GetConsoleOriginalTitle
         GetConsoleOriginalTitle equ <GetConsoleOriginalTitleA>
+        endif
       endif
     endif
     @DefProto DllImport, SetConsoleTitleA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
@@ -156,11 +165,10 @@ ifndef _APISETCONSOLEL2_
     ifdef UNICODE
       SetConsoleTitle equ <SetConsoleTitleW>
     else
+      ifndef SetConsoleTitle
       SetConsoleTitle equ <SetConsoleTitleA>
+      endif
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

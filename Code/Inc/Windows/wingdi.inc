@@ -1,33 +1,34 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\wingdi.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\wingdi.h
+;             Created on (UTC) 11/09/2021 17:35:24
+;             Last modified on (UTC) 11/09/2021 17:35:24
 
 include winapifamily.inc
 ifndef _WINGDI_
   _WINGDI_ equ <>
-  if _MSC_VER ge 1200
-    ifndef _MSC_EXTENSIONS
-    endif
+  ifndef _MSC_EXTENSIONS
   endif
-  ifdef _MAC
-    ;[...]
-  endif
+  ;[...]
   if  not Defined(_GDI32_)
     WINGDIAPI equ <DECLSPEC_IMPORT>
   else
+    ifndef WINGDIAPI
     WINGDIAPI equ <>
+    endif
   endif
   if  not Defined(_SPOOL32_)
     WINSPOOLAPI equ <DECLSPEC_IMPORT>
   else
+    ifndef WINSPOOLAPI
     WINSPOOLAPI equ <>
+    endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   ifndef WINVER
+    ifndef WINVER
     WINVER equ 0500h
+    endif
   endif
   ifndef NOGDI
     ifndef NORASTEROPS
@@ -71,13 +72,15 @@ ifndef _WINGDI_
         exitm <((((back) shl 8) and 0FF000000h) or (fore))>
       endm
     endif
-    GDI_ERROR equ 0FFFFFFFFh
+    GDI_ERROR equ (0FFFFFFFFh)
     if (_WIN32_WINNT ge _WIN32_WINNT_WINXP)
       HGDI_ERROR equ ((0FFFFFFFFh))
     else
+      ifndef HGDI_ERROR
       HGDI_ERROR equ (- 1)
+      endif
     endif
-    ;ERROR equ 0
+    ERROR_ equ 0
     NULLREGION equ 1
     SIMPLEREGION equ 2
     COMPLEXREGION equ 3
@@ -107,7 +110,7 @@ ifndef _WINGDI_
       LAYOUT_RTL equ 00000001h
       LAYOUT_BTT equ 00000002h
       LAYOUT_VBH equ 00000004h
-      LAYOUT_ORIENTATIONMASK equ <(LAYOUT_RTL or LAYOUT_BTT or LAYOUT_VBH)>
+      LAYOUT_ORIENTATIONMASK equ (LAYOUT_RTL or LAYOUT_BTT or LAYOUT_VBH)
       LAYOUT_BITMAPORIENTATIONPRESERVED equ 00000008h
     endif
     TA_NOUPDATECP equ 0
@@ -120,9 +123,11 @@ ifndef _WINGDI_
     TA_BASELINE equ 24
     if (WINVER ge 0400h)
       TA_RTLREADING equ 256
-      TA_MASK equ <(TA_BASELINE + TA_CENTER + TA_UPDATECP + TA_RTLREADING)>
+      TA_MASK equ (TA_BASELINE + TA_CENTER + TA_UPDATECP + TA_RTLREADING)
     else
-      TA_MASK equ <(TA_BASELINE + TA_CENTER + TA_UPDATECP)>
+      ifndef TA_MASK
+      TA_MASK equ (TA_BASELINE + TA_CENTER + TA_UPDATECP)
+      endif
     endif
     VTA_BASELINE equ <TA_BASELINE>
     VTA_LEFT equ <TA_BOTTOM>
@@ -149,7 +154,7 @@ ifndef _WINGDI_
     DCB_RESET equ 0001h
     DCB_ACCUMULATE equ 0002h
     DCB_DIRTY equ <DCB_ACCUMULATE>
-    DCB_SET equ <(DCB_RESET or DCB_ACCUMULATE)>
+    DCB_SET equ (DCB_RESET or DCB_ACCUMULATE)
     DCB_ENABLE equ 0004h
     DCB_DISABLE equ 0008h
     ifndef NOMETAFILE
@@ -232,10 +237,8 @@ ifndef _WINGDI_
             wStyle WORD ?
             wPattern WORD ?
           DRAWPATRECT ends
-
           _DRAWPATRECT typedef DRAWPATRECT
           PDRAWPATRECT typedef ptr DRAWPATRECT
-          
         endif
       endif
     endif
@@ -336,10 +339,8 @@ ifndef _WINGDI_
         InjectionPoint WORD ?
         PageNumber WORD ?
       PSINJECTDATA ends
-
       _PSINJECTDATA typedef PSINJECTDATA
       PPSINJECTDATA typedef ptr PSINJECTDATA
-      
     endif
     PSINJECT_BEGINSTREAM equ 1
     PSINJECT_PSADOBE equ 2
@@ -389,10 +390,8 @@ ifndef _WINGDI_
         bPageIndependent BOOL ?
         bSetPageDevice BOOL ?
       PSFEATURE_OUTPUT ends
-
       _PSFEATURE_OUTPUT typedef PSFEATURE_OUTPUT
       PPSFEATURE_OUTPUT typedef ptr PSFEATURE_OUTPUT
-      
       PSFEATURE_CUSTPAPER struct
         lOrientation LONG ?
         lWidth LONG ?
@@ -400,10 +399,8 @@ ifndef _WINGDI_
         lWidthOffset LONG ?
         lHeightOffset LONG ?
       PSFEATURE_CUSTPAPER ends
-
       _PSFEATURE_CUSTPAPER typedef PSFEATURE_CUSTPAPER
       PPSFEATURE_CUSTPAPER typedef ptr PSFEATURE_CUSTPAPER
-      
     endif
     PSPROTOCOL_ASCII equ 0
     PSPROTOCOL_BCP equ 1
@@ -414,11 +411,11 @@ ifndef _WINGDI_
     QDI_DIBTOSCREEN equ 4
     QDI_STRETCHDIB equ 8
     SP_NOTREPORTED equ 4000h
-    SP_ERROR equ -1
-    SP_APPABORT equ -2
-    SP_USERABORT equ -3
-    SP_OUTOFDISK equ -4
-    SP_OUTOFMEMORY equ -5
+    SP_ERROR equ (- 1)
+    SP_APPABORT equ (- 2)
+    SP_USERABORT equ (- 3)
+    SP_OUTOFDISK equ (- 4)
+    SP_OUTOFMEMORY equ (- 5)
     PR_JOBSTATUS equ 0000h
     OBJ_PEN equ 1
     OBJ_BRUSH equ 2
@@ -435,6 +432,8 @@ ifndef _WINGDI_
     OBJ_ENHMETAFILE equ 13
     OBJ_COLORSPACE equ 14
     GDI_OBJ_LAST equ <OBJ_COLORSPACE>
+    GDI_MIN_OBJ_TYPE equ <OBJ_PEN>
+    GDI_MAX_OBJ_TYPE equ <GDI_OBJ_LAST>
     MWT_IDENTITY equ 1
     MWT_LEFTMULTIPLY equ 2
     MWT_RIGHTMULTIPLY equ 3
@@ -450,11 +449,9 @@ ifndef _WINGDI_
         eDx_ FLOAT ?
         eDy FLOAT ?
       XFORM ends
-
       tagXFORM typedef XFORM
       PXFORM typedef ptr XFORM
       LPXFORM typedef ptr XFORM
-      
       BITMAP struct
         bmType LONG ?
         bmWidth LONG ?
@@ -464,36 +461,31 @@ ifndef _WINGDI_
         bmBitsPixel WORD ?
         bmBits LPVOID ?
       BITMAP ends
-
       tagBITMAP typedef BITMAP
       PBITMAP typedef ptr BITMAP
       NPBITMAP typedef ptr BITMAP
       LPBITMAP typedef ptr BITMAP
-      
     endif
-    include pshpack1.inc
+    @PackPush 1
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      RGBTRIPLE struct
+      RGBTRIPLE struct @Align
         rgbtBlue BYTE ?
         rgbtGreen BYTE ?
         rgbtRed BYTE ?
       RGBTRIPLE ends
-
       tagRGBTRIPLE typedef RGBTRIPLE
       PRGBTRIPLE typedef ptr RGBTRIPLE
       NPRGBTRIPLE typedef ptr RGBTRIPLE
       LPRGBTRIPLE typedef ptr RGBTRIPLE
-      
     endif
-    include poppack.inc
+    @PackPop
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      RGBQUAD struct
+      RGBQUAD struct @Align
         rgbBlue BYTE ?
         rgbGreen BYTE ?
         rgbRed BYTE ?
         rgbReserved BYTE ?
       RGBQUAD ends
-
       tagRGBQUAD typedef RGBQUAD
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
@@ -503,9 +495,9 @@ ifndef _WINGDI_
       CS_ENABLE equ 00000001h
       CS_DISABLE equ 00000002h
       CS_DELETE_TRANSFORM equ 00000003h
-      LCS_SIGNATURE equ <'PSOC'>
-      LCS_sRGB equ <'sRGB'>
-      LCS_WINDOWS_COLOR_SPACE equ <'Win '>
+      LCS_SIGNATURE equ 050534F43h
+      LCS_sRGB equ 073524742h
+      LCS_WINDOWS_COLOR_SPACE equ 057696E20h
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
         LCSCSTYPE typedef LONG
         LCS_CALIBRATED_RGB equ 00000000h
@@ -542,31 +534,29 @@ ifndef _WINGDI_
         LPFXPT16DOT16 typedef ptr SDWORD
         FXPT2DOT30 typedef SDWORD
         LPFXPT2DOT30 typedef ptr SDWORD
-        CIEXYZ struct
+        CIEXYZ struct @Align
           ciexyzX FXPT2DOT30 ?
           ciexyzY FXPT2DOT30 ?
           ciexyzZ FXPT2DOT30 ?
         CIEXYZ ends
-
         tagCIEXYZ typedef CIEXYZ
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         LPCIEXYZ typedef ptr CIEXYZ
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        CIEXYZTRIPLE struct
+        CIEXYZTRIPLE struct @Align
           ciexyzRed CIEXYZ <>
           ciexyzGreen CIEXYZ <>
           ciexyzBlue CIEXYZ <>
         CIEXYZTRIPLE ends
-
         tagICEXYZTRIPLE typedef CIEXYZTRIPLE
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         LPCIEXYZTRIPLE typedef ptr CIEXYZTRIPLE
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        LOGCOLORSPACEA struct
+        LOGCOLORSPACEA struct @Align
           lcsSignature DWORD ?
           lcsVersion DWORD ?
           lcsSize DWORD ?
@@ -578,11 +568,9 @@ ifndef _WINGDI_
           lcsGammaBlue DWORD ?
           lcsFilename CHAR MAX_PATH dup (?)
         LOGCOLORSPACEA ends
-
         tagLOGCOLORSPACEA typedef LOGCOLORSPACEA
         LPLOGCOLORSPACEA typedef ptr LOGCOLORSPACEA
-        
-        LOGCOLORSPACEW struct
+        LOGCOLORSPACEW struct @Align
           lcsSignature DWORD ?
           lcsVersion DWORD ?
           lcsSize DWORD ?
@@ -594,10 +582,8 @@ ifndef _WINGDI_
           lcsGammaBlue DWORD ?
           lcsFilename WCHAR MAX_PATH dup (?)
         LOGCOLORSPACEW ends
-
         tagLOGCOLORSPACEW typedef LOGCOLORSPACEW
         LPLOGCOLORSPACEW typedef ptr LOGCOLORSPACEW
-        
         ifdef UNICODE
           LOGCOLORSPACE typedef LOGCOLORSPACEW
           LPLOGCOLORSPACE typedef LPLOGCOLORSPACEW
@@ -608,21 +594,19 @@ ifndef _WINGDI_
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      BITMAPCOREHEADER struct
+      BITMAPCOREHEADER struct @Align
         bcSize DWORD ?
         bcWidth WORD ?
         bcHeight WORD ?
         bcPlanes WORD ?
         bcBitCount WORD ?
       BITMAPCOREHEADER ends
-
       tagBITMAPCOREHEADER typedef BITMAPCOREHEADER
       LPBITMAPCOREHEADER typedef ptr BITMAPCOREHEADER
       PBITMAPCOREHEADER typedef ptr BITMAPCOREHEADER
-      
     endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      BITMAPINFOHEADER struct
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
+      BITMAPINFOHEADER struct @Align
         biSize DWORD ?
         biWidth LONG ?
         biHeight LONG ?
@@ -635,15 +619,13 @@ ifndef _WINGDI_
         biClrUsed DWORD ?
         biClrImportant DWORD ?
       BITMAPINFOHEADER ends
-
       tagBITMAPINFOHEADER typedef BITMAPINFOHEADER
       LPBITMAPINFOHEADER typedef ptr BITMAPINFOHEADER
       PBITMAPINFOHEADER typedef ptr BITMAPINFOHEADER
-      
     endif
     if (WINVER ge 0400h)
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        BITMAPV4HEADER struct
+        BITMAPV4HEADER struct @Align
           bV4Size DWORD ?
           bV4Width LONG ?
           bV4Height LONG ?
@@ -665,15 +647,13 @@ ifndef _WINGDI_
           bV4GammaGreen DWORD ?
           bV4GammaBlue DWORD ?
         BITMAPV4HEADER ends
-
         LPBITMAPV4HEADER typedef ptr BITMAPV4HEADER
         PBITMAPV4HEADER typedef ptr BITMAPV4HEADER
-        
       endif
     endif
     if (WINVER ge 0500h)
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        BITMAPV5HEADER struct
+        BITMAPV5HEADER struct @Align
           bV5Size DWORD ?
           bV5Width LONG ?
           bV5Height LONG ?
@@ -699,13 +679,11 @@ ifndef _WINGDI_
           bV5ProfileSize DWORD ?
           bV5Reserved DWORD ?
         BITMAPV5HEADER ends
-
         LPBITMAPV5HEADER typedef ptr BITMAPV5HEADER
         PBITMAPV5HEADER typedef ptr BITMAPV5HEADER
-        
       endif
-      PROFILE_LINKED equ <'LINK'>
-      PROFILE_EMBEDDED equ <'MBED'>
+      PROFILE_LINKED equ 04C494E4Bh
+      PROFILE_EMBEDDED equ 04D424544h
     endif
     BI_RGB equ 0
     BI_RLE8 equ 1
@@ -716,28 +694,24 @@ ifndef _WINGDI_
     if (_WIN32_WINNT ge _WIN32_WINNT_NT4)
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      BITMAPINFO struct
+      BITMAPINFO struct @Align
         bmiHeader BITMAPINFOHEADER <>
         bmiColors RGBQUAD 1 dup (<>)
       BITMAPINFO ends
-
       tagBITMAPINFO typedef BITMAPINFO
       LPBITMAPINFO typedef ptr BITMAPINFO
       PBITMAPINFO typedef ptr BITMAPINFO
-      
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      BITMAPCOREINFO struct
+      BITMAPCOREINFO struct @Align
         bmciHeader BITMAPCOREHEADER <>
         bmciColors RGBTRIPLE 1 dup (<>)
       BITMAPCOREINFO ends
-
       tagBITMAPCOREINFO typedef BITMAPCOREINFO
       LPBITMAPCOREINFO typedef ptr BITMAPCOREINFO
       PBITMAPCOREINFO typedef ptr BITMAPCOREINFO
-      
     endif
-    include pshpack2.inc
+    @PackPush 2
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       BITMAPFILEHEADER struct 2
         bfType WORD ?
@@ -746,41 +720,36 @@ ifndef _WINGDI_
         bfReserved2 WORD ?
         bfOffBits DWORD ?
       BITMAPFILEHEADER ends
-
       tagBITMAPFILEHEADER typedef BITMAPFILEHEADER
       LPBITMAPFILEHEADER typedef ptr BITMAPFILEHEADER
       PBITMAPFILEHEADER typedef ptr BITMAPFILEHEADER
-      
     endif
-    include poppack.inc
+    @PackPop
     MAKEPOINTS macro l
-      exitm <(* ((POINTS FAR *) and (l)))>
+      .err <MAKEPOINTS: C code, not translated>
+      exitm <0>
     endm
     if (WINVER ge 0400h)
       ifndef NOFONTSIG
         if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          FONTSIGNATURE struct
+          FONTSIGNATURE struct @Align
             fsUsb DWORD 4 dup (?)
             fsCsb DWORD 2 dup (?)
           FONTSIGNATURE ends
-
           tagFONTSIGNATURE typedef FONTSIGNATURE
           PFONTSIGNATURE typedef ptr FONTSIGNATURE
           LPFONTSIGNATURE typedef ptr FONTSIGNATURE
-          
         endif
         if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-          CHARSETINFO struct
+          CHARSETINFO struct @Align
             ciCharset UINT ?
             ciACP UINT ?
             fs_ FONTSIGNATURE <>
           CHARSETINFO ends
-
           tagCHARSETINFO typedef CHARSETINFO
           PCHARSETINFO typedef ptr CHARSETINFO
           NPCHARSETINFO typedef ptr CHARSETINFO
           LPCHARSETINFO typedef ptr CHARSETINFO
-          
         endif
         TCI_SRCCHARSET equ 1
         TCI_SRCCODEPAGE equ 2
@@ -789,58 +758,49 @@ ifndef _WINGDI_
           TCI_SRCLOCALE equ 1000h
         endif
         if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-          LOCALESIGNATURE struct
+          LOCALESIGNATURE struct @Align
             lsUsb DWORD 4 dup (?)
             lsCsbDefault DWORD 2 dup (?)
             lsCsbSupported DWORD 2 dup (?)
           LOCALESIGNATURE ends
-
           tagLOCALESIGNATURE typedef LOCALESIGNATURE
           PLOCALESIGNATURE typedef ptr LOCALESIGNATURE
           LPLOCALESIGNATURE typedef ptr LOCALESIGNATURE
-          
         endif
       endif
     endif
     ifndef NOMETAFILE
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        HANDLETABLE struct
+        HANDLETABLE struct @Align
           objectHandle HGDIOBJ 1 dup (?)
         HANDLETABLE ends
-
         tagHANDLETABLE typedef HANDLETABLE
         PHANDLETABLE typedef ptr HANDLETABLE
         LPHANDLETABLE typedef ptr HANDLETABLE
-        
-        METARECORD struct
+        METARECORD struct @Align
           rdSize DWORD ?
           rdFunction WORD ?
           rdParm WORD 1 dup (?)
         METARECORD ends
-
         tagMETARECORD typedef METARECORD
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        PMETARECORD typedef ptr tagMETARECORD
-        
+        PMETARECORD typedef ptr METARECORD
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        LPMETARECORD typedef ptr tagMETARECORD
-        
-        METAFILEPICT struct
+        LPMETARECORD typedef ptr METARECORD
+        METAFILEPICT struct @Align
           mm_ LONG ?
           xExt LONG ?
           yExt LONG ?
           hMF HMETAFILE ?
         METAFILEPICT ends
-
         tagMETAFILEPICT typedef METAFILEPICT
         LPMETAFILEPICT typedef ptr METAFILEPICT
-        
       endif
-      include pshpack2.inc
+      @PackPush 2
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        METAHEADER struct
+        METAHEADER struct @Align
           mtType WORD ?
           mtHeaderSize WORD ?
           mtVersion WORD ?
@@ -849,26 +809,21 @@ ifndef _WINGDI_
           mtMaxRecord DWORD ?
           mtNoParameters WORD ?
         METAHEADER ends
-
         tagMETAHEADER typedef METAHEADER
-        PMETAHEADER typedef ptr tagMETAHEADER
-        
-        LPMETAHEADER typedef ptr tagMETAHEADER
-        
+        PMETAHEADER typedef ptr METAHEADER
+        LPMETAHEADER typedef ptr METAHEADER
       endif
-      include poppack.inc
+      @PackPop
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        ENHMETARECORD struct
+        ENHMETARECORD struct @Align
           iType DWORD ?
           nSize DWORD ?
           dParm DWORD 1 dup (?)
         ENHMETARECORD ends
-
         tagENHMETARECORD typedef ENHMETARECORD
         PENHMETARECORD typedef ptr ENHMETARECORD
         LPENHMETARECORD typedef ptr ENHMETARECORD
-        
-        ENHMETAHEADER struct
+        ENHMETAHEADER struct @Align
           iType DWORD ?
           nSize DWORD ?
           rclBounds RECTL <>
@@ -893,11 +848,9 @@ ifndef _WINGDI_
             szlMicrometers SIZEL <>
           endif
         ENHMETAHEADER ends
-
         tagENHMETAHEADER typedef ENHMETAHEADER
         PENHMETAHEADER typedef ptr ENHMETAHEADER
         LPENHMETAHEADER typedef ptr ENHMETAHEADER
-        
       endif
     endif
     ifndef NOTEXTMETRIC
@@ -914,7 +867,7 @@ ifndef _WINGDI_
       endif
       ifndef _TEXTMETRIC_DEFINED
         _TEXTMETRIC_DEFINED equ <>
-        include pshpack4.inc
+        @PackPush 4
         if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
           TEXTMETRICA struct 4
             tmHeight LONG ?
@@ -938,12 +891,10 @@ ifndef _WINGDI_
             tmPitchAndFamily BYTE ?
             tmCharSet BYTE ?
           TEXTMETRICA ends
-
           tagTEXTMETRICA typedef TEXTMETRICA
           PTEXTMETRICA typedef ptr TEXTMETRICA
           NPTEXTMETRICA typedef ptr TEXTMETRICA
           LPTEXTMETRICA typedef ptr TEXTMETRICA
-          
           TEXTMETRICW struct 4
             tmHeight LONG ?
             tmAscent LONG ?
@@ -966,12 +917,10 @@ ifndef _WINGDI_
             tmPitchAndFamily BYTE ?
             tmCharSet BYTE ?
           TEXTMETRICW ends
-
           tagTEXTMETRICW typedef TEXTMETRICW
           PTEXTMETRICW typedef ptr TEXTMETRICW
           NPTEXTMETRICW typedef ptr TEXTMETRICW
           LPTEXTMETRICW typedef ptr TEXTMETRICW
-          
           ifdef UNICODE
             TEXTMETRIC typedef TEXTMETRICW
             PTEXTMETRIC typedef PTEXTMETRICW
@@ -984,7 +933,7 @@ ifndef _WINGDI_
             LPTEXTMETRIC typedef LPTEXTMETRICA
           endif
         endif
-        include poppack.inc
+        @PackPop
       endif
       NTM_REGULAR equ 00000040h
       NTM_BOLD equ 00000020h
@@ -995,7 +944,7 @@ ifndef _WINGDI_
       NTM_MULTIPLEMASTER equ 00080000h
       NTM_TYPE1 equ 00100000h
       NTM_DSIG equ 00200000h
-      include pshpack4.inc
+      @PackPush 4
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         NEWTEXTMETRICA struct 4
           tmHeight LONG ?
@@ -1023,12 +972,10 @@ ifndef _WINGDI_
           ntmCellHeight UINT ?
           ntmAvgWidth UINT ?
         NEWTEXTMETRICA ends
-
         tagNEWTEXTMETRICA typedef NEWTEXTMETRICA
         PNEWTEXTMETRICA typedef ptr NEWTEXTMETRICA
         NPNEWTEXTMETRICA typedef ptr NEWTEXTMETRICA
         LPNEWTEXTMETRICA typedef ptr NEWTEXTMETRICA
-        
         NEWTEXTMETRICW struct 4
           tmHeight LONG ?
           tmAscent LONG ?
@@ -1055,12 +1002,10 @@ ifndef _WINGDI_
           ntmCellHeight UINT ?
           ntmAvgWidth UINT ?
         NEWTEXTMETRICW ends
-
         tagNEWTEXTMETRICW typedef NEWTEXTMETRICW
         PNEWTEXTMETRICW typedef ptr NEWTEXTMETRICW
         NPNEWTEXTMETRICW typedef ptr NEWTEXTMETRICW
         LPNEWTEXTMETRICW typedef ptr NEWTEXTMETRICW
-        
         ifdef UNICODE
           NEWTEXTMETRIC typedef NEWTEXTMETRICW
           PNEWTEXTMETRIC typedef PNEWTEXTMETRICW
@@ -1073,20 +1018,18 @@ ifndef _WINGDI_
           LPNEWTEXTMETRIC typedef LPNEWTEXTMETRICA
         endif
       endif
-      include poppack.inc
+      @PackPop
       if (WINVER ge 0400h)
         if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
           NEWTEXTMETRICEXA struct 4
             ntmTm NEWTEXTMETRICA <>
             ntmFontSig FONTSIGNATURE <>
           NEWTEXTMETRICEXA ends
-
           tagNEWTEXTMETRICEXA typedef NEWTEXTMETRICEXA
           NEWTEXTMETRICEXW struct 4
             ntmTm NEWTEXTMETRICW <>
             ntmFontSig FONTSIGNATURE <>
           NEWTEXTMETRICEXW ends
-
           tagNEWTEXTMETRICEXW typedef NEWTEXTMETRICEXW
           ifdef UNICODE
             NEWTEXTMETRICEX typedef NEWTEXTMETRICEXW
@@ -1097,43 +1040,37 @@ ifndef _WINGDI_
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      PELARRAY struct
+      PELARRAY struct @Align
         paXCount LONG ?
         paYCount LONG ?
         paXExt LONG ?
         paYExt LONG ?
         paRGBs BYTE ?
       PELARRAY ends
-
       tagPELARRAY typedef PELARRAY
       PPELARRAY typedef ptr PELARRAY
       NPPELARRAY typedef ptr PELARRAY
       LPPELARRAY typedef ptr PELARRAY
-      
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      LOGBRUSH struct
+      LOGBRUSH struct @Align
         lbStyle UINT ?
         lbColor COLORREF ?
         lbHatch ULONG_PTR ?
       LOGBRUSH ends
-
       tagLOGBRUSH typedef LOGBRUSH
       PLOGBRUSH typedef ptr LOGBRUSH
       NPLOGBRUSH typedef ptr LOGBRUSH
       LPLOGBRUSH typedef ptr LOGBRUSH
-      
-      LOGBRUSH32 struct
+      LOGBRUSH32 struct @Align
         lbStyle UINT ?
         lbColor COLORREF ?
         lbHatch ULONG ?
       LOGBRUSH32 ends
-
       tagLOGBRUSH32 typedef LOGBRUSH32
       PLOGBRUSH32 typedef ptr LOGBRUSH32
       NPLOGBRUSH32 typedef ptr LOGBRUSH32
       LPLOGBRUSH32 typedef ptr LOGBRUSH32
-      
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       PATTERN typedef LOGBRUSH
@@ -1142,20 +1079,18 @@ ifndef _WINGDI_
       LPPATTERN typedef ptr PATTERN
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      LOGPEN struct
+      LOGPEN struct @Align
         lopnStyle UINT ?
         lopnWidth POINT <>
         lopnColor COLORREF ?
       LOGPEN ends
-
       tagLOGPEN typedef LOGPEN
       PLOGPEN typedef ptr LOGPEN
       NPLOGPEN typedef ptr LOGPEN
       LPLOGPEN typedef ptr LOGPEN
-      
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      EXTLOGPEN struct
+      EXTLOGPEN struct @Align
         elpPenStyle DWORD ?
         elpWidth DWORD ?
         elpBrushStyle UINT ?
@@ -1164,15 +1099,13 @@ ifndef _WINGDI_
         elpNumEntries DWORD ?
         elpStyleEntry DWORD 1 dup (?)
       EXTLOGPEN ends
-
       tagEXTLOGPEN typedef EXTLOGPEN
       PEXTLOGPEN typedef ptr EXTLOGPEN
       NPEXTLOGPEN typedef ptr EXTLOGPEN
       LPEXTLOGPEN typedef ptr EXTLOGPEN
-      
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      EXTLOGPEN32 struct
+      EXTLOGPEN32 struct @Align
         elpPenStyle DWORD ?
         elpWidth DWORD ?
         elpBrushStyle UINT ?
@@ -1181,42 +1114,36 @@ ifndef _WINGDI_
         elpNumEntries DWORD ?
         elpStyleEntry DWORD 1 dup (?)
       EXTLOGPEN32 ends
-
       tagEXTLOGPEN32 typedef EXTLOGPEN32
       PEXTLOGPEN32 typedef ptr EXTLOGPEN32
       NPEXTLOGPEN32 typedef ptr EXTLOGPEN32
       LPEXTLOGPEN32 typedef ptr EXTLOGPEN32
-      
       ifndef _PALETTEENTRY_DEFINED
         _PALETTEENTRY_DEFINED equ <>
-        PALETTEENTRY struct
+        PALETTEENTRY struct @Align
           peRed BYTE ?
           peGreen BYTE ?
           peBlue BYTE ?
           peFlags BYTE ?
         PALETTEENTRY ends
-
         tagPALETTEENTRY typedef PALETTEENTRY
         PPALETTEENTRY typedef ptr PALETTEENTRY
         LPPALETTEENTRY typedef ptr PALETTEENTRY
-        
       endif
       ifndef _LOGPALETTE_DEFINED
         _LOGPALETTE_DEFINED equ <>
-        LOGPALETTE struct
+        LOGPALETTE struct @Align
           palVersion WORD ?
           palNumEntries WORD ?
           palPalEntry PALETTEENTRY 1 dup (<>)
         LOGPALETTE ends
-
         tagLOGPALETTE typedef LOGPALETTE
         PLOGPALETTE typedef ptr LOGPALETTE
         NPLOGPALETTE typedef ptr LOGPALETTE
         LPLOGPALETTE typedef ptr LOGPALETTE
-        
       endif
       LF_FACESIZE equ 32
-      LOGFONTA struct
+      LOGFONTA struct @Align
         lfHeight LONG ?
         lfWidth LONG ?
         lfEscapement LONG ?
@@ -1232,13 +1159,11 @@ ifndef _WINGDI_
         lfPitchAndFamily BYTE ?
         lfFaceName CHAR LF_FACESIZE dup (?)
       LOGFONTA ends
-
       tagLOGFONTA typedef LOGFONTA
       PLOGFONTA typedef ptr LOGFONTA
       NPLOGFONTA typedef ptr LOGFONTA
       LPLOGFONTA typedef ptr LOGFONTA
-      
-      LOGFONTW struct
+      LOGFONTW struct @Align
         lfHeight LONG ?
         lfWidth LONG ?
         lfEscapement LONG ?
@@ -1254,12 +1179,10 @@ ifndef _WINGDI_
         lfPitchAndFamily BYTE ?
         lfFaceName WCHAR LF_FACESIZE dup (?)
       LOGFONTW ends
-
       tagLOGFONTW typedef LOGFONTW
       PLOGFONTW typedef ptr LOGFONTW
       NPLOGFONTW typedef ptr LOGFONTW
       LPLOGFONTW typedef ptr LOGFONTW
-      
       ifdef UNICODE
         LOGFONT typedef LOGFONTW
         PLOGFONT typedef PLOGFONTW
@@ -1274,24 +1197,20 @@ ifndef _WINGDI_
     endif
     LF_FULLFACESIZE equ 64
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      ENUMLOGFONTA struct
+      ENUMLOGFONTA struct @Align
         elfLogFont LOGFONTA <>
         elfFullName BYTE LF_FULLFACESIZE dup (?)
         elfStyle BYTE LF_FACESIZE dup (?)
       ENUMLOGFONTA ends
-
       tagENUMLOGFONTA typedef ENUMLOGFONTA
       LPENUMLOGFONTA typedef ptr ENUMLOGFONTA
-      
-      ENUMLOGFONTW struct
+      ENUMLOGFONTW struct @Align
         elfLogFont LOGFONTW <>
         elfFullName WCHAR LF_FULLFACESIZE dup (?)
         elfStyle WCHAR LF_FACESIZE dup (?)
       ENUMLOGFONTW ends
-
       tagENUMLOGFONTW typedef ENUMLOGFONTW
       LPENUMLOGFONTW typedef ptr ENUMLOGFONTW
-      
       ifdef UNICODE
         ENUMLOGFONT typedef ENUMLOGFONTW
         LPENUMLOGFONT typedef LPENUMLOGFONTW
@@ -1300,26 +1219,22 @@ ifndef _WINGDI_
         LPENUMLOGFONT typedef LPENUMLOGFONTA
       endif
       if (WINVER ge 0400h)
-        ENUMLOGFONTEXA struct
+        ENUMLOGFONTEXA struct @Align
           elfLogFont LOGFONTA <>
           elfFullName BYTE LF_FULLFACESIZE dup (?)
           elfStyle BYTE LF_FACESIZE dup (?)
           elfScript BYTE LF_FACESIZE dup (?)
         ENUMLOGFONTEXA ends
-
         tagENUMLOGFONTEXA typedef ENUMLOGFONTEXA
         LPENUMLOGFONTEXA typedef ptr ENUMLOGFONTEXA
-        
-        ENUMLOGFONTEXW struct
+        ENUMLOGFONTEXW struct @Align
           elfLogFont LOGFONTW <>
           elfFullName WCHAR LF_FULLFACESIZE dup (?)
           elfStyle WCHAR LF_FACESIZE dup (?)
           elfScript WCHAR LF_FACESIZE dup (?)
         ENUMLOGFONTEXW ends
-
         tagENUMLOGFONTEXW typedef ENUMLOGFONTEXW
         LPENUMLOGFONTEXW typedef ptr ENUMLOGFONTEXW
-        
         ifdef UNICODE
           ENUMLOGFONTEX typedef ENUMLOGFONTEXW
           LPENUMLOGFONTEX typedef LPENUMLOGFONTEXW
@@ -1439,7 +1354,7 @@ ifndef _WINGDI_
     PAN_XHEIGHT_INDEX equ 9
     PAN_CULTURE_LATIN equ 0
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      PANOSE struct
+      PANOSE struct @Align
         bFamilyType BYTE ?
         bSerifStyle BYTE ?
         bWeight BYTE ?
@@ -1451,10 +1366,8 @@ ifndef _WINGDI_
         bMidline BYTE ?
         bXHeight BYTE ?
       PANOSE ends
-
       tagPANOSE typedef PANOSE
       LPPANOSE typedef ptr PANOSE
-      
       PAN_ANY equ 0
       PAN_NO_FIT equ 1
       PAN_FAMILY_TEXT_DISPLAY equ 2
@@ -1551,7 +1464,7 @@ ifndef _WINGDI_
       PAN_XHEIGHT_DUCKING_STD equ 6
       PAN_XHEIGHT_DUCKING_LARGE equ 7
       ELF_VENDOR_SIZE equ 4
-      EXTLOGFONTA struct
+      EXTLOGFONTA struct @Align
         elfLogFont LOGFONTA <>
         elfFullName BYTE LF_FULLFACESIZE dup (?)
         elfStyle BYTE LF_FACESIZE dup (?)
@@ -1563,13 +1476,11 @@ ifndef _WINGDI_
         elfCulture DWORD ?
         elfPanose PANOSE <>
       EXTLOGFONTA ends
-
       tagEXTLOGFONTA typedef EXTLOGFONTA
       PEXTLOGFONTA typedef ptr EXTLOGFONTA
       NPEXTLOGFONTA typedef ptr EXTLOGFONTA
       LPEXTLOGFONTA typedef ptr EXTLOGFONTA
-      
-      EXTLOGFONTW struct
+      EXTLOGFONTW struct @Align
         elfLogFont LOGFONTW <>
         elfFullName WCHAR LF_FULLFACESIZE dup (?)
         elfStyle WCHAR LF_FACESIZE dup (?)
@@ -1581,12 +1492,10 @@ ifndef _WINGDI_
         elfCulture DWORD ?
         elfPanose PANOSE <>
       EXTLOGFONTW ends
-
       tagEXTLOGFONTW typedef EXTLOGFONTW
       PEXTLOGFONTW typedef ptr EXTLOGFONTW
       NPEXTLOGFONTW typedef ptr EXTLOGFONTW
       LPEXTLOGFONTW typedef ptr EXTLOGFONTW
-      
       ifdef UNICODE
         EXTLOGFONT typedef EXTLOGFONTW
         PEXTLOGFONT typedef PEXTLOGFONTW
@@ -1675,9 +1584,13 @@ ifndef _WINGDI_
     if (_WIN32_WINNT ge _WIN32_WINNT_WIN2K)
       STOCK_LAST equ 19
     elseif (WINVER ge 0400h)
+      ifndef STOCK_LAST
       STOCK_LAST equ 17
+      endif
     else
+      ifndef STOCK_LAST
       STOCK_LAST equ 16
+      endif
     endif
     CLR_INVALID equ 0FFFFFFFFh
     BS_SOLID equ 0
@@ -1864,7 +1777,7 @@ ifndef _WINGDI_
     CCHFORMNAME equ 32
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
       if (_WIN32_WINNT ge ((OSVER(NTDDI_WINXPSP2)) shr 16))
-        DEVMODEA struct
+        DEVMODEA struct @Align
           dmDeviceName BYTE CCHDEVICENAME dup (?)
           dmSpecVersion WORD ?
           dmDriverVersion WORD ?
@@ -1882,7 +1795,7 @@ ifndef _WINGDI_
               dmDefaultSource SWORD ?
               dmPrintQuality SWORD ?
             ends
-            struct DUMMYSTRUCTNAME2
+            struct
               dmPosition POINTL <>
               dmDisplayOrientation DWORD ?
               dmDisplayFixedOutput DWORD ?
@@ -1898,7 +1811,7 @@ ifndef _WINGDI_
           dmBitsPerPel DWORD ?
           dmPelsWidth DWORD ?
           dmPelsHeight DWORD ?
-          union DUMMYUNIONNAME2
+          union
             dmDisplayFlags DWORD ?
             dmNup DWORD ?
           ends
@@ -1916,13 +1829,11 @@ ifndef _WINGDI_
             endif
           endif
         DEVMODEA ends
-
         _devicemodeA typedef DEVMODEA
         PDEVMODEA typedef ptr DEVMODEA
         NPDEVMODEA typedef ptr DEVMODEA
         LPDEVMODEA typedef ptr DEVMODEA
-        
-        DEVMODEW struct
+        DEVMODEW struct @Align
           dmDeviceName WCHAR CCHDEVICENAME dup (?)
           dmSpecVersion WORD ?
           dmDriverVersion WORD ?
@@ -1940,7 +1851,7 @@ ifndef _WINGDI_
               dmDefaultSource SWORD ?
               dmPrintQuality SWORD ?
             ends
-            struct DUMMYSTRUCTNAME2
+            struct
               dmPosition POINTL <>
               dmDisplayOrientation DWORD ?
               dmDisplayFixedOutput DWORD ?
@@ -1956,7 +1867,7 @@ ifndef _WINGDI_
           dmBitsPerPel DWORD ?
           dmPelsWidth DWORD ?
           dmPelsHeight DWORD ?
-          union DUMMYUNIONNAME2
+          union
             dmDisplayFlags DWORD ?
             dmNup DWORD ?
           ends
@@ -1974,12 +1885,10 @@ ifndef _WINGDI_
             endif
           endif
         DEVMODEW ends
-
         _devicemodeW typedef DEVMODEW
         PDEVMODEW typedef ptr DEVMODEW
         NPDEVMODEW typedef ptr DEVMODEW
         LPDEVMODEW typedef ptr DEVMODEW
-        
         ifdef UNICODE
           DEVMODE typedef DEVMODEW
           PDEVMODE typedef PDEVMODEW
@@ -1992,7 +1901,7 @@ ifndef _WINGDI_
           LPDEVMODE typedef LPDEVMODEA
         endif
       else
-        DEVMODEA struct
+        DEVMODEA struct @Align
           dmDeviceName BYTE CCHDEVICENAME dup (?)
           dmSpecVersion WORD ?
           dmDriverVersion WORD ?
@@ -2022,7 +1931,7 @@ ifndef _WINGDI_
           dmBitsPerPel DWORD ?
           dmPelsWidth DWORD ?
           dmPelsHeight DWORD ?
-          union DUMMYUNIONNAME2
+          union
             dmDisplayFlags DWORD ?
             dmNup DWORD ?
           ends
@@ -2040,13 +1949,11 @@ ifndef _WINGDI_
             endif
           endif
         DEVMODEA ends
-
         _devicemodeA typedef DEVMODEA
         PDEVMODEA typedef ptr DEVMODEA
         NPDEVMODEA typedef ptr DEVMODEA
         LPDEVMODEA typedef ptr DEVMODEA
-        
-        DEVMODEW struct
+        DEVMODEW struct @Align
           dmDeviceName WCHAR CCHDEVICENAME dup (?)
           dmSpecVersion WORD ?
           dmDriverVersion WORD ?
@@ -2076,7 +1983,7 @@ ifndef _WINGDI_
           dmBitsPerPel DWORD ?
           dmPelsWidth DWORD ?
           dmPelsHeight DWORD ?
-          union DUMMYUNIONNAME2
+          union
             dmDisplayFlags DWORD ?
             dmNup DWORD ?
           ends
@@ -2094,12 +2001,10 @@ ifndef _WINGDI_
             endif
           endif
         DEVMODEW ends
-
         _devicemodeW typedef DEVMODEW
         PDEVMODEW typedef ptr DEVMODEW
         NPDEVMODEW typedef ptr DEVMODEW
         LPDEVMODEW typedef ptr DEVMODEW
-        
         ifdef UNICODE
           DEVMODE typedef DEVMODEW
           PDEVMODE typedef PDEVMODEW
@@ -2116,9 +2021,13 @@ ifndef _WINGDI_
     if (WINVER ge 0500h) or (_WIN32_WINNT ge _WIN32_WINNT_NT4)
       DM_SPECVERSION equ 0401h
     elseif (WINVER ge 0400h)
+      ifndef DM_SPECVERSION
       DM_SPECVERSION equ 0400h
+      endif
     else
+      ifndef DM_SPECVERSION
       DM_SPECVERSION equ 0320h
+      endif
     endif
     DM_ORIENTATION equ 00000001h
     DM_PAPERSIZE equ 00000002h
@@ -2286,9 +2195,13 @@ ifndef _WINGDI_
     if (WINVER ge 0500h)
       DMPAPER_LAST equ <DMPAPER_PENV_10_ROTATED>
     elseif (WINVER ge 0400h)
+      ifndef DMPAPER_LAST
       DMPAPER_LAST equ <DMPAPER_A3_EXTRA_TRANSVERSE>
+      endif
     else
+      ifndef DMPAPER_LAST
       DMPAPER_LAST equ <DMPAPER_FANFOLD_LGL_GERMAN>
+      endif
     endif
     DMPAPER_USER equ 256
     DMBIN_FIRST equ <DMBIN_UPPER>
@@ -2308,10 +2221,10 @@ ifndef _WINGDI_
     DMBIN_FORMSOURCE equ 15
     DMBIN_LAST equ <DMBIN_FORMSOURCE>
     DMBIN_USER equ 256
-    DMRES_DRAFT equ -1
-    DMRES_LOW equ -2
-    DMRES_MEDIUM equ -3
-    DMRES_HIGH equ -4
+    DMRES_DRAFT equ (- 1)
+    DMRES_LOW equ (- 2)
+    DMRES_MEDIUM equ (- 3)
+    DMRES_HIGH equ (- 4)
     DMCOLOR_MONOCHROME equ 1
     DMCOLOR_COLOR equ 2
     DMDUP_SIMPLEX equ 1
@@ -2366,7 +2279,7 @@ ifndef _WINGDI_
       DMDITHER_USER equ 256
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      DISPLAY_DEVICEA struct
+      DISPLAY_DEVICEA struct @Align
         cb DWORD ?
         DeviceName CHAR 32 dup (?)
         DeviceString CHAR 128 dup (?)
@@ -2374,12 +2287,10 @@ ifndef _WINGDI_
         DeviceID CHAR 128 dup (?)
         DeviceKey CHAR 128 dup (?)
       DISPLAY_DEVICEA ends
-
       _DISPLAY_DEVICEA typedef DISPLAY_DEVICEA
       PDISPLAY_DEVICEA typedef ptr DISPLAY_DEVICEA
       LPDISPLAY_DEVICEA typedef ptr DISPLAY_DEVICEA
-      
-      DISPLAY_DEVICEW struct
+      DISPLAY_DEVICEW struct @Align
         cb DWORD ?
         DeviceName WCHAR 32 dup (?)
         DeviceString WCHAR 128 dup (?)
@@ -2387,11 +2298,9 @@ ifndef _WINGDI_
         DeviceID WCHAR 128 dup (?)
         DeviceKey WCHAR 128 dup (?)
       DISPLAY_DEVICEW ends
-
       _DISPLAY_DEVICEW typedef DISPLAY_DEVICEW
       PDISPLAY_DEVICEW typedef ptr DISPLAY_DEVICEW
       LPDISPLAY_DEVICEW typedef ptr DISPLAY_DEVICEW
-      
       ifdef UNICODE
         DISPLAY_DEVICE typedef DISPLAY_DEVICEW
         PDISPLAY_DEVICE typedef PDISPLAY_DEVICEW
@@ -2430,11 +2339,10 @@ ifndef _WINGDI_
     if (WINVER ge 0601h)
       DISPLAYCONFIG_MAXPATH equ 1024
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        DISPLAYCONFIG_RATIONAL struct
+        DISPLAYCONFIG_RATIONAL struct @Align
           Numerator UINT32 ?
           Denominator UINT32 ?
         DISPLAYCONFIG_RATIONAL ends
-
         DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY typedef SDWORD
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_OTHER equ -1
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_HD15 equ 0
@@ -2453,9 +2361,11 @@ ifndef _WINGDI_
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_SDTVDONGLE equ 14
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_MIRACAST equ 15
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_WIRED equ 16
+        DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_VIRTUAL equ 17
+        DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_USB_TUNNEL equ 18
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL equ 80000000h
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_FORCE_UINT32 equ 0FFFFFFFFh
-        
+
         DISPLAYCONFIG_SCANLINE_ORDERING typedef SDWORD
         DISPLAYCONFIG_SCANLINE_ORDERING_UNSPECIFIED equ 0
         DISPLAYCONFIG_SCANLINE_ORDERING_PROGRESSIVE equ 1
@@ -2463,13 +2373,12 @@ ifndef _WINGDI_
         DISPLAYCONFIG_SCANLINE_ORDERING_INTERLACED_UPPERFIELDFIRST equ DISPLAYCONFIG_SCANLINE_ORDERING_INTERLACED
         DISPLAYCONFIG_SCANLINE_ORDERING_INTERLACED_LOWERFIELDFIRST equ 3
         DISPLAYCONFIG_SCANLINE_ORDERING_FORCE_UINT32 equ 0FFFFFFFFh
-        
-        DISPLAYCONFIG_2DREGION struct
+
+        DISPLAYCONFIG_2DREGION struct @Align
           cx_ UINT32 ?
           cy UINT32 ?
         DISPLAYCONFIG_2DREGION ends
-
-        DISPLAYCONFIG_VIDEO_SIGNAL_INFO struct
+        DISPLAYCONFIG_VIDEO_SIGNAL_INFO struct @Align
           pixelRate UINT64 ?
           hSyncFreq DISPLAYCONFIG_RATIONAL <>
           vSyncFreq DISPLAYCONFIG_RATIONAL <>
@@ -2477,14 +2386,17 @@ ifndef _WINGDI_
           totalSize DISPLAYCONFIG_2DREGION <>
           union
             struct AdditionalSignalInfo
-              AdditionalSignalInfo_??42 record videoStandard_??42:16, vSyncFreqDivider_??42:6, reserved_??42:10
-              AdditionalSignalInfo_??42 <>
+              DISPLAYCONFIG_VIDEO_SIGNAL_INFO_AdditionalSignalInfo_REC record DISPLAYCONFIG_VIDEO_SIGNAL_INFO_AdditionalSignalInfo_REC_reserved:10, DISPLAYCONFIG_VIDEO_SIGNAL_INFO_AdditionalSignalInfo_REC_vSyncFreqDivider:6, DISPLAYCONFIG_VIDEO_SIGNAL_INFO_AdditionalSignalInfo_REC_videoStandard:16
+              ifdef __UASM__
+              AdditionalSignalInfo_BITS DISPLAYCONFIG_VIDEO_SIGNAL_INFO_AdditionalSignalInfo_REC <>
+              else
+              AdditionalSignalInfo_BITS DWORD ?
+              endif
             ends
             videoStandard UINT32 ?
           ends
           scanLineOrdering DISPLAYCONFIG_SCANLINE_ORDERING ?
         DISPLAYCONFIG_VIDEO_SIGNAL_INFO ends
-
         DISPLAYCONFIG_SCALING typedef SDWORD
         DISPLAYCONFIG_SCALING_IDENTITY equ 1
         DISPLAYCONFIG_SCALING_CENTERED equ 2
@@ -2493,20 +2405,20 @@ ifndef _WINGDI_
         DISPLAYCONFIG_SCALING_CUSTOM equ 5
         DISPLAYCONFIG_SCALING_PREFERRED equ 128
         DISPLAYCONFIG_SCALING_FORCE_UINT32 equ 0FFFFFFFFh
-        
+
         DISPLAYCONFIG_ROTATION typedef SDWORD
         DISPLAYCONFIG_ROTATION_IDENTITY equ 1
         DISPLAYCONFIG_ROTATION_ROTATE90 equ 2
         DISPLAYCONFIG_ROTATION_ROTATE180 equ 3
         DISPLAYCONFIG_ROTATION_ROTATE270 equ 4
         DISPLAYCONFIG_ROTATION_FORCE_UINT32 equ 0FFFFFFFFh
-        
+
         DISPLAYCONFIG_MODE_INFO_TYPE typedef SDWORD
         DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE equ 1
         DISPLAYCONFIG_MODE_INFO_TYPE_TARGET equ 2
         DISPLAYCONFIG_MODE_INFO_TYPE_DESKTOP_IMAGE equ 3
         DISPLAYCONFIG_MODE_INFO_TYPE_FORCE_UINT32 equ 0FFFFFFFFh
-        
+
         DISPLAYCONFIG_PIXELFORMAT typedef SDWORD
         DISPLAYCONFIG_PIXELFORMAT_8BPP equ 1
         DISPLAYCONFIG_PIXELFORMAT_16BPP equ 2
@@ -2514,25 +2426,22 @@ ifndef _WINGDI_
         DISPLAYCONFIG_PIXELFORMAT_32BPP equ 4
         DISPLAYCONFIG_PIXELFORMAT_NONGDI equ 5
         DISPLAYCONFIG_PIXELFORMAT_FORCE_UINT32 equ 0ffffffffh
-        
-        DISPLAYCONFIG_SOURCE_MODE struct
+
+        DISPLAYCONFIG_SOURCE_MODE struct @Align
           width_ UINT32 ?
           height UINT32 ?
           pixelFormat DISPLAYCONFIG_PIXELFORMAT ?
           position POINTL <>
         DISPLAYCONFIG_SOURCE_MODE ends
-
-        DISPLAYCONFIG_TARGET_MODE struct
+        DISPLAYCONFIG_TARGET_MODE struct @Align
           targetVideoSignalInfo DISPLAYCONFIG_VIDEO_SIGNAL_INFO <>
         DISPLAYCONFIG_TARGET_MODE ends
-
-        DISPLAYCONFIG_DESKTOP_IMAGE_INFO struct
+        DISPLAYCONFIG_DESKTOP_IMAGE_INFO struct @Align
           PathSourceSize POINTL <>
           DesktopImageRegion RECTL <>
           DesktopImageClip RECTL <>
         DISPLAYCONFIG_DESKTOP_IMAGE_INFO ends
-
-        DISPLAYCONFIG_MODE_INFO struct
+        DISPLAYCONFIG_MODE_INFO struct @Align
           infoType DISPLAYCONFIG_MODE_INFO_TYPE ?
           id UINT32 ?
           adapterId LUID <>
@@ -2542,34 +2451,40 @@ ifndef _WINGDI_
             desktopImageInfo DISPLAYCONFIG_DESKTOP_IMAGE_INFO <>
           ends
         DISPLAYCONFIG_MODE_INFO ends
-
         DISPLAYCONFIG_PATH_MODE_IDX_INVALID equ 0ffffffffh
         DISPLAYCONFIG_PATH_TARGET_MODE_IDX_INVALID equ 0ffffh
         DISPLAYCONFIG_PATH_DESKTOP_IMAGE_IDX_INVALID equ 0ffffh
         DISPLAYCONFIG_PATH_SOURCE_MODE_IDX_INVALID equ 0ffffh
         DISPLAYCONFIG_PATH_CLONE_GROUP_INVALID equ 0ffffh
-        DISPLAYCONFIG_PATH_SOURCE_INFO struct
+        DISPLAYCONFIG_PATH_SOURCE_INFO struct @Align
           adapterId LUID <>
           id UINT32 ?
           union
             modeInfoIdx UINT32 ?
             struct
-              DUMMYRECORDNAME_??43 record cloneGroupId_??43:16, sourceModeInfoIdx_??43:16
-              DUMMYRECORDNAME_??43 <>
+              ANONYMOUS_REC33 record ANONYMOUS_REC33_sourceModeInfoIdx:16, ANONYMOUS_REC33_cloneGroupId:16
+              ifdef __UASM__
+              ANONYMOUS_REC33 <>
+              else
+              DWORD ?
+              endif
             ends
           ends
           statusFlags UINT32 ?
         DISPLAYCONFIG_PATH_SOURCE_INFO ends
-
         DISPLAYCONFIG_SOURCE_IN_USE equ 00000001h
-        DISPLAYCONFIG_PATH_TARGET_INFO struct
+        DISPLAYCONFIG_PATH_TARGET_INFO struct @Align
           adapterId LUID <>
           id UINT32 ?
           union
             modeInfoIdx UINT32 ?
             struct
-              DUMMYRECORDNAME_??44 record desktopModeInfoIdx_??44:16, targetModeInfoIdx_??44:16
-              DUMMYRECORDNAME_??44 <>
+              ANONYMOUS_REC34 record ANONYMOUS_REC34_targetModeInfoIdx:16, ANONYMOUS_REC34_desktopModeInfoIdx:16
+              ifdef __UASM__
+              ANONYMOUS_REC34 <>
+              else
+              DWORD ?
+              endif
             ends
           ends
           outputTechnology DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY ?
@@ -2580,30 +2495,28 @@ ifndef _WINGDI_
           targetAvailable BOOL ?
           statusFlags UINT32 ?
         DISPLAYCONFIG_PATH_TARGET_INFO ends
-
         DISPLAYCONFIG_TARGET_IN_USE equ 00000001h
         DISPLAYCONFIG_TARGET_FORCIBLE equ 00000002h
         DISPLAYCONFIG_TARGET_FORCED_AVAILABILITY_BOOT equ 00000004h
         DISPLAYCONFIG_TARGET_FORCED_AVAILABILITY_PATH equ 00000008h
         DISPLAYCONFIG_TARGET_FORCED_AVAILABILITY_SYSTEM equ 00000010h
         DISPLAYCONFIG_TARGET_IS_HMD equ 00000020h
-        DISPLAYCONFIG_PATH_INFO struct
+        DISPLAYCONFIG_PATH_INFO struct @Align
           sourceInfo DISPLAYCONFIG_PATH_SOURCE_INFO <>
           targetInfo DISPLAYCONFIG_PATH_TARGET_INFO <>
           flags UINT32 ?
         DISPLAYCONFIG_PATH_INFO ends
-
         DISPLAYCONFIG_PATH_ACTIVE equ 00000001h
         DISPLAYCONFIG_PATH_PREFERRED_UNSCALED equ 00000004h
         DISPLAYCONFIG_PATH_SUPPORT_VIRTUAL_MODE equ 00000008h
-        DISPLAYCONFIG_PATH_VALID_FLAGS equ 0000000Dh
+        DISPLAYCONFIG_PATH_VALID_FLAGS equ 0000001Dh
         DISPLAYCONFIG_TOPOLOGY_ID typedef SDWORD
         DISPLAYCONFIG_TOPOLOGY_INTERNAL equ 00000001h
         DISPLAYCONFIG_TOPOLOGY_CLONE equ 00000002h
         DISPLAYCONFIG_TOPOLOGY_EXTEND equ 00000004h
         DISPLAYCONFIG_TOPOLOGY_EXTERNAL equ 00000008h
         DISPLAYCONFIG_TOPOLOGY_FORCE_UINT32 equ 0FFFFFFFFh
-        
+
         DISPLAYCONFIG_DEVICE_INFO_TYPE typedef SDWORD
         DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME equ 1
         DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME equ 2
@@ -2616,35 +2529,38 @@ ifndef _WINGDI_
         DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO equ 9
         DISPLAYCONFIG_DEVICE_INFO_SET_ADVANCED_COLOR_STATE equ 10
         DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL equ 11
+        DISPLAYCONFIG_DEVICE_INFO_GET_MONITOR_SPECIALIZATION equ 12
+        DISPLAYCONFIG_DEVICE_INFO_SET_MONITOR_SPECIALIZATION equ 13
         DISPLAYCONFIG_DEVICE_INFO_FORCE_UINT32 equ 0FFFFFFFFh
-        
+
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        DISPLAYCONFIG_DEVICE_INFO_HEADER struct
+        DISPLAYCONFIG_DEVICE_INFO_HEADER struct @Align
           type_ DISPLAYCONFIG_DEVICE_INFO_TYPE ?
           size_ UINT32 ?
           adapterId LUID <>
           id UINT32 ?
         DISPLAYCONFIG_DEVICE_INFO_HEADER ends
-
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        DISPLAYCONFIG_SOURCE_DEVICE_NAME struct
+        DISPLAYCONFIG_SOURCE_DEVICE_NAME struct @Align
           header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
           viewGdiDeviceName WCHAR CCHDEVICENAME dup (?)
         DISPLAYCONFIG_SOURCE_DEVICE_NAME ends
-
-        DISPLAYCONFIG_TARGET_DEVICE_NAME_FLAGS struct
+        DISPLAYCONFIG_TARGET_DEVICE_NAME_FLAGS struct @Align
           union
             struct
-              DUMMYRECORDNAME_??45 record friendlyNameFromEdid_??45:1, friendlyNameForced_??45:1, edidIdsValid_??45:1, reserved_??45:29
-              DUMMYRECORDNAME_??45 <>
+              ANONYMOUS_REC35 record ANONYMOUS_REC35_reserved:29, ANONYMOUS_REC35_edidIdsValid:1, ANONYMOUS_REC35_friendlyNameForced:1, ANONYMOUS_REC35_friendlyNameFromEdid:1
+              ifdef __UASM__
+              ANONYMOUS_REC35 <>
+              else
+              DWORD ?
+              endif
             ends
             value UINT32 ?
           ends
         DISPLAYCONFIG_TARGET_DEVICE_NAME_FLAGS ends
-
-        DISPLAYCONFIG_TARGET_DEVICE_NAME struct
+        DISPLAYCONFIG_TARGET_DEVICE_NAME struct @Align
           header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
           flags DISPLAYCONFIG_TARGET_DEVICE_NAME_FLAGS <>
           outputTechnology DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY ?
@@ -2654,46 +2570,48 @@ ifndef _WINGDI_
           monitorFriendlyDeviceName WCHAR 64 dup (?)
           monitorDevicePath WCHAR 128 dup (?)
         DISPLAYCONFIG_TARGET_DEVICE_NAME ends
-
-        DISPLAYCONFIG_TARGET_PREFERRED_MODE struct
+        DISPLAYCONFIG_TARGET_PREFERRED_MODE struct @Align
           header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
           width_ UINT32 ?
           height UINT32 ?
           targetMode DISPLAYCONFIG_TARGET_MODE <>
         DISPLAYCONFIG_TARGET_PREFERRED_MODE ends
-
-        DISPLAYCONFIG_ADAPTER_NAME struct
+        DISPLAYCONFIG_ADAPTER_NAME struct @Align
           header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
           adapterDevicePath WCHAR 128 dup (?)
         DISPLAYCONFIG_ADAPTER_NAME ends
-
-        DISPLAYCONFIG_TARGET_BASE_TYPE struct
+        DISPLAYCONFIG_TARGET_BASE_TYPE struct @Align
           header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
           baseOutputTechnology DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY ?
         DISPLAYCONFIG_TARGET_BASE_TYPE ends
-
-        DISPLAYCONFIG_SET_TARGET_PERSISTENCE struct
+        DISPLAYCONFIG_SET_TARGET_PERSISTENCE struct @Align
           header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
           union
             struct
-              DUMMYRECORDNAME_??46 record bootPersistenceOn_??46:1, reserved_??46:31
-              DUMMYRECORDNAME_??46 <>
+              ANONYMOUS_REC36 record ANONYMOUS_REC36_reserved:31, ANONYMOUS_REC36_bootPersistenceOn:1
+              ifdef __UASM__
+              ANONYMOUS_REC36 <>
+              else
+              DWORD ?
+              endif
             ends
             value UINT32 ?
           ends
         DISPLAYCONFIG_SET_TARGET_PERSISTENCE ends
-
-        DISPLAYCONFIG_SUPPORT_VIRTUAL_RESOLUTION struct
+        DISPLAYCONFIG_SUPPORT_VIRTUAL_RESOLUTION struct @Align
           header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
-          union DUMMYSTRUCTNAME
+          union
             struct
-              DUMMYRECORDNAME_??47 record disableMonitorVirtualResolution_??47:1, reserved_??47:31
-              DUMMYRECORDNAME_??47 <>
+              ANONYMOUS_REC37 record ANONYMOUS_REC37_reserved:31, ANONYMOUS_REC37_disableMonitorVirtualResolution:1
+              ifdef __UASM__
+              ANONYMOUS_REC37 <>
+              else
+              DWORD ?
+              endif
             ends
             value UINT32 ?
           ends
         DISPLAYCONFIG_SUPPORT_VIRTUAL_RESOLUTION ends
-
         DISPLAYCONFIG_COLOR_ENCODING typedef SDWORD
         DISPLAYCONFIG_COLOR_ENCODING_RGB equ 0
         DISPLAYCONFIG_COLOR_ENCODING_YCBCR444 equ 1
@@ -2702,51 +2620,90 @@ ifndef _WINGDI_
         DISPLAYCONFIG_COLOR_ENCODING_INTENSITY equ 4
         DISPLAYCONFIG_COLOR_ENCODING_FORCE_UINT32 equ 0FFFFFFFFh
         _DISPLAYCONFIG_COLOR_ENCODING typedef DISPLAYCONFIG_COLOR_ENCODING
-        
-        DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO struct
+
+        DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO struct @Align
           header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
           union
             struct
-              DUMMYRECORDNAME_??48 record advancedColorSupported_??48:1, advancedColorEnabled_??48:1, wideColorEnforced_??48:1, reserved_??48:29
-              DUMMYRECORDNAME_??48 <>
+              ANONYMOUS_REC38 record ANONYMOUS_REC38_reserved:28, ANONYMOUS_REC38_advancedColorForceDisabled:1, ANONYMOUS_REC38_wideColorEnforced:1, ANONYMOUS_REC38_advancedColorEnabled:1, ANONYMOUS_REC38_advancedColorSupported:1
+              ifdef __UASM__
+              ANONYMOUS_REC38 <>
+              else
+              DWORD ?
+              endif
             ends
             value UINT32 ?
           ends
           colorEncoding DISPLAYCONFIG_COLOR_ENCODING ?
           bitsPerColorChannel UINT32 ?
         DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO ends
-
         _DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO typedef DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO
-        DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE struct
+        DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE struct @Align
           header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
           union
             struct
-              DUMMYRECORDNAME_??49 record enableAdvancedColor_??49:1, reserved_??49:31
-              DUMMYRECORDNAME_??49 <>
+              ANONYMOUS_REC39 record ANONYMOUS_REC39_reserved:31, ANONYMOUS_REC39_enableAdvancedColor:1
+              ifdef __UASM__
+              ANONYMOUS_REC39 <>
+              else
+              DWORD ?
+              endif
             ends
             value UINT32 ?
           ends
         DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE ends
-
         _DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE typedef DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE
-        DISPLAYCONFIG_SDR_WHITE_LEVEL struct
+        DISPLAYCONFIG_SDR_WHITE_LEVEL struct @Align
           header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
           SDRWhiteLevel ULONG ?
         DISPLAYCONFIG_SDR_WHITE_LEVEL ends
-
         _DISPLAYCONFIG_SDR_WHITE_LEVEL typedef DISPLAYCONFIG_SDR_WHITE_LEVEL
+        DISPLAYCONFIG_GET_MONITOR_SPECIALIZATION struct @Align
+          header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
+          union
+            struct
+              ANONYMOUS_REC40 record ANONYMOUS_REC40_reserved:29, ANONYMOUS_REC40_isSpecializationAvailableForSystem:1, ANONYMOUS_REC40_isSpecializationAvailableForMonitor:1, ANONYMOUS_REC40_isSpecializationEnabled:1
+              ifdef __UASM__
+              ANONYMOUS_REC40 <>
+              else
+              DWORD ?
+              endif
+            ends
+            value UINT32 ?
+          ends
+        DISPLAYCONFIG_GET_MONITOR_SPECIALIZATION ends
+        _DISPLAYCONFIG_GET_MONITOR_SPECIALIZATION typedef DISPLAYCONFIG_GET_MONITOR_SPECIALIZATION
+        DISPLAYCONFIG_SET_MONITOR_SPECIALIZATION struct @Align
+          header DISPLAYCONFIG_DEVICE_INFO_HEADER <>
+          union
+            struct
+              ANONYMOUS_REC41 record ANONYMOUS_REC41_reserved:31, ANONYMOUS_REC41_isSpecializationEnabled:1
+              ifdef __UASM__
+              ANONYMOUS_REC41 <>
+              else
+              DWORD ?
+              endif
+            ends
+            value UINT32 ?
+          ends
+          specializationType GUID <>
+          specializationSubType GUID <>
+          specializationApplicationName WCHAR 128 dup (?)
+        DISPLAYCONFIG_SET_MONITOR_SPECIALIZATION ends
+        _DISPLAYCONFIG_SET_MONITOR_SPECIALIZATION typedef DISPLAYCONFIG_SET_MONITOR_SPECIALIZATION
       endif
       QDC_ALL_PATHS equ 00000001h
       QDC_ONLY_ACTIVE_PATHS equ 00000002h
       QDC_DATABASE_CURRENT equ 00000004h
       QDC_VIRTUAL_MODE_AWARE equ 00000010h
       QDC_INCLUDE_HMD equ 00000020h
+      QDC_VIRTUAL_REFRESH_RATE_AWARE equ 00000040h
       SDC_TOPOLOGY_INTERNAL equ 00000001h
       SDC_TOPOLOGY_CLONE equ 00000002h
       SDC_TOPOLOGY_EXTEND equ 00000004h
       SDC_TOPOLOGY_EXTERNAL equ 00000008h
       SDC_TOPOLOGY_SUPPLIED equ 00000010h
-      SDC_USE_DATABASE_CURRENT equ <(SDC_TOPOLOGY_INTERNAL or SDC_TOPOLOGY_CLONE or SDC_TOPOLOGY_EXTEND or SDC_TOPOLOGY_EXTERNAL)>
+      SDC_USE_DATABASE_CURRENT equ (SDC_TOPOLOGY_INTERNAL or SDC_TOPOLOGY_CLONE or SDC_TOPOLOGY_EXTEND or SDC_TOPOLOGY_EXTERNAL)
       SDC_USE_SUPPLIED_DISPLAY_CONFIG equ 00000020h
       SDC_VALIDATE equ 00000040h
       SDC_APPLY equ 00000080h
@@ -2757,62 +2714,53 @@ ifndef _WINGDI_
       SDC_FORCE_MODE_ENUMERATION equ 00001000h
       SDC_ALLOW_PATH_ORDER_CHANGES equ 00002000h
       SDC_VIRTUAL_MODE_AWARE equ 00008000h
+      SDC_VIRTUAL_REFRESH_RATE_AWARE equ 00020000h
     endif
     RDH_RECTANGLES equ 1
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      RGNDATAHEADER struct
+      RGNDATAHEADER struct @Align
         dwSize DWORD ?
         iType DWORD ?
         nCount DWORD ?
         nRgnSize DWORD ?
         rcBound RECT <>
       RGNDATAHEADER ends
-
       _RGNDATAHEADER typedef RGNDATAHEADER
       PRGNDATAHEADER typedef ptr RGNDATAHEADER
-      
-      RGNDATA struct
+      RGNDATA struct @Align
         rdh RGNDATAHEADER <>
         Buffer SBYTE 1 dup (?)
       RGNDATA ends
-
       _RGNDATA typedef RGNDATA
       PRGNDATA typedef ptr RGNDATA
       NPRGNDATA typedef ptr RGNDATA
       LPRGNDATA typedef ptr RGNDATA
-      
     endif
     SYSRGN equ 4
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      ABC struct
+      ABC struct @Align
         abcA SDWORD ?
         abcB UINT ?
         abcC SDWORD ?
       ABC ends
-
       _ABC typedef ABC
       PABC typedef ptr ABC
       NPABC typedef ptr ABC
       LPABC typedef ptr ABC
-      
-      ABCFLOAT struct
+      ABCFLOAT struct @Align
         abcfA FLOAT ?
         abcfB FLOAT ?
         abcfC FLOAT ?
       ABCFLOAT ends
-
       _ABCFLOAT typedef ABCFLOAT
       PABCFLOAT typedef ptr ABCFLOAT
       NPABCFLOAT typedef ptr ABCFLOAT
       LPABCFLOAT typedef ptr ABCFLOAT
-      
     endif
     ifndef NOTEXTMETRIC
-      ifdef _MAC
-        ;[...]
-      endif
+      ;[...]
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        OUTLINETEXTMETRICA struct
+        OUTLINETEXTMETRICA struct @Align
           otmSize UINT ?
           otmTextMetrics TEXTMETRICA <>
           otmFiller BYTE ?
@@ -2846,13 +2794,11 @@ ifndef _WINGDI_
           otmpStyleName PSTR ?
           otmpFullName PSTR ?
         OUTLINETEXTMETRICA ends
-
         _OUTLINETEXTMETRICA typedef OUTLINETEXTMETRICA
         POUTLINETEXTMETRICA typedef ptr OUTLINETEXTMETRICA
         NPOUTLINETEXTMETRICA typedef ptr OUTLINETEXTMETRICA
         LPOUTLINETEXTMETRICA typedef ptr OUTLINETEXTMETRICA
-        
-        OUTLINETEXTMETRICW struct
+        OUTLINETEXTMETRICW struct @Align
           otmSize UINT ?
           otmTextMetrics TEXTMETRICW <>
           otmFiller BYTE ?
@@ -2886,12 +2832,10 @@ ifndef _WINGDI_
           otmpStyleName PSTR ?
           otmpFullName PSTR ?
         OUTLINETEXTMETRICW ends
-
         _OUTLINETEXTMETRICW typedef OUTLINETEXTMETRICW
         POUTLINETEXTMETRICW typedef ptr OUTLINETEXTMETRICW
         NPOUTLINETEXTMETRICW typedef ptr OUTLINETEXTMETRICW
         LPOUTLINETEXTMETRICW typedef ptr OUTLINETEXTMETRICW
-        
         ifdef UNICODE
           OUTLINETEXTMETRIC typedef OUTLINETEXTMETRICW
           POUTLINETEXTMETRIC typedef POUTLINETEXTMETRICW
@@ -2904,12 +2848,10 @@ ifndef _WINGDI_
           LPOUTLINETEXTMETRIC typedef LPOUTLINETEXTMETRICA
         endif
       endif
-      ifdef _MAC
-        ;[...]
-      endif
+      ;[...]
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      POLYTEXTA struct
+      POLYTEXTA struct @Align
         x SDWORD ?
         y SDWORD ?
         n UINT ?
@@ -2918,13 +2860,11 @@ ifndef _WINGDI_
         rcl_ RECT <>
         pdx POINTER ?
       POLYTEXTA ends
-
       tagPOLYTEXTA typedef POLYTEXTA
       PPOLYTEXTA typedef ptr POLYTEXTA
       NPPOLYTEXTA typedef ptr POLYTEXTA
       LPPOLYTEXTA typedef ptr POLYTEXTA
-      
-      POLYTEXTW struct
+      POLYTEXTW struct @Align
         x SDWORD ?
         y SDWORD ?
         n UINT ?
@@ -2933,12 +2873,10 @@ ifndef _WINGDI_
         rcl_ RECT <>
         pdx POINTER ?
       POLYTEXTW ends
-
       tagPOLYTEXTW typedef POLYTEXTW
       PPOLYTEXTW typedef ptr POLYTEXTW
       NPPOLYTEXTW typedef ptr POLYTEXTW
       LPPOLYTEXTW typedef ptr POLYTEXTW
-      
       ifdef UNICODE
         POLYTEXT typedef POLYTEXTW
         PPOLYTEXT typedef PPOLYTEXTW
@@ -2952,37 +2890,29 @@ ifndef _WINGDI_
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      FIXED struct
-        ifndef _MAC
-          fract WORD ?
-          value SWORD ?
-        else
-          ;[...]
-        endif
+      FIXED struct @Align
+        fract WORD ?
+        value SWORD ?
+        ;[...]
       FIXED ends
-
       _FIXED typedef FIXED
-      MAT2 struct
+      MAT2 struct @Align
         eM11 FIXED <>
         eM12 FIXED <>
         eM21 FIXED <>
         eM22 FIXED <>
       MAT2 ends
-
       _MAT2 typedef MAT2
       LPMAT2 typedef ptr MAT2
-      
-      GLYPHMETRICS struct
+      GLYPHMETRICS struct @Align
         gmBlackBoxX UINT ?
         gmBlackBoxY UINT ?
         gmptGlyphOrigin POINT <>
         gmCellIncX SWORD ?
         gmCellIncY SWORD ?
       GLYPHMETRICS ends
-
       _GLYPHMETRICS typedef GLYPHMETRICS
       LPGLYPHMETRICS typedef ptr GLYPHMETRICS
-      
     endif
     GGO_METRICS equ 0
     GGO_BITMAP equ 1
@@ -3002,32 +2932,26 @@ ifndef _WINGDI_
     TT_PRIM_QSPLINE equ 2
     TT_PRIM_CSPLINE equ 3
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      POINTFX struct
+      POINTFX struct @Align
         x FIXED <>
         y FIXED <>
       POINTFX ends
-
       tagPOINTFX typedef POINTFX
       LPPOINTFX typedef ptr POINTFX
-      
-      TTPOLYCURVE struct
+      TTPOLYCURVE struct @Align
         wType WORD ?
         cpfx WORD ?
         apfx POINTFX 1 dup (<>)
       TTPOLYCURVE ends
-
       tagTTPOLYCURVE typedef TTPOLYCURVE
       LPTTPOLYCURVE typedef ptr TTPOLYCURVE
-      
-      TTPOLYGONHEADER struct
+      TTPOLYGONHEADER struct @Align
         cb DWORD ?
         dwType DWORD ?
         pfxStart POINTFX <>
       TTPOLYGONHEADER ends
-
       tagTTPOLYGONHEADER typedef TTPOLYGONHEADER
       LPTTPOLYGONHEADER typedef ptr TTPOLYGONHEADER
-      
     endif
     if (WINVER ge 0400h)
       GCP_DBCS equ 0001h
@@ -3066,7 +2990,7 @@ ifndef _WINGDI_
       GCPGLYPH_LINKBEFORE equ 8000h
       GCPGLYPH_LINKAFTER equ 4000h
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        GCP_RESULTSA struct
+        GCP_RESULTSA struct @Align
           lStructSize DWORD ?
           lpOutString LPSTR ?
           lpOrder POINTER ?
@@ -3077,11 +3001,9 @@ ifndef _WINGDI_
           nGlyphs UINT ?
           nMaxFit SDWORD ?
         GCP_RESULTSA ends
-
         tagGCP_RESULTSA typedef GCP_RESULTSA
         LPGCP_RESULTSA typedef ptr GCP_RESULTSA
-        
-        GCP_RESULTSW struct
+        GCP_RESULTSW struct @Align
           lStructSize DWORD ?
           lpOutString LPWSTR ?
           lpOrder POINTER ?
@@ -3092,10 +3014,8 @@ ifndef _WINGDI_
           nGlyphs UINT ?
           nMaxFit SDWORD ?
         GCP_RESULTSW ends
-
         tagGCP_RESULTSW typedef GCP_RESULTSW
         LPGCP_RESULTSW typedef ptr GCP_RESULTSW
-        
         ifdef UNICODE
           GCP_RESULTS typedef GCP_RESULTSW
           LPGCP_RESULTS typedef LPGCP_RESULTSW
@@ -3106,20 +3026,18 @@ ifndef _WINGDI_
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-      RASTERIZER_STATUS struct
+      RASTERIZER_STATUS struct @Align
         nSize SWORD ?
         wFlags SWORD ?
         nLanguageID SWORD ?
       RASTERIZER_STATUS ends
-
       _RASTERIZER_STATUS typedef RASTERIZER_STATUS
       LPRASTERIZER_STATUS typedef ptr RASTERIZER_STATUS
-      
     endif
     TT_AVAILABLE equ 0001h
     TT_ENABLED equ 0002h
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      PIXELFORMATDESCRIPTOR struct
+      PIXELFORMATDESCRIPTOR struct @Align
         nSize WORD ?
         nVersion WORD ?
         dwFlags DWORD ?
@@ -3147,17 +3065,15 @@ ifndef _WINGDI_
         dwVisibleMask DWORD ?
         dwDamageMask DWORD ?
       PIXELFORMATDESCRIPTOR ends
-
       tagPIXELFORMATDESCRIPTOR typedef PIXELFORMATDESCRIPTOR
       PPIXELFORMATDESCRIPTOR typedef ptr PIXELFORMATDESCRIPTOR
       LPPIXELFORMATDESCRIPTOR typedef ptr PIXELFORMATDESCRIPTOR
-      
     endif
     PFD_TYPE_RGBA equ 0
     PFD_TYPE_COLORINDEX equ 1
     PFD_MAIN_PLANE equ 0
     PFD_OVERLAY_PLANE equ 1
-    PFD_UNDERLAY_PLANE equ -1
+    PFD_UNDERLAY_PLANE equ (- 1)
     PFD_DOUBLEBUFFER equ 00000001h
     PFD_STEREO equ 00000002h
     PFD_DRAW_TO_WINDOW equ 00000004h
@@ -3182,22 +3098,32 @@ ifndef _WINGDI_
         if  not Defined(NOTEXTMETRIC)
           TYPE_OLDFONTENUMPROCA typedef proto WIN_STD_CALL_CONV :ptr LOGFONTA, :ptr TEXTMETRICA, :DWORD, :LPARAM
           OLDFONTENUMPROCA typedef ptr TYPE_OLDFONTENUMPROCA
+
           TYPE_OLDFONTENUMPROCW typedef proto WIN_STD_CALL_CONV :ptr LOGFONTW, :ptr TEXTMETRICW, :DWORD, :LPARAM
           OLDFONTENUMPROCW typedef ptr TYPE_OLDFONTENUMPROCW
+
           ifdef UNICODE
             OLDFONTENUMPROC equ <OLDFONTENUMPROCW>
           else
+            ifndef OLDFONTENUMPROC
             OLDFONTENUMPROC equ <OLDFONTENUMPROCA>
+            endif
           endif
         else
           TYPE_OLDFONTENUMPROCA typedef proto WIN_STD_CALL_CONV :ptr LOGFONTA, :ptr VOID, :DWORD, :LPARAM
           OLDFONTENUMPROCA typedef ptr TYPE_OLDFONTENUMPROCA
+
           TYPE_OLDFONTENUMPROCW typedef proto WIN_STD_CALL_CONV :ptr LOGFONTW, :ptr VOID, :DWORD, :LPARAM
           OLDFONTENUMPROCW typedef ptr TYPE_OLDFONTENUMPROCW
+
           ifdef UNICODE
+            ifndef OLDFONTENUMPROC
             OLDFONTENUMPROC equ <OLDFONTENUMPROCW>
+            endif
           else
+            ifndef OLDFONTENUMPROC
             OLDFONTENUMPROC equ <OLDFONTENUMPROCA>
+            endif
           endif
         endif
         FONTENUMPROCA typedef OLDFONTENUMPROCA
@@ -3209,8 +3135,10 @@ ifndef _WINGDI_
         endif
         TYPE_GOBJENUMPROC typedef proto WIN_STD_CALL_CONV :LPVOID, :LPARAM
         GOBJENUMPROC typedef ptr TYPE_GOBJENUMPROC
+
         TYPE_LINEDDAPROC typedef proto WIN_STD_CALL_CONV :SDWORD, :SDWORD, :LPARAM
         LINEDDAPROC typedef ptr TYPE_LINEDDAPROC
+
       else
         OLDFONTENUMPROC typedef FARPROC
         FONTENUMPROCA typedef FARPROC
@@ -3230,7 +3158,9 @@ ifndef _WINGDI_
       ifdef UNICODE
         AddFontResource equ <AddFontResourceW>
       else
+        ifndef AddFontResource
         AddFontResource equ <AddFontResourceA>
+        endif
       endif
       @DefProto DllImport, AnimatePalette, WIN_STD_CALL_CONV,, <:HPALETTE, :UINT, :UINT, :ptr PALETTEENTRY>, 16
       @DefProto DllImport, Arc, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD>, 36
@@ -3245,7 +3175,9 @@ ifndef _WINGDI_
       ifdef UNICODE
         CopyMetaFile equ <CopyMetaFileW>
       else
+        ifndef CopyMetaFile
         CopyMetaFile equ <CopyMetaFileA>
+        endif
       endif
       @DefProto DllImport, CreateBitmap, WIN_STD_CALL_CONV,, <:SDWORD, :SDWORD, :UINT, :UINT, :ptr VOID>, 20
       @DefProto DllImport, CreateBitmapIndirect, WIN_STD_CALL_CONV,, <:ptr BITMAP>, 4
@@ -3258,7 +3190,9 @@ ifndef _WINGDI_
       ifdef UNICODE
         CreateDC equ <CreateDCW>
       else
+        ifndef CreateDC
         CreateDC equ <CreateDCA>
+        endif
       endif
       @DefProto DllImport, CreateDIBitmap, WIN_STD_CALL_CONV,, <:HDC, :ptr BITMAPINFOHEADER, :DWORD, :ptr VOID, :ptr BITMAPINFO, :UINT>, 24
       @DefProto DllImport, CreateDIBPatternBrush, WIN_STD_CALL_CONV,, <:HGLOBAL, :UINT>, 8
@@ -3270,14 +3204,18 @@ ifndef _WINGDI_
       ifdef UNICODE
         CreateFontIndirect equ <CreateFontIndirectW>
       else
+        ifndef CreateFontIndirect
         CreateFontIndirect equ <CreateFontIndirectA>
+        endif
       endif
       @DefProto DllImport, CreateFontA, WIN_STD_CALL_CONV,, <:SDWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :LPCSTR>, 56
       @DefProto DllImport, CreateFontW, WIN_STD_CALL_CONV,, <:SDWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :LPCWSTR>, 56
       ifdef UNICODE
         CreateFont equ <CreateFontW>
       else
+        ifndef CreateFont
         CreateFont equ <CreateFontA>
+        endif
       endif
       @DefProto DllImport, CreateHatchBrush, WIN_STD_CALL_CONV,, <:SDWORD, :COLORREF>, 8
       @DefProto DllImport, CreateICA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :LPCSTR, :ptr DEVMODEA>, 16
@@ -3285,14 +3223,18 @@ ifndef _WINGDI_
       ifdef UNICODE
         CreateIC equ <CreateICW>
       else
+        ifndef CreateIC
         CreateIC equ <CreateICA>
+        endif
       endif
       @DefProto DllImport, CreateMetaFileA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
       @DefProto DllImport, CreateMetaFileW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
       ifdef UNICODE
         CreateMetaFile equ <CreateMetaFileW>
       else
+        ifndef CreateMetaFile
         CreateMetaFile equ <CreateMetaFileA>
+        endif
       endif
       @DefProto DllImport, CreatePalette, WIN_STD_CALL_CONV,, <:ptr LOGPALETTE>, 4
       @DefProto DllImport, CreatePen, WIN_STD_CALL_CONV,, <:SDWORD, :SDWORD, :COLORREF>, 12
@@ -3307,7 +3249,9 @@ ifndef _WINGDI_
       ifdef UNICODE
         CreateScalableFontResource equ <CreateScalableFontResourceW>
       else
+        ifndef CreateScalableFontResource
         CreateScalableFontResource equ <CreateScalableFontResourceA>
+        endif
       endif
       @DefProto DllImport, CreateSolidBrush, WIN_STD_CALL_CONV,, <:COLORREF>, 4
       @DefProto DllImport, DeleteDC, WIN_STD_CALL_CONV,, <:HDC>, 4
@@ -3316,35 +3260,89 @@ ifndef _WINGDI_
       @DefProto DllImport, DescribePixelFormat, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :UINT, :LPPIXELFORMATDESCRIPTOR>, 16
       TYPE_LPFNDEVMODE typedef proto WIN_STD_CALL_CONV :HWND, :HMODULE, :LPDEVMODE, :LPSTR, :LPSTR, :LPDEVMODE, :LPSTR, :UINT
       LPFNDEVMODE typedef ptr TYPE_LPFNDEVMODE
+
       TYPE_LPFNDEVCAPS typedef proto WIN_STD_CALL_CONV :LPSTR, :LPSTR, :UINT, :LPSTR, :LPDEVMODE
       LPFNDEVCAPS typedef ptr TYPE_LPFNDEVCAPS
+
     endif
+    ifndef DM_UPDATE
     DM_UPDATE equ 1
+    endif
+    ifndef DM_COPY
     DM_COPY equ 2
+    endif
+    ifndef DM_PROMPT
     DM_PROMPT equ 4
+    endif
+    ifndef DM_MODIFY
     DM_MODIFY equ 8
+    endif
+    ifndef DM_IN_BUFFER
     DM_IN_BUFFER equ <DM_MODIFY>
+    endif
+    ifndef DM_IN_PROMPT
     DM_IN_PROMPT equ <DM_PROMPT>
+    endif
+    ifndef DM_OUT_BUFFER
     DM_OUT_BUFFER equ <DM_COPY>
+    endif
+    ifndef DM_OUT_DEFAULT
     DM_OUT_DEFAULT equ <DM_UPDATE>
+    endif
+    ifndef DC_FIELDS
     DC_FIELDS equ 1
+    endif
+    ifndef DC_PAPERS
     DC_PAPERS equ 2
+    endif
+    ifndef DC_PAPERSIZE
     DC_PAPERSIZE equ 3
+    endif
+    ifndef DC_MINEXTENT
     DC_MINEXTENT equ 4
+    endif
+    ifndef DC_MAXEXTENT
     DC_MAXEXTENT equ 5
+    endif
+    ifndef DC_BINS
     DC_BINS equ 6
+    endif
+    ifndef DC_DUPLEX
     DC_DUPLEX equ 7
+    endif
+    ifndef DC_SIZE
     DC_SIZE equ 8
+    endif
+    ifndef DC_EXTRA
     DC_EXTRA equ 9
+    endif
+    ifndef DC_VERSION
     DC_VERSION equ 10
+    endif
+    ifndef DC_DRIVER
     DC_DRIVER equ 11
+    endif
+    ifndef DC_BINNAMES
     DC_BINNAMES equ 12
+    endif
+    ifndef DC_ENUMRESOLUTIONS
     DC_ENUMRESOLUTIONS equ 13
+    endif
+    ifndef DC_FILEDEPENDENCIES
     DC_FILEDEPENDENCIES equ 14
+    endif
+    ifndef DC_TRUETYPE
     DC_TRUETYPE equ 15
+    endif
+    ifndef DC_PAPERNAMES
     DC_PAPERNAMES equ 16
+    endif
+    ifndef DC_ORIENTATION
     DC_ORIENTATION equ 17
+    endif
+    ifndef DC_COPIES
     DC_COPIES equ 18
+    endif
     if (WINVER ge 0400h)
       DC_BINADJUST equ 19
       DC_EMF_COMPLIANT equ 20
@@ -3392,7 +3390,9 @@ ifndef _WINGDI_
       ifdef UNICODE
         DeviceCapabilities equ <DeviceCapabilitiesW>
       else
+        ifndef DeviceCapabilities
         DeviceCapabilities equ <DeviceCapabilitiesA>
+        endif
       endif
       @DefProto DllImport, DrawEscape, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :SDWORD, :LPCSTR>, 16
       @DefProto DllImport, Ellipse, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :SDWORD, :SDWORD, :SDWORD>, 20
@@ -3402,7 +3402,9 @@ ifndef _WINGDI_
         ifdef UNICODE
           EnumFontFamiliesEx equ <EnumFontFamiliesExW>
         else
+          ifndef EnumFontFamiliesEx
           EnumFontFamiliesEx equ <EnumFontFamiliesExA>
+          endif
         endif
       endif
       @DefProto DllImport, EnumFontFamiliesA, WIN_STD_CALL_CONV,, <:HDC, :LPCSTR, :FONTENUMPROCA, :LPARAM>, 16
@@ -3410,14 +3412,18 @@ ifndef _WINGDI_
       ifdef UNICODE
         EnumFontFamilies equ <EnumFontFamiliesW>
       else
+        ifndef EnumFontFamilies
         EnumFontFamilies equ <EnumFontFamiliesA>
+        endif
       endif
       @DefProto DllImport, EnumFontsA, WIN_STD_CALL_CONV,, <:HDC, :LPCSTR, :FONTENUMPROCA, :LPARAM>, 16
       @DefProto DllImport, EnumFontsW, WIN_STD_CALL_CONV,, <:HDC, :LPCWSTR, :FONTENUMPROCW, :LPARAM>, 16
       ifdef UNICODE
         EnumFonts equ <EnumFontsW>
       else
+        ifndef EnumFonts
         EnumFonts equ <EnumFontsA>
+        endif
       endif
       ifdef STRICT
         @DefProto DllImport, EnumObjects, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :GOBJENUMPROC, :LPARAM>, 16
@@ -3450,35 +3456,45 @@ ifndef _WINGDI_
       ifdef UNICODE
         GetCharWidth equ <GetCharWidthW>
       else
+        ifndef GetCharWidth
         GetCharWidth equ <GetCharWidthA>
+        endif
       endif
       @DefProto DllImport, GetCharWidth32A, WIN_STD_CALL_CONV,, <:HDC, :UINT, :UINT, :LPINT>, 16
       @DefProto DllImport, GetCharWidth32W, WIN_STD_CALL_CONV,, <:HDC, :UINT, :UINT, :LPINT>, 16
       ifdef UNICODE
         GetCharWidth32 equ <GetCharWidth32W>
       else
+        ifndef GetCharWidth32
         GetCharWidth32 equ <GetCharWidth32A>
+        endif
       endif
       @DefProto DllImport, GetCharWidthFloatA, WIN_STD_CALL_CONV,, <:HDC, :UINT, :UINT, :PFLOAT>, 16
       @DefProto DllImport, GetCharWidthFloatW, WIN_STD_CALL_CONV,, <:HDC, :UINT, :UINT, :PFLOAT>, 16
       ifdef UNICODE
         GetCharWidthFloat equ <GetCharWidthFloatW>
       else
+        ifndef GetCharWidthFloat
         GetCharWidthFloat equ <GetCharWidthFloatA>
+        endif
       endif
       @DefProto DllImport, GetCharABCWidthsA, WIN_STD_CALL_CONV,, <:HDC, :UINT, :UINT, :LPABC>, 16
       @DefProto DllImport, GetCharABCWidthsW, WIN_STD_CALL_CONV,, <:HDC, :UINT, :UINT, :LPABC>, 16
       ifdef UNICODE
         GetCharABCWidths equ <GetCharABCWidthsW>
       else
+        ifndef GetCharABCWidths
         GetCharABCWidths equ <GetCharABCWidthsA>
+        endif
       endif
       @DefProto DllImport, GetCharABCWidthsFloatA, WIN_STD_CALL_CONV,, <:HDC, :UINT, :UINT, :LPABCFLOAT>, 16
       @DefProto DllImport, GetCharABCWidthsFloatW, WIN_STD_CALL_CONV,, <:HDC, :UINT, :UINT, :LPABCFLOAT>, 16
       ifdef UNICODE
         GetCharABCWidthsFloat equ <GetCharABCWidthsFloatW>
       else
+        ifndef GetCharABCWidthsFloat
         GetCharABCWidthsFloat equ <GetCharABCWidthsFloatA>
+        endif
       endif
       @DefProto DllImport, GetClipBox, WIN_STD_CALL_CONV,, <:HDC, :LPRECT>, 8
       @DefProto DllImport, GetClipRgn, WIN_STD_CALL_CONV,, <:HDC, :HRGN>, 8
@@ -3493,7 +3509,9 @@ ifndef _WINGDI_
       ifdef UNICODE
         GetGlyphOutline equ <GetGlyphOutlineW>
       else
+        ifndef GetGlyphOutline
         GetGlyphOutline equ <GetGlyphOutlineA>
+        endif
       endif
       @DefProto DllImport, GetGraphicsMode, WIN_STD_CALL_CONV,, <:HDC>, 4
       @DefProto DllImport, GetMapMode, WIN_STD_CALL_CONV,, <:HDC>, 4
@@ -3503,7 +3521,9 @@ ifndef _WINGDI_
       ifdef UNICODE
         GetMetaFile equ <GetMetaFileW>
       else
+        ifndef GetMetaFile
         GetMetaFile equ <GetMetaFileA>
+        endif
       endif
       @DefProto DllImport, GetNearestColor, WIN_STD_CALL_CONV,, <:HDC, :COLORREF>, 8
       @DefProto DllImport, GetNearestPaletteIndex, WIN_STD_CALL_CONV,, <:HPALETTE, :COLORREF>, 8
@@ -3514,7 +3534,9 @@ ifndef _WINGDI_
         ifdef UNICODE
           GetOutlineTextMetrics equ <GetOutlineTextMetricsW>
         else
+          ifndef GetOutlineTextMetrics
           GetOutlineTextMetrics equ <GetOutlineTextMetricsA>
+          endif
         endif
       endif
       @DefProto DllImport, GetPaletteEntries, WIN_STD_CALL_CONV,, <:HPALETTE, :UINT, :UINT, :LPPALETTEENTRY>, 16
@@ -3537,21 +3559,27 @@ ifndef _WINGDI_
       ifdef UNICODE
         GetTextExtentPoint equ <GetTextExtentPointW>
       else
+        ifndef GetTextExtentPoint
         GetTextExtentPoint equ <GetTextExtentPointA>
+        endif
       endif
       @DefProto DllImport, GetTextExtentPoint32A, WIN_STD_CALL_CONV,, <:HDC, :LPCSTR, :SDWORD, :LPSIZE>, 16
       @DefProto DllImport, GetTextExtentPoint32W, WIN_STD_CALL_CONV,, <:HDC, :LPCWSTR, :SDWORD, :LPSIZE>, 16
       ifdef UNICODE
         GetTextExtentPoint32 equ <GetTextExtentPoint32W>
       else
+        ifndef GetTextExtentPoint32
         GetTextExtentPoint32 equ <GetTextExtentPoint32A>
+        endif
       endif
       @DefProto DllImport, GetTextExtentExPointA, WIN_STD_CALL_CONV,, <:HDC, :LPCSTR, :SDWORD, :SDWORD, :LPINT, :LPINT, :LPSIZE>, 28
       @DefProto DllImport, GetTextExtentExPointW, WIN_STD_CALL_CONV,, <:HDC, :LPCWSTR, :SDWORD, :SDWORD, :LPINT, :LPINT, :LPSIZE>, 28
       ifdef UNICODE
         GetTextExtentExPoint equ <GetTextExtentExPointW>
       else
+        ifndef GetTextExtentExPoint
         GetTextExtentExPoint equ <GetTextExtentExPointA>
+        endif
       endif
       if (WINVER ge 0400h)
         @DefProto DllImport, GetTextCharset, WIN_STD_CALL_CONV,, <:HDC>, 4
@@ -3563,33 +3591,31 @@ ifndef _WINGDI_
         ifdef UNICODE
           GetCharacterPlacement equ <GetCharacterPlacementW>
         else
+          ifndef GetCharacterPlacement
           GetCharacterPlacement equ <GetCharacterPlacementA>
+          endif
         endif
       endif
     endif
     if (_WIN32_WINNT ge _WIN32_WINNT_WIN2K)
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        WCRANGE struct
+        WCRANGE struct @Align
           wcLow WCHAR ?
           cGlyphs USHORT ?
         WCRANGE ends
-
         tagWCRANGE typedef WCRANGE
         PWCRANGE typedef ptr WCRANGE
         LPWCRANGE typedef ptr WCRANGE
-        
-        GLYPHSET struct
+        GLYPHSET struct @Align
           cbThis DWORD ?
           flAccel DWORD ?
           cGlyphsSupported DWORD ?
           cRanges DWORD ?
           ranges WCRANGE 1 dup (<>)
         GLYPHSET ends
-
         tagGLYPHSET typedef GLYPHSET
         PGLYPHSET typedef ptr GLYPHSET
         LPGLYPHSET typedef ptr GLYPHSET
-        
         GS_8BIT_INDICES equ 00000001h
         GGI_MARK_NONEXISTING_GLYPHS equ 0001h
         @DefProto DllImport, GetFontUnicodeRanges, WIN_STD_CALL_CONV,, <:HDC, :LPGLYPHSET>, 8
@@ -3598,66 +3624,66 @@ ifndef _WINGDI_
         ifdef UNICODE
           GetGlyphIndices equ <GetGlyphIndicesW>
         else
+          ifndef GetGlyphIndices
           GetGlyphIndices equ <GetGlyphIndicesA>
+          endif
         endif
         @DefProto DllImport, GetTextExtentPointI, WIN_STD_CALL_CONV,, <:HDC, :LPWORD, :SDWORD, :LPSIZE>, 16
         @DefProto DllImport, GetTextExtentExPointI, WIN_STD_CALL_CONV,, <:HDC, :LPWORD, :SDWORD, :SDWORD, :LPINT, :LPINT, :LPSIZE>, 28
         @DefProto DllImport, GetCharWidthI, WIN_STD_CALL_CONV,, <:HDC, :UINT, :UINT, :LPWORD, :LPINT>, 20
         @DefProto DllImport, GetCharABCWidthsI, WIN_STD_CALL_CONV,, <:HDC, :UINT, :UINT, :LPWORD, :LPABC>, 20
-        STAMP_DESIGNVECTOR equ (8000000h + 'd' + ('v' shl 8))
-        STAMP_AXESLIST equ (8000000h + 'a' + ('l' shl 8))
-        STAMP_TRUETYPE_VARIATION equ (8000000h + 't' + ('v' shl 8))
-        STAMP_CFF2 equ (8000000h + 'c' + ('v' shl 8))
+        STAMP_DESIGNVECTOR equ (8000000h + 064h + (076h shl 8))
+        STAMP_AXESLIST equ (8000000h + 061h + (06Ch shl 8))
+        STAMP_TRUETYPE_VARIATION equ (8000000h + 074h + (076h shl 8))
+        STAMP_CFF2 equ (8000000h + 063h + (076h shl 8))
         MM_MAX_NUMAXES equ 16
-        DESIGNVECTOR struct
+        DESIGNVECTOR struct @Align
           dvReserved DWORD ?
           dvNumAxes DWORD ?
           dvValues LONG MM_MAX_NUMAXES dup (?)
         DESIGNVECTOR ends
-
         tagDESIGNVECTOR typedef DESIGNVECTOR
         PDESIGNVECTOR typedef ptr DESIGNVECTOR
         LPDESIGNVECTOR typedef ptr DESIGNVECTOR
-        
         @DefProto DllImport, AddFontResourceExA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :PVOID>, 12
         @DefProto DllImport, AddFontResourceExW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :PVOID>, 12
         ifdef UNICODE
           AddFontResourceEx equ <AddFontResourceExW>
         else
+          ifndef AddFontResourceEx
           AddFontResourceEx equ <AddFontResourceExA>
+          endif
         endif
         @DefProto DllImport, RemoveFontResourceExA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :PVOID>, 12
         @DefProto DllImport, RemoveFontResourceExW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :PVOID>, 12
         ifdef UNICODE
           RemoveFontResourceEx equ <RemoveFontResourceExW>
         else
+          ifndef RemoveFontResourceEx
           RemoveFontResourceEx equ <RemoveFontResourceExA>
+          endif
         endif
         @DefProto DllImport, AddFontMemResourceEx, WIN_STD_CALL_CONV,, <:PVOID, :DWORD, :PVOID, :ptr DWORD>, 16
         @DefProto DllImport, RemoveFontMemResourceEx, WIN_STD_CALL_CONV,, <:HANDLE>, 4
         FR_PRIVATE equ 10h
         FR_NOT_ENUM equ 20h
         MM_MAX_AXES_NAMELEN equ 16
-        AXISINFOA struct
+        AXISINFOA struct @Align
           axMinValue LONG ?
           axMaxValue LONG ?
           axAxisName BYTE MM_MAX_AXES_NAMELEN dup (?)
         AXISINFOA ends
-
         tagAXISINFOA typedef AXISINFOA
         PAXISINFOA typedef ptr AXISINFOA
         LPAXISINFOA typedef ptr AXISINFOA
-        
-        AXISINFOW struct
+        AXISINFOW struct @Align
           axMinValue LONG ?
           axMaxValue LONG ?
           axAxisName WCHAR MM_MAX_AXES_NAMELEN dup (?)
         AXISINFOW ends
-
         tagAXISINFOW typedef AXISINFOW
         PAXISINFOW typedef ptr AXISINFOW
         LPAXISINFOW typedef ptr AXISINFOW
-        
         ifdef UNICODE
           AXISINFO typedef AXISINFOW
           PAXISINFO typedef PAXISINFOW
@@ -3667,26 +3693,22 @@ ifndef _WINGDI_
           PAXISINFO typedef PAXISINFOA
           LPAXISINFO typedef LPAXISINFOA
         endif
-        AXESLISTA struct
+        AXESLISTA struct @Align
           axlReserved DWORD ?
           axlNumAxes DWORD ?
           axlAxisInfo AXISINFOA MM_MAX_NUMAXES dup (<>)
         AXESLISTA ends
-
         tagAXESLISTA typedef AXESLISTA
         PAXESLISTA typedef ptr AXESLISTA
         LPAXESLISTA typedef ptr AXESLISTA
-        
-        AXESLISTW struct
+        AXESLISTW struct @Align
           axlReserved DWORD ?
           axlNumAxes DWORD ?
           axlAxisInfo AXISINFOW MM_MAX_NUMAXES dup (<>)
         AXESLISTW ends
-
         tagAXESLISTW typedef AXESLISTW
         PAXESLISTW typedef ptr AXESLISTW
         LPAXESLISTW typedef ptr AXESLISTW
-        
         ifdef UNICODE
           AXESLIST typedef AXESLISTW
           PAXESLIST typedef PAXESLISTW
@@ -3696,24 +3718,20 @@ ifndef _WINGDI_
           PAXESLIST typedef PAXESLISTA
           LPAXESLIST typedef LPAXESLISTA
         endif
-        ENUMLOGFONTEXDVA struct
+        ENUMLOGFONTEXDVA struct @Align
           elfEnumLogfontEx ENUMLOGFONTEXA <>
           elfDesignVector DESIGNVECTOR <>
         ENUMLOGFONTEXDVA ends
-
         tagENUMLOGFONTEXDVA typedef ENUMLOGFONTEXDVA
         PENUMLOGFONTEXDVA typedef ptr ENUMLOGFONTEXDVA
         LPENUMLOGFONTEXDVA typedef ptr ENUMLOGFONTEXDVA
-        
-        ENUMLOGFONTEXDVW struct
+        ENUMLOGFONTEXDVW struct @Align
           elfEnumLogfontEx ENUMLOGFONTEXW <>
           elfDesignVector DESIGNVECTOR <>
         ENUMLOGFONTEXDVW ends
-
         tagENUMLOGFONTEXDVW typedef ENUMLOGFONTEXDVW
         PENUMLOGFONTEXDVW typedef ptr ENUMLOGFONTEXDVW
         LPENUMLOGFONTEXDVW typedef ptr ENUMLOGFONTEXDVW
-        
         ifdef UNICODE
           ENUMLOGFONTEXDV typedef ENUMLOGFONTEXDVW
           PENUMLOGFONTEXDV typedef PENUMLOGFONTEXDVW
@@ -3728,27 +3746,25 @@ ifndef _WINGDI_
         ifdef UNICODE
           CreateFontIndirectEx equ <CreateFontIndirectExW>
         else
+          ifndef CreateFontIndirectEx
           CreateFontIndirectEx equ <CreateFontIndirectExA>
+          endif
         endif
         ifndef NOTEXTMETRIC
-          ENUMTEXTMETRICA struct
+          ENUMTEXTMETRICA struct @Align
             etmNewTextMetricEx NEWTEXTMETRICEXA <>
             etmAxesList AXESLISTA <>
           ENUMTEXTMETRICA ends
-
           tagENUMTEXTMETRICA typedef ENUMTEXTMETRICA
           PENUMTEXTMETRICA typedef ptr ENUMTEXTMETRICA
           LPENUMTEXTMETRICA typedef ptr ENUMTEXTMETRICA
-          
-          ENUMTEXTMETRICW struct
+          ENUMTEXTMETRICW struct @Align
             etmNewTextMetricEx NEWTEXTMETRICEXW <>
             etmAxesList AXESLISTW <>
           ENUMTEXTMETRICW ends
-
           tagENUMTEXTMETRICW typedef ENUMTEXTMETRICW
           PENUMTEXTMETRICW typedef ptr ENUMTEXTMETRICW
           LPENUMTEXTMETRICW typedef ptr ENUMTEXTMETRICW
-          
           ifdef UNICODE
             ENUMTEXTMETRIC typedef ENUMTEXTMETRICW
             PENUMTEXTMETRIC typedef PENUMTEXTMETRICW
@@ -3790,7 +3806,9 @@ ifndef _WINGDI_
       ifdef UNICODE
         ResetDC equ <ResetDCW>
       else
+        ifndef ResetDC
         ResetDC equ <ResetDCA>
+        endif
       endif
       @DefProto DllImport, RealizePalette, WIN_STD_CALL_CONV,, <:HDC>, 4
       @DefProto DllImport, RemoveFontResourceA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
@@ -3798,7 +3816,9 @@ ifndef _WINGDI_
       ifdef UNICODE
         RemoveFontResource equ <RemoveFontResourceW>
       else
+        ifndef RemoveFontResource
         RemoveFontResource equ <RemoveFontResourceA>
+        endif
       endif
       @DefProto DllImport, RoundRect, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD, :SDWORD>, 28
       @DefProto DllImport, ResizePalette, WIN_STD_CALL_CONV,, <:HPALETTE, :UINT>, 8
@@ -3848,23 +3868,25 @@ ifndef _WINGDI_
         if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
           TYPE_GDIMARSHALLOC typedef proto WIN_STD_CALL_CONV :DWORD, :LPVOID
           GDIMARSHALLOC typedef ptr TYPE_GDIMARSHALLOC
+
           TYPE_DDRAWMARSHCALLBACKMARSHAL typedef proto WIN_STD_CALL_CONV :HGDIOBJ, :LPVOID, :ptr LPVOID
           DDRAWMARSHCALLBACKMARSHAL typedef ptr TYPE_DDRAWMARSHCALLBACKMARSHAL
+
           TYPE_DDRAWMARSHCALLBACKUNMARSHAL typedef proto WIN_STD_CALL_CONV :LPVOID, :ptr HDC, :ptr LPVOID
           DDRAWMARSHCALLBACKUNMARSHAL typedef ptr TYPE_DDRAWMARSHCALLBACKUNMARSHAL
+
           TYPE_DDRAWMARSHCALLBACKRELEASE typedef proto WIN_STD_CALL_CONV :LPVOID
           DDRAWMARSHCALLBACKRELEASE typedef ptr TYPE_DDRAWMARSHCALLBACKRELEASE
+
           GDIREGISTERDDRAWPACKETVERSION equ 1h
-          GDIREGISTERDDRAWPACKET struct
+          GDIREGISTERDDRAWPACKET struct @Align
             dwSize DWORD ?
             dwVersion DWORD ?
             pfnDdMarshal DDRAWMARSHCALLBACKMARSHAL ?
             pfnDdUnmarshal DDRAWMARSHCALLBACKUNMARSHAL ?
             pfnDdRelease DDRAWMARSHCALLBACKRELEASE ?
           GDIREGISTERDDRAWPACKET ends
-
           PGDIREGISTERDDRAWPACKET typedef ptr GDIREGISTERDDRAWPACKET
-          
           @DefProto DllImport, GdiRegisterDdraw, WIN_STD_CALL_CONV,, <:PGDIREGISTERDDRAWPACKET, :ptr GDIMARSHALLOC>, 8
           @DefProto DllImport, GdiMarshalSize, WIN_STD_CALL_CONV,, <>, 0
           @DefProto DllImport, GdiMarshal, WIN_STD_CALL_CONV,, <:DWORD, :HGDIOBJ, :PVOID, :ULONG>, 16
@@ -3875,7 +3897,7 @@ ifndef _WINGDI_
     if (WINVER ge 0400h)
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
         COLOR16 typedef USHORT
-        TRIVERTEX struct
+        TRIVERTEX struct @Align
           x LONG ?
           y LONG ?
           Red COLOR16 ?
@@ -3883,44 +3905,36 @@ ifndef _WINGDI_
           Blue COLOR16 ?
           Alpha COLOR16 ?
         TRIVERTEX ends
-
         _TRIVERTEX typedef TRIVERTEX
         PTRIVERTEX typedef ptr TRIVERTEX
         LPTRIVERTEX typedef ptr TRIVERTEX
-        
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-        GRADIENT_TRIANGLE struct
+        GRADIENT_TRIANGLE struct @Align
           Vertex1 ULONG ?
           Vertex2 ULONG ?
           Vertex3 ULONG ?
         GRADIENT_TRIANGLE ends
-
         _GRADIENT_TRIANGLE typedef GRADIENT_TRIANGLE
         PGRADIENT_TRIANGLE typedef ptr GRADIENT_TRIANGLE
         LPGRADIENT_TRIANGLE typedef ptr GRADIENT_TRIANGLE
-        
-        GRADIENT_RECT struct
+        GRADIENT_RECT struct @Align
           UpperLeft ULONG ?
           LowerRight ULONG ?
         GRADIENT_RECT ends
-
         _GRADIENT_RECT typedef GRADIENT_RECT
         PGRADIENT_RECT typedef ptr GRADIENT_RECT
         LPGRADIENT_RECT typedef ptr GRADIENT_RECT
-        
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-        BLENDFUNCTION struct
+        BLENDFUNCTION struct @Align
           BlendOp BYTE ?
           BlendFlags BYTE ?
           SourceConstantAlpha BYTE ?
           AlphaFormat BYTE ?
         BLENDFUNCTION ends
-
         _BLENDFUNCTION typedef BLENDFUNCTION
         PBLENDFUNCTION typedef ptr BLENDFUNCTION
-        
       endif
       if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
         AC_SRC_OVER equ 00h
@@ -3944,23 +3958,29 @@ ifndef _WINGDI_
         @DefProto DllImport, PlayMetaFileRecord, WIN_STD_CALL_CONV,, <:HDC, :LPHANDLETABLE, :LPMETARECORD, :UINT>, 16
         TYPE_MFENUMPROC typedef proto WIN_STD_CALL_CONV :HDC, :ptr HANDLETABLE, :ptr METARECORD, :SDWORD, :LPARAM
         MFENUMPROC typedef ptr TYPE_MFENUMPROC
+
         @DefProto DllImport, EnumMetaFile, WIN_STD_CALL_CONV,, <:HDC, :HMETAFILE, :MFENUMPROC, :LPARAM>, 16
         TYPE_ENHMFENUMPROC typedef proto WIN_STD_CALL_CONV :HDC, :ptr HANDLETABLE, :ptr ENHMETARECORD, :SDWORD, :LPARAM
         ENHMFENUMPROC typedef ptr TYPE_ENHMFENUMPROC
+
         @DefProto DllImport, CloseEnhMetaFile, WIN_STD_CALL_CONV,, <:HDC>, 4
         @DefProto DllImport, CopyEnhMetaFileA, WIN_STD_CALL_CONV,, <:HENHMETAFILE, :LPCSTR>, 8
         @DefProto DllImport, CopyEnhMetaFileW, WIN_STD_CALL_CONV,, <:HENHMETAFILE, :LPCWSTR>, 8
         ifdef UNICODE
           CopyEnhMetaFile equ <CopyEnhMetaFileW>
         else
+          ifndef CopyEnhMetaFile
           CopyEnhMetaFile equ <CopyEnhMetaFileA>
+          endif
         endif
         @DefProto DllImport, CreateEnhMetaFileA, WIN_STD_CALL_CONV,, <:HDC, :LPCSTR, :ptr RECT, :LPCSTR>, 16
         @DefProto DllImport, CreateEnhMetaFileW, WIN_STD_CALL_CONV,, <:HDC, :LPCWSTR, :ptr RECT, :LPCWSTR>, 16
         ifdef UNICODE
           CreateEnhMetaFile equ <CreateEnhMetaFileW>
         else
+          ifndef CreateEnhMetaFile
           CreateEnhMetaFile equ <CreateEnhMetaFileA>
+          endif
         endif
         @DefProto DllImport, DeleteEnhMetaFile, WIN_STD_CALL_CONV,, <:HENHMETAFILE>, 4
         @DefProto DllImport, EnumEnhMetaFile, WIN_STD_CALL_CONV,, <:HDC, :HENHMETAFILE, :ENHMFENUMPROC, :LPVOID, :ptr RECT>, 20
@@ -3969,7 +3989,9 @@ ifndef _WINGDI_
         ifdef UNICODE
           GetEnhMetaFile equ <GetEnhMetaFileW>
         else
+          ifndef GetEnhMetaFile
           GetEnhMetaFile equ <GetEnhMetaFileA>
+          endif
         endif
         @DefProto DllImport, GetEnhMetaFileBits, WIN_STD_CALL_CONV,, <:HENHMETAFILE, :UINT, :LPBYTE>, 12
         @DefProto DllImport, GetEnhMetaFileDescriptionA, WIN_STD_CALL_CONV,, <:HENHMETAFILE, :UINT, :LPSTR>, 12
@@ -3977,7 +3999,9 @@ ifndef _WINGDI_
         ifdef UNICODE
           GetEnhMetaFileDescription equ <GetEnhMetaFileDescriptionW>
         else
+          ifndef GetEnhMetaFileDescription
           GetEnhMetaFileDescription equ <GetEnhMetaFileDescriptionA>
+          endif
         endif
         @DefProto DllImport, GetEnhMetaFileHeader, WIN_STD_CALL_CONV,, <:HENHMETAFILE, :UINT, :LPENHMETAHEADER>, 12
         @DefProto DllImport, GetEnhMetaFilePaletteEntries, WIN_STD_CALL_CONV,, <:HENHMETAFILE, :UINT, :LPPALETTEENTRY>, 12
@@ -3995,24 +4019,22 @@ ifndef _WINGDI_
         ifdef UNICODE
           GetTextMetrics equ <GetTextMetricsW>
         else
+          ifndef GetTextMetrics
           GetTextMetrics equ <GetTextMetricsA>
+          endif
         endif
-        if Defined(_M_CEE)
-          ;[...]
-        endif
+        ;[...]
       endif
-      DIBSECTION struct
+      DIBSECTION struct @Align
         dsBm BITMAP <>
         dsBmih BITMAPINFOHEADER <>
         dsBitfields DWORD 3 dup (?)
         dshSection HANDLE ?
         dsOffset DWORD ?
       DIBSECTION ends
-
       tagDIBSECTION typedef DIBSECTION
       LPDIBSECTION typedef ptr DIBSECTION
       PDIBSECTION typedef ptr DIBSECTION
-      
       @DefProto DllImport, AngleArc, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :SDWORD, :DWORD, :FLOAT, :FLOAT>, 24
       @DefProto DllImport, PolyPolyline, WIN_STD_CALL_CONV,, <:HDC, :ptr POINT, :ptr DWORD, :DWORD>, 16
       @DefProto DllImport, GetWorldTransform, WIN_STD_CALL_CONV,, <:HDC, :LPXFORM>, 8
@@ -4029,7 +4051,8 @@ ifndef _WINGDI_
         exitm <(GDI_DIBWIDTHBYTES(bi) * (bi).biHeight)>
       endm
       GDI_DIBSIZE macro bi
-        exitm <((bi).biHeight < 0 ? (- 1) * (GDI__DIBSIZE(bi)) : GDI__DIBSIZE(bi))>
+        .err <GDI_DIBSIZE: C code, not translated>
+        exitm <0>
       endm
       @DefProto DllImport, CreateDIBSection, WIN_STD_CALL_CONV,, <:HDC, :ptr BITMAPINFO, :UINT, :ptr ptr VOID, :HANDLE, :DWORD>, 24
       @DefProto DllImport, GetDIBColorTable, WIN_STD_CALL_CONV,, <:HDC, :UINT, :UINT, :ptr RGBQUAD>, 16
@@ -4050,7 +4073,7 @@ ifndef _WINGDI_
       ILLUMINANT_DAYLIGHT equ <ILLUMINANT_C>
       ILLUMINANT_FLUORESCENT equ <ILLUMINANT_F2>
       ILLUMINANT_NTSC equ <ILLUMINANT_C>
-      RGB_GAMMA_MIN equ 02500
+      RGB_GAMMA_MIN equ 02500o
       RGB_GAMMA_MAX equ 65000
       REFERENCE_WHITE_MIN equ 6000
       REFERENCE_WHITE_MAX equ 10000
@@ -4058,7 +4081,7 @@ ifndef _WINGDI_
       REFERENCE_BLACK_MAX equ 4000
       COLOR_ADJ_MIN equ -100
       COLOR_ADJ_MAX equ 100
-      COLORADJUSTMENT struct
+      COLORADJUSTMENT struct @Align
         caSize WORD ?
         caFlags WORD ?
         caIlluminantIndex WORD ?
@@ -4072,21 +4095,20 @@ ifndef _WINGDI_
         caColorfulness SHORT_ ?
         caRedGreenTint SHORT_ ?
       COLORADJUSTMENT ends
-
       tagCOLORADJUSTMENT typedef COLORADJUSTMENT
       PCOLORADJUSTMENT typedef ptr COLORADJUSTMENT
       LPCOLORADJUSTMENT typedef ptr COLORADJUSTMENT
-      
       @DefProto DllImport, SetColorAdjustment, WIN_STD_CALL_CONV,, <:HDC, :ptr COLORADJUSTMENT>, 8
       @DefProto DllImport, GetColorAdjustment, WIN_STD_CALL_CONV,, <:HDC, :LPCOLORADJUSTMENT>, 8
       @DefProto DllImport, CreateHalftonePalette, WIN_STD_CALL_CONV,, <:HDC>, 4
       ifdef STRICT
         TYPE_ABORTPROC typedef proto WIN_STD_CALL_CONV :HDC, :SDWORD
         ABORTPROC typedef ptr TYPE_ABORTPROC
+
       else
         ABORTPROC typedef FARPROC
       endif
-      DOCINFOA struct
+      DOCINFOA struct @Align
         cbSize SDWORD ?
         lpszDocName LPCSTR ?
         lpszOutput LPCSTR ?
@@ -4095,11 +4117,9 @@ ifndef _WINGDI_
           fwType DWORD ?
         endif
       DOCINFOA ends
-
       _DOCINFOA typedef DOCINFOA
       LPDOCINFOA typedef ptr DOCINFOA
-      
-      DOCINFOW struct
+      DOCINFOW struct @Align
         cbSize SDWORD ?
         lpszDocName LPCWSTR ?
         lpszOutput LPCWSTR ?
@@ -4108,10 +4128,8 @@ ifndef _WINGDI_
           fwType DWORD ?
         endif
       DOCINFOW ends
-
       _DOCINFOW typedef DOCINFOW
       LPDOCINFOW typedef ptr DOCINFOW
-      
       ifdef UNICODE
         DOCINFO typedef DOCINFOW
         LPDOCINFO typedef LPDOCINFOW
@@ -4128,7 +4146,9 @@ ifndef _WINGDI_
       ifdef UNICODE
         StartDoc equ <StartDocW>
       else
+        ifndef StartDoc
         StartDoc equ <StartDocA>
+        endif
       endif
       @DefProto DllImport, EndDoc, WIN_STD_CALL_CONV,, <:HDC>, 4
       @DefProto DllImport, StartPage, WIN_STD_CALL_CONV,, <:HDC>, 4
@@ -4159,32 +4179,38 @@ ifndef _WINGDI_
       ifdef UNICODE
         GetObject equ <GetObjectW>
       else
+        ifndef GetObject
         GetObject equ <GetObjectA>
+        endif
       endif
-      if Defined(_M_CEE)
-        ;[...]
-      endif
+      ;[...]
       @DefProto DllImport, MoveToEx, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :SDWORD, :LPPOINT>, 16
       @DefProto DllImport, TextOutA, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :SDWORD, :LPCSTR, :SDWORD>, 20
       @DefProto DllImport, TextOutW, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :SDWORD, :LPCWSTR, :SDWORD>, 20
       ifdef UNICODE
         TextOut equ <TextOutW>
       else
+        ifndef TextOut
         TextOut equ <TextOutA>
+        endif
       endif
       @DefProto DllImport, ExtTextOutA, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :SDWORD, :UINT, :ptr RECT, :LPCSTR, :UINT, :ptr INT_>, 32
       @DefProto DllImport, ExtTextOutW, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :SDWORD, :UINT, :ptr RECT, :LPCWSTR, :UINT, :ptr INT_>, 32
       ifdef UNICODE
         ExtTextOut equ <ExtTextOutW>
       else
+        ifndef ExtTextOut
         ExtTextOut equ <ExtTextOutA>
+        endif
       endif
       @DefProto DllImport, PolyTextOutA, WIN_STD_CALL_CONV,, <:HDC, :ptr POLYTEXTA, :SDWORD>, 12
       @DefProto DllImport, PolyTextOutW, WIN_STD_CALL_CONV,, <:HDC, :ptr POLYTEXTW, :SDWORD>, 12
       ifdef UNICODE
         PolyTextOut equ <PolyTextOutW>
       else
+        ifndef PolyTextOut
         PolyTextOut equ <PolyTextOutA>
+        endif
       endif
       @DefProto DllImport, CreatePolygonRgn, WIN_STD_CALL_CONV,, <:ptr POINT, :SDWORD, :SDWORD>, 12
       @DefProto DllImport, DPtoLP, WIN_STD_CALL_CONV,, <:HDC, :LPPOINT, :SDWORD>, 12
@@ -4209,24 +4235,26 @@ ifndef _WINGDI_
       ifdef UNICODE
         GetTextFace equ <GetTextFaceW>
       else
+        ifndef GetTextFace
         GetTextFace equ <GetTextFaceA>
+        endif
       endif
       FONTMAPPER_MAX equ 10
-      KERNINGPAIR struct
+      KERNINGPAIR struct @Align
         wFirst WORD ?
         wSecond WORD ?
         iKernAmount SDWORD ?
       KERNINGPAIR ends
-
       tagKERNINGPAIR typedef KERNINGPAIR
       LPKERNINGPAIR typedef ptr KERNINGPAIR
-      
       @DefProto DllImport, GetKerningPairsA, WIN_STD_CALL_CONV,, <:HDC, :DWORD, :LPKERNINGPAIR>, 12
       @DefProto DllImport, GetKerningPairsW, WIN_STD_CALL_CONV,, <:HDC, :DWORD, :LPKERNINGPAIR>, 12
       ifdef UNICODE
         GetKerningPairs equ <GetKerningPairsW>
       else
+        ifndef GetKerningPairs
         GetKerningPairs equ <GetKerningPairsA>
+        endif
       endif
       @DefProto DllImport, GetDCOrgEx, WIN_STD_CALL_CONV,, <:HDC, :LPPOINT>, 8
       @DefProto DllImport, FixBrushOrgEx, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :SDWORD, :LPPOINT>, 16
@@ -4241,12 +4269,16 @@ ifndef _WINGDI_
         ICM_DONE_OUTSIDEDC equ 4
         TYPE_ICMENUMPROCA typedef proto WIN_STD_CALL_CONV :LPSTR, :LPARAM
         ICMENUMPROCA typedef ptr TYPE_ICMENUMPROCA
+
         TYPE_ICMENUMPROCW typedef proto WIN_STD_CALL_CONV :LPWSTR, :LPARAM
         ICMENUMPROCW typedef ptr TYPE_ICMENUMPROCW
+
         ifdef UNICODE
           ICMENUMPROC equ <ICMENUMPROCW>
         else
+          ifndef ICMENUMPROC
           ICMENUMPROC equ <ICMENUMPROCA>
+          endif
         endif
         @DefProto DllImport, SetICMMode, WIN_STD_CALL_CONV,, <:HDC, :SDWORD>, 8
         @DefProto DllImport, CheckColorsInGamut, WIN_STD_CALL_CONV,, <:HDC, :LPRGBTRIPLE, :LPVOID, :DWORD>, 16
@@ -4256,14 +4288,18 @@ ifndef _WINGDI_
         ifdef UNICODE
           GetLogColorSpace equ <GetLogColorSpaceW>
         else
+          ifndef GetLogColorSpace
           GetLogColorSpace equ <GetLogColorSpaceA>
+          endif
         endif
         @DefProto DllImport, CreateColorSpaceA, WIN_STD_CALL_CONV,, <:LPLOGCOLORSPACEA>, 4
         @DefProto DllImport, CreateColorSpaceW, WIN_STD_CALL_CONV,, <:LPLOGCOLORSPACEW>, 4
         ifdef UNICODE
           CreateColorSpace equ <CreateColorSpaceW>
         else
+          ifndef CreateColorSpace
           CreateColorSpace equ <CreateColorSpaceA>
+          endif
         endif
         @DefProto DllImport, SetColorSpace, WIN_STD_CALL_CONV,, <:HDC, :HCOLORSPACE>, 8
         @DefProto DllImport, DeleteColorSpace, WIN_STD_CALL_CONV,, <:HCOLORSPACE>, 4
@@ -4272,14 +4308,18 @@ ifndef _WINGDI_
         ifdef UNICODE
           GetICMProfile equ <GetICMProfileW>
         else
+          ifndef GetICMProfile
           GetICMProfile equ <GetICMProfileA>
+          endif
         endif
         @DefProto DllImport, SetICMProfileA, WIN_STD_CALL_CONV,, <:HDC, :LPSTR>, 8
         @DefProto DllImport, SetICMProfileW, WIN_STD_CALL_CONV,, <:HDC, :LPWSTR>, 8
         ifdef UNICODE
           SetICMProfile equ <SetICMProfileW>
         else
+          ifndef SetICMProfile
           SetICMProfile equ <SetICMProfileA>
+          endif
         endif
         @DefProto DllImport, GetDeviceGammaRamp, WIN_STD_CALL_CONV,, <:HDC, :LPVOID>, 8
         @DefProto DllImport, SetDeviceGammaRamp, WIN_STD_CALL_CONV,, <:HDC, :LPVOID>, 8
@@ -4289,14 +4329,18 @@ ifndef _WINGDI_
         ifdef UNICODE
           EnumICMProfiles equ <EnumICMProfilesW>
         else
+          ifndef EnumICMProfiles
           EnumICMProfiles equ <EnumICMProfilesA>
+          endif
         endif
         @DefProto DllImport, UpdateICMRegKeyA, WIN_STD_CALL_CONV,, <:DWORD, :LPSTR, :LPSTR, :UINT>, 16
         @DefProto DllImport, UpdateICMRegKeyW, WIN_STD_CALL_CONV,, <:DWORD, :LPWSTR, :LPWSTR, :UINT>, 16
         ifdef UNICODE
           UpdateICMRegKey equ <UpdateICMRegKeyW>
         else
+          ifndef UpdateICMRegKey
           UpdateICMRegKey equ <UpdateICMRegKeyA>
+          endif
         endif
         ifndef _CONTRACT_GEN
         endif
@@ -4305,11 +4349,8 @@ ifndef _WINGDI_
         @DefProto DllImport, ColorCorrectPalette, WIN_STD_CALL_CONV,, <:HDC, :HPALETTE, :DWORD, :DWORD>, 16
       endif
       ifndef NOMETAFILE
-        ifndef _MAC
-          ENHMETA_SIGNATURE equ 464D4520h
-        else
-          ;[...]
-        endif
+        ENHMETA_SIGNATURE equ 464D4520h
+        ;[...]
         ENHMETA_STOCK_OBJECT equ 80000000h
         EMR_HEADER equ 1
         EMR_POLYBEZIER equ 2
@@ -4442,19 +4483,21 @@ ifndef _WINGDI_
         if (WINVER ge 0500h)
           EMR_MAX equ 122
         elseif (WINVER ge 0400h)
+          ifndef EMR_MAX
           EMR_MAX equ 104
+          endif
         else
+          ifndef EMR_MAX
           EMR_MAX equ 97
+          endif
         endif
-        EMR struct
+        EMR struct @Align
           iType DWORD ?
           nSize DWORD ?
         EMR ends
-
         tagEMR typedef EMR
         PEMR typedef ptr EMR
-        
-        EMRTEXT struct
+        EMRTEXT struct @Align
           ptlReference POINTL <>
           nChars DWORD ?
           offString DWORD ?
@@ -4462,14 +4505,11 @@ ifndef _WINGDI_
           rcl_ RECTL <>
           offDx DWORD ?
         EMRTEXT ends
-
         tagEMRTEXT typedef EMRTEXT
         PEMRTEXT typedef ptr EMRTEXT
-        
-        EMRABORTPATH struct
+        EMRABORTPATH struct @Align
           emr EMR <>
         EMRABORTPATH ends
-
         tagABORTPATH typedef EMRABORTPATH
         PEMRABORTPATH typedef ptr EMRABORTPATH
         EMRBEGINPATH typedef EMRABORTPATH
@@ -4488,12 +4528,10 @@ ifndef _WINGDI_
         PEMRSAVEDC typedef ptr EMRABORTPATH
         EMRREALIZEPALETTE typedef EMRABORTPATH
         PEMRREALIZEPALETTE typedef ptr EMRABORTPATH
-        
-        EMRSELECTCLIPPATH struct
+        EMRSELECTCLIPPATH struct @Align
           emr EMR <>
           iMode DWORD ?
         EMRSELECTCLIPPATH ends
-
         tagEMRSELECTCLIPPATH typedef EMRSELECTCLIPPATH
         PEMRSELECTCLIPPATH typedef ptr EMRSELECTCLIPPATH
         EMRSETBKMODE typedef EMRSELECTCLIPPATH
@@ -4514,251 +4552,199 @@ ifndef _WINGDI_
         PEMRSETICMMODE typedef ptr EMRSELECTCLIPPATH
         EMRSETTEXTALIGN typedef EMRSELECTCLIPPATH
         PEMRSETTEXTALIGN typedef ptr EMRSELECTCLIPPATH
-        
-        EMRSETMITERLIMIT struct
+        EMRSETMITERLIMIT struct @Align
           emr EMR <>
           eMiterLimit FLOAT ?
         EMRSETMITERLIMIT ends
-
         tagEMRSETMITERLIMIT typedef EMRSETMITERLIMIT
         PEMRSETMITERLIMIT typedef ptr EMRSETMITERLIMIT
-        
-        EMRRESTOREDC struct
+        EMRRESTOREDC struct @Align
           emr EMR <>
           iRelative LONG ?
         EMRRESTOREDC ends
-
         tagEMRRESTOREDC typedef EMRRESTOREDC
         PEMRRESTOREDC typedef ptr EMRRESTOREDC
-        
-        EMRSETARCDIRECTION struct
+        EMRSETARCDIRECTION struct @Align
           emr EMR <>
           iArcDirection DWORD ?
         EMRSETARCDIRECTION ends
-
         tagEMRSETARCDIRECTION typedef EMRSETARCDIRECTION
         PEMRSETARCDIRECTION typedef ptr EMRSETARCDIRECTION
-        
-        EMRSETMAPPERFLAGS struct
+        EMRSETMAPPERFLAGS struct @Align
           emr EMR <>
           dwFlags DWORD ?
         EMRSETMAPPERFLAGS ends
-
         tagEMRSETMAPPERFLAGS typedef EMRSETMAPPERFLAGS
         PEMRSETMAPPERFLAGS typedef ptr EMRSETMAPPERFLAGS
-        
-        EMRSETBKCOLOR struct
+        EMRSETBKCOLOR struct @Align
           emr EMR <>
           crColor COLORREF ?
         EMRSETBKCOLOR ends
-
         tagEMRSETTEXTCOLOR typedef EMRSETBKCOLOR
         PEMRSETBKCOLOR typedef ptr EMRSETBKCOLOR
         EMRSETTEXTCOLOR typedef EMRSETBKCOLOR
         PEMRSETTEXTCOLOR typedef ptr EMRSETBKCOLOR
-        
-        EMRSELECTOBJECT struct
+        EMRSELECTOBJECT struct @Align
           emr EMR <>
           ihObject DWORD ?
         EMRSELECTOBJECT ends
-
         tagEMRSELECTOBJECT typedef EMRSELECTOBJECT
         PEMRSELECTOBJECT typedef ptr EMRSELECTOBJECT
         EMRDELETEOBJECT typedef EMRSELECTOBJECT
         PEMRDELETEOBJECT typedef ptr EMRSELECTOBJECT
-        
-        EMRSELECTPALETTE struct
+        EMRSELECTPALETTE struct @Align
           emr EMR <>
           ihPal DWORD ?
         EMRSELECTPALETTE ends
-
         tagEMRSELECTPALETTE typedef EMRSELECTPALETTE
         PEMRSELECTPALETTE typedef ptr EMRSELECTPALETTE
-        
-        EMRRESIZEPALETTE struct
+        EMRRESIZEPALETTE struct @Align
           emr EMR <>
           ihPal DWORD ?
           cEntries DWORD ?
         EMRRESIZEPALETTE ends
-
         tagEMRRESIZEPALETTE typedef EMRRESIZEPALETTE
         PEMRRESIZEPALETTE typedef ptr EMRRESIZEPALETTE
-        
-        EMRSETPALETTEENTRIES struct
+        EMRSETPALETTEENTRIES struct @Align
           emr EMR <>
           ihPal DWORD ?
           iStart DWORD ?
           cEntries DWORD ?
           aPalEntries PALETTEENTRY 1 dup (<>)
         EMRSETPALETTEENTRIES ends
-
         tagEMRSETPALETTEENTRIES typedef EMRSETPALETTEENTRIES
         PEMRSETPALETTEENTRIES typedef ptr EMRSETPALETTEENTRIES
-        
-        EMRSETCOLORADJUSTMENT struct
+        EMRSETCOLORADJUSTMENT struct @Align
           emr EMR <>
           ColorAdjustment COLORADJUSTMENT <>
         EMRSETCOLORADJUSTMENT ends
-
         tagEMRSETCOLORADJUSTMENT typedef EMRSETCOLORADJUSTMENT
         PEMRSETCOLORADJUSTMENT typedef ptr EMRSETCOLORADJUSTMENT
-        
-        EMRGDICOMMENT struct
+        EMRGDICOMMENT struct @Align
           emr EMR <>
           cbData DWORD ?
           Data BYTE 1 dup (?)
         EMRGDICOMMENT ends
-
         tagEMRGDICOMMENT typedef EMRGDICOMMENT
         PEMRGDICOMMENT typedef ptr EMRGDICOMMENT
-        
-        EMREOF struct
+        EMREOF struct @Align
           emr EMR <>
           nPalEntries DWORD ?
           offPalEntries DWORD ?
           nSizeLast DWORD ?
         EMREOF ends
-
         tagEMREOF typedef EMREOF
         PEMREOF typedef ptr EMREOF
-        
-        EMRLINETO struct
+        EMRLINETO struct @Align
           emr EMR <>
           ptl POINTL <>
         EMRLINETO ends
-
         tagEMRLINETO typedef EMRLINETO
         PEMRLINETO typedef ptr EMRLINETO
         EMRMOVETOEX typedef EMRLINETO
         PEMRMOVETOEX typedef ptr EMRLINETO
-        
-        EMROFFSETCLIPRGN struct
+        EMROFFSETCLIPRGN struct @Align
           emr EMR <>
           ptlOffset POINTL <>
         EMROFFSETCLIPRGN ends
-
         tagEMROFFSETCLIPRGN typedef EMROFFSETCLIPRGN
         PEMROFFSETCLIPRGN typedef ptr EMROFFSETCLIPRGN
-        
-        EMRFILLPATH struct
+        EMRFILLPATH struct @Align
           emr EMR <>
           rclBounds RECTL <>
         EMRFILLPATH ends
-
         tagEMRFILLPATH typedef EMRFILLPATH
         PEMRFILLPATH typedef ptr EMRFILLPATH
         EMRSTROKEANDFILLPATH typedef EMRFILLPATH
         PEMRSTROKEANDFILLPATH typedef ptr EMRFILLPATH
         EMRSTROKEPATH typedef EMRFILLPATH
         PEMRSTROKEPATH typedef ptr EMRFILLPATH
-        
-        EMREXCLUDECLIPRECT struct
+        EMREXCLUDECLIPRECT struct @Align
           emr EMR <>
           rclClip RECTL <>
         EMREXCLUDECLIPRECT ends
-
         tagEMREXCLUDECLIPRECT typedef EMREXCLUDECLIPRECT
         PEMREXCLUDECLIPRECT typedef ptr EMREXCLUDECLIPRECT
         EMRINTERSECTCLIPRECT typedef EMREXCLUDECLIPRECT
         PEMRINTERSECTCLIPRECT typedef ptr EMREXCLUDECLIPRECT
-        
-        EMRSETVIEWPORTORGEX struct
+        EMRSETVIEWPORTORGEX struct @Align
           emr EMR <>
           ptlOrigin POINTL <>
         EMRSETVIEWPORTORGEX ends
-
         tagEMRSETVIEWPORTORGEX typedef EMRSETVIEWPORTORGEX
         PEMRSETVIEWPORTORGEX typedef ptr EMRSETVIEWPORTORGEX
         EMRSETWINDOWORGEX typedef EMRSETVIEWPORTORGEX
         PEMRSETWINDOWORGEX typedef ptr EMRSETVIEWPORTORGEX
         EMRSETBRUSHORGEX typedef EMRSETVIEWPORTORGEX
         PEMRSETBRUSHORGEX typedef ptr EMRSETVIEWPORTORGEX
-        
-        EMRSETVIEWPORTEXTEX struct
+        EMRSETVIEWPORTEXTEX struct @Align
           emr EMR <>
           szlExtent SIZEL <>
         EMRSETVIEWPORTEXTEX ends
-
         tagEMRSETVIEWPORTEXTEX typedef EMRSETVIEWPORTEXTEX
         PEMRSETVIEWPORTEXTEX typedef ptr EMRSETVIEWPORTEXTEX
         EMRSETWINDOWEXTEX typedef EMRSETVIEWPORTEXTEX
         PEMRSETWINDOWEXTEX typedef ptr EMRSETVIEWPORTEXTEX
-        
-        EMRSCALEVIEWPORTEXTEX struct
+        EMRSCALEVIEWPORTEXTEX struct @Align
           emr EMR <>
           xNum LONG ?
           xDenom LONG ?
           yNum LONG ?
           yDenom LONG ?
         EMRSCALEVIEWPORTEXTEX ends
-
         tagEMRSCALEVIEWPORTEXTEX typedef EMRSCALEVIEWPORTEXTEX
         PEMRSCALEVIEWPORTEXTEX typedef ptr EMRSCALEVIEWPORTEXTEX
         EMRSCALEWINDOWEXTEX typedef EMRSCALEVIEWPORTEXTEX
         PEMRSCALEWINDOWEXTEX typedef ptr EMRSCALEVIEWPORTEXTEX
-        
-        EMRSETWORLDTRANSFORM struct
+        EMRSETWORLDTRANSFORM struct @Align
           emr EMR <>
           xform XFORM <>
         EMRSETWORLDTRANSFORM ends
-
         tagEMRSETWORLDTRANSFORM typedef EMRSETWORLDTRANSFORM
         PEMRSETWORLDTRANSFORM typedef ptr EMRSETWORLDTRANSFORM
-        
-        EMRMODIFYWORLDTRANSFORM struct
+        EMRMODIFYWORLDTRANSFORM struct @Align
           emr EMR <>
           xform XFORM <>
           iMode DWORD ?
         EMRMODIFYWORLDTRANSFORM ends
-
         tagEMRMODIFYWORLDTRANSFORM typedef EMRMODIFYWORLDTRANSFORM
         PEMRMODIFYWORLDTRANSFORM typedef ptr EMRMODIFYWORLDTRANSFORM
-        
-        EMRSETPIXELV struct
+        EMRSETPIXELV struct @Align
           emr EMR <>
           ptlPixel POINTL <>
           crColor COLORREF ?
         EMRSETPIXELV ends
-
         tagEMRSETPIXELV typedef EMRSETPIXELV
         PEMRSETPIXELV typedef ptr EMRSETPIXELV
-        
-        EMREXTFLOODFILL struct
+        EMREXTFLOODFILL struct @Align
           emr EMR <>
           ptlStart POINTL <>
           crColor COLORREF ?
           iMode DWORD ?
         EMREXTFLOODFILL ends
-
         tagEMREXTFLOODFILL typedef EMREXTFLOODFILL
         PEMREXTFLOODFILL typedef ptr EMREXTFLOODFILL
-        
-        EMRELLIPSE struct
+        EMRELLIPSE struct @Align
           emr EMR <>
           rclBox RECTL <>
         EMRELLIPSE ends
-
         tagEMRELLIPSE typedef EMRELLIPSE
         PEMRELLIPSE typedef ptr EMRELLIPSE
         EMRRECTANGLE typedef EMRELLIPSE
         PEMRRECTANGLE typedef ptr EMRELLIPSE
-        
-        EMRROUNDRECT struct
+        EMRROUNDRECT struct @Align
           emr EMR <>
           rclBox RECTL <>
           szlCorner SIZEL <>
         EMRROUNDRECT ends
-
         tagEMRROUNDRECT typedef EMRROUNDRECT
         PEMRROUNDRECT typedef ptr EMRROUNDRECT
-        
-        EMRARC struct
+        EMRARC struct @Align
           emr EMR <>
           rclBox RECTL <>
           ptlStart POINTL <>
           ptlEnd POINTL <>
         EMRARC ends
-
         tagEMRARC typedef EMRARC
         PEMRARC typedef ptr EMRARC
         EMRARCTO typedef EMRARC
@@ -4767,25 +4753,21 @@ ifndef _WINGDI_
         PEMRCHORD typedef ptr EMRARC
         EMRPIE typedef EMRARC
         PEMRPIE typedef ptr EMRARC
-        
-        EMRANGLEARC struct
+        EMRANGLEARC struct @Align
           emr EMR <>
           ptlCenter POINTL <>
           nRadius DWORD ?
           eStartAngle FLOAT ?
           eSweepAngle FLOAT ?
         EMRANGLEARC ends
-
         tagEMRANGLEARC typedef EMRANGLEARC
         PEMRANGLEARC typedef ptr EMRANGLEARC
-        
-        EMRPOLYLINE struct
+        EMRPOLYLINE struct @Align
           emr EMR <>
           rclBounds RECTL <>
           cptl DWORD ?
           aptl POINTL 1 dup (<>)
         EMRPOLYLINE ends
-
         tagEMRPOLYLINE typedef EMRPOLYLINE
         PEMRPOLYLINE typedef ptr EMRPOLYLINE
         EMRPOLYBEZIER typedef EMRPOLYLINE
@@ -4796,14 +4778,12 @@ ifndef _WINGDI_
         PEMRPOLYBEZIERTO typedef ptr EMRPOLYLINE
         EMRPOLYLINETO typedef EMRPOLYLINE
         PEMRPOLYLINETO typedef ptr EMRPOLYLINE
-        
-        EMRPOLYLINE16 struct
+        EMRPOLYLINE16 struct @Align
           emr EMR <>
           rclBounds RECTL <>
           cpts DWORD ?
           apts POINTS 1 dup (<>)
         EMRPOLYLINE16 ends
-
         tagEMRPOLYLINE16 typedef EMRPOLYLINE16
         PEMRPOLYLINE16 typedef ptr EMRPOLYLINE16
         EMRPOLYBEZIER16 typedef EMRPOLYLINE16
@@ -4814,30 +4794,25 @@ ifndef _WINGDI_
         PEMRPOLYBEZIERTO16 typedef ptr EMRPOLYLINE16
         EMRPOLYLINETO16 typedef EMRPOLYLINE16
         PEMRPOLYLINETO16 typedef ptr EMRPOLYLINE16
-        
-        EMRPOLYDRAW struct
+        EMRPOLYDRAW struct @Align
           emr EMR <>
           rclBounds RECTL <>
           cptl DWORD ?
           aptl POINTL 1 dup (<>)
           abTypes BYTE 1 dup (?)
         EMRPOLYDRAW ends
-
         tagEMRPOLYDRAW typedef EMRPOLYDRAW
         PEMRPOLYDRAW typedef ptr EMRPOLYDRAW
-        
-        EMRPOLYDRAW16 struct
+        EMRPOLYDRAW16 struct @Align
           emr EMR <>
           rclBounds RECTL <>
           cpts DWORD ?
           apts POINTS 1 dup (<>)
           abTypes BYTE 1 dup (?)
         EMRPOLYDRAW16 ends
-
         tagEMRPOLYDRAW16 typedef EMRPOLYDRAW16
         PEMRPOLYDRAW16 typedef ptr EMRPOLYDRAW16
-        
-        EMRPOLYPOLYLINE struct
+        EMRPOLYPOLYLINE struct @Align
           emr EMR <>
           rclBounds RECTL <>
           nPolys DWORD ?
@@ -4845,13 +4820,11 @@ ifndef _WINGDI_
           aPolyCounts DWORD 1 dup (?)
           aptl POINTL 1 dup (<>)
         EMRPOLYPOLYLINE ends
-
         tagEMRPOLYPOLYLINE typedef EMRPOLYPOLYLINE
         PEMRPOLYPOLYLINE typedef ptr EMRPOLYPOLYLINE
         EMRPOLYPOLYGON typedef EMRPOLYPOLYLINE
         PEMRPOLYPOLYGON typedef ptr EMRPOLYPOLYLINE
-        
-        EMRPOLYPOLYLINE16 struct
+        EMRPOLYPOLYLINE16 struct @Align
           emr EMR <>
           rclBounds RECTL <>
           nPolys DWORD ?
@@ -4859,36 +4832,30 @@ ifndef _WINGDI_
           aPolyCounts DWORD 1 dup (?)
           apts POINTS 1 dup (<>)
         EMRPOLYPOLYLINE16 ends
-
         tagEMRPOLYPOLYLINE16 typedef EMRPOLYPOLYLINE16
         PEMRPOLYPOLYLINE16 typedef ptr EMRPOLYPOLYLINE16
         EMRPOLYPOLYGON16 typedef EMRPOLYPOLYLINE16
         PEMRPOLYPOLYGON16 typedef ptr EMRPOLYPOLYLINE16
-        
-        EMRINVERTRGN struct
+        EMRINVERTRGN struct @Align
           emr EMR <>
           rclBounds RECTL <>
           cbRgnData DWORD ?
           RgnData BYTE 1 dup (?)
         EMRINVERTRGN ends
-
         tagEMRINVERTRGN typedef EMRINVERTRGN
         PEMRINVERTRGN typedef ptr EMRINVERTRGN
         EMRPAINTRGN typedef EMRINVERTRGN
         PEMRPAINTRGN typedef ptr EMRINVERTRGN
-        
-        EMRFILLRGN struct
+        EMRFILLRGN struct @Align
           emr EMR <>
           rclBounds RECTL <>
           cbRgnData DWORD ?
           ihBrush DWORD ?
           RgnData BYTE 1 dup (?)
         EMRFILLRGN ends
-
         tagEMRFILLRGN typedef EMRFILLRGN
         PEMRFILLRGN typedef ptr EMRFILLRGN
-        
-        EMRFRAMERGN struct
+        EMRFRAMERGN struct @Align
           emr EMR <>
           rclBounds RECTL <>
           cbRgnData DWORD ?
@@ -4896,21 +4863,17 @@ ifndef _WINGDI_
           szlStroke SIZEL <>
           RgnData BYTE 1 dup (?)
         EMRFRAMERGN ends
-
         tagEMRFRAMERGN typedef EMRFRAMERGN
         PEMRFRAMERGN typedef ptr EMRFRAMERGN
-        
-        EMREXTSELECTCLIPRGN struct
+        EMREXTSELECTCLIPRGN struct @Align
           emr EMR <>
           cbRgnData DWORD ?
           iMode DWORD ?
           RgnData BYTE 1 dup (?)
         EMREXTSELECTCLIPRGN ends
-
         tagEMREXTSELECTCLIPRGN typedef EMREXTSELECTCLIPRGN
         PEMREXTSELECTCLIPRGN typedef ptr EMREXTSELECTCLIPRGN
-        
-        EMREXTTEXTOUTA struct
+        EMREXTTEXTOUTA struct @Align
           emr EMR <>
           rclBounds RECTL <>
           iGraphicsMode DWORD ?
@@ -4918,13 +4881,11 @@ ifndef _WINGDI_
           eyScale FLOAT ?
           emrtext EMRTEXT <>
         EMREXTTEXTOUTA ends
-
         tagEMREXTTEXTOUTA typedef EMREXTTEXTOUTA
         PEMREXTTEXTOUTA typedef ptr EMREXTTEXTOUTA
         EMREXTTEXTOUTW typedef EMREXTTEXTOUTA
         PEMREXTTEXTOUTW typedef ptr EMREXTTEXTOUTA
-        
-        EMRPOLYTEXTOUTA struct
+        EMRPOLYTEXTOUTA struct @Align
           emr EMR <>
           rclBounds RECTL <>
           iGraphicsMode DWORD ?
@@ -4933,13 +4894,11 @@ ifndef _WINGDI_
           cStrings LONG ?
           aemrtext EMRTEXT 1 dup (<>)
         EMRPOLYTEXTOUTA ends
-
         tagEMRPOLYTEXTOUTA typedef EMRPOLYTEXTOUTA
         PEMRPOLYTEXTOUTA typedef ptr EMRPOLYTEXTOUTA
         EMRPOLYTEXTOUTW typedef EMRPOLYTEXTOUTA
         PEMRPOLYTEXTOUTW typedef ptr EMRPOLYTEXTOUTA
-        
-        EMRBITBLT struct
+        EMRBITBLT struct @Align
           emr EMR <>
           rclBounds RECTL <>
           xDest LONG ?
@@ -4957,11 +4916,9 @@ ifndef _WINGDI_
           offBitsSrc DWORD ?
           cbBitsSrc DWORD ?
         EMRBITBLT ends
-
         tagEMRBITBLT typedef EMRBITBLT
         PEMRBITBLT typedef ptr EMRBITBLT
-        
-        EMRSTRETCHBLT struct
+        EMRSTRETCHBLT struct @Align
           emr EMR <>
           rclBounds RECTL <>
           xDest LONG ?
@@ -4981,11 +4938,9 @@ ifndef _WINGDI_
           cxSrc LONG ?
           cySrc LONG ?
         EMRSTRETCHBLT ends
-
         tagEMRSTRETCHBLT typedef EMRSTRETCHBLT
         PEMRSTRETCHBLT typedef ptr EMRSTRETCHBLT
-        
-        EMRMASKBLT struct
+        EMRMASKBLT struct @Align
           emr EMR <>
           rclBounds RECTL <>
           xDest LONG ?
@@ -5010,11 +4965,9 @@ ifndef _WINGDI_
           offBitsMask DWORD ?
           cbBitsMask DWORD ?
         EMRMASKBLT ends
-
         tagEMRMASKBLT typedef EMRMASKBLT
         PEMRMASKBLT typedef ptr EMRMASKBLT
-        
-        EMRPLGBLT struct
+        EMRPLGBLT struct @Align
           emr EMR <>
           rclBounds RECTL <>
           aptlDest POINTL 3 dup (<>)
@@ -5037,11 +4990,9 @@ ifndef _WINGDI_
           offBitsMask DWORD ?
           cbBitsMask DWORD ?
         EMRPLGBLT ends
-
         tagEMRPLGBLT typedef EMRPLGBLT
         PEMRPLGBLT typedef ptr EMRPLGBLT
-        
-        EMRSETDIBITSTODEVICE struct
+        EMRSETDIBITSTODEVICE struct @Align
           emr EMR <>
           rclBounds RECTL <>
           xDest LONG ?
@@ -5058,11 +5009,9 @@ ifndef _WINGDI_
           iStartScan DWORD ?
           cScans DWORD ?
         EMRSETDIBITSTODEVICE ends
-
         tagEMRSETDIBITSTODEVICE typedef EMRSETDIBITSTODEVICE
         PEMRSETDIBITSTODEVICE typedef ptr EMRSETDIBITSTODEVICE
-        
-        EMRSTRETCHDIBITS struct
+        EMRSTRETCHDIBITS struct @Align
           emr EMR <>
           rclBounds RECTL <>
           xDest LONG ?
@@ -5080,38 +5029,30 @@ ifndef _WINGDI_
           cxDest LONG ?
           cyDest LONG ?
         EMRSTRETCHDIBITS ends
-
         tagEMRSTRETCHDIBITS typedef EMRSTRETCHDIBITS
         PEMRSTRETCHDIBITS typedef ptr EMRSTRETCHDIBITS
-        
-        EMREXTCREATEFONTINDIRECTW struct
+        EMREXTCREATEFONTINDIRECTW struct @Align
           emr EMR <>
           ihFont DWORD ?
           elfw EXTLOGFONTW <>
         EMREXTCREATEFONTINDIRECTW ends
-
         tagEMREXTCREATEFONTINDIRECTW typedef EMREXTCREATEFONTINDIRECTW
         PEMREXTCREATEFONTINDIRECTW typedef ptr EMREXTCREATEFONTINDIRECTW
-        
-        EMRCREATEPALETTE struct
+        EMRCREATEPALETTE struct @Align
           emr EMR <>
           ihPal DWORD ?
           lgpl LOGPALETTE <>
         EMRCREATEPALETTE ends
-
         tagEMRCREATEPALETTE typedef EMRCREATEPALETTE
         PEMRCREATEPALETTE typedef ptr EMRCREATEPALETTE
-        
-        EMRCREATEPEN struct
+        EMRCREATEPEN struct @Align
           emr EMR <>
           ihPen DWORD ?
           lopn LOGPEN <>
         EMRCREATEPEN ends
-
         tagEMRCREATEPEN typedef EMRCREATEPEN
         PEMRCREATEPEN typedef ptr EMRCREATEPEN
-        
-        EMREXTCREATEPEN struct
+        EMREXTCREATEPEN struct @Align
           emr EMR <>
           ihPen DWORD ?
           offBmi DWORD ?
@@ -5120,20 +5061,16 @@ ifndef _WINGDI_
           cbBits DWORD ?
           elp EXTLOGPEN32 <>
         EMREXTCREATEPEN ends
-
         tagEMREXTCREATEPEN typedef EMREXTCREATEPEN
         PEMREXTCREATEPEN typedef ptr EMREXTCREATEPEN
-        
-        EMRCREATEBRUSHINDIRECT struct
+        EMRCREATEBRUSHINDIRECT struct @Align
           emr EMR <>
           ihBrush DWORD ?
           lb LOGBRUSH32 <>
         EMRCREATEBRUSHINDIRECT ends
-
         tagEMRCREATEBRUSHINDIRECT typedef EMRCREATEBRUSHINDIRECT
         PEMRCREATEBRUSHINDIRECT typedef ptr EMRCREATEBRUSHINDIRECT
-        
-        EMRCREATEMONOBRUSH struct
+        EMRCREATEMONOBRUSH struct @Align
           emr EMR <>
           ihBrush DWORD ?
           iUsage DWORD ?
@@ -5142,11 +5079,9 @@ ifndef _WINGDI_
           offBits DWORD ?
           cbBits DWORD ?
         EMRCREATEMONOBRUSH ends
-
         tagEMRCREATEMONOBRUSH typedef EMRCREATEMONOBRUSH
         PEMRCREATEMONOBRUSH typedef ptr EMRCREATEMONOBRUSH
-        
-        EMRCREATEDIBPATTERNBRUSHPT struct
+        EMRCREATEDIBPATTERNBRUSHPT struct @Align
           emr EMR <>
           ihBrush DWORD ?
           iUsage DWORD ?
@@ -5155,112 +5090,92 @@ ifndef _WINGDI_
           offBits DWORD ?
           cbBits DWORD ?
         EMRCREATEDIBPATTERNBRUSHPT ends
-
         tagEMRCREATEDIBPATTERNBRUSHPT typedef EMRCREATEDIBPATTERNBRUSHPT
         PEMRCREATEDIBPATTERNBRUSHPT typedef ptr EMRCREATEDIBPATTERNBRUSHPT
-        
-        EMRFORMAT struct
+        EMRFORMAT struct @Align
           dSignature DWORD ?
           nVersion DWORD ?
           cbData DWORD ?
           offData DWORD ?
         EMRFORMAT ends
-
         tagEMRFORMAT typedef EMRFORMAT
         PEMRFORMAT typedef ptr EMRFORMAT
-        
         if (WINVER ge 0400h)
-          EMRGLSRECORD struct
+          EMRGLSRECORD struct @Align
             emr EMR <>
             cbData DWORD ?
             Data BYTE 1 dup (?)
           EMRGLSRECORD ends
-
           tagEMRGLSRECORD typedef EMRGLSRECORD
           PEMRGLSRECORD typedef ptr EMRGLSRECORD
-          
-          EMRGLSBOUNDEDRECORD struct
+          EMRGLSBOUNDEDRECORD struct @Align
             emr EMR <>
             rclBounds RECTL <>
             cbData DWORD ?
             Data BYTE 1 dup (?)
           EMRGLSBOUNDEDRECORD ends
-
           tagEMRGLSBOUNDEDRECORD typedef EMRGLSBOUNDEDRECORD
           PEMRGLSBOUNDEDRECORD typedef ptr EMRGLSBOUNDEDRECORD
-          
-          EMRPIXELFORMAT struct
+          EMRPIXELFORMAT struct @Align
             emr EMR <>
             pfd PIXELFORMATDESCRIPTOR <>
           EMRPIXELFORMAT ends
-
           tagEMRPIXELFORMAT typedef EMRPIXELFORMAT
           PEMRPIXELFORMAT typedef ptr EMRPIXELFORMAT
-          
-          EMRCREATECOLORSPACE struct
+          EMRCREATECOLORSPACE struct @Align
             emr EMR <>
             ihCS DWORD ?
             lcs LOGCOLORSPACEA <>
           EMRCREATECOLORSPACE ends
-
           tagEMRCREATECOLORSPACE typedef EMRCREATECOLORSPACE
           PEMRCREATECOLORSPACE typedef ptr EMRCREATECOLORSPACE
-          
-          EMRSETCOLORSPACE struct
+          EMRSETCOLORSPACE struct @Align
             emr EMR <>
             ihCS DWORD ?
           EMRSETCOLORSPACE ends
-
           tagEMRSETCOLORSPACE typedef EMRSETCOLORSPACE
           PEMRSETCOLORSPACE typedef ptr EMRSETCOLORSPACE
           EMRSELECTCOLORSPACE typedef EMRSETCOLORSPACE
           PEMRSELECTCOLORSPACE typedef ptr EMRSETCOLORSPACE
           EMRDELETECOLORSPACE typedef EMRSETCOLORSPACE
           PEMRDELETECOLORSPACE typedef ptr EMRSETCOLORSPACE
-          
         endif
         if (WINVER ge 0500h)
-          EMREXTESCAPE struct
+          EMREXTESCAPE struct @Align
             emr EMR <>
             iEscape INT_ ?
             cbEscData INT_ ?
             EscData BYTE 1 dup (?)
           EMREXTESCAPE ends
-
           tagEMREXTESCAPE typedef EMREXTESCAPE
           PEMREXTESCAPE typedef ptr EMREXTESCAPE
           EMRDRAWESCAPE typedef EMREXTESCAPE
           PEMRDRAWESCAPE typedef ptr EMREXTESCAPE
-          
-          EMRNAMEDESCAPE struct
+          EMRNAMEDESCAPE struct @Align
             emr EMR <>
             iEscape INT_ ?
             cbDriver INT_ ?
             cbEscData INT_ ?
             EscData BYTE 1 dup (?)
           EMRNAMEDESCAPE ends
-
           tagEMRNAMEDESCAPE typedef EMRNAMEDESCAPE
           PEMRNAMEDESCAPE typedef ptr EMRNAMEDESCAPE
-          
           SETICMPROFILE_EMBEDED equ 00000001h
-          EMRSETICMPROFILE struct
+          EMRSETICMPROFILE struct @Align
             emr EMR <>
             dwFlags DWORD ?
             cbName DWORD ?
             cbData DWORD ?
             Data BYTE 1 dup (?)
           EMRSETICMPROFILE ends
-
           tagEMRSETICMPROFILE typedef EMRSETICMPROFILE
           PEMRSETICMPROFILE typedef ptr EMRSETICMPROFILE
           EMRSETICMPROFILEA typedef EMRSETICMPROFILE
           PEMRSETICMPROFILEA typedef ptr EMRSETICMPROFILE
           EMRSETICMPROFILEW typedef EMRSETICMPROFILE
           PEMRSETICMPROFILEW typedef ptr EMRSETICMPROFILE
-          
           CREATECOLORSPACE_EMBEDED equ 00000001h
-          EMRCREATECOLORSPACEW struct
+          EMRCREATECOLORSPACEW struct @Align
             emr EMR <>
             ihCS DWORD ?
             lcs LOGCOLORSPACEW <>
@@ -5268,12 +5183,10 @@ ifndef _WINGDI_
             cbData DWORD ?
             Data BYTE 1 dup (?)
           EMRCREATECOLORSPACEW ends
-
           tagEMRCREATECOLORSPACEW typedef EMRCREATECOLORSPACEW
           PEMRCREATECOLORSPACEW typedef ptr EMRCREATECOLORSPACEW
-          
           COLORMATCHTOTARGET_EMBEDED equ 00000001h
-          EMRCOLORMATCHTOTARGET struct
+          EMRCOLORMATCHTOTARGET struct @Align
             emr EMR <>
             dwAction DWORD ?
             dwFlags DWORD ?
@@ -5281,22 +5194,18 @@ ifndef _WINGDI_
             cbData DWORD ?
             Data BYTE 1 dup (?)
           EMRCOLORMATCHTOTARGET ends
-
           tagCOLORMATCHTOTARGET typedef EMRCOLORMATCHTOTARGET
           PEMRCOLORMATCHTOTARGET typedef ptr EMRCOLORMATCHTOTARGET
-          
-          EMRCOLORCORRECTPALETTE struct
+          EMRCOLORCORRECTPALETTE struct @Align
             emr EMR <>
             ihPalette DWORD ?
             nFirstEntry DWORD ?
             nPalEntries DWORD ?
             nReserved DWORD ?
           EMRCOLORCORRECTPALETTE ends
-
           tagCOLORCORRECTPALETTE typedef EMRCOLORCORRECTPALETTE
           PEMRCOLORCORRECTPALETTE typedef ptr EMRCOLORCORRECTPALETTE
-          
-          EMRALPHABLEND struct
+          EMRALPHABLEND struct @Align
             emr EMR <>
             rclBounds RECTL <>
             xDest LONG ?
@@ -5316,11 +5225,9 @@ ifndef _WINGDI_
             cxSrc LONG ?
             cySrc LONG ?
           EMRALPHABLEND ends
-
           tagEMRALPHABLEND typedef EMRALPHABLEND
           PEMRALPHABLEND typedef ptr EMRALPHABLEND
-          
-          EMRGRADIENTFILL struct
+          EMRGRADIENTFILL struct @Align
             emr EMR <>
             rclBounds RECTL <>
             nVer DWORD ?
@@ -5328,11 +5235,9 @@ ifndef _WINGDI_
             ulMode ULONG ?
             Ver TRIVERTEX 1 dup (<>)
           EMRGRADIENTFILL ends
-
           tagEMRGRADIENTFILL typedef EMRGRADIENTFILL
           PEMRGRADIENTFILL typedef ptr EMRGRADIENTFILL
-          
-          EMRTRANSPARENTBLT struct
+          EMRTRANSPARENTBLT struct @Align
             emr EMR <>
             rclBounds RECTL <>
             xDest LONG ?
@@ -5352,10 +5257,8 @@ ifndef _WINGDI_
             cxSrc LONG ?
             cySrc LONG ?
           EMRTRANSPARENTBLT ends
-
           tagEMRTRANSPARENTBLT typedef EMRTRANSPARENTBLT
           PEMRTRANSPARENTBLT typedef ptr EMRTRANSPARENTBLT
-          
         endif
         GDICOMMENT_IDENTIFIER equ 43494447h
         GDICOMMENT_WINDOWS_METAFILE equ 80000001h
@@ -5380,29 +5283,27 @@ ifndef _WINGDI_
       ifdef UNICODE
         wglUseFontBitmaps equ <wglUseFontBitmapsW>
       else
+        ifndef wglUseFontBitmaps
         wglUseFontBitmaps equ <wglUseFontBitmapsA>
+        endif
       endif
       @DefProto DllImport, SwapBuffers, WIN_STD_CALL_CONV,, <:HDC>, 4
-      POINTFLOAT struct
+      POINTFLOAT struct @Align
         x FLOAT ?
         y FLOAT ?
       POINTFLOAT ends
-
       _POINTFLOAT typedef POINTFLOAT
       PPOINTFLOAT typedef ptr POINTFLOAT
-      
-      GLYPHMETRICSFLOAT struct
+      GLYPHMETRICSFLOAT struct @Align
         gmfBlackBoxX FLOAT ?
         gmfBlackBoxY FLOAT ?
         gmfptGlyphOrigin POINTFLOAT <>
         gmfCellIncX FLOAT ?
         gmfCellIncY FLOAT ?
       GLYPHMETRICSFLOAT ends
-
       _GLYPHMETRICSFLOAT typedef GLYPHMETRICSFLOAT
       PGLYPHMETRICSFLOAT typedef ptr GLYPHMETRICSFLOAT
       LPGLYPHMETRICSFLOAT typedef ptr GLYPHMETRICSFLOAT
-      
       WGL_FONT_LINES equ 0
       WGL_FONT_POLYGONS equ 1
       @DefProto DllImport, wglUseFontOutlinesA, WIN_STD_CALL_CONV,, <:HDC, :DWORD, :DWORD, :DWORD, :FLOAT, :FLOAT, :SDWORD, :LPGLYPHMETRICSFLOAT>, 32
@@ -5410,9 +5311,11 @@ ifndef _WINGDI_
       ifdef UNICODE
         wglUseFontOutlines equ <wglUseFontOutlinesW>
       else
+        ifndef wglUseFontOutlines
         wglUseFontOutlines equ <wglUseFontOutlinesA>
+        endif
       endif
-      LAYERPLANEDESCRIPTOR struct
+      LAYERPLANEDESCRIPTOR struct @Align
         nSize WORD ?
         nVersion WORD ?
         dwFlags DWORD ?
@@ -5438,11 +5341,9 @@ ifndef _WINGDI_
         bReserved BYTE ?
         crTransparent COLORREF ?
       LAYERPLANEDESCRIPTOR ends
-
       tagLAYERPLANEDESCRIPTOR typedef LAYERPLANEDESCRIPTOR
       PLAYERPLANEDESCRIPTOR typedef ptr LAYERPLANEDESCRIPTOR
       LPLAYERPLANEDESCRIPTOR typedef ptr LAYERPLANEDESCRIPTOR
-      
       LPD_DOUBLEBUFFER equ 00000001h
       LPD_STEREO equ 00000002h
       LPD_SUPPORT_GDI equ 00000010h
@@ -5492,15 +5393,13 @@ ifndef _WINGDI_
       @DefProto DllImport, wglRealizeLayerPalette, WIN_STD_CALL_CONV,, <:HDC, :SDWORD, :BOOL>, 12
       @DefProto DllImport, wglSwapLayerBuffers, WIN_STD_CALL_CONV,, <:HDC, :UINT>, 8
       if (WINVER ge 0500h)
-        WGLSWAP struct
+        WGLSWAP struct @Align
           hdc HDC ?
           uiFlags UINT ?
         WGLSWAP ends
-
         _WGLSWAP typedef WGLSWAP
         PWGLSWAP typedef ptr WGLSWAP
         LPWGLSWAP typedef ptr WGLSWAP
-        
         WGL_SWAPMULTIPLE_MAX equ 16
         @DefProto DllImport, wglSwapMultipleBuffers, WIN_STD_CALL_CONV,, <:UINT, :ptr WGLSWAP>, 8
       endif
@@ -5508,10 +5407,5 @@ ifndef _WINGDI_
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
 endif
-

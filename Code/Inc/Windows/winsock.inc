@@ -1,18 +1,15 @@
-;Include file created by h2incX, Version B.01.01, 29/10/2018 18:21
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\winsock.h', last modified: 19/04/2018 09:44
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 15:37:33
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\winsock.h
+;             Created on (UTC) 11/09/2021 17:30:52
+;             Last modified on (UTC) 11/09/2021 17:30:52
 
 include winapifamily.inc
 ifndef _WINSOCKAPI_
   _WINSOCKAPI_ equ <>
-  if _MSC_VER gt 1000
-  endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
     ifndef _INC_WINDOWS
       include windows.inc
-    endif
-    if _MSC_VER ge 1200
     endif
     u_char typedef BYTE
     u_short typedef WORD
@@ -26,43 +23,46 @@ ifndef _WINSOCKAPI_
       fd_count u_int ?
       fd_array SOCKET FD_SETSIZE dup (?)
     fd_set ends
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     __WSAFDIsSet proto WIN_STD_CALL_CONV :SOCKET, :ptr fd_set
-    ifdef __cplusplus
-      ;[...]
-    endif
     FD_CLR macro fd, set
-      exitm <do { u_int __i ; for (__i = 0 ; __i < ((fd_set FAR *) (set)) - fd_count ; __i +) { if (((fd_set FAR *) (set)) - fd_array [ __i ] == fd) { while (__i < ((fd_set FAR *) (set)) - fd_count - 1) { ((fd_set FAR *) (set)) - fd_array [ __i ] = ((fd_set FAR *) (set)) - fd_array [ __i + 1 ] ; __i + ; } ((fd_set FAR *) (set)) - fd_count - ; break ; } } } while (0)>
+      .err <FD_CLR: C code, not translated>
+      exitm <0>
     endm
-    FD_SET macro fd, set
-      exitm <do { if (((fd_set FAR *) (set)) - fd_count < FD_SETSIZE) ((fd_set FAR *) (set)) - fd_array [ ((fd_set FAR *) (set)) - fd_count + ] = (fd) ; } while (0)>
-    endm
+    ;FD_SET: Overrides\FD_SET.inc
+    ;The C macro FD_SET(fd, set) is C code. The name is used for the type only.
+ifndef FD_SET
+  FD_SET typedef fd_set
+endif
     FD_ZERO macro set
-      exitm <(((fd_set FAR *) (set)) - fd_count = 0)>
+      .err <FD_ZERO: C code, not translated>
+      exitm <0>
     endm
     FD_ISSET macro fd, set
-      exitm <__WSAFDIsSet ((fd), (fd_set FAR *) (set))>
+      .err <FD_ISSET: C code, not translated>
+      exitm <0>
     endm
     timeval struct
       tv_sec SDWORD ?
       tv_usec SDWORD ?
     timeval ends
     timerisset macro tvp
-      exitm <((tvp) - tv_sec or (tvp) - tv_usec)>
+      .err <timerisset: C code, not translated>
+      exitm <0>
     endm
     timercmp macro tvp, uvp, cmp_
-      exitm <((tvp) - tv_sec cmp_ (uvp) - tv_sec or (tvp) - tv_sec == (uvp) - tv_sec and (tvp) - tv_usec cmp_ (uvp) - tv_usec)>
+      .err <timercmp: C code, not translated>
+      exitm <0>
     endm
     timerclear macro tvp
-      exitm <(tvp) - tv_sec = (tvp) - tv_usec = 0>
+      .err <timerclear: C code, not translated>
+      exitm <0>
     endm
     IOCPARM_MASK equ 7fh
     IOC_VOID equ 20000000h
     IOC_OUT equ 40000000h
     IOC_IN equ 80000000h
-    IOC_INOUT equ <(IOC_IN or IOC_OUT)>
+    IOC_INOUT equ (IOC_IN or IOC_OUT)
     _IO macro x, y
       exitm <(IOC_VOID or ((x) shl 8) or (y))>
     endm
@@ -72,14 +72,14 @@ ifndef _WINSOCKAPI_
     _IOW macro x, y, t
       exitm <(IOC_IN or ((sizeof(t) and IOCPARM_MASK) shl 16) or ((x) shl 8) or (y))>
     endm
-    FIONREAD equ _IOR('f', 127, u_long)
-    FIONBIO equ _IOW('f', 126, u_long)
-    FIOASYNC equ _IOW('f', 125, u_long)
-    SIOCSHIWAT equ _IOW('s', 0, u_long)
-    SIOCGHIWAT equ _IOR('s', 1, u_long)
-    SIOCSLOWAT equ _IOW('s', 2, u_long)
-    SIOCGLOWAT equ _IOR('s', 3, u_long)
-    SIOCATMARK equ _IOR('s', 7, u_long)
+    FIONREAD equ _IOR(066h, 127, u_long)
+    FIONBIO equ _IOW(066h, 126, u_long)
+    FIOASYNC equ _IOW(066h, 125, u_long)
+    SIOCSHIWAT equ _IOW(073h, 0, u_long)
+    SIOCGHIWAT equ _IOR(073h, 1, u_long)
+    SIOCSLOWAT equ _IOW(073h, 2, u_long)
+    SIOCGLOWAT equ _IOR(073h, 3, u_long)
+    SIOCATMARK equ _IOR(073h, 7, u_long)
     hostent struct
       h_name POINTER ?
       h_aliases POINTER ?
@@ -151,21 +151,21 @@ ifndef _WINSOCKAPI_
     IMPLINK_HIGHEXPER equ 158
     include inaddr.inc
     IN_CLASSA macro i
-      exitm <(((i) and 80000000h) == 0)>
+      exitm <(((i) and 80000000h) eq 0)>
     endm
     IN_CLASSA_NET equ 0ff000000h
     IN_CLASSA_NSHIFT equ 24
     IN_CLASSA_HOST equ 00ffffffh
     IN_CLASSA_MAX equ 128
     IN_CLASSB macro i
-      exitm <(((i) and 0c0000000h) == 80000000h)>
+      exitm <(((i) and 0c0000000h) eq 80000000h)>
     endm
     IN_CLASSB_NET equ 0ffff0000h
     IN_CLASSB_NSHIFT equ 16
     IN_CLASSB_HOST equ 0000ffffh
     IN_CLASSB_MAX equ 65536
     IN_CLASSC macro i
-      exitm <(((i) and 0e0000000h) == 0c0000000h)>
+      exitm <(((i) and 0e0000000h) eq 0c0000000h)>
     endm
     IN_CLASSC_NET equ 0ffffff00h
     IN_CLASSC_NSHIFT equ 8
@@ -182,7 +182,7 @@ ifndef _WINSOCKAPI_
     sockaddr_in ends
     WSADESCRIPTION_LEN equ 256
     WSASYS_STATUS_LEN equ 128
-    WSADATA struct 4
+    WSADATA struct
       wVersion WORD ?
       wHighVersion WORD ?
       ifdef _WIN64
@@ -218,7 +218,7 @@ ifndef _WINSOCKAPI_
       imr_interface in_addr <>
     ip_mreq ends
     INVALID_SOCKET equ (not 0)
-    SOCKET_ERROR equ -1
+    SOCKET_ERROR equ (- 1)
     SOCK_STREAM equ 1
     SOCK_DGRAM equ 2
     SOCK_RAW equ 3
@@ -233,7 +233,7 @@ ifndef _WINSOCKAPI_
     SO_USELOOPBACK equ 0040h
     SO_LINGER equ 0080h
     SO_OOBINLINE equ 0100h
-    SO_DONTLINGER equ <(u_int) (not SO_LINGER)>
+    SO_DONTLINGER equ <(not SO_LINGER)>
     SO_SNDBUF equ 1001h
     SO_RCVBUF equ 1002h
     SO_SNDLOWAT equ 1003h
@@ -335,60 +335,168 @@ ifndef _WINSOCKAPI_
     FD_CONNECT equ 10h
     FD_CLOSE equ 20h
     ifndef WSABASEERR
+      ifndef WSABASEERR
       WSABASEERR equ 10000
+      endif
+      ifndef WSAEINTR
       WSAEINTR equ (WSABASEERR + 4)
+      endif
+      ifndef WSAEBADF
       WSAEBADF equ (WSABASEERR + 9)
+      endif
+      ifndef WSAEACCES
       WSAEACCES equ (WSABASEERR + 13)
+      endif
+      ifndef WSAEFAULT
       WSAEFAULT equ (WSABASEERR + 14)
+      endif
+      ifndef WSAEINVAL
       WSAEINVAL equ (WSABASEERR + 22)
+      endif
+      ifndef WSAEMFILE
       WSAEMFILE equ (WSABASEERR + 24)
+      endif
+      ifndef WSAEWOULDBLOCK
       WSAEWOULDBLOCK equ (WSABASEERR + 35)
+      endif
+      ifndef WSAEINPROGRESS
       WSAEINPROGRESS equ (WSABASEERR + 36)
+      endif
+      ifndef WSAEALREADY
       WSAEALREADY equ (WSABASEERR + 37)
+      endif
+      ifndef WSAENOTSOCK
       WSAENOTSOCK equ (WSABASEERR + 38)
+      endif
+      ifndef WSAEDESTADDRREQ
       WSAEDESTADDRREQ equ (WSABASEERR + 39)
+      endif
+      ifndef WSAEMSGSIZE
       WSAEMSGSIZE equ (WSABASEERR + 40)
+      endif
+      ifndef WSAEPROTOTYPE
       WSAEPROTOTYPE equ (WSABASEERR + 41)
+      endif
+      ifndef WSAENOPROTOOPT
       WSAENOPROTOOPT equ (WSABASEERR + 42)
+      endif
+      ifndef WSAEPROTONOSUPPORT
       WSAEPROTONOSUPPORT equ (WSABASEERR + 43)
+      endif
+      ifndef WSAESOCKTNOSUPPORT
       WSAESOCKTNOSUPPORT equ (WSABASEERR + 44)
+      endif
+      ifndef WSAEOPNOTSUPP
       WSAEOPNOTSUPP equ (WSABASEERR + 45)
+      endif
+      ifndef WSAEPFNOSUPPORT
       WSAEPFNOSUPPORT equ (WSABASEERR + 46)
+      endif
+      ifndef WSAEAFNOSUPPORT
       WSAEAFNOSUPPORT equ (WSABASEERR + 47)
+      endif
+      ifndef WSAEADDRINUSE
       WSAEADDRINUSE equ (WSABASEERR + 48)
+      endif
+      ifndef WSAEADDRNOTAVAIL
       WSAEADDRNOTAVAIL equ (WSABASEERR + 49)
+      endif
+      ifndef WSAENETDOWN
       WSAENETDOWN equ (WSABASEERR + 50)
+      endif
+      ifndef WSAENETUNREACH
       WSAENETUNREACH equ (WSABASEERR + 51)
+      endif
+      ifndef WSAENETRESET
       WSAENETRESET equ (WSABASEERR + 52)
+      endif
+      ifndef WSAECONNABORTED
       WSAECONNABORTED equ (WSABASEERR + 53)
+      endif
+      ifndef WSAECONNRESET
       WSAECONNRESET equ (WSABASEERR + 54)
+      endif
+      ifndef WSAENOBUFS
       WSAENOBUFS equ (WSABASEERR + 55)
+      endif
+      ifndef WSAEISCONN
       WSAEISCONN equ (WSABASEERR + 56)
+      endif
+      ifndef WSAENOTCONN
       WSAENOTCONN equ (WSABASEERR + 57)
+      endif
+      ifndef WSAESHUTDOWN
       WSAESHUTDOWN equ (WSABASEERR + 58)
+      endif
+      ifndef WSAETOOMANYREFS
       WSAETOOMANYREFS equ (WSABASEERR + 59)
+      endif
+      ifndef WSAETIMEDOUT
       WSAETIMEDOUT equ (WSABASEERR + 60)
+      endif
+      ifndef WSAECONNREFUSED
       WSAECONNREFUSED equ (WSABASEERR + 61)
+      endif
+      ifndef WSAELOOP
       WSAELOOP equ (WSABASEERR + 62)
+      endif
+      ifndef WSAENAMETOOLONG
       WSAENAMETOOLONG equ (WSABASEERR + 63)
+      endif
+      ifndef WSAEHOSTDOWN
       WSAEHOSTDOWN equ (WSABASEERR + 64)
+      endif
+      ifndef WSAEHOSTUNREACH
       WSAEHOSTUNREACH equ (WSABASEERR + 65)
+      endif
+      ifndef WSAENOTEMPTY
       WSAENOTEMPTY equ (WSABASEERR + 66)
+      endif
+      ifndef WSAEPROCLIM
       WSAEPROCLIM equ (WSABASEERR + 67)
+      endif
+      ifndef WSAEUSERS
       WSAEUSERS equ (WSABASEERR + 68)
+      endif
+      ifndef WSAEDQUOT
       WSAEDQUOT equ (WSABASEERR + 69)
+      endif
+      ifndef WSAESTALE
       WSAESTALE equ (WSABASEERR + 70)
+      endif
+      ifndef WSAEREMOTE
       WSAEREMOTE equ (WSABASEERR + 71)
+      endif
+      ifndef WSAEDISCON
       WSAEDISCON equ (WSABASEERR + 101)
+      endif
+      ifndef WSASYSNOTREADY
       WSASYSNOTREADY equ (WSABASEERR + 91)
+      endif
+      ifndef WSAVERNOTSUPPORTED
       WSAVERNOTSUPPORTED equ (WSABASEERR + 92)
+      endif
+      ifndef WSANOTINITIALISED
       WSANOTINITIALISED equ (WSABASEERR + 93)
+      endif
+      ifndef WSAHOST_NOT_FOUND
       WSAHOST_NOT_FOUND equ (WSABASEERR + 1001)
+      endif
+      ifndef WSATRY_AGAIN
       WSATRY_AGAIN equ (WSABASEERR + 1002)
+      endif
+      ifndef WSANO_RECOVERY
       WSANO_RECOVERY equ (WSABASEERR + 1003)
+      endif
+      ifndef WSANO_DATA
       WSANO_DATA equ (WSABASEERR + 1004)
+      endif
+      ifndef WSA_SECURE_HOST_NOT_FOUND
       WSA_SECURE_HOST_NOT_FOUND equ (WSABASEERR + 1032)
+      endif
+      ifndef WSA_IPSEC_NAME_POLICY_ERROR
       WSA_IPSEC_NAME_POLICY_ERROR equ (WSABASEERR + 1033)
+      endif
     endif
     h_errno equ <WSAGetLastError ()>
     HOST_NOT_FOUND equ <WSAHOST_NOT_FOUND>
@@ -397,12 +505,7 @@ ifndef _WINSOCKAPI_
     NO_DATA equ <WSANO_DATA>
     WSANO_ADDRESS equ <WSANO_DATA>
     NO_ADDRESS equ <WSANO_ADDRESS>
-    if 0
-      ;[...]
-    endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     accept proto WIN_STD_CALL_CONV :SOCKET, :ptr sockaddr, :ptr SDWORD
     bind proto WIN_STD_CALL_CONV :SOCKET, :ptr sockaddr, :SDWORD
     closesocket proto WIN_STD_CALL_CONV :SOCKET
@@ -459,64 +562,36 @@ ifndef _WINSOCKAPI_
     _TRANSMIT_FILE_BUFFERS typedef TRANSMIT_FILE_BUFFERS
     PTRANSMIT_FILE_BUFFERS typedef ptr TRANSMIT_FILE_BUFFERS
     LPTRANSMIT_FILE_BUFFERS typedef ptr TRANSMIT_FILE_BUFFERS
-    
     TF_DISCONNECT equ 01h
     TF_REUSE_SOCKET equ 02h
     TF_WRITE_BEHIND equ 04h
     TransmitFile proto WIN_STD_CALL_CONV :SOCKET, :HANDLE, :DWORD, :DWORD, :LPOVERLAPPED, :LPTRANSMIT_FILE_BUFFERS, :DWORD
     AcceptEx proto WIN_STD_CALL_CONV :SOCKET, :SOCKET, :PVOID, :DWORD, :DWORD, :DWORD, :LPDWORD, :LPOVERLAPPED
     GetAcceptExSockaddrs proto WIN_STD_CALL_CONV :PVOID, :DWORD, :DWORD, :DWORD, :ptr ptr sockaddr, :LPINT, :ptr ptr sockaddr, :LPINT
-    ifdef __cplusplus
-      ;[...]
-    endif
     SOCKADDR typedef sockaddr
-    
     PSOCKADDR typedef ptr sockaddr
-    
     LPSOCKADDR typedef ptr sockaddr
-    
     SOCKADDR_IN typedef sockaddr_in
-    
     PSOCKADDR_IN typedef ptr sockaddr_in
-    
     LPSOCKADDR_IN typedef ptr sockaddr_in
-    
     LINGER typedef linger
-    
     PLINGER typedef ptr linger
-    
     LPLINGER typedef ptr linger
-    
-    FD_SET_ typedef fd_set
-    
+    FD_SET typedef fd_set
     PFD_SET typedef ptr fd_set
-    
     LPFD_SET typedef ptr fd_set
-    
     HOSTENT typedef hostent
-    
     PHOSTENT typedef ptr hostent
-    
     LPHOSTENT typedef ptr hostent
-    
     SERVENT typedef servent
-    
     PSERVENT typedef ptr servent
-    
     LPSERVENT typedef ptr servent
-    
     PROTOENT typedef protoent
-    
     PPROTOENT typedef ptr protoent
-    
     LPPROTOENT typedef ptr protoent
-    
     TIMEVAL typedef timeval
-    
     PTIMEVAL typedef ptr timeval
-    
     LPTIMEVAL typedef ptr timeval
-    
     WSAMAKEASYNCREPLY macro buflen, error_
       exitm <MAKELONG(buflen, error_)>
     endm
@@ -540,8 +615,5 @@ ifndef _WINSOCKAPI_
         .err <WINSOCK2 required.>
       endif
     endif
-    if _MSC_VER ge 1200
-    endif
   endif
 endif
-

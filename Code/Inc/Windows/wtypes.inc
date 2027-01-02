@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\wtypes.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\wtypes.h
+;             Created on (UTC) 11/09/2021 17:33:14
+;             Last modified on (UTC) 11/09/2021 17:33:14
 
 ifndef __REQUIRED_RPCNDR_H_VERSION__
   __REQUIRED_RPCNDR_H_VERSION__ equ 500
@@ -16,16 +17,14 @@ ifndef __RPCNDR_H_VERSION__
 endif
 ifndef __wtypes_h__
   __wtypes_h__ equ <>
-  if Defined(_MSC_VER) and (_MSC_VER ge 1020)
+  ifndef DECLSPEC_XFGVIRT
+    ;[...]
+    DECLSPEC_XFGVIRT macro base, func
+      exitm <>
+    endm
   endif
   include wtypesbase.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if (_MSC_VER ge 1020)
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
   externdef __MIDL_itf_wtypes_0000_0000_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_wtypes_0000_0000_v0_0_s_ifspec:RPC_IF_HANDLE
   ifndef __IWinTypes_INTERFACE_DEFINED__
@@ -64,11 +63,11 @@ ifndef __wtypes_h__
       data byte 1 dup (?)
     RemHBRUSH ends
     tagRemBRUSH typedef RemHBRUSH
-    if  not Defined(_WIN32) and  not Defined(_MPPC_)
-      ;[...]
-    endif
+    ;[...]
     ifndef _PALETTEENTRY_DEFINED
+      ifndef _PALETTEENTRY_DEFINED
       _PALETTEENTRY_DEFINED equ <>
+      endif
       PALETTEENTRY struct
         peRed BYTE ?
         peGreen BYTE ?
@@ -76,23 +75,21 @@ ifndef __wtypes_h__
         peFlags BYTE ?
       PALETTEENTRY ends
       tagPALETTEENTRY typedef PALETTEENTRY
-      PPALETTEENTRY typedef ptr tagPALETTEENTRY
-      
-      LPPALETTEENTRY typedef ptr tagPALETTEENTRY
-      
+      PPALETTEENTRY typedef ptr PALETTEENTRY
+      LPPALETTEENTRY typedef ptr PALETTEENTRY
     endif
     ifndef _LOGPALETTE_DEFINED
+      ifndef _LOGPALETTE_DEFINED
       _LOGPALETTE_DEFINED equ <>
+      endif
       LOGPALETTE struct
         palVersion WORD ?
         palNumEntries WORD ?
         palPalEntry PALETTEENTRY 1 dup (<>)
       LOGPALETTE ends
       tagLOGPALETTE typedef LOGPALETTE
-      PLOGPALETTE typedef ptr tagLOGPALETTE
-      
-      LPLOGPALETTE typedef ptr tagLOGPALETTE
-      
+      PLOGPALETTE typedef ptr LOGPALETTE
+      LPLOGPALETTE typedef ptr LOGPALETTE
     endif
     ifndef _WINDEF_
       LPCRECTL typedef ptr RECTL
@@ -103,15 +100,11 @@ ifndef __wtypes_h__
         bottom LONG ?
       RECT ends
       tagRECT typedef RECT
-      PRECT typedef ptr tagRECT
-      
-      LPRECT typedef ptr tagRECT
-      
+      PRECT typedef ptr RECT
+      LPRECT typedef ptr RECT
       LPCRECT typedef ptr RECT
     endif
-    if 0
-      ;[...]
-    endif
+    ;[...]
     ifndef _ROTFLAGS_DEFINED
       _ROTFLAGS_DEFINED equ <>
       ROTFLAGS_REGISTRATIONKEEPSALIVE equ 1h
@@ -127,7 +120,7 @@ ifndef __wtypes_h__
     DVASPECT_ICON equ 4
     DVASPECT_DOCPRINT equ 8
     tagDVASPECT typedef DVASPECT
-    
+
     STGC typedef SDWORD
     STGC_DEFAULT equ 0
     STGC_OVERWRITE equ 1
@@ -135,19 +128,19 @@ ifndef __wtypes_h__
     STGC_DANGEROUSLYCOMMITMERELYTODISKCACHE equ 4
     STGC_CONSOLIDATE equ 8
     tagSTGC typedef STGC
-    
+
     STGMOVE typedef SDWORD
     STGMOVE_MOVE equ 0
     STGMOVE_COPY equ 1
     STGMOVE_SHALLOWCOPY equ 2
     tagSTGMOVE typedef STGMOVE
-    
+
     STATFLAG typedef SDWORD
     STATFLAG_DEFAULT equ 0
     STATFLAG_NONAME equ 1
     STATFLAG_NOOPEN equ 2
     tagSTATFLAG typedef STATFLAG
-    
+
     HCONTEXT typedef ptr
     ifndef _LCID_DEFINED
       _LCID_DEFINED equ <>
@@ -157,9 +150,9 @@ ifndef __wtypes_h__
       _LANGID_DEFINED equ <>
       LANGID typedef USHORT
     endif
-    WDT_INPROC_CALL equ 48746457h
-    WDT_REMOTE_CALL equ 52746457h
-    WDT_INPROC64_CALL equ 50746457h
+    WDT_INPROC_CALL equ (48746457h)
+    WDT_REMOTE_CALL equ (52746457h)
+    WDT_INPROC64_CALL equ (50746457h)
     userCLIPFORMAT struct
       fContext LONG ?
       union u
@@ -268,11 +261,11 @@ ifndef __wtypes_h__
     wireHICON typedef ptr RemotableHandle
     wireHRGN typedef ptr RemotableHandle
     wireHMONITOR typedef ptr RemotableHandle
-    if 0
-      ;[...]
-    endif
+    ;[...]
     ifndef _TEXTMETRIC_DEFINED
+      ifndef _TEXTMETRIC_DEFINED
       _TEXTMETRIC_DEFINED equ <>
+      endif
       TEXTMETRICW struct 4
         tmHeight LONG ?
         tmAscent LONG ?
@@ -296,94 +289,64 @@ ifndef __wtypes_h__
         tmCharSet BYTE ?
       TEXTMETRICW ends
       tagTEXTMETRICW typedef TEXTMETRICW
-      PTEXTMETRICW typedef ptr tagTEXTMETRICW
-      
-      LPTEXTMETRICW typedef ptr tagTEXTMETRICW
-      
+      PTEXTMETRICW typedef ptr TEXTMETRICW
+      LPTEXTMETRICW typedef ptr TEXTMETRICW
     endif
-    ifndef _WIN32
-      ;[...]
-    endif
+    ;[...]
     wireHBITMAP typedef ptr userHBITMAP
     wireHPALETTE typedef ptr userHPALETTE
     wireHENHMETAFILE typedef ptr userHENHMETAFILE
     wireHMETAFILE typedef ptr userHMETAFILE
     wireHMETAFILEPICT typedef ptr userHMETAFILEPICT
-    if 0
-      ;[...]
-    endif
     HMETAFILEPICT typedef ptr
     externdef IWinTypes_v0_1_c_ifspec:RPC_IF_HANDLE
     externdef IWinTypes_v0_1_s_ifspec:RPC_IF_HANDLE
-  endif
-  if (_MSC_VER ge 800)
-    if _MSC_VER ge 1200
-    endif
   endif
   DATE typedef REAL8
   ifndef _tagCY_DEFINED
     _tagCY_DEFINED equ <>
     _CY_DEFINED equ <>
-    if 0
-      ;[...]
-    else
-      CY union
-        struct
-          Lo ULONG ?
-          Hi LONG ?
-        ends
-        int64 LONGLONG ?
-      CY ends
-      tagCY typedef CY
-    endif
+    ;[...]
+    CY union
+      struct
+        Lo ULONG ?
+        Hi LONG ?
+      ends
+      int64 LONGLONG ?
+    CY ends
+    tagCY typedef CY
   endif
   LPCY typedef ptr CY
-  if 0
-    ;[...]
-  else
-    DECIMAL struct
-      wReserved USHORT ?
-      union
-        struct
-          scale BYTE ?
-          sign BYTE ?
-        ends
-        signscale USHORT ?
+  ;[...]
+  DECIMAL struct
+    wReserved USHORT ?
+    union
+      struct
+        scale BYTE ?
+        sign BYTE ?
       ends
-      Hi32 ULONG ?
-      union DUMMYUNIONNAME2
-        struct DUMMYSTRUCTNAME2
-          Lo32 ULONG ?
-          Mid32 ULONG ?
-        ends
-        Lo64 ULONGLONG ?
+      signscale USHORT ?
+    ends
+    Hi32 ULONG ?
+    union
+      struct
+        Lo32 ULONG ?
+        Mid32 ULONG ?
       ends
-    DECIMAL ends
-    tagDEC typedef DECIMAL
-    DECIMAL_NEG equ (80h)
-    DECIMAL_SETZERO macro dec_
-      exitm <{ (dec_).Lo64 = 0 ; (dec_).Hi32 = 0 ; (dec_).signscale = 0 ; }>
-    endm
-  endif
+      Lo64 ULONGLONG ?
+    ends
+  DECIMAL ends
+  tagDEC typedef DECIMAL
+  DECIMAL_NEG equ (80h)
+  DECIMAL_SETZERO macro dec_
+    .err <DECIMAL_SETZERO: C code, not translated>
+    exitm <0>
+  endm
   LPDECIMAL typedef ptr DECIMAL
-  if (_MSC_VER ge 800)
-    if _MSC_VER ge 1200
-    else
-    endif
-  endif
   wireBSTR typedef ptr FLAGGED_WORD_BLOB
-  ifndef _PREFAST_
-    BSTR typedef ptr OLECHAR
-  else
-    ;[...]
-  endif
+  BSTR typedef ptr OLECHAR
   LPBSTR typedef ptr BSTR
   VARIANT_BOOL typedef SWORD
-  if  not __STDC__ and (_MSC_VER le 1000)
-    _VARIANT_BOOL typedef VARIANT_BOOL
-  else
-    _VARIANT_BOOL equ </ ## />
-  endif
   ifndef _tagBSTRBLOB_DEFINED
     _tagBSTRBLOB_DEFINED equ <>
     BSTRBLOB struct
@@ -391,11 +354,10 @@ ifndef __wtypes_h__
       pData POINTER ?
     BSTRBLOB ends
     tagBSTRBLOB typedef BSTRBLOB
-    LPBSTRBLOB typedef ptr tagBSTRBLOB
-    
+    LPBSTRBLOB typedef ptr BSTRBLOB
   endif
-  VARIANT_TRUE equ (VARIANT_BOOL ptr - 1)
-  VARIANT_FALSE equ (VARIANT_BOOL ptr 0)
+  VARIANT_TRUE equ (- 1)
+  VARIANT_FALSE equ (0)
   CLIPDATA struct
     cbSize ULONG ?
     ulClipFmt LONG ?
@@ -459,7 +421,7 @@ ifndef __wtypes_h__
   VT_ILLEGAL equ 0ffffh
   VT_ILLEGALMASKED equ 0fffh
   VT_TYPEMASK equ 0fffh
-  
+
   PROPID typedef ULONG
   ifndef PROPERTYKEY_DEFINED
     PROPERTYKEY_DEFINED equ <>
@@ -486,14 +448,14 @@ ifndef __wtypes_h__
   tagQUERYCONTEXT typedef QUERYCONTEXT
   TYSPEC typedef SDWORD
   TYSPEC_CLSID equ 0
-  TYSPEC_FILEEXT equ
-  TYSPEC_MIMETYPE equ
-  TYSPEC_FILENAME equ
-  TYSPEC_PROGID equ
-  TYSPEC_PACKAGENAME equ
-  TYSPEC_OBJECTID equ
+  TYSPEC_FILEEXT equ (TYSPEC_CLSID + 1)
+  TYSPEC_MIMETYPE equ (TYSPEC_FILEEXT + 1)
+  TYSPEC_FILENAME equ (TYSPEC_MIMETYPE + 1)
+  TYSPEC_PROGID equ (TYSPEC_FILENAME + 1)
+  TYSPEC_PACKAGENAME equ (TYSPEC_PROGID + 1)
+  TYSPEC_OBJECTID equ (TYSPEC_PACKAGENAME + 1)
   tagTYSPEC typedef TYSPEC
-  
+
   uCLSSPEC struct
     tyspec DWORD ?
     union tagged_union
@@ -513,12 +475,7 @@ ifndef __wtypes_h__
     ends
   uCLSSPEC ends
   __MIDL___MIDL_itf_wtypes_0000_0001_0001 typedef uCLSSPEC
-  if _MSC_VER ge 1200
-  endif
   externdef __MIDL_itf_wtypes_0000_0001_v0_0_c_ifspec:RPC_IF_HANDLE
   externdef __MIDL_itf_wtypes_0000_0001_v0_0_s_ifspec:RPC_IF_HANDLE
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

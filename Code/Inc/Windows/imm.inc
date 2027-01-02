@@ -1,16 +1,13 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\imm.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 14:44:53
+;(C) G. Friedrich April 2024
+;Source file: d:\objasm\projects\x\h2inc+\header\10.0.22000.0\um\imm.h
+;             Created on (UTC) 27/11/2026 12:29:21
+;             Last modified on (UTC) 11/09/2021 15:35:14
 
 include winapifamily.inc
 ifndef _IMM_
   _IMM_ equ <>
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
-  endif
+  ;[...]
   ifndef _IMM_SDK_DEFINED_
     _IMM_SDK_DEFINED_ equ <>
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
@@ -32,24 +29,20 @@ ifndef _IMM_
         ptCurrentPos POINT <>
         rcArea RECT <>
       COMPOSITIONFORM ends
-
       tagCOMPOSITIONFORM typedef COMPOSITIONFORM
       PCOMPOSITIONFORM typedef ptr COMPOSITIONFORM
       NPCOMPOSITIONFORM typedef ptr COMPOSITIONFORM
       LPCOMPOSITIONFORM typedef ptr COMPOSITIONFORM
-      
       CANDIDATEFORM struct
         dwIndex DWORD ?
         dwStyle DWORD ?
         ptCurrentPos POINT <>
         rcArea RECT <>
       CANDIDATEFORM ends
-
       tagCANDIDATEFORM typedef CANDIDATEFORM
       PCANDIDATEFORM typedef ptr CANDIDATEFORM
       NPCANDIDATEFORM typedef ptr CANDIDATEFORM
       LPCANDIDATEFORM typedef ptr CANDIDATEFORM
-      
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
       CANDIDATELIST struct
@@ -61,34 +54,28 @@ ifndef _IMM_
         dwPageSize DWORD ?
         dwOffset DWORD 1 dup (?)
       CANDIDATELIST ends
-
       tagCANDIDATELIST typedef CANDIDATELIST
       PCANDIDATELIST typedef ptr CANDIDATELIST
       NPCANDIDATELIST typedef ptr CANDIDATELIST
       LPCANDIDATELIST typedef ptr CANDIDATELIST
-      
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       REGISTERWORDA struct
         lpReading LPSTR ?
         lpWord LPSTR ?
       REGISTERWORDA ends
-
       tagREGISTERWORDA typedef REGISTERWORDA
       PREGISTERWORDA typedef ptr REGISTERWORDA
       NPREGISTERWORDA typedef ptr REGISTERWORDA
       LPREGISTERWORDA typedef ptr REGISTERWORDA
-      
       REGISTERWORDW struct
         lpReading LPWSTR ?
         lpWord LPWSTR ?
       REGISTERWORDW ends
-
       tagREGISTERWORDW typedef REGISTERWORDW
       PREGISTERWORDW typedef ptr REGISTERWORDW
       NPREGISTERWORDW typedef ptr REGISTERWORDW
       LPREGISTERWORDW typedef ptr REGISTERWORDW
-      
       ifdef UNICODE
         REGISTERWORD typedef REGISTERWORDW
         PREGISTERWORD typedef PREGISTERWORDW
@@ -113,12 +100,10 @@ ifndef _IMM_
           dwTargetStrLen DWORD ?
           dwTargetStrOffset DWORD ?
         RECONVERTSTRING ends
-
         tagRECONVERTSTRING typedef RECONVERTSTRING
         PRECONVERTSTRING typedef ptr RECONVERTSTRING
         NPRECONVERTSTRING typedef ptr RECONVERTSTRING
         LPRECONVERTSTRING typedef ptr RECONVERTSTRING
-        
       endif
     endif
     STYLE_DESCRIPTION_SIZE equ 32
@@ -127,22 +112,18 @@ ifndef _IMM_
         dwStyle DWORD ?
         szDescription CHAR STYLE_DESCRIPTION_SIZE dup (?)
       STYLEBUFA ends
-
       tagSTYLEBUFA typedef STYLEBUFA
       PSTYLEBUFA typedef ptr STYLEBUFA
       NPSTYLEBUFA typedef ptr STYLEBUFA
       LPSTYLEBUFA typedef ptr STYLEBUFA
-      
       STYLEBUFW struct
         dwStyle DWORD ?
         szDescription WCHAR STYLE_DESCRIPTION_SIZE dup (?)
       STYLEBUFW ends
-
       tagSTYLEBUFW typedef STYLEBUFW
       PSTYLEBUFW typedef ptr STYLEBUFW
       NPSTYLEBUFW typedef ptr STYLEBUFW
       LPSTYLEBUFW typedef ptr STYLEBUFW
-      
       ifdef UNICODE
         STYLEBUF typedef STYLEBUFW
         PSTYLEBUF typedef PSTYLEBUFW
@@ -169,12 +150,10 @@ ifndef _IMM_
           szString CHAR IMEMENUITEM_STRING_SIZE dup (?)
           hbmpItem HBITMAP ?
         IMEMENUITEMINFOA ends
-
         tagIMEMENUITEMINFOA typedef IMEMENUITEMINFOA
         PIMEMENUITEMINFOA typedef ptr IMEMENUITEMINFOA
         NPIMEMENUITEMINFOA typedef ptr IMEMENUITEMINFOA
         LPIMEMENUITEMINFOA typedef ptr IMEMENUITEMINFOA
-        
         IMEMENUITEMINFOW struct
           cbSize UINT ?
           fType UINT ?
@@ -186,12 +165,10 @@ ifndef _IMM_
           szString WCHAR IMEMENUITEM_STRING_SIZE dup (?)
           hbmpItem HBITMAP ?
         IMEMENUITEMINFOW ends
-
         tagIMEMENUITEMINFOW typedef IMEMENUITEMINFOW
         PIMEMENUITEMINFOW typedef ptr IMEMENUITEMINFOW
         NPIMEMENUITEMINFOW typedef ptr IMEMENUITEMINFOW
         LPIMEMENUITEMINFOW typedef ptr IMEMENUITEMINFOW
-        
         ifdef UNICODE
           IMEMENUITEMINFO typedef IMEMENUITEMINFOW
           PIMEMENUITEMINFO typedef PIMEMENUITEMINFOW
@@ -210,14 +187,13 @@ ifndef _IMM_
           cLineHeight UINT ?
           rcDocument RECT <>
         IMECHARPOSITION ends
-
         tagIMECHARPOSITION typedef IMECHARPOSITION
         PIMECHARPOSITION typedef ptr IMECHARPOSITION
         NPIMECHARPOSITION typedef ptr IMECHARPOSITION
         LPIMECHARPOSITION typedef ptr IMECHARPOSITION
-        
         TYPE_IMCENUMPROC typedef proto WIN_STD_CALL_CONV :HIMC, :LPARAM
         IMCENUMPROC typedef ptr TYPE_IMCENUMPROC
+
       endif
     endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
@@ -226,7 +202,9 @@ ifndef _IMM_
       ifdef UNICODE
         ImmInstallIME equ <ImmInstallIMEW>
       else
+        ifndef ImmInstallIME
         ImmInstallIME equ <ImmInstallIMEA>
+        endif
       endif
       ImmGetDefaultIMEWnd proto WIN_STD_CALL_CONV :HWND
       ImmGetDescriptionA proto WIN_STD_CALL_CONV :HKL, :LPSTR, :UINT
@@ -234,14 +212,18 @@ ifndef _IMM_
       ifdef UNICODE
         ImmGetDescription equ <ImmGetDescriptionW>
       else
+        ifndef ImmGetDescription
         ImmGetDescription equ <ImmGetDescriptionA>
+        endif
       endif
       ImmGetIMEFileNameA proto WIN_STD_CALL_CONV :HKL, :LPSTR, :UINT
       ImmGetIMEFileNameW proto WIN_STD_CALL_CONV :HKL, :LPWSTR, :UINT
       ifdef UNICODE
         ImmGetIMEFileName equ <ImmGetIMEFileNameW>
       else
+        ifndef ImmGetIMEFileName
         ImmGetIMEFileName equ <ImmGetIMEFileNameA>
+        endif
       endif
       ImmGetProperty proto WIN_STD_CALL_CONV :HKL, :DWORD
       ImmIsIME proto WIN_STD_CALL_CONV :HKL
@@ -259,35 +241,45 @@ ifndef _IMM_
       ifdef UNICODE
         ImmGetCompositionString equ <ImmGetCompositionStringW>
       else
+        ifndef ImmGetCompositionString
         ImmGetCompositionString equ <ImmGetCompositionStringA>
+        endif
       endif
       ImmSetCompositionStringA proto WIN_STD_CALL_CONV :HIMC, :DWORD, :LPVOID, :DWORD, :LPVOID, :DWORD
       ImmSetCompositionStringW proto WIN_STD_CALL_CONV :HIMC, :DWORD, :LPVOID, :DWORD, :LPVOID, :DWORD
       ifdef UNICODE
         ImmSetCompositionString equ <ImmSetCompositionStringW>
       else
+        ifndef ImmSetCompositionString
         ImmSetCompositionString equ <ImmSetCompositionStringA>
+        endif
       endif
       ImmGetCandidateListCountA proto WIN_STD_CALL_CONV :HIMC, :LPDWORD
       ImmGetCandidateListCountW proto WIN_STD_CALL_CONV :HIMC, :LPDWORD
       ifdef UNICODE
         ImmGetCandidateListCount equ <ImmGetCandidateListCountW>
       else
+        ifndef ImmGetCandidateListCount
         ImmGetCandidateListCount equ <ImmGetCandidateListCountA>
+        endif
       endif
       ImmGetCandidateListA proto WIN_STD_CALL_CONV :HIMC, :DWORD, :LPCANDIDATELIST, :DWORD
       ImmGetCandidateListW proto WIN_STD_CALL_CONV :HIMC, :DWORD, :LPCANDIDATELIST, :DWORD
       ifdef UNICODE
         ImmGetCandidateList equ <ImmGetCandidateListW>
       else
+        ifndef ImmGetCandidateList
         ImmGetCandidateList equ <ImmGetCandidateListA>
+        endif
       endif
       ImmGetGuideLineA proto WIN_STD_CALL_CONV :HIMC, :DWORD, :LPSTR, :DWORD
       ImmGetGuideLineW proto WIN_STD_CALL_CONV :HIMC, :DWORD, :LPWSTR, :DWORD
       ifdef UNICODE
         ImmGetGuideLine equ <ImmGetGuideLineW>
       else
+        ifndef ImmGetGuideLine
         ImmGetGuideLine equ <ImmGetGuideLineA>
+        endif
       endif
       ImmGetConversionStatus proto WIN_STD_CALL_CONV :HIMC, :LPDWORD, :LPDWORD
       ImmSetConversionStatus proto WIN_STD_CALL_CONV :HIMC, :DWORD, :DWORD
@@ -299,14 +291,18 @@ ifndef _IMM_
         ifdef UNICODE
           ImmGetCompositionFont equ <ImmGetCompositionFontW>
         else
+          ifndef ImmGetCompositionFont
           ImmGetCompositionFont equ <ImmGetCompositionFontA>
+          endif
         endif
         ImmSetCompositionFontA proto WIN_STD_CALL_CONV :HIMC, :LPLOGFONTA
         ImmSetCompositionFontW proto WIN_STD_CALL_CONV :HIMC, :LPLOGFONTW
         ifdef UNICODE
           ImmSetCompositionFont equ <ImmSetCompositionFontW>
         else
+          ifndef ImmSetCompositionFont
           ImmSetCompositionFont equ <ImmSetCompositionFontA>
+          endif
         endif
       endif
       ImmConfigureIMEA proto WIN_STD_CALL_CONV :HKL, :HWND, :DWORD, :LPVOID
@@ -314,21 +310,27 @@ ifndef _IMM_
       ifdef UNICODE
         ImmConfigureIME equ <ImmConfigureIMEW>
       else
+        ifndef ImmConfigureIME
         ImmConfigureIME equ <ImmConfigureIMEA>
+        endif
       endif
       ImmEscapeA proto WIN_STD_CALL_CONV :HKL, :HIMC, :UINT, :LPVOID
       ImmEscapeW proto WIN_STD_CALL_CONV :HKL, :HIMC, :UINT, :LPVOID
       ifdef UNICODE
         ImmEscape equ <ImmEscapeW>
       else
+        ifndef ImmEscape
         ImmEscape equ <ImmEscapeA>
+        endif
       endif
       ImmGetConversionListA proto WIN_STD_CALL_CONV :HKL, :HIMC, :LPCSTR, :LPCANDIDATELIST, :DWORD, :UINT
       ImmGetConversionListW proto WIN_STD_CALL_CONV :HKL, :HIMC, :LPCWSTR, :LPCANDIDATELIST, :DWORD, :UINT
       ifdef UNICODE
         ImmGetConversionList equ <ImmGetConversionListW>
       else
+        ifndef ImmGetConversionList
         ImmGetConversionList equ <ImmGetConversionListA>
+        endif
       endif
       ImmNotifyIME proto WIN_STD_CALL_CONV :HIMC, :DWORD, :DWORD, :DWORD
       ImmGetStatusWindowPos proto WIN_STD_CALL_CONV :HIMC, :LPPOINT
@@ -342,45 +344,59 @@ ifndef _IMM_
       ifdef UNICODE
         ImmIsUIMessage equ <ImmIsUIMessageW>
       else
+        ifndef ImmIsUIMessage
         ImmIsUIMessage equ <ImmIsUIMessageA>
+        endif
       endif
       ImmGetVirtualKey proto WIN_STD_CALL_CONV :HWND
       TYPE_REGISTERWORDENUMPROCA typedef proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :LPCSTR, :LPVOID
       REGISTERWORDENUMPROCA typedef ptr TYPE_REGISTERWORDENUMPROCA
+
       TYPE_REGISTERWORDENUMPROCW typedef proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD, :LPCWSTR, :LPVOID
       REGISTERWORDENUMPROCW typedef ptr TYPE_REGISTERWORDENUMPROCW
+
       ifdef UNICODE
         REGISTERWORDENUMPROC equ <REGISTERWORDENUMPROCW>
       else
+        ifndef REGISTERWORDENUMPROC
         REGISTERWORDENUMPROC equ <REGISTERWORDENUMPROCA>
+        endif
       endif
       ImmRegisterWordA proto WIN_STD_CALL_CONV :HKL, :LPCSTR, :DWORD, :LPCSTR
       ImmRegisterWordW proto WIN_STD_CALL_CONV :HKL, :LPCWSTR, :DWORD, :LPCWSTR
       ifdef UNICODE
         ImmRegisterWord equ <ImmRegisterWordW>
       else
+        ifndef ImmRegisterWord
         ImmRegisterWord equ <ImmRegisterWordA>
+        endif
       endif
       ImmUnregisterWordA proto WIN_STD_CALL_CONV :HKL, :LPCSTR, :DWORD, :LPCSTR
       ImmUnregisterWordW proto WIN_STD_CALL_CONV :HKL, :LPCWSTR, :DWORD, :LPCWSTR
       ifdef UNICODE
         ImmUnregisterWord equ <ImmUnregisterWordW>
       else
+        ifndef ImmUnregisterWord
         ImmUnregisterWord equ <ImmUnregisterWordA>
+        endif
       endif
       ImmGetRegisterWordStyleA proto WIN_STD_CALL_CONV :HKL, :UINT, :LPSTYLEBUFA
       ImmGetRegisterWordStyleW proto WIN_STD_CALL_CONV :HKL, :UINT, :LPSTYLEBUFW
       ifdef UNICODE
         ImmGetRegisterWordStyle equ <ImmGetRegisterWordStyleW>
       else
+        ifndef ImmGetRegisterWordStyle
         ImmGetRegisterWordStyle equ <ImmGetRegisterWordStyleA>
+        endif
       endif
       ImmEnumRegisterWordA proto WIN_STD_CALL_CONV :HKL, :REGISTERWORDENUMPROCA, :LPCSTR, :DWORD, :LPCSTR, :LPVOID
       ImmEnumRegisterWordW proto WIN_STD_CALL_CONV :HKL, :REGISTERWORDENUMPROCW, :LPCWSTR, :DWORD, :LPCWSTR, :LPVOID
       ifdef UNICODE
         ImmEnumRegisterWord equ <ImmEnumRegisterWordW>
       else
+        ifndef ImmEnumRegisterWord
         ImmEnumRegisterWord equ <ImmEnumRegisterWordA>
+        endif
       endif
       if (WINVER ge 040Ah)
         ImmDisableIME proto WIN_STD_CALL_CONV :DWORD
@@ -390,7 +406,9 @@ ifndef _IMM_
         ifdef UNICODE
           ImmGetImeMenuItems equ <ImmGetImeMenuItemsW>
         else
+          ifndef ImmGetImeMenuItems
           ImmGetImeMenuItems equ <ImmGetImeMenuItemsA>
+          endif
         endif
         ImmDisableTextFrameService proto WIN_STD_CALL_CONV :DWORD
       endif
@@ -426,9 +444,15 @@ ifndef _IMM_
     CPS_CONVERT equ 0002h
     CPS_REVERT equ 0003h
     CPS_CANCEL equ 0004h
+    ifndef MOD_ALT
     MOD_ALT equ 0001h
+    endif
+    ifndef MOD_CONTROL
     MOD_CONTROL equ 0002h
+    endif
+    ifndef MOD_SHIFT
     MOD_SHIFT equ 0004h
+    endif
     MOD_LEFT equ 8000h
     MOD_RIGHT equ 4000h
     MOD_ON_KEYUP equ 0800h
@@ -505,16 +529,16 @@ ifndef _IMM_
     GL_ID_REVERSECONVERSION equ 00000029h
     GL_ID_PRIVATE_FIRST equ 00008000h
     GL_ID_PRIVATE_LAST equ 0000FFFFh
-    IGP_GETIMEVERSION equ -4
+    IGP_GETIMEVERSION equ (- 4)
     IGP_PROPERTY equ 00000004h
     IGP_CONVERSION equ 00000008h
     IGP_SENTENCE equ 0000000ch
     IGP_UI equ 00000010h
     IGP_SETCOMPSTR equ 00000014h
     IGP_SELECT equ 00000018h
-    SCS_SETSTR equ <(GCS_COMPREADSTR or GCS_COMPSTR)>
-    SCS_CHANGEATTR equ <(GCS_COMPREADATTR or GCS_COMPATTR)>
-    SCS_CHANGECLAUSE equ <(GCS_COMPREADCLAUSE or GCS_COMPCLAUSE)>
+    SCS_SETSTR equ (GCS_COMPREADSTR or GCS_COMPSTR)
+    SCS_CHANGEATTR equ (GCS_COMPREADATTR or GCS_COMPATTR)
+    SCS_CHANGECLAUSE equ (GCS_COMPREADCLAUSE or GCS_COMPCLAUSE)
     SCS_SETRECONVERTSTRING equ 00010000h
     SCS_QUERYRECONVERTSTRING equ 00020000h
     ATTR_INPUT equ 00h
@@ -576,8 +600,8 @@ ifndef _IMM_
       IMR_QUERYCHARPOSITION equ 0006h
       IMR_DOCUMENTFEED equ 0007h
     endif
-    IMM_ERROR_NODATA equ -1
-    IMM_ERROR_GENERAL equ -2
+    IMM_ERROR_NODATA equ (- 1)
+    IMM_ERROR_GENERAL equ (- 2)
     IME_CONFIG_GENERAL equ 1
     IME_CONFIG_REGISTERWORD equ 2
     IME_CONFIG_SELECTDICTIONARY equ 3
@@ -626,10 +650,5 @@ ifndef _IMM_
     SOFTKEYBOARD_TYPE_T1 equ 0001h
     SOFTKEYBOARD_TYPE_C1 equ 0002h
   endif
-  if _MSC_VER ge 1200
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

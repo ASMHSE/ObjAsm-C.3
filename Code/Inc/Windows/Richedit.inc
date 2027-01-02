@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\Richedit.h', last modified: 19/04/2018 10:46
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\richedit.h
+;             Created on (UTC) 21/06/2021 18:01:22
+;             Last modified on (UTC) 21/06/2021 18:01:22
 
 ifndef _RICHEDIT_
   _RICHEDIT_ equ <>
@@ -9,13 +10,8 @@ ifndef _RICHEDIT_
   include wtypes.inc
   include objbase.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    ifdef _WIN32
-      include pshpack4.inc
-    elseif  not Defined(RC_INVOKED)
-    endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    @PackPush 4
+    ;[...]
     ifndef _RICHEDIT_VER
       _RICHEDIT_VER equ 0810h
     endif
@@ -28,35 +24,55 @@ ifndef _RICHEDIT_
     ifndef MACPORT
       RICHEDIT_CLASSW equ <L("RichEdit20W")>
     else
+      ifndef RICHEDIT_CLASSW
       RICHEDIT_CLASSW equ <TEXT("RichEdit20W")>
+      endif
     endif
     if (_RICHEDIT_VER ge 0200h)
       ifdef UNICODE
         RICHEDIT_CLASS equ <RICHEDIT_CLASSW>
       else
+        ifndef RICHEDIT_CLASS
         RICHEDIT_CLASS equ <RICHEDIT_CLASSA>
+        endif
       endif
     else
+      ifndef RICHEDIT_CLASS
       RICHEDIT_CLASS equ <RICHEDIT_CLASS10A>
+      endif
     endif
     ifndef WM_CONTEXTMENU
+      ifndef WM_CONTEXTMENU
       WM_CONTEXTMENU equ 007Bh
+      endif
     endif
     ifndef WM_UNICHAR
+      ifndef WM_UNICHAR
       WM_UNICHAR equ 0109h
+      endif
     endif
     ifndef WM_PRINTCLIENT
+      ifndef WM_PRINTCLIENT
       WM_PRINTCLIENT equ 0318h
+      endif
     endif
     ifndef EM_GETLIMITTEXT
+      ifndef EM_GETLIMITTEXT
       EM_GETLIMITTEXT equ (WM_USER + 37)
+      endif
     endif
     ifndef EM_POSFROMCHAR
+      ifndef EM_POSFROMCHAR
       EM_POSFROMCHAR equ (WM_USER + 38)
+      endif
+      ifndef EM_CHARFROMPOS
       EM_CHARFROMPOS equ (WM_USER + 39)
+      endif
     endif
     ifndef EM_SCROLLCARET
+      ifndef EM_SCROLLCARET
       EM_SCROLLCARET equ (WM_USER + 49)
+      endif
     endif
     EM_CANPASTE equ (WM_USER + 50)
     EM_DISPLAYBAND equ (WM_USER + 51)
@@ -88,10 +104,8 @@ ifndef _RICHEDIT_
     EM_SETOPTIONS equ (WM_USER + 77)
     EM_GETOPTIONS equ (WM_USER + 78)
     EM_FINDTEXTEX equ (WM_USER + 79)
-    ifdef _WIN32
-      EM_GETWORDBREAKPROCEX equ (WM_USER + 80)
-      EM_SETWORDBREAKPROCEX equ (WM_USER + 81)
-    endif
+    EM_GETWORDBREAKPROCEX equ (WM_USER + 80)
+    EM_SETWORDBREAKPROCEX equ (WM_USER + 81)
     EM_SETUNDOLIMIT equ (WM_USER + 82)
     EM_REDO equ (WM_USER + 84)
     EM_CANREDO equ (WM_USER + 85)
@@ -108,7 +122,7 @@ ifndef _RICHEDIT_
     TM_SINGLECODEPAGE equ 16
     TM_MULTICODEPAGE equ 32
     tagTextMode typedef TEXTMODE
-    
+
     EM_AUTOURLDETECT equ (WM_USER + 91)
     if (_RICHEDIT_VER ge 0800h)
       AURL_ENABLEURL equ 1
@@ -224,8 +238,12 @@ ifndef _RICHEDIT_
     EM_GETSCROLLPOS equ (WM_USER + 221)
     EM_SETSCROLLPOS equ (WM_USER + 222)
     EM_SETFONTSIZE equ (WM_USER + 223)
+    ifndef EM_GETZOOM
     EM_GETZOOM equ (WM_USER + 224)
+    endif
+    ifndef EM_SETZOOM
     EM_SETZOOM equ (WM_USER + 225)
+    endif
     EM_GETVIEWKIND equ (WM_USER + 226)
     EM_SETVIEWKIND equ (WM_USER + 227)
     EM_GETPAGE equ (WM_USER + 228)
@@ -265,7 +283,7 @@ ifndef _RICHEDIT_
     CTFMODEBIAS_HALFWIDTHALPHANUMERIC equ 000Ch
     IMF_SMODE_PLAURALCLAUSE equ 0001h
     IMF_SMODE_NONE equ 0002h
-    IMECOMPTEXT struct
+    IMECOMPTEXT struct @Align
       cb LONG ?
       flags DWORD ?
     IMECOMPTEXT ends
@@ -284,7 +302,7 @@ ifndef _RICHEDIT_
     VM_PAGE equ 9
     if (_RICHEDIT_VER ge 0800h)
       EM_INSERTTABLE equ (WM_USER + 232)
-      TABLEROWPARMS struct
+      TABLEROWPARMS struct @Align
         cbRow BYTE ?
         cbCell BYTE ?
         cCell BYTE ?
@@ -292,17 +310,25 @@ ifndef _RICHEDIT_
         dxCellMargin LONG ?
         dxIndent LONG ?
         dyHeight LONG ?
-        TABLEROWPARMS_??75 record nAlignment_??75:3, fRTL_??75:1, fKeep_??75:1, fKeepFollow_??75:1, fWrap_??75:1, fIdentCells_??75:1
-        TABLEROWPARMS_??75 <>
+        TABLEROWPARMS_REC record TABLEROWPARMS_REC_Filler:24, TABLEROWPARMS_REC_fIdentCells:1, TABLEROWPARMS_REC_fWrap:1, TABLEROWPARMS_REC_fKeepFollow:1, TABLEROWPARMS_REC_fKeep:1, TABLEROWPARMS_REC_fRTL:1, TABLEROWPARMS_REC_nAlignment:3
+        ifdef __UASM__
+        TABLEROWPARMS_BITS TABLEROWPARMS_REC <>
+        else
+        TABLEROWPARMS_BITS DWORD ?
+        endif
         cpStartRow LONG ?
         bTableLevel BYTE ?
         iCell BYTE ?
       TABLEROWPARMS ends
       _tableRowParms typedef TABLEROWPARMS
-      TABLECELLPARMS struct
+      TABLECELLPARMS struct @Align
         dxWidth LONG ?
-        TABLECELLPARMS_??76 record nVertAlign_??76:2, fMergeTop_??76:1, fMergePrev_??76:1, fVertical_??76:1, fMergeStart_??76:1, fMergeCont_??76:1
-        TABLECELLPARMS_??76 <>
+        TABLECELLPARMS_REC record TABLECELLPARMS_REC_Filler:9, TABLECELLPARMS_REC_fMergeCont:1, TABLECELLPARMS_REC_fMergeStart:1, TABLECELLPARMS_REC_fVertical:1, TABLECELLPARMS_REC_fMergePrev:1, TABLECELLPARMS_REC_fMergeTop:1, TABLECELLPARMS_REC_nVertAlign:2
+        ifdef __UASM__
+        TABLECELLPARMS_BITS TABLECELLPARMS_REC <>
+        else
+        TABLECELLPARMS_BITS WORD ?
+        endif
         wShading WORD ?
         dxBrdrLeft SHORT_ ?
         dyBrdrTop SHORT_ ?
@@ -321,6 +347,7 @@ ifndef _RICHEDIT_
       EM_CALLAUTOCORRECTPROC equ (WM_USER + 255)
       TYPE_AutoCorrectProc typedef proto WIN_STD_CALL_CONV :LANGID, :ptr WCHAR, :ptr WCHAR, :LONG, :ptr LONG
       AutoCorrectProc typedef ptr TYPE_AutoCorrectProc
+
       ATP_NOCHANGE equ 0
       ATP_CHANGE equ 1
       ATP_NODELIMITER equ 2
@@ -354,7 +381,7 @@ ifndef _RICHEDIT_
       RTO_SHOWHANDLES equ 1
       RTO_DISABLEHANDLES equ 2
       RTO_READINGMODE equ 3
-      RICHEDIT_IMAGE_PARAMETERS struct
+      RICHEDIT_IMAGE_PARAMETERS struct @Align
         xWidth LONG ?
         yHeight LONG ?
         Ascent LONG ?
@@ -386,7 +413,7 @@ ifndef _RICHEDIT_
       EN_CLIPFORMAT equ 0712h
       EN_STARTCOMPOSITION equ 0713h
       EN_ENDCOMPOSITION equ 0714h
-      ENDCOMPOSITIONNOTIFY struct
+      ENDCOMPOSITIONNOTIFY struct @Align
         nmhdr NMHDR <>
         dwCode DWORD ?
       ENDCOMPOSITIONNOTIFY ends
@@ -477,10 +504,9 @@ ifndef _RICHEDIT_
     WBF_ISWHITE equ (10h)
     WBF_BREAKLINE equ (20h)
     WBF_BREAKAFTER equ (40h)
-    ifdef _WIN32
-      TYPE_EDITWORDBREAKPROCEX typedef proto WIN_STD_CALL_CONV :ptr SBYTE, :LONG, :BYTE, :INT_
-      EDITWORDBREAKPROCEX typedef ptr TYPE_EDITWORDBREAKPROCEX
-    endif
+    TYPE_EDITWORDBREAKPROCEX typedef proto WIN_STD_CALL_CONV :ptr SBYTE, :LONG, :BYTE, :INT_
+    EDITWORDBREAKPROCEX typedef ptr TYPE_EDITWORDBREAKPROCEX
+
     CHARFORMATA struct 4
       cbSize UINT ?
       dwMask DWORD ?
@@ -509,85 +535,88 @@ ifndef _RICHEDIT_
       ifdef UNICODE
         CHARFORMAT equ <CHARFORMATW>
       else
+        ifndef CHARFORMAT
         CHARFORMAT equ <CHARFORMATA>
+        endif
       endif
     else
+      ifndef CHARFORMAT
       CHARFORMAT equ <CHARFORMATA>
+      endif
     endif
-    if Defined(__cplusplus)
-      ;[...]
-    else
-      CHARFORMAT2W struct 4
-        cbSize UINT ?
-        dwMask DWORD ?
-        dwEffects DWORD ?
-        yHeight LONG ?
-        yOffset LONG ?
-        crTextColor COLORREF ?
-        bCharSet BYTE ?
-        bPitchAndFamily BYTE ?
-        szFaceName WCHAR LF_FACESIZE dup (?)
-        wWeight WORD ?
-        sSpacing SHORT_ ?
-        crBackColor COLORREF ?
-        lcid LCID ?
-        if (_RICHEDIT_VER ge 0500h)
-          union
-            dwReserved DWORD ?
-            dwCookie DWORD ?
-          ends
-        else
+    ;[...]
+    CHARFORMAT2W struct @Align
+      cbSize UINT ?
+      dwMask DWORD ?
+      dwEffects DWORD ?
+      yHeight LONG ?
+      yOffset LONG ?
+      crTextColor COLORREF ?
+      bCharSet BYTE ?
+      bPitchAndFamily BYTE ?
+      szFaceName WCHAR LF_FACESIZE dup (?)
+      wWeight WORD ?
+      sSpacing SHORT_ ?
+      crBackColor COLORREF ?
+      lcid LCID ?
+      if (_RICHEDIT_VER ge 0500h)
+        union
           dwReserved DWORD ?
-        endif
-        sStyle SHORT_ ?
-        wKerning WORD ?
-        bUnderlineType BYTE ?
-        bAnimation BYTE ?
-        bRevAuthor BYTE ?
-        if (_RICHEDIT_VER ge 0800h)
-          bUnderlineColor BYTE ?
-        endif
-      CHARFORMAT2W ends
-      _charformat2w typedef CHARFORMAT2W
-      CHARFORMAT2A struct 4
-        cbSize UINT ?
-        dwMask DWORD ?
-        dwEffects DWORD ?
-        yHeight LONG ?
-        yOffset LONG ?
-        crTextColor COLORREF ?
-        bCharSet BYTE ?
-        bPitchAndFamily BYTE ?
-        szFaceName SBYTE LF_FACESIZE dup (?)
-        wWeight WORD ?
-        sSpacing SHORT_ ?
-        crBackColor COLORREF ?
-        lcid LCID ?
-        if (_RICHEDIT_VER ge 0500h)
-          union
-            dwReserved DWORD ?
-            dwCookie DWORD ?
-          ends
-        else
+          dwCookie DWORD ?
+        ends
+      else
+        dwReserved DWORD ?
+      endif
+      sStyle SHORT_ ?
+      wKerning WORD ?
+      bUnderlineType BYTE ?
+      bAnimation BYTE ?
+      bRevAuthor BYTE ?
+      if (_RICHEDIT_VER ge 0800h)
+        bUnderlineColor BYTE ?
+      endif
+    CHARFORMAT2W ends
+    _charformat2w typedef CHARFORMAT2W
+    CHARFORMAT2A struct @Align
+      cbSize UINT ?
+      dwMask DWORD ?
+      dwEffects DWORD ?
+      yHeight LONG ?
+      yOffset LONG ?
+      crTextColor COLORREF ?
+      bCharSet BYTE ?
+      bPitchAndFamily BYTE ?
+      szFaceName SBYTE LF_FACESIZE dup (?)
+      wWeight WORD ?
+      sSpacing SHORT_ ?
+      crBackColor COLORREF ?
+      lcid LCID ?
+      if (_RICHEDIT_VER ge 0500h)
+        union
           dwReserved DWORD ?
-        endif
-        sStyle SHORT_ ?
-        wKerning WORD ?
-        bUnderlineType BYTE ?
-        bAnimation BYTE ?
-        bRevAuthor BYTE ?
-        if (_RICHEDIT_VER ge 0800h)
-          bUnderlineColor BYTE ?
-        endif
-      CHARFORMAT2A ends
-      _charformat2a typedef CHARFORMAT2A
-    endif
+          dwCookie DWORD ?
+        ends
+      else
+        dwReserved DWORD ?
+      endif
+      sStyle SHORT_ ?
+      wKerning WORD ?
+      bUnderlineType BYTE ?
+      bAnimation BYTE ?
+      bRevAuthor BYTE ?
+      if (_RICHEDIT_VER ge 0800h)
+        bUnderlineColor BYTE ?
+      endif
+    CHARFORMAT2A ends
+    _charformat2a typedef CHARFORMAT2A
     ifdef UNICODE
       CHARFORMAT2 equ <CHARFORMAT2W>
     else
+      ifndef CHARFORMAT2
       CHARFORMAT2 equ <CHARFORMAT2A>
+      endif
     endif
-    CHARFORMATDELTA equ <(sizeof(CHARFORMAT2) - sizeof(CHARFORMAT))>
+    CHARFORMATDELTA equ (sizeof(CHARFORMAT2) - sizeof(CHARFORMAT))
     CFM_BOLD equ 00000001h
     CFM_ITALIC equ 00000002h
     CFM_UNDERLINE equ 00000004h
@@ -629,15 +658,17 @@ ifndef _RICHEDIT_
     endif
     CFM_LCID equ 02000000h
     CFM_BACKCOLOR equ 04000000h
-    CFM_SUBSCRIPT equ <(CFE_SUBSCRIPT or CFE_SUPERSCRIPT)>
+    CFM_SUBSCRIPT equ (CFE_SUBSCRIPT or CFE_SUPERSCRIPT)
     CFM_SUPERSCRIPT equ <CFM_SUBSCRIPT>
-    CFM_EFFECTS equ <(CFM_BOLD or CFM_ITALIC or CFM_UNDERLINE or CFM_COLOR or CFM_STRIKEOUT or CFE_PROTECTED or CFM_LINK)>
-    CFM_ALL equ <(CFM_EFFECTS or CFM_SIZE or CFM_FACE or CFM_OFFSET or CFM_CHARSET)>
-    CFM_EFFECTS2 equ <(CFM_EFFECTS or CFM_DISABLED or CFM_SMALLCAPS or CFM_ALLCAPS or CFM_HIDDEN or CFM_OUTLINE or CFM_SHADOW or CFM_EMBOSS or CFM_IMPRINT or CFM_REVISED or CFM_SUBSCRIPT or CFM_SUPERSCRIPT or CFM_BACKCOLOR)>
+    CFM_EFFECTS equ (CFM_BOLD or CFM_ITALIC or CFM_UNDERLINE or CFM_COLOR or CFM_STRIKEOUT or CFE_PROTECTED or CFM_LINK)
+    CFM_ALL equ (CFM_EFFECTS or CFM_SIZE or CFM_FACE or CFM_OFFSET or CFM_CHARSET)
+    CFM_EFFECTS2 equ (CFM_EFFECTS or CFM_DISABLED or CFM_SMALLCAPS or CFM_ALLCAPS or CFM_HIDDEN or CFM_OUTLINE or CFM_SHADOW or CFM_EMBOSS or CFM_IMPRINT or CFM_REVISED or CFM_SUBSCRIPT or CFM_SUPERSCRIPT or CFM_BACKCOLOR)
     if (_RICHEDIT_VER ge 0600h)
-      CFM_ALL2 equ <(CFM_ALL or CFM_EFFECTS2 or CFM_BACKCOLOR or CFM_LCID or CFM_UNDERLINETYPE or CFM_WEIGHT or CFM_REVAUTHOR or CFM_SPACING or CFM_KERNING or CFM_STYLE or CFM_ANIMATION or CFM_COOKIE)>
+      CFM_ALL2 equ (CFM_ALL or CFM_EFFECTS2 or CFM_BACKCOLOR or CFM_LCID or CFM_UNDERLINETYPE or CFM_WEIGHT or CFM_REVAUTHOR or CFM_SPACING or CFM_KERNING or CFM_STYLE or CFM_ANIMATION or CFM_COOKIE)
     else
-      CFM_ALL2 equ <(CFM_ALL or CFM_EFFECTS2 or CFM_BACKCOLOR or CFM_LCID or CFM_UNDERLINETYPE or CFM_WEIGHT or CFM_REVAUTHOR or CFM_SPACING or CFM_KERNING or CFM_STYLE or CFM_ANIMATION)>
+      ifndef CFM_ALL2
+      CFM_ALL2 equ (CFM_ALL or CFM_EFFECTS2 or CFM_BACKCOLOR or CFM_LCID or CFM_UNDERLINETYPE or CFM_WEIGHT or CFM_REVAUTHOR or CFM_SPACING or CFM_KERNING or CFM_STYLE or CFM_ANIMATION)
+      endif
     endif
     CFE_SMALLCAPS equ <CFM_SMALLCAPS>
     CFE_ALLCAPS equ <CFM_ALLCAPS>
@@ -655,7 +686,7 @@ ifndef _RICHEDIT_
     CFM_MATHNOBUILDUP equ 08000000h
     CFM_MATH equ 10000000h
     CFM_MATHORDINARY equ 20000000h
-    CFM_ALLEFFECTS equ <(CFM_EFFECTS2 or CFM_FONTBOUND or CFM_EXTENDED or CFM_MATHNOBUILDUP or CFM_MATH or CFM_MATHORDINARY)>
+    CFM_ALLEFFECTS equ (CFM_EFFECTS2 or CFM_FONTBOUND or CFM_EXTENDED or CFM_MATHNOBUILDUP or CFM_MATH or CFM_MATHORDINARY)
     CFE_FONTBOUND equ 00100000h
     CFE_LINKPROTECTED equ 00800000h
     CFE_EXTENDED equ 02000000h
@@ -698,17 +729,17 @@ ifndef _RICHEDIT_
       SPF_DONTSETDEFAULT equ 0002h
       SPF_SETDEFAULT equ 0004h
     endif
-    CHARRANGE struct
+    CHARRANGE struct @Align
       cpMin LONG ?
       cpMax LONG ?
     CHARRANGE ends
     _charrange typedef CHARRANGE
-    TEXTRANGEA struct
+    TEXTRANGEA struct @Align
       chrg CHARRANGE <>
       lpstrText LPSTR ?
     TEXTRANGEA ends
     _textrange typedef TEXTRANGEA
-    TEXTRANGEW struct
+    TEXTRANGEW struct @Align
       chrg CHARRANGE <>
       lpstrText LPWSTR ?
     TEXTRANGEW ends
@@ -717,13 +748,18 @@ ifndef _RICHEDIT_
       ifdef UNICODE
         TEXTRANGE equ <TEXTRANGEW>
       else
+        ifndef TEXTRANGE
         TEXTRANGE equ <TEXTRANGEA>
+        endif
       endif
     else
+      ifndef TEXTRANGE
       TEXTRANGE equ <TEXTRANGEA>
+      endif
     endif
     TYPE_EDITSTREAMCALLBACK typedef proto WIN_STD_CALL_CONV :DWORD_PTR, :LPBYTE, :LONG, :ptr LONG
     EDITSTREAMCALLBACK typedef ptr TYPE_EDITSTREAMCALLBACK
+
     EDITSTREAM struct 4
       dwCookie DWORD_PTR ?
       dwError DWORD ?
@@ -744,12 +780,12 @@ ifndef _RICHEDIT_
     SFF_KEEPDOCINFO equ 1000h
     SFF_PWD equ 0800h
     SF_RTFVAL equ 0700h
-    FINDTEXTA struct
+    FINDTEXTA struct @Align
       chrg CHARRANGE <>
       lpstrText LPCSTR ?
     FINDTEXTA ends
     _findtext typedef FINDTEXTA
-    FINDTEXTW struct
+    FINDTEXTW struct @Align
       chrg CHARRANGE <>
       lpstrText LPCWSTR ?
     FINDTEXTW ends
@@ -758,18 +794,22 @@ ifndef _RICHEDIT_
       ifdef UNICODE
         FINDTEXT equ <FINDTEXTW>
       else
+        ifndef FINDTEXT
         FINDTEXT equ <FINDTEXTA>
+        endif
       endif
     else
+      ifndef FINDTEXT
       FINDTEXT equ <FINDTEXTA>
+      endif
     endif
-    FINDTEXTEXA struct
+    FINDTEXTEXA struct @Align
       chrg CHARRANGE <>
       lpstrText LPCSTR ?
       chrgText CHARRANGE <>
     FINDTEXTEXA ends
     _findtextexa typedef FINDTEXTEXA
-    FINDTEXTEXW struct
+    FINDTEXTEXW struct @Align
       chrg CHARRANGE <>
       lpstrText LPCWSTR ?
       chrgText CHARRANGE <>
@@ -779,12 +819,16 @@ ifndef _RICHEDIT_
       ifdef UNICODE
         FINDTEXTEX equ <FINDTEXTEXW>
       else
+        ifndef FINDTEXTEX
         FINDTEXTEX equ <FINDTEXTEXA>
+        endif
       endif
     else
+      ifndef FINDTEXTEX
       FINDTEXTEX equ <FINDTEXTEXA>
+      endif
     endif
-    FORMATRANGE struct
+    FORMATRANGE struct @Align
       hdc HDC ?
       hdcTarget HDC ?
       rc RECT <>
@@ -795,7 +839,7 @@ ifndef _RICHEDIT_
     MAX_TAB_STOPS equ 32
     lDefaultTab equ 720
     MAX_TABLE_CELLS equ 63
-    PARAFORMAT struct
+    PARAFORMAT struct @Align
       cbSize UINT ?
       dwMask DWORD ?
       wNumbering WORD ?
@@ -811,40 +855,37 @@ ifndef _RICHEDIT_
       rgxTabs LONG MAX_TAB_STOPS dup (?)
     PARAFORMAT ends
     _paraformat typedef PARAFORMAT
-    ifdef __cplusplus
-      ;[...]
-    else
-      PARAFORMAT2 struct
-        cbSize UINT ?
-        dwMask DWORD ?
-        wNumbering WORD ?
-        union
-          wReserved WORD ?
-          wEffects WORD ?
-        ends
-        dxStartIndent LONG ?
-        dxRightIndent LONG ?
-        dxOffset LONG ?
-        wAlignment WORD ?
-        cTabCount SHORT_ ?
-        rgxTabs LONG MAX_TAB_STOPS dup (?)
-        dySpaceBefore LONG ?
-        dySpaceAfter LONG ?
-        dyLineSpacing LONG ?
-        sStyle SHORT_ ?
-        bLineSpacingRule BYTE ?
-        bOutlineLevel BYTE ?
-        wShadingWeight WORD ?
-        wShadingStyle WORD ?
-        wNumberingStart WORD ?
-        wNumberingStyle WORD ?
-        wNumberingTab WORD ?
-        wBorderSpace WORD ?
-        wBorderWidth WORD ?
-        wBorders WORD ?
-      PARAFORMAT2 ends
-      _paraformat2 typedef PARAFORMAT2
-    endif
+    ;[...]
+    PARAFORMAT2 struct @Align
+      cbSize UINT ?
+      dwMask DWORD ?
+      wNumbering WORD ?
+      union
+        wReserved WORD ?
+        wEffects WORD ?
+      ends
+      dxStartIndent LONG ?
+      dxRightIndent LONG ?
+      dxOffset LONG ?
+      wAlignment WORD ?
+      cTabCount SHORT_ ?
+      rgxTabs LONG MAX_TAB_STOPS dup (?)
+      dySpaceBefore LONG ?
+      dySpaceAfter LONG ?
+      dyLineSpacing LONG ?
+      sStyle SHORT_ ?
+      bLineSpacingRule BYTE ?
+      bOutlineLevel BYTE ?
+      wShadingWeight WORD ?
+      wShadingStyle WORD ?
+      wNumberingStart WORD ?
+      wNumberingStyle WORD ?
+      wNumberingTab WORD ?
+      wBorderSpace WORD ?
+      wBorderWidth WORD ?
+      wBorders WORD ?
+    PARAFORMAT2 ends
+    _paraformat2 typedef PARAFORMAT2
     PFM_STARTINDENT equ 00000001h
     PFM_RIGHTINDENT equ 00000002h
     PFM_OFFSET equ 00000004h
@@ -876,9 +917,9 @@ ifndef _RICHEDIT_
     PFM_TABLEROWDELIMITER equ 10000000h
     PFM_TEXTWRAPPINGBREAK equ 20000000h
     PFM_TABLE equ 40000000h
-    PFM_ALL equ <(PFM_STARTINDENT or PFM_RIGHTINDENT or PFM_OFFSET or PFM_ALIGNMENT or PFM_TABSTOPS or PFM_NUMBERING or PFM_OFFSETINDENT or PFM_RTLPARA)>
-    PFM_EFFECTS equ <(PFM_RTLPARA or PFM_KEEP or PFM_KEEPNEXT or PFM_TABLE or PFM_PAGEBREAKBEFORE or PFM_NOLINENUMBER or PFM_NOWIDOWCONTROL or PFM_DONOTHYPHEN or PFM_SIDEBYSIDE or PFM_TABLE or PFM_TABLEROWDELIMITER)>
-    PFM_ALL2 equ <(PFM_ALL or PFM_EFFECTS or PFM_SPACEBEFORE or PFM_SPACEAFTER or PFM_LINESPACING or PFM_STYLE or PFM_SHADING or PFM_BORDER or PFM_NUMBERINGTAB or PFM_NUMBERINGSTART or PFM_NUMBERINGSTYLE)>
+    PFM_ALL equ (PFM_STARTINDENT or PFM_RIGHTINDENT or PFM_OFFSET or PFM_ALIGNMENT or PFM_TABSTOPS or PFM_NUMBERING or PFM_OFFSETINDENT or PFM_RTLPARA)
+    PFM_EFFECTS equ (PFM_RTLPARA or PFM_KEEP or PFM_KEEPNEXT or PFM_TABLE or PFM_PAGEBREAKBEFORE or PFM_NOLINENUMBER or PFM_NOWIDOWCONTROL or PFM_DONOTHYPHEN or PFM_SIDEBYSIDE or PFM_TABLE or PFM_TABLEROWDELIMITER)
+    PFM_ALL2 equ (PFM_ALL or PFM_EFFECTS or PFM_SPACEBEFORE or PFM_SPACEAFTER or PFM_LINESPACING or PFM_STYLE or PFM_SHADING or PFM_BORDER or PFM_NUMBERINGTAB or PFM_NUMBERINGSTART or PFM_NUMBERINGSTYLE)
     PFE_RTLPARA equ (PFM_RTLPARA shr 16)
     PFE_KEEP equ (PFM_KEEP shr 16)
     PFE_KEEPNEXT equ (PFM_KEEPNEXT shr 16)
@@ -910,40 +951,46 @@ ifndef _RICHEDIT_
     PFA_JUSTIFY equ 4
     PFA_FULL_INTERWORD equ 4
     ifndef WM_NOTIFY
+      ifndef WM_NOTIFY
       WM_NOTIFY equ 004Eh
-      NMHDR struct
+      endif
+      NMHDR struct @Align
         hwndFrom HWND ?
         idFrom UINT ?
+        if Defined(__UASM__) or (TARGET_BITNESS eq 32)
         code UINT ?
+        else
+        code_ UINT ?
+        endif
       NMHDR ends
       _nmhdr typedef NMHDR
     endif
-    MSGFILTER struct
+    MSGFILTER struct @Align
       nmhdr NMHDR <>
       msg UINT ?
       wParam WPARAM ?
       lParam LPARAM ?
     MSGFILTER ends
     _msgfilter typedef MSGFILTER
-    REQRESIZE struct
+    REQRESIZE struct @Align
       nmhdr NMHDR <>
       rc RECT <>
     REQRESIZE ends
     _reqresize typedef REQRESIZE
-    SELCHANGE struct
+    SELCHANGE struct @Align
       nmhdr NMHDR <>
       chrg CHARRANGE <>
       seltyp WORD ?
     SELCHANGE ends
     _selchange typedef SELCHANGE
     if (_RICHEDIT_VER ge 0800h)
-      GROUPTYPINGCHANGE struct
+      GROUPTYPINGCHANGE struct @Align
         nmhdr NMHDR <>
         fGroupTyping BOOL ?
       GROUPTYPINGCHANGE ends
       _grouptypingchange typedef GROUPTYPINGCHANGE
     endif
-    CLIPBOARDFORMAT struct
+    CLIPBOARDFORMAT struct @Align
       nmhdr NMHDR <>
       cf CLIPFORMAT ?
     CLIPBOARDFORMAT ends
@@ -955,7 +1002,7 @@ ifndef _RICHEDIT_
     SEL_MULTIOBJECT equ 0008h
     GCM_RIGHTMOUSEDROP equ 8000h
     if (_RICHEDIT_VER ge 0800h)
-      GETCONTEXTMENUEX struct
+      GETCONTEXTMENUEX struct @Align
         chrg CHARRANGE <>
         dwFlags DWORD ?
         pt POINT <>
@@ -967,14 +1014,14 @@ ifndef _RICHEDIT_
       GCMF_TOUCHMENU equ 00004000h
       GCMF_MOUSEMENU equ 00002000h
     endif
-    ENDROPFILES struct
+    ENDROPFILES struct @Align
       nmhdr NMHDR <>
       hDrop HANDLE ?
       cp LONG ?
       fProtected BOOL ?
     ENDROPFILES ends
     _endropfiles typedef ENDROPFILES
-    ENPROTECTED struct
+    ENPROTECTED struct @Align
       nmhdr NMHDR <>
       msg UINT ?
       wParam WPARAM ?
@@ -982,14 +1029,14 @@ ifndef _RICHEDIT_
       chrg CHARRANGE <>
     ENPROTECTED ends
     _enprotected typedef ENPROTECTED
-    ENSAVECLIPBOARD struct
+    ENSAVECLIPBOARD struct @Align
       nmhdr NMHDR <>
       cObjectCount LONG ?
       cch LONG ?
     ENSAVECLIPBOARD ends
     _ensaveclipboard typedef ENSAVECLIPBOARD
     ifndef MACPORT
-      ENOLEOPFAILED struct
+      ENOLEOPFAILED struct @Align
         nmhdr NMHDR <>
         iob LONG ?
         lOper LONG ?
@@ -998,13 +1045,13 @@ ifndef _RICHEDIT_
       _enoleopfailed typedef ENOLEOPFAILED
     endif
     OLEOP_DOVERB equ 1
-    OBJECTPOSITIONS struct
+    OBJECTPOSITIONS struct @Align
       nmhdr NMHDR <>
       cObjectCount LONG ?
       pcpPositions POINTER ?
     OBJECTPOSITIONS ends
     _objectpositions typedef OBJECTPOSITIONS
-    ENLINK struct
+    ENLINK struct @Align
       nmhdr NMHDR <>
       msg UINT ?
       wParam WPARAM ?
@@ -1012,23 +1059,23 @@ ifndef _RICHEDIT_
       chrg CHARRANGE <>
     ENLINK ends
     _enlink typedef ENLINK
-    ENLOWFIRTF struct
+    ENLOWFIRTF struct @Align
       nmhdr NMHDR <>
       szControl POINTER ?
     ENLOWFIRTF ends
     _enlowfirtf typedef ENLOWFIRTF
-    ENCORRECTTEXT struct
+    ENCORRECTTEXT struct @Align
       nmhdr NMHDR <>
       chrg CHARRANGE <>
       seltyp WORD ?
     ENCORRECTTEXT ends
     _encorrecttext typedef ENCORRECTTEXT
-    PUNCTUATION struct
+    PUNCTUATION struct @Align
       iSize UINT ?
       szPunctuation LPSTR ?
     PUNCTUATION ends
     _punctuation typedef PUNCTUATION
-    COMPCOLOR struct
+    COMPCOLOR struct @Align
       crText COLORREF ?
       crBackground COLORREF ?
       dwEffects DWORD ?
@@ -1037,7 +1084,7 @@ ifndef _RICHEDIT_
     CF_RTF equ <TEXT("Rich Text Format")>
     CF_RTFNOOBJS equ <TEXT("Rich Text Format Without Objects")>
     CF_RETEXTOBJ equ <TEXT("RichEdit Text and Objects")>
-    REPASTESPECIAL struct
+    REPASTESPECIAL struct @Align
       dwAspect DWORD ?
       dwParam DWORD_PTR ?
     REPASTESPECIAL ends
@@ -1051,7 +1098,7 @@ ifndef _RICHEDIT_
     UID_PASTE equ 5
     UID_AUTOTABLE equ 6
     _undonameid typedef UNDONAMEID
-    
+
     ST_DEFAULT equ 0
     ST_KEEPUNDO equ 1
     ST_SELECTION equ 2
@@ -1059,7 +1106,7 @@ ifndef _RICHEDIT_
     if (_RICHEDIT_VER ge 0500h)
       ST_UNICODE equ 8
     endif
-    SETTEXTEX struct
+    SETTEXTEX struct @Align
       flags DWORD ?
       codepage UINT ?
     SETTEXTEX ends
@@ -1069,7 +1116,7 @@ ifndef _RICHEDIT_
     GT_SELECTION equ 2
     GT_RAWTEXT equ 4
     GT_NOHIDDENTEXT equ 8
-    GETTEXTEX struct
+    GETTEXTEX struct @Align
       cb DWORD ?
       flags DWORD ?
       codepage UINT ?
@@ -1083,12 +1130,12 @@ ifndef _RICHEDIT_
     GTL_CLOSE equ 4
     GTL_NUMCHARS equ 8
     GTL_NUMBYTES equ 16
-    GETTEXTLENGTHEX struct
+    GETTEXTLENGTHEX struct @Align
       flags DWORD ?
       codepage UINT ?
     GETTEXTLENGTHEX ends
     _gettextlengthex typedef GETTEXTLENGTHEX
-    BIDIOPTIONS struct
+    BIDIOPTIONS struct @Align
       cbSize UINT ?
       wMask WORD ?
       wEffects WORD ?
@@ -1119,9 +1166,15 @@ ifndef _RICHEDIT_
     if (_RICHEDIT_VER ge 0600h)
       BOE_UNICODEBIDI equ 0080h
     endif
+    ifndef FR_MATCHDIAC
     FR_MATCHDIAC equ 20000000h
+    endif
+    ifndef FR_MATCHKASHIDA
     FR_MATCHKASHIDA equ 40000000h
+    endif
+    ifndef FR_MATCHALEFHAMZA
     FR_MATCHALEFHAMZA equ 80000000h
+    endif
     ifndef WCH_EMBEDDING
       WCH_EMBEDDING equ 0FFFCh
     endif
@@ -1134,25 +1187,24 @@ ifndef _RICHEDIT_
     khyphChangeAfter equ 5
     khyphDelAndChange equ 6
     tagKHYPH typedef KHYPH
-    
-    HYPHRESULT struct
+
+    HYPHRESULT struct @Align
       khyph KHYPH ?
       ichHyph SDWORD ?
       chHyph WCHAR ?
     HYPHRESULT ends
     hyphresult typedef HYPHRESULT
     HyphenateProc proto WIN_STD_CALL_CONV :ptr WCHAR, :LANGID, :SDWORD, :ptr HYPHRESULT
-    HYPHENATEINFO struct
+    HYPHENATEINFO struct @Align
       cbSize SHORT_ ?
       dxHyphenateZone SHORT_ ?
-      TYPE_pfnHyphenate typedef proto WIN_STD_CALL_CONV :ptr WCHAR, :LANGID, :SDWORD, :ptr HYPHRESULT
-      pfnHyphenate typedef ptr TYPE_pfnHyphenate
+      TYPE_HYPHENATEINFO_pfnHyphenate typedef proto WIN_STD_CALL_CONV :ptr WCHAR, :LANGID, :SDWORD, :ptr HYPHRESULT
+      PHYPHENATEINFO_pfnHyphenate typedef ptr TYPE_HYPHENATEINFO_pfnHyphenate
+      pfnHyphenate PHYPHENATEINFO_pfnHyphenate ?
     HYPHENATEINFO ends
     tagHyphenateInfo typedef HYPHENATEINFO
-    ifdef _WIN32
-      include poppack.inc
-    elseif  not Defined(RC_INVOKED)
-    endif
+    @PackPop
+    ;[...]
     if (_RICHEDIT_VER ge 0600h)
       ifndef RICHEDIT60_CLASS
         RICHEDIT60_CLASS equ <L("RICHEDIT60W")>
@@ -1165,9 +1217,6 @@ ifndef _RICHEDIT_
     AURL_ENABLEEA equ 1
     GCM_TOUCHMENU equ 4000h
     GCM_MOUSEMENU equ 2000h
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
   endif
 endif
-

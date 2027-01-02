@@ -27,12 +27,13 @@ GJ_COMMIT           equ   2
 GJ_DIFF             equ   3
 GJ_LOG              equ   4
 GJ_DETAIL           equ   5
-GJ_FETCH            equ   6                             ;dParam = TRUE: pull follows
-GJ_PULL             equ   7
-GJ_PUSHCHECK        equ   8
-GJ_PUSH             equ   9
-GJ_ACTION           equ   10                            ;cPath = what it does, for the error message
-GJ_IGNORE           equ   11                            ;Never commit a file, cPath = error message
+GJ_COUNTS           equ   6                             ;Lines of text files that git calls binary (ADE_GitText.inc)
+GJ_FETCH            equ   7                             ;dParam = TRUE: pull follows
+GJ_PULL             equ   8
+GJ_PUSHCHECK        equ   9
+GJ_PUSH             equ   10
+GJ_ACTION           equ   11                            ;cPath = what it does, for the error message
+GJ_IGNORE           equ   12                            ;Never commit a file, cPath = error message
 
 ;Controls of the panel
 IDC_GIT_REPO        equ   801
@@ -59,6 +60,12 @@ IDC_GIT_NEWBR       equ   820
 IDC_GIT_REVERT      equ   821
 IDC_GIT_WEB         equ   822
 IDC_GIT_FILES       equ   823
+IDC_GIT_WAITSPIN    equ   824
+IDC_GIT_WAITTEXT    equ   825
+IDC_GIT_ALLBOX      equ   826                           ;Filter of the list (ADE_GitFilter.inc)
+IDC_GIT_FILTER      equ   827
+IDC_GIT_REGEX       equ   828
+IDC_GIT_FILTERMENU  equ   829
 
 ;Kinds of windows
 GWK_CHANGES         equ   0
@@ -70,6 +77,12 @@ GIT_LINES_MAX       equ   200000                        ;Shown lines of a diff
 GIT_COMMITS_MAX     equ   2000                          ;Shown commits
 GIT_FILE_MAX        equ   8*1024*1024                   ;Largest shown new file
 GIT_LANES           equ   32
+GIT_TIP_WIDTH       equ   500                           ;[pixel at 96 DPI] A longer line of a tooltip wraps
+GIT_FILTER_TIMER    equ   1                             ;Timer of the panel
+GF_DELAY            equ   250                           ;[ms] After the last key in the filter
+GIT_WAIT_TIMER      equ   1                             ;Timer of the spinner
+GIT_WAIT_DELAY      equ   500                           ;[ms] A shorter job shows no spinner
+GIT_WAIT_TICK       equ   100                           ;[ms] Check of the place while it is visible
 GDF_AGAIN           equ   BIT16                         ;GJ_DIFF, dParam: the same file again
 
 ifndef EM_SETCUEBANNER
@@ -78,6 +91,7 @@ endif
 
 CStr szGitPanelClass, "ADE_GitPanel"
 CStr szGitWndClass,   "ADE_GitWnd"
+CStr szGitWaitClass,  "ADE_GitWait"
 
 Object GitWnd,, ChildWnd
   RedefineMethod    ClpBrdDelete
@@ -117,9 +131,33 @@ GitHistLoad         proto
 GitRefresh          proto
 GitShowChanges      proto :PSTRING, :DWORD, :PSTRING
 GitTitle            proto
+GitSetText          proto :HWND, :PSTRING
+GitCtl              proto :HWND, :PSTRING, :PSTRING, :DWORD, :XWORD, :POINTER, :PSTRING
+GitPlace            proto :HWND, :SDWORD, :SDWORD, :SDWORD, :SDWORD
 GitHistChoose       proto
 GitHistTitle        proto
 GitDiffStart        proto :POINTER, :DWORD
+GitCountChecked     proto
+GitCountDone        proto :PGITJOB                      ;ADE_GitText.inc
+GitCountFiles       proto :POINTER, :PGITCMD
+GitCountForget      proto
+GitCountPath        proto :PGITJOB, :PSTRING
+GitCountStart       proto :POINTER, :PSTRING, :DWORD
+GitTextJudge        proto :POINTER, :DWORD
+GfMenu              proto                               ;ADE_GitFilter.inc
+GfRefresh           proto
+GfRemember          proto
+GfSet               proto :PSTRING, :DWORD
+GfTips              proto
+GfTipText           proto :HWND
+GfTickShown         proto
+GfTyped             proto
+GitDeleteTicked     proto                               ;ADE_GitTicked.inc
+GitIgnoreMissing    proto :PGITJOB
+GitNeverTicked      proto
+GitTickedGet        proto :DWORD, :DWORD
+externdef dGfActive:DWORD
+externdef cGfError:CHR
 
 .data
 align ALIGN_DATA
@@ -137,12 +175,26 @@ hGitPush            HWND      0
 hGitHead            HWND      0
 hGitMsg             HWND      0
 hGitCommit          HWND      0
+pGitAll             POINTER   NULL                      ;-> GitCheck
+hGitAll             HWND      0                         ;Filter: check box for all shown files
+hGitFilter          HWND      0                         ;Field
+hGitRegex           HWND      0                         ;Button ".*"
+hGitFilterMenu      HWND      0                         ;Button "?"
+hGitWait            HWND      0                         ;Spinner and text of a long job
+hGitWaitSpin        HWND      0
+hGitWaitText        HWND      0
+dGitWaitKind        DWORD     0                         ;GJ_xxx of the job, 0 = none
+dGitWaitShown       DWORD     FALSE
 dGitAhead           DWORD     0
 dGitBehind          DWORD     0
 dGitFileCount       DWORD     0
-dGitChecked         DWORD     0
+dGitChecked         DWORD     0                         ;Ticked files, also hidden ones
+dGitHidden          DWORD     0                         ;Ticked files that are hidden by the filter
+dGitShown           DWORD     0                         ;Files that the filter shows
 dGitRepoCount       DWORD     0
 dGitFilling         DWORD     FALSE                     ;The lists are being filled
+dGitDiffNumber      DWORD     0                         ;Number of the last GJ_DIFF, older ones are out of date
+dGitDiffFresh       DWORD     FALSE                     ;It shows another file than before, from the top
 dGitHistAll         DWORD     FALSE                     ;History: all branches
 dGitHistFile        DWORD     FALSE                     ;History: only one file
 pGitField           POINTER   NULL                      ;Last result of GitField
@@ -370,22 +422,19 @@ GitRootOf proc uses xbx pPath:PSTRING, pRoot:PSTRING
 GitRootOf endp
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  GitIsBlocked
-; Purpose:    Find out if a file is in a folder that never goes to GitHub. The folders are compared
-;             without case, at the beginning of the path and inside of it.
+; Procedure:  GitInFolders
+; Purpose:    Check if a file is in one of the blocked folders.
 ; Arguments:  Arg1: -> Path in the repository.
+;             Arg2: -> Folders (GitFoldersGet).
 ; Return:     eax = TRUE or FALSE.
 
-GitIsBlocked proc uses xbx xdi xsi pPath:PSTRING
-  local cList[2048]:CHR, cPath[ADE_PATH_CHARS + 4]:CHR, cItem[MAX_PATH + 4]:CHR
+GitInFolders proc uses xbx xdi xsi pPath:PSTRING, pList:PSTRING
+  local cPath[ADE_PATH_CHARS + 4]:CHR, cItem[MAX_PATH + 4]:CHR
 
-  invoke GetPrivateProfileString, addr szGitSection, $OfsCStr("Blocked"), addr szGitBlockedDef, \
-                                  addr cList, lengthof cList, $ObjTmpl(Application).pIniFile
-  invoke GitSlashes, addr cList, "\", "/"
   mov cPath[0], "/"
   invoke StrCCopy, addr cPath[sizeof(CHR)], pPath, ADE_PATH_CHARS
   invoke GitSlashes, addr cPath, "\", "/"
-  lea xsi, cList
+  mov xsi, pList
   .while CHR ptr [xsi] != 0
     mov cItem[0], "/"
     lea xdi, cItem[sizeof(CHR)]
@@ -418,6 +467,36 @@ GitIsBlocked proc uses xbx xdi xsi pPath:PSTRING
     .endif
   .endw
   xor eax, eax
+  ret
+GitInFolders endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitFoldersGet
+; Purpose:    Read the list of the blocked folders.
+; Arguments:  Arg1: -> Buffer with GIT_FOLDER_CHARS characters.
+; Return:     Nothing.
+
+GIT_FOLDER_CHARS    equ   2048
+
+GitFoldersGet proc pList:PSTRING
+  invoke GetPrivateProfileString, addr szGitSection, $OfsCStr("Blocked"), addr szGitBlockedDef, \
+                                  pList, GIT_FOLDER_CHARS, $ObjTmpl(Application).pIniFile
+  invoke GitSlashes, pList, "\", "/"
+  ret
+GitFoldersGet endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitIsBlocked
+; Purpose:    Find out if a file is in a folder that never goes to GitHub. The folders are compared
+;             without case, at the beginning of the path and inside of it.
+; Arguments:  Arg1: -> Path in the repository.
+; Return:     eax = TRUE or FALSE.
+
+GitIsBlocked proc pPath:PSTRING
+  local cList[GIT_FOLDER_CHARS]:CHR
+
+  invoke GitFoldersGet, addr cList
+  invoke GitInFolders, pPath, addr cList
   ret
 GitIsBlocked endp
 
@@ -474,6 +553,29 @@ GitBusy proc uses xbx
   xor eax, eax
   ret
 GitBusy endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitBusyJob
+; Purpose:    Find the job that changes the repository or uses the network, waiting or running.
+; Arguments:  None.
+; Return:     xax -> GITJOB or NULL.
+
+GitBusyJob proc
+  mov xax, pGitJob
+  .if xax != NULL
+    mov ecx, [xax].GITJOB.dKind
+    .if ecx == GJ_COMMIT || ecx >= GJ_FETCH
+      ret
+    .endif
+  .endif
+  mov xax, pGitQueue
+  .while xax != NULL
+    mov ecx, [xax].GITJOB.dKind
+    .break .if ecx == GJ_COMMIT || ecx >= GJ_FETCH
+    mov xax, [xax].GITJOB.pNext
+  .endw
+  ret
+GitBusyJob endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  GitReady
@@ -624,6 +726,7 @@ GitSetRepo proc uses xbx xdi pRoot:PSTRING
   invoke StrICompW, addr cRoot, addr cGitRoot
   .if eax != 0
     invoke StrCopy, addr cGitRoot, addr cRoot
+    invoke GitCountForget
     mov cGitBranch[0], 0
     mov cGitUpstream[0], 0
     mov cGitRemote[0], 0
@@ -773,15 +876,28 @@ GitOtherFolder endp
 ; Return:     Nothing.
 
 GitTitle proc
-  local cText[128]:CHR, dShown:DWORD
+  local cText[320]:CHR, cPart[96]:CHR
 
   .if hGitHead != 0
-    .if cGitRoot[0] == 0
+    .if cGfError[0] != 0
+      invoke SetWindowText, hGitHead, offset cGfError
+    .elseif cGitRoot[0] == 0
       invoke SetWindowText, hGitHead, $OfsCStr("No repository")
     .elseif dGitFileCount == 0
       invoke SetWindowText, hGitHead, $OfsCStr("No changes")
     .else
-      invoke wsprintf, addr cText, $OfsCStr("Changes: %u files, %u chosen"), dGitFileCount, dGitChecked
+      .if dGfActive == FALSE
+        invoke wsprintf, addr cText, $OfsCStr("Changes: %u files, %u ticked"), dGitFileCount, dGitChecked
+      .else
+        invoke wsprintf, addr cText, $OfsCStr("Shown: %u of %u, %u ticked"), dGitShown, dGitFileCount, dGitChecked
+        .if dGitHidden != 0
+          invoke wsprintf, addr cPart, $OfsCStr(" (%u hidden)"), dGitHidden
+          invoke StrCat, addr cText, addr cPart
+        .endif
+      .endif
+      .if dGvLeftOut != 0
+        invoke wsprintf, addr cText, $OfsCStr("%u ticked, %u left out: blocked folder or conflict"), dGitChecked, dGvLeftOut
+      .endif
       invoke SetWindowText, hGitHead, addr cText
     .endif
   .endif
@@ -807,6 +923,201 @@ GitSetText proc hCtl:HWND, pText:PSTRING
   ret
 GitSetText endp
 
+; ==================================================================================================
+;    Spinner: a job takes long
+;    It is a small window over the button "Commit" or over the line below the buttons. If the GitHub tab
+;    is not visible, it moves to the status bar. It never takes the focus. Git runs in its own thread
+;    and the spinner too (NeoAnimation), so it keeps turning.
+; ==================================================================================================
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitWaitPlace
+; Purpose:    Place the spinner and its text and show them.
+; Arguments:  None.
+; Return:     Nothing.
+
+GitWaitPlace proc uses xbx
+  local Rct:RECT, hHost:HWND, hOver:HWND, dWide:DWORD, dHigh:DWORD, dGap:DWORD, dLeft:DWORD
+
+  m2m hHost, hGitPanel, xax
+  m2m hOver, hGitHead, xax
+  .if dGitWaitKind == GJ_COMMIT
+    m2m hOver, hGitCommit, xax
+  .endif
+  mov dGap, 0
+  invoke IsWindowVisible, hGitPanel
+  .if eax != FALSE
+    invoke GetWindowRect, hOver, addr Rct
+    invoke MapWindowPoints, 0, hHost, addr Rct, 2       ;2 points = RECT
+  .else
+    lea xbx, $ObjTmpl(Application).SBar
+    m2m hHost, [xbx].$Obj(AdeStatusbar).hWnd, xax
+    invoke SendMessage, hHost, SB_GETRECT, 0, addr Rct  ;Part of the help texts
+    mov dGap, $32($invoke(AdeScale, 5))
+  .endif
+
+  invoke GetParent, hGitWait
+  .if xax != hHost
+    invoke SetParent, hGitWait, hHost
+  .endif
+  mov eax, Rct.right
+  sub eax, Rct.left
+  mov dWide, eax
+  mov eax, Rct.bottom
+  sub eax, Rct.top
+  mov dHigh, eax
+  invoke SetWindowPos, hGitWait, HWND_TOP, Rct.left, Rct.top, dWide, dHigh, SWP_NOACTIVATE or SWP_SHOWWINDOW
+
+  ;Spinner: a square of 18 pixels (96 DPI) or the height of the line
+  mov ebx, $32($invoke(AdeScale, 18))
+  .if SDWORD ptr ebx > dHigh
+    mov ebx, dHigh
+  .endif
+  mov eax, dHigh
+  sub eax, ebx
+  shr eax, 1
+  mov Rct.top, eax
+  invoke GitPlace, hGitWaitSpin, dGap, Rct.top, ebx, ebx
+  invoke AdeScale, 6
+  add eax, dGap
+  add eax, ebx
+  mov dLeft, eax
+  sub dWide, eax
+  invoke GitPlace, hGitWaitText, dLeft, 0, dWide, dHigh
+  ret
+GitWaitPlace endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitWaitProc
+; Purpose:    Window procedure of the window with the spinner.
+; Arguments:  Arg1: Window HANDLE.
+;             Arg2: Message identifier.
+;             Arg3: First message parameter.
+;             Arg4: Second message parameter.
+; Return:     xax = Result.
+
+GitWaitProc proc uses xbx hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:LPARAM
+  local Rct:RECT
+
+  mov eax, uMsg
+  .if eax == WM_ERASEBKGND
+    invoke GetClientRect, hWnd, addr Rct
+    invoke FillRect, wParam, addr Rct, hAdeThemeBrush
+    mov eax, TRUE
+    ret
+  .elseif eax == WM_TIMER
+    .if dGitWaitKind != 0 && hGitPanel != 0
+      .if dGitWaitShown == FALSE
+        mov dGitWaitShown, TRUE
+        invoke SendMessage, hGitWaitSpin, NAMM_START, 0, 0
+        invoke SetTimer, hWnd, GIT_WAIT_TIMER, GIT_WAIT_TICK, NULL
+      .endif
+      invoke GitWaitPlace                               ;Tab, size or DPI can have changed
+    .endif
+    xor eax, eax
+    ret
+  .elseif eax == WM_NCDESTROY
+    m2z hGitWait
+    mov dGitWaitKind, 0
+    mov dGitWaitShown, FALSE
+  .endif
+  invoke DefWindowProc, hWnd, uMsg, wParam, lParam
+  ret
+GitWaitProc endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitWaitCreate
+; Purpose:    Create the window with the spinner, hidden.
+; Arguments:  None.
+; Return:     Nothing.
+
+GitWaitCreate proc
+  local WC:WNDCLASSEX
+
+  invoke MemZero, addr WC, sizeof(WNDCLASSEX)
+  mov WC.cbSize, sizeof WNDCLASSEX
+  c2m WC.lpfnWndProc, offset GitWaitProc, xax
+  c2m WC.lpszClassName, offset szGitWaitClass, xax
+  m2m WC.hInstance, hInstance, xax
+  mov WC.hCursor, $invoke(LoadCursor, 0, IDC_ARROW)
+  invoke RegisterClassEx, addr WC
+  invoke CreateWindowEx, 0, offset szGitWaitClass, NULL, WS_CHILD or WS_CLIPCHILDREN or WS_CLIPSIBLINGS, \
+                         0, 0, 0, 0, hGitPanel, 0, hInstance, NULL
+  mov hGitWait, xax
+  mov hGitWaitText, $invoke(GitCtl, hGitWait, offset szNeoLabelClass, NULL, SS_NOPREFIX or SS_CENTERIMAGE, IDC_GIT_WAITTEXT, NULL, NULL)
+  mov hGitWaitSpin, $invoke(GitCtl, hGitWait, offset szNeoSpinnerClass, NULL, 0, IDC_GIT_WAITSPIN, NULL, NULL)
+  ret
+GitWaitCreate endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitWaitUpdate
+; Purpose:    A job was started or has ended: prepare or hide the spinner. It appears when the job takes
+;             longer than GIT_WAIT_DELAY.
+; Arguments:  None.
+; Return:     Nothing.
+
+GitWaitUpdate proc uses xbx
+  .if hGitWait != 0
+    invoke GitBusyJob
+    mov xbx, xax
+    .if xbx == NULL
+      .if dGitWaitKind != 0
+        mov dGitWaitKind, 0
+        mov dGitWaitShown, FALSE
+        invoke KillTimer, hGitWait, GIT_WAIT_TIMER
+        invoke ShowWindow, hGitWait, SW_HIDE
+        invoke SendMessage, hGitWaitSpin, NAMM_STOP, 0, 0
+      .endif
+    .else
+      mov eax, [xbx].GITJOB.dKind
+      .if eax != dGitWaitKind
+        mov dGitWaitKind, eax
+        .if eax == GJ_COMMIT
+          mov xbx, $OfsCStr("Committing...")
+        .elseif eax == GJ_PUSHCHECK
+          mov xbx, $OfsCStr("Checking the commits...")
+        .elseif eax == GJ_PUSH
+          mov xbx, $OfsCStr("Pushing to GitHub...")
+        .elseif eax == GJ_FETCH && [xbx].GITJOB.dParam == FALSE
+          mov xbx, $OfsCStr("Fetching from GitHub...")
+        .elseif eax == GJ_FETCH
+          mov xbx, $OfsCStr("Pulling from GitHub...")
+        .elseif eax == GJ_PULL
+          mov xbx, $OfsCStr("Updating your files...")
+        .else
+          mov xbx, $OfsCStr("Git is working...")
+        .endif
+        invoke GitSetText, hGitWaitText, xbx
+        .if dGitWaitShown == FALSE
+          invoke SetTimer, hGitWait, GIT_WAIT_TIMER, GIT_WAIT_DELAY, NULL
+        .endif
+      .endif
+    .endif
+  .endif
+  ret
+GitWaitUpdate endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitCloseAsk
+; Purpose:    ADE is about to close: ask if a commit, push... is still running.
+; Arguments:  None.
+; Return:     eax = TRUE if ADE can close.
+
+GitCloseAsk proc
+  invoke GitBusyJob
+  .if xax != NULL
+    invoke GitBox, $OfsCStr("Git is still working. Close ADE anyway?"), \
+                   $OfsCStr("A commit, push or another Git command is not finished yet. If ADE closes now, it can stop halfway, and you won't see its result. Your files are not deleted."), \
+                   $OfsCStr("Close anyway|Keep ADE open"), MB_OKCANCEL or MB_ICONWARNING or MB_DEFBUTTON2
+    .if eax != IDOK
+      xor eax, eax
+      ret
+    .endif
+  .endif
+  mov eax, TRUE
+  ret
+GitCloseAsk endp
+
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  GitButtons
 ; Purpose:    Update texts and states of the buttons.
@@ -814,8 +1125,9 @@ GitSetText endp
 ; Return:     Nothing.
 
 GitButtons proc uses xbx xdi
-  local cText[64]:CHR, dBusy:DWORD, dNet:DWORD
+  local cText[64]:CHR, dBusy:DWORD, dNet:DWORD, pEnd:PSTRING
 
+  invoke GitWaitUpdate
   .if hGitPanel != 0
     mov dBusy, $32($invoke(GitBusy))
     mov dNet, FALSE
@@ -862,6 +1174,13 @@ GitButtons proc uses xbx xdi
       .else
         invoke wsprintf, addr cText, $OfsCStr("Commit %u files"), dGitChecked
       .endif
+      .if dGitHidden != 0                               ;By the filter
+        invoke StrLength, addr cText
+        lea xcx, cText
+        lea xcx, [xcx + sizeof(CHR)*xax]
+        mov pEnd, xcx
+        invoke wsprintf, pEnd, $OfsCStr(" (%u hidden)"), dGitHidden
+      .endif
       invoke GitSetText, hGitCommit, addr cText
       invoke EnableWindow, hGitCommit, ebx
     .endif
@@ -883,18 +1202,48 @@ GitButtons endp
 ; Arguments:  None.
 ; Return:     Nothing.
 
-GitCountChecked proc uses xbx xdi
+GitCountChecked proc uses xbx xdi xsi
   mov xdi, pGitList
   xor ebx, ebx
+  xor esi, esi                                          ;Shown files. Bit 0: one is ticked, bit 1: one is not
   m2z dGitChecked
+  m2z dGitHidden
+  m2z dGitShown
   .while TRUE
-    invoke GvRow, xdi, ebx
+    invoke GvRowAll, xdi, ebx
     .break .if xax == NULL
-    .if [xax].GVROW.dType == GVR_FILE && ([xax].GVROW.dState & GVS_CHECKED)
-      inc dGitChecked
+    .if [xax].GVROW.dType == GVR_FILE
+      mov ecx, [xax].GVROW.dState
+      .if ecx & GVS_CHECKED
+        inc dGitChecked
+        .if ecx & GVS_HIDDEN
+          inc dGitHidden
+        .endif
+      .endif
+      .if !(ecx & GVS_HIDDEN)
+        inc dGitShown
+        .if ecx & GVS_CHECKED
+          or esi, 1
+        .elseif !(ecx & GVS_BLOCKED) && [xax].GVROW.dGroup != GVG_CONFLICT
+          or esi, 2
+        .endif
+      .endif
     .endif
     inc ebx
   .endw
+  .if esi == 1
+    mov esi, BST_CHECKED
+  .elseif esi == 3
+    mov esi, BST_INDETERMINATE
+  .else
+    mov esi, BST_UNCHECKED
+  .endif
+  invoke SendMessage, hGitAll, BM_SETCHECK, xsi, 0
+  xor esi, esi
+  .if dGitShown != 0
+    inc esi
+  .endif
+  invoke EnableWindow, hGitAll, esi
   invoke GitTitle
   invoke GitButtons
   ret
@@ -919,7 +1268,7 @@ GitFindRow proc uses xbx xdi pView:POINTER, pPath:PSTRING, dStart:DWORD
     .if ebx >= dRows
       xor ebx, ebx
     .endif
-    invoke GvRow, pView, ebx
+    invoke GvRowAll, pView, ebx                         ;Also the hidden ones
     .if xax != NULL && [xax].GVROW.dType == GVR_FILE
       invoke StrICompW, [xax].GVROW.pText, pPath
       .if eax == 0
@@ -933,6 +1282,46 @@ GitFindRow proc uses xbx xdi pView:POINTER, pPath:PSTRING, dStart:DWORD
   mov eax, -1
   ret
 GitFindRow endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitFindTicked
+; Purpose:    Find the row of a file of the changed files, also a hidden one. A file that is taken out of
+;             the index can have two rows.
+; Arguments:  Arg1: -> Path.
+;             Arg2: State of the file, only GVS_UNTRACKED counts.
+;             Arg3: Row where the search starts, it goes on at the first one.
+; Return:     xax -> GVROW or NULL, ecx = index of the next row.
+
+GitFindTicked proc uses xbx xdi xsi pPath:PSTRING, dState:DWORD, dStart:DWORD
+  local dRows:DWORD
+
+  mov xcx, pGitList
+  m2m dRows, [xcx].$Obj(GitView).dCount, eax
+  mov ebx, dStart
+  xor edi, edi
+  .while edi < dRows
+    .if ebx >= dRows
+      xor ebx, ebx
+    .endif
+    mov xsi, $invoke(GvRowAll, pGitList, ebx)
+    inc ebx
+    .if [xsi].GVROW.dType == GVR_FILE
+      mov eax, [xsi].GVROW.dState
+      xor eax, dState
+      .if !(eax & GVS_UNTRACKED)
+        invoke StrICompW, [xsi].GVROW.pText, pPath
+        .if eax == 0
+          mov xax, xsi
+          mov ecx, ebx
+          ret
+        .endif
+      .endif
+    .endif
+    inc edi
+  .endw
+  xor eax, eax
+  ret
+GitFindTicked endp
 
 ; --------------------------------------------------------------------------------------------------
 ; Procedure:  GitFileRow
@@ -961,10 +1350,10 @@ GitFileRow endp
 ; Purpose:    Set the numbers of lines from an output of "--numstat -z".
 ; Arguments:  Arg1: -> GitView.
 ;             Arg2: -> GITCMD.
-;             Arg3: TRUE = append the files, FALSE = they are already in the list.
+;             Arg3: GCM_xxx.
 ; Return:     Nothing.
 
-GitParseCounts proc uses xbx xdi xsi pView:POINTER, pCmd:PGITCMD, dAppend:DWORD
+GitParseCounts proc uses xbx xdi xsi pView:POINTER, pCmd:PGITCMD, dMode:DWORD
   local pPos:POINTER, pEnd:POINTER, pItem:POINTER, pItemEnd:POINTER, dNum1:DWORD, dNum2:DWORD
   local dBinary:DWORD, dCursor:DWORD, pPath:POINTER, dPath:DWORD, pName:POINTER
 
@@ -1004,7 +1393,7 @@ GitParseCounts proc uses xbx xdi xsi pView:POINTER, pCmd:PGITCMD, dAppend:DWORD
     mov dPath, eax
     .continue .if eax == 0
     xor esi, esi
-    .if dAppend != FALSE
+    .if dMode == GCM_APPEND
       mov xcx, pView
       .break .if [xcx].$Obj(GitView).dCount >= GIT_FILES_MAX
       mov xsi, $invoke(GitFileRow, pView, pItem, dPath, GVG_SOURCE, "M")
@@ -1016,13 +1405,24 @@ GitParseCounts proc uses xbx xdi xsi pView:POINTER, pCmd:PGITCMD, dAppend:DWORD
         mov ebx, eax
         inc eax
         mov dCursor, eax
-        mov xsi, $invoke(GvRow, pView, ebx)
+        mov xsi, $invoke(GvRowAll, pView, ebx)
+        .if dMode >= GCM_OLD && !([xsi].GVROW.dState & GVS_UNSURE)
+          xor esi, esi                                  ;Git has counted its lines meanwhile
+        .endif
       .endif
       MemFree pName
     .endif
     .if xsi != NULL
+      and [xsi].GVROW.dState, not (GVS_BINARY or GVS_COUNTED)
+      .if dMode == GCM_FINAL
+        and [xsi].GVROW.dState, not GVS_UNSURE
+      .endif
       .if dBinary != FALSE
-        or [xsi].GVROW.dState, GVS_BINARY
+        mov eax, GVS_UNSURE
+        .if dMode >= GCM_OLD
+          mov eax, GVS_BINARY
+        .endif
+        or [xsi].GVROW.dState, eax
       .else
         or [xsi].GVROW.dState, GVS_COUNTED
         m2m [xsi].GVROW.dNum1, dNum1, eax
@@ -1043,8 +1443,9 @@ GitParseCounts endp
 GitParseFiles proc uses xbx xdi xsi pJob:PGITJOB
   local pOld:POINTER, dOld:DWORD, pOldTexts:POINTER, pOldSel:POINTER, dOldTop:DWORD, dGroup:DWORD
   local pPos:POINTER, pEnd:POINTER, pItem:POINTER, pItemEnd:POINTER, dMark:DWORD, dFields:DWORD
-  local dRowGroup:DWORD, dGroupRow:DWORD, dGroupCount:DWORD, cText[128]:CHR, pOut:POINTER, pOutEnd:POINTER
+  local dRowGroup:DWORD, dGroupRow:DWORD, dGroupCount:DWORD, pOut:POINTER, pOutEnd:POINTER
   local dPath:DWORD, dCursor:DWORD, pName:POINTER, dIndex:DWORD, pCmd:POINTER, dTry:DWORD
+  local cFolders[GIT_FOLDER_CHARS]:CHR
 
   mov xsi, pGitList
   ;Remember the chosen files and the selection
@@ -1062,7 +1463,7 @@ GitParseFiles proc uses xbx xdi xsi pJob:PGITJOB
   m2m dOldTop, [xsi].$Obj(GitView).dTopRow, eax
   xor ebx, ebx
   .while TRUE
-    invoke GvRow, xsi, ebx
+    invoke GvRowAll, xsi, ebx                           ;Also the hidden ones
     .break .if xax == NULL
     .if [xax].GVROW.dType == GVR_FILE && ([xax].GVROW.dState & GVS_CHECKED)
       mov xcx, pOld
@@ -1082,6 +1483,7 @@ GitParseFiles proc uses xbx xdi xsi pJob:PGITJOB
   m2z [xsi].$Obj(GitView).pTexts                        ;Still needed
   invoke GvClear, xsi
   m2z dGitFileCount
+  invoke GitFoldersGet, addr cFolders
 
   mov pCmd, $invoke(GitCmdPtr, pJob, 0)
   mov xdi, xax
@@ -1157,22 +1559,28 @@ GitParseFiles proc uses xbx xdi xsi pJob:PGITJOB
         .if dMark == "D" && BYTE ptr [xbx + 2] == "D"
           or [xax].GVROW.dState, GVS_UNTRACKED
         .endif
+        mov pName, xax
+        invoke GitInFolders, [xax].GVROW.pText, addr cFolders
+        .if eax != FALSE
+          mov xcx, pName
+          or [xcx].GVROW.dState, GVS_BLOCKED
+        .endif
         inc dGroupCount
         inc dGitFileCount
       .endif
     .endw
     .if dGroupCount != 0
       .if dGroup == GVG_CONFLICT
-        invoke wsprintf, addr cText, $OfsCStr("Conflicts (%u)"), dGroupCount
+        c2m pName, $OfsCStr("Conflicts"), xax
       .elseif dGroup == GVG_SOURCE
-        invoke wsprintf, addr cText, $OfsCStr("Source files (%u)"), dGroupCount
+        c2m pName, $OfsCStr("Source files"), xax
       .elseif dGroup == GVG_PROGRAM
-        invoke wsprintf, addr cText, $OfsCStr("Programs and libraries (%u)"), dGroupCount
+        c2m pName, $OfsCStr("Programs and libraries"), xax
       .else
-        invoke wsprintf, addr cText, $OfsCStr("New files (%u)"), dGroupCount
+        c2m pName, $OfsCStr("New files"), xax
       .endif
-      mov pName, $invoke(GvTextW, xsi, addr cText, eax)
       invoke GvRow, xsi, dGroupRow
+      m2m [xax].GVROW.dNum2, dGroupCount, ecx
       m2m [xax].GVROW.pText, pName, xcx
     .endif
     inc dGroup
@@ -1180,7 +1588,8 @@ GitParseFiles proc uses xbx xdi xsi pJob:PGITJOB
 
   ;Numbers of lines
   invoke GitCmdPtr, pJob, 1
-  invoke GitParseCounts, xsi, xax, FALSE
+  invoke GitParseCounts, xsi, xax, GCM_ROWS
+  invoke GitCountFiles, xsi, pCmd
 
   ;The same files as before are chosen. A file that is taken out of the index can have two rows: the
   ;  removal and the new file. The choice never changes from one to the other.
@@ -1219,6 +1628,7 @@ GitParseFiles proc uses xbx xdi xsi pJob:PGITJOB
   .endif
   invoke GvFreeTexts, pOldTexts
   MemFree pOld
+  invoke GfRefresh                                      ;The filter stays
   invoke GvChanged, xsi
   OCall xsi::GitView.SetTopRow, dOldTop
   ret
@@ -1468,7 +1878,7 @@ GitIndexCopy proc uses xbx xdi xsi pJob:PGITJOB
     invoke StrCat, addr cFile, $OfsCStr("\CHERRY_PICK_HEAD")
     invoke PathFileExists, addr cFile
     or esi, eax
-    invoke GvRow, pGitList, 0                           ;The conflicts are the first group
+    invoke GvRowAll, pGitList, 0                        ;The conflicts are the first group
     .if xax != NULL && [xax].GVROW.dGroup == GVG_CONFLICT
       inc esi
     .endif
@@ -1541,7 +1951,7 @@ GitListFile proc uses xbx xdi xsi pName:PSTRING, dWhich:DWORD
   mov dSize, 16
   mov dRow, 0
   .while TRUE
-    invoke GvRow, pGitList, dRow
+    invoke GvRowAll, pGitList, dRow
     .break .if xax == NULL
     .if [xax].GVROW.dType == GVR_FILE
       invoke StrLengthW, [xax].GVROW.pText
@@ -1556,7 +1966,7 @@ GitListFile proc uses xbx xdi xsi pName:PSTRING, dWhich:DWORD
   mov dCount, 0
   mov dRow, 0
   .while TRUE
-    invoke GvRow, pGitList, dRow
+    invoke GvRowAll, pGitList, dRow
     .break .if xax == NULL
     mov xbx, xax
     xor edi, edi
@@ -1647,7 +2057,7 @@ GitCommitFiles proc uses xbx xdi xsi
   mov dRow, 0
   xor esi, esi                                          ;-> First blocked file
   .while dOk != FALSE
-    invoke GvRow, pGitList, dRow
+    invoke GvRowAll, pGitList, dRow                     ;Also the files that the filter hides
     .break .if xax == NULL
     mov xbx, xax
     .if [xbx].GVROW.dType == GVR_FILE && ([xbx].GVROW.dState & GVS_CHECKED)
@@ -2630,15 +3040,52 @@ GitIgnoreLine proc uses xdi xsi pBuffer:PSTRING, pPath:PSTRING
 GitIgnoreLine endp
 
 ; --------------------------------------------------------------------------------------------------
-; Procedure:  GitIgnoreAdd
-; Purpose:    Add a line to the .gitignore of the main folder. The present bytes stay as they are.
-; Arguments:  Arg1: -> GITJOB, gets the old and the new size of the file.
-;             Arg2: -> Line.
-; Return:     eax = TRUE if the line is in the file, otherwise FALSE and nothing was changed.
+; Procedure:  GitLineFind
+; Purpose:    Find a line in the text of a file (bytes).
+; Arguments:  Arg1: -> Text.
+;             Arg2: Its size.
+;             Arg3: -> Line without line end.
+;             Arg4: Its size.
+; Return:     eax = TRUE or FALSE.
 
-GitIgnoreAdd proc uses xbx xdi xsi pJob:PGITJOB, pLine:PSTRING
+GitLineFind proc uses xbx xdi xsi pText:POINTER, dSize:DWORD, pLine:POINTER, dLen:DWORD
+  mov xsi, pText
+  xor edi, edi
+  .while edi < dSize
+    lea xbx, [xsi + xdi]
+    xor ecx, ecx
+    .while edi < dSize && BYTE ptr [xsi + xdi] != 10
+      inc edi
+      inc ecx
+    .endw
+    .if ecx != 0 && edi < dSize && BYTE ptr [xsi + xdi - 1] == 13
+      dec ecx
+    .endif
+    inc edi
+    .if ecx == dLen
+      invoke MemComp, xbx, pLine, dLen
+      .if eax == 0
+        mov eax, TRUE
+        ret
+      .endif
+    .endif
+  .endw
+  xor eax, eax
+  ret
+GitLineFind endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitIgnoreAdd
+; Purpose:    Add lines to the .gitignore of the main folder, without the ones that are there already.
+;             The present bytes stay as they are.
+; Arguments:  Arg1: -> GITJOB, gets the old and the new size of the file.
+;             Arg2: -> Lines, separated by LF.
+; Return:     eax = TRUE if all lines are in the file, otherwise FALSE and nothing was changed.
+
+GitIgnoreAdd proc uses xbx xdi xsi pJob:PGITJOB, pLines:PSTRING
   local cName[ADE_PATH_CHARS]:CHR, hFile:HANDLE, pOld:POINTER, pNew:POINTER, pBytes:POINTER
   local dBytes:DWORD, dSize:DWORD, dDone:DWORD, dOk:DWORD, dCRLF:DWORD, dLen:DWORD, dHigh:DWORD, dExists:DWORD
+  local dStart:DWORD, pLine:POINTER, dUsed:DWORD
 
   mov xbx, pJob
   invoke GitFullPath, addr cName, $OfsCStr(".gitignore")
@@ -2653,13 +3100,13 @@ GitIgnoreAdd proc uses xbx xdi xsi pJob:PGITJOB, pLine:PSTRING
   mov hFile, xax
   mov dHigh, 0
   mov dSize, $32($invoke(GetFileSize, hFile, addr dHigh))
-  mov pBytes, $invoke(GitUtf8, pLine, addr dBytes)
+  mov pBytes, $invoke(GitUtf8, pLines, addr dBytes)
   mov eax, dSize
   add eax, 16
   MemAlloc eax, MEM_INIT_ZERO
   mov pOld, xax
   mov eax, dBytes
-  add eax, 16
+  lea eax, [2*eax + 16]                                 ;CR LF for each line
   MemAlloc eax, MEM_INIT_ZERO
   mov pNew, xax
   mov dOk, FALSE
@@ -2671,37 +3118,24 @@ GitIgnoreAdd proc uses xbx xdi xsi pJob:PGITJOB, pLine:PSTRING
   .if eax != FALSE && ecx == dSize && dHigh == 0 && edx != 0FEFFh && edx != 0FFFEh   ;Git can't read UTF-16
     mov dOk, TRUE
 
-    ;Line ends of the file, and is the line there already?
+    ;Line ends of the file: like the last one
     mov dCRLF, TRUE                                     ;New file
-    xor edi, edi                                        ;Position
-    .if dSize >= 3 && WORD ptr [xsi] == 0BBEFh && BYTE ptr [xsi + 2] == 0BFh
-      mov edi, 3                                        ;UTF-8 BOM
-    .endif
-    .while edi < dSize
-      mov dLen, 0
-      lea xcx, [xsi + xdi]
-      .while edi < dSize && BYTE ptr [xsi + xdi] != 10
-        inc edi
-        inc dLen
-      .endw
-      .if edi < dSize                                   ;At the LF
-        mov dCRLF, FALSE
-        .if dLen != 0 && BYTE ptr [xsi + xdi - 1] == 13
-          mov dCRLF, TRUE
-          dec dLen
+    mov ecx, dSize
+    .while ecx != 0
+      dec ecx
+      .if BYTE ptr [xsi + xcx] == 10
+        .if ecx == 0 || BYTE ptr [xsi + xcx - 1] != 13
+          mov dCRLF, FALSE
         .endif
-      .endif
-      inc edi
-      mov eax, dLen
-      .if eax == dBytes
-        invoke MemComp, xcx, pBytes, dBytes
-        .if eax == 0
-          jmp @@Close                                   ;Nothing to do
-        .endif
+        .break
       .endif
     .endw
+    mov dStart, 0
+    .if dSize >= 3 && WORD ptr [xsi] == 0BBEFh && BYTE ptr [xsi + 2] == 0BFh
+      mov dStart, 3                                     ;UTF-8 BOM
+    .endif
 
-    ;New bytes
+    ;New bytes: all lines that are not there yet
     mov xdi, pNew
     mov ecx, dSize
     .if ecx != 0 && BYTE ptr [xsi + xcx - 1] != 10      ;The last line has no end
@@ -2712,15 +3146,49 @@ GitIgnoreAdd proc uses xbx xdi xsi pJob:PGITJOB, pLine:PSTRING
       mov BYTE ptr [xdi], 10
       inc xdi
     .endif
-    invoke MemClone, xdi, pBytes, dBytes
-    mov eax, dBytes
-    add xdi, xax
-    .if dCRLF != FALSE
-      mov BYTE ptr [xdi], 13
-      inc xdi
+    mov dUsed, 0                                        ;New lines
+    m2m pLine, pBytes, xax
+    .while TRUE
+      mov xcx, pLine
+      .break .if BYTE ptr [xcx] == 0
+      xor edx, edx
+      .while BYTE ptr [xcx + xdx] != 0 && BYTE ptr [xcx + xdx] != 10
+        inc edx
+      .endw
+      mov dLen, edx
+      mov eax, dStart
+      lea xcx, [xsi + xax]
+      mov edx, dSize
+      sub edx, eax
+      invoke GitLineFind, xcx, edx, pLine, dLen
+      .if eax == FALSE
+        mov xcx, pNew
+        mov xdx, xdi
+        sub xdx, xcx
+        invoke GitLineFind, xcx, edx, pLine, dLen
+      .endif
+      .if eax == FALSE
+        invoke MemClone, xdi, pLine, dLen
+        mov eax, dLen
+        add xdi, xax
+        .if dCRLF != FALSE
+          mov BYTE ptr [xdi], 13
+          inc xdi
+        .endif
+        mov BYTE ptr [xdi], 10
+        inc xdi
+        inc dUsed
+      .endif
+      mov eax, dLen
+      add pLine, xax
+      mov xcx, pLine
+      .if BYTE ptr [xcx] == 10
+        inc pLine
+      .endif
+    .endw
+    .if dUsed == 0
+      jmp @@Close                                       ;Nothing to do
     .endif
-    mov BYTE ptr [xdi], 10
-    inc xdi
     sub xdi, pNew
     mov dLen, edi
 
@@ -2794,6 +3262,42 @@ GitIgnoreUndo proc uses xbx xdi pJob:PGITJOB
 GitIgnoreUndo endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  GitIgnoreOpen
+; Purpose:    Check if .gitignore is open and has unsaved text. It would overwrite the new lines later.
+; Arguments:  None.
+; Return:     eax = TRUE (a message was shown) or FALSE.
+
+GitIgnoreOpen proc
+  local cPath[ADE_PATH_CHARS]:CHR
+
+  invoke GitFullPath, addr cPath, $OfsCStr(".gitignore")
+  OCall $ObjTmpl(Application)::Application.FindEditorByFileName, addr cPath
+  .if xcx != 0
+    .ifBitSet [xax].$Obj(Editor).dFlags, EDF_DIRTY
+      invoke GitBox, $OfsCStr(".gitignore is not saved yet"), \
+                     $OfsCStr("It is open in the editor and has unsaved text. Save it, then try again."), NULL, \
+                     MB_OK or MB_ICONINFORMATION
+      mov eax, TRUE
+      ret
+    .endif
+  .endif
+  xor eax, eax
+  ret
+GitIgnoreOpen endp
+
+; --------------------------------------------------------------------------------------------------
+; Procedure:  GitIgnoreFailed
+; Purpose:    Tell that .gitignore can't be changed.
+; Arguments:  None.
+; Return:     Nothing.
+
+GitIgnoreFailed proc
+  invoke GitBox, $OfsCStr("Nothing was changed"), $OfsCStr("The file .gitignore can't be changed: it is write-protected, used by another program or saved as UTF-16."), NULL, \
+                 MB_OK or MB_ICONERROR
+  ret
+GitIgnoreFailed endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  GitNever
 ; Purpose:    Never commit a file: a line in .gitignore, and git stops tracking it. It stays on the disk.
 ; Arguments:  Arg1: -> Path in the repository.
@@ -2802,7 +3306,7 @@ GitIgnoreUndo endp
 ; Return:     Nothing.
 
 GitNever proc uses xbx xdi pPath:PSTRING, dMark:DWORD, dState:DWORD
-  local cFile[ADE_PATH_CHARS]:CHR, cPath[ADE_PATH_CHARS]:CHR, cLine[2*ADE_PATH_CHARS]:CHR
+  local cFile[ADE_PATH_CHARS]:CHR, cLine[2*ADE_PATH_CHARS]:CHR
 
   invoke GitReady
   .if eax == FALSE
@@ -2815,16 +3319,9 @@ GitNever proc uses xbx xdi pPath:PSTRING, dMark:DWORD, dState:DWORD
   invoke StrCCopy, addr cFile, pPath, ADE_PATH_CHARS - 1
   invoke GitIgnoreLine, addr cLine, addr cFile
 
-  ;Unsaved text in .gitignore would overwrite the new line later
-  invoke GitFullPath, addr cPath, $OfsCStr(".gitignore")
-  OCall $ObjTmpl(Application)::Application.FindEditorByFileName, addr cPath
-  .if xcx != 0
-    .ifBitSet [xax].$Obj(Editor).dFlags, EDF_DIRTY
-      invoke GitBox, $OfsCStr(".gitignore is not saved yet"), \
-                     $OfsCStr("It is open in the editor and has unsaved text. Save it, then try again."), NULL, \
-                     MB_OK or MB_ICONINFORMATION
-      ret
-    .endif
+  invoke GitIgnoreOpen
+  .if eax != FALSE
+    ret
   .endif
 
   invoke StrCopy, addr cGitText, $OfsCStr("The file stays on this PC. ADE adds this line to .gitignore:", 13, 10)
@@ -2843,8 +3340,7 @@ GitNever proc uses xbx xdi pPath:PSTRING, dMark:DWORD, dState:DWORD
     invoke GitIgnoreAdd, xbx, addr cLine
     .if eax == FALSE
       invoke GitJobFree, xbx
-      invoke GitBox, $OfsCStr("Nothing was changed"), $OfsCStr("The file .gitignore can't be changed: it is write-protected, used by another program or saved as UTF-16."), NULL, \
-                     MB_OK or MB_ICONERROR
+      invoke GitIgnoreFailed
     .else
       ;Another line can take the file back in: git tells it
       invoke GitSlashes, addr cFile, "\", "/"
@@ -3062,6 +3558,31 @@ GitShowChanges proc uses xbx xdi pPath:PSTRING, dMark:DWORD, pHash:PSTRING
 GitShowChanges endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  GitDiffArgs
+; Purpose:    Append commit and file to the last command of a job. The job can look if the file is text.
+; Arguments:  Arg1: -> GITJOB.
+;             Arg2: -> GitWnd.
+; Return:     Nothing.
+
+GitDiffArgs proc uses xbx xdi pJob:PGITJOB, pWnd:POINTER
+  mov xbx, pWnd
+  mov xdi, pJob
+  .if [xbx].$Obj(GitWnd).cHash[0] != 0
+    invoke GitCmdArg, xdi, addr [xbx].$Obj(GitWnd).cHash
+  .else
+    invoke GitCmdAdd, xdi, $OfsCStr(" HEAD")
+  .endif
+  invoke GitCmdAdd, xdi, $OfsCStr(" --")
+  invoke GitCmdArg, xdi, addr [xbx].$Obj(GitWnd).cFile
+  .if [xdi].GITJOB.pList == NULL
+    MemAlloc 3*ADE_PATH_CHARS + 4                       ;UTF-8: 3 bytes for a character
+    mov [xdi].GITJOB.pList, xax
+    invoke GitCountPath, xdi, addr [xbx].$Obj(GitWnd).cFile
+  .endif
+  ret
+GitDiffArgs endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  GitDiffStart
 ; Purpose:    Read the changes of the file of the window.
 ; Arguments:  Arg1: -> GitWnd.
@@ -3072,21 +3593,29 @@ GitDiffStart proc uses xbx xdi pWnd:POINTER, dAgain:DWORD
   mov xbx, pWnd
   mov xdi, $invoke(GitJobNew, GJ_DIFF, addr cGitRoot)
   m2m [xdi].GITJOB.dParam, [xbx].$Obj(GitWnd).dMark, eax
-  .if dAgain != FALSE
+  .if dAgain == FALSE
+    mov dGitDiffFresh, TRUE
+  .elseif dGitDiffFresh == FALSE                        ;Otherwise its first job is not done yet
     or [xdi].GITJOB.dParam, GDF_AGAIN
   .endif
+  ;Only the last file counts, for example while an arrow key is held down
+  invoke GitJobDrop, GJ_DIFF
+  inc dGitDiffNumber
+  m2m [xdi].GITJOB.dNumber, dGitDiffNumber, eax
   invoke StrCopy, addr [xdi].GITJOB.cPath, addr [xbx].$Obj(GitWnd).cFile
   invoke StrCopy, addr [xdi].GITJOB.cHash, addr [xbx].$Obj(GitWnd).cHash
   .if [xbx].$Obj(GitWnd).cHash[0] != 0
     invoke GitCmdNew, xdi, 0, $OfsCStr("--literal-pathspecs show --format= -m --first-parent --no-ext-diff --no-textconv --no-color --no-renames -U3")
-    invoke GitCmdArg, xdi, addr [xbx].$Obj(GitWnd).cHash
-    invoke GitCmdAdd, xdi, $OfsCStr(" --")
-    invoke GitCmdArg, xdi, addr [xbx].$Obj(GitWnd).cFile
+    invoke GitDiffArgs, xdi, xbx
+    invoke GitCmdNew, xdi, GCF_TEXT, $OfsCStr("--literal-pathspecs show --format= -m --first-parent --no-ext-diff --no-textconv --no-color --no-renames -U3 --text")
+    invoke GitDiffArgs, xdi, xbx
   .elseif [xbx].$Obj(GitWnd).dMark == "?"
     invoke GitCmdNew, xdi, 0, $OfsCStr("rev-parse --git-dir")  ;The file itself is shown
   .else
-    invoke GitCmdNew, xdi, 0, $OfsCStr("-c diff.autoRefreshIndex=false --literal-pathspecs diff --no-ext-diff --no-textconv --no-color --no-renames -U3 HEAD --")
-    invoke GitCmdArg, xdi, addr [xbx].$Obj(GitWnd).cFile
+    invoke GitCmdNew, xdi, 0, $OfsCStr("-c diff.autoRefreshIndex=false --literal-pathspecs diff --no-ext-diff --no-textconv --no-color --no-renames -U3")
+    invoke GitDiffArgs, xdi, xbx
+    invoke GitCmdNew, xdi, GCF_TEXT, $OfsCStr("-c diff.autoRefreshIndex=false --literal-pathspecs diff --no-ext-diff --no-textconv --no-color --no-renames -U3 --text")
+    invoke GitDiffArgs, xdi, xbx
   .endif
   invoke GitJobStart, xdi
   ret
@@ -3171,6 +3700,11 @@ GitDiffNew proc uses xbx xdi xsi pView:POINTER, pPath:PSTRING
     inc eax
   .endw
   .if edx != 0
+    invoke GitTextJudge, pBuffer, dRead                 ;Zeros only at the end of a text
+    xor eax, 1
+    mov edx, eax
+  .endif
+  .if edx != 0
     invoke wsprintf, addr cText, $OfsCStr("New file, %u bytes. It is not a text file, so its lines can't be shown."), dSize
     invoke GitDiffNote, pView, addr cText
   .elseif dRead == 0
@@ -3194,6 +3728,7 @@ GitDiffNew endp
 GitDiffFill proc uses xbx xdi xsi pView:POINTER, pBytes:POINTER, dBytes:DWORD, dNew:DWORD
   local pPos:POINTER, pEnd:POINTER, dOldLine:DWORD, dNewLine:DWORD, dBody:DWORD, dType:DWORD
   local pLine:POINTER, dLen:DWORD, cText[400]:CHR, cPlace[256]:CHR, dNum1:DWORD, dNum2:DWORD, dSkip:DWORD
+  local dZeros:DWORD
 
   mov xsi, pView
   mov xax, pBytes
@@ -3313,6 +3848,13 @@ GitDiffFill proc uses xbx xdi xsi pView:POINTER, pBytes:POINTER, dBytes:DWORD, d
     mov xbx, pLine
     add xbx, xax
     sub dLen, eax
+    mov dZeros, 0                                       ;Zeros at the end can't be shown as text
+    .while dLen != 0
+      mov ecx, dLen
+      .break .if BYTE ptr [xbx + xcx - 1] != 0
+      dec dLen
+      inc dZeros
+    .endw
     invoke GvText, xsi, xbx, dLen, $ObjTmpl(Application).AsmEditorResources.dTabWidth
     mov xdi, xax
     .if ecx > [xsi].$Obj(GitView).dMaxChars
@@ -3322,6 +3864,10 @@ GitDiffFill proc uses xbx xdi xsi pView:POINTER, pBytes:POINTER, dBytes:DWORD, d
     mov [xax].GVROW.pText, xdi
     m2m [xax].GVROW.dNum1, dNum1, ecx
     m2m [xax].GVROW.dNum2, dNum2, ecx
+    .if dZeros != 0
+      invoke wsprintf, addr cText, $OfsCStr("(zero bytes at the end of this line: %u)"), dZeros
+      invoke GitDiffNote, xsi, addr cText
+    .endif
   .endw
   ret
 GitDiffFill endp
@@ -3337,7 +3883,9 @@ GitDiffDone proc uses xbx xdi xsi pJob:PGITJOB
 
   mov xbx, pGitDiffWnd
   mov xdi, pJob
-  .if xbx != NULL
+  mov eax, [xdi].GITJOB.dNumber
+  .if xbx != NULL && eax == dGitDiffNumber
+    mov dGitDiffFresh, FALSE
     ;Another file was chosen meanwhile: its job follows
     invoke StrCompW, addr [xbx].$Obj(GitWnd).cFile, addr [xdi].GITJOB.cPath
     .if eax == 0
@@ -3354,7 +3902,10 @@ GitDiffDone proc uses xbx xdi xsi pJob:PGITJOB
       .if dMark == "?" && [xdi].GITJOB.cHash[0] == 0
         invoke GitDiffNew, xsi, addr [xdi].GITJOB.cPath
       .else
-        invoke GitCmdPtr, xdi, 0
+        invoke GitCmdPtr, xdi, 1                        ;With --text, see GitTextStep
+        .if [xax].GITCMD.dExit != 0 || [xax].GITCMD.dOut == 0
+          invoke GitCmdPtr, xdi, 0
+        .endif
         .if [xax].GITCMD.dOut != 0
           invoke GitDiffFill, xsi, [xax].GITCMD.pOut, [xax].GITCMD.dOut, FALSE
         .endif
@@ -3856,7 +4407,8 @@ GitDetailDone proc uses xbx xdi xsi pJob:PGITJOB
       mov xsi, [xbx].$Obj(GitWnd).pFiles
       invoke GvClear, xsi
       invoke GitCmdPtr, xdi, 1
-      invoke GitParseCounts, xsi, xax, TRUE
+      invoke GitParseCounts, xsi, xax, GCM_APPEND
+      invoke GitCountStart, xsi, addr [xdi].GITJOB.cHash, 0
       mov [xsi].$Obj(GitView).dTopRow, 0
       invoke GvChanged, xsi
     .endif
@@ -3982,7 +4534,8 @@ GitTipNew proc uses xbx hWnd:HWND
   New NeoTooltip
   mov xbx, xax
   OCall xbx::NeoTooltip.Init, NULL, hWnd, 0
-  invoke SendMessage, [xbx].$Obj(NeoTooltip).hWnd, TTM_SETMAXTIPWIDTH, 0, 500
+  OCall xbx::NeoTooltip.Scale, GIT_TIP_WIDTH
+  invoke SendMessage, [xbx].$Obj(NeoTooltip).hWnd, TTM_SETMAXTIPWIDTH, 0, eax
   mov xax, xbx
   ret
 GitTipNew endp
@@ -4635,6 +5188,39 @@ GitPanelLayout proc uses xbx xdi
     mov eax, dBar
     add dTop, eax
 
+    ;Filter: check box, field and two small buttons
+    mov dThird, $32($invoke(AdeScale, 28))              ;Width of a button
+    ;The box is exactly above those of the list, the frame of the field above the names
+    mov ebx, $32($invoke(AdeScale, NEO_FOCUS_SPACE))    ;Around the box, see GitCheck.Paint
+    mov dLeft, $32($invoke(GvBoxLeft, pGitList))
+    sub dLeft, ebx
+    invoke AdeScale, GV_BOX
+    lea ebx, [eax + 2*ebx]
+    invoke GitPlace, hGitAll, dLeft, dTop, ebx, dBar
+    add dLeft, ebx                                      ;Field
+    mov ebx, dBar
+    add ebx, dGap                                       ;Height of a row
+    mov ecx, dThird
+    add ecx, dGap                                       ;From button to button
+    mov eax, dWide
+    add eax, dGap
+    sub eax, dThird
+    sub eax, ecx
+    .if SDWORD ptr eax < dLeft                          ;Very narrow panel: no field, but the box stays free
+      mov eax, dLeft
+    .endif
+    mov dHigh, eax                                      ;First button
+    add eax, ecx
+    mov edi, eax                                        ;Last button
+    invoke GitPlace, hGitFilterMenu, edi, dTop, dThird, dBar
+    invoke GitPlace, hGitRegex, dHigh, dTop, dThird, dBar
+    mov eax, dHigh
+    sub eax, dGap
+    sub eax, dLeft
+    mov dHigh, eax
+    invoke GitPlace, hGitFilter, dLeft, dTop, dHigh, dBar
+    add dTop, ebx
+
     mov eax, Rct.bottom
     sub eax, ebx
     mov dBottom, eax
@@ -4655,15 +5241,56 @@ GitPanelLayout proc uses xbx xdi
 GitPanelLayout endp
 
 ; --------------------------------------------------------------------------------------------------
+; Procedure:  GitTickedEntry
+; Purpose:    Append a menu entry for the ticked files that are shown, gray if there are none.
+; Arguments:  Arg1: Menu HANDLE.
+;             Arg2: 8 = delete, 9 = never commit.
+; Return:     Nothing.
+
+GitTickedEntry proc hMenu:HMENU, dEntry:DWORD
+  local cText[96]:CHR, dNever:DWORD, dCount:DWORD, dFlags:DWORD, pFormat:PSTRING
+
+  mov dNever, FALSE
+  .if dEntry == 9
+    mov dNever, TRUE
+  .endif
+  invoke GitTickedGet, dNever, TRUE
+  mov dCount, ecx
+  mov dFlags, MF_STRING
+  .if ecx <= 1
+    c2m pFormat, $OfsCStr("Delete the &ticked file..."), xax
+    .if dNever != FALSE
+      c2m pFormat, $OfsCStr("Never &commit the ticked file..."), xax
+    .endif
+    .if dCount == 0
+      mov dFlags, MF_STRING or MF_GRAYED
+      c2m pFormat, $OfsCStr("Delete the &ticked files..."), xax
+      .if dNever != FALSE
+        c2m pFormat, $OfsCStr("Never &commit the ticked files..."), xax
+      .endif
+    .endif
+  .else
+    c2m pFormat, $OfsCStr("Delete the %u &ticked files..."), xax
+    .if dNever != FALSE
+      c2m pFormat, $OfsCStr("Never &commit the %u ticked files..."), xax
+    .endif
+  .endif
+  invoke wsprintf, addr cText, pFormat, dCount
+  invoke AppendMenu, hMenu, dFlags, dEntry, addr cText
+  ret
+GitTickedEntry endp
+
+; --------------------------------------------------------------------------------------------------
 ; Procedure:  GitListMenu
-; Purpose:    Context menu of a changed file.
+; Purpose:    Context menu of a changed file. Without a file it has only the entries for the ticked files.
 ; Arguments:  Arg1: LPARAM of WM_CONTEXTMENU.
 ; Return:     Nothing.
 
 GitListMenu proc uses xbx xdi lParam:LPARAM
-  local hMenu:HMENU, sdPosX:SDWORD, sdPosY:SDWORD, Rct:RECT, dMark:DWORD, dCommand:DWORD, Pnt:POINT
-  local cPath[ADE_PATH_CHARS]:CHR, dNever:DWORD, dDelete:DWORD
+  local hMenu:HMENU, sdPosX:SDWORD, sdPosY:SDWORD, Rct:RECT, dCommand:DWORD, Pnt:POINT
+  local cPath[ADE_PATH_CHARS]:CHR, dNever:DWORD, dDelete:DWORD, dFile:DWORD
 
+  mov dFile, TRUE
   mov xdi, pGitList
   mov xax, lParam
   movsx ecx, ax
@@ -4675,7 +5302,9 @@ GitListMenu proc uses xbx xdi lParam:LPARAM
   .if eax == -1                                         ;Keyboard: at the selected row
     OCall xdi::GitView.GetRowRect, [xdi].$Obj(GitView).dSel, addr Rct
     .if eax == FALSE
-      ret
+      mov dFile, FALSE
+      mov Rct.left, 0
+      mov Rct.bottom, 0
     .endif
     m2m Pnt.x, Rct.left, eax
     m2m Pnt.y, Rct.bottom, eax
@@ -4686,18 +5315,21 @@ GitListMenu proc uses xbx xdi lParam:LPARAM
     invoke ScreenToClient, [xdi].$Obj(GitView).hWnd, addr Pnt
     OCall xdi::GitView.PartAt, Pnt.x, Pnt.y
     .if eax == NEO_PART_NONE
-      ret
+      mov dFile, FALSE
+    .else
+      dec eax
+      invoke GvSelect, xdi, eax
     .endif
-    dec eax
-    invoke GvSelect, xdi, eax
     m2m Pnt.x, sdPosX, eax
     m2m Pnt.y, sdPosY, eax
   .endif
+  mov hMenu, $invoke(CreatePopupMenu)
   invoke GvSelRow, xdi
-  .if xax != NULL && [xax].GVROW.dType == GVR_FILE
+  .if xax == NULL || [xax].GVROW.dType != GVR_FILE
+    mov dFile, FALSE
+  .endif
+  .if dFile != FALSE
     mov xbx, xax
-    m2m dMark, [xbx].GVROW.dMark, eax
-    mov hMenu, $invoke(CreatePopupMenu)
     invoke AppendMenu, hMenu, MF_STRING, 1, $OfsCStr("&Show the changes")
     invoke AppendMenu, hMenu, MF_STRING, 2, $OfsCStr("&Open in the editor")
     invoke AppendMenu, hMenu, MF_STRING, 3, $OfsCStr("&History of this file")
@@ -4715,17 +5347,26 @@ GitListMenu proc uses xbx xdi lParam:LPARAM
     .elseif eax & FILE_ATTRIBUTE_DIRECTORY
       mov dDelete, MF_STRING or MF_GRAYED
     .endif
-    invoke AppendMenu, hMenu, dDelete, 6, $OfsCStr("D&elete to the recycle bin...")
+    invoke AppendMenu, hMenu, dDelete, 6, $OfsCStr("D&elete this file...")
     invoke StrICompW, [xbx].GVROW.pText, $OfsCStr(".gitignore")
     .if eax == 0
       mov dNever, MF_STRING or MF_GRAYED
     .endif
     invoke AppendMenu, hMenu, dNever, 7, $OfsCStr("&Never commit this file...")
-    invoke BmMenuTrack, addr $ObjTmpl(Application).SlnMgr, hMenu, Pnt.x, Pnt.y
-    mov dCommand, eax
+    invoke AppendMenu, hMenu, MF_SEPARATOR, 0, NULL
+  .endif
+  invoke GitTickedEntry, hMenu, 8
+  invoke GitTickedEntry, hMenu, 9
+  invoke BmMenuTrack, addr $ObjTmpl(Application).SlnMgr, hMenu, Pnt.x, Pnt.y
+  mov dCommand, eax
+  .if dCommand == 8
+    invoke GitDeleteTicked
+  .elseif dCommand == 9
+    invoke GitNeverTicked
+  .elseif dCommand != 0
     invoke GvSelRow, xdi                                ;The list can be another one now
     mov xbx, xax
-    .if dCommand != 0 && xbx != NULL && [xbx].GVROW.dType == GVR_FILE
+    .if xbx != NULL && [xbx].GVROW.dType == GVR_FILE
       .if dCommand == 1
         invoke GitShowChanges, [xbx].GVROW.pText, [xbx].GVROW.dMark, NULL
       .elseif dCommand == 2
@@ -4803,8 +5444,22 @@ GitPanelProc proc uses xbx xdi xsi hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:
       .if dCode == CBN_SELCHANGE && dGitFilling == FALSE
         invoke PostMessage, hWnd, WM_APP, 2, 0
       .endif
+    .elseif ebx == IDC_GIT_FILTER
+      .if dCode == EN_CHANGE
+        invoke SetTimer, hWnd, GIT_FILTER_TIMER, GF_DELAY, NULL
+      .elseif dCode == EN_KILLFOCUS
+        invoke GfRemember
+      .endif
     .elseif dCode == BN_CLICKED
-      .if ebx == IDC_GIT_FETCH
+      .if ebx == IDC_GIT_ALLBOX
+        invoke GfTyped
+        invoke GfTickShown
+      .elseif ebx == IDC_GIT_REGEX
+        invoke GfTyped
+      .elseif ebx == IDC_GIT_FILTERMENU
+        invoke GfTyped
+        invoke GfMenu
+      .elseif ebx == IDC_GIT_FETCH
         mov xcx, pGitJob
         .if xcx != NULL && ([xcx].GITJOB.dKind == GJ_FETCH || [xcx].GITJOB.dKind == GJ_PUSH)
           invoke GitCancel
@@ -4848,7 +5503,10 @@ GitPanelProc proc uses xbx xdi xsi hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:
     ret
   .elseif eax == WM_NOTIFY
     mov xbx, lParam
-    .if [xbx].NMHDR.idFrom == IDC_GIT_LIST
+    .if [xbx].NMHDR.code == TTN_GETDISPINFO
+      invoke GfTipText, [xbx].NMHDR.idFrom
+      mov [xbx].NMTTDISPINFO.lpszText, xax
+    .elseif [xbx].NMHDR.idFrom == IDC_GIT_LIST
       mov edi, [xbx].NMHDR.code
       .if edi == GVN_CHECK
         invoke GitCountChecked
@@ -4866,6 +5524,12 @@ GitPanelProc proc uses xbx xdi xsi hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:
     .endif
     xor eax, eax
     ret
+  .elseif eax == WM_TIMER
+    .if wParam == GIT_FILTER_TIMER
+      invoke GfTyped
+    .endif
+    xor eax, eax
+    ret
   .elseif eax == WM_DESTROY
     .if pGitTip != NULL
       Destroy pGitTip
@@ -4875,6 +5539,11 @@ GitPanelProc proc uses xbx xdi xsi hWnd:HWND, uMsg:DWORD, wParam:WPARAM, lParam:
     .if pGitList != NULL
       Destroy pGitList
       m2z pGitList
+    .endif
+    .if pGitAll != NULL
+      Destroy pGitAll
+      m2z pGitAll
+      m2z hGitAll
     .endif
     m2z hGitPanel
     m2z hGitCommit
@@ -4913,11 +5582,20 @@ GitPanelCreate proc uses xbx xdi hParent:HWND
     mov hGitPull, $invoke(GitCtl, xdi, offset szNeoButtonClass, $OfsCStr("Pull"), WS_TABSTOP, IDC_GIT_PULL, xbx, $OfsCStr("Gets the new commits from GitHub and puts them into your files"))
     mov hGitPush, $invoke(GitCtl, xdi, offset szNeoButtonClass, $OfsCStr("Push"), WS_TABSTOP, IDC_GIT_PUSH, xbx, $OfsCStr("Sends your commits to GitHub. First ADE checks that no file is in a blocked folder, then it shows the list and asks."))
     mov hGitHead, $invoke(GitCtl, xdi, offset szNeoLabelClass, NULL, SS_NOPREFIX or SS_CENTERIMAGE, IDC_GIT_HEAD, xbx, NULL)
+    mov pGitAll, $invoke(GvCheckCreate, xdi, IDC_GIT_ALLBOX, BS_3STATE)
+    m2m hGitAll, [xax].$Obj(GitCheck).hWnd, xcx
+    mov hGitFilter, $invoke(GitCtl, xdi, offset szNeoEditClass, NULL, WS_TABSTOP or ES_AUTOHSCROLL, IDC_GIT_FILTER, NULL, NULL)
+    invoke SendMessage, hGitFilter, EM_SETCUEBANNER, TRUE, $OfsCStrW("Filter, e.g. gdi or *.inc")
+    invoke SendMessage, hGitFilter, EM_LIMITTEXT, 500, 0
+    mov hGitRegex, $invoke(GitCtl, xdi, offset szNeoButtonClass, $OfsCStr(".*"), WS_TABSTOP or BS_AUTOCHECKBOX or BS_PUSHLIKE, IDC_GIT_REGEX, NULL, NULL)
+    mov hGitFilterMenu, $invoke(GitCtl, xdi, offset szNeoButtonClass, $OfsCStr("?"), WS_TABSTOP, IDC_GIT_FILTERMENU, NULL, NULL)
+    invoke GfTips
     mov pGitList, $invoke(GvCreate, NULL, xdi, IDC_GIT_LIST, GVK_CHANGES)
     c2m [xax].$Obj(GitView).pEmptyText, $OfsCStr("Changed files appear here."), xcx
     mov hGitMsg, $invoke(GitCtl, xdi, offset szNeoMemoClass, NULL, WS_TABSTOP or ES_MULTILINE or ES_WANTRETURN or WS_VSCROLL, IDC_GIT_MSG, xbx, $OfsCStr("What did you change? The first line is the title in the history."))
     invoke SendMessage, hGitMsg, EM_SETCUEBANNER, TRUE, $OfsCStrW("Commit message")
     mov hGitCommit, $invoke(GitCtl, xdi, offset szNeoButtonClass, NULL, WS_TABSTOP or BS_DEFPUSHBUTTON, IDC_GIT_COMMIT, xbx, $OfsCStr("Stores the chosen files as a new commit on this PC. Nothing is sent to GitHub."))
+    invoke GitWaitCreate
     invoke GitColorsLoad
     invoke GitReposLoad
     invoke GitReposFill
@@ -5022,7 +5700,7 @@ GitCommand endp
 ; Return:     eax = TRUE if the message is done.
 
 GitPreTranslate proc uses xbx xdi xsi pMsg:POINTER
-  local hRoot:HWND
+  local hRoot:HWND, dInField:DWORD, dEsc:DWORD
 
   mov xbx, pMsg
   .if [xbx].MSG.message != WM_KEYDOWN
@@ -5055,6 +5733,16 @@ GitPreTranslate proc uses xbx xdi xsi pMsg:POINTER
     ret
   .endif
 
+  mov dInField, FALSE
+  mov xax, [xbx].MSG.hwnd
+  .if xax == hGitFilter
+    mov dInField, TRUE
+  .endif
+  mov dEsc, FALSE
+  mov xax, hRoot
+  .if xax == hGitPanel
+    mov dEsc, TRUE
+  .endif
   mov xsi, [xbx].MSG.wParam
   invoke GetKeyState, VK_CONTROL
   movsx edi, ax                                         ;Negative = pressed
@@ -5070,6 +5758,27 @@ GitPreTranslate proc uses xbx xdi xsi pMsg:POINTER
     .endif
     mov eax, TRUE
     ret
+  .elseif (esi == VK_RETURN || esi == VK_DOWN) && SDWORD ptr edi >= 0 && dInField != FALSE
+    invoke GfTyped
+    .if esi == VK_RETURN
+      invoke GfRemember
+    .else
+      mov xax, pGitList
+      invoke SetFocus, [xax].$Obj(GitView).hWnd
+    .endif
+    mov eax, TRUE
+    ret
+  .elseif esi == VK_ESCAPE && dEsc != FALSE
+    mov xax, [xbx].MSG.hwnd
+    .if xax != hGitRepo && xax != hGitBranch && xax != hGitMsg
+      invoke GetWindowTextLength, hGitFilter
+      .if eax != 0
+        invoke GfRemember
+        invoke GfSet, $OfsCStr(""), dGfRegex
+        mov eax, TRUE
+        ret
+      .endif
+    .endif
   .elseif esi == VK_F5 && SDWORD ptr edi >= 0
     invoke GitRefresh
     invoke GitHistLoad
@@ -5110,6 +5819,7 @@ GitHubJob proc uses xbx xdi pJob:PGITJOB
 
   mov xbx, pJob
   invoke GitJobEnded, xbx
+  invoke GitWaitUpdate                                  ;No spinner behind a question or an error message
   m2m dKind, [xbx].GITJOB.dKind, eax
   mov dGood, FALSE
   .if [xbx].GITJOB.dFailed == -1
@@ -5146,6 +5856,10 @@ GitHubJob proc uses xbx xdi pJob:PGITJOB
   .elseif eax == GJ_DIFF
     .if dSame != FALSE
       invoke GitDiffDone, xbx
+    .endif
+  .elseif eax == GJ_COUNTS
+    .if dSame != FALSE
+      invoke GitCountDone, xbx
     .endif
   .elseif eax == GJ_LOG
     .if dSame != FALSE
@@ -5201,8 +5915,12 @@ GitHubJob proc uses xbx xdi pJob:PGITJOB
       .endif
       invoke GitCmdPtr, xbx, 0
       .if [xbx].GITJOB.dFailed == 0 && [xax].GITCMD.dExit == 1  ;Not ignored
-        invoke GitBox, addr [xbx].GITJOB.cPath, \
-                       $OfsCStr("Another line in a .gitignore file takes this file back in."), NULL, MB_OK or MB_ICONERROR
+        .if [xbx].GITJOB.cFile2[0] != 0                 ;Several files
+          invoke GitIgnoreMissing, xbx
+        .else
+          invoke StrCopy, addr cGitText, $OfsCStr("Another line in a .gitignore file takes this file back in.")
+        .endif
+        invoke GitBox, addr [xbx].GITJOB.cPath, addr cGitText, NULL, MB_OK or MB_ICONERROR
       .else
         invoke GitError, xbx, addr [xbx].GITJOB.cPath
       .endif

@@ -153,6 +153,7 @@ RenderTypedConst endp
 RenderC proc uses xdi xsi
   local pToken:PTOKEN, pMacroToken:PTOKEN, bAddSpace:DWORD, PrevOutStat:STMOUT_STAT
   local cMacroBuffer[2048]:CHRA, dProtoQualifier:DWORD, .xdi:XWORD, .xsi:XWORD
+  local InpStat:INP_STAT
 
   ;Set Initial state
   mov [xbx].$Obj(IncFile).bEOF, FALSE
@@ -239,7 +240,7 @@ RenderC proc uses xdi xsi
     .endif
     ;'struct/union' may be a struct/union declaration, but may be a function returning it as well
     ; In that case, ignore struct/union and continue rendering as a proto
-    invoke IsFunction?
+    invoke IsFunction?, TRUE
     .if eax == FALSE
       StmOutSave PrevOutStat                            ;Save output stream status
       invoke RenderContainer, pToken, FALSE             ;Returns last token
@@ -265,7 +266,7 @@ RenderC proc uses xdi xsi
     jnz @F
     ;'extern' may be a extern declaration, but may be a function returning it as well
     ; In that case, ignore extern and continue rendering as a proto
-    invoke IsFunction?
+    invoke IsFunction?, FALSE
     .if eax == FALSE
       StmOutSave PrevOutStat                            ;Save output stream status
       invoke RenderExtern
@@ -286,7 +287,7 @@ RenderC proc uses xdi xsi
       jnz @F
     .endif
     StmOutSave PrevOutStat                              ;Save output stream status
-    invoke RenderEnum
+    invoke RenderEnum, NULL
     test eax, eax
     jz @Exit
     .ifBitClr $ObjTmpl(Application).Options.dSelectiveOutput, OUTPUT_CONSTANTS
@@ -295,6 +296,28 @@ RenderC proc uses xdi xsi
     .endif
     .continue
 @@:
+
+    ;C++ interface: "MIDL_INTERFACE("<IID>") Name : public Ancestor {...};", e.g. gdiplusimaging.h
+    .if $DoesStringMatchA?([xax], <MIDL_INTERFACE>)
+      OCall xbx::IncFile.InputStatusSave, addr InpStat
+      OCall xbx::IncFile.GetNextTokenC                  ;'('
+      .if xax != NULL && CHRA ptr [xax] == '('
+        invoke SkipBraces, '(', ')'
+        .if xax != NULL
+          StmOutSave PrevOutStat                        ;Save output stream status
+          invoke RenderCxxInterface
+          .if eax != FALSE
+            .ifBitClr $ObjTmpl(Application).Options.dSelectiveOutput, OUTPUT_CONTAINERS
+              StmOutLoad PrevOutStat                    ;Restore initial output stream status
+              mov CHRA ptr [xax], 0
+            .endif
+            .continue
+          .endif
+        .endif
+      .endif
+      OCall xbx::IncFile.InputStatusLoad, addr InpStat
+      mov xax, pToken
+    .endif
 
     ;'class' test ------------------------------------------------------------
     DoesStringMatchA? [xax], <class>

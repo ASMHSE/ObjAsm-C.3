@@ -1,7 +1,8 @@
-;Include file created by h2incX, Version C.01.00, 16/11/2022 19:46
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'D:\ObjAsm\Projects\32\h2IncX - Kopie\.h\wininet.h', last modified: 11/09/2021 16:30
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 18:28:22
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\wininet.h
+;             Created on (UTC) 11/09/2021 17:30:32
+;             Last modified on (UTC) 11/09/2021 17:30:32
 
 include winapifamily.inc
 if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
@@ -9,13 +10,11 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     include SpecStrings.inc
     _WININET_ equ <>
     if Defined(_WIN64)
-      include pshpack8.inc
+      @PackPush 8
     else
-      include pshpack4.inc
+      @PackPush 4
     endif
-    if Defined(__cplusplus)
-      ;[...]
-    endif
+    ;[...]
     if  not Defined(_WINX32_)
       INTERNETAPI equ <EXTERN_C DECLSPEC_IMPORT HRESULT STDAPICALLTYPE>
       INTERNETAPI_ macro type_
@@ -29,19 +28,23 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
         exitm <EXTERN_C DECLSPEC_IMPORT type_ STDAPICALLTYPE>
       endm
     else
+      ifndef INTERNETAPI
       INTERNETAPI equ <EXTERN_C HRESULT STDAPICALLTYPE>
+      endif
       INTERNETAPI_ macro type_
         exitm <EXTERN_C type_ STDAPICALLTYPE>
       endm
       INTERNETAPIX macro type_, salannotation
         exitm <EXTERN_C salannotation type_ STDAPICALLTYPE>
       endm
+      ifndef URLCACHEAPI
       URLCACHEAPI equ <EXTERN_C DWORD STDAPICALLTYPE>
+      endif
       URLCACHEAPI_ macro type_
         exitm <EXTERN_C type_ STDAPICALLTYPE>
       endm
     endif
-    BOOLAPI equ INTERNETAPIX(BOOL, _Success_(return != FALSE))
+    ;BOOLAPI: C code, not translated
     HINTERNET typedef LPVOID
     LPHINTERNET typedef ptr HINTERNET
     INTERNET_PORT typedef WORD
@@ -49,8 +52,12 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_INVALID_PORT_NUMBER equ 0
     INTERNET_DEFAULT_FTP_PORT equ 21
     INTERNET_DEFAULT_GOPHER_PORT equ 70
+    ifndef INTERNET_DEFAULT_HTTP_PORT
     INTERNET_DEFAULT_HTTP_PORT equ 80
+    endif
+    ifndef INTERNET_DEFAULT_HTTPS_PORT
     INTERNET_DEFAULT_HTTPS_PORT equ 443
+    endif
     INTERNET_DEFAULT_SOCKS_PORT equ 1080
     INTERNET_MAX_HOST_NAME_LENGTH equ 256
     INTERNET_MAX_USER_NAME_LENGTH equ 128
@@ -59,7 +66,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_MAX_PORT_NUMBER_VALUE equ 65535
     INTERNET_MAX_PATH_LENGTH equ 2048
     INTERNET_MAX_SCHEME_LENGTH equ 32
-    INTERNET_MAX_URL_LENGTH equ <(INTERNET_MAX_SCHEME_LENGTH + sizeof("://") + INTERNET_MAX_PATH_LENGTH)>
+    INTERNET_MAX_URL_LENGTH equ (INTERNET_MAX_SCHEME_LENGTH + 4 + INTERNET_MAX_PATH_LENGTH)
     INTERNET_KEEP_ALIVE_UNKNOWN equ (- 1)
     INTERNET_KEEP_ALIVE_ENABLED equ 1
     INTERNET_KEEP_ALIVE_DISABLED equ 0
@@ -105,9 +112,16 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_FLAG_MUST_CACHE_REQUEST equ <INTERNET_FLAG_NEED_FILE>
     INTERNET_FLAG_TRANSFER_ASCII equ <FTP_TRANSFER_TYPE_ASCII>
     INTERNET_FLAG_TRANSFER_BINARY equ <FTP_TRANSFER_TYPE_BINARY>
-    SECURITY_INTERNET_MASK equ <(INTERNET_FLAG_IGNORE_CERT_CN_INVALID or INTERNET_FLAG_IGNORE_CERT_DATE_INVALID or INTERNET_FLAG_IGNORE_REDIRECT_TO_HTTPS or INTERNET_FLAG_IGNORE_REDIRECT_TO_HTTP)>
-    SECURITY_IGNORE_ERROR_MASK equ <(INTERNET_FLAG_IGNORE_CERT_CN_INVALID or INTERNET_FLAG_IGNORE_CERT_DATE_INVALID or SECURITY_FLAG_IGNORE_UNKNOWN_CA or SECURITY_FLAG_IGNORE_REVOCATION or SECURITY_FLAG_IGNORE_WEAK_SIGNATURE)>
-    INTERNET_FLAGS_MASK equ <(INTERNET_FLAG_RELOAD or INTERNET_FLAG_RAW_DATA or INTERNET_FLAG_EXISTING_CONNECT or INTERNET_FLAG_ASYNC or INTERNET_FLAG_PASSIVE or INTERNET_FLAG_NO_CACHE_WRITE or INTERNET_FLAG_MAKE_PERSISTENT or INTERNET_FLAG_FROM_CACHE or INTERNET_FLAG_SECURE or INTERNET_FLAG_KEEP_CONNECTION or INTERNET_FLAG_NO_AUTO_REDIRECT or INTERNET_FLAG_READ_PREFETCH or INTERNET_FLAG_NO_COOKIES or INTERNET_FLAG_NO_AUTH or INTERNET_FLAG_CACHE_IF_NET_FAIL or SECURITY_INTERNET_MASK or INTERNET_FLAG_RESYNCHRONIZE or INTERNET_FLAG_HYPERLINK or INTERNET_FLAG_NO_UI or INTERNET_FLAG_PRAGMA_NOCACHE or INTERNET_FLAG_CACHE_ASYNC or INTERNET_FLAG_FORMS_SUBMIT or INTERNET_FLAG_NEED_FILE or INTERNET_FLAG_RESTRICTED_ZONE or INTERNET_FLAG_TRANSFER_BINARY or INTERNET_FLAG_TRANSFER_ASCII or INTERNET_FLAG_FWD_BACK or INTERNET_FLAG_BGUPDATE)>
+    SECURITY_INTERNET_MASK equ (INTERNET_FLAG_IGNORE_CERT_CN_INVALID or INTERNET_FLAG_IGNORE_CERT_DATE_INVALID or INTERNET_FLAG_IGNORE_REDIRECT_TO_HTTPS or INTERNET_FLAG_IGNORE_REDIRECT_TO_HTTP)
+    SECURITY_IGNORE_ERROR_MASK equ (INTERNET_FLAG_IGNORE_CERT_CN_INVALID or INTERNET_FLAG_IGNORE_CERT_DATE_INVALID or SECURITY_FLAG_IGNORE_UNKNOWN_CA or SECURITY_FLAG_IGNORE_REVOCATION or SECURITY_FLAG_IGNORE_WEAK_SIGNATURE)
+    ;INTERNET_FLAGS_MASK: Overrides\INTERNET_FLAGS_MASK.inc
+    ifndef INTERNET_FLAG_BGUPDATE             ;Only defined in winineti.h
+  INTERNET_FLAG_BGUPDATE equ 8h
+endif
+INTERNET_FLAGS_MASK = (INTERNET_FLAG_RELOAD or INTERNET_FLAG_RAW_DATA or INTERNET_FLAG_EXISTING_CONNECT or INTERNET_FLAG_ASYNC or INTERNET_FLAG_PASSIVE or INTERNET_FLAG_NO_CACHE_WRITE or INTERNET_FLAG_MAKE_PERSISTENT or INTERNET_FLAG_FROM_CACHE)
+INTERNET_FLAGS_MASK = (INTERNET_FLAGS_MASK or INTERNET_FLAG_SECURE or INTERNET_FLAG_KEEP_CONNECTION or INTERNET_FLAG_NO_AUTO_REDIRECT or INTERNET_FLAG_READ_PREFETCH or INTERNET_FLAG_NO_COOKIES or INTERNET_FLAG_NO_AUTH or INTERNET_FLAG_CACHE_IF_NET_FAIL or SECURITY_INTERNET_MASK)
+INTERNET_FLAGS_MASK = (INTERNET_FLAGS_MASK or INTERNET_FLAG_RESYNCHRONIZE or INTERNET_FLAG_HYPERLINK or INTERNET_FLAG_NO_UI or INTERNET_FLAG_PRAGMA_NOCACHE or INTERNET_FLAG_CACHE_ASYNC or INTERNET_FLAG_FORMS_SUBMIT or INTERNET_FLAG_NEED_FILE or INTERNET_FLAG_RESTRICTED_ZONE)
+INTERNET_FLAGS_MASK = (INTERNET_FLAGS_MASK or INTERNET_FLAG_TRANSFER_BINARY or INTERNET_FLAG_TRANSFER_ASCII or INTERNET_FLAG_FWD_BACK or INTERNET_FLAG_BGUPDATE)
     INTERNET_ERROR_MASK_INSERT_CDROM equ 1h
     INTERNET_ERROR_MASK_COMBINED_SEC_CERT equ 2h
     INTERNET_ERROR_MASK_NEED_MSN_SSPI_PKG equ 4h
@@ -135,33 +149,29 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_SCHEME_FIRST equ INTERNET_SCHEME_FTP
     INTERNET_SCHEME_LAST equ INTERNET_SCHEME_RES
     LPINTERNET_SCHEME typedef ptr INTERNET_SCHEME
-    
-    INTERNET_ASYNC_RESULT struct
+    INTERNET_ASYNC_RESULT struct @Align
       dwResult DWORD_PTR ?
       dwError DWORD ?
     INTERNET_ASYNC_RESULT ends
     LPINTERNET_ASYNC_RESULT typedef ptr INTERNET_ASYNC_RESULT
-    
-    INTERNET_DIAGNOSTIC_SOCKET_INFO struct
+    INTERNET_DIAGNOSTIC_SOCKET_INFO struct @Align
       Socket DWORD_PTR ?
       SourcePort DWORD ?
       DestPort DWORD ?
       Flags DWORD ?
     INTERNET_DIAGNOSTIC_SOCKET_INFO ends
     LPINTERNET_DIAGNOSTIC_SOCKET_INFO typedef ptr INTERNET_DIAGNOSTIC_SOCKET_INFO
-    
     IDSI_FLAG_KEEP_ALIVE equ 00000001h
     IDSI_FLAG_SECURE equ 00000002h
     IDSI_FLAG_PROXY equ 00000004h
     IDSI_FLAG_TUNNEL equ 00000008h
-    INTERNET_PROXY_INFO struct
+    INTERNET_PROXY_INFO struct @Align
       dwAccessType DWORD ?
       lpszProxy LPCTSTR ?
       lpszProxyBypass LPCTSTR ?
     INTERNET_PROXY_INFO ends
     LPINTERNET_PROXY_INFO typedef ptr INTERNET_PROXY_INFO
-    
-    INTERNET_PER_CONN_OPTIONA struct
+    INTERNET_PER_CONN_OPTIONA struct @Align
       dwOption DWORD ?
       union Value
         dwValue DWORD ?
@@ -170,8 +180,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       ends
     INTERNET_PER_CONN_OPTIONA ends
     LPINTERNET_PER_CONN_OPTIONA typedef ptr INTERNET_PER_CONN_OPTIONA
-    
-    INTERNET_PER_CONN_OPTIONW struct
+    INTERNET_PER_CONN_OPTIONW struct @Align
       dwOption DWORD ?
       union Value
         dwValue DWORD ?
@@ -180,7 +189,6 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       ends
     INTERNET_PER_CONN_OPTIONW ends
     LPINTERNET_PER_CONN_OPTIONW typedef ptr INTERNET_PER_CONN_OPTIONW
-    
     ifdef UNICODE
       INTERNET_PER_CONN_OPTION typedef INTERNET_PER_CONN_OPTIONW
       LPINTERNET_PER_CONN_OPTION typedef LPINTERNET_PER_CONN_OPTIONW
@@ -188,7 +196,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       INTERNET_PER_CONN_OPTION typedef INTERNET_PER_CONN_OPTIONA
       LPINTERNET_PER_CONN_OPTION typedef LPINTERNET_PER_CONN_OPTIONA
     endif
-    INTERNET_PER_CONN_OPTION_LISTA struct
+    INTERNET_PER_CONN_OPTION_LISTA struct @Align
       dwSize DWORD ?
       pszConnection LPSTR ?
       dwOptionCount DWORD ?
@@ -196,8 +204,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       pOptions LPINTERNET_PER_CONN_OPTIONA ?
     INTERNET_PER_CONN_OPTION_LISTA ends
     LPINTERNET_PER_CONN_OPTION_LISTA typedef ptr INTERNET_PER_CONN_OPTION_LISTA
-    
-    INTERNET_PER_CONN_OPTION_LISTW struct
+    INTERNET_PER_CONN_OPTION_LISTW struct @Align
       dwSize DWORD ?
       pszConnection LPWSTR ?
       dwOptionCount DWORD ?
@@ -205,7 +212,6 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       pOptions LPINTERNET_PER_CONN_OPTIONW ?
     INTERNET_PER_CONN_OPTION_LISTW ends
     LPINTERNET_PER_CONN_OPTION_LISTW typedef ptr INTERNET_PER_CONN_OPTION_LISTW
-    
     ifdef UNICODE
       INTERNET_PER_CONN_OPTION_LIST typedef INTERNET_PER_CONN_OPTION_LISTW
       LPINTERNET_PER_CONN_OPTION_LIST typedef LPINTERNET_PER_CONN_OPTION_LISTW
@@ -234,28 +240,23 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     AUTO_PROXY_FLAG_DONT_CACHE_PROXY_RESULT equ 00000010h
     AUTO_PROXY_FLAG_CACHE_INIT_RUN equ 00000020h
     AUTO_PROXY_FLAG_DETECTION_SUSPECT equ 00000040h
-    INTERNET_VERSION_INFO struct
+    INTERNET_VERSION_INFO struct @Align
       dwMajorVersion DWORD ?
       dwMinorVersion DWORD ?
     INTERNET_VERSION_INFO ends
     LPINTERNET_VERSION_INFO typedef ptr INTERNET_VERSION_INFO
-    
-    HTTP_VERSION_INFO struct
+    HTTP_VERSION_INFO struct @Align
       dwMajorVersion DWORD ?
       dwMinorVersion DWORD ?
     HTTP_VERSION_INFO ends
     LPHTTP_VERSION_INFO typedef ptr HTTP_VERSION_INFO
-    
-    INTERNET_CONNECTED_INFO struct
+    INTERNET_CONNECTED_INFO struct @Align
       dwConnectedState DWORD ?
       dwFlags DWORD ?
     INTERNET_CONNECTED_INFO ends
     LPINTERNET_CONNECTED_INFO typedef ptr INTERNET_CONNECTED_INFO
-    
     ISO_FORCE_DISCONNECTED equ 00000001h
-    if _MSC_VER ge 1200
-    endif
-    URL_COMPONENTSA struct
+    URL_COMPONENTSA struct @Align
       dwStructSize DWORD ?
       lpszScheme LPSTR ?
       dwSchemeLength DWORD ?
@@ -273,8 +274,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       dwExtraInfoLength DWORD ?
     URL_COMPONENTSA ends
     LPURL_COMPONENTSA typedef ptr URL_COMPONENTSA
-    
-    URL_COMPONENTSW struct
+    URL_COMPONENTSW struct @Align
       dwStructSize DWORD ?
       lpszScheme LPWSTR ?
       dwSchemeLength DWORD ?
@@ -292,18 +292,19 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       dwExtraInfoLength DWORD ?
     URL_COMPONENTSW ends
     LPURL_COMPONENTSW typedef ptr URL_COMPONENTSW
-    
     ifdef UNICODE
+      ifndef URL_COMPONENTS
       URL_COMPONENTS typedef URL_COMPONENTSW
+      endif
       LPURL_COMPONENTS typedef LPURL_COMPONENTSW
     else
+      ifndef URL_COMPONENTS
       URL_COMPONENTS typedef URL_COMPONENTSA
+      endif
       LPURL_COMPONENTS typedef LPURL_COMPONENTSA
     endif
-    if _MSC_VER ge 1200
-    else
-    endif
-    INTERNET_CERTIFICATE_INFO struct
+    ;[...]
+    INTERNET_CERTIFICATE_INFO struct @Align
       ftExpiry FILETIME <>
       ftStart FILETIME <>
       lpszSubjectInfo LPTSTR ?
@@ -314,8 +315,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       dwKeySize DWORD ?
     INTERNET_CERTIFICATE_INFO ends
     LPINTERNET_CERTIFICATE_INFO typedef ptr INTERNET_CERTIFICATE_INFO
-    
-    INTERNET_BUFFERSA struct
+    INTERNET_BUFFERSA struct @Align
       dwStructSize DWORD ?
       Next POINTER ?
       lpcszHeader LPCSTR ?
@@ -329,8 +329,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_BUFFERSA ends
     _INTERNET_BUFFERSA typedef INTERNET_BUFFERSA
     LPINTERNET_BUFFERSA typedef ptr INTERNET_BUFFERSA
-    
-    INTERNET_BUFFERSW struct
+    INTERNET_BUFFERSW struct @Align
       dwStructSize DWORD ?
       Next POINTER ?
       lpcszHeader LPCWSTR ?
@@ -344,7 +343,6 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_BUFFERSW ends
     _INTERNET_BUFFERSW typedef INTERNET_BUFFERSW
     LPINTERNET_BUFFERSW typedef ptr INTERNET_BUFFERSW
-    
     ifdef UNICODE
       INTERNET_BUFFERS typedef INTERNET_BUFFERSW
       LPINTERNET_BUFFERS typedef LPINTERNET_BUFFERSW
@@ -352,72 +350,100 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       INTERNET_BUFFERS typedef INTERNET_BUFFERSA
       LPINTERNET_BUFFERS typedef LPINTERNET_BUFFERSA
     endif
-    InternetTimeFromSystemTimeA proto WIN_STD_CALL_CONV :ptr SYSTEMTIME, :DWORD, :LPSTR, :DWORD
-    InternetTimeFromSystemTimeW proto WIN_STD_CALL_CONV :ptr SYSTEMTIME, :DWORD, :LPWSTR, :DWORD
+    @DefProto DllImport, InternetTimeFromSystemTimeA, WIN_STD_CALL_CONV,, <:ptr SYSTEMTIME, :DWORD, :LPSTR, :DWORD>, 16
+    @DefProto DllImport, InternetTimeFromSystemTimeW, WIN_STD_CALL_CONV,, <:ptr SYSTEMTIME, :DWORD, :LPWSTR, :DWORD>, 16
     ifdef UNICODE
       InternetTimeFromSystemTime equ <InternetTimeFromSystemTimeW>
     else
       ifdef _WINX32_
+        ifndef InternetTimeFromSystemTime
         InternetTimeFromSystemTime equ <InternetTimeFromSystemTimeA>
+        endif
       else
-        InternetTimeFromSystemTime proto WIN_STD_CALL_CONV :ptr SYSTEMTIME, :DWORD, :LPSTR, :DWORD
+        @DefProto DllImport, InternetTimeFromSystemTime, WIN_STD_CALL_CONV,, <:ptr SYSTEMTIME, :DWORD, :LPSTR, :DWORD>, 16
       endif
     endif
     INTERNET_RFC1123_FORMAT equ 0
     INTERNET_RFC1123_BUFSIZE equ 30
-    InternetTimeToSystemTimeA proto WIN_STD_CALL_CONV :LPCSTR, :ptr SYSTEMTIME, :DWORD
-    InternetTimeToSystemTimeW proto WIN_STD_CALL_CONV :LPCWSTR, :ptr SYSTEMTIME, :DWORD
+    @DefProto DllImport, InternetTimeToSystemTimeA, WIN_STD_CALL_CONV,, <:LPCSTR, :ptr SYSTEMTIME, :DWORD>, 12
+    @DefProto DllImport, InternetTimeToSystemTimeW, WIN_STD_CALL_CONV,, <:LPCWSTR, :ptr SYSTEMTIME, :DWORD>, 12
     ifdef UNICODE
       InternetTimeToSystemTime equ <InternetTimeToSystemTimeW>
     else
       ifdef _WINX32_
+        ifndef InternetTimeToSystemTime
         InternetTimeToSystemTime equ <InternetTimeToSystemTimeA>
+        endif
       else
-        InternetTimeToSystemTime proto WIN_STD_CALL_CONV :LPCSTR, :ptr SYSTEMTIME, :DWORD
+        @DefProto DllImport, InternetTimeToSystemTime, WIN_STD_CALL_CONV,, <:LPCSTR, :ptr SYSTEMTIME, :DWORD>, 12
       endif
     endif
-    InternetCrackUrlA proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :DWORD, :LPURL_COMPONENTSA
-    InternetCrackUrlW proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD, :DWORD, :LPURL_COMPONENTSW
+    @DefProto DllImport, InternetCrackUrlA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :DWORD, :LPURL_COMPONENTSA>, 16
+    @DefProto DllImport, InternetCrackUrlW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :DWORD, :LPURL_COMPONENTSW>, 16
     ifdef UNICODE
       InternetCrackUrl equ <InternetCrackUrlW>
     else
+      ifndef InternetCrackUrl
       InternetCrackUrl equ <InternetCrackUrlA>
+      endif
     endif
-    InternetCreateUrlA proto WIN_STD_CALL_CONV :LPURL_COMPONENTSA, :DWORD, :LPSTR, :LPDWORD
-    InternetCreateUrlW proto WIN_STD_CALL_CONV :LPURL_COMPONENTSW, :DWORD, :LPWSTR, :LPDWORD
+    @DefProto DllImport, InternetCreateUrlA, WIN_STD_CALL_CONV,, <:LPURL_COMPONENTSA, :DWORD, :LPSTR, :LPDWORD>, 16
+    @DefProto DllImport, InternetCreateUrlW, WIN_STD_CALL_CONV,, <:LPURL_COMPONENTSW, :DWORD, :LPWSTR, :LPDWORD>, 16
     ifdef UNICODE
       InternetCreateUrl equ <InternetCreateUrlW>
     else
+      ifndef InternetCreateUrl
       InternetCreateUrl equ <InternetCreateUrlA>
+      endif
     endif
-    InternetCanonicalizeUrlA proto WIN_STD_CALL_CONV :LPCSTR, :LPSTR, :LPDWORD, :DWORD
-    InternetCanonicalizeUrlW proto WIN_STD_CALL_CONV :LPCWSTR, :LPWSTR, :LPDWORD, :DWORD
+    @DefProto DllImport, InternetCanonicalizeUrlA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPSTR, :LPDWORD, :DWORD>, 16
+    @DefProto DllImport, InternetCanonicalizeUrlW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPWSTR, :LPDWORD, :DWORD>, 16
     ifdef UNICODE
       InternetCanonicalizeUrl equ <InternetCanonicalizeUrlW>
     else
+      ifndef InternetCanonicalizeUrl
       InternetCanonicalizeUrl equ <InternetCanonicalizeUrlA>
+      endif
     endif
-    InternetCombineUrlA proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPSTR, :LPDWORD, :DWORD
-    InternetCombineUrlW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPWSTR, :LPDWORD, :DWORD
+    @DefProto DllImport, InternetCombineUrlA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :LPSTR, :LPDWORD, :DWORD>, 20
+    @DefProto DllImport, InternetCombineUrlW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :LPWSTR, :LPDWORD, :DWORD>, 20
     ifdef UNICODE
       InternetCombineUrl equ <InternetCombineUrlW>
     else
+      ifndef InternetCombineUrl
       InternetCombineUrl equ <InternetCombineUrlA>
+      endif
     endif
+    ifndef ICU_ESCAPE
     ICU_ESCAPE equ 80000000h
+    endif
     ICU_USERNAME equ 40000000h
+    ifndef ICU_NO_ENCODE
     ICU_NO_ENCODE equ 20000000h
+    endif
+    ifndef ICU_DECODE
     ICU_DECODE equ 10000000h
+    endif
+    ifndef ICU_NO_META
     ICU_NO_META equ 08000000h
+    endif
+    ifndef ICU_ENCODE_SPACES_ONLY
     ICU_ENCODE_SPACES_ONLY equ 04000000h
+    endif
+    ifndef ICU_BROWSER_MODE
     ICU_BROWSER_MODE equ 02000000h
+    endif
+    ifndef ICU_ENCODE_PERCENT
     ICU_ENCODE_PERCENT equ 00001000h
-    InternetOpenA proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :LPCSTR, :LPCSTR, :DWORD
-    InternetOpenW proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD, :LPCWSTR, :LPCWSTR, :DWORD
+    endif
+    @DefProto DllImport, InternetOpenA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :LPCSTR, :LPCSTR, :DWORD>, 20
+    @DefProto DllImport, InternetOpenW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :LPCWSTR, :LPCWSTR, :DWORD>, 20
     ifdef UNICODE
       InternetOpen equ <InternetOpenW>
     else
+      ifndef InternetOpen
       InternetOpen equ <InternetOpenA>
+      endif
     endif
     INTERNET_OPEN_TYPE_PRECONFIG equ 0
     INTERNET_OPEN_TYPE_DIRECT equ 1
@@ -426,72 +452,86 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     PRE_CONFIG_INTERNET_ACCESS equ <INTERNET_OPEN_TYPE_PRECONFIG>
     LOCAL_INTERNET_ACCESS equ <INTERNET_OPEN_TYPE_DIRECT>
     CERN_PROXY_INTERNET_ACCESS equ <INTERNET_OPEN_TYPE_PROXY>
-    InternetCloseHandle proto WIN_STD_CALL_CONV :HINTERNET
-    InternetConnectA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :INTERNET_PORT, :LPCSTR, :LPCSTR, :DWORD, :DWORD, :DWORD_PTR
-    InternetConnectW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :INTERNET_PORT, :LPCWSTR, :LPCWSTR, :DWORD, :DWORD, :DWORD_PTR
+    @DefProto DllImport, InternetCloseHandle, WIN_STD_CALL_CONV,, <:HINTERNET>, 4
+    @DefProto DllImport, InternetConnectA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :INTERNET_PORT, :LPCSTR, :LPCSTR, :DWORD, :DWORD, :DWORD_PTR>, 32
+    @DefProto DllImport, InternetConnectW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :INTERNET_PORT, :LPCWSTR, :LPCWSTR, :DWORD, :DWORD, :DWORD_PTR>, 32
     ifdef UNICODE
       InternetConnect equ <InternetConnectW>
     else
+      ifndef InternetConnect
       InternetConnect equ <InternetConnectA>
+      endif
     endif
     INTERNET_SERVICE_FTP equ 1
     INTERNET_SERVICE_GOPHER equ 2
     INTERNET_SERVICE_HTTP equ 3
-    InternetOpenUrlA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :LPCSTR, :DWORD, :DWORD, :DWORD_PTR
-    InternetOpenUrlW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :LPCWSTR, :DWORD, :DWORD, :DWORD_PTR
+    @DefProto DllImport, InternetOpenUrlA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :LPCSTR, :DWORD, :DWORD, :DWORD_PTR>, 24
+    @DefProto DllImport, InternetOpenUrlW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :LPCWSTR, :DWORD, :DWORD, :DWORD_PTR>, 24
     ifdef UNICODE
       InternetOpenUrl equ <InternetOpenUrlW>
     else
+      ifndef InternetOpenUrl
       InternetOpenUrl equ <InternetOpenUrlA>
+      endif
     endif
-    InternetReadFile proto WIN_STD_CALL_CONV :HINTERNET, :LPVOID, :DWORD, :LPDWORD
-    InternetReadFileExA proto WIN_STD_CALL_CONV :HINTERNET, :LPINTERNET_BUFFERSA, :DWORD, :DWORD_PTR
-    InternetReadFileExW proto WIN_STD_CALL_CONV :HINTERNET, :LPINTERNET_BUFFERSW, :DWORD, :DWORD_PTR
+    @DefProto DllImport, InternetReadFile, WIN_STD_CALL_CONV,, <:HINTERNET, :LPVOID, :DWORD, :LPDWORD>, 16
+    @DefProto DllImport, InternetReadFileExA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPINTERNET_BUFFERSA, :DWORD, :DWORD_PTR>, 16
+    @DefProto DllImport, InternetReadFileExW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPINTERNET_BUFFERSW, :DWORD, :DWORD_PTR>, 16
     ifdef UNICODE
       InternetReadFileEx equ <InternetReadFileExW>
     else
+      ifndef InternetReadFileEx
       InternetReadFileEx equ <InternetReadFileExA>
+      endif
     endif
     IRF_ASYNC equ <WININET_API_FLAG_ASYNC>
     IRF_SYNC equ <WININET_API_FLAG_SYNC>
     IRF_USE_CONTEXT equ <WININET_API_FLAG_USE_CONTEXT>
     IRF_NO_WAIT equ 00000008h
-    InternetSetFilePointer proto WIN_STD_CALL_CONV :HINTERNET, :LONG, :PLONG, :DWORD, :DWORD_PTR
-    InternetWriteFile proto WIN_STD_CALL_CONV :HINTERNET, :LPCVOID, :DWORD, :LPDWORD
-    InternetQueryDataAvailable proto WIN_STD_CALL_CONV :HINTERNET, :LPDWORD, :DWORD, :DWORD_PTR
-    InternetFindNextFileA proto WIN_STD_CALL_CONV :HINTERNET, :LPVOID
-    InternetFindNextFileW proto WIN_STD_CALL_CONV :HINTERNET, :LPVOID
+    @DefProto DllImport, InternetSetFilePointer, WIN_STD_CALL_CONV,, <:HINTERNET, :LONG, :PLONG, :DWORD, :DWORD_PTR>, 20
+    @DefProto DllImport, InternetWriteFile, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCVOID, :DWORD, :LPDWORD>, 16
+    @DefProto DllImport, InternetQueryDataAvailable, WIN_STD_CALL_CONV,, <:HINTERNET, :LPDWORD, :DWORD, :DWORD_PTR>, 16
+    @DefProto DllImport, InternetFindNextFileA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPVOID>, 8
+    @DefProto DllImport, InternetFindNextFileW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPVOID>, 8
     ifdef UNICODE
       InternetFindNextFile equ <InternetFindNextFileW>
     else
+      ifndef InternetFindNextFile
       InternetFindNextFile equ <InternetFindNextFileA>
+      endif
     endif
-    InternetQueryOptionA proto WIN_STD_CALL_CONV :HINTERNET, :DWORD, :LPVOID, :LPDWORD
-    InternetQueryOptionW proto WIN_STD_CALL_CONV :HINTERNET, :DWORD, :LPVOID, :LPDWORD
+    @DefProto DllImport, InternetQueryOptionA, WIN_STD_CALL_CONV,, <:HINTERNET, :DWORD, :LPVOID, :LPDWORD>, 16
+    @DefProto DllImport, InternetQueryOptionW, WIN_STD_CALL_CONV,, <:HINTERNET, :DWORD, :LPVOID, :LPDWORD>, 16
     ifdef UNICODE
       InternetQueryOption equ <InternetQueryOptionW>
     else
+      ifndef InternetQueryOption
       InternetQueryOption equ <InternetQueryOptionA>
+      endif
     endif
-    InternetSetOptionA proto WIN_STD_CALL_CONV :HINTERNET, :DWORD, :LPVOID, :DWORD
-    InternetSetOptionW proto WIN_STD_CALL_CONV :HINTERNET, :DWORD, :LPVOID, :DWORD
+    @DefProto DllImport, InternetSetOptionA, WIN_STD_CALL_CONV,, <:HINTERNET, :DWORD, :LPVOID, :DWORD>, 16
+    @DefProto DllImport, InternetSetOptionW, WIN_STD_CALL_CONV,, <:HINTERNET, :DWORD, :LPVOID, :DWORD>, 16
     ifdef UNICODE
       InternetSetOption equ <InternetSetOptionW>
     else
+      ifndef InternetSetOption
       InternetSetOption equ <InternetSetOptionA>
+      endif
     endif
-    InternetSetOptionExA proto WIN_STD_CALL_CONV :HINTERNET, :DWORD, :LPVOID, :DWORD, :DWORD
-    InternetSetOptionExW proto WIN_STD_CALL_CONV :HINTERNET, :DWORD, :LPVOID, :DWORD, :DWORD
+    @DefProto DllImport, InternetSetOptionExA, WIN_STD_CALL_CONV,, <:HINTERNET, :DWORD, :LPVOID, :DWORD, :DWORD>, 20
+    @DefProto DllImport, InternetSetOptionExW, WIN_STD_CALL_CONV,, <:HINTERNET, :DWORD, :LPVOID, :DWORD, :DWORD>, 20
     ifdef UNICODE
       InternetSetOptionEx equ <InternetSetOptionExW>
     else
+      ifndef InternetSetOptionEx
       InternetSetOptionEx equ <InternetSetOptionExA>
+      endif
     endif
-    InternetLockRequestFile proto WIN_STD_CALL_CONV :HINTERNET, :ptr HANDLE
-    InternetUnlockRequestFile proto WIN_STD_CALL_CONV :HANDLE
+    @DefProto DllImport, InternetLockRequestFile, WIN_STD_CALL_CONV,, <:HINTERNET, :ptr HANDLE>, 8
+    @DefProto DllImport, InternetUnlockRequestFile, WIN_STD_CALL_CONV,, <:HANDLE>, 4
     ISO_GLOBAL equ 00000001h
     ISO_REGISTRY equ 00000002h
-    ISO_VALID_FLAGS equ <(ISO_GLOBAL or ISO_REGISTRY)>
+    ISO_VALID_FLAGS equ (ISO_GLOBAL or ISO_REGISTRY)
     INTERNET_OPTION_CALLBACK equ 1
     INTERNET_OPTION_CONNECT_TIMEOUT equ 2
     INTERNET_OPTION_CONNECT_RETRIES equ 3
@@ -624,10 +664,18 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     AUTH_FLAG_ENABLE_NEGOTIATE equ 00000002h
     AUTH_FLAG_DISABLE_BASIC_CLEARCHANNEL equ 00000004h
     AUTH_FLAG_DISABLE_SERVER_AUTH equ 00000008h
+    ifndef SECURITY_FLAG_SECURE
     SECURITY_FLAG_SECURE equ 00000001h
+    endif
+    ifndef SECURITY_FLAG_STRENGTH_WEAK
     SECURITY_FLAG_STRENGTH_WEAK equ 10000000h
+    endif
+    ifndef SECURITY_FLAG_STRENGTH_MEDIUM
     SECURITY_FLAG_STRENGTH_MEDIUM equ 40000000h
+    endif
+    ifndef SECURITY_FLAG_STRENGTH_STRONG
     SECURITY_FLAG_STRENGTH_STRONG equ 20000000h
+    endif
     SECURITY_FLAG_UNKNOWNBIT equ 80000000h
     SECURITY_FLAG_FORTEZZA equ 08000000h
     SECURITY_FLAG_NORMALBITNESS equ <SECURITY_FLAG_STRENGTH_WEAK>
@@ -640,37 +688,48 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     SECURITY_FLAG_128BIT equ <SECURITY_FLAG_STRENGTH_STRONG>
     SECURITY_FLAG_56BIT equ <SECURITY_FLAG_STRENGTH_MEDIUM>
     SECURITY_FLAG_IGNORE_REVOCATION equ 00000080h
+    ifndef SECURITY_FLAG_IGNORE_UNKNOWN_CA
     SECURITY_FLAG_IGNORE_UNKNOWN_CA equ 00000100h
+    endif
     SECURITY_FLAG_IGNORE_WRONG_USAGE equ 00000200h
     SECURITY_FLAG_IGNORE_WEAK_SIGNATURE equ 00010000h
+    ifndef SECURITY_FLAG_IGNORE_CERT_CN_INVALID
     SECURITY_FLAG_IGNORE_CERT_CN_INVALID equ <INTERNET_FLAG_IGNORE_CERT_CN_INVALID>
+    endif
+    ifndef SECURITY_FLAG_IGNORE_CERT_DATE_INVALID
     SECURITY_FLAG_IGNORE_CERT_DATE_INVALID equ <INTERNET_FLAG_IGNORE_CERT_DATE_INVALID>
+    endif
     SECURITY_FLAG_IGNORE_REDIRECT_TO_HTTPS equ <INTERNET_FLAG_IGNORE_REDIRECT_TO_HTTPS>
     SECURITY_FLAG_IGNORE_REDIRECT_TO_HTTP equ <INTERNET_FLAG_IGNORE_REDIRECT_TO_HTTP>
-    SECURITY_SET_MASK equ <(SECURITY_FLAG_IGNORE_REVOCATION or SECURITY_FLAG_IGNORE_UNKNOWN_CA or SECURITY_FLAG_IGNORE_CERT_CN_INVALID or SECURITY_FLAG_IGNORE_CERT_DATE_INVALID or SECURITY_FLAG_IGNORE_WRONG_USAGE or SECURITY_FLAG_IGNORE_WEAK_SIGNATURE)>
+    SECURITY_SET_MASK = (SECURITY_FLAG_IGNORE_REVOCATION or SECURITY_FLAG_IGNORE_UNKNOWN_CA or SECURITY_FLAG_IGNORE_CERT_CN_INVALID or SECURITY_FLAG_IGNORE_CERT_DATE_INVALID or SECURITY_FLAG_IGNORE_WRONG_USAGE or SECURITY_FLAG_IGNORE_WEAK_SIGNATURE)
     SECURITY_FLAG_OPT_IN_WEAK_SIGNATURE equ 00020000h
     AUTODIAL_MODE_NEVER equ 1
     AUTODIAL_MODE_ALWAYS equ 2
     AUTODIAL_MODE_NO_NETWORK_PRESENT equ 4
-    InternetGetLastResponseInfoA proto WIN_STD_CALL_CONV :LPDWORD, :LPSTR, :LPDWORD
-    InternetGetLastResponseInfoW proto WIN_STD_CALL_CONV :LPDWORD, :LPWSTR, :LPDWORD
+    @DefProto DllImport, InternetGetLastResponseInfoA, WIN_STD_CALL_CONV,, <:LPDWORD, :LPSTR, :LPDWORD>, 12
+    @DefProto DllImport, InternetGetLastResponseInfoW, WIN_STD_CALL_CONV,, <:LPDWORD, :LPWSTR, :LPDWORD>, 12
     ifdef UNICODE
       InternetGetLastResponseInfo equ <InternetGetLastResponseInfoW>
     else
+      ifndef InternetGetLastResponseInfo
       InternetGetLastResponseInfo equ <InternetGetLastResponseInfoA>
+      endif
     endif
     TYPE_INTERNET_STATUS_CALLBACK typedef proto WIN_STD_CALL_CONV :HINTERNET, :DWORD_PTR, :DWORD, :LPVOID, :DWORD
     INTERNET_STATUS_CALLBACK typedef ptr TYPE_INTERNET_STATUS_CALLBACK
+
     LPINTERNET_STATUS_CALLBACK typedef ptr INTERNET_STATUS_CALLBACK
-    InternetSetStatusCallbackA proto WIN_STD_CALL_CONV :HINTERNET, :INTERNET_STATUS_CALLBACK
-    InternetSetStatusCallbackW proto WIN_STD_CALL_CONV :HINTERNET, :INTERNET_STATUS_CALLBACK
+    @DefProto DllImport, InternetSetStatusCallbackA, WIN_STD_CALL_CONV,, <:HINTERNET, :INTERNET_STATUS_CALLBACK>, 8
+    @DefProto DllImport, InternetSetStatusCallbackW, WIN_STD_CALL_CONV,, <:HINTERNET, :INTERNET_STATUS_CALLBACK>, 8
     ifdef UNICODE
       InternetSetStatusCallback equ <InternetSetStatusCallbackW>
     else
       ifdef _WINX32_
+        ifndef InternetSetStatusCallback
         InternetSetStatusCallback equ <InternetSetStatusCallbackA>
+        endif
       else
-            InternetSetStatusCallback proto WIN_STD_CALL_CONV :HINTERNET, :INTERNET_STATUS_CALLBACK
+        @DefProto DllImport, InternetSetStatusCallback, WIN_STD_CALL_CONV,, <:HINTERNET, :INTERNET_STATUS_CALLBACK>, 8
       endif
     endif
     INTERNET_STATUS_RESOLVING_NAME equ 10
@@ -712,8 +771,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     COOKIE_STATE_DOWNGRADE equ 4h
     COOKIE_STATE_REJECT equ 5h
     COOKIE_STATE_MAX equ COOKIE_STATE_REJECT
-    
-    IncomingCookieState struct
+
+    IncomingCookieState struct @Align
       cSession SDWORD ?
       cPersistent SDWORD ?
       cAccepted SDWORD ?
@@ -722,111 +781,133 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       cBlocked SDWORD ?
       pszLocation POINTER ?
     IncomingCookieState ends
-    OutgoingCookieState struct
+    OutgoingCookieState struct @Align
       cSent SDWORD ?
       cSuppressed SDWORD ?
       pszLocation POINTER ?
     OutgoingCookieState ends
-    InternetCookieHistory struct
+    InternetCookieHistory struct @Align
       fAccepted BOOL ?
       fLeashed BOOL ?
       fDowngraded BOOL ?
       fRejected BOOL ?
     InternetCookieHistory ends
-    CookieDecision struct
+    CookieDecision struct @Align
       dwCookieState DWORD ?
       fAllowSession BOOL ?
     CookieDecision ends
-    INTERNET_INVALID_STATUS_CALLBACK equ -1
+    INTERNET_INVALID_STATUS_CALLBACK equ ((- 1))
     FTP_TRANSFER_TYPE_UNKNOWN equ 00000000h
     FTP_TRANSFER_TYPE_ASCII equ 00000001h
     FTP_TRANSFER_TYPE_BINARY equ 00000002h
-    FTP_TRANSFER_TYPE_MASK equ <(FTP_TRANSFER_TYPE_ASCII or FTP_TRANSFER_TYPE_BINARY)>
-    FtpFindFirstFileA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :LPWIN32_FIND_DATAA, :DWORD, :DWORD_PTR
-    FtpFindFirstFileW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :LPWIN32_FIND_DATAW, :DWORD, :DWORD_PTR
+    FTP_TRANSFER_TYPE_MASK equ (FTP_TRANSFER_TYPE_ASCII or FTP_TRANSFER_TYPE_BINARY)
+    @DefProto DllImport, FtpFindFirstFileA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :LPWIN32_FIND_DATAA, :DWORD, :DWORD_PTR>, 20
+    @DefProto DllImport, FtpFindFirstFileW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :LPWIN32_FIND_DATAW, :DWORD, :DWORD_PTR>, 20
     ifdef UNICODE
       FtpFindFirstFile equ <FtpFindFirstFileW>
     else
+      ifndef FtpFindFirstFile
       FtpFindFirstFile equ <FtpFindFirstFileA>
+      endif
     endif
-    FtpGetFileA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :LPCSTR, :BOOL, :DWORD, :DWORD, :DWORD_PTR
-    FtpGetFileW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :LPCWSTR, :BOOL, :DWORD, :DWORD, :DWORD_PTR
+    @DefProto DllImport, FtpGetFileA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :LPCSTR, :BOOL, :DWORD, :DWORD, :DWORD_PTR>, 28
+    @DefProto DllImport, FtpGetFileW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :LPCWSTR, :BOOL, :DWORD, :DWORD, :DWORD_PTR>, 28
     ifdef UNICODE
       FtpGetFile equ <FtpGetFileW>
     else
+      ifndef FtpGetFile
       FtpGetFile equ <FtpGetFileA>
+      endif
     endif
-    FtpPutFileA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :LPCSTR, :DWORD, :DWORD_PTR
-    FtpPutFileW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :LPCWSTR, :DWORD, :DWORD_PTR
+    @DefProto DllImport, FtpPutFileA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :LPCSTR, :DWORD, :DWORD_PTR>, 20
+    @DefProto DllImport, FtpPutFileW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :LPCWSTR, :DWORD, :DWORD_PTR>, 20
     ifdef UNICODE
       FtpPutFile equ <FtpPutFileW>
     else
+      ifndef FtpPutFile
       FtpPutFile equ <FtpPutFileA>
+      endif
     endif
-    FtpGetFileEx proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :LPCWSTR, :BOOL, :DWORD, :DWORD, :DWORD_PTR
-    FtpPutFileEx proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :LPCSTR, :DWORD, :DWORD_PTR
-    FtpDeleteFileA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR
-    FtpDeleteFileW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR
+    @DefProto DllImport, FtpGetFileEx, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :LPCWSTR, :BOOL, :DWORD, :DWORD, :DWORD_PTR>, 28
+    @DefProto DllImport, FtpPutFileEx, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :LPCSTR, :DWORD, :DWORD_PTR>, 20
+    @DefProto DllImport, FtpDeleteFileA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR>, 8
+    @DefProto DllImport, FtpDeleteFileW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR>, 8
     ifdef UNICODE
       FtpDeleteFile equ <FtpDeleteFileW>
     else
+      ifndef FtpDeleteFile
       FtpDeleteFile equ <FtpDeleteFileA>
+      endif
     endif
-    FtpRenameFileA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :LPCSTR
-    FtpRenameFileW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :LPCWSTR
+    @DefProto DllImport, FtpRenameFileA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :LPCSTR>, 12
+    @DefProto DllImport, FtpRenameFileW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :LPCWSTR>, 12
     ifdef UNICODE
       FtpRenameFile equ <FtpRenameFileW>
     else
+      ifndef FtpRenameFile
       FtpRenameFile equ <FtpRenameFileA>
+      endif
     endif
-    FtpOpenFileA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :DWORD, :DWORD, :DWORD_PTR
-    FtpOpenFileW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :DWORD, :DWORD, :DWORD_PTR
+    @DefProto DllImport, FtpOpenFileA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :DWORD, :DWORD, :DWORD_PTR>, 20
+    @DefProto DllImport, FtpOpenFileW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :DWORD, :DWORD, :DWORD_PTR>, 20
     ifdef UNICODE
       FtpOpenFile equ <FtpOpenFileW>
     else
+      ifndef FtpOpenFile
       FtpOpenFile equ <FtpOpenFileA>
+      endif
     endif
-    FtpCreateDirectoryA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR
-    FtpCreateDirectoryW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR
+    @DefProto DllImport, FtpCreateDirectoryA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR>, 8
+    @DefProto DllImport, FtpCreateDirectoryW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR>, 8
     ifdef UNICODE
       FtpCreateDirectory equ <FtpCreateDirectoryW>
     else
+      ifndef FtpCreateDirectory
       FtpCreateDirectory equ <FtpCreateDirectoryA>
+      endif
     endif
-    FtpRemoveDirectoryA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR
-    FtpRemoveDirectoryW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR
+    @DefProto DllImport, FtpRemoveDirectoryA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR>, 8
+    @DefProto DllImport, FtpRemoveDirectoryW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR>, 8
     ifdef UNICODE
       FtpRemoveDirectory equ <FtpRemoveDirectoryW>
     else
+      ifndef FtpRemoveDirectory
       FtpRemoveDirectory equ <FtpRemoveDirectoryA>
+      endif
     endif
-    FtpSetCurrentDirectoryA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR
-    FtpSetCurrentDirectoryW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR
+    @DefProto DllImport, FtpSetCurrentDirectoryA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR>, 8
+    @DefProto DllImport, FtpSetCurrentDirectoryW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR>, 8
     ifdef UNICODE
       FtpSetCurrentDirectory equ <FtpSetCurrentDirectoryW>
     else
+      ifndef FtpSetCurrentDirectory
       FtpSetCurrentDirectory equ <FtpSetCurrentDirectoryA>
+      endif
     endif
-    FtpGetCurrentDirectoryA proto WIN_STD_CALL_CONV :HINTERNET, :LPSTR, :LPDWORD
-    FtpGetCurrentDirectoryW proto WIN_STD_CALL_CONV :HINTERNET, :LPWSTR, :LPDWORD
+    @DefProto DllImport, FtpGetCurrentDirectoryA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPSTR, :LPDWORD>, 12
+    @DefProto DllImport, FtpGetCurrentDirectoryW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPWSTR, :LPDWORD>, 12
     ifdef UNICODE
       FtpGetCurrentDirectory equ <FtpGetCurrentDirectoryW>
     else
+      ifndef FtpGetCurrentDirectory
       FtpGetCurrentDirectory equ <FtpGetCurrentDirectoryA>
+      endif
     endif
-    FtpCommandA proto WIN_STD_CALL_CONV :HINTERNET, :BOOL, :DWORD, :LPCSTR, :DWORD_PTR, :ptr HINTERNET
-    FtpCommandW proto WIN_STD_CALL_CONV :HINTERNET, :BOOL, :DWORD, :LPCWSTR, :DWORD_PTR, :ptr HINTERNET
+    @DefProto DllImport, FtpCommandA, WIN_STD_CALL_CONV,, <:HINTERNET, :BOOL, :DWORD, :LPCSTR, :DWORD_PTR, :ptr HINTERNET>, 24
+    @DefProto DllImport, FtpCommandW, WIN_STD_CALL_CONV,, <:HINTERNET, :BOOL, :DWORD, :LPCWSTR, :DWORD_PTR, :ptr HINTERNET>, 24
     ifdef UNICODE
       FtpCommand equ <FtpCommandW>
     else
+      ifndef FtpCommand
       FtpCommand equ <FtpCommandA>
+      endif
     endif
-    FtpGetFileSize proto WIN_STD_CALL_CONV :HINTERNET, :LPDWORD
+    @DefProto DllImport, FtpGetFileSize, WIN_STD_CALL_CONV,, <:HINTERNET, :LPDWORD>, 8
     MAX_GOPHER_DISPLAY_TEXT equ 128
     MAX_GOPHER_SELECTOR_TEXT equ 256
     MAX_GOPHER_HOST_NAME equ <INTERNET_MAX_HOST_NAME_LENGTH>
     MAX_GOPHER_LOCATOR_LENGTH equ (1 + MAX_GOPHER_DISPLAY_TEXT + 1 + MAX_GOPHER_SELECTOR_TEXT + 1 + MAX_GOPHER_HOST_NAME + 1 + INTERNET_MAX_PORT_NUMBER_LENGTH + 1 + 1 + 2)
-    GOPHER_FIND_DATAA struct
+    GOPHER_FIND_DATAA struct @Align
       DisplayString CHAR MAX_GOPHER_DISPLAY_TEXT + 1 dup (?)
       GopherType DWORD ?
       SizeLow DWORD ?
@@ -835,8 +916,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       Locator CHAR MAX_GOPHER_LOCATOR_LENGTH + 1 dup (?)
     GOPHER_FIND_DATAA ends
     LPGOPHER_FIND_DATAA typedef ptr GOPHER_FIND_DATAA
-    
-    GOPHER_FIND_DATAW struct
+    GOPHER_FIND_DATAW struct @Align
       DisplayString WCHAR MAX_GOPHER_DISPLAY_TEXT + 1 dup (?)
       GopherType DWORD ?
       SizeLow DWORD ?
@@ -845,7 +925,6 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       Locator WCHAR MAX_GOPHER_LOCATOR_LENGTH + 1 dup (?)
     GOPHER_FIND_DATAW ends
     LPGOPHER_FIND_DATAW typedef ptr GOPHER_FIND_DATAW
-    
     ifdef UNICODE
       GOPHER_FIND_DATA typedef GOPHER_FIND_DATAW
       LPGOPHER_FIND_DATA typedef LPGOPHER_FIND_DATAW
@@ -878,82 +957,85 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     GOPHER_TYPE_ASK equ 40000000h
     GOPHER_TYPE_GOPHER_PLUS equ 80000000h
     IS_GOPHER_FILE macro type_
-      exitm <(((type_) and GOPHER_TYPE_FILE_MASK) ? TRUE : FALSE)>
+      .err <IS_GOPHER_FILE: C code, not translated>
+      exitm <0>
     endm
     IS_GOPHER_DIRECTORY macro type_
-      exitm <(((type_) and GOPHER_TYPE_DIRECTORY) ? TRUE : FALSE)>
+      .err <IS_GOPHER_DIRECTORY: C code, not translated>
+      exitm <0>
     endm
     IS_GOPHER_PHONE_SERVER macro type_
-      exitm <(((type_) and GOPHER_TYPE_CSO) ? TRUE : FALSE)>
+      .err <IS_GOPHER_PHONE_SERVER: C code, not translated>
+      exitm <0>
     endm
     IS_GOPHER_ERROR macro type_
-      exitm <(((type_) and GOPHER_TYPE_ERROR) ? TRUE : FALSE)>
+      .err <IS_GOPHER_ERROR: C code, not translated>
+      exitm <0>
     endm
     IS_GOPHER_INDEX_SERVER macro type_
-      exitm <(((type_) and GOPHER_TYPE_INDEX_SERVER) ? TRUE : FALSE)>
+      .err <IS_GOPHER_INDEX_SERVER: C code, not translated>
+      exitm <0>
     endm
     IS_GOPHER_TELNET_SESSION macro type_
-      exitm <(((type_) and GOPHER_TYPE_TELNET) ? TRUE : FALSE)>
+      .err <IS_GOPHER_TELNET_SESSION: C code, not translated>
+      exitm <0>
     endm
     IS_GOPHER_BACKUP_SERVER macro type_
-      exitm <(((type_) and GOPHER_TYPE_REDUNDANT) ? TRUE : FALSE)>
+      .err <IS_GOPHER_BACKUP_SERVER: C code, not translated>
+      exitm <0>
     endm
     IS_GOPHER_TN3270_SESSION macro type_
-      exitm <(((type_) and GOPHER_TYPE_TN3270) ? TRUE : FALSE)>
+      .err <IS_GOPHER_TN3270_SESSION: C code, not translated>
+      exitm <0>
     endm
     IS_GOPHER_ASK macro type_
-      exitm <(((type_) and GOPHER_TYPE_ASK) ? TRUE : FALSE)>
+      .err <IS_GOPHER_ASK: C code, not translated>
+      exitm <0>
     endm
     IS_GOPHER_PLUS macro type_
-      exitm <(((type_) and GOPHER_TYPE_GOPHER_PLUS) ? TRUE : FALSE)>
+      .err <IS_GOPHER_PLUS: C code, not translated>
+      exitm <0>
     endm
     IS_GOPHER_TYPE_KNOWN macro type_
-      exitm <(((type_) and GOPHER_TYPE_UNKNOWN) ? FALSE : TRUE)>
+      .err <IS_GOPHER_TYPE_KNOWN: C code, not translated>
+      exitm <0>
     endm
-    GOPHER_TYPE_FILE_MASK equ <(GOPHER_TYPE_TEXT_FILE or GOPHER_TYPE_MAC_BINHEX or GOPHER_TYPE_DOS_ARCHIVE or GOPHER_TYPE_UNIX_UUENCODED or GOPHER_TYPE_BINARY or GOPHER_TYPE_GIF or GOPHER_TYPE_IMAGE or GOPHER_TYPE_BITMAP or GOPHER_TYPE_MOVIE or GOPHER_TYPE_SOUND or GOPHER_TYPE_HTML or GOPHER_TYPE_PDF or GOPHER_TYPE_CALENDAR or GOPHER_TYPE_INLINE)>
-    GOPHER_ADMIN_ATTRIBUTE_TYPE struct
+    GOPHER_TYPE_FILE_MASK = (GOPHER_TYPE_TEXT_FILE or GOPHER_TYPE_MAC_BINHEX or GOPHER_TYPE_DOS_ARCHIVE or GOPHER_TYPE_UNIX_UUENCODED or GOPHER_TYPE_BINARY or GOPHER_TYPE_GIF or GOPHER_TYPE_IMAGE or GOPHER_TYPE_BITMAP or GOPHER_TYPE_MOVIE or GOPHER_TYPE_SOUND or GOPHER_TYPE_HTML or GOPHER_TYPE_PDF or GOPHER_TYPE_CALENDAR or GOPHER_TYPE_INLINE)
+    GOPHER_ADMIN_ATTRIBUTE_TYPE struct @Align
       Comment_ LPCTSTR ?
       EmailAddress LPCTSTR ?
     GOPHER_ADMIN_ATTRIBUTE_TYPE ends
     LPGOPHER_ADMIN_ATTRIBUTE_TYPE typedef ptr GOPHER_ADMIN_ATTRIBUTE_TYPE
-    
-    GOPHER_MOD_DATE_ATTRIBUTE_TYPE struct
+    GOPHER_MOD_DATE_ATTRIBUTE_TYPE struct @Align
       DateAndTime FILETIME <>
     GOPHER_MOD_DATE_ATTRIBUTE_TYPE ends
     LPGOPHER_MOD_DATE_ATTRIBUTE_TYPE typedef ptr GOPHER_MOD_DATE_ATTRIBUTE_TYPE
-    
-    GOPHER_TTL_ATTRIBUTE_TYPE struct
+    GOPHER_TTL_ATTRIBUTE_TYPE struct @Align
       Ttl DWORD ?
     GOPHER_TTL_ATTRIBUTE_TYPE ends
     LPGOPHER_TTL_ATTRIBUTE_TYPE typedef ptr GOPHER_TTL_ATTRIBUTE_TYPE
-    
-    GOPHER_SCORE_ATTRIBUTE_TYPE struct
+    GOPHER_SCORE_ATTRIBUTE_TYPE struct @Align
       Score INT_ ?
     GOPHER_SCORE_ATTRIBUTE_TYPE ends
     LPGOPHER_SCORE_ATTRIBUTE_TYPE typedef ptr GOPHER_SCORE_ATTRIBUTE_TYPE
-    
-    GOPHER_SCORE_RANGE_ATTRIBUTE_TYPE struct
+    GOPHER_SCORE_RANGE_ATTRIBUTE_TYPE struct @Align
       LowerBound INT_ ?
       UpperBound INT_ ?
     GOPHER_SCORE_RANGE_ATTRIBUTE_TYPE ends
     LPGOPHER_SCORE_RANGE_ATTRIBUTE_TYPE typedef ptr GOPHER_SCORE_RANGE_ATTRIBUTE_TYPE
-    
-    GOPHER_SITE_ATTRIBUTE_TYPE struct
+    GOPHER_SITE_ATTRIBUTE_TYPE struct @Align
       Site LPCTSTR ?
     GOPHER_SITE_ATTRIBUTE_TYPE ends
     LPGOPHER_SITE_ATTRIBUTE_TYPE typedef ptr GOPHER_SITE_ATTRIBUTE_TYPE
-    
-    GOPHER_ORGANIZATION_ATTRIBUTE_TYPE struct
+    GOPHER_ORGANIZATION_ATTRIBUTE_TYPE struct @Align
       Organization LPCTSTR ?
     GOPHER_ORGANIZATION_ATTRIBUTE_TYPE ends
     LPGOPHER_ORGANIZATION_ATTRIBUTE_TYPE typedef ptr GOPHER_ORGANIZATION_ATTRIBUTE_TYPE
-    
-    GOPHER_LOCATION_ATTRIBUTE_TYPE struct
+    GOPHER_LOCATION_ATTRIBUTE_TYPE struct @Align
       Location LPCTSTR ?
     GOPHER_LOCATION_ATTRIBUTE_TYPE ends
     LPGOPHER_LOCATION_ATTRIBUTE_TYPE typedef ptr GOPHER_LOCATION_ATTRIBUTE_TYPE
-    
-    GOPHER_GEOGRAPHICAL_LOCATION_ATTRIBUTE_TYPE struct
+    GOPHER_GEOGRAPHICAL_LOCATION_ATTRIBUTE_TYPE struct @Align
       DegreesNorth INT_ ?
       MinutesNorth INT_ ?
       SecondsNorth INT_ ?
@@ -962,52 +1044,43 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       SecondsEast INT_ ?
     GOPHER_GEOGRAPHICAL_LOCATION_ATTRIBUTE_TYPE ends
     LPGOPHER_GEOGRAPHICAL_LOCATION_ATTRIBUTE_TYPE typedef ptr GOPHER_GEOGRAPHICAL_LOCATION_ATTRIBUTE_TYPE
-    
-    GOPHER_TIMEZONE_ATTRIBUTE_TYPE struct
+    GOPHER_TIMEZONE_ATTRIBUTE_TYPE struct @Align
       Zone INT_ ?
     GOPHER_TIMEZONE_ATTRIBUTE_TYPE ends
     LPGOPHER_TIMEZONE_ATTRIBUTE_TYPE typedef ptr GOPHER_TIMEZONE_ATTRIBUTE_TYPE
-    
-    GOPHER_PROVIDER_ATTRIBUTE_TYPE struct
+    GOPHER_PROVIDER_ATTRIBUTE_TYPE struct @Align
       Provider LPCTSTR ?
     GOPHER_PROVIDER_ATTRIBUTE_TYPE ends
     LPGOPHER_PROVIDER_ATTRIBUTE_TYPE typedef ptr GOPHER_PROVIDER_ATTRIBUTE_TYPE
-    
-    GOPHER_VERSION_ATTRIBUTE_TYPE struct
+    GOPHER_VERSION_ATTRIBUTE_TYPE struct @Align
       Version LPCTSTR ?
     GOPHER_VERSION_ATTRIBUTE_TYPE ends
     LPGOPHER_VERSION_ATTRIBUTE_TYPE typedef ptr GOPHER_VERSION_ATTRIBUTE_TYPE
-    
-    GOPHER_ABSTRACT_ATTRIBUTE_TYPE struct
+    GOPHER_ABSTRACT_ATTRIBUTE_TYPE struct @Align
       ShortAbstract LPCTSTR ?
       AbstractFile LPCTSTR ?
     GOPHER_ABSTRACT_ATTRIBUTE_TYPE ends
     LPGOPHER_ABSTRACT_ATTRIBUTE_TYPE typedef ptr GOPHER_ABSTRACT_ATTRIBUTE_TYPE
-    
-    GOPHER_VIEW_ATTRIBUTE_TYPE struct
+    GOPHER_VIEW_ATTRIBUTE_TYPE struct @Align
       ContentType LPCTSTR ?
       Language_ LPCTSTR ?
       Size_ DWORD ?
     GOPHER_VIEW_ATTRIBUTE_TYPE ends
     LPGOPHER_VIEW_ATTRIBUTE_TYPE typedef ptr GOPHER_VIEW_ATTRIBUTE_TYPE
-    
-    GOPHER_VERONICA_ATTRIBUTE_TYPE struct
+    GOPHER_VERONICA_ATTRIBUTE_TYPE struct @Align
       TreeWalk BOOL ?
     GOPHER_VERONICA_ATTRIBUTE_TYPE ends
     LPGOPHER_VERONICA_ATTRIBUTE_TYPE typedef ptr GOPHER_VERONICA_ATTRIBUTE_TYPE
-    
-    GOPHER_ASK_ATTRIBUTE_TYPE struct
+    GOPHER_ASK_ATTRIBUTE_TYPE struct @Align
       QuestionType LPCTSTR ?
       QuestionText LPCTSTR ?
     GOPHER_ASK_ATTRIBUTE_TYPE ends
     LPGOPHER_ASK_ATTRIBUTE_TYPE typedef ptr GOPHER_ASK_ATTRIBUTE_TYPE
-    
-    GOPHER_UNKNOWN_ATTRIBUTE_TYPE struct
+    GOPHER_UNKNOWN_ATTRIBUTE_TYPE struct @Align
       Text LPCTSTR ?
     GOPHER_UNKNOWN_ATTRIBUTE_TYPE ends
     LPGOPHER_UNKNOWN_ATTRIBUTE_TYPE typedef ptr GOPHER_UNKNOWN_ATTRIBUTE_TYPE
-    
-    GOPHER_ATTRIBUTE_TYPE struct
+    GOPHER_ATTRIBUTE_TYPE struct @Align
       CategoryId DWORD ?
       AttributeId DWORD ?
       union AttributeType
@@ -1027,11 +1100,14 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
         View GOPHER_VIEW_ATTRIBUTE_TYPE <>
         Veronica GOPHER_VERONICA_ATTRIBUTE_TYPE <>
         Ask GOPHER_ASK_ATTRIBUTE_TYPE <>
+        ifdef __UASM__
         Unknown GOPHER_UNKNOWN_ATTRIBUTE_TYPE <>
+        else
+        Unknown_ GOPHER_UNKNOWN_ATTRIBUTE_TYPE <>
+        endif
       ends
     GOPHER_ATTRIBUTE_TYPE ends
     LPGOPHER_ATTRIBUTE_TYPE typedef ptr GOPHER_ATTRIBUTE_TYPE
-    
     MAX_GOPHER_CATEGORY_NAME equ 128
     MAX_GOPHER_ATTRIBUTE_NAME equ 128
     MIN_GOPHER_ATTRIBUTE_LENGTH equ 256
@@ -1081,51 +1157,66 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     GOPHER_ATTRIBUTE_ID_VIEW equ (GOPHER_ATTRIBUTE_ID_BASE + 23)
     GOPHER_ATTRIBUTE_ID_TREEWALK equ (GOPHER_ATTRIBUTE_ID_BASE + 24)
     GOPHER_ATTRIBUTE_ID_UNKNOWN equ (GOPHER_ATTRIBUTE_ID_BASE + 25)
-    GopherCreateLocatorA proto WIN_STD_CALL_CONV :LPCSTR, :INTERNET_PORT, :LPCSTR, :LPCSTR, :DWORD, :LPSTR, :LPDWORD
-    GopherCreateLocatorW proto WIN_STD_CALL_CONV :LPCWSTR, :INTERNET_PORT, :LPCWSTR, :LPCWSTR, :DWORD, :LPWSTR, :LPDWORD
+    @DefProto DllImport, GopherCreateLocatorA, WIN_STD_CALL_CONV,, <:LPCSTR, :INTERNET_PORT, :LPCSTR, :LPCSTR, :DWORD, :LPSTR, :LPDWORD>, 28
+    @DefProto DllImport, GopherCreateLocatorW, WIN_STD_CALL_CONV,, <:LPCWSTR, :INTERNET_PORT, :LPCWSTR, :LPCWSTR, :DWORD, :LPWSTR, :LPDWORD>, 28
     ifdef UNICODE
       GopherCreateLocator equ <GopherCreateLocatorW>
     else
+      ifndef GopherCreateLocator
       GopherCreateLocator equ <GopherCreateLocatorA>
+      endif
     endif
-    GopherGetLocatorTypeA proto WIN_STD_CALL_CONV :LPCSTR, :LPDWORD
-    GopherGetLocatorTypeW proto WIN_STD_CALL_CONV :LPCWSTR, :LPDWORD
+    @DefProto DllImport, GopherGetLocatorTypeA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPDWORD>, 8
+    @DefProto DllImport, GopherGetLocatorTypeW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPDWORD>, 8
     ifdef UNICODE
       GopherGetLocatorType equ <GopherGetLocatorTypeW>
     else
+      ifndef GopherGetLocatorType
       GopherGetLocatorType equ <GopherGetLocatorTypeA>
+      endif
     endif
-    GopherFindFirstFileA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :LPCSTR, :LPGOPHER_FIND_DATAA, :DWORD, :DWORD_PTR
-    GopherFindFirstFileW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :LPCWSTR, :LPGOPHER_FIND_DATAW, :DWORD, :DWORD_PTR
+    @DefProto DllImport, GopherFindFirstFileA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :LPCSTR, :LPGOPHER_FIND_DATAA, :DWORD, :DWORD_PTR>, 24
+    @DefProto DllImport, GopherFindFirstFileW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :LPCWSTR, :LPGOPHER_FIND_DATAW, :DWORD, :DWORD_PTR>, 24
     ifdef UNICODE
       GopherFindFirstFile equ <GopherFindFirstFileW>
     else
+      ifndef GopherFindFirstFile
       GopherFindFirstFile equ <GopherFindFirstFileA>
+      endif
     endif
-    GopherOpenFileA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :LPCSTR, :DWORD, :DWORD_PTR
-    GopherOpenFileW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :LPCWSTR, :DWORD, :DWORD_PTR
+    @DefProto DllImport, GopherOpenFileA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :LPCSTR, :DWORD, :DWORD_PTR>, 20
+    @DefProto DllImport, GopherOpenFileW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :LPCWSTR, :DWORD, :DWORD_PTR>, 20
     ifdef UNICODE
       GopherOpenFile equ <GopherOpenFileW>
     else
+      ifndef GopherOpenFile
       GopherOpenFile equ <GopherOpenFileA>
+      endif
     endif
     TYPE_GOPHER_ATTRIBUTE_ENUMERATOR typedef proto WIN_STD_CALL_CONV :LPGOPHER_ATTRIBUTE_TYPE, :DWORD
     GOPHER_ATTRIBUTE_ENUMERATOR typedef ptr TYPE_GOPHER_ATTRIBUTE_ENUMERATOR
-    GopherGetAttributeA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :LPCSTR, :LPBYTE, :DWORD, :LPDWORD, :GOPHER_ATTRIBUTE_ENUMERATOR, :DWORD_PTR
-    GopherGetAttributeW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :LPCWSTR, :LPBYTE, :DWORD, :LPDWORD, :GOPHER_ATTRIBUTE_ENUMERATOR, :DWORD_PTR
+
+    @DefProto DllImport, GopherGetAttributeA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :LPCSTR, :LPBYTE, :DWORD, :LPDWORD, :GOPHER_ATTRIBUTE_ENUMERATOR, :DWORD_PTR>, 32
+    @DefProto DllImport, GopherGetAttributeW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :LPCWSTR, :LPBYTE, :DWORD, :LPDWORD, :GOPHER_ATTRIBUTE_ENUMERATOR, :DWORD_PTR>, 32
     ifdef UNICODE
       GopherGetAttribute equ <GopherGetAttributeW>
     else
+      ifndef GopherGetAttribute
       GopherGetAttribute equ <GopherGetAttributeA>
+      endif
     endif
     HTTP_MAJOR_VERSION equ 1
     HTTP_MINOR_VERSION equ 0
     HTTP_VERSIONA equ <"HTTP/1.0">
     HTTP_VERSIONW equ <L("HTTP/1.0")>
     ifdef UNICODE
+      ifndef HTTP_VERSION
       HTTP_VERSION equ <HTTP_VERSIONW>
+      endif
     else
+      ifndef HTTP_VERSION
       HTTP_VERSION equ <HTTP_VERSIONA>
+      endif
     endif
     HTTP_QUERY_MIME_VERSION equ 0
     HTTP_QUERY_CONTENT_TYPE equ 1
@@ -1232,64 +1323,152 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     HTTP_QUERY_FLAG_COALESCE equ 10000000h
     HTTP_QUERY_FLAG_NUMBER64 equ 08000000h
     HTTP_QUERY_FLAG_COALESCE_WITH_COMMA equ 04000000h
-    HTTP_QUERY_MODIFIER_FLAGS_MASK equ <(HTTP_QUERY_FLAG_REQUEST_HEADERS or HTTP_QUERY_FLAG_SYSTEMTIME or HTTP_QUERY_FLAG_NUMBER or HTTP_QUERY_FLAG_COALESCE or HTTP_QUERY_FLAG_NUMBER64 or HTTP_QUERY_FLAG_COALESCE_WITH_COMMA)>
+    HTTP_QUERY_MODIFIER_FLAGS_MASK equ (HTTP_QUERY_FLAG_REQUEST_HEADERS or HTTP_QUERY_FLAG_SYSTEMTIME or HTTP_QUERY_FLAG_NUMBER or HTTP_QUERY_FLAG_COALESCE or HTTP_QUERY_FLAG_NUMBER64 or HTTP_QUERY_FLAG_COALESCE_WITH_COMMA)
     HTTP_QUERY_HEADER_MASK equ <(not HTTP_QUERY_MODIFIER_FLAGS_MASK)>
+    ifndef HTTP_STATUS_CONTINUE
     HTTP_STATUS_CONTINUE equ 100
+    endif
+    ifndef HTTP_STATUS_SWITCH_PROTOCOLS
     HTTP_STATUS_SWITCH_PROTOCOLS equ 101
+    endif
+    ifndef HTTP_STATUS_OK
     HTTP_STATUS_OK equ 200
+    endif
+    ifndef HTTP_STATUS_CREATED
     HTTP_STATUS_CREATED equ 201
+    endif
+    ifndef HTTP_STATUS_ACCEPTED
     HTTP_STATUS_ACCEPTED equ 202
+    endif
+    ifndef HTTP_STATUS_PARTIAL
     HTTP_STATUS_PARTIAL equ 203
+    endif
+    ifndef HTTP_STATUS_NO_CONTENT
     HTTP_STATUS_NO_CONTENT equ 204
+    endif
+    ifndef HTTP_STATUS_RESET_CONTENT
     HTTP_STATUS_RESET_CONTENT equ 205
+    endif
+    ifndef HTTP_STATUS_PARTIAL_CONTENT
     HTTP_STATUS_PARTIAL_CONTENT equ 206
+    endif
+    ifndef HTTP_STATUS_AMBIGUOUS
     HTTP_STATUS_AMBIGUOUS equ 300
+    endif
+    ifndef HTTP_STATUS_MOVED
     HTTP_STATUS_MOVED equ 301
+    endif
+    ifndef HTTP_STATUS_REDIRECT
     HTTP_STATUS_REDIRECT equ 302
+    endif
+    ifndef HTTP_STATUS_REDIRECT_METHOD
     HTTP_STATUS_REDIRECT_METHOD equ 303
+    endif
+    ifndef HTTP_STATUS_NOT_MODIFIED
     HTTP_STATUS_NOT_MODIFIED equ 304
+    endif
+    ifndef HTTP_STATUS_USE_PROXY
     HTTP_STATUS_USE_PROXY equ 305
+    endif
+    ifndef HTTP_STATUS_REDIRECT_KEEP_VERB
     HTTP_STATUS_REDIRECT_KEEP_VERB equ 307
+    endif
+    ifndef HTTP_STATUS_PERMANENT_REDIRECT
     HTTP_STATUS_PERMANENT_REDIRECT equ 308
+    endif
+    ifndef HTTP_STATUS_BAD_REQUEST
     HTTP_STATUS_BAD_REQUEST equ 400
+    endif
+    ifndef HTTP_STATUS_DENIED
     HTTP_STATUS_DENIED equ 401
+    endif
+    ifndef HTTP_STATUS_PAYMENT_REQ
     HTTP_STATUS_PAYMENT_REQ equ 402
+    endif
+    ifndef HTTP_STATUS_FORBIDDEN
     HTTP_STATUS_FORBIDDEN equ 403
+    endif
+    ifndef HTTP_STATUS_NOT_FOUND
     HTTP_STATUS_NOT_FOUND equ 404
+    endif
+    ifndef HTTP_STATUS_BAD_METHOD
     HTTP_STATUS_BAD_METHOD equ 405
+    endif
+    ifndef HTTP_STATUS_NONE_ACCEPTABLE
     HTTP_STATUS_NONE_ACCEPTABLE equ 406
+    endif
+    ifndef HTTP_STATUS_PROXY_AUTH_REQ
     HTTP_STATUS_PROXY_AUTH_REQ equ 407
+    endif
+    ifndef HTTP_STATUS_REQUEST_TIMEOUT
     HTTP_STATUS_REQUEST_TIMEOUT equ 408
+    endif
+    ifndef HTTP_STATUS_CONFLICT
     HTTP_STATUS_CONFLICT equ 409
+    endif
+    ifndef HTTP_STATUS_GONE
     HTTP_STATUS_GONE equ 410
+    endif
+    ifndef HTTP_STATUS_LENGTH_REQUIRED
     HTTP_STATUS_LENGTH_REQUIRED equ 411
+    endif
+    ifndef HTTP_STATUS_PRECOND_FAILED
     HTTP_STATUS_PRECOND_FAILED equ 412
+    endif
+    ifndef HTTP_STATUS_REQUEST_TOO_LARGE
     HTTP_STATUS_REQUEST_TOO_LARGE equ 413
+    endif
+    ifndef HTTP_STATUS_URI_TOO_LONG
     HTTP_STATUS_URI_TOO_LONG equ 414
+    endif
+    ifndef HTTP_STATUS_UNSUPPORTED_MEDIA
     HTTP_STATUS_UNSUPPORTED_MEDIA equ 415
+    endif
     HTTP_STATUS_MISDIRECTED_REQUEST equ 421
+    ifndef HTTP_STATUS_RETRY_WITH
     HTTP_STATUS_RETRY_WITH equ 449
+    endif
+    ifndef HTTP_STATUS_SERVER_ERROR
     HTTP_STATUS_SERVER_ERROR equ 500
+    endif
+    ifndef HTTP_STATUS_NOT_SUPPORTED
     HTTP_STATUS_NOT_SUPPORTED equ 501
+    endif
+    ifndef HTTP_STATUS_BAD_GATEWAY
     HTTP_STATUS_BAD_GATEWAY equ 502
+    endif
+    ifndef HTTP_STATUS_SERVICE_UNAVAIL
     HTTP_STATUS_SERVICE_UNAVAIL equ 503
+    endif
+    ifndef HTTP_STATUS_GATEWAY_TIMEOUT
     HTTP_STATUS_GATEWAY_TIMEOUT equ 504
+    endif
+    ifndef HTTP_STATUS_VERSION_NOT_SUP
     HTTP_STATUS_VERSION_NOT_SUP equ 505
+    endif
+    ifndef HTTP_STATUS_FIRST
     HTTP_STATUS_FIRST equ <HTTP_STATUS_CONTINUE>
+    endif
+    ifndef HTTP_STATUS_LAST
     HTTP_STATUS_LAST equ <HTTP_STATUS_VERSION_NOT_SUP>
-    HttpOpenRequestA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :LPCSTR, :LPCSTR, :LPCSTR, :ptr LPCSTR, :DWORD, :DWORD_PTR
-    HttpOpenRequestW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPCWSTR, :ptr LPCWSTR, :DWORD, :DWORD_PTR
+    endif
+    @DefProto DllImport, HttpOpenRequestA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :LPCSTR, :LPCSTR, :LPCSTR, :ptr LPCSTR, :DWORD, :DWORD_PTR>, 32
+    @DefProto DllImport, HttpOpenRequestW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :LPCWSTR, :LPCWSTR, :LPCWSTR, :ptr LPCWSTR, :DWORD, :DWORD_PTR>, 32
     ifdef UNICODE
       HttpOpenRequest equ <HttpOpenRequestW>
     else
+      ifndef HttpOpenRequest
       HttpOpenRequest equ <HttpOpenRequestA>
+      endif
     endif
-    HttpAddRequestHeadersA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :DWORD, :DWORD
-    HttpAddRequestHeadersW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :DWORD, :DWORD
+    @DefProto DllImport, HttpAddRequestHeadersA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :DWORD, :DWORD>, 16
+    @DefProto DllImport, HttpAddRequestHeadersW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :DWORD, :DWORD>, 16
     ifdef UNICODE
       HttpAddRequestHeaders equ <HttpAddRequestHeadersW>
     else
+      ifndef HttpAddRequestHeaders
       HttpAddRequestHeaders equ <HttpAddRequestHeadersA>
+      endif
     endif
     HTTP_ADDREQ_INDEX_MASK equ 0000FFFFh
     HTTP_ADDREQ_FLAGS_MASK equ 0FFFF0000h
@@ -1299,19 +1478,23 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     HTTP_ADDREQ_FLAG_COALESCE_WITH_SEMICOLON equ 01000000h
     HTTP_ADDREQ_FLAG_COALESCE equ <HTTP_ADDREQ_FLAG_COALESCE_WITH_COMMA>
     HTTP_ADDREQ_FLAG_REPLACE equ 80000000h
-    HttpSendRequestA proto WIN_STD_CALL_CONV :HINTERNET, :LPCSTR, :DWORD, :LPVOID, :DWORD
-    HttpSendRequestW proto WIN_STD_CALL_CONV :HINTERNET, :LPCWSTR, :DWORD, :LPVOID, :DWORD
+    @DefProto DllImport, HttpSendRequestA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCSTR, :DWORD, :LPVOID, :DWORD>, 20
+    @DefProto DllImport, HttpSendRequestW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPCWSTR, :DWORD, :LPVOID, :DWORD>, 20
     ifdef UNICODE
       HttpSendRequest equ <HttpSendRequestW>
     else
+      ifndef HttpSendRequest
       HttpSendRequest equ <HttpSendRequestA>
+      endif
     endif
-    HttpSendRequestExA proto WIN_STD_CALL_CONV :HINTERNET, :LPINTERNET_BUFFERSA, :LPINTERNET_BUFFERSA, :DWORD, :DWORD_PTR
-    HttpSendRequestExW proto WIN_STD_CALL_CONV :HINTERNET, :LPINTERNET_BUFFERSW, :LPINTERNET_BUFFERSW, :DWORD, :DWORD_PTR
+    @DefProto DllImport, HttpSendRequestExA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPINTERNET_BUFFERSA, :LPINTERNET_BUFFERSA, :DWORD, :DWORD_PTR>, 20
+    @DefProto DllImport, HttpSendRequestExW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPINTERNET_BUFFERSW, :LPINTERNET_BUFFERSW, :DWORD, :DWORD_PTR>, 20
     ifdef UNICODE
       HttpSendRequestEx equ <HttpSendRequestExW>
     else
+      ifndef HttpSendRequestEx
       HttpSendRequestEx equ <HttpSendRequestExA>
+      endif
     endif
     HSR_ASYNC equ <WININET_API_FLAG_ASYNC>
     HSR_SYNC equ <WININET_API_FLAG_SYNC>
@@ -1319,21 +1502,25 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     HSR_INITIATE equ 00000008h
     HSR_DOWNLOAD equ 00000010h
     HSR_CHUNKED equ 00000020h
-    HttpEndRequestA proto WIN_STD_CALL_CONV :HINTERNET, :LPINTERNET_BUFFERSA, :DWORD, :DWORD_PTR
-    HttpEndRequestW proto WIN_STD_CALL_CONV :HINTERNET, :LPINTERNET_BUFFERSW, :DWORD, :DWORD_PTR
+    @DefProto DllImport, HttpEndRequestA, WIN_STD_CALL_CONV,, <:HINTERNET, :LPINTERNET_BUFFERSA, :DWORD, :DWORD_PTR>, 16
+    @DefProto DllImport, HttpEndRequestW, WIN_STD_CALL_CONV,, <:HINTERNET, :LPINTERNET_BUFFERSW, :DWORD, :DWORD_PTR>, 16
     ifdef UNICODE
       HttpEndRequest equ <HttpEndRequestW>
     else
+      ifndef HttpEndRequest
       HttpEndRequest equ <HttpEndRequestA>
+      endif
     endif
-    HttpQueryInfoA proto WIN_STD_CALL_CONV :HINTERNET, :DWORD, :LPVOID, :LPDWORD, :LPDWORD
-    HttpQueryInfoW proto WIN_STD_CALL_CONV :HINTERNET, :DWORD, :LPVOID, :LPDWORD, :LPDWORD
+    @DefProto DllImport, HttpQueryInfoA, WIN_STD_CALL_CONV,, <:HINTERNET, :DWORD, :LPVOID, :LPDWORD, :LPDWORD>, 20
+    @DefProto DllImport, HttpQueryInfoW, WIN_STD_CALL_CONV,, <:HINTERNET, :DWORD, :LPVOID, :LPDWORD, :LPDWORD>, 20
     ifdef UNICODE
       HttpQueryInfo equ <HttpQueryInfoW>
     else
+      ifndef HttpQueryInfo
       HttpQueryInfo equ <HttpQueryInfoA>
+      endif
     endif
-    INTERNET_COOKIE2 struct
+    INTERNET_COOKIE2 struct @Align
       pwszName PWSTR ?
       pwszValue PWSTR ?
       pwszDomain PWSTR ?
@@ -1360,44 +1547,54 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_COOKIE_SAME_SITE_STRICT equ 00100000h
     INTERNET_COOKIE_SAME_SITE_LAX equ 00200000h
     INTERNET_COOKIE_SAME_SITE_LEVEL_CROSS_SITE equ 00400000h
-    InternetSetCookieA proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR
-    InternetSetCookieW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR
+    @DefProto DllImport, InternetSetCookieA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :LPCSTR>, 12
+    @DefProto DllImport, InternetSetCookieW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :LPCWSTR>, 12
     ifdef UNICODE
       InternetSetCookie equ <InternetSetCookieW>
     else
+      ifndef InternetSetCookie
       InternetSetCookie equ <InternetSetCookieA>
+      endif
     endif
-    InternetGetCookieA proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPSTR, :LPDWORD
-    InternetGetCookieW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPWSTR, :LPDWORD
+    @DefProto DllImport, InternetGetCookieA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :LPSTR, :LPDWORD>, 16
+    @DefProto DllImport, InternetGetCookieW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :LPWSTR, :LPDWORD>, 16
     ifdef UNICODE
       InternetGetCookie equ <InternetGetCookieW>
     else
+      ifndef InternetGetCookie
       InternetGetCookie equ <InternetGetCookieA>
+      endif
     endif
-    InternetSetCookieExA proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPCSTR, :DWORD, :DWORD_PTR
-    InternetSetCookieExW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPCWSTR, :DWORD, :DWORD_PTR
+    @DefProto DllImport, InternetSetCookieExA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :LPCSTR, :DWORD, :DWORD_PTR>, 20
+    @DefProto DllImport, InternetSetCookieExW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :LPCWSTR, :DWORD, :DWORD_PTR>, 20
     ifdef UNICODE
       InternetSetCookieEx equ <InternetSetCookieExW>
     else
+      ifndef InternetSetCookieEx
       InternetSetCookieEx equ <InternetSetCookieExA>
+      endif
     endif
-    InternetGetCookieExA proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :LPSTR, :LPDWORD, :DWORD, :LPVOID
-    InternetGetCookieExW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :LPWSTR, :LPDWORD, :DWORD, :LPVOID
+    @DefProto DllImport, InternetGetCookieExA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :LPSTR, :LPDWORD, :DWORD, :LPVOID>, 24
+    @DefProto DllImport, InternetGetCookieExW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :LPWSTR, :LPDWORD, :DWORD, :LPVOID>, 24
     ifdef UNICODE
       InternetGetCookieEx equ <InternetGetCookieExW>
     else
+      ifndef InternetGetCookieEx
       InternetGetCookieEx equ <InternetGetCookieExA>
+      endif
     endif
-    InternetFreeCookies proto WIN_STD_CALL_CONV :ptr INTERNET_COOKIE2, :DWORD
-    InternetGetCookieEx2 proto WIN_STD_CALL_CONV :PCWSTR, :PCWSTR, :DWORD, :ptr ptr INTERNET_COOKIE2, :PDWORD
-    InternetSetCookieEx2 proto WIN_STD_CALL_CONV :PCWSTR, :ptr INTERNET_COOKIE2, :PCWSTR, :DWORD, :PDWORD
-    InternetAttemptConnect proto WIN_STD_CALL_CONV :DWORD
-    InternetCheckConnectionA proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :DWORD
-    InternetCheckConnectionW proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD, :DWORD
+    @DefProto DllImport, InternetFreeCookies, WIN_STD_CALL_CONV,, <:ptr INTERNET_COOKIE2, :DWORD>, 8
+    @DefProto DllImport, InternetGetCookieEx2, WIN_STD_CALL_CONV,, <:PCWSTR, :PCWSTR, :DWORD, :ptr ptr INTERNET_COOKIE2, :PDWORD>, 20
+    @DefProto DllImport, InternetSetCookieEx2, WIN_STD_CALL_CONV,, <:PCWSTR, :ptr INTERNET_COOKIE2, :PCWSTR, :DWORD, :PDWORD>, 20
+    @DefProto DllImport, InternetAttemptConnect, WIN_STD_CALL_CONV,, <:DWORD>, 4
+    @DefProto DllImport, InternetCheckConnectionA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :DWORD>, 12
+    @DefProto DllImport, InternetCheckConnectionW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :DWORD>, 12
     ifdef UNICODE
       InternetCheckConnection equ <InternetCheckConnectionW>
     else
+      ifndef InternetCheckConnection
       InternetCheckConnection equ <InternetCheckConnectionA>
+      endif
     endif
     FLAG_ICC_FORCE_CONNECTION equ 00000001h
     FLAGS_ERROR_UI_FILTER_FOR_ERRORS equ 01h
@@ -1408,23 +1605,26 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     InternetAuthNotifyCallback proto WIN_STD_CALL_CONV :DWORD_PTR, :DWORD, :LPVOID
     TYPE_PFN_AUTH_NOTIFY typedef proto WIN_STD_CALL_CONV :DWORD_PTR, :DWORD, :LPVOID
     PFN_AUTH_NOTIFY typedef ptr TYPE_PFN_AUTH_NOTIFY
-    INTERNET_AUTH_NOTIFY_DATA struct
+
+    INTERNET_AUTH_NOTIFY_DATA struct @Align
       cbStruct DWORD ?
       dwOptions DWORD ?
       pfnNotify PFN_AUTH_NOTIFY ?
       dwContext DWORD_PTR ?
     INTERNET_AUTH_NOTIFY_DATA ends
-    ResumeSuspendedDownload proto WIN_STD_CALL_CONV :HINTERNET, :DWORD
-    InternetErrorDlg proto WIN_STD_CALL_CONV :HWND, :HINTERNET, :DWORD, :DWORD, :ptr LPVOID
-    InternetConfirmZoneCrossingA proto WIN_STD_CALL_CONV :HWND, :LPSTR, :LPSTR, :BOOL
-    InternetConfirmZoneCrossingW proto WIN_STD_CALL_CONV :HWND, :LPWSTR, :LPWSTR, :BOOL
+    @DefProto DllImport, ResumeSuspendedDownload, WIN_STD_CALL_CONV,, <:HINTERNET, :DWORD>, 8
+    @DefProto DllImport, InternetErrorDlg, WIN_STD_CALL_CONV,, <:HWND, :HINTERNET, :DWORD, :DWORD, :ptr LPVOID>, 20
+    @DefProto DllImport, InternetConfirmZoneCrossingA, WIN_STD_CALL_CONV,, <:HWND, :LPSTR, :LPSTR, :BOOL>, 16
+    @DefProto DllImport, InternetConfirmZoneCrossingW, WIN_STD_CALL_CONV,, <:HWND, :LPWSTR, :LPWSTR, :BOOL>, 16
     ifdef UNICODE
       InternetConfirmZoneCrossing equ <InternetConfirmZoneCrossingW>
     else
       ifdef _WINX32_
+        ifndef InternetConfirmZoneCrossing
         InternetConfirmZoneCrossing equ <InternetConfirmZoneCrossingA>
+        endif
       else
-            InternetConfirmZoneCrossing proto WIN_STD_CALL_CONV :HWND, :LPSTR, :LPSTR, :BOOL
+        @DefProto DllImport, InternetConfirmZoneCrossing, WIN_STD_CALL_CONV,, <:HWND, :LPSTR, :LPSTR, :BOOL>, 16
       endif
     endif
     INTERNET_ERROR_BASE equ 12000
@@ -1537,10 +1737,8 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     SPARSE_CACHE_ENTRY equ 00010000h
     COOKIE_CACHE_ENTRY equ 00100000h
     URLHISTORY_CACHE_ENTRY equ 00200000h
-    URLCACHE_FIND_DEFAULT_FILTER equ <NORMAL_CACHE_ENTRY or COOKIE_CACHE_ENTRY or URLHISTORY_CACHE_ENTRY or TRACK_OFFLINE_CACHE_ENTRY or TRACK_ONLINE_CACHE_ENTRY or STICKY_CACHE_ENTRY>
-    if _MSC_VER ge 1200
-    endif
-    INTERNET_CACHE_ENTRY_INFOA struct
+    URLCACHE_FIND_DEFAULT_FILTER equ NORMAL_CACHE_ENTRY or COOKIE_CACHE_ENTRY or URLHISTORY_CACHE_ENTRY or TRACK_OFFLINE_CACHE_ENTRY or TRACK_ONLINE_CACHE_ENTRY or STICKY_CACHE_ENTRY
+    INTERNET_CACHE_ENTRY_INFOA struct @Align
       dwStructSize DWORD ?
       lpszSourceUrlName LPSTR ?
       lpszLocalFileName LPSTR ?
@@ -1563,8 +1761,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_CACHE_ENTRY_INFOA ends
     _INTERNET_CACHE_ENTRY_INFOA typedef INTERNET_CACHE_ENTRY_INFOA
     LPINTERNET_CACHE_ENTRY_INFOA typedef ptr INTERNET_CACHE_ENTRY_INFOA
-    
-    INTERNET_CACHE_ENTRY_INFOW struct
+    INTERNET_CACHE_ENTRY_INFOW struct @Align
       dwStructSize DWORD ?
       lpszSourceUrlName LPWSTR ?
       lpszLocalFileName LPWSTR ?
@@ -1587,7 +1784,6 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_CACHE_ENTRY_INFOW ends
     _INTERNET_CACHE_ENTRY_INFOW typedef INTERNET_CACHE_ENTRY_INFOW
     LPINTERNET_CACHE_ENTRY_INFOW typedef ptr INTERNET_CACHE_ENTRY_INFOW
-    
     ifdef UNICODE
       INTERNET_CACHE_ENTRY_INFO typedef INTERNET_CACHE_ENTRY_INFOW
       LPINTERNET_CACHE_ENTRY_INFO typedef LPINTERNET_CACHE_ENTRY_INFOW
@@ -1595,16 +1791,13 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       INTERNET_CACHE_ENTRY_INFO typedef INTERNET_CACHE_ENTRY_INFOA
       LPINTERNET_CACHE_ENTRY_INFO typedef LPINTERNET_CACHE_ENTRY_INFOA
     endif
-    if _MSC_VER ge 1200
-    else
-    endif
-    INTERNET_CACHE_TIMESTAMPS struct
+    ;[...]
+    INTERNET_CACHE_TIMESTAMPS struct @Align
       ftExpires FILETIME <>
       ftLastModified FILETIME <>
     INTERNET_CACHE_TIMESTAMPS ends
     _INTERNET_CACHE_TIMESTAMPS typedef INTERNET_CACHE_TIMESTAMPS
     LPINTERNET_CACHE_TIMESTAMPS typedef ptr INTERNET_CACHE_TIMESTAMPS
-    
     GROUPID typedef LONGLONG
     CACHEGROUP_ATTRIBUTE_GET_ALL equ 0ffffffffh
     CACHEGROUP_ATTRIBUTE_BASIC equ 00000001h
@@ -1619,10 +1812,10 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     CACHEGROUP_SEARCH_ALL equ 00000000h
     CACHEGROUP_SEARCH_BYURL equ 00000001h
     CACHEGROUP_TYPE_INVALID equ 00000001h
-    CACHEGROUP_READWRITE_MASK equ <CACHEGROUP_ATTRIBUTE_TYPE or CACHEGROUP_ATTRIBUTE_QUOTA or CACHEGROUP_ATTRIBUTE_GROUPNAME or CACHEGROUP_ATTRIBUTE_STORAGE>
+    CACHEGROUP_READWRITE_MASK equ CACHEGROUP_ATTRIBUTE_TYPE or CACHEGROUP_ATTRIBUTE_QUOTA or CACHEGROUP_ATTRIBUTE_GROUPNAME or CACHEGROUP_ATTRIBUTE_STORAGE
     GROUPNAME_MAX_LENGTH equ 120
     GROUP_OWNER_STORAGE_SIZE equ 4
-    INTERNET_CACHE_GROUP_INFOA struct
+    INTERNET_CACHE_GROUP_INFOA struct @Align
       dwGroupSize DWORD ?
       dwGroupFlags DWORD ?
       dwGroupType DWORD ?
@@ -1633,8 +1826,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_CACHE_GROUP_INFOA ends
     _INTERNET_CACHE_GROUP_INFOA typedef INTERNET_CACHE_GROUP_INFOA
     LPINTERNET_CACHE_GROUP_INFOA typedef ptr INTERNET_CACHE_GROUP_INFOA
-    
-    INTERNET_CACHE_GROUP_INFOW struct
+    INTERNET_CACHE_GROUP_INFOW struct @Align
       dwGroupSize DWORD ?
       dwGroupFlags DWORD ?
       dwGroupType DWORD ?
@@ -1645,7 +1837,6 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_CACHE_GROUP_INFOW ends
     _INTERNET_CACHE_GROUP_INFOW typedef INTERNET_CACHE_GROUP_INFOW
     LPINTERNET_CACHE_GROUP_INFOW typedef ptr INTERNET_CACHE_GROUP_INFOW
-    
     ifdef UNICODE
       INTERNET_CACHE_GROUP_INFO typedef INTERNET_CACHE_GROUP_INFOW
       LPINTERNET_CACHE_GROUP_INFO typedef LPINTERNET_CACHE_GROUP_INFOW
@@ -1653,77 +1844,95 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
       INTERNET_CACHE_GROUP_INFO typedef INTERNET_CACHE_GROUP_INFOA
       LPINTERNET_CACHE_GROUP_INFO typedef LPINTERNET_CACHE_GROUP_INFOA
     endif
-    CreateUrlCacheEntryA proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :LPCSTR, :LPSTR, :DWORD
-    CreateUrlCacheEntryW proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD, :LPCWSTR, :LPWSTR, :DWORD
+    @DefProto DllImport, CreateUrlCacheEntryA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :LPCSTR, :LPSTR, :DWORD>, 20
+    @DefProto DllImport, CreateUrlCacheEntryW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :LPCWSTR, :LPWSTR, :DWORD>, 20
     ifdef UNICODE
       CreateUrlCacheEntry equ <CreateUrlCacheEntryW>
     else
+      ifndef CreateUrlCacheEntry
       CreateUrlCacheEntry equ <CreateUrlCacheEntryA>
+      endif
     endif
-    CommitUrlCacheEntryA proto WIN_STD_CALL_CONV :LPCSTR, :LPCSTR, :FILETIME, :FILETIME, :DWORD, :LPBYTE, :DWORD, :LPCSTR, :LPCSTR
-    CommitUrlCacheEntryW proto WIN_STD_CALL_CONV :LPCWSTR, :LPCWSTR, :FILETIME, :FILETIME, :DWORD, :LPWSTR, :DWORD, :LPCWSTR, :LPCWSTR
+    @DefProto DllImport, CommitUrlCacheEntryA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPCSTR, :FILETIME, :FILETIME, :DWORD, :LPBYTE, :DWORD, :LPCSTR, :LPCSTR>, 44
+    @DefProto DllImport, CommitUrlCacheEntryW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPCWSTR, :FILETIME, :FILETIME, :DWORD, :LPWSTR, :DWORD, :LPCWSTR, :LPCWSTR>, 44
     ifdef UNICODE
       CommitUrlCacheEntry equ <CommitUrlCacheEntryW>
     else
+      ifndef CommitUrlCacheEntry
       CommitUrlCacheEntry equ <CommitUrlCacheEntryA>
+      endif
     endif
-    RetrieveUrlCacheEntryFileA proto WIN_STD_CALL_CONV :LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD, :DWORD
-    RetrieveUrlCacheEntryFileW proto WIN_STD_CALL_CONV :LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD, :DWORD
+    @DefProto DllImport, RetrieveUrlCacheEntryFileA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD, :DWORD>, 16
+    @DefProto DllImport, RetrieveUrlCacheEntryFileW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD, :DWORD>, 16
     ifdef UNICODE
       RetrieveUrlCacheEntryFile equ <RetrieveUrlCacheEntryFileW>
     else
+      ifndef RetrieveUrlCacheEntryFile
       RetrieveUrlCacheEntryFile equ <RetrieveUrlCacheEntryFileA>
+      endif
     endif
-    UnlockUrlCacheEntryFileA proto WIN_STD_CALL_CONV :LPCSTR, :DWORD
-    UnlockUrlCacheEntryFileW proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD
+    @DefProto DllImport, UnlockUrlCacheEntryFileA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD>, 8
+    @DefProto DllImport, UnlockUrlCacheEntryFileW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD>, 8
     ifdef UNICODE
       UnlockUrlCacheEntryFile equ <UnlockUrlCacheEntryFileW>
     else
       ifdef _WINX32_
+        ifndef UnlockUrlCacheEntryFile
         UnlockUrlCacheEntryFile equ <UnlockUrlCacheEntryFileA>
+        endif
       else
-        UnlockUrlCacheEntryFile proto WIN_STD_CALL_CONV :LPCSTR, :DWORD
+        @DefProto DllImport, UnlockUrlCacheEntryFile, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD>, 8
       endif
     endif
-    RetrieveUrlCacheEntryStreamA proto WIN_STD_CALL_CONV :LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD, :BOOL, :DWORD
-    RetrieveUrlCacheEntryStreamW proto WIN_STD_CALL_CONV :LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD, :BOOL, :DWORD
+    @DefProto DllImport, RetrieveUrlCacheEntryStreamA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD, :BOOL, :DWORD>, 20
+    @DefProto DllImport, RetrieveUrlCacheEntryStreamW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD, :BOOL, :DWORD>, 20
     ifdef UNICODE
       RetrieveUrlCacheEntryStream equ <RetrieveUrlCacheEntryStreamW>
     else
+      ifndef RetrieveUrlCacheEntryStream
       RetrieveUrlCacheEntryStream equ <RetrieveUrlCacheEntryStreamA>
+      endif
     endif
-    ReadUrlCacheEntryStream proto WIN_STD_CALL_CONV :HANDLE, :DWORD, :LPVOID, :LPDWORD, :DWORD
-    ReadUrlCacheEntryStreamEx proto WIN_STD_CALL_CONV :HANDLE, :DWORDLONG, :LPVOID, :LPDWORD
-    UnlockUrlCacheEntryStream proto WIN_STD_CALL_CONV :HANDLE, :DWORD
-    GetUrlCacheEntryInfoA proto WIN_STD_CALL_CONV :LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD
-    GetUrlCacheEntryInfoW proto WIN_STD_CALL_CONV :LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD
+    @DefProto DllImport, ReadUrlCacheEntryStream, WIN_STD_CALL_CONV,, <:HANDLE, :DWORD, :LPVOID, :LPDWORD, :DWORD>, 20
+    @DefProto DllImport, ReadUrlCacheEntryStreamEx, WIN_STD_CALL_CONV,, <:HANDLE, :DWORDLONG, :LPVOID, :LPDWORD>, 20
+    @DefProto DllImport, UnlockUrlCacheEntryStream, WIN_STD_CALL_CONV,, <:HANDLE, :DWORD>, 8
+    @DefProto DllImport, GetUrlCacheEntryInfoA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD>, 12
+    @DefProto DllImport, GetUrlCacheEntryInfoW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD>, 12
     ifdef UNICODE
       GetUrlCacheEntryInfo equ <GetUrlCacheEntryInfoW>
     else
+      ifndef GetUrlCacheEntryInfo
       GetUrlCacheEntryInfo equ <GetUrlCacheEntryInfoA>
+      endif
     endif
-    FindFirstUrlCacheGroup proto WIN_STD_CALL_CONV :DWORD, :DWORD, :LPVOID, :DWORD, :ptr GROUPID, :LPVOID
-    FindNextUrlCacheGroup proto WIN_STD_CALL_CONV :HANDLE, :ptr GROUPID, :LPVOID
-    GetUrlCacheGroupAttributeA proto WIN_STD_CALL_CONV :GROUPID, :DWORD, :DWORD, :LPINTERNET_CACHE_GROUP_INFOA, :LPDWORD, :LPVOID
-    GetUrlCacheGroupAttributeW proto WIN_STD_CALL_CONV :GROUPID, :DWORD, :DWORD, :LPINTERNET_CACHE_GROUP_INFOW, :LPDWORD, :LPVOID
+    @DefProto DllImport, FindFirstUrlCacheGroup, WIN_STD_CALL_CONV,, <:DWORD, :DWORD, :LPVOID, :DWORD, :ptr GROUPID, :LPVOID>, 24
+    @DefProto DllImport, FindNextUrlCacheGroup, WIN_STD_CALL_CONV,, <:HANDLE, :ptr GROUPID, :LPVOID>, 12
+    @DefProto DllImport, GetUrlCacheGroupAttributeA, WIN_STD_CALL_CONV,, <:GROUPID, :DWORD, :DWORD, :LPINTERNET_CACHE_GROUP_INFOA, :LPDWORD, :LPVOID>, 28
+    @DefProto DllImport, GetUrlCacheGroupAttributeW, WIN_STD_CALL_CONV,, <:GROUPID, :DWORD, :DWORD, :LPINTERNET_CACHE_GROUP_INFOW, :LPDWORD, :LPVOID>, 28
     ifdef UNICODE
       GetUrlCacheGroupAttribute equ <GetUrlCacheGroupAttributeW>
     else
+      ifndef GetUrlCacheGroupAttribute
       GetUrlCacheGroupAttribute equ <GetUrlCacheGroupAttributeA>
+      endif
     endif
-    SetUrlCacheGroupAttributeA proto WIN_STD_CALL_CONV :GROUPID, :DWORD, :DWORD, :LPINTERNET_CACHE_GROUP_INFOA, :LPVOID
-    SetUrlCacheGroupAttributeW proto WIN_STD_CALL_CONV :GROUPID, :DWORD, :DWORD, :LPINTERNET_CACHE_GROUP_INFOW, :LPVOID
+    @DefProto DllImport, SetUrlCacheGroupAttributeA, WIN_STD_CALL_CONV,, <:GROUPID, :DWORD, :DWORD, :LPINTERNET_CACHE_GROUP_INFOA, :LPVOID>, 24
+    @DefProto DllImport, SetUrlCacheGroupAttributeW, WIN_STD_CALL_CONV,, <:GROUPID, :DWORD, :DWORD, :LPINTERNET_CACHE_GROUP_INFOW, :LPVOID>, 24
     ifdef UNICODE
       SetUrlCacheGroupAttribute equ <SetUrlCacheGroupAttributeW>
     else
+      ifndef SetUrlCacheGroupAttribute
       SetUrlCacheGroupAttribute equ <SetUrlCacheGroupAttributeA>
+      endif
     endif
-    GetUrlCacheEntryInfoExA proto WIN_STD_CALL_CONV :LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD, :LPSTR, :LPDWORD, :LPVOID, :DWORD
-    GetUrlCacheEntryInfoExW proto WIN_STD_CALL_CONV :LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD, :LPWSTR, :LPDWORD, :LPVOID, :DWORD
+    @DefProto DllImport, GetUrlCacheEntryInfoExA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD, :LPSTR, :LPDWORD, :LPVOID, :DWORD>, 28
+    @DefProto DllImport, GetUrlCacheEntryInfoExW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD, :LPWSTR, :LPDWORD, :LPVOID, :DWORD>, 28
     ifdef UNICODE
       GetUrlCacheEntryInfoEx equ <GetUrlCacheEntryInfoExW>
     else
+      ifndef GetUrlCacheEntryInfoEx
       GetUrlCacheEntryInfoEx equ <GetUrlCacheEntryInfoExA>
+      endif
     endif
     CACHE_ENTRY_ATTRIBUTE_FC equ 00000004h
     CACHE_ENTRY_HITRATE_FC equ 00000010h
@@ -1733,160 +1942,191 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     CACHE_ENTRY_SYNCTIME_FC equ 00000200h
     CACHE_ENTRY_HEADERINFO_FC equ 00000400h
     CACHE_ENTRY_EXEMPT_DELTA_FC equ 00000800h
-    SetUrlCacheEntryInfoA proto WIN_STD_CALL_CONV :LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :DWORD
-    SetUrlCacheEntryInfoW proto WIN_STD_CALL_CONV :LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :DWORD
+    @DefProto DllImport, SetUrlCacheEntryInfoA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :DWORD>, 12
+    @DefProto DllImport, SetUrlCacheEntryInfoW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :DWORD>, 12
     ifdef UNICODE
       SetUrlCacheEntryInfo equ <SetUrlCacheEntryInfoW>
     else
+      ifndef SetUrlCacheEntryInfo
       SetUrlCacheEntryInfo equ <SetUrlCacheEntryInfoA>
+      endif
     endif
-    CreateUrlCacheGroup proto WIN_STD_CALL_CONV :DWORD, :LPVOID
-    DeleteUrlCacheGroup proto WIN_STD_CALL_CONV :GROUPID, :DWORD, :LPVOID
+    @DefProto DllImport, CreateUrlCacheGroup, WIN_STD_CALL_CONV,, <:DWORD, :LPVOID>, 8
+    @DefProto DllImport, DeleteUrlCacheGroup, WIN_STD_CALL_CONV,, <:GROUPID, :DWORD, :LPVOID>, 16
     INTERNET_CACHE_GROUP_ADD equ 0
     INTERNET_CACHE_GROUP_REMOVE equ 1
-    SetUrlCacheEntryGroupA proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :GROUPID, :LPBYTE, :DWORD, :LPVOID
-    SetUrlCacheEntryGroupW proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD, :GROUPID, :LPBYTE, :DWORD, :LPVOID
+    @DefProto DllImport, SetUrlCacheEntryGroupA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :GROUPID, :LPBYTE, :DWORD, :LPVOID>, 28
+    @DefProto DllImport, SetUrlCacheEntryGroupW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :GROUPID, :LPBYTE, :DWORD, :LPVOID>, 28
     ifdef UNICODE
       SetUrlCacheEntryGroup equ <SetUrlCacheEntryGroupW>
     else
       ifdef _WINX32_
+        ifndef SetUrlCacheEntryGroup
         SetUrlCacheEntryGroup equ <SetUrlCacheEntryGroupA>
+        endif
       else
-        SetUrlCacheEntryGroup proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :GROUPID, :LPBYTE, :DWORD, :LPVOID
+        @DefProto DllImport, SetUrlCacheEntryGroup, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :GROUPID, :LPBYTE, :DWORD, :LPVOID>, 28
       endif
     endif
-    FindFirstUrlCacheEntryExA proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :DWORD, :GROUPID, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD, :LPVOID, :LPDWORD, :LPVOID
-    FindFirstUrlCacheEntryExW proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD, :DWORD, :GROUPID, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD, :LPVOID, :LPDWORD, :LPVOID
+    @DefProto DllImport, FindFirstUrlCacheEntryExA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :DWORD, :GROUPID, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD, :LPVOID, :LPDWORD, :LPVOID>, 40
+    @DefProto DllImport, FindFirstUrlCacheEntryExW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :DWORD, :GROUPID, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD, :LPVOID, :LPDWORD, :LPVOID>, 40
     ifdef UNICODE
       FindFirstUrlCacheEntryEx equ <FindFirstUrlCacheEntryExW>
     else
+      ifndef FindFirstUrlCacheEntryEx
       FindFirstUrlCacheEntryEx equ <FindFirstUrlCacheEntryExA>
+      endif
     endif
-    FindNextUrlCacheEntryExA proto WIN_STD_CALL_CONV :HANDLE, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD, :LPVOID, :LPDWORD, :LPVOID
-    FindNextUrlCacheEntryExW proto WIN_STD_CALL_CONV :HANDLE, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD, :LPVOID, :LPDWORD, :LPVOID
+    @DefProto DllImport, FindNextUrlCacheEntryExA, WIN_STD_CALL_CONV,, <:HANDLE, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD, :LPVOID, :LPDWORD, :LPVOID>, 24
+    @DefProto DllImport, FindNextUrlCacheEntryExW, WIN_STD_CALL_CONV,, <:HANDLE, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD, :LPVOID, :LPDWORD, :LPVOID>, 24
     ifdef UNICODE
       FindNextUrlCacheEntryEx equ <FindNextUrlCacheEntryExW>
     else
+      ifndef FindNextUrlCacheEntryEx
       FindNextUrlCacheEntryEx equ <FindNextUrlCacheEntryExA>
+      endif
     endif
-    FindFirstUrlCacheEntryA proto WIN_STD_CALL_CONV :LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD
-    FindFirstUrlCacheEntryW proto WIN_STD_CALL_CONV :LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD
+    @DefProto DllImport, FindFirstUrlCacheEntryA, WIN_STD_CALL_CONV,, <:LPCSTR, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD>, 12
+    @DefProto DllImport, FindFirstUrlCacheEntryW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD>, 12
     ifdef UNICODE
       FindFirstUrlCacheEntry equ <FindFirstUrlCacheEntryW>
     else
+      ifndef FindFirstUrlCacheEntry
       FindFirstUrlCacheEntry equ <FindFirstUrlCacheEntryA>
+      endif
     endif
-    FindNextUrlCacheEntryA proto WIN_STD_CALL_CONV :HANDLE, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD
-    FindNextUrlCacheEntryW proto WIN_STD_CALL_CONV :HANDLE, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD
+    @DefProto DllImport, FindNextUrlCacheEntryA, WIN_STD_CALL_CONV,, <:HANDLE, :LPINTERNET_CACHE_ENTRY_INFOA, :LPDWORD>, 12
+    @DefProto DllImport, FindNextUrlCacheEntryW, WIN_STD_CALL_CONV,, <:HANDLE, :LPINTERNET_CACHE_ENTRY_INFOW, :LPDWORD>, 12
     ifdef UNICODE
       FindNextUrlCacheEntry equ <FindNextUrlCacheEntryW>
     else
+      ifndef FindNextUrlCacheEntry
       FindNextUrlCacheEntry equ <FindNextUrlCacheEntryA>
+      endif
     endif
-    FindCloseUrlCache proto WIN_STD_CALL_CONV :HANDLE
-    DeleteUrlCacheEntryA proto WIN_STD_CALL_CONV :LPCSTR
-    DeleteUrlCacheEntryW proto WIN_STD_CALL_CONV :LPCWSTR
+    @DefProto DllImport, FindCloseUrlCache, WIN_STD_CALL_CONV,, <:HANDLE>, 4
+    @DefProto DllImport, DeleteUrlCacheEntryA, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
+    @DefProto DllImport, DeleteUrlCacheEntryW, WIN_STD_CALL_CONV,, <:LPCWSTR>, 4
     ifdef UNICODE
       DeleteUrlCacheEntry equ <DeleteUrlCacheEntryW>
     else
       ifdef _WINX32_
+        ifndef DeleteUrlCacheEntry
         DeleteUrlCacheEntry equ <DeleteUrlCacheEntryA>
+        endif
       else
-        DeleteUrlCacheEntry proto WIN_STD_CALL_CONV :LPCSTR
+        @DefProto DllImport, DeleteUrlCacheEntry, WIN_STD_CALL_CONV,, <:LPCSTR>, 4
       endif
     endif
-    InternetDialA proto WIN_STD_CALL_CONV :HWND, :LPSTR, :DWORD, :ptr DWORD_PTR, :DWORD
-    InternetDialW proto WIN_STD_CALL_CONV :HWND, :LPWSTR, :DWORD, :ptr DWORD_PTR, :DWORD
+    @DefProto DllImport, InternetDialA, WIN_STD_CALL_CONV,, <:HWND, :LPSTR, :DWORD, :ptr DWORD_PTR, :DWORD>, 20
+    @DefProto DllImport, InternetDialW, WIN_STD_CALL_CONV,, <:HWND, :LPWSTR, :DWORD, :ptr DWORD_PTR, :DWORD>, 20
     ifdef UNICODE
       InternetDial equ <InternetDialW>
     else
       ifdef _WINX32_
+        ifndef InternetDial
         InternetDial equ <InternetDialA>
+        endif
       else
-            InternetDial proto WIN_STD_CALL_CONV :HWND, :LPSTR, :DWORD, :LPDWORD, :DWORD
+        @DefProto DllImport, InternetDial, WIN_STD_CALL_CONV,, <:HWND, :LPSTR, :DWORD, :LPDWORD, :DWORD>, 20
       endif
     endif
     INTERNET_DIAL_FORCE_PROMPT equ 2000h
     INTERNET_DIAL_SHOW_OFFLINE equ 4000h
     INTERNET_DIAL_UNATTENDED equ 8000h
-    InternetHangUp proto WIN_STD_CALL_CONV :DWORD_PTR, :DWORD
+    @DefProto DllImport, InternetHangUp, WIN_STD_CALL_CONV,, <:DWORD_PTR, :DWORD>, 8
     INTERENT_GOONLINE_REFRESH equ 00000001h
     INTERENT_GOONLINE_NOPROMPT equ 00000002h
     INTERENT_GOONLINE_MASK equ 00000003h
-    InternetGoOnlineA proto WIN_STD_CALL_CONV :LPCSTR, :HWND, :DWORD
-    InternetGoOnlineW proto WIN_STD_CALL_CONV :LPCWSTR, :HWND, :DWORD
+    @DefProto DllImport, InternetGoOnlineA, WIN_STD_CALL_CONV,, <:LPCSTR, :HWND, :DWORD>, 12
+    @DefProto DllImport, InternetGoOnlineW, WIN_STD_CALL_CONV,, <:LPCWSTR, :HWND, :DWORD>, 12
     ifdef UNICODE
       InternetGoOnline equ <InternetGoOnlineW>
     else
       ifdef _WINX32_
+        ifndef InternetGoOnline
         InternetGoOnline equ <InternetGoOnlineA>
+        endif
       else
-        InternetGoOnline proto WIN_STD_CALL_CONV :LPSTR, :HWND, :DWORD
+        @DefProto DllImport, InternetGoOnline, WIN_STD_CALL_CONV,, <:LPSTR, :HWND, :DWORD>, 12
       endif
     endif
-    InternetAutodial proto WIN_STD_CALL_CONV :DWORD, :HWND
+    @DefProto DllImport, InternetAutodial, WIN_STD_CALL_CONV,, <:DWORD, :HWND>, 8
     INTERNET_AUTODIAL_FORCE_ONLINE equ 1
     INTERNET_AUTODIAL_FORCE_UNATTENDED equ 2
     INTERNET_AUTODIAL_FAILIFSECURITYCHECK equ 4
     INTERNET_AUTODIAL_OVERRIDE_NET_PRESENT equ 8
-    INTERNET_AUTODIAL_FLAGS_MASK equ <(INTERNET_AUTODIAL_FORCE_ONLINE or INTERNET_AUTODIAL_FORCE_UNATTENDED or INTERNET_AUTODIAL_FAILIFSECURITYCHECK or INTERNET_AUTODIAL_OVERRIDE_NET_PRESENT)>
-    InternetAutodialHangup proto WIN_STD_CALL_CONV :DWORD
-    InternetGetConnectedState proto WIN_STD_CALL_CONV :LPDWORD, :DWORD
-    InternetGetConnectedStateExA proto WIN_STD_CALL_CONV :LPDWORD, :LPSTR, :DWORD, :DWORD
-    InternetGetConnectedStateExW proto WIN_STD_CALL_CONV :LPDWORD, :LPWSTR, :DWORD, :DWORD
+    INTERNET_AUTODIAL_FLAGS_MASK equ (INTERNET_AUTODIAL_FORCE_ONLINE or INTERNET_AUTODIAL_FORCE_UNATTENDED or INTERNET_AUTODIAL_FAILIFSECURITYCHECK or INTERNET_AUTODIAL_OVERRIDE_NET_PRESENT)
+    @DefProto DllImport, InternetAutodialHangup, WIN_STD_CALL_CONV,, <:DWORD>, 4
+    @DefProto DllImport, InternetGetConnectedState, WIN_STD_CALL_CONV,, <:LPDWORD, :DWORD>, 8
+    @DefProto DllImport, InternetGetConnectedStateExA, WIN_STD_CALL_CONV,, <:LPDWORD, :LPSTR, :DWORD, :DWORD>, 16
+    @DefProto DllImport, InternetGetConnectedStateExW, WIN_STD_CALL_CONV,, <:LPDWORD, :LPWSTR, :DWORD, :DWORD>, 16
     PROXY_AUTO_DETECT_TYPE_DHCP equ 1
     PROXY_AUTO_DETECT_TYPE_DNS_A equ 2
-    AutoProxyHelperVtbl struct
-      TYPE_IsResolvable typedef proto WIN_STD_CALL_CONV :LPSTR
-      IsResolvable typedef ptr TYPE_IsResolvable
-      TYPE_GetIPAddress typedef proto WIN_STD_CALL_CONV :LPSTR, :LPDWORD
-      GetIPAddress typedef ptr TYPE_GetIPAddress
-      TYPE_ResolveHostName typedef proto WIN_STD_CALL_CONV :LPSTR, :LPSTR, :LPDWORD
-      ResolveHostName typedef ptr TYPE_ResolveHostName
-      TYPE_IsInNet typedef proto WIN_STD_CALL_CONV :LPSTR, :LPSTR, :LPSTR
-      IsInNet typedef ptr TYPE_IsInNet
-      TYPE_IsResolvableEx typedef proto WIN_STD_CALL_CONV :LPSTR
-      IsResolvableEx typedef ptr TYPE_IsResolvableEx
-      TYPE_GetIPAddressEx typedef proto WIN_STD_CALL_CONV :LPSTR, :LPDWORD
-      GetIPAddressEx typedef ptr TYPE_GetIPAddressEx
-      TYPE_ResolveHostNameEx typedef proto WIN_STD_CALL_CONV :LPSTR, :LPSTR, :LPDWORD
-      ResolveHostNameEx typedef ptr TYPE_ResolveHostNameEx
-      TYPE_IsInNetEx typedef proto WIN_STD_CALL_CONV :LPSTR, :LPSTR
-      IsInNetEx typedef ptr TYPE_IsInNetEx
-      TYPE_SortIpList typedef proto WIN_STD_CALL_CONV :LPSTR, :LPSTR, :LPDWORD
-      SortIpList typedef ptr TYPE_SortIpList
+    AutoProxyHelperVtbl struct @Align
+      TYPE_AutoProxyHelperVtbl_IsResolvable typedef proto WIN_STD_CALL_CONV :LPSTR
+      PAutoProxyHelperVtbl_IsResolvable typedef ptr TYPE_AutoProxyHelperVtbl_IsResolvable
+      IsResolvable PAutoProxyHelperVtbl_IsResolvable ?
+      TYPE_AutoProxyHelperVtbl_GetIPAddress typedef proto WIN_STD_CALL_CONV :LPSTR, :LPDWORD
+      PAutoProxyHelperVtbl_GetIPAddress typedef ptr TYPE_AutoProxyHelperVtbl_GetIPAddress
+      GetIPAddress PAutoProxyHelperVtbl_GetIPAddress ?
+      TYPE_AutoProxyHelperVtbl_ResolveHostName typedef proto WIN_STD_CALL_CONV :LPSTR, :LPSTR, :LPDWORD
+      PAutoProxyHelperVtbl_ResolveHostName typedef ptr TYPE_AutoProxyHelperVtbl_ResolveHostName
+      ResolveHostName PAutoProxyHelperVtbl_ResolveHostName ?
+      TYPE_AutoProxyHelperVtbl_IsInNet typedef proto WIN_STD_CALL_CONV :LPSTR, :LPSTR, :LPSTR
+      PAutoProxyHelperVtbl_IsInNet typedef ptr TYPE_AutoProxyHelperVtbl_IsInNet
+      IsInNet PAutoProxyHelperVtbl_IsInNet ?
+      TYPE_AutoProxyHelperVtbl_IsResolvableEx typedef proto WIN_STD_CALL_CONV :LPSTR
+      PAutoProxyHelperVtbl_IsResolvableEx typedef ptr TYPE_AutoProxyHelperVtbl_IsResolvableEx
+      IsResolvableEx PAutoProxyHelperVtbl_IsResolvableEx ?
+      TYPE_AutoProxyHelperVtbl_GetIPAddressEx typedef proto WIN_STD_CALL_CONV :LPSTR, :LPDWORD
+      PAutoProxyHelperVtbl_GetIPAddressEx typedef ptr TYPE_AutoProxyHelperVtbl_GetIPAddressEx
+      GetIPAddressEx PAutoProxyHelperVtbl_GetIPAddressEx ?
+      TYPE_AutoProxyHelperVtbl_ResolveHostNameEx typedef proto WIN_STD_CALL_CONV :LPSTR, :LPSTR, :LPDWORD
+      PAutoProxyHelperVtbl_ResolveHostNameEx typedef ptr TYPE_AutoProxyHelperVtbl_ResolveHostNameEx
+      ResolveHostNameEx PAutoProxyHelperVtbl_ResolveHostNameEx ?
+      TYPE_AutoProxyHelperVtbl_IsInNetEx typedef proto WIN_STD_CALL_CONV :LPSTR, :LPSTR
+      PAutoProxyHelperVtbl_IsInNetEx typedef ptr TYPE_AutoProxyHelperVtbl_IsInNetEx
+      IsInNetEx PAutoProxyHelperVtbl_IsInNetEx ?
+      TYPE_AutoProxyHelperVtbl_SortIpList typedef proto WIN_STD_CALL_CONV :LPSTR, :LPSTR, :LPDWORD
+      PAutoProxyHelperVtbl_SortIpList typedef ptr TYPE_AutoProxyHelperVtbl_SortIpList
+      SortIpList PAutoProxyHelperVtbl_SortIpList ?
     AutoProxyHelperVtbl ends
-    AUTO_PROXY_SCRIPT_BUFFER struct
+    AUTO_PROXY_SCRIPT_BUFFER struct @Align
       dwStructSize DWORD ?
       lpszScriptBuffer LPSTR ?
       dwScriptBufferSize DWORD ?
     AUTO_PROXY_SCRIPT_BUFFER ends
     LPAUTO_PROXY_SCRIPT_BUFFER typedef ptr AUTO_PROXY_SCRIPT_BUFFER
-    
-    AutoProxyHelperFunctions struct
+    AutoProxyHelperFunctions struct @Align
       lpVtbl POINTER ?
     AutoProxyHelperFunctions ends
     TYPE_pfnInternetInitializeAutoProxyDll typedef proto WIN_STD_CALL_CONV :DWORD, :LPSTR, :LPSTR, :ptr AutoProxyHelperFunctions, :LPAUTO_PROXY_SCRIPT_BUFFER
     pfnInternetInitializeAutoProxyDll typedef ptr TYPE_pfnInternetInitializeAutoProxyDll
+
     TYPE_pfnInternetDeInitializeAutoProxyDll typedef proto WIN_STD_CALL_CONV :LPSTR, :DWORD
     pfnInternetDeInitializeAutoProxyDll typedef ptr TYPE_pfnInternetDeInitializeAutoProxyDll
+
     TYPE_pfnInternetGetProxyInfo typedef proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :LPSTR, :DWORD, :ptr LPSTR, :LPDWORD
     pfnInternetGetProxyInfo typedef ptr TYPE_pfnInternetGetProxyInfo
+
     WPAD_CACHE_DELETE typedef SDWORD
     WPAD_CACHE_DELETE_CURRENT equ 0h
     WPAD_CACHE_DELETE_ALL equ 1h
-    
-    DeleteWpadCacheForNetworks proto WIN_STD_CALL_CONV :WPAD_CACHE_DELETE
-    InternetInitializeAutoProxyDll proto WIN_STD_CALL_CONV :DWORD
-    DetectAutoProxyUrl proto WIN_STD_CALL_CONV :PSTR, :DWORD, :DWORD
-    CreateMD5SSOHash proto WIN_STD_CALL_CONV :PWSTR, :PWSTR, :PWSTR, :PBYTE
+
+    @DefProto DllImport, DeleteWpadCacheForNetworks, WIN_STD_CALL_CONV,, <:WPAD_CACHE_DELETE>, 4
+    @DefProto DllImport, InternetInitializeAutoProxyDll, WIN_STD_CALL_CONV,, <:DWORD>, 4
+    @DefProto DllImport, DetectAutoProxyUrl, WIN_STD_CALL_CONV,, <:PSTR, :DWORD, :DWORD>, 12
+    @DefProto DllImport, CreateMD5SSOHash, WIN_STD_CALL_CONV,, <:PWSTR, :PWSTR, :PWSTR, :PBYTE>, 16
     ifdef UNICODE
       InternetGetConnectedStateEx equ <InternetGetConnectedStateExW>
     else
       ifdef _WINX32_
+        ifndef InternetGetConnectedStateEx
         InternetGetConnectedStateEx equ <InternetGetConnectedStateExA>
+        endif
       else
-        InternetGetConnectedStateEx proto WIN_STD_CALL_CONV :LPDWORD, :LPSTR, :DWORD, :DWORD
+        @DefProto DllImport, InternetGetConnectedStateEx, WIN_STD_CALL_CONV,, <:LPDWORD, :LPSTR, :DWORD, :DWORD>, 16
       endif
     endif
     INTERNET_CONNECTION_MODEM equ 01h
@@ -1898,6 +2138,7 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_CONNECTION_CONFIGURED equ 40h
     TYPE_PFN_DIAL_HANDLER typedef proto WIN_STD_CALL_CONV :HWND, :LPCSTR, :DWORD, :LPDWORD
     PFN_DIAL_HANDLER typedef ptr TYPE_PFN_DIAL_HANDLER
+
     INTERNET_CUSTOMDIAL_CONNECT equ 0
     INTERNET_CUSTOMDIAL_UNATTENDED equ 1
     INTERNET_CUSTOMDIAL_DISCONNECT equ 2
@@ -1905,39 +2146,47 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     INTERNET_CUSTOMDIAL_SAFE_FOR_UNATTENDED equ 1
     INTERNET_CUSTOMDIAL_WILL_SUPPLY_STATE equ 2
     INTERNET_CUSTOMDIAL_CAN_HANGUP equ 4
-    InternetSetDialStateA proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :DWORD
-    InternetSetDialStateW proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD, :DWORD
+    @DefProto DllImport, InternetSetDialStateA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :DWORD>, 12
+    @DefProto DllImport, InternetSetDialStateW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD, :DWORD>, 12
     ifdef UNICODE
       InternetSetDialState equ <InternetSetDialStateW>
     else
       ifdef _WINX32_
+        ifndef InternetSetDialState
         InternetSetDialState equ <InternetSetDialStateA>
+        endif
       else
-        InternetSetDialState proto WIN_STD_CALL_CONV :LPCSTR, :DWORD, :DWORD
+        @DefProto DllImport, InternetSetDialState, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD, :DWORD>, 12
       endif
     endif
     INTERNET_DIALSTATE_DISCONNECTED equ 1
-    InternetSetPerSiteCookieDecisionA proto WIN_STD_CALL_CONV :LPCSTR, :DWORD
-    InternetSetPerSiteCookieDecisionW proto WIN_STD_CALL_CONV :LPCWSTR, :DWORD
+    @DefProto DllImport, InternetSetPerSiteCookieDecisionA, WIN_STD_CALL_CONV,, <:LPCSTR, :DWORD>, 8
+    @DefProto DllImport, InternetSetPerSiteCookieDecisionW, WIN_STD_CALL_CONV,, <:LPCWSTR, :DWORD>, 8
     ifdef UNICODE
       InternetSetPerSiteCookieDecision equ <InternetSetPerSiteCookieDecisionW>
     else
+      ifndef InternetSetPerSiteCookieDecision
       InternetSetPerSiteCookieDecision equ <InternetSetPerSiteCookieDecisionA>
+      endif
     endif
-    InternetGetPerSiteCookieDecisionA proto WIN_STD_CALL_CONV :LPCSTR, :ptr DWORD
-    InternetGetPerSiteCookieDecisionW proto WIN_STD_CALL_CONV :LPCWSTR, :ptr DWORD
+    @DefProto DllImport, InternetGetPerSiteCookieDecisionA, WIN_STD_CALL_CONV,, <:LPCSTR, :ptr DWORD>, 8
+    @DefProto DllImport, InternetGetPerSiteCookieDecisionW, WIN_STD_CALL_CONV,, <:LPCWSTR, :ptr DWORD>, 8
     ifdef UNICODE
       InternetGetPerSiteCookieDecision equ <InternetGetPerSiteCookieDecisionW>
     else
+      ifndef InternetGetPerSiteCookieDecision
       InternetGetPerSiteCookieDecision equ <InternetGetPerSiteCookieDecisionA>
+      endif
     endif
-    InternetClearAllPerSiteCookieDecisions proto WIN_STD_CALL_CONV
-    InternetEnumPerSiteCookieDecisionA proto WIN_STD_CALL_CONV :LPSTR, :ptr DWORD, :ptr DWORD, :DWORD
-    InternetEnumPerSiteCookieDecisionW proto WIN_STD_CALL_CONV :LPWSTR, :ptr DWORD, :ptr DWORD, :DWORD
+    @DefProto DllImport, InternetClearAllPerSiteCookieDecisions, WIN_STD_CALL_CONV,, <>, 0
+    @DefProto DllImport, InternetEnumPerSiteCookieDecisionA, WIN_STD_CALL_CONV,, <:LPSTR, :ptr DWORD, :ptr DWORD, :DWORD>, 16
+    @DefProto DllImport, InternetEnumPerSiteCookieDecisionW, WIN_STD_CALL_CONV,, <:LPWSTR, :ptr DWORD, :ptr DWORD, :DWORD>, 16
     ifdef UNICODE
       InternetEnumPerSiteCookieDecision equ <InternetEnumPerSiteCookieDecisionW>
     else
+      ifndef InternetEnumPerSiteCookieDecision
       InternetEnumPerSiteCookieDecision equ <InternetEnumPerSiteCookieDecisionA>
+      endif
     endif
     INTERNET_IDENTITY_FLAG_PRIVATE_CACHE equ 01h
     INTERNET_IDENTITY_FLAG_SHARED_CACHE equ 02h
@@ -1959,10 +2208,10 @@ if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP)
     PRIVACY_TEMPLATE_MAX equ <PRIVACY_TEMPLATE_LOW>
     PRIVACY_TYPE_FIRST_PARTY equ 0
     PRIVACY_TYPE_THIRD_PARTY equ 1
-    PrivacySetZonePreferenceW proto WIN_STD_CALL_CONV :DWORD, :DWORD, :DWORD, :LPCWSTR
-    PrivacyGetZonePreferenceW proto WIN_STD_CALL_CONV :DWORD, :DWORD, :LPDWORD, :LPWSTR, :LPDWORD
-    HttpIsHostHstsEnabled proto WIN_STD_CALL_CONV :PCWSTR, :PBOOL
-    include poppack.inc
+    @DefProto DllImport, PrivacySetZonePreferenceW, WIN_STD_CALL_CONV,, <:DWORD, :DWORD, :DWORD, :LPCWSTR>, 16
+    @DefProto DllImport, PrivacyGetZonePreferenceW, WIN_STD_CALL_CONV,, <:DWORD, :DWORD, :LPDWORD, :LPWSTR, :LPDWORD>, 20
+    @DefProto DllImport, HttpIsHostHstsEnabled, WIN_STD_CALL_CONV,, <:PCWSTR, :PBOOL>, 8
+    ;[...]
+    @PackPop
   endif
 endif
- 

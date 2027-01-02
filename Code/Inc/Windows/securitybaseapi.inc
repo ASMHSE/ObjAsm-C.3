@@ -1,19 +1,16 @@
-;Include file created by h2incX, Version B.01.01, 10/09/2018 22:03
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\securitybaseapi.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 16:42:51
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\securitybaseapi.h
+;             Created on (UTC) 11/09/2021 17:27:42
+;             Last modified on (UTC) 11/09/2021 17:27:42
 
-ifdef _MSC_VER
-endif
 ifndef _APISECUREBASE_
   _APISECUREBASE_ equ <>
   include apiset.inc
   include apisetcconv.inc
   include minwindef.inc
   include minwinbase.inc
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, AccessCheck, WIN_STD_CALL_CONV,, <:PSECURITY_DESCRIPTOR, :HANDLE, :DWORD, :PGENERIC_MAPPING, :PPRIVILEGE_SET, :LPDWORD, :LPDWORD, :LPBOOL>, 32
     @DefProto DllImport, AccessCheckAndAuditAlarmW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPVOID, :LPWSTR, :LPWSTR, :PSECURITY_DESCRIPTOR, :DWORD, :PGENERIC_MAPPING, :BOOL, :LPDWORD, :LPBOOL, :LPBOOL>, 44
@@ -22,17 +19,15 @@ ifndef _APISECUREBASE_
     endif
     @DefProto DllImport, AccessCheckByType, WIN_STD_CALL_CONV,, <:PSECURITY_DESCRIPTOR, :PSID, :HANDLE, :DWORD, :POBJECT_TYPE_LIST, :DWORD, :PGENERIC_MAPPING, :PPRIVILEGE_SET, :LPDWORD, :LPDWORD, :LPBOOL>, 44
     @DefProto DllImport, AccessCheckByTypeResultList, WIN_STD_CALL_CONV,, <:PSECURITY_DESCRIPTOR, :PSID, :HANDLE, :DWORD, :POBJECT_TYPE_LIST, :DWORD, :PGENERIC_MAPPING, :PPRIVILEGE_SET, :LPDWORD, :LPDWORD, :LPDWORD>, 44
-    @DefProto DllImport, AccessCheckByTypeAndAuditAlarmW, WIN_STD_CALL_CONV,, <:LPCWSTR, :LPVOID, :LPCWSTR, :LPCWSTR, :PSECURITY_DESCRIPTOR, :PSID, :DWORD, :AUDIT_EVENT_TYPE, :DWORD, :POBJECT_TYPE_LIST, :DWORD, :PGENERIC_MAPPING, :BOOL, :LPDWORD, :LPBOOL, :LPBOOL>, 64
+    @DefProto DllImport, AccessCheckByTypeAndAuditAlarmW, WIN_STD_CALL_CONV,, <:ptr,:ptr,:ptr,:ptr,:ptr,:ptr,:DWORD,:AUDIT_EVENT_TYPE,:DWORD,:ptr,:DWORD,:ptr,:BOOL,:ptr,:ptr,:ptr>, 64
     ifdef UNICODE
       AccessCheckByTypeAndAuditAlarm equ <AccessCheckByTypeAndAuditAlarmW>
     endif
-    ;@DefProto DllImport, AccessCheckByTypeResultListAndAuditAlarmW, WIN_STD_CALL_CONV,, \
-    ;<:LPCWSTR, :LPVOID, :LPCWSTR, :LPCWSTR, :PSECURITY_DESCRIPTOR, :PSID, :DWORD, :AUDIT_EVENT_TYPE, :DWORD, :POBJECT_TYPE_LIST, :DWORD, :PGENERIC_MAPPING, :BOOL, :LPDWORD, :LPDWORD, :LPBOOL>, 64
+    @DefProto DllImport, AccessCheckByTypeResultListAndAuditAlarmW, WIN_STD_CALL_CONV,, <:ptr,:ptr,:ptr,:ptr,:ptr,:ptr,:DWORD,:AUDIT_EVENT_TYPE,:DWORD,:ptr,:DWORD,:ptr,:BOOL,:ptr,:ptr,:ptr>, 64
     ifdef UNICODE
       AccessCheckByTypeResultListAndAuditAlarm equ <AccessCheckByTypeResultListAndAuditAlarmW>
     endif
-    ;@DefProto DllImport, AccessCheckByTypeResultListAndAuditAlarmByHandleW, WIN_STD_CALL_CONV,, \
-    ;<:LPCWSTR, :LPVOID, :HANDLE, :LPCWSTR, :LPCWSTR, :PSECURITY_DESCRIPTOR, :PSID, :DWORD, :AUDIT_EVENT_TYPE, :DWORD, :POBJECT_TYPE_LIST, :DWORD, :PGENERIC_MAPPING, :BOOL, :LPDWORD, :LPDWORD, :LPBOOL>, 68
+    @DefProto DllImport, AccessCheckByTypeResultListAndAuditAlarmByHandleW, WIN_STD_CALL_CONV,, <:ptr,:ptr,:HANDLE,:ptr,:ptr,:ptr,:ptr,:DWORD,:AUDIT_EVENT_TYPE,:DWORD,:ptr,:DWORD,:ptr,:BOOL,:ptr,:ptr,:ptr>, 68
     ifdef UNICODE
       AccessCheckByTypeResultListAndAuditAlarmByHandle equ <AccessCheckByTypeResultListAndAuditAlarmByHandleW>
     endif
@@ -68,7 +63,11 @@ ifndef _APISECUREBASE_
   endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, AdjustTokenGroups, WIN_STD_CALL_CONV,, <:HANDLE, :BOOL, :PTOKEN_GROUPS, :DWORD, :PTOKEN_GROUPS, :PDWORD>, 24
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
     @DefProto DllImport, AdjustTokenPrivileges, WIN_STD_CALL_CONV,, <:HANDLE, :BOOL, :PTOKEN_PRIVILEGES, :DWORD, :PTOKEN_PRIVILEGES, :PDWORD>, 24
+  endif
+  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     @DefProto DllImport, AllocateAndInitializeSid, WIN_STD_CALL_CONV,, <:PSID_IDENTIFIER_AUTHORITY, :BYTE, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :DWORD, :ptr PSID>, 44
     @DefProto DllImport, AllocateLocallyUniqueId, WIN_STD_CALL_CONV,, <:PLUID>, 4
   endif
@@ -245,8 +244,5 @@ ifndef _APISECUREBASE_
       @DefProto DllImport, DeriveCapabilitySidsFromName, WIN_STD_CALL_CONV,, <:LPCWSTR, :ptr ptr PSID, :ptr DWORD, :ptr ptr PSID, :ptr DWORD>, 20
     endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
 endif
-

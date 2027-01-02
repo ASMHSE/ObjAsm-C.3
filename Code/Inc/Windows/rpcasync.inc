@@ -1,19 +1,16 @@
-;Include file created by h2incX, Version B.01.01, 19/04/2018 10:43
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\rpcasync.h', last modified: 19/04/2018 10:43
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 18:28:22
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\shared\rpcasync.h
+;             Created on (UTC) 21/06/2021 17:58:16
+;             Last modified on (UTC) 21/06/2021 17:58:16
 
 include winapifamily.inc
 ifndef __RPCASYNC_H__
   __RPCASYNC_H__ equ <>
-  if _MSC_VER gt 1000
-  endif
   if Defined(__RPC_WIN64__)
-    include pshpack8.inc
+    @PackPush 8
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
     if Defined(_KRPCENV_)
       include ntddk.inc
@@ -21,20 +18,20 @@ ifndef __RPCASYNC_H__
     if Defined(RPC_NO_WINDOWS_H) or Defined(_KRPCENV_)
       include windef.inc
     endif
-    if _MSC_VER ge 1200
-    endif
     RPC_ASYNC_VERSION_1_0 equ <sizeof(RPC_ASYNC_STATE)>
     RPC_NOTIFICATION_TYPES typedef SDWORD
     RpcNotificationTypeNone equ 0
     RpcNotificationTypeEvent equ 1
+    H2I_EnumNext = 2
     if  not Defined(_KRPCENV_)
       RpcNotificationTypeApc equ 2
       RpcNotificationTypeIoc equ 3
       RpcNotificationTypeHwnd equ 4
+      H2I_EnumNext = 5
     endif
-    RpcNotificationTypeCallback equ 5
+    RpcNotificationTypeCallback equ H2I_EnumNext
     _RPC_NOTIFICATION_TYPES typedef RPC_NOTIFICATION_TYPES
-    
+
     if (NTDDI_VERSION ge NTDDI_VISTA)
       RPC_ASYNC_EVENT typedef SDWORD
       RpcCallComplete equ 0
@@ -43,7 +40,7 @@ ifndef __RPCASYNC_H__
       RpcClientDisconnect equ 3
       RpcClientCancel equ 4
       _RPC_ASYNC_EVENT typedef RPC_ASYNC_EVENT
-      
+
     else
       RPC_ASYNC_EVENT typedef SDWORD
       RpcCallComplete equ 0
@@ -51,12 +48,11 @@ ifndef __RPCASYNC_H__
       RpcReceiveComplete equ 2
       RpcClientDisconnect equ 3
       _RPC_ASYNC_EVENT typedef RPC_ASYNC_EVENT
-      
+
     endif
-;    RPCNOTIFICATION_ROUTINE typedef proto :ptr _RPC_ASYNC_STATE, :ptr, :RPC_ASYNC_EVENT
-    RPCNOTIFICATION_ROUTINE typedef proto :ptr, :ptr, :RPC_ASYNC_EVENT
+    RPCNOTIFICATION_ROUTINE typedef proto :ptr RPC_ASYNC_STATE, :ptr, :RPC_ASYNC_EVENT
     PFN_RPCNOTIFICATION_ROUTINE typedef ptr RPCNOTIFICATION_ROUTINE
-    RPC_ASYNC_NOTIFICATION_INFO union
+    RPC_ASYNC_NOTIFICATION_INFO union @Align
       if  not Defined(_KRPCENV_)
         struct APC
           NotificationRoutine PFN_RPCNOTIFICATION_ROUTINE ?
@@ -86,8 +82,7 @@ ifndef __RPCASYNC_H__
     RPC_ASYNC_NOTIFICATION_INFO ends
     _RPC_ASYNC_NOTIFICATION_INFO typedef RPC_ASYNC_NOTIFICATION_INFO
     PRPC_ASYNC_NOTIFICATION_INFO typedef ptr RPC_ASYNC_NOTIFICATION_INFO
-    
-    RPC_ASYNC_STATE struct
+    RPC_ASYNC_STATE struct @Align
       Size_ DWORD ?
       Signature DWORD ?
       Lock_ SDWORD ?
@@ -102,11 +97,11 @@ ifndef __RPCASYNC_H__
     RPC_ASYNC_STATE ends
     _RPC_ASYNC_STATE typedef RPC_ASYNC_STATE
     PRPC_ASYNC_STATE typedef ptr RPC_ASYNC_STATE
-    
     RPC_C_NOTIFY_ON_SEND_COMPLETE equ 1h
     RPC_C_INFINITE_TIMEOUT equ <INFINITE>
     RpcAsyncGetCallHandle macro pAsync
-      exitm <(((PRPC_ASYNC_STATE) pAsync) - RuntimeInfo)>
+      .err <RpcAsyncGetCallHandle: C code, not translated>
+      exitm <0>
     endm
     if  not Defined(_KRPCENV_)
       @DefProto DllImport, RpcAsyncRegisterInfo, WIN_STD_CALL_CONV,, <:PRPC_ASYNC_STATE>, 4
@@ -127,16 +122,17 @@ ifndef __RPCASYNC_H__
         eeptNone equ 6
         eeptBinary equ 7
         tagExtendedErrorParamTypes typedef ExtendedErrorParamTypes
-        
+
         MaxNumberOfEEInfoParams equ 4
         RPC_EEINFO_VERSION equ 1
-        BinaryParam struct
+        BinaryParam struct @Align
           Buffer POINTER ?
           Size_ SWORD ?
         BinaryParam ends
         tagBinaryParam typedef BinaryParam
-        RPC_EE_INFO_PARAM struct
+        RPC_EE_INFO_PARAM struct @Align
           ParameterType ExtendedErrorParamTypes ?
+          align 8
           union u
             AnsiString LPSTR ?
             UnicodeString LPWSTR ?
@@ -154,7 +150,7 @@ ifndef __RPCASYNC_H__
         if (NTDDI_VERSION ge NTDDI_WS03)
           EEInfoGCFRS equ 12
         endif
-        RPC_EXTENDED_ERROR_INFO struct
+        RPC_EXTENDED_ERROR_INFO struct @Align
           Version ULONG ?
           ComputerName LPWSTR ?
           ProcessID ULONG ?
@@ -174,7 +170,7 @@ ifndef __RPCASYNC_H__
           Parameters RPC_EE_INFO_PARAM MaxNumberOfEEInfoParams dup (<>)
         RPC_EXTENDED_ERROR_INFO ends
         tagRPC_EXTENDED_ERROR_INFO typedef RPC_EXTENDED_ERROR_INFO
-        RPC_ERROR_ENUM_HANDLE struct
+        RPC_ERROR_ENUM_HANDLE struct @Align
           Signature ULONG ?
           CurrentPos POINTER ?
           Head POINTER ?
@@ -194,7 +190,7 @@ ifndef __RPCASYNC_H__
       endif
       if  not Defined(_KRPCENV_)
         @DefProto DllImport, RpcAsyncCleanupThread, WIN_STD_CALL_CONV,, <:DWORD>, 4
-        @DefProto DllImport, RpcGetAuthorizationContextForClient, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :BOOL, :PVOID, :PLARGE_INTEGER, :LUID, :DWORD, :PVOID, :ptr PVOID>, 32
+        @DefProto DllImport, RpcGetAuthorizationContextForClient, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :BOOL, :PVOID, :PLARGE_INTEGER, :LUID, :DWORD, :PVOID, :ptr PVOID>, 36
         @DefProto DllImport, RpcFreeAuthorizationContext, WIN_STD_CALL_CONV,, <:ptr PVOID>, 4
         @DefProto DllImport, RpcSsContextLockExclusive, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :PVOID>, 8
         @DefProto DllImport, RpcSsContextLockShared, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :PVOID>, 8
@@ -204,8 +200,8 @@ ifndef __RPCASYNC_H__
           rlafIPv4 equ 1
           rlafIPv6 equ 2
           tagRpcLocalAddressFormat typedef RpcLocalAddressFormat
-          
-          RPC_CALL_LOCAL_ADDRESS_V1 struct
+
+          RPC_CALL_LOCAL_ADDRESS_V1 struct @Align
             Version DWORD ?
             Buffer POINTER ?
             BufferSize DWORD ?
@@ -213,27 +209,34 @@ ifndef __RPCASYNC_H__
           RPC_CALL_LOCAL_ADDRESS_V1 ends
           _RPC_CALL_LOCAL_ADDRESS_V1 typedef RPC_CALL_LOCAL_ADDRESS_V1
           PRPC_CALL_LOCAL_ADDRESS_V1 typedef ptr RPC_CALL_LOCAL_ADDRESS_V1
-          
           if ((NTDDI_VERSION ge NTDDI_VISTA) and (NTDDI_VERSION lt NTDDI_WIN8))
-            RPC_CALL_ATTRIBUTES_VERSION equ 2
+            RPC_CALL_ATTRIBUTES_VERSION equ (2)
           endif
-          RPC_QUERY_SERVER_PRINCIPAL_NAME equ 02h
-          RPC_QUERY_CLIENT_PRINCIPAL_NAME equ 04h
-          RPC_QUERY_CALL_LOCAL_ADDRESS equ 08h
-          RPC_QUERY_CLIENT_PID equ 10h
-          RPC_QUERY_IS_CLIENT_LOCAL equ 20h
-          RPC_QUERY_NO_AUTH_REQUIRED equ 40h
+          RPC_QUERY_SERVER_PRINCIPAL_NAME equ (02h)
+          RPC_QUERY_CLIENT_PRINCIPAL_NAME equ (04h)
+          RPC_QUERY_CALL_LOCAL_ADDRESS equ (08h)
+          RPC_QUERY_CLIENT_PID equ (10h)
+          RPC_QUERY_IS_CLIENT_LOCAL equ (20h)
+          RPC_QUERY_NO_AUTH_REQUIRED equ (40h)
         endif
         if (NTDDI_VERSION ge NTDDI_WIN8)
-          RPC_CALL_ATTRIBUTES_VERSION equ 3
-          RPC_QUERY_CLIENT_ID equ 80h
+          ifndef RPC_CALL_ATTRIBUTES_VERSION
+          RPC_CALL_ATTRIBUTES_VERSION equ (3)
+          endif
+          RPC_QUERY_CLIENT_ID equ (80h)
         endif
         if ((NTDDI_VERSION ge NTDDI_WINXP) and (NTDDI_VERSION lt NTDDI_VISTA))
-          RPC_CALL_ATTRIBUTES_VERSION equ 1
-          RPC_QUERY_SERVER_PRINCIPAL_NAME equ 2
-          RPC_QUERY_CLIENT_PRINCIPAL_NAME equ 4
+          ifndef RPC_CALL_ATTRIBUTES_VERSION
+          RPC_CALL_ATTRIBUTES_VERSION equ (1)
+          endif
+          ifndef RPC_QUERY_SERVER_PRINCIPAL_NAME
+          RPC_QUERY_SERVER_PRINCIPAL_NAME equ (2)
+          endif
+          ifndef RPC_QUERY_CLIENT_PRINCIPAL_NAME
+          RPC_QUERY_CLIENT_PRINCIPAL_NAME equ (4)
+          endif
         endif
-        RPC_CALL_ATTRIBUTES_V1_W struct
+        RPC_CALL_ATTRIBUTES_V1_W struct @Align
           Version DWORD ?
           Flags DWORD ?
           ServerPrincipalNameBufferLength DWORD ?
@@ -245,7 +248,7 @@ ifndef __RPCASYNC_H__
           NullSession BOOL ?
         RPC_CALL_ATTRIBUTES_V1_W ends
         tagRPC_CALL_ATTRIBUTES_V1_W typedef RPC_CALL_ATTRIBUTES_V1_W
-        RPC_CALL_ATTRIBUTES_V1_A struct
+        RPC_CALL_ATTRIBUTES_V1_A struct @Align
           Version DWORD ?
           Flags DWORD ?
           ServerPrincipalNameBufferLength DWORD ?
@@ -266,15 +269,15 @@ ifndef __RPCASYNC_H__
           rctTraining equ 2
           rctGuaranteed equ 3
           tagRpcCallType typedef RpcCallType
-          
+
           RpcCallClientLocality typedef SDWORD
           rcclInvalid equ 0
           rcclLocal equ 1
           rcclRemote equ 2
           rcclClientUnknownLocality equ 3
           tagRpcCallClientLocality typedef RpcCallClientLocality
-          
-          RPC_CALL_ATTRIBUTES_V2_W struct
+
+          RPC_CALL_ATTRIBUTES_V2_W struct @Align
             Version DWORD ?
             Flags DWORD ?
             ServerPrincipalNameBufferLength DWORD ?
@@ -295,7 +298,7 @@ ifndef __RPCASYNC_H__
             InterfaceUuid UUID <>
           RPC_CALL_ATTRIBUTES_V2_W ends
           tagRPC_CALL_ATTRIBUTES_V2_W typedef RPC_CALL_ATTRIBUTES_V2_W
-          RPC_CALL_ATTRIBUTES_V2_A struct
+          RPC_CALL_ATTRIBUTES_V2_A struct @Align
             Version DWORD ?
             Flags DWORD ?
             ServerPrincipalNameBufferLength DWORD ?
@@ -318,7 +321,7 @@ ifndef __RPCASYNC_H__
           tagRPC_CALL_ATTRIBUTES_V2_A typedef RPC_CALL_ATTRIBUTES_V2_A
         endif
         if (NTDDI_VERSION ge NTDDI_WIN8)
-          RPC_CALL_ATTRIBUTES_V3_W struct
+          RPC_CALL_ATTRIBUTES_V3_W struct @Align
             Version DWORD ?
             Flags DWORD ?
             ServerPrincipalNameBufferLength DWORD ?
@@ -341,7 +344,7 @@ ifndef __RPCASYNC_H__
             ClientIdentifier POINTER ?
           RPC_CALL_ATTRIBUTES_V3_W ends
           tagRPC_CALL_ATTRIBUTES_V3_W typedef RPC_CALL_ATTRIBUTES_V3_W
-          RPC_CALL_ATTRIBUTES_V3_A struct
+          RPC_CALL_ATTRIBUTES_V3_A struct @Align
             Version DWORD ?
             Flags DWORD ?
             ServerPrincipalNameBufferLength DWORD ?
@@ -377,14 +380,22 @@ ifndef __RPCASYNC_H__
           endif
           RpcServerInqCallAttributes equ <RpcServerInqCallAttributesW>
         else
+          ifndef RPC_CALL_ATTRIBUTES_V1
           RPC_CALL_ATTRIBUTES_V1 equ <RPC_CALL_ATTRIBUTES_V1_A>
+          endif
           if (NTDDI_VERSION ge NTDDI_VISTA)
+            ifndef RPC_CALL_ATTRIBUTES_V2
             RPC_CALL_ATTRIBUTES_V2 equ <RPC_CALL_ATTRIBUTES_V2_A>
+            endif
           endif
           if (NTDDI_VERSION ge NTDDI_WIN8)
+            ifndef RPC_CALL_ATTRIBUTES_V3
             RPC_CALL_ATTRIBUTES_V3 equ <RPC_CALL_ATTRIBUTES_V3_A>
+            endif
           endif
+          ifndef RpcServerInqCallAttributes
           RpcServerInqCallAttributes equ <RpcServerInqCallAttributesA>
+          endif
         endif
         if (NTDDI_VERSION ge NTDDI_WIN8)
           RPC_CALL_ATTRIBUTES typedef RPC_CALL_ATTRIBUTES_V3
@@ -399,7 +410,7 @@ ifndef __RPCASYNC_H__
           RpcNotificationClientDisconnect equ 1
           RpcNotificationCallCancel equ 2
           _RPC_NOTIFICATIONS typedef RPC_NOTIFICATIONS
-          
+
           RpcNotificationCallStatusChange equ <RpcNotificationClientDisconnect>
           @DefProto DllImport, RpcServerSubscribeForNotification, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :RPC_NOTIFICATIONS, :RPC_NOTIFICATION_TYPES, :ptr RPC_ASYNC_NOTIFICATION_INFO>, 16
           @DefProto DllImport, RpcServerUnsubscribeForNotification, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :RPC_NOTIFICATIONS, :ptr DWORD>, 12
@@ -422,13 +433,9 @@ ifndef __RPCASYNC_H__
     if (NTDDI_VERSION ge NTDDI_WIN7)
       @DefProto DllImport, I_RpcBindingInqClientTokenAttributes, WIN_STD_CALL_CONV,, <:RPC_BINDING_HANDLE, :ptr LUID, :ptr LUID, :ptr LUID>, 16
     endif
-    if _MSC_VER ge 1200
-    endif
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if Defined(__RPC_WIN64__)
-    include poppack.inc
+    @PackPop
   endif
 endif

@@ -1,17 +1,28 @@
-;Include file created by h2incX, Version C.01.00, 30/03/2019 18:59
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: 'D:\ObjAsm\Projects\32\h2IncX\header\GdiplusFlat.h', last modified: 22/10/2018 20:35
-;Creation parameters: 
+;Include file created by h2inc+ version C.2.3 on (UTC) 01/01/2027 17:08:34
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\old\ce\header\10.0.22000.0\um\gdiplusflat.h
+;             Created on (UTC) 21/06/2021 18:00:24
+;             Last modified on (UTC) 21/06/2021 18:00:24
+
+include GdiplusEnums.inc
+include GdiplusTypes.inc
+include GdiplusInit.inc
+include GdiplusPixelFormats.inc
+include GdiplusColor.inc
+include GdiplusMetaHeader.inc
+include GdiplusImaging.inc
+include GdiplusColorMatrix.inc
+include GdiplusGpStubs.inc
 
 ifndef _FLATAPI_H
   _FLATAPI_H equ <>
   include winapifamily.inc
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+    ifndef WINGDIPAPI
     WINGDIPAPI equ <__stdcall>
-    GDIPCONST equ <const>
-    ifdef __cplusplus
-      ;[...]
     endif
+    GDIPCONST equ <const>
+    ;[...]
     GdipCreatePath proto WIN_STD_CALL_CONV :GpFillMode, :ptr ptr GpPath
     GdipCreatePath2 proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr GDIPCONST, :INT_, :GpFillMode, :ptr ptr GpPath
     GdipCreatePath2I proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr GDIPCONST, :INT_, :GpFillMode, :ptr ptr GpPath
@@ -32,49 +43,49 @@ ifndef _FLATAPI_H
     GdipClearPathMarkers proto WIN_STD_CALL_CONV :ptr GpPath
     GdipReversePath proto WIN_STD_CALL_CONV :ptr GpPath
     GdipGetPathLastPoint proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpPointF
-    GdipAddPathLine proto WIN_STD_CALL_CONV :ptr GpPath, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipAddPathLine proto WIN_STD_CALL_CONV :ptr GpPath, :REAL, :REAL, :REAL, :REAL
     GdipAddPathLine2 proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
-    GdipAddPathArc proto WIN_STD_CALL_CONV :ptr GpPath, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4
-    GdipAddPathBezier proto WIN_STD_CALL_CONV :ptr GpPath, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipAddPathArc proto WIN_STD_CALL_CONV :ptr GpPath, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL
+    GdipAddPathBezier proto WIN_STD_CALL_CONV :ptr GpPath, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL
     GdipAddPathBeziers proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
     GdipAddPathCurve proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
-    GdipAddPathCurve2 proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :REAL4
-    GdipAddPathCurve3 proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :INT_, :INT_, :REAL4
+    GdipAddPathCurve2 proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :REAL
+    GdipAddPathCurve3 proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :INT_, :INT_, :REAL
     GdipAddPathClosedCurve proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
-    GdipAddPathClosedCurve2 proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :REAL4
-    GdipAddPathRectangle proto WIN_STD_CALL_CONV :ptr GpPath, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipAddPathClosedCurve2 proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :REAL
+    GdipAddPathRectangle proto WIN_STD_CALL_CONV :ptr GpPath, :REAL, :REAL, :REAL, :REAL
     GdipAddPathRectangles proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
-    GdipAddPathEllipse proto WIN_STD_CALL_CONV :ptr GpPath, :REAL4, :REAL4, :REAL4, :REAL4
-    GdipAddPathPie proto WIN_STD_CALL_CONV :ptr GpPath, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipAddPathEllipse proto WIN_STD_CALL_CONV :ptr GpPath, :REAL, :REAL, :REAL, :REAL
+    GdipAddPathPie proto WIN_STD_CALL_CONV :ptr GpPath, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL
     GdipAddPathPolygon proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
     GdipAddPathPath proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :BOOL
-    GdipAddPathString proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :ptr GDIPCONST, :INT_, :REAL4, :ptr GDIPCONST, :ptr GDIPCONST
-    GdipAddPathStringI proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :ptr GDIPCONST, :INT_, :REAL4, :ptr GDIPCONST, :ptr GDIPCONST
+    GdipAddPathString proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :ptr GDIPCONST, :INT_, :REAL, :ptr GDIPCONST, :ptr GDIPCONST
+    GdipAddPathStringI proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :ptr GDIPCONST, :INT_, :REAL, :ptr GDIPCONST, :ptr GDIPCONST
     GdipAddPathLineI proto WIN_STD_CALL_CONV :ptr GpPath, :INT_, :INT_, :INT_, :INT_
     GdipAddPathLine2I proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
-    GdipAddPathArcI proto WIN_STD_CALL_CONV :ptr GpPath, :INT_, :INT_, :INT_, :INT_, :REAL4, :REAL4
+    GdipAddPathArcI proto WIN_STD_CALL_CONV :ptr GpPath, :INT_, :INT_, :INT_, :INT_, :REAL, :REAL
     GdipAddPathBezierI proto WIN_STD_CALL_CONV :ptr GpPath, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_
     GdipAddPathBeziersI proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
     GdipAddPathCurveI proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
-    GdipAddPathCurve2I proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :REAL4
-    GdipAddPathCurve3I proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :INT_, :INT_, :REAL4
+    GdipAddPathCurve2I proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :REAL
+    GdipAddPathCurve3I proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :INT_, :INT_, :REAL
     GdipAddPathClosedCurveI proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
-    GdipAddPathClosedCurve2I proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :REAL4
+    GdipAddPathClosedCurve2I proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_, :REAL
     GdipAddPathRectangleI proto WIN_STD_CALL_CONV :ptr GpPath, :INT_, :INT_, :INT_, :INT_
     GdipAddPathRectanglesI proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
     GdipAddPathEllipseI proto WIN_STD_CALL_CONV :ptr GpPath, :INT_, :INT_, :INT_, :INT_
-    GdipAddPathPieI proto WIN_STD_CALL_CONV :ptr GpPath, :INT_, :INT_, :INT_, :INT_, :REAL4, :REAL4
+    GdipAddPathPieI proto WIN_STD_CALL_CONV :ptr GpPath, :INT_, :INT_, :INT_, :INT_, :REAL, :REAL
     GdipAddPathPolygonI proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GDIPCONST, :INT_
-    GdipFlattenPath proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpMatrix, :REAL4
-    GdipWindingModeOutline proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpMatrix, :REAL4
-    GdipWidenPath proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpPen, :ptr GpMatrix, :REAL4
-    GdipWarpPath proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpMatrix, :ptr GDIPCONST, :INT_, :REAL4, :REAL4, :REAL4, :REAL4, :WarpMode, :REAL4
+    GdipFlattenPath proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpMatrix, :REAL
+    GdipWindingModeOutline proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpMatrix, :REAL
+    GdipWidenPath proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpPen, :ptr GpMatrix, :REAL
+    GdipWarpPath proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpMatrix, :ptr GDIPCONST, :INT_, :REAL, :REAL, :REAL, :REAL, :WarpMode, :REAL
     GdipTransformPath proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpMatrix
     GdipGetPathWorldBounds proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpRectF, :ptr GDIPCONST, :ptr GDIPCONST
     GdipGetPathWorldBoundsI proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpRect, :ptr GDIPCONST, :ptr GDIPCONST
-    GdipIsVisiblePathPoint proto WIN_STD_CALL_CONV :ptr GpPath, :REAL4, :REAL4, :ptr GpGraphics, :ptr BOOL
+    GdipIsVisiblePathPoint proto WIN_STD_CALL_CONV :ptr GpPath, :REAL, :REAL, :ptr GpGraphics, :ptr BOOL
     GdipIsVisiblePathPointI proto WIN_STD_CALL_CONV :ptr GpPath, :INT_, :INT_, :ptr GpGraphics, :ptr BOOL
-    GdipIsOutlineVisiblePathPoint proto WIN_STD_CALL_CONV :ptr GpPath, :REAL4, :REAL4, :ptr GpPen, :ptr GpGraphics, :ptr BOOL
+    GdipIsOutlineVisiblePathPoint proto WIN_STD_CALL_CONV :ptr GpPath, :REAL, :REAL, :ptr GpPen, :ptr GpGraphics, :ptr BOOL
     GdipIsOutlineVisiblePathPointI proto WIN_STD_CALL_CONV :ptr GpPath, :INT_, :INT_, :ptr GpPen, :ptr GpGraphics, :ptr BOOL
     GdipCreatePathIter proto WIN_STD_CALL_CONV :ptr ptr GpPathIterator, :ptr GpPath
     GdipDeletePathIter proto WIN_STD_CALL_CONV :ptr GpPathIterator
@@ -91,23 +102,23 @@ ifndef _FLATAPI_H
     GdipPathIterEnumerate proto WIN_STD_CALL_CONV :ptr GpPathIterator, :ptr INT_, :ptr GpPointF, :ptr BYTE, :INT_
     GdipPathIterCopyData proto WIN_STD_CALL_CONV :ptr GpPathIterator, :ptr INT_, :ptr GpPointF, :ptr BYTE, :INT_, :INT_
     GdipCreateMatrix proto WIN_STD_CALL_CONV :ptr ptr GpMatrix
-    GdipCreateMatrix2 proto WIN_STD_CALL_CONV :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :ptr ptr GpMatrix
+    GdipCreateMatrix2 proto WIN_STD_CALL_CONV :REAL, :REAL, :REAL, :REAL, :REAL, :REAL, :ptr ptr GpMatrix
     GdipCreateMatrix3 proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr GDIPCONST, :ptr ptr GpMatrix
     GdipCreateMatrix3I proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr GDIPCONST, :ptr ptr GpMatrix
     GdipCloneMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix, :ptr ptr GpMatrix
     GdipDeleteMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix
-    GdipSetMatrixElements proto WIN_STD_CALL_CONV :ptr GpMatrix, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipSetMatrixElements proto WIN_STD_CALL_CONV :ptr GpMatrix, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL
     GdipMultiplyMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix, :ptr GpMatrix, :GpMatrixOrder
-    GdipTranslateMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix, :REAL4, :REAL4, :GpMatrixOrder
-    GdipScaleMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix, :REAL4, :REAL4, :GpMatrixOrder
-    GdipRotateMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix, :REAL4, :GpMatrixOrder
-    GdipShearMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix, :REAL4, :REAL4, :GpMatrixOrder
+    GdipTranslateMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix, :REAL, :REAL, :GpMatrixOrder
+    GdipScaleMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix, :REAL, :REAL, :GpMatrixOrder
+    GdipRotateMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix, :REAL, :GpMatrixOrder
+    GdipShearMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix, :REAL, :REAL, :GpMatrixOrder
     GdipInvertMatrix proto WIN_STD_CALL_CONV :ptr GpMatrix
     GdipTransformMatrixPoints proto WIN_STD_CALL_CONV :ptr GpMatrix, :ptr GpPointF, :INT_
     GdipTransformMatrixPointsI proto WIN_STD_CALL_CONV :ptr GpMatrix, :ptr GpPoint, :INT_
     GdipVectorTransformMatrixPoints proto WIN_STD_CALL_CONV :ptr GpMatrix, :ptr GpPointF, :INT_
     GdipVectorTransformMatrixPointsI proto WIN_STD_CALL_CONV :ptr GpMatrix, :ptr GpPoint, :INT_
-    GdipGetMatrixElements proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr REAL4
+    GdipGetMatrixElements proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr REAL
     GdipIsMatrixInvertible proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr BOOL
     GdipIsMatrixIdentity proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr BOOL
     GdipIsMatrixEqual proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr GDIPCONST, :ptr BOOL
@@ -125,7 +136,7 @@ ifndef _FLATAPI_H
     GdipCombineRegionRectI proto WIN_STD_CALL_CONV :ptr GpRegion, :ptr GDIPCONST, :CombineMode
     GdipCombineRegionPath proto WIN_STD_CALL_CONV :ptr GpRegion, :ptr GpPath, :CombineMode
     GdipCombineRegionRegion proto WIN_STD_CALL_CONV :ptr GpRegion, :ptr GpRegion, :CombineMode
-    GdipTranslateRegion proto WIN_STD_CALL_CONV :ptr GpRegion, :REAL4, :REAL4
+    GdipTranslateRegion proto WIN_STD_CALL_CONV :ptr GpRegion, :REAL, :REAL
     GdipTranslateRegionI proto WIN_STD_CALL_CONV :ptr GpRegion, :INT_, :INT_
     GdipTransformRegion proto WIN_STD_CALL_CONV :ptr GpRegion, :ptr GpMatrix
     GdipGetRegionBounds proto WIN_STD_CALL_CONV :ptr GpRegion, :ptr GpGraphics, :ptr GpRectF
@@ -136,9 +147,9 @@ ifndef _FLATAPI_H
     GdipIsEqualRegion proto WIN_STD_CALL_CONV :ptr GpRegion, :ptr GpRegion, :ptr GpGraphics, :ptr BOOL
     GdipGetRegionDataSize proto WIN_STD_CALL_CONV :ptr GpRegion, :ptr UINT
     GdipGetRegionData proto WIN_STD_CALL_CONV :ptr GpRegion, :ptr BYTE, :UINT, :ptr UINT
-    GdipIsVisibleRegionPoint proto WIN_STD_CALL_CONV :ptr GpRegion, :REAL4, :REAL4, :ptr GpGraphics, :ptr BOOL
+    GdipIsVisibleRegionPoint proto WIN_STD_CALL_CONV :ptr GpRegion, :REAL, :REAL, :ptr GpGraphics, :ptr BOOL
     GdipIsVisibleRegionPointI proto WIN_STD_CALL_CONV :ptr GpRegion, :INT_, :INT_, :ptr GpGraphics, :ptr BOOL
-    GdipIsVisibleRegionRect proto WIN_STD_CALL_CONV :ptr GpRegion, :REAL4, :REAL4, :REAL4, :REAL4, :ptr GpGraphics, :ptr BOOL
+    GdipIsVisibleRegionRect proto WIN_STD_CALL_CONV :ptr GpRegion, :REAL, :REAL, :REAL, :REAL, :ptr GpGraphics, :ptr BOOL
     GdipIsVisibleRegionRectI proto WIN_STD_CALL_CONV :ptr GpRegion, :INT_, :INT_, :INT_, :INT_, :ptr GpGraphics, :ptr BOOL
     GdipGetRegionScansCount proto WIN_STD_CALL_CONV :ptr GpRegion, :ptr UINT, :ptr GpMatrix
     GdipGetRegionScans proto WIN_STD_CALL_CONV :ptr GpRegion, :ptr GpRectF, :ptr INT_, :ptr GpMatrix
@@ -146,22 +157,22 @@ ifndef _FLATAPI_H
     GdipCloneBrush proto WIN_STD_CALL_CONV :ptr GpBrush, :ptr ptr GpBrush
     GdipDeleteBrush proto WIN_STD_CALL_CONV :ptr GpBrush
     GdipGetBrushType proto WIN_STD_CALL_CONV :ptr GpBrush, :ptr GpBrushType
-;    GdipCreateHatchBrush proto WIN_STD_CALL_CONV :GpHatchStyle, :ARGB, :ARGB, :ptr ptr GpHatch
+    GdipCreateHatchBrush proto WIN_STD_CALL_CONV :GpHatchStyle, :ARGB, :ARGB, :ptr ptr GpHatch
     GdipGetHatchStyle proto WIN_STD_CALL_CONV :ptr GpHatch, :ptr GpHatchStyle
     GdipGetHatchForegroundColor proto WIN_STD_CALL_CONV :ptr GpHatch, :ptr ARGB
     GdipGetHatchBackgroundColor proto WIN_STD_CALL_CONV :ptr GpHatch, :ptr ARGB
     GdipCreateTexture proto WIN_STD_CALL_CONV :ptr GpImage, :GpWrapMode, :ptr ptr GpTexture
-    GdipCreateTexture2 proto WIN_STD_CALL_CONV :ptr GpImage, :GpWrapMode, :REAL4, :REAL4, :REAL4, :REAL4, :ptr ptr GpTexture
-    GdipCreateTextureIA proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GDIPCONST, :REAL4, :REAL4, :REAL4, :REAL4, :ptr ptr GpTexture
+    GdipCreateTexture2 proto WIN_STD_CALL_CONV :ptr GpImage, :GpWrapMode, :REAL, :REAL, :REAL, :REAL, :ptr ptr GpTexture
+    GdipCreateTextureIA proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GDIPCONST, :REAL, :REAL, :REAL, :REAL, :ptr ptr GpTexture
     GdipCreateTexture2I proto WIN_STD_CALL_CONV :ptr GpImage, :GpWrapMode, :INT_, :INT_, :INT_, :INT_, :ptr ptr GpTexture
     GdipCreateTextureIAI proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GDIPCONST, :INT_, :INT_, :INT_, :INT_, :ptr ptr GpTexture
     GdipGetTextureTransform proto WIN_STD_CALL_CONV :ptr GpTexture, :ptr GpMatrix
     GdipSetTextureTransform proto WIN_STD_CALL_CONV :ptr GpTexture, :ptr GDIPCONST
     GdipResetTextureTransform proto WIN_STD_CALL_CONV :ptr GpTexture
     GdipMultiplyTextureTransform proto WIN_STD_CALL_CONV :ptr GpTexture, :ptr GDIPCONST, :GpMatrixOrder
-    GdipTranslateTextureTransform proto WIN_STD_CALL_CONV :ptr GpTexture, :REAL4, :REAL4, :GpMatrixOrder
-    GdipScaleTextureTransform proto WIN_STD_CALL_CONV :ptr GpTexture, :REAL4, :REAL4, :GpMatrixOrder
-    GdipRotateTextureTransform proto WIN_STD_CALL_CONV :ptr GpTexture, :REAL4, :GpMatrixOrder
+    GdipTranslateTextureTransform proto WIN_STD_CALL_CONV :ptr GpTexture, :REAL, :REAL, :GpMatrixOrder
+    GdipScaleTextureTransform proto WIN_STD_CALL_CONV :ptr GpTexture, :REAL, :REAL, :GpMatrixOrder
+    GdipRotateTextureTransform proto WIN_STD_CALL_CONV :ptr GpTexture, :REAL, :GpMatrixOrder
     GdipSetTextureWrapMode proto WIN_STD_CALL_CONV :ptr GpTexture, :GpWrapMode
     GdipGetTextureWrapMode proto WIN_STD_CALL_CONV :ptr GpTexture, :ptr GpWrapMode
     GdipGetTextureImage proto WIN_STD_CALL_CONV :ptr GpTexture, :ptr ptr GpImage
@@ -172,8 +183,8 @@ ifndef _FLATAPI_H
     GdipCreateLineBrushI proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr GDIPCONST, :ARGB, :ARGB, :GpWrapMode, :ptr ptr GpLineGradient
     GdipCreateLineBrushFromRect proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ARGB, :ARGB, :LinearGradientMode, :GpWrapMode, :ptr ptr GpLineGradient
     GdipCreateLineBrushFromRectI proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ARGB, :ARGB, :LinearGradientMode, :GpWrapMode, :ptr ptr GpLineGradient
-    GdipCreateLineBrushFromRectWithAngle proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ARGB, :ARGB, :REAL4, :BOOL, :GpWrapMode, :ptr ptr GpLineGradient
-    GdipCreateLineBrushFromRectWithAngleI proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ARGB, :ARGB, :REAL4, :BOOL, :GpWrapMode, :ptr ptr GpLineGradient
+    GdipCreateLineBrushFromRectWithAngle proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ARGB, :ARGB, :REAL, :BOOL, :GpWrapMode, :ptr ptr GpLineGradient
+    GdipCreateLineBrushFromRectWithAngleI proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ARGB, :ARGB, :REAL, :BOOL, :GpWrapMode, :ptr ptr GpLineGradient
     GdipSetLineColors proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ARGB, :ARGB
     GdipGetLineColors proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr ARGB
     GdipGetLineRect proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr GpRectF
@@ -181,22 +192,22 @@ ifndef _FLATAPI_H
     GdipSetLineGammaCorrection proto WIN_STD_CALL_CONV :ptr GpLineGradient, :BOOL
     GdipGetLineGammaCorrection proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr BOOL
     GdipGetLineBlendCount proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr INT_
-    GdipGetLineBlend proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr REAL4, :ptr REAL4, :INT_
+    GdipGetLineBlend proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr REAL, :ptr REAL, :INT_
     GdipSetLineBlend proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr GDIPCONST, :ptr GDIPCONST, :INT_
     GdipGetLinePresetBlendCount proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr INT_
-    GdipGetLinePresetBlend proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr ARGB, :ptr REAL4, :INT_
+    GdipGetLinePresetBlend proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr ARGB, :ptr REAL, :INT_
     GdipSetLinePresetBlend proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr GDIPCONST, :ptr GDIPCONST, :INT_
-    GdipSetLineSigmaBlend proto WIN_STD_CALL_CONV :ptr GpLineGradient, :REAL4, :REAL4
-    GdipSetLineLinearBlend proto WIN_STD_CALL_CONV :ptr GpLineGradient, :REAL4, :REAL4
+    GdipSetLineSigmaBlend proto WIN_STD_CALL_CONV :ptr GpLineGradient, :REAL, :REAL
+    GdipSetLineLinearBlend proto WIN_STD_CALL_CONV :ptr GpLineGradient, :REAL, :REAL
     GdipSetLineWrapMode proto WIN_STD_CALL_CONV :ptr GpLineGradient, :GpWrapMode
     GdipGetLineWrapMode proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr GpWrapMode
     GdipGetLineTransform proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr GpMatrix
     GdipSetLineTransform proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr GDIPCONST
     GdipResetLineTransform proto WIN_STD_CALL_CONV :ptr GpLineGradient
     GdipMultiplyLineTransform proto WIN_STD_CALL_CONV :ptr GpLineGradient, :ptr GDIPCONST, :GpMatrixOrder
-    GdipTranslateLineTransform proto WIN_STD_CALL_CONV :ptr GpLineGradient, :REAL4, :REAL4, :GpMatrixOrder
-    GdipScaleLineTransform proto WIN_STD_CALL_CONV :ptr GpLineGradient, :REAL4, :REAL4, :GpMatrixOrder
-    GdipRotateLineTransform proto WIN_STD_CALL_CONV :ptr GpLineGradient, :REAL4, :GpMatrixOrder
+    GdipTranslateLineTransform proto WIN_STD_CALL_CONV :ptr GpLineGradient, :REAL, :REAL, :GpMatrixOrder
+    GdipScaleLineTransform proto WIN_STD_CALL_CONV :ptr GpLineGradient, :REAL, :REAL, :GpMatrixOrder
+    GdipRotateLineTransform proto WIN_STD_CALL_CONV :ptr GpLineGradient, :REAL, :GpMatrixOrder
     GdipCreatePathGradient proto WIN_STD_CALL_CONV :ptr GDIPCONST, :INT_, :GpWrapMode, :ptr ptr GpPathGradient
     GdipCreatePathGradientI proto WIN_STD_CALL_CONV :ptr GDIPCONST, :INT_, :GpWrapMode, :ptr ptr GpPathGradient
     GdipCreatePathGradientFromPath proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr ptr GpPathGradient
@@ -217,30 +228,30 @@ ifndef _FLATAPI_H
     GdipSetPathGradientGammaCorrection proto WIN_STD_CALL_CONV :ptr GpPathGradient, :BOOL
     GdipGetPathGradientGammaCorrection proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr BOOL
     GdipGetPathGradientBlendCount proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr INT_
-    GdipGetPathGradientBlend proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr REAL4, :ptr REAL4, :INT_
+    GdipGetPathGradientBlend proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr REAL, :ptr REAL, :INT_
     GdipSetPathGradientBlend proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr GDIPCONST, :ptr GDIPCONST, :INT_
     GdipGetPathGradientPresetBlendCount proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr INT_
-    GdipGetPathGradientPresetBlend proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr ARGB, :ptr REAL4, :INT_
+    GdipGetPathGradientPresetBlend proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr ARGB, :ptr REAL, :INT_
     GdipSetPathGradientPresetBlend proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr GDIPCONST, :ptr GDIPCONST, :INT_
-    GdipSetPathGradientSigmaBlend proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL4, :REAL4
-    GdipSetPathGradientLinearBlend proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL4, :REAL4
+    GdipSetPathGradientSigmaBlend proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL, :REAL
+    GdipSetPathGradientLinearBlend proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL, :REAL
     GdipGetPathGradientWrapMode proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr GpWrapMode
     GdipSetPathGradientWrapMode proto WIN_STD_CALL_CONV :ptr GpPathGradient, :GpWrapMode
     GdipGetPathGradientTransform proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr GpMatrix
     GdipSetPathGradientTransform proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr GpMatrix
     GdipResetPathGradientTransform proto WIN_STD_CALL_CONV :ptr GpPathGradient
     GdipMultiplyPathGradientTransform proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr GDIPCONST, :GpMatrixOrder
-    GdipTranslatePathGradientTransform proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL4, :REAL4, :GpMatrixOrder
-    GdipScalePathGradientTransform proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL4, :REAL4, :GpMatrixOrder
-    GdipRotatePathGradientTransform proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL4, :GpMatrixOrder
-    GdipGetPathGradientFocusScales proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr REAL4, :ptr REAL4
-    GdipSetPathGradientFocusScales proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL4, :REAL4
-    GdipCreatePen1 proto WIN_STD_CALL_CONV :ARGB, :REAL4, :GpUnit, :ptr ptr GpPen
-    GdipCreatePen2 proto WIN_STD_CALL_CONV :ptr GpBrush, :REAL4, :GpUnit, :ptr ptr GpPen
+    GdipTranslatePathGradientTransform proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL, :REAL, :GpMatrixOrder
+    GdipScalePathGradientTransform proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL, :REAL, :GpMatrixOrder
+    GdipRotatePathGradientTransform proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL, :GpMatrixOrder
+    GdipGetPathGradientFocusScales proto WIN_STD_CALL_CONV :ptr GpPathGradient, :ptr REAL, :ptr REAL
+    GdipSetPathGradientFocusScales proto WIN_STD_CALL_CONV :ptr GpPathGradient, :REAL, :REAL
+    GdipCreatePen1 proto WIN_STD_CALL_CONV :ARGB, :REAL, :GpUnit, :ptr ptr GpPen
+    GdipCreatePen2 proto WIN_STD_CALL_CONV :ptr GpBrush, :REAL, :GpUnit, :ptr ptr GpPen
     GdipClonePen proto WIN_STD_CALL_CONV :ptr GpPen, :ptr ptr GpPen
     GdipDeletePen proto WIN_STD_CALL_CONV :ptr GpPen
-    GdipSetPenWidth proto WIN_STD_CALL_CONV :ptr GpPen, :REAL4
-    GdipGetPenWidth proto WIN_STD_CALL_CONV :ptr GpPen, :ptr REAL4
+    GdipSetPenWidth proto WIN_STD_CALL_CONV :ptr GpPen, :REAL
+    GdipGetPenWidth proto WIN_STD_CALL_CONV :ptr GpPen, :ptr REAL
     GdipSetPenUnit proto WIN_STD_CALL_CONV :ptr GpPen, :GpUnit
     GdipGetPenUnit proto WIN_STD_CALL_CONV :ptr GpPen, :ptr GpUnit
     GdipSetPenLineCap197819 proto WIN_STD_CALL_CONV :ptr GpPen, :GpLineCap, :GpLineCap, :GpDashCap
@@ -256,17 +267,17 @@ ifndef _FLATAPI_H
     GdipGetPenCustomStartCap proto WIN_STD_CALL_CONV :ptr GpPen, :ptr ptr GpCustomLineCap
     GdipSetPenCustomEndCap proto WIN_STD_CALL_CONV :ptr GpPen, :ptr GpCustomLineCap
     GdipGetPenCustomEndCap proto WIN_STD_CALL_CONV :ptr GpPen, :ptr ptr GpCustomLineCap
-    GdipSetPenMiterLimit proto WIN_STD_CALL_CONV :ptr GpPen, :REAL4
-    GdipGetPenMiterLimit proto WIN_STD_CALL_CONV :ptr GpPen, :ptr REAL4
+    GdipSetPenMiterLimit proto WIN_STD_CALL_CONV :ptr GpPen, :REAL
+    GdipGetPenMiterLimit proto WIN_STD_CALL_CONV :ptr GpPen, :ptr REAL
     GdipSetPenMode proto WIN_STD_CALL_CONV :ptr GpPen, :GpPenAlignment
     GdipGetPenMode proto WIN_STD_CALL_CONV :ptr GpPen, :ptr GpPenAlignment
     GdipSetPenTransform proto WIN_STD_CALL_CONV :ptr GpPen, :ptr GpMatrix
     GdipGetPenTransform proto WIN_STD_CALL_CONV :ptr GpPen, :ptr GpMatrix
     GdipResetPenTransform proto WIN_STD_CALL_CONV :ptr GpPen
     GdipMultiplyPenTransform proto WIN_STD_CALL_CONV :ptr GpPen, :ptr GDIPCONST, :GpMatrixOrder
-    GdipTranslatePenTransform proto WIN_STD_CALL_CONV :ptr GpPen, :REAL4, :REAL4, :GpMatrixOrder
-    GdipScalePenTransform proto WIN_STD_CALL_CONV :ptr GpPen, :REAL4, :REAL4, :GpMatrixOrder
-    GdipRotatePenTransform proto WIN_STD_CALL_CONV :ptr GpPen, :REAL4, :GpMatrixOrder
+    GdipTranslatePenTransform proto WIN_STD_CALL_CONV :ptr GpPen, :REAL, :REAL, :GpMatrixOrder
+    GdipScalePenTransform proto WIN_STD_CALL_CONV :ptr GpPen, :REAL, :REAL, :GpMatrixOrder
+    GdipRotatePenTransform proto WIN_STD_CALL_CONV :ptr GpPen, :REAL, :GpMatrixOrder
     GdipSetPenColor proto WIN_STD_CALL_CONV :ptr GpPen, :ARGB
     GdipGetPenColor proto WIN_STD_CALL_CONV :ptr GpPen, :ptr ARGB
     GdipSetPenBrushFill proto WIN_STD_CALL_CONV :ptr GpPen, :ptr GpBrush
@@ -274,15 +285,15 @@ ifndef _FLATAPI_H
     GdipGetPenFillType proto WIN_STD_CALL_CONV :ptr GpPen, :ptr GpPenType
     GdipGetPenDashStyle proto WIN_STD_CALL_CONV :ptr GpPen, :ptr GpDashStyle
     GdipSetPenDashStyle proto WIN_STD_CALL_CONV :ptr GpPen, :GpDashStyle
-    GdipGetPenDashOffset proto WIN_STD_CALL_CONV :ptr GpPen, :ptr REAL4
-    GdipSetPenDashOffset proto WIN_STD_CALL_CONV :ptr GpPen, :REAL4
+    GdipGetPenDashOffset proto WIN_STD_CALL_CONV :ptr GpPen, :ptr REAL
+    GdipSetPenDashOffset proto WIN_STD_CALL_CONV :ptr GpPen, :REAL
     GdipGetPenDashCount proto WIN_STD_CALL_CONV :ptr GpPen, :ptr INT_
     GdipSetPenDashArray proto WIN_STD_CALL_CONV :ptr GpPen, :ptr GDIPCONST, :INT_
-    GdipGetPenDashArray proto WIN_STD_CALL_CONV :ptr GpPen, :ptr REAL4, :INT_
+    GdipGetPenDashArray proto WIN_STD_CALL_CONV :ptr GpPen, :ptr REAL, :INT_
     GdipGetPenCompoundCount proto WIN_STD_CALL_CONV :ptr GpPen, :ptr INT_
     GdipSetPenCompoundArray proto WIN_STD_CALL_CONV :ptr GpPen, :ptr GDIPCONST, :INT_
-    GdipGetPenCompoundArray proto WIN_STD_CALL_CONV :ptr GpPen, :ptr REAL4, :INT_
-    GdipCreateCustomLineCap proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpPath, :GpLineCap, :REAL4, :ptr ptr GpCustomLineCap
+    GdipGetPenCompoundArray proto WIN_STD_CALL_CONV :ptr GpPen, :ptr REAL, :INT_
+    GdipCreateCustomLineCap proto WIN_STD_CALL_CONV :ptr GpPath, :ptr GpPath, :GpLineCap, :REAL, :ptr ptr GpCustomLineCap
     GdipDeleteCustomLineCap proto WIN_STD_CALL_CONV :ptr GpCustomLineCap
     GdipCloneCustomLineCap proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :ptr ptr GpCustomLineCap
     GdipGetCustomLineCapType proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :ptr CustomLineCapType
@@ -292,17 +303,17 @@ ifndef _FLATAPI_H
     GdipGetCustomLineCapStrokeJoin proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :ptr GpLineJoin
     GdipSetCustomLineCapBaseCap proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :GpLineCap
     GdipGetCustomLineCapBaseCap proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :ptr GpLineCap
-    GdipSetCustomLineCapBaseInset proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :REAL4
-    GdipGetCustomLineCapBaseInset proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :ptr REAL4
-    GdipSetCustomLineCapWidthScale proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :REAL4
-    GdipGetCustomLineCapWidthScale proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :ptr REAL4
-    GdipCreateAdjustableArrowCap proto WIN_STD_CALL_CONV :REAL4, :REAL4, :BOOL, :ptr ptr GpAdjustableArrowCap
-    GdipSetAdjustableArrowCapHeight proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :REAL4
-    GdipGetAdjustableArrowCapHeight proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :ptr REAL4
-    GdipSetAdjustableArrowCapWidth proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :REAL4
-    GdipGetAdjustableArrowCapWidth proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :ptr REAL4
-    GdipSetAdjustableArrowCapMiddleInset proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :REAL4
-    GdipGetAdjustableArrowCapMiddleInset proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :ptr REAL4
+    GdipSetCustomLineCapBaseInset proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :REAL
+    GdipGetCustomLineCapBaseInset proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :ptr REAL
+    GdipSetCustomLineCapWidthScale proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :REAL
+    GdipGetCustomLineCapWidthScale proto WIN_STD_CALL_CONV :ptr GpCustomLineCap, :ptr REAL
+    GdipCreateAdjustableArrowCap proto WIN_STD_CALL_CONV :REAL, :REAL, :BOOL, :ptr ptr GpAdjustableArrowCap
+    GdipSetAdjustableArrowCapHeight proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :REAL
+    GdipGetAdjustableArrowCapHeight proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :ptr REAL
+    GdipSetAdjustableArrowCapWidth proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :REAL
+    GdipGetAdjustableArrowCapWidth proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :ptr REAL
+    GdipSetAdjustableArrowCapMiddleInset proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :REAL
+    GdipGetAdjustableArrowCapMiddleInset proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :ptr REAL
     GdipSetAdjustableArrowCapFillState proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :BOOL
     GdipGetAdjustableArrowCapFillState proto WIN_STD_CALL_CONV :ptr GpAdjustableArrowCap, :ptr BOOL
     GdipLoadImageFromStream proto WIN_STD_CALL_CONV :ptr IStream, :ptr ptr GpImage
@@ -317,23 +328,23 @@ ifndef _FLATAPI_H
     GdipSaveAddImage proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GpImage, :ptr GDIPCONST
     GdipGetImageGraphicsContext proto WIN_STD_CALL_CONV :ptr GpImage, :ptr ptr GpGraphics
     GdipGetImageBounds proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GpRectF, :ptr GpUnit
-    GdipGetImageDimension proto WIN_STD_CALL_CONV :ptr GpImage, :ptr REAL4, :ptr REAL4
+    GdipGetImageDimension proto WIN_STD_CALL_CONV :ptr GpImage, :ptr REAL, :ptr REAL
     GdipGetImageType proto WIN_STD_CALL_CONV :ptr GpImage, :ptr ImageType
     GdipGetImageWidth proto WIN_STD_CALL_CONV :ptr GpImage, :ptr UINT
     GdipGetImageHeight proto WIN_STD_CALL_CONV :ptr GpImage, :ptr UINT
-    GdipGetImageHorizontalResolution proto WIN_STD_CALL_CONV :ptr GpImage, :ptr REAL4
-    GdipGetImageVerticalResolution proto WIN_STD_CALL_CONV :ptr GpImage, :ptr REAL4
+    GdipGetImageHorizontalResolution proto WIN_STD_CALL_CONV :ptr GpImage, :ptr REAL
+    GdipGetImageVerticalResolution proto WIN_STD_CALL_CONV :ptr GpImage, :ptr REAL
     GdipGetImageFlags proto WIN_STD_CALL_CONV :ptr GpImage, :ptr UINT
     GdipGetImageRawFormat proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GUID
     GdipGetImagePixelFormat proto WIN_STD_CALL_CONV :ptr GpImage, :ptr PixelFormat
-;    GdipGetImageThumbnail proto WIN_STD_CALL_CONV :ptr GpImage, :UINT, :UINT, :ptr ptr GpImage, :GetThumbnailImageAbort, :ptr VOID
+    GdipGetImageThumbnail proto WIN_STD_CALL_CONV :ptr GpImage, :UINT, :UINT, :ptr ptr GpImage, :GetThumbnailImageAbort, :ptr VOID
     GdipGetEncoderParameterListSize proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GDIPCONST, :ptr UINT
     GdipGetEncoderParameterList proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GDIPCONST, :UINT, :ptr EncoderParameters
     GdipImageGetFrameDimensionsCount proto WIN_STD_CALL_CONV :ptr GpImage, :ptr UINT
     GdipImageGetFrameDimensionsList proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GUID, :UINT
     GdipImageGetFrameCount proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GDIPCONST, :ptr UINT
     GdipImageSelectActiveFrame proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GDIPCONST, :UINT
-;    GdipImageRotateFlip proto WIN_STD_CALL_CONV :ptr GpImage, :RotateFlipType
+    GdipImageRotateFlip proto WIN_STD_CALL_CONV :ptr GpImage, :RotateFlipType
     GdipGetImagePalette proto WIN_STD_CALL_CONV :ptr GpImage, :ptr ColorPalette, :INT_
     GdipSetImagePalette proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GDIPCONST
     GdipGetImagePaletteSize proto WIN_STD_CALL_CONV :ptr GpImage, :ptr INT_
@@ -364,7 +375,7 @@ ifndef _FLATAPI_H
     GdipCreateBitmapFromHICON proto WIN_STD_CALL_CONV :HICON, :ptr ptr GpBitmap
     GdipCreateHICONFromBitmap proto WIN_STD_CALL_CONV :ptr GpBitmap, :ptr HICON
     GdipCreateBitmapFromResource proto WIN_STD_CALL_CONV :HINSTANCE, :ptr GDIPCONST, :ptr ptr GpBitmap
-    GdipCloneBitmapArea proto WIN_STD_CALL_CONV :REAL4, :REAL4, :REAL4, :REAL4, :PixelFormat, :ptr GpBitmap, :ptr ptr GpBitmap
+    GdipCloneBitmapArea proto WIN_STD_CALL_CONV :REAL, :REAL, :REAL, :REAL, :PixelFormat, :ptr GpBitmap, :ptr ptr GpBitmap
     GdipCloneBitmapAreaI proto WIN_STD_CALL_CONV :INT_, :INT_, :INT_, :INT_, :PixelFormat, :ptr GpBitmap, :ptr ptr GpBitmap
     GdipBitmapLockBits proto WIN_STD_CALL_CONV :ptr GpBitmap, :ptr GDIPCONST, :UINT, :PixelFormat, :ptr BitmapData
     GdipBitmapUnlockBits proto WIN_STD_CALL_CONV :ptr GpBitmap, :ptr BitmapData
@@ -373,30 +384,30 @@ ifndef _FLATAPI_H
     if (GDIPVER ge 0110h)
       GdipImageSetAbort proto WIN_STD_CALL_CONV :ptr GpImage, :ptr GdiplusAbort
       GdipGraphicsSetAbort proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GdiplusAbort
-      GdipBitmapConvertFormat proto WIN_STD_CALL_CONV :ptr GpBitmap, :PixelFormat, :DitherType, :PaletteType, :ptr ColorPalette, :REAL4
+      GdipBitmapConvertFormat proto WIN_STD_CALL_CONV :ptr GpBitmap, :PixelFormat, :DitherType, :PaletteType, :ptr ColorPalette, :REAL
       GdipInitializePalette proto WIN_STD_CALL_CONV :ptr ColorPalette, :PaletteType, :INT_, :BOOL, :ptr GpBitmap
       GdipBitmapApplyEffect proto WIN_STD_CALL_CONV :ptr GpBitmap, :ptr CGpEffect, :ptr RECT, :BOOL, :ptr ptr VOID, :ptr INT_
       GdipBitmapCreateApplyEffect proto WIN_STD_CALL_CONV :ptr ptr GpBitmap, :INT_, :ptr CGpEffect, :ptr RECT, :ptr RECT, :ptr ptr GpBitmap, :BOOL, :ptr ptr VOID, :ptr INT_
       GdipBitmapGetHistogram proto WIN_STD_CALL_CONV :ptr GpBitmap, :HistogramFormat, :UINT, :ptr UINT, :ptr UINT, :ptr UINT, :ptr UINT
       GdipBitmapGetHistogramSize proto WIN_STD_CALL_CONV :HistogramFormat, :ptr UINT
     endif
-    GdipBitmapSetResolution proto WIN_STD_CALL_CONV :ptr GpBitmap, :REAL4, :REAL4
+    GdipBitmapSetResolution proto WIN_STD_CALL_CONV :ptr GpBitmap, :REAL, :REAL
     GdipCreateImageAttributes proto WIN_STD_CALL_CONV :ptr ptr GpImageAttributes
     GdipCloneImageAttributes proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr ptr GpImageAttributes
     GdipDisposeImageAttributes proto WIN_STD_CALL_CONV :ptr GpImageAttributes
-;    GdipSetImageAttributesToIdentity proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType
-;    GdipResetImageAttributes proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType
-;    GdipSetImageAttributesColorMatrix proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :ptr GDIPCONST, :ptr GDIPCONST, :ColorMatrixFlags
-;    GdipSetImageAttributesThreshold proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :REAL4
-;    GdipSetImageAttributesGamma proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :REAL4
-;    GdipSetImageAttributesNoOp proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL
-;    GdipSetImageAttributesColorKeys proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :ARGB, :ARGB
-;    GdipSetImageAttributesOutputChannel proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :ColorChannelFlags
-;    GdipSetImageAttributesOutputChannelColorProfile proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :ptr GDIPCONST
-;    GdipSetImageAttributesRemapTable proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :UINT, :ptr GDIPCONST
+    GdipSetImageAttributesToIdentity proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType
+    GdipResetImageAttributes proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType
+    GdipSetImageAttributesColorMatrix proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :ptr GDIPCONST, :ptr GDIPCONST, :ColorMatrixFlags
+    GdipSetImageAttributesThreshold proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :REAL
+    GdipSetImageAttributesGamma proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :REAL
+    GdipSetImageAttributesNoOp proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL
+    GdipSetImageAttributesColorKeys proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :ARGB, :ARGB
+    GdipSetImageAttributesOutputChannel proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :ColorChannelFlags
+    GdipSetImageAttributesOutputChannelColorProfile proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :ptr GDIPCONST
+    GdipSetImageAttributesRemapTable proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ColorAdjustType, :BOOL, :UINT, :ptr GDIPCONST
     GdipSetImageAttributesWrapMode proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :WrapMode, :ARGB, :BOOL
     GdipSetImageAttributesICMMode proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :BOOL
-;    GdipGetImageAttributesAdjustedPalette proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ptr ColorPalette, :ColorAdjustType
+    GdipGetImageAttributesAdjustedPalette proto WIN_STD_CALL_CONV :ptr GpImageAttributes, :ptr ColorPalette, :ColorAdjustType
     GdipFlush proto WIN_STD_CALL_CONV :ptr GpGraphics, :GpFlushIntention
     GdipCreateFromHDC proto WIN_STD_CALL_CONV :HDC, :ptr ptr GpGraphics
     GdipCreateFromHDC2 proto WIN_STD_CALL_CONV :HDC, :HANDLE, :ptr ptr GpGraphics
@@ -424,54 +435,54 @@ ifndef _FLATAPI_H
     GdipSetWorldTransform proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpMatrix
     GdipResetWorldTransform proto WIN_STD_CALL_CONV :ptr GpGraphics
     GdipMultiplyWorldTransform proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :GpMatrixOrder
-    GdipTranslateWorldTransform proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL4, :REAL4, :GpMatrixOrder
-    GdipScaleWorldTransform proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL4, :REAL4, :GpMatrixOrder
-    GdipRotateWorldTransform proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL4, :GpMatrixOrder
+    GdipTranslateWorldTransform proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL, :REAL, :GpMatrixOrder
+    GdipScaleWorldTransform proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL, :REAL, :GpMatrixOrder
+    GdipRotateWorldTransform proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL, :GpMatrixOrder
     GdipGetWorldTransform proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpMatrix
     GdipResetPageTransform proto WIN_STD_CALL_CONV :ptr GpGraphics
     GdipGetPageUnit proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpUnit
-    GdipGetPageScale proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr REAL4
+    GdipGetPageScale proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr REAL
     GdipSetPageUnit proto WIN_STD_CALL_CONV :ptr GpGraphics, :GpUnit
-    GdipSetPageScale proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL4
-    GdipGetDpiX proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr REAL4
-    GdipGetDpiY proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr REAL4
+    GdipSetPageScale proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL
+    GdipGetDpiX proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr REAL
+    GdipGetDpiY proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr REAL
     GdipTransformPoints proto WIN_STD_CALL_CONV :ptr GpGraphics, :GpCoordinateSpace, :GpCoordinateSpace, :ptr GpPointF, :INT_
     GdipTransformPointsI proto WIN_STD_CALL_CONV :ptr GpGraphics, :GpCoordinateSpace, :GpCoordinateSpace, :ptr GpPoint, :INT_
     GdipGetNearestColor proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr ARGB
     GdipCreateHalftonePalette proto WIN_STD_CALL_CONV
-    GdipDrawLine proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipDrawLine proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL, :REAL, :REAL, :REAL
     GdipDrawLineI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :INT_, :INT_, :INT_, :INT_
     GdipDrawLines proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
     GdipDrawLinesI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
-    GdipDrawArc proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4
-    GdipDrawArcI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :INT_, :INT_, :INT_, :INT_, :REAL4, :REAL4
-    GdipDrawBezier proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipDrawArc proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL
+    GdipDrawArcI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :INT_, :INT_, :INT_, :INT_, :REAL, :REAL
+    GdipDrawBezier proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL
     GdipDrawBezierI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_
     GdipDrawBeziers proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
     GdipDrawBeziersI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
-    GdipDrawRectangle proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipDrawRectangle proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL, :REAL, :REAL, :REAL
     GdipDrawRectangleI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :INT_, :INT_, :INT_, :INT_
     GdipDrawRectangles proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
     GdipDrawRectanglesI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
-    GdipDrawEllipse proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipDrawEllipse proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL, :REAL, :REAL, :REAL
     GdipDrawEllipseI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :INT_, :INT_, :INT_, :INT_
-    GdipDrawPie proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4
-    GdipDrawPieI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :INT_, :INT_, :INT_, :INT_, :REAL4, :REAL4
+    GdipDrawPie proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL
+    GdipDrawPieI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :INT_, :INT_, :INT_, :INT_, :REAL, :REAL
     GdipDrawPolygon proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
     GdipDrawPolygonI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
     GdipDrawPath proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GpPath
     GdipDrawCurve proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
     GdipDrawCurveI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
-    GdipDrawCurve2 proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :REAL4
-    GdipDrawCurve2I proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :REAL4
-    GdipDrawCurve3 proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :INT_, :INT_, :REAL4
-    GdipDrawCurve3I proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :INT_, :INT_, :REAL4
+    GdipDrawCurve2 proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :REAL
+    GdipDrawCurve2I proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :REAL
+    GdipDrawCurve3 proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :INT_, :INT_, :REAL
+    GdipDrawCurve3I proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :INT_, :INT_, :REAL
     GdipDrawClosedCurve proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
     GdipDrawClosedCurveI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_
-    GdipDrawClosedCurve2 proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :REAL4
-    GdipDrawClosedCurve2I proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :REAL4
+    GdipDrawClosedCurve2 proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :REAL
+    GdipDrawClosedCurve2I proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPen, :ptr GDIPCONST, :INT_, :REAL
     GdipGraphicsClear proto WIN_STD_CALL_CONV :ptr GpGraphics, :ARGB
-    GdipFillRectangle proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipFillRectangle proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :REAL, :REAL, :REAL, :REAL
     GdipFillRectangleI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :INT_, :INT_, :INT_, :INT_
     GdipFillRectangles proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GDIPCONST, :INT_
     GdipFillRectanglesI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GDIPCONST, :INT_
@@ -479,52 +490,52 @@ ifndef _FLATAPI_H
     GdipFillPolygonI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GDIPCONST, :INT_, :GpFillMode
     GdipFillPolygon2 proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GDIPCONST, :INT_
     GdipFillPolygon2I proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GDIPCONST, :INT_
-    GdipFillEllipse proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipFillEllipse proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :REAL, :REAL, :REAL, :REAL
     GdipFillEllipseI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :INT_, :INT_, :INT_, :INT_
-    GdipFillPie proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4
-    GdipFillPieI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :INT_, :INT_, :INT_, :INT_, :REAL4, :REAL4
+    GdipFillPie proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL
+    GdipFillPieI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :INT_, :INT_, :INT_, :INT_, :REAL, :REAL
     GdipFillPath proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GpPath
     GdipFillClosedCurve proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GDIPCONST, :INT_
     GdipFillClosedCurveI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GDIPCONST, :INT_
-    GdipFillClosedCurve2 proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GDIPCONST, :INT_, :REAL4, :GpFillMode
-    GdipFillClosedCurve2I proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GDIPCONST, :INT_, :REAL4, :GpFillMode
+    GdipFillClosedCurve2 proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GDIPCONST, :INT_, :REAL, :GpFillMode
+    GdipFillClosedCurve2I proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GDIPCONST, :INT_, :REAL, :GpFillMode
     GdipFillRegion proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpBrush, :ptr GpRegion
     if (GDIPVER ge 0110h)
       GdipDrawImageFX proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :ptr GpRectF, :ptr GpMatrix, :ptr CGpEffect, :ptr GpImageAttributes, :GpUnit
     endif
-    GdipDrawImage proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :REAL4, :REAL4
+    GdipDrawImage proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :REAL, :REAL
     GdipDrawImageI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :INT_, :INT_
-    GdipDrawImageRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :REAL4, :REAL4, :REAL4, :REAL4
+    GdipDrawImageRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :REAL, :REAL, :REAL, :REAL
     GdipDrawImageRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :INT_, :INT_, :INT_, :INT_
     GdipDrawImagePoints proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :ptr GDIPCONST, :INT_
     GdipDrawImagePointsI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :ptr GDIPCONST, :INT_
-    GdipDrawImagePointRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :GpUnit
+    GdipDrawImagePointRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL, :GpUnit
     GdipDrawImagePointRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_, :GpUnit
-;    GdipDrawImageRectRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :REAL4, :GpUnit, :ptr GDIPCONST, :DrawImageAbort, :ptr VOID
-;    GdipDrawImageRectRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_, :GpUnit, :ptr GDIPCONST, :DrawImageAbort, :ptr VOID
-;    GdipDrawImagePointsRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :ptr GDIPCONST, :INT_, :REAL4, :REAL4, :REAL4, :REAL4, :GpUnit, :ptr GDIPCONST, :DrawImageAbort, :ptr VOID
-;    GdipDrawImagePointsRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :ptr GDIPCONST, :INT_, :INT_, :INT_, :INT_, :INT_, :GpUnit, :ptr GDIPCONST, :DrawImageAbort, :ptr VOID
-;    GdipEnumerateMetafileDestPoint proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
-;    GdipEnumerateMetafileDestPointI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
-;    GdipEnumerateMetafileDestRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
-;    GdipEnumerateMetafileDestRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
-;    GdipEnumerateMetafileDestPoints proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :INT_, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
-;    GdipEnumerateMetafileDestPointsI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :INT_, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
-;    GdipEnumerateMetafileSrcRectDestPoint proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
-;    GdipEnumerateMetafileSrcRectDestPointI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
-;    GdipEnumerateMetafileSrcRectDestRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
-;    GdipEnumerateMetafileSrcRectDestRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
-;    GdipEnumerateMetafileSrcRectDestPoints proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :INT_, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
-;    GdipEnumerateMetafileSrcRectDestPointsI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :INT_, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipDrawImageRectRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL, :REAL, :GpUnit, :ptr GDIPCONST, :DrawImageAbort, :ptr VOID
+    GdipDrawImageRectRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_, :INT_, :GpUnit, :ptr GDIPCONST, :DrawImageAbort, :ptr VOID
+    GdipDrawImagePointsRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :ptr GDIPCONST, :INT_, :REAL, :REAL, :REAL, :REAL, :GpUnit, :ptr GDIPCONST, :DrawImageAbort, :ptr VOID
+    GdipDrawImagePointsRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpImage, :ptr GDIPCONST, :INT_, :INT_, :INT_, :INT_, :INT_, :GpUnit, :ptr GDIPCONST, :DrawImageAbort, :ptr VOID
+    GdipEnumerateMetafileDestPoint proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipEnumerateMetafileDestPointI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipEnumerateMetafileDestRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipEnumerateMetafileDestRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipEnumerateMetafileDestPoints proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :INT_, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipEnumerateMetafileDestPointsI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :INT_, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipEnumerateMetafileSrcRectDestPoint proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipEnumerateMetafileSrcRectDestPointI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipEnumerateMetafileSrcRectDestRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipEnumerateMetafileSrcRectDestRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipEnumerateMetafileSrcRectDestPoints proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :INT_, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
+    GdipEnumerateMetafileSrcRectDestPointsI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GDIPCONST, :ptr GDIPCONST, :INT_, :ptr GDIPCONST, :Unit, :EnumerateMetafileProc, :ptr VOID, :ptr GDIPCONST
     GdipPlayMetafileRecord proto WIN_STD_CALL_CONV :ptr GDIPCONST, :EmfPlusRecordType, :UINT, :UINT, :ptr GDIPCONST
     GdipSetClipGraphics proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpGraphics, :CombineMode
-    GdipSetClipRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL4, :REAL4, :REAL4, :REAL4, :CombineMode
+    GdipSetClipRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL, :REAL, :REAL, :REAL, :CombineMode
     GdipSetClipRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :INT_, :INT_, :INT_, :INT_, :CombineMode
     GdipSetClipPath proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpPath, :CombineMode
     GdipSetClipRegion proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpRegion, :CombineMode
     GdipSetClipHrgn proto WIN_STD_CALL_CONV :ptr GpGraphics, :HRGN, :CombineMode
     GdipResetClip proto WIN_STD_CALL_CONV :ptr GpGraphics
-    GdipTranslateClip proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL4, :REAL4
+    GdipTranslateClip proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL, :REAL
     GdipTranslateClipI proto WIN_STD_CALL_CONV :ptr GpGraphics, :INT_, :INT_
     GdipGetClip proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpRegion
     GdipGetClipBounds proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpRectF
@@ -533,9 +544,9 @@ ifndef _FLATAPI_H
     GdipGetVisibleClipBounds proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpRectF
     GdipGetVisibleClipBoundsI proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpRect
     GdipIsVisibleClipEmpty proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr BOOL
-    GdipIsVisiblePoint proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL4, :REAL4, :ptr BOOL
+    GdipIsVisiblePoint proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL, :REAL, :ptr BOOL
     GdipIsVisiblePointI proto WIN_STD_CALL_CONV :ptr GpGraphics, :INT_, :INT_, :ptr BOOL
-    GdipIsVisibleRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL4, :REAL4, :REAL4, :REAL4, :ptr BOOL
+    GdipIsVisibleRect proto WIN_STD_CALL_CONV :ptr GpGraphics, :REAL, :REAL, :REAL, :REAL, :ptr BOOL
     GdipIsVisibleRectI proto WIN_STD_CALL_CONV :ptr GpGraphics, :INT_, :INT_, :INT_, :INT_, :ptr BOOL
     GdipSaveGraphics proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GraphicsState
     GdipRestoreGraphics proto WIN_STD_CALL_CONV :ptr GpGraphics, :GraphicsState
@@ -585,15 +596,15 @@ ifndef _FLATAPI_H
     GdipCreateFontFromDC proto WIN_STD_CALL_CONV :HDC, :ptr ptr GpFont
     GdipCreateFontFromLogfontA proto WIN_STD_CALL_CONV :HDC, :ptr GDIPCONST, :ptr ptr GpFont
     GdipCreateFontFromLogfontW proto WIN_STD_CALL_CONV :HDC, :ptr GDIPCONST, :ptr ptr GpFont
-    GdipCreateFont proto WIN_STD_CALL_CONV :ptr GDIPCONST, :REAL4, :INT_, :Unit, :ptr ptr GpFont
+    GdipCreateFont proto WIN_STD_CALL_CONV :ptr GDIPCONST, :REAL, :INT_, :Unit, :ptr ptr GpFont
     GdipCloneFont proto WIN_STD_CALL_CONV :ptr GpFont, :ptr ptr GpFont
     GdipDeleteFont proto WIN_STD_CALL_CONV :ptr GpFont
     GdipGetFamily proto WIN_STD_CALL_CONV :ptr GpFont, :ptr ptr GpFontFamily
     GdipGetFontStyle proto WIN_STD_CALL_CONV :ptr GpFont, :ptr INT_
-    GdipGetFontSize proto WIN_STD_CALL_CONV :ptr GpFont, :ptr REAL4
+    GdipGetFontSize proto WIN_STD_CALL_CONV :ptr GpFont, :ptr REAL
     GdipGetFontUnit proto WIN_STD_CALL_CONV :ptr GpFont, :ptr Unit
-    GdipGetFontHeight proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr GDIPCONST, :ptr REAL4
-    GdipGetFontHeightGivenDPI proto WIN_STD_CALL_CONV :ptr GDIPCONST, :REAL4, :ptr REAL4
+    GdipGetFontHeight proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr GDIPCONST, :ptr REAL
+    GdipGetFontHeightGivenDPI proto WIN_STD_CALL_CONV :ptr GDIPCONST, :REAL, :ptr REAL
     GdipGetLogFontA proto WIN_STD_CALL_CONV :ptr GpFont, :ptr GpGraphics, :ptr LOGFONTA
     GdipGetLogFontW proto WIN_STD_CALL_CONV :ptr GpFont, :ptr GpGraphics, :ptr LOGFONTW
     GdipNewInstalledFontCollection proto WIN_STD_CALL_CONV :ptr ptr GpFontCollection
@@ -623,8 +634,8 @@ ifndef _FLATAPI_H
     GdipGetStringFormatTrimming proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr StringTrimming
     GdipSetStringFormatHotkeyPrefix proto WIN_STD_CALL_CONV :ptr GpStringFormat, :INT_
     GdipGetStringFormatHotkeyPrefix proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr INT_
-    GdipSetStringFormatTabStops proto WIN_STD_CALL_CONV :ptr GpStringFormat, :REAL4, :INT_, :ptr GDIPCONST
-    GdipGetStringFormatTabStops proto WIN_STD_CALL_CONV :ptr GDIPCONST, :INT_, :ptr REAL4, :ptr REAL4
+    GdipSetStringFormatTabStops proto WIN_STD_CALL_CONV :ptr GpStringFormat, :REAL, :INT_, :ptr GDIPCONST
+    GdipGetStringFormatTabStops proto WIN_STD_CALL_CONV :ptr GDIPCONST, :INT_, :ptr REAL, :ptr REAL
     GdipGetStringFormatTabStopCount proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr INT_
     GdipSetStringFormatDigitSubstitution proto WIN_STD_CALL_CONV :ptr GpStringFormat, :LANGID, :StringDigitSubstitute
     GdipGetStringFormatDigitSubstitution proto WIN_STD_CALL_CONV :ptr GDIPCONST, :ptr LANGID, :ptr StringDigitSubstitute
@@ -643,9 +654,6 @@ ifndef _FLATAPI_H
       GdipConvertToEmfPlusToFile proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpMetafile, :ptr INT_, :ptr WCHAR, :EmfType, :ptr WCHAR, :ptr ptr GpMetafile
       GdipConvertToEmfPlusToStream proto WIN_STD_CALL_CONV :ptr GpGraphics, :ptr GpMetafile, :ptr INT_, :ptr IStream, :EmfType, :ptr WCHAR, :ptr ptr GpMetafile
     endif
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
   endif
 endif
- 

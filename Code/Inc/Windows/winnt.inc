@@ -1,17 +1,18 @@
-;Include file created by h2incX, Version B.01.02, 22/09/2018 21:43
-;(C) 2018-today by Biterider, 2005-2009 by Japheth
-;Source file: '\ObjAsm\Projects\h2IncX\header\winnt.h', last modified: 22/09/2018 17:04
-;Creation parameters:
+;Include file created by h2inc+ version C.2.3 on (UTC) 02/01/2027 07:15:01
+;(C) G. Friedrich April 2024
+;Source file: z:\tmp\run\n22\header\10.0.22000.0\um\winnt.h
+;             Created on (UTC) 11/09/2021 17:28:28
+;             Last modified on (UTC) 11/09/2021 17:28:28
 
 ifndef _WINNT_
   _WINNT_ equ <>
-  if _MSC_VER ge 1200
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  include ctype.inc
+  ;[...]
+  include ctype.inc ;ctype.h (Header Mapping)
   include winapifamily.inc
+  ifndef DECLSPEC_NOINITALL
+    ;[...]
+    DECLSPEC_NOINITALL equ <>
+  endif
   ANYSIZE_ARRAY equ 1
   ifndef DUMMYUNIONNAME
     if Defined(NONAMELESSUNION) or  not Defined(_MSC_EXTENSIONS)
@@ -25,15 +26,33 @@ ifndef _WINNT_
       DUMMYUNIONNAME8 equ <u8>
       DUMMYUNIONNAME9 equ <u9>
     else
+      ifndef DUMMYUNIONNAME
       DUMMYUNIONNAME equ <>
+      endif
+      ifndef DUMMYUNIONNAME2
       DUMMYUNIONNAME2 equ <>
+      endif
+      ifndef DUMMYUNIONNAME3
       DUMMYUNIONNAME3 equ <>
+      endif
+      ifndef DUMMYUNIONNAME4
       DUMMYUNIONNAME4 equ <>
+      endif
+      ifndef DUMMYUNIONNAME5
       DUMMYUNIONNAME5 equ <>
+      endif
+      ifndef DUMMYUNIONNAME6
       DUMMYUNIONNAME6 equ <>
+      endif
+      ifndef DUMMYUNIONNAME7
       DUMMYUNIONNAME7 equ <>
+      endif
+      ifndef DUMMYUNIONNAME8
       DUMMYUNIONNAME8 equ <>
+      endif
+      ifndef DUMMYUNIONNAME9
       DUMMYUNIONNAME9 equ <>
+      endif
     endif
   endif
   ifndef DUMMYSTRUCTNAME
@@ -45,208 +64,190 @@ ifndef _WINNT_
       DUMMYSTRUCTNAME5 equ <s5>
       DUMMYSTRUCTNAME6 equ <s6>
     else
+      ifndef DUMMYSTRUCTNAME
       DUMMYSTRUCTNAME equ <>
+      endif
+      ifndef DUMMYSTRUCTNAME2
       DUMMYSTRUCTNAME2 equ <>
+      endif
+      ifndef DUMMYSTRUCTNAME3
       DUMMYSTRUCTNAME3 equ <>
+      endif
+      ifndef DUMMYSTRUCTNAME4
       DUMMYSTRUCTNAME4 equ <>
+      endif
+      ifndef DUMMYSTRUCTNAME5
       DUMMYSTRUCTNAME5 equ <>
+      endif
+      ifndef DUMMYSTRUCTNAME6
       DUMMYSTRUCTNAME6 equ <>
+      endif
     endif
   endif
   include specstrings.inc
   include kernelspecs.inc
-  if Defined(STRICT_GS_ENABLED)
-    ;[...]
-  endif
-  if Defined(_M_MRX000) and  not (Defined(MIDL_PASS) or Defined(RC_INVOKED)) and Defined(ENABLE_RESTRICTED)
-    ;[...]
-  else
-    RESTRICTED_POINTER equ <>
-  endif
+  ;[...]
+  RESTRICTED_POINTER equ <>
   if Defined(_M_MRX000) or Defined(_M_ALPHA) or Defined(_M_PPC) or Defined(_M_IA64) or Defined(_M_AMD64) or Defined(_M_ARM) or Defined(_M_ARM64)
     ALIGNMENT_MACHINE equ <>
     UNALIGNED equ <__unaligned>
     if Defined(_WIN64)
       UNALIGNED64 equ <__unaligned>
     else
+      ifndef UNALIGNED64
       UNALIGNED64 equ <>
+      endif
     endif
   else
+    ifndef UNALIGNED
     UNALIGNED equ <>
+    endif
+    ifndef UNALIGNED64
     UNALIGNED64 equ <>
+    endif
   endif
   if Defined(_WIN64) or Defined(_M_ALPHA)
     MAX_NATURAL_ALIGNMENT equ <sizeof(ULONGLONG)>
     MEMORY_ALLOCATION_ALIGNMENT equ 16
   else
+    ifndef MAX_NATURAL_ALIGNMENT
     MAX_NATURAL_ALIGNMENT equ <sizeof(DWORD)>
+    endif
+    ifndef MEMORY_ALLOCATION_ALIGNMENT
     MEMORY_ALLOCATION_ALIGNMENT equ 8
+    endif
   endif
-  ifdef __cplusplus
+  ;[...]
+  TYPE_ALIGNMENT macro t
+    .err <TYPE_ALIGNMENT: C code, not translated>
+    exitm <0>
+  endm
+  if Defined(_AMD64_) or Defined(_X86_) or Defined(_ARM64EC_)
+    PROBE_ALIGNMENT macro _s
+      exitm <TYPE_ALIGNMENT(DWORD)>
+    endm
     ;[...]
   else
-    TYPE_ALIGNMENT macro t
-      exitm <FIELD_OFFSET(struct { char x ; t test ; }, test)>
-    endm
-  endif
-  if Defined(_AMD64_) or Defined(_X86_)
-    PROBE_ALIGNMENT macro _s
-      exitm <TYPE_ALIGNMENT(DWORD)>
-    endm
-  elseif Defined(_IA64_) or Defined(_ARM_) or Defined(_ARM64_)
-    PROBE_ALIGNMENT macro _s
-      exitm <TYPE_ALIGNMENT(DWORD)>
-    endm
-  elseif  not Defined(RC_INVOKED)
     .err <"No Target Architecture">
   endif
   PROBE_ALIGNMENT32 macro _s
     exitm <TYPE_ALIGNMENT(DWORD)>
   endm
-  ifndef SORTPP_PASS
-    C_ASSERT macro e
-      exitm <typedef char __C_ASSERT__ [ (e) ?1 : - 1 ]>
-    endm
-  else
-    C_ASSERT macro e
-      exitm <>
-    endm
-  endif
+  C_ASSERT macro e
+    .err <C_ASSERT: C code, not translated>
+    exitm <0>
+  endm
+  ;[...]
   include basetsd.inc
   ifndef DECLSPEC_IMPORT
     if (Defined(_M_IX86) or Defined(_M_IA64) or Defined(_M_AMD64) or Defined(_M_ARM) or Defined(_M_ARM64)) and  not Defined(MIDL_PASS)
       DECLSPEC_IMPORT equ <__declspec(dllimport)>
     else
+      ifndef DECLSPEC_IMPORT
       DECLSPEC_IMPORT equ <>
+      endif
     endif
   endif
   ifndef DECLSPEC_NORETURN
-    if (_MSC_VER ge 1200) and  not Defined(MIDL_PASS)
-      DECLSPEC_NORETURN equ <__declspec(noreturn)>
-    else
-      DECLSPEC_NORETURN equ <>
-    endif
+    DECLSPEC_NORETURN equ <__declspec(noreturn)>
+    ;[...]
   endif
   ifndef DECLSPEC_NOTHROW
-    if (_MSC_VER ge 1200) and  not Defined(MIDL_PASS)
-      DECLSPEC_NOTHROW equ <__declspec(nothrow)>
-    else
-      DECLSPEC_NOTHROW equ <>
-    endif
+    DECLSPEC_NOTHROW equ <__declspec(nothrow)>
+    ;[...]
+  endif
+  ifndef DECLSPEC_RESTRICT
+    ;[...]
+    DECLSPEC_RESTRICT equ <>
   endif
   ifndef DECLSPEC_ALIGN
-    if (_MSC_VER ge 1300) and  not Defined(MIDL_PASS)
-      DECLSPEC_ALIGN macro x
-        exitm <__declspec(align(x))>
-      endm
-    else
-      DECLSPEC_ALIGN macro x
-        exitm <>
-      endm
-    endif
+    DECLSPEC_ALIGN macro x
+      exitm <__declspec(align(x))>
+    endm
+    ;[...]
+  endif
+  ifndef X86_CACHE_ALIGNMENT_SIZE
+    X86_CACHE_ALIGNMENT_SIZE equ 64
+  endif
+  ifndef ARM_CACHE_ALIGNMENT_SIZE
+    ARM_CACHE_ALIGNMENT_SIZE equ 128
   endif
   ifndef SYSTEM_CACHE_ALIGNMENT_SIZE
     if Defined(_AMD64_) or Defined(_X86_)
-      SYSTEM_CACHE_ALIGNMENT_SIZE equ 64
+      SYSTEM_CACHE_ALIGNMENT_SIZE equ <X86_CACHE_ALIGNMENT_SIZE>
+      ;[...]
     else
-      SYSTEM_CACHE_ALIGNMENT_SIZE equ 128
+      .err <Must define a target architecture.>
     endif
   endif
   ifndef DECLSPEC_CACHEALIGN
     DECLSPEC_CACHEALIGN equ <DECLSPEC_ALIGN(SYSTEM_CACHE_ALIGNMENT_SIZE)>
   endif
   ifndef DECLSPEC_UUID
-    if (_MSC_VER ge 1100) and Defined(__cplusplus)
-      ;[...]
-    else
-      DECLSPEC_UUID macro x
-        exitm <>
-      endm
-    endif
+    ;[...]
+    DECLSPEC_UUID macro x
+      exitm <>
+    endm
   endif
   ifndef DECLSPEC_NOVTABLE
-    if (_MSC_VER ge 1100) and Defined(__cplusplus)
-      ;[...]
-    else
-      DECLSPEC_NOVTABLE equ <>
-    endif
+    ;[...]
+    DECLSPEC_NOVTABLE equ <>
   endif
   ifndef DECLSPEC_SELECTANY
-    if (_MSC_VER ge 1100)
-      DECLSPEC_SELECTANY equ <__declspec(selectany)>
-    else
-      DECLSPEC_SELECTANY equ <>
-    endif
+    DECLSPEC_SELECTANY equ <__declspec(selectany)>
+    ;[...]
   endif
   ifndef NOP_FUNCTION
-    if (_MSC_VER ge 1210)
-      NOP_FUNCTION equ <__noop>
-    else
-      NOP_FUNCTION equ 0
-    endif
+    NOP_FUNCTION equ <__noop>
+    ;[...]
   endif
   ifndef DECLSPEC_ADDRSAFE
-    if (_MSC_VER ge 1200) and (Defined(_M_ALPHA) or Defined(_M_AXP64))
-      ;[...]
-    else
-      DECLSPEC_ADDRSAFE equ <>
-    endif
+    ;[...]
+    DECLSPEC_ADDRSAFE equ <>
   endif
   ifndef DECLSPEC_SAFEBUFFERS
-    if (_MSC_VER ge 1600)
-      DECLSPEC_SAFEBUFFERS equ <__declspec(safebuffers)>
-    else
-      DECLSPEC_SAFEBUFFERS equ <>
-    endif
+    DECLSPEC_SAFEBUFFERS equ <__declspec(safebuffers)>
+    ;[...]
   endif
   ifndef DECLSPEC_NOINLINE
-    if (_MSC_VER ge 1300)
-      DECLSPEC_NOINLINE equ <__declspec(noinline)>
-    else
-      DECLSPEC_NOINLINE equ <>
-    endif
+    DECLSPEC_NOINLINE equ <__declspec(noinline)>
+    ;[...]
   endif
   ifndef DECLSPEC_SAFEBUFFERS
-    if (_MSC_VER ge 1300)
-      DECLSPEC_SAFEBUFFERS equ <__declspec(safebuffers)>
-    else
-      DECLSPEC_SAFEBUFFERS equ <>
+    ifndef DECLSPEC_SAFEBUFFERS
+    DECLSPEC_SAFEBUFFERS equ <__declspec(safebuffers)>
     endif
+    ;[...]
   endif
   ifndef DECLSPEC_GUARDNOCF
     if (_MSC_FULL_VER ge 170065501) or Defined(_D1VERSIONLKG171_)
       DECLSPEC_GUARDNOCF equ <__declspec(guard (nocf))>
     else
+      ifndef DECLSPEC_GUARDNOCF
       DECLSPEC_GUARDNOCF equ <>
+      endif
     endif
   endif
   ifndef DECLSPEC_GUARD_SUPPRESS
     if (_MSC_FULL_VER ge 181040116) or Defined(_D1VERSIONLKG171_)
       DECLSPEC_GUARD_SUPPRESS equ <__declspec(guard (suppress))>
     else
+      ifndef DECLSPEC_GUARD_SUPPRESS
       DECLSPEC_GUARD_SUPPRESS equ <>
+      endif
     endif
   endif
   ifndef DECLSPEC_CHPE_GUEST
-    if _M_HYBRID
-      DECLSPEC_CHPE_GUEST equ <__declspec(hybrid_guest)>
-    else
-      DECLSPEC_CHPE_GUEST equ <>
-    endif
+    ;[...]
+    DECLSPEC_CHPE_GUEST equ <>
   endif
   ifndef DECLSPEC_CHPE_PATCHABLE
-    if _M_HYBRID
-      DECLSPEC_CHPE_PATCHABLE equ <__declspec(hybrid_patchable)>
-    else
-      DECLSPEC_CHPE_PATCHABLE equ <>
-    endif
+    DECLSPEC_CHPE_PATCHABLE equ <__declspec(hybrid_patchable)>
+    ;[...]
   endif
   ifndef FORCEINLINE
-    if (_MSC_VER ge 1200)
-      FORCEINLINE equ <__forceinline>
-    else
-      FORCEINLINE equ <__inline>
-    endif
+    FORCEINLINE equ <__forceinline>
+    ;[...]
   endif
   CFORCEINLINE equ <FORCEINLINE>
   STKFORCEINLINE equ <FORCEINLINE>
@@ -254,12 +255,9 @@ ifndef _WINNT_
     PFORCEINLINE equ <FORCEINLINE>
   endif
   ifndef DECLSPEC_DEPRECATED
-    if (_MSC_VER ge 1300) and  not Defined(MIDL_PASS)
-      DECLSPEC_DEPRECATED equ <__declspec(deprecated)>
-      DEPRECATE_SUPPORTED equ <>
-    else
-      DECLSPEC_DEPRECATED equ <>
-    endif
+    DECLSPEC_DEPRECATED equ <__declspec(deprecated)>
+    DEPRECATE_SUPPORTED equ <>
+    ;[...]
   endif
   ifdef DEPRECATE_DDK_FUNCTIONS
     ifdef _NTDDK_
@@ -268,36 +266,41 @@ ifndef _WINNT_
         PRAGMA_DEPRECATED_DDK equ 1
       endif
     else
+      ifndef DECLSPEC_DEPRECATED_DDK
       DECLSPEC_DEPRECATED_DDK equ <>
+      endif
+      ifndef PRAGMA_DEPRECATED_DDK
       PRAGMA_DEPRECATED_DDK equ 1
+      endif
     endif
   else
+    ifndef DECLSPEC_DEPRECATED_DDK
     DECLSPEC_DEPRECATED_DDK equ <>
+    endif
+    ifndef PRAGMA_DEPRECATED_DDK
     PRAGMA_DEPRECATED_DDK equ 0
+    endif
   endif
   PVOID typedef ptr
   PVOID64 typedef ptr
-  if (_MSC_VER ge 800) or Defined(_STDCALL_SUPPORTED)
-    NTAPI equ <__stdcall>
-  else
-    _cdecl equ <>
-    __cdecl equ <>
-    NTAPI equ <>
-  endif
-  if  not Defined(_M_CEE_PURE)
-    NTAPI_INLINE equ <NTAPI>
-  else
-    ;[...]
-  endif
-  if  not Defined(_NTSYSTEM_)
+  NTAPI equ <__stdcall>
+  ;[...]
+  NTAPI_INLINE equ <NTAPI>
+  if  not Defined(_NTSYSTEM_) and  not Defined(_NTHALLIB_)
     NTSYSAPI equ <DECLSPEC_IMPORT>
     NTSYSCALLAPI equ <DECLSPEC_IMPORT>
   else
+    ifndef NTSYSAPI
     NTSYSAPI equ <>
+    endif
     if Defined(_NTDLLBUILD_)
+      ifndef NTSYSCALLAPI
       NTSYSCALLAPI equ <>
+      endif
     else
+      ifndef NTSYSCALLAPI
       NTSYSCALLAPI equ <DECLSPEC_ADDRSAFE>
+      endif
     endif
   endif
   ifndef VOID
@@ -305,15 +308,10 @@ ifndef _WINNT_
     CHAR typedef SBYTE
     SHORT_ typedef SWORD
     LONG typedef SDWORD
-    if  not Defined(MIDL_PASS)
-      INT_ typedef SDWORD
-    endif
+    INT_ typedef SDWORD
   endif
-  ifndef _MAC
-    WCHAR typedef wchar_t
-  else
-    ;[...]
-  endif
+  WCHAR typedef wchar_t
+  ;[...]
   PWCHAR typedef ptr WCHAR
   LPWCH typedef ptr WCHAR
   PWCH typedef ptr WCHAR
@@ -346,9 +344,9 @@ ifndef _WINNT_
     LPCUWCHAR typedef ptr WCHAR
     PCUWCHAR typedef ptr WCHAR
     UCSCHAR typedef DWORD
-    UCSCHAR_INVALID_CHARACTER equ 0ffffffffh
-    MIN_UCSCHAR equ 0
-    MAX_UCSCHAR equ 0010FFFFh
+    UCSCHAR_INVALID_CHARACTER equ (0ffffffffh)
+    MIN_UCSCHAR equ (0)
+    MAX_UCSCHAR equ (0010FFFFh)
     PUCSCHAR typedef ptr UCSCHAR
     PCUCSCHAR typedef ptr UCSCHAR
     PUCSSTR typedef ptr UCSCHAR
@@ -407,7 +405,8 @@ ifndef _WINNT_
     PUNZTCH typedef PUNZWCH
     PCUNZTCH typedef PCUNZWCH
     __TEXT macro quote
-      exitm <L ## quote>
+      .err <__TEXT: C code, not translated>
+      exitm <0>
     endm
   else
     ifndef _TCHAR_DEFINED
@@ -415,7 +414,9 @@ ifndef _WINNT_
       PTCHAR typedef ptr SBYTE
       TBYTE_ typedef BYTE
       PTBYTE typedef ptr BYTE
+      ifndef _TCHAR_DEFINED
       _TCHAR_DEFINED equ <>
+      endif
     endif
     LPTCH typedef LPCH
     PTCH typedef LPCH
@@ -465,23 +466,18 @@ ifndef _WINNT_
   if Defined(_WIN64)
     MAXIMUM_PROC_PER_GROUP equ 64
   else
+    ifndef MAXIMUM_PROC_PER_GROUP
     MAXIMUM_PROC_PER_GROUP equ 32
+    endif
   endif
   MAXIMUM_PROCESSORS equ <MAXIMUM_PROC_PER_GROUP>
   ifdef STRICT
     HANDLE typedef ptr
-    if 0 and (_MSC_VER gt 1000)
-      ;[...]
-    else
-      DECLARE_HANDLE macro name_
-        name_ typedef HANDLE
-      endm
-    endif
+    ;[...]
+    ;DECLARE_HANDLE: see WinAsm.inc
   else
     HANDLE typedef PVOID
-    DECLARE_HANDLE macro name_
-      name_ typedef HANDLE
-    endm
+    ;DECLARE_HANDLE: see WinAsm.inc
   endif
   PHANDLE typedef ptr HANDLE
   FCHAR typedef BYTE
@@ -489,31 +485,19 @@ ifndef _WINNT_
   FLONG typedef DWORD
   ifndef _HRESULT_DEFINED
     _HRESULT_DEFINED equ <>
-    ifdef __midl
-      ;[...]
-    else
-      HRESULT typedef SDWORD
-    endif
-  endif
-  ifdef __cplusplus
     ;[...]
-  else
-    EXTERN_C equ <extern>
-    EXTERN_C_START equ <>
-    EXTERN_C_END equ <>
+    HRESULT typedef SDWORD
   endif
-  if Defined(_WIN32) or Defined(_MPPC_)
-    ifdef _68K_
-      ;[...]
-    else
-      STDMETHODCALLTYPE equ <__stdcall>
-    endif
-    STDMETHODVCALLTYPE equ <__cdecl>
-    STDAPICALLTYPE equ <__stdcall>
-    STDAPIVCALLTYPE equ <__cdecl>
-  else
-    ;[...]
-  endif
+  ;[...]
+  EXTERN_C equ <extern>
+  EXTERN_C_START equ <>
+  EXTERN_C_END equ <>
+  WIN_NOEXCEPT equ <>
+  WIN_NOEXCEPT_PFN equ <>
+  STDMETHODCALLTYPE equ <__stdcall>
+  STDMETHODVCALLTYPE equ <__cdecl>
+  STDAPICALLTYPE equ <__stdcall>
+  STDAPIVCALLTYPE equ <__cdecl>
   STDAPI equ <EXTERN_C HRESULT STDAPICALLTYPE>
   STDAPI_ macro type_
     exitm <EXTERN_C type_ STDAPICALLTYPE>
@@ -562,8 +546,7 @@ ifndef _WINNT_
   ERROR_SEVERITY_INFORMATIONAL equ 40000000h
   ERROR_SEVERITY_WARNING equ 80000000h
   ERROR_SEVERITY_ERROR equ 0C0000000h
-  if Defined(_M_IA64) and  not Defined(MIDL_PASS)
-  endif
+  ;[...]
   FLOAT128 struct 16
     LowPart SQWORD ?
     HighPart SQWORD ?
@@ -571,54 +554,44 @@ ifndef _WINNT_
   _FLOAT128 typedef FLOAT128
   PFLOAT128 typedef ptr FLOAT128
   _ULONGLONG_ equ <>
-  if ( not Defined(_MAC) and ( not Defined(MIDL_PASS) or Defined(__midl)) and ( not Defined(_M_IX86) or (Defined(_INTEGRAL_MAX_BITS) and _INTEGRAL_MAX_BITS ge 64)))
+  if ( not Defined(_MAC) and ( not Defined(MIDL_PASS) or Defined(__midl)) and ( not Defined(_M_IX86) or (Defined(_INTEGRAL_MAX_BITS) and DefinedValue(_INTEGRAL_MAX_BITS) ge 64)))
     LONGLONG typedef SQWORD
     ULONGLONG typedef QWORD
-    MAXLONGLONG equ 7fffffffffffffffh
+    MAXLONGLONG equ (7fffffffffffffffh)
   else
-    if Defined(_MAC) and Defined(_MAC_INT_64)
-      ;[...]
-    else
-      LONGLONG typedef REAL8
-      ULONGLONG typedef REAL8
-    endif
+    ;[...]
+    LONGLONG typedef REAL8
+    ULONGLONG typedef REAL8
   endif
   PLONGLONG typedef ptr LONGLONG
   PULONGLONG typedef ptr ULONGLONG
   USN typedef LONGLONG
-  if Defined(MIDL_PASS)
-    ;[...]
-  else
-    LARGE_INTEGER union
-      struct
-        LowPart DWORD ?
-        HighPart LONG ?
-      ends
-      struct u
-        LowPart DWORD ?
-        HighPart LONG ?
-      ends
-      QuadPart LONGLONG ?
-    LARGE_INTEGER ends
-    _LARGE_INTEGER typedef LARGE_INTEGER
-  endif
+  ;[...]
+  LARGE_INTEGER union
+    struct
+      LowPart DWORD ?
+      HighPart LONG ?
+    ends
+    struct u
+      LowPart DWORD ?
+      HighPart LONG ?
+    ends
+    QuadPart LONGLONG ?
+  LARGE_INTEGER ends
+  _LARGE_INTEGER typedef LARGE_INTEGER
   PLARGE_INTEGER typedef ptr LARGE_INTEGER
-  if Defined(MIDL_PASS)
-    ;[...]
-  else
-    ULARGE_INTEGER union
-      struct
-        LowPart DWORD ?
-        HighPart DWORD ?
-      ends
-      struct u
-        LowPart DWORD ?
-        HighPart DWORD ?
-      ends
-      QuadPart ULONGLONG ?
-    ULARGE_INTEGER ends
-    _ULARGE_INTEGER typedef ULARGE_INTEGER
-  endif
+  ULARGE_INTEGER union
+    struct
+      LowPart DWORD ?
+      HighPart DWORD ?
+    ends
+    struct u
+      LowPart DWORD ?
+      HighPart DWORD ?
+    ends
+    QuadPart ULONGLONG ?
+  ULARGE_INTEGER ends
+  _ULARGE_INTEGER typedef ULARGE_INTEGER
   PULARGE_INTEGER typedef ptr ULARGE_INTEGER
   RTL_REFERENCE_COUNT typedef LONG_PTR
   PRTL_REFERENCE_COUNT typedef ptr LONG_PTR
@@ -656,20 +629,17 @@ ifndef _WINNT_
     UInt32x32To64 macro a, b
       exitm <(((((a))) * ((b))))>
     endm
-    Int64ShllMod32 proto WIN_STD_CALL_CONV :ULONGLONG, :DWORD
-    Int64ShraMod32 proto WIN_STD_CALL_CONV :LONGLONG, :DWORD
-    Int64ShrlMod32 proto WIN_STD_CALL_CONV :ULONGLONG, :DWORD
-    if _MSC_VER ge 1200
-    endif
-    if _MSC_VER ge 1200
-    else
-    endif
+    @ProtoOnce Int64ShllMod32, <WIN_STD_CALL_CONV :ULONGLONG, :DWORD>
+    @ProtoOnce Int64ShraMod32, <WIN_STD_CALL_CONV :LONGLONG, :DWORD>
+    @ProtoOnce Int64ShrlMod32, <WIN_STD_CALL_CONV :ULONGLONG, :DWORD>
+    @ProtoOnce Int64ShllMod32, <WIN_STD_CALL_CONV :ULONGLONG, :DWORD>
+    @ProtoOnce Int64ShraMod32, <WIN_STD_CALL_CONV :LONGLONG, :DWORD>
+    @ProtoOnce Int64ShrlMod32, <WIN_STD_CALL_CONV :ULONGLONG, :DWORD>
+    ;[...]
   else
     .err <Must define a target architecture.>
   endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  ;[...]
   if Defined(_M_AMD64)
     RotateLeft8 equ <_rotl8>
     RotateLeft16 equ <_rotl16>
@@ -680,23 +650,19 @@ ifndef _WINNT_
     _rotr8 proto c :BYTE, :BYTE
     _rotr16 proto c :WORD, :BYTE
   endif
-  if _MSC_VER ge 1300
-    RotateLeft32 equ <_rotl>
-    RotateLeft64 equ <_rotl64>
-    RotateRight32 equ <_rotr>
-    RotateRight64 equ <_rotr64>
-    _rotl proto c :DWORD, :SDWORD
-    _rotl64 proto c :QWORD, :SDWORD
-    _rotr proto c :DWORD, :SDWORD
-    _rotr64 proto c :QWORD, :SDWORD
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
+  RotateLeft32 equ <_rotl>
+  RotateLeft64 equ <_rotl64>
+  RotateRight32 equ <_rotr>
+  RotateRight64 equ <_rotr64>
+  _rotl proto c :DWORD, :SDWORD
+  _rotl64 proto c :QWORD, :SDWORD
+  _rotr proto c :DWORD, :SDWORD
+  _rotr64 proto c :QWORD, :SDWORD
+  ;[...]
   ANSI_NULL equ (0)
   UNICODE_NULL equ (0)
   UNICODE_STRING_MAX_BYTES equ (65534)
-  UNICODE_STRING_MAX_CHARS equ 32767
+  UNICODE_STRING_MAX_CHARS equ (32767)
   BOOLEAN typedef BYTE
   PBOOLEAN typedef ptr BOOLEAN
   LIST_ENTRY struct
@@ -739,31 +705,46 @@ ifndef _WINNT_
   MAXBYTE equ 0ffh
   MAXWORD equ 0ffffh
   MAXDWORD equ 0ffffffffh
-  FIELD_OFFSET macro type_, field
-    exitm <(and (((type_ *) 0) - field))>
-  endm
-  UFIELD_OFFSET macro type_, field
-    exitm <(and (((type_ *) 0) - field))>
-  endm
+  ifdef __has_builtin
+    if __has_builtin(__builtin_offsetof)
+      ;FIELD_OFFSET: Overrides\FIELD_OFFSET.inc
+      FIELD_OFFSET macro type_, field
+  exitm <(type_.field)>
+endm
+      ;UFIELD_OFFSET: Overrides\UFIELD_OFFSET.inc
+      UFIELD_OFFSET macro type_, field
+  exitm <(type_.field)>
+endm
+    endif
+  endif
+  ifndef FIELD_OFFSET
+    ;FIELD_OFFSET: Overrides\FIELD_OFFSET.inc
+    FIELD_OFFSET macro type_, field
+  exitm <(type_.field)>
+endm
+    ;UFIELD_OFFSET: Overrides\UFIELD_OFFSET.inc
+    UFIELD_OFFSET macro type_, field
+  exitm <(type_.field)>
+endm
+  endif
+  ;RTL_FIELD_SIZE: Overrides\RTL_FIELD_SIZE.inc
   RTL_FIELD_SIZE macro type_, field
-    exitm <(sizeof(((type_ *) 0) - field))>
-  endm
+  exitm <sizeof(type_.field)>
+endm
   RTL_SIZEOF_THROUGH_FIELD macro type_, field
     exitm <(FIELD_OFFSET(type_, field) + RTL_FIELD_SIZE(type_, field))>
   endm
   RTL_CONTAINS_FIELD macro Struct_, Size_, Field
-    exitm <((((and (Struct_) - Field)) + sizeof((Struct_) - Field)) <= (((Struct_)) + (Size_)))>
+    .err <RTL_CONTAINS_FIELD: C code, not translated>
+    exitm <0>
   endm
   RTL_NUMBER_OF_V1 macro A
     exitm <(sizeof(A) / sizeof((A) [ 0 ]))>
   endm
-  if Defined(__cplusplus) and  not Defined(MIDL_PASS) and  not Defined(RC_INVOKED) and  not Defined(_PREFAST_) and (_MSC_FULL_VER ge 13009466) and  not Defined(SORTPP_PASS)
-    ;[...]
-  else
-    RTL_NUMBER_OF_V2 macro A
-      exitm <RTL_NUMBER_OF_V1(A)>
-    endm
-  endif
+  ;[...]
+  RTL_NUMBER_OF_V2 macro A
+    exitm <RTL_NUMBER_OF_V1(A)>
+  endm
   ifdef ENABLE_RTL_NUMBER_OF_V2
     RTL_NUMBER_OF macro A
       exitm <RTL_NUMBER_OF_V2(A)>
@@ -780,21 +761,20 @@ ifndef _WINNT_
     exitm <RTL_NUMBER_OF_V1(A)>
   endm
   RTL_FIELD_TYPE macro type_, field
-    exitm <(((type_ *) 0) - field)>
+    .err <RTL_FIELD_TYPE: C code, not translated>
+    exitm <0>
   endm
   RTL_NUMBER_OF_FIELD macro type_, field
     exitm <(RTL_NUMBER_OF(RTL_FIELD_TYPE(type_, field)))>
   endm
   RTL_PADDING_BETWEEN_FIELDS macro T, F1, F2
-    exitm <((FIELD_OFFSET(T, F2) > FIELD_OFFSET(T, F1)) ? (FIELD_OFFSET(T, F2) - FIELD_OFFSET(T, F1) - RTL_FIELD_SIZE(T, F1)) : (FIELD_OFFSET(T, F1) - FIELD_OFFSET(T, F2) - RTL_FIELD_SIZE(T, F2)))>
+    .err <RTL_PADDING_BETWEEN_FIELDS: C code, not translated>
+    exitm <0>
   endm
-  if Defined(__cplusplus)
-    ;[...]
-  else
-    RTL_CONST_CAST macro type_
-      exitm <(type_)>
-    endm
-  endif
+  ;[...]
+  RTL_CONST_CAST macro type_
+    exitm <(type_)>
+  endm
   RTL_BITS_OF macro sizeOfArg
     exitm <(sizeof(sizeOfArg) * 8)>
   endm
@@ -802,11 +782,14 @@ ifndef _WINNT_
     exitm <(RTL_BITS_OF(RTL_FIELD_TYPE(type_, field)))>
   endm
   CONTAINING_RECORD macro address, type_, field
-    exitm <((type_ *) ((address) - (and ((type_ *) 0) - field)))>
+    .err <CONTAINING_RECORD: C code, not translated>
+    exitm <0>
   endm
-  include excpt.inc
-  EXCEPTION_ROUTINE typedef proto :ptr _EXCEPTION_RECORD, :PVOID, :ptr _CONTEXT, :PVOID
+  include excpt.inc ;excpt.h (Header Mapping)
+  EXCEPTION_ROUTINE typedef proto :ptr EXCEPTION_RECORD, :PVOID, :ptr CONTEXT, :PVOID
   PEXCEPTION_ROUTINE typedef ptr EXCEPTION_ROUTINE
+  ENCLAVE_SHORT_ID_LENGTH equ 16
+  ENCLAVE_LONG_ID_LENGTH equ 32
   VER_SERVER_NT equ 80000000h
   VER_WORKSTATION_NT equ 40000000h
   VER_SUITE_SMALLBUSINESS equ 00000001h
@@ -947,6 +930,7 @@ ifndef _WINNT_
   PRODUCT_ENTERPRISE_S_EVALUATION equ 00000081h
   PRODUCT_ENTERPRISE_S_N_EVALUATION equ 00000082h
   PRODUCT_HOLOGRAPHIC equ 00000087h
+  PRODUCT_HOLOGRAPHIC_BUSINESS equ 00000088h
   PRODUCT_PRO_SINGLE_LANGUAGE equ 0000008Ah
   PRODUCT_PRO_CHINA equ 0000008Bh
   PRODUCT_ENTERPRISE_SUBSCRIPTION equ 0000008Ch
@@ -973,7 +957,26 @@ ifndef _WINNT_
   PRODUCT_CLOUDN equ 000000B3h
   PRODUCT_HUBOS equ 000000B4h
   PRODUCT_ONECOREUPDATEOS equ 000000B6h
-  PRODUCT_ANDROMEDA equ 000000B8h
+  PRODUCT_CLOUDE equ 000000B7h
+  PRODUCT_IOTOS equ 000000B9h
+  PRODUCT_CLOUDEN equ 000000BAh
+  PRODUCT_IOTEDGEOS equ 000000BBh
+  PRODUCT_IOTENTERPRISE equ 000000BCh
+  PRODUCT_LITE equ 000000BDh
+  PRODUCT_IOTENTERPRISES equ 000000BFh
+  PRODUCT_XBOX_SYSTEMOS equ 000000C0h
+  PRODUCT_XBOX_NATIVEOS equ 000000C1h
+  PRODUCT_XBOX_GAMEOS equ 000000C2h
+  PRODUCT_XBOX_ERAOS equ 000000C3h
+  PRODUCT_XBOX_DURANGOHOSTOS equ 000000C4h
+  PRODUCT_XBOX_SCARLETTHOSTOS equ 000000C5h
+  PRODUCT_AZURE_SERVER_CLOUDHOST equ 000000C7h
+  PRODUCT_AZURE_SERVER_CLOUDMOS equ 000000C8h
+  PRODUCT_CLOUDEDITIONN equ 000000CAh
+  PRODUCT_CLOUDEDITION equ 000000CBh
+  PRODUCT_AZURESTACKHCI_SERVER_CORE equ 00000196h
+  PRODUCT_DATACENTER_SERVER_AZURE_EDITION equ 00000197h
+  PRODUCT_DATACENTER_SERVER_CORE_AZURE_EDITION equ 00000198h
   PRODUCT_UNLICENSED equ 0ABCDABCDh
   include sdkddkver.inc
   LANG_NEUTRAL equ 00h
@@ -1419,42 +1422,35 @@ ifndef _WINNT_
   LOCALE_TRANSIENT_KEYBOARD4 equ 2c00h
   LOCALE_UNASSIGNED_LCID equ <LOCALE_CUSTOM_UNSPECIFIED>
   if  not Defined(lint)
-    ifdef _PREFAST_
-      ;[...]
-    else
-      UNREFERENCED_PARAMETER macro P
-        exitm <(P)>
-      endm
-      DBG_UNREFERENCED_PARAMETER macro P
-        exitm <(P)>
-      endm
-      DBG_UNREFERENCED_LOCAL_VARIABLE macro V
-        exitm <(V)>
-      endm
-    endif
-  else
+    ;[...]
     UNREFERENCED_PARAMETER macro P
-      exitm <{ (P) = (P) ; }>
+      exitm <(P)>
     endm
     DBG_UNREFERENCED_PARAMETER macro P
-      exitm <{ (P) = (P) ; }>
+      exitm <(P)>
     endm
     DBG_UNREFERENCED_LOCAL_VARIABLE macro V
-      exitm <{ (V) = (V) ; }>
+      exitm <(V)>
+    endm
+  else
+    UNREFERENCED_PARAMETER macro P
+      .err <UNREFERENCED_PARAMETER: C code, not translated>
+      exitm <0>
+    endm
+    DBG_UNREFERENCED_PARAMETER macro P
+      .err <DBG_UNREFERENCED_PARAMETER: C code, not translated>
+      exitm <0>
+    endm
+    DBG_UNREFERENCED_LOCAL_VARIABLE macro V
+      .err <DBG_UNREFERENCED_LOCAL_VARIABLE: C code, not translated>
+      exitm <0>
     endm
   endif
-  if (_MSC_VER gt 1200)
-    DEFAULT_UNREACHABLE equ default : __assume (0)
-  else
-    DEFAULT_UNREACHABLE equ <>
-  endif
-  ifdef __cplusplus
-    ;[...]
-  else
-    DEFINE_ENUM_FLAG_OPERATORS macro ENUMTYPE
-      exitm <>
-    endm
-  endif
+  DEFAULT_UNREACHABLE equ default : __assume (0)
+  ;[...]
+  DEFINE_ENUM_FLAG_OPERATORS macro ENUMTYPE
+    exitm <>
+  endm
   COMPILETIME_OR_2FLAGS macro a, b
     exitm <((a) or (b))>
   endm
@@ -1470,6 +1466,9 @@ ifndef _WINNT_
   COMPILETIME_OR_6FLAGS macro a, b, c_, d, e, f
     exitm <((a) or (b) or (c_) or (d) or (e) or (f))>
   endm
+  if  not Defined(WINDOWS_IGNORE_PACKING_MISMATCH) and  not Defined(__midl) and  not Defined(MIDL_PASS) and  not Defined(SORTPP_PASS) and  not Defined(RC_INVOKED)
+    ;[...]
+  endif
   ifndef UMDF_USING_NTSTATUS
     ifndef WIN32_NO_STATUS
       STATUS_WAIT_0 equ (00000000h)
@@ -1522,6 +1521,7 @@ ifndef _WINNT_
       STATUS_ENTRYPOINT_NOT_FOUND equ (0C0000139h)
       STATUS_CONTROL_C_EXIT equ (0C000013Ah)
       STATUS_DLL_INIT_FAILED equ (0C0000142h)
+      STATUS_CONTROL_STACK_VIOLATION equ (0C00001B2h)
       STATUS_FLOAT_MULTIPLE_FAULTS equ (0C00002B4h)
       STATUS_FLOAT_MULTIPLE_TRAPS equ (0C00002B5h)
       STATUS_REG_NAT_CONSUMPTION equ (0C00002C9h)
@@ -1530,6 +1530,9 @@ ifndef _WINNT_
       STATUS_INVALID_CRUNTIME_PARAMETER equ (0C0000417h)
       STATUS_ASSERTION_FAILURE equ (0C0000420h)
       STATUS_ENCLAVE_VIOLATION equ (0C00004A2h)
+      STATUS_INTERRUPTED equ (0C0000515h)
+      STATUS_THREAD_NOT_RUNNING equ (0C0000516h)
+      STATUS_ALREADY_REGISTERED equ (0C0000718h)
       if Defined(STATUS_SUCCESS) or (_WIN32_WINNT gt 0500h) or (_WIN32_FUSION ge 0100h)
         STATUS_SXS_EARLY_DEACTIVATION equ (0C015000Fh)
         STATUS_SXS_INVALID_DEACTIVATION equ (0C0150010h)
@@ -1571,6 +1574,12 @@ ifndef _WINNT_
   XSAVE_FORMAT ends
   _XSAVE_FORMAT typedef XSAVE_FORMAT
   PXSAVE_FORMAT typedef ptr XSAVE_FORMAT
+  XSAVE_CET_U_FORMAT struct
+    Ia32CetUMsr DWORD64 ?
+    Ia32Pl3SspMsr DWORD64 ?
+  XSAVE_CET_U_FORMAT ends
+  _XSAVE_CET_U_FORMAT typedef XSAVE_CET_U_FORMAT
+  PXSAVE_CET_U_FORMAT typedef ptr XSAVE_CET_U_FORMAT
   XSAVE_AREA_HEADER struct
     Mask_ DWORD64 ?
     CompactionMask DWORD64 ?
@@ -1599,6 +1608,25 @@ ifndef _WINNT_
   XSTATE_CONTEXT ends
   _XSTATE_CONTEXT typedef XSTATE_CONTEXT
   PXSTATE_CONTEXT typedef ptr XSTATE_CONTEXT
+  KERNEL_CET_CONTEXT struct
+    Ssp DWORD64 ?
+    Rip_ DWORD64 ?
+    SegCs WORD ?
+    union
+      AllFlags WORD ?
+      struct
+        ANONYMOUS_REC0 record ANONYMOUS_REC0_Unused:14, ANONYMOUS_REC0_PopShadowStackOne:1, ANONYMOUS_REC0_UseWrss:1
+        ifdef __UASM__
+        ANONYMOUS_REC0 <>
+        else
+        WORD ?
+        endif
+      ends
+    ends
+    Fill WORD 2 dup (?)
+  KERNEL_CET_CONTEXT ends
+  _KERNEL_CET_CONTEXT typedef KERNEL_CET_CONTEXT
+  PKERNEL_CET_CONTEXT typedef ptr KERNEL_CET_CONTEXT
   SCOPE_TABLE_AMD64 struct
     Count DWORD ?
     struct ScopeRecord
@@ -1610,11 +1638,9 @@ ifndef _WINNT_
   SCOPE_TABLE_AMD64 ends
   _SCOPE_TABLE_AMD64 typedef SCOPE_TABLE_AMD64
   PSCOPE_TABLE_AMD64 typedef ptr SCOPE_TABLE_AMD64
-  ifdef _AMD64_
+  if Defined(_AMD64_)
     if Defined(_M_AMD64) and  not Defined(RC_INVOKED) and  not Defined(MIDL_PASS)
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
       BitTest equ <_bittest>
       BitTestAndComplement equ <_bittestandcomplement>
       BitTestAndSet equ <_bittestandset>
@@ -1639,55 +1665,94 @@ ifndef _WINNT_
       InterlockedBitTestAndReset64Acquire equ <_interlockedbittestandreset64>
       InterlockedBitTestAndReset64Release equ <_interlockedbittestandreset64>
       InterlockedBitTestAndReset64NoFence equ <_interlockedbittestandreset64>
-      _bittest proto WIN_STD_CALL_CONV :ptr LONG, :LONG
-      _bittestandcomplement proto WIN_STD_CALL_CONV :ptr LONG, :LONG
-      _bittestandset proto WIN_STD_CALL_CONV :ptr LONG, :LONG
-      _bittestandreset proto WIN_STD_CALL_CONV :ptr LONG, :LONG
-      _interlockedbittestandset proto WIN_STD_CALL_CONV :ptr LONG, :LONG
-      _interlockedbittestandreset proto WIN_STD_CALL_CONV :ptr LONG, :LONG
+      @ProtoOnce _bittest, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce _bittestandcomplement, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce _bittestandset, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce _bittestandreset, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce _interlockedbittestandset, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce _interlockedbittestandreset, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
       _bittest64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
       _bittestandcomplement64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
       _bittestandset64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
       _bittestandreset64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
       _interlockedbittestandset64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
       _interlockedbittestandreset64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
+      if  not Defined(ARM64X_INTRINSICS_FUNCTIONS)
+      endif
+      if  not Defined(ARM64X_INTRINSICS_FUNCTIONS)
+      endif
       BitScanForward equ <_BitScanForward>
       BitScanReverse equ <_BitScanReverse>
       BitScanForward64 equ <_BitScanForward64>
       BitScanReverse64 equ <_BitScanReverse64>
-      _BitScanForward proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD
-      _BitScanReverse proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD
+      @ProtoOnce _BitScanForward, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD>
+      @ProtoOnce _BitScanReverse, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD>
       _BitScanForward64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD64
       _BitScanReverse64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD64
       InterlockedIncrement16 equ <_InterlockedIncrement16>
+      InterlockedDecrement16 equ <_InterlockedDecrement16>
+      InterlockedCompareExchange16 equ <_InterlockedCompareExchange16>
+      InterlockedAnd equ <_InterlockedAnd>
+      InterlockedOr equ <_InterlockedOr>
+      InterlockedXor equ <_InterlockedXor>
+      InterlockedIncrement equ <_InterlockedIncrement>
+      InterlockedDecrement equ <_InterlockedDecrement>
+      InterlockedExchange equ <_InterlockedExchange>
+      InterlockedExchangeAdd equ <_InterlockedExchangeAdd>
+      InterlockedCompareExchange equ <_InterlockedCompareExchange>
+      InterlockedAnd64 equ <_InterlockedAnd64>
+      InterlockedOr64 equ <_InterlockedOr64>
+      InterlockedXor64 equ <_InterlockedXor64>
+      InterlockedIncrement64 equ <_InterlockedIncrement64>
+      InterlockedDecrement64 equ <_InterlockedDecrement64>
+      InterlockedExchange64 equ <_InterlockedExchange64>
+      InterlockedExchangeAdd64 equ <_InterlockedExchangeAdd64>
+      InterlockedCompareExchange64 equ <_InterlockedCompareExchange64>
+      InterlockedCompareExchange128 equ <_InterlockedCompareExchange128>
+      InterlockedExchangePointer equ <_InterlockedExchangePointer>
+      InterlockedCompareExchangePointer equ <_InterlockedCompareExchangePointer>
       InterlockedIncrementAcquire16 equ <_InterlockedIncrement16>
       InterlockedIncrementRelease16 equ <_InterlockedIncrement16>
       InterlockedIncrementNoFence16 equ <_InterlockedIncrement16>
+      ifndef InterlockedDecrement16
       InterlockedDecrement16 equ <_InterlockedDecrement16>
+      endif
       InterlockedDecrementAcquire16 equ <_InterlockedDecrement16>
       InterlockedDecrementRelease16 equ <_InterlockedDecrement16>
       InterlockedDecrementNoFence16 equ <_InterlockedDecrement16>
+      ifndef InterlockedCompareExchange16
       InterlockedCompareExchange16 equ <_InterlockedCompareExchange16>
+      endif
       InterlockedCompareExchangeAcquire16 equ <_InterlockedCompareExchange16>
       InterlockedCompareExchangeRelease16 equ <_InterlockedCompareExchange16>
       InterlockedCompareExchangeNoFence16 equ <_InterlockedCompareExchange16>
+      ifndef InterlockedAnd
       InterlockedAnd equ <_InterlockedAnd>
+      endif
       InterlockedAndAcquire equ <_InterlockedAnd>
       InterlockedAndRelease equ <_InterlockedAnd>
       InterlockedAndNoFence equ <_InterlockedAnd>
+      ifndef InterlockedOr
       InterlockedOr equ <_InterlockedOr>
+      endif
       InterlockedOrAcquire equ <_InterlockedOr>
       InterlockedOrRelease equ <_InterlockedOr>
       InterlockedOrNoFence equ <_InterlockedOr>
+      ifndef InterlockedXor
       InterlockedXor equ <_InterlockedXor>
+      endif
       InterlockedXorAcquire equ <_InterlockedXor>
       InterlockedXorRelease equ <_InterlockedXor>
       InterlockedXorNoFence equ <_InterlockedXor>
+      ifndef InterlockedIncrement
       InterlockedIncrement equ <_InterlockedIncrement>
+      endif
       InterlockedIncrementAcquire equ <_InterlockedIncrement>
       InterlockedIncrementRelease equ <_InterlockedIncrement>
       InterlockedIncrementNoFence equ <_InterlockedIncrement>
+      ifndef InterlockedDecrement
       InterlockedDecrement equ <_InterlockedDecrement>
+      endif
       InterlockedDecrementAcquire equ <_InterlockedDecrement>
       InterlockedDecrementRelease equ <_InterlockedDecrement>
       InterlockedDecrementNoFence equ <_InterlockedDecrement>
@@ -1695,36 +1760,52 @@ ifndef _WINNT_
       InterlockedAddAcquire equ <_InlineInterlockedAdd>
       InterlockedAddRelease equ <_InlineInterlockedAdd>
       InterlockedAddNoFence equ <_InlineInterlockedAdd>
+      ifndef InterlockedExchange
       InterlockedExchange equ <_InterlockedExchange>
+      endif
       InterlockedExchangeAcquire equ <_InterlockedExchange>
       InterlockedExchangeNoFence equ <_InterlockedExchange>
+      ifndef InterlockedExchangeAdd
       InterlockedExchangeAdd equ <_InterlockedExchangeAdd>
+      endif
       InterlockedExchangeAddAcquire equ <_InterlockedExchangeAdd>
       InterlockedExchangeAddRelease equ <_InterlockedExchangeAdd>
       InterlockedExchangeAddNoFence equ <_InterlockedExchangeAdd>
+      ifndef InterlockedCompareExchange
       InterlockedCompareExchange equ <_InterlockedCompareExchange>
+      endif
       InterlockedCompareExchangeAcquire equ <_InterlockedCompareExchange>
       InterlockedCompareExchangeRelease equ <_InterlockedCompareExchange>
       InterlockedCompareExchangeNoFence equ <_InterlockedCompareExchange>
+      ifndef InterlockedAnd64
       InterlockedAnd64 equ <_InterlockedAnd64>
+      endif
       InterlockedAnd64Acquire equ <_InterlockedAnd64>
       InterlockedAnd64Release equ <_InterlockedAnd64>
       InterlockedAnd64NoFence equ <_InterlockedAnd64>
       InterlockedAndAffinity equ <InterlockedAnd64>
+      ifndef InterlockedOr64
       InterlockedOr64 equ <_InterlockedOr64>
+      endif
       InterlockedOr64Acquire equ <_InterlockedOr64>
       InterlockedOr64Release equ <_InterlockedOr64>
       InterlockedOr64NoFence equ <_InterlockedOr64>
       InterlockedOrAffinity equ <InterlockedOr64>
+      ifndef InterlockedXor64
       InterlockedXor64 equ <_InterlockedXor64>
+      endif
       InterlockedXor64Acquire equ <_InterlockedXor64>
       InterlockedXor64Release equ <_InterlockedXor64>
       InterlockedXor64NoFence equ <_InterlockedXor64>
+      ifndef InterlockedIncrement64
       InterlockedIncrement64 equ <_InterlockedIncrement64>
+      endif
       InterlockedIncrementAcquire64 equ <_InterlockedIncrement64>
       InterlockedIncrementRelease64 equ <_InterlockedIncrement64>
       InterlockedIncrementNoFence64 equ <_InterlockedIncrement64>
+      ifndef InterlockedDecrement64
       InterlockedDecrement64 equ <_InterlockedDecrement64>
+      endif
       InterlockedDecrementAcquire64 equ <_InterlockedDecrement64>
       InterlockedDecrementRelease64 equ <_InterlockedDecrement64>
       InterlockedDecrementNoFence64 equ <_InterlockedDecrement64>
@@ -1732,22 +1813,34 @@ ifndef _WINNT_
       InterlockedAddAcquire64 equ <_InlineInterlockedAdd64>
       InterlockedAddRelease64 equ <_InlineInterlockedAdd64>
       InterlockedAddNoFence64 equ <_InlineInterlockedAdd64>
+      ifndef InterlockedExchange64
       InterlockedExchange64 equ <_InterlockedExchange64>
+      endif
       InterlockedExchangeAcquire64 equ <InterlockedExchange64>
       InterlockedExchangeNoFence64 equ <InterlockedExchange64>
+      ifndef InterlockedExchangeAdd64
       InterlockedExchangeAdd64 equ <_InterlockedExchangeAdd64>
+      endif
       InterlockedExchangeAddAcquire64 equ <_InterlockedExchangeAdd64>
       InterlockedExchangeAddRelease64 equ <_InterlockedExchangeAdd64>
       InterlockedExchangeAddNoFence64 equ <_InterlockedExchangeAdd64>
+      ifndef InterlockedCompareExchange64
       InterlockedCompareExchange64 equ <_InterlockedCompareExchange64>
+      endif
       InterlockedCompareExchangeAcquire64 equ <InterlockedCompareExchange64>
       InterlockedCompareExchangeRelease64 equ <InterlockedCompareExchange64>
       InterlockedCompareExchangeNoFence64 equ <InterlockedCompareExchange64>
+      ifndef InterlockedCompareExchange128
       InterlockedCompareExchange128 equ <_InterlockedCompareExchange128>
+      endif
+      ifndef InterlockedExchangePointer
       InterlockedExchangePointer equ <_InterlockedExchangePointer>
+      endif
       InterlockedExchangePointerNoFence equ <_InterlockedExchangePointer>
       InterlockedExchangePointerAcquire equ <_InterlockedExchangePointer>
+      ifndef InterlockedCompareExchangePointer
       InterlockedCompareExchangePointer equ <_InterlockedCompareExchangePointer>
+      endif
       InterlockedCompareExchangePointerAcquire equ <_InterlockedCompareExchangePointer>
       InterlockedCompareExchangePointerRelease equ <_InterlockedCompareExchangePointer>
       InterlockedCompareExchangePointerNoFence equ <_InterlockedCompareExchangePointer>
@@ -1772,27 +1865,74 @@ ifndef _WINNT_
       InterlockedDecrementSizeTNoFence macro a
         exitm <InterlockedDecrement64 (a)>
       endm
+      @ProtoOnce InterlockedIncrement16, <WIN_STD_CALL_CONV :ptr SHORT_>
+      @ProtoOnce InterlockedDecrement16, <WIN_STD_CALL_CONV :ptr SHORT_>
+      @ProtoOnce InterlockedCompareExchange16, <WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_, :SHORT_>
+      @ProtoOnce InterlockedAnd, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce InterlockedOr, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce InterlockedXor, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      InterlockedAnd64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
+      InterlockedOr64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
+      InterlockedXor64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
+      @ProtoOnce InterlockedIncrement, <WIN_STD_CALL_CONV :ptr LONG>
+      @ProtoOnce InterlockedDecrement, <WIN_STD_CALL_CONV :ptr LONG>
+      @ProtoOnce InterlockedExchange, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce InterlockedExchangeAdd, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
       if  not Defined(_X86AMD64_)
+        InterlockedAdd proto WIN_STD_CALL_CONV :ptr LONG, :LONG
       endif
+      @ProtoOnce InterlockedCompareExchange, <WIN_STD_CALL_CONV :ptr LONG, :LONG, :LONG>
+      InterlockedIncrement64 proto WIN_STD_CALL_CONV :ptr LONG64
+      InterlockedDecrement64 proto WIN_STD_CALL_CONV :ptr LONG64
+      InterlockedExchange64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
+      InterlockedExchangeAdd64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
       if  not Defined(_X86AMD64_)
+        @ProtoOnce _InlineInterlockedAdd64, <WIN_STD_CALL_CONV :ptr LONG64, :LONG64>
       endif
-      if _MSC_VER ge 1500
+      @ProtoOnce InterlockedCompareExchange64, <WIN_STD_CALL_CONV :ptr LONG64, :LONG64, :LONG64>
+      InterlockedCompareExchange128 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64, :LONG64, :ptr LONG64
+      InterlockedCompareExchangePointer proto WIN_STD_CALL_CONV :ptr PVOID, :PVOID, :PVOID
+      InterlockedExchangePointer proto WIN_STD_CALL_CONV :ptr PVOID, :PVOID
+      if  not Defined(ARM64X_INTRINSICS_FUNCTIONS)
       endif
-      if (_MSC_VER ge 1600)
-        InterlockedExchange8 equ <_InterlockedExchange8>
-        InterlockedExchange16 equ <_InterlockedExchange16>
+      InterlockedExchange8 equ <_InterlockedExchange8>
+      InterlockedExchange16 equ <_InterlockedExchange16>
+      InterlockedExchangeNoFence8 equ <InterlockedExchange8>
+      InterlockedExchangeAcquire8 equ <InterlockedExchange8>
+      @ProtoOnce InterlockedExchange8, <WIN_STD_CALL_CONV :ptr CHAR, :CHAR>
+      @ProtoOnce InterlockedExchange16, <WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_>
+      if  not Defined(ARM64X_INTRINSICS_FUNCTIONS)
       endif
       if _MSC_FULL_VER ge 140041204
         InterlockedExchangeAdd8 equ <_InterlockedExchangeAdd8>
         InterlockedAnd8 equ <_InterlockedAnd8>
+        InterlockedAndAcquire8 equ <_InterlockedAnd8>
+        InterlockedAndRelease8 equ <_InterlockedAnd8>
+        InterlockedAndNoFence8 equ <_InterlockedAnd8>
         InterlockedOr8 equ <_InterlockedOr8>
+        InterlockedOrAcquire8 equ <_InterlockedOr8>
+        InterlockedOrRelease8 equ <_InterlockedOr8>
+        InterlockedOrNoFence8 equ <_InterlockedOr8>
         InterlockedXor8 equ <_InterlockedXor8>
+        InterlockedXorAcquire8 equ <_InterlockedXor8>
+        InterlockedXorRelease8 equ <_InterlockedXor8>
+        InterlockedXorNoFence8 equ <_InterlockedXor8>
         InterlockedAnd16 equ <_InterlockedAnd16>
         InterlockedOr16 equ <_InterlockedOr16>
         InterlockedXor16 equ <_InterlockedXor16>
+        @ProtoOnce InterlockedExchangeAdd8, <WIN_STD_CALL_CONV :ptr SBYTE, :SBYTE>
+        @ProtoOnce InterlockedAnd8, <WIN_STD_CALL_CONV :ptr SBYTE, :SBYTE>
+        @ProtoOnce InterlockedOr8, <WIN_STD_CALL_CONV :ptr SBYTE, :SBYTE>
+        @ProtoOnce InterlockedXor8, <WIN_STD_CALL_CONV :ptr SBYTE, :SBYTE>
+        InterlockedAnd16 proto WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_
+        InterlockedOr16 proto WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_
+        @ProtoOnce InterlockedXor16, <WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_>
+        if  not Defined(ARM64X_INTRINSICS_FUNCTIONS)
+        endif
       endif
       CpuIdEx equ <__cpuidex>
-      __cpuidex proto WIN_STD_CALL_CONV :ptr SDWORD, :SDWORD, :SDWORD
+      ;[...]
+      @ProtoOnce __cpuidex, <WIN_STD_CALL_CONV :ptr SDWORD, :SDWORD, :SDWORD>
       CacheLineFlush macro Address
         exitm <_mm_clflush (Address)>
       endm
@@ -1802,12 +1942,13 @@ ifndef _WINNT_
       LoadFence equ <_mm_lfence>
       MemoryFence equ <_mm_mfence>
       StoreFence equ <_mm_sfence>
+      SpeculationFence equ <LoadFence>
       __faststorefence proto WIN_STD_CALL_CONV
       _mm_lfence proto WIN_STD_CALL_CONV
       _mm_mfence proto WIN_STD_CALL_CONV
       _mm_sfence proto WIN_STD_CALL_CONV
-      _mm_pause proto WIN_STD_CALL_CONV
-      _mm_prefetch proto WIN_STD_CALL_CONV :ptr CHAR, :SDWORD
+      @ProtoOnce _mm_pause, <WIN_STD_CALL_CONV>
+      @ProtoOnce _mm_prefetch, <WIN_STD_CALL_CONV :ptr CHAR, :SDWORD>
       _m_prefetchw proto WIN_STD_CALL_CONV :ptr VOID
       _MM_HINT_T0 equ 1
       _MM_HINT_T1 equ 2
@@ -1816,13 +1957,15 @@ ifndef _WINNT_
       YieldProcessor equ <_mm_pause>
       MemoryBarrier equ <__faststorefence>
       PreFetchCacheLine macro l, a
-        exitm <_mm_prefetch ((CHAR CONST *) a, l)>
+        .err <PreFetchCacheLine: C code, not translated>
+        exitm <0>
       endm
       PrefetchForWrite macro p
         exitm <_m_prefetchw (p)>
       endm
       ReadForWriteAccess macro p
-        exitm <(_m_prefetchw (p), * (p))>
+        .err <ReadForWriteAccess: C code, not translated>
+        exitm <0>
       endm
       PF_TEMPORAL_LEVEL_1 equ <_MM_HINT_T0>
       PF_TEMPORAL_LEVEL_2 equ <_MM_HINT_T1>
@@ -1832,18 +1975,18 @@ ifndef _WINNT_
       WriteMxCsr equ <_mm_setcsr>
       _mm_getcsr proto WIN_STD_CALL_CONV
       _mm_setcsr proto WIN_STD_CALL_CONV :DWORD
-      GetCallersEflags macro
+      GetCallersEflags macro 
         exitm <__getcallerseflags ()>
       endm
       __getcallerseflags proto WIN_STD_CALL_CONV
       GetSegmentLimit equ <__segmentlimit>
       __segmentlimit proto WIN_STD_CALL_CONV :DWORD
       ReadPMC equ <__readpmc>
-      __readpmc proto WIN_STD_CALL_CONV :DWORD
-      ReadTimeStampCounter macro
+      @ProtoOnce __readpmc, <WIN_STD_CALL_CONV :DWORD>
+      ReadTimeStampCounter macro 
         exitm <__rdtsc ()>
       endm
-      __rdtsc proto WIN_STD_CALL_CONV
+      @ProtoOnce __rdtsc, <WIN_STD_CALL_CONV>
       __movsb proto WIN_STD_CALL_CONV :PBYTE, :ptr BYTE, :SIZE_T
       __movsw proto WIN_STD_CALL_CONV :PWORD, :ptr WORD, :SIZE_T
       __movsd proto WIN_STD_CALL_CONV :PDWORD, :ptr DWORD, :SIZE_T
@@ -1854,15 +1997,27 @@ ifndef _WINNT_
       __stosq proto WIN_STD_CALL_CONV :PDWORD64, :DWORD64, :SIZE_T
       MultiplyHigh equ <__mulh>
       UnsignedMultiplyHigh equ <__umulh>
+      MultiplyHigh proto WIN_STD_CALL_CONV :LONG64, :LONG64
+      UnsignedMultiplyHigh proto WIN_STD_CALL_CONV :DWORD64, :DWORD64
       PopulationCount64 equ <__popcnt64>
-      if _MSC_VER ge 1500
-      endif
+      @ProtoOnce PopulationCount64, <WIN_STD_CALL_CONV :DWORD64>
       ShiftLeft128 equ <__shiftleft128>
       ShiftRight128 equ <__shiftright128>
+      @ProtoOnce ShiftLeft128, <WIN_STD_CALL_CONV :DWORD64, :DWORD64, :BYTE>
+      @ProtoOnce ShiftRight128, <WIN_STD_CALL_CONV :DWORD64, :DWORD64, :BYTE>
       Multiply128 equ <_mul128>
-      ifndef UnsignedMultiply128
+      @ProtoOnce Multiply128, <WIN_STD_CALL_CONV :LONG64, :LONG64, :ptr LONG64>
+      if  not Defined(UnsignedMultiply128)
+        @ProtoOnce UnsignedMultiply128, <WIN_STD_CALL_CONV :DWORD64, :DWORD64, :ptr DWORD64>
+        ifndef UnsignedMultiply128
         UnsignedMultiply128 equ <_umul128>
+        endif
+        ;[...]
+        @ProtoOnce UnsignedMultiply128, <WIN_STD_CALL_CONV :DWORD64, :DWORD64, :ptr DWORD64>
+        @ProtoOnce Multiply128, <WIN_STD_CALL_CONV :LONG64, :LONG64, :ptr LONG64>
       endif
+      @ProtoOnce MultiplyExtract128, <WIN_STD_CALL_CONV :LONG64, :LONG64, :BYTE>
+      @ProtoOnce UnsignedMultiplyExtract128, <WIN_STD_CALL_CONV :DWORD64, :DWORD64, :BYTE>
       __readgsbyte proto WIN_STD_CALL_CONV :DWORD
       __readgsword proto WIN_STD_CALL_CONV :DWORD
       __readgsdword proto WIN_STD_CALL_CONV :DWORD
@@ -1871,44 +2026,39 @@ ifndef _WINNT_
       __writegsword proto WIN_STD_CALL_CONV :DWORD, :WORD
       __writegsdword proto WIN_STD_CALL_CONV :DWORD, :DWORD
       __writegsqword proto WIN_STD_CALL_CONV :DWORD, :DWORD64
-      if  not Defined(_MANAGED)
-        __incgsbyte proto WIN_STD_CALL_CONV :DWORD
-        __addgsbyte proto WIN_STD_CALL_CONV :DWORD, :BYTE
-        __incgsword proto WIN_STD_CALL_CONV :DWORD
-        __addgsword proto WIN_STD_CALL_CONV :DWORD, :WORD
-        __incgsdword proto WIN_STD_CALL_CONV :DWORD
-        __addgsdword proto WIN_STD_CALL_CONV :DWORD, :DWORD
-        __incgsqword proto WIN_STD_CALL_CONV :DWORD
-        __addgsqword proto WIN_STD_CALL_CONV :DWORD, :DWORD64
-        if 0
-          ;[...]
-        endif
-      endif
-      ifdef __cplusplus
-        ;[...]
-      endif
+      __incgsbyte proto WIN_STD_CALL_CONV :DWORD
+      __addgsbyte proto WIN_STD_CALL_CONV :DWORD, :BYTE
+      __incgsword proto WIN_STD_CALL_CONV :DWORD
+      __addgsword proto WIN_STD_CALL_CONV :DWORD, :WORD
+      __incgsdword proto WIN_STD_CALL_CONV :DWORD
+      __addgsdword proto WIN_STD_CALL_CONV :DWORD, :DWORD
+      __incgsqword proto WIN_STD_CALL_CONV :DWORD
+      __addgsqword proto WIN_STD_CALL_CONV :DWORD, :DWORD64
+      ;[...]
     endif
-    EXCEPTION_READ_FAULT equ 0
-    EXCEPTION_WRITE_FAULT equ 1
-    EXCEPTION_EXECUTE_FAULT equ 8
-    if  not Defined(RC_INVOKED)
-      CONTEXT_AMD64 equ 00100000h
-      CONTEXT_CONTROL equ (CONTEXT_AMD64 or 00000001h)
-      CONTEXT_INTEGER equ (CONTEXT_AMD64 or 00000002h)
-      CONTEXT_SEGMENTS equ (CONTEXT_AMD64 or 00000004h)
-      CONTEXT_FLOATING_POINT equ (CONTEXT_AMD64 or 00000008h)
-      CONTEXT_DEBUG_REGISTERS equ (CONTEXT_AMD64 or 00000010h)
-      CONTEXT_FULL equ <(CONTEXT_CONTROL or CONTEXT_INTEGER or CONTEXT_FLOATING_POINT)>
-      CONTEXT_ALL equ <(CONTEXT_CONTROL or CONTEXT_INTEGER or CONTEXT_SEGMENTS or CONTEXT_FLOATING_POINT or CONTEXT_DEBUG_REGISTERS)>
-      CONTEXT_XSTATE equ (CONTEXT_AMD64 or 00000040h)
-      if Defined(XBOX_SYSTEMOS)
-        CONTEXT_KERNEL_DEBUGGER equ 04000000h
-      endif
-      CONTEXT_EXCEPTION_ACTIVE equ 08000000h
-      CONTEXT_SERVICE_ACTIVE equ 10000000h
-      CONTEXT_EXCEPTION_REQUEST equ 40000000h
-      CONTEXT_EXCEPTION_REPORTING equ 80000000h
+    if  not Defined(_ARM64EC_)
+      EXCEPTION_READ_FAULT equ 0
+      EXCEPTION_WRITE_FAULT equ 1
+      EXCEPTION_EXECUTE_FAULT equ 8
     endif
+    CONTEXT_AMD64 equ 00100000h
+    CONTEXT_CONTROL equ (CONTEXT_AMD64 or 00000001h)
+    CONTEXT_INTEGER equ (CONTEXT_AMD64 or 00000002h)
+    CONTEXT_SEGMENTS equ (CONTEXT_AMD64 or 00000004h)
+    CONTEXT_FLOATING_POINT equ (CONTEXT_AMD64 or 00000008h)
+    CONTEXT_DEBUG_REGISTERS equ (CONTEXT_AMD64 or 00000010h)
+    CONTEXT_FULL equ (CONTEXT_CONTROL or CONTEXT_INTEGER or CONTEXT_FLOATING_POINT)
+    CONTEXT_ALL equ (CONTEXT_CONTROL or CONTEXT_INTEGER or CONTEXT_SEGMENTS or CONTEXT_FLOATING_POINT or CONTEXT_DEBUG_REGISTERS)
+    CONTEXT_XSTATE equ (CONTEXT_AMD64 or 00000040h)
+    CONTEXT_KERNEL_CET equ (CONTEXT_AMD64 or 00000080h)
+    if Defined(XBOX_SYSTEMOS)
+      CONTEXT_KERNEL_DEBUGGER equ 04000000h
+    endif
+    CONTEXT_EXCEPTION_ACTIVE equ 08000000h
+    CONTEXT_SERVICE_ACTIVE equ 10000000h
+    CONTEXT_EXCEPTION_REQUEST equ 40000000h
+    CONTEXT_EXCEPTION_REPORTING equ 80000000h
+    CONTEXT_UNWOUND_TO_CALL equ 20000000h
     INITIAL_MXCSR equ 1f80h
     INITIAL_FPCSR equ 027fh
     XMM_SAVE_AREA32 typedef XSAVE_FORMAT
@@ -1985,7 +2135,8 @@ ifndef _WINNT_
     CONTEXT ends
     _CONTEXT typedef CONTEXT
     PCONTEXT typedef ptr CONTEXT
-
+    ;RUNTIME_FUNCTION typedef _IMAGE_RUNTIME_FUNCTION_ENTRY (written after _IMAGE_RUNTIME_FUNCTION_ENTRY)
+    PRUNTIME_FUNCTION typedef ptr _IMAGE_RUNTIME_FUNCTION_ENTRY
     SCOPE_TABLE typedef SCOPE_TABLE_AMD64
     PSCOPE_TABLE typedef ptr SCOPE_TABLE_AMD64
     RUNTIME_FUNCTION_INDIRECT equ 1h
@@ -1994,25 +2145,7 @@ ifndef _WINNT_
     UNW_FLAG_UHANDLER equ 2h
     UNW_FLAG_CHAININFO equ 4h
     UNW_FLAG_NO_EPILOGUE equ 80000000h
-    UNWIND_HISTORY_TABLE_SIZE equ 12
-    UNWIND_HISTORY_TABLE_ENTRY struct
-      ImageBase DWORD64 ?
-      FunctionEntry POINTER ?
-    UNWIND_HISTORY_TABLE_ENTRY ends
-    _UNWIND_HISTORY_TABLE_ENTRY typedef UNWIND_HISTORY_TABLE_ENTRY
-    PUNWIND_HISTORY_TABLE_ENTRY typedef ptr UNWIND_HISTORY_TABLE_ENTRY
-    UNWIND_HISTORY_TABLE struct
-      Count DWORD ?
-      LocalHint BYTE ?
-      GlobalHint BYTE ?
-      Search BYTE ?
-      Once BYTE ?
-      LowAddress DWORD64 ?
-      HighAddress DWORD64 ?
-      Entry UNWIND_HISTORY_TABLE_ENTRY UNWIND_HISTORY_TABLE_SIZE dup (<>)
-    UNWIND_HISTORY_TABLE ends
-    _UNWIND_HISTORY_TABLE typedef UNWIND_HISTORY_TABLE
-    PUNWIND_HISTORY_TABLE typedef ptr UNWIND_HISTORY_TABLE
+    UNWIND_CHAIN_LIMIT equ 32
     GET_RUNTIME_FUNCTION_CALLBACK typedef proto :DWORD64, :PVOID
     PGET_RUNTIME_FUNCTION_CALLBACK typedef ptr GET_RUNTIME_FUNCTION_CALLBACK
     OUT_OF_PROCESS_FUNCTION_TABLE_CALLBACK typedef proto :HANDLE, :PVOID, :PDWORD, :ptr PRUNTIME_FUNCTION
@@ -2021,22 +2154,42 @@ ifndef _WINNT_
     DISPATCHER_CONTEXT struct
       ControlPc DWORD64 ?
       ImageBase DWORD64 ?
-      FunctionEntry POINTER ?
+      FunctionEntry PRUNTIME_FUNCTION ?
       EstablisherFrame DWORD64 ?
       TargetIp DWORD64 ?
       ContextRecord PCONTEXT ?
       LanguageHandler PEXCEPTION_ROUTINE ?
       HandlerData PVOID ?
-      HistoryTable PUNWIND_HISTORY_TABLE ?
+      HistoryTable POINTER ?
       ScopeIndex DWORD ?
       Fill0 DWORD ?
     DISPATCHER_CONTEXT ends
     _DISPATCHER_CONTEXT typedef DISPATCHER_CONTEXT
     PDISPATCHER_CONTEXT typedef ptr DISPATCHER_CONTEXT
-    TYPE_EXCEPTION_FILTER typedef proto WIN_STD_CALL_CONV :ptr _EXCEPTION_POINTERS, :PVOID
-    PEXCEPTION_FILTER typedef ptr TYPE_EXCEPTION_FILTER
-    TYPE_TERMINATION_HANDLER typedef proto WIN_STD_CALL_CONV :BOOLEAN, :PVOID
-    PTERMINATION_HANDLER typedef ptr TYPE_TERMINATION_HANDLER
+    if Defined(_ARM64EC_)
+      DISPATCHER_CONTEXT_ARM64EC struct
+        ControlPc DWORD64 ?
+        ImageBase DWORD64 ?
+        FunctionEntry PRUNTIME_FUNCTION ?
+        EstablisherFrame DWORD64 ?
+        TargetIp DWORD64 ?
+        ContextRecord PCONTEXT ?
+        LanguageHandler PEXCEPTION_ROUTINE ?
+        HandlerData PVOID ?
+        HistoryTable POINTER ?
+        ScopeIndex DWORD ?
+        ControlPcIsUnwound BOOLEAN ?
+        NonVolatileRegisters PBYTE ?
+      DISPATCHER_CONTEXT_ARM64EC ends
+      _DISPATCHER_CONTEXT_ARM64EC typedef DISPATCHER_CONTEXT_ARM64EC
+      PDISPATCHER_CONTEXT_ARM64EC typedef ptr DISPATCHER_CONTEXT_ARM64EC
+    endif
+    TYPE_PEXCEPTION_FILTER typedef proto WIN_STD_CALL_CONV :ptr EXCEPTION_POINTERS, :PVOID
+    PEXCEPTION_FILTER typedef ptr TYPE_PEXCEPTION_FILTER
+
+    TYPE_PTERMINATION_HANDLER typedef proto WIN_STD_CALL_CONV :BOOLEAN, :PVOID
+    PTERMINATION_HANDLER typedef ptr TYPE_PTERMINATION_HANDLER
+
     KNONVOLATILE_CONTEXT_POINTERS struct
       union
         FloatingContext PM128A 16 dup (?)
@@ -2059,7 +2212,7 @@ ifndef _WINNT_
           Xmm15_ PM128A ?
         ends
       ends
-      union DUMMYUNIONNAME2
+      union
         IntegerContext PDWORD64 16 dup (?)
         struct
           Rax_ PDWORD64 ?
@@ -2095,9 +2248,7 @@ ifndef _WINNT_
   SCOPE_TABLE_ARM ends
   _SCOPE_TABLE_ARM typedef SCOPE_TABLE_ARM
   PSCOPE_TABLE_ARM typedef ptr SCOPE_TABLE_ARM
-  ifdef _ARM_
-    ;[...]
-  endif
+  ;[...]
   SCOPE_TABLE_ARM64 struct
     Count DWORD ?
     struct ScopeRecord
@@ -2109,9 +2260,386 @@ ifndef _WINNT_
   SCOPE_TABLE_ARM64 ends
   _SCOPE_TABLE_ARM64 typedef SCOPE_TABLE_ARM64
   PSCOPE_TABLE_ARM64 typedef ptr SCOPE_TABLE_ARM64
-  if Defined(_ARM64_) or Defined(_CHPE_X86_ARM64_)
+  if Defined(_ARM64_) or Defined(_CHPE_X86_ARM64_) or Defined(_ARM64EC_)
+    include intrin.inc
     ;[...]
+    if Defined(_M_ARM64) or Defined(_M_HYBRID_X86_ARM64) or Defined(_M_ARM64EC)
+      ARM64_PREFETCH_PLD equ (0 shl 3)
+      ARM64_PREFETCH_PLI equ (1 shl 3)
+      ARM64_PREFETCH_PST equ (2 shl 3)
+      ARM64_PREFETCH_L1 equ (0 shl 1)
+      ARM64_PREFETCH_L2 equ (1 shl 1)
+      ARM64_PREFETCH_L3 equ (2 shl 1)
+      ARM64_PREFETCH_KEEP equ (0 shl 0)
+      ARM64_PREFETCH_STRM equ (1 shl 0)
+      ARM64_PREFETCH macro a, b, c_
+        .err <ARM64_PREFETCH: C code, not translated>
+        exitm <0>
+      endm
+      ifndef MemoryBarrier
+      MemoryBarrier macro 
+        exitm <__dmb (_ARM64_BARRIER_SY)>
+      endm
+      endif
+      PreFetchCacheLine macro l, a
+        .err <PreFetchCacheLine: C code, not translated>
+        exitm <0>
+      endm
+      PrefetchForWrite macro p
+        .err <PrefetchForWrite: C code, not translated>
+        exitm <0>
+      endm
+      ReadForWriteAccess macro p
+        .err <ReadForWriteAccess: C code, not translated>
+        exitm <0>
+      endm
+      _DataSynchronizationBarrier macro 
+        exitm <__dsb (_ARM64_BARRIER_SY)>
+      endm
+      _InstructionSynchronizationBarrier macro 
+        exitm <__isb (_ARM64_BARRIER_SY)>
+      endm
+      YieldProcessor proto WIN_STD_CALL_CONV
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+        @ProtoOnce ReadAcquire8, <WIN_STD_CALL_CONV :ptr CHAR>
+        @ProtoOnce ReadNoFence8, <WIN_STD_CALL_CONV :ptr CHAR>
+        @ProtoOnce WriteRelease8, <WIN_STD_CALL_CONV :ptr CHAR, :CHAR>
+        @ProtoOnce WriteNoFence8, <WIN_STD_CALL_CONV :ptr CHAR, :CHAR>
+        @ProtoOnce ReadAcquire16, <WIN_STD_CALL_CONV :ptr SHORT_>
+        @ProtoOnce ReadNoFence16, <WIN_STD_CALL_CONV :ptr SHORT_>
+        @ProtoOnce WriteRelease16, <WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_>
+        @ProtoOnce WriteNoFence16, <WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_>
+        @ProtoOnce ReadAcquire, <WIN_STD_CALL_CONV :ptr LONG>
+        @ProtoOnce ReadNoFence, <WIN_STD_CALL_CONV :ptr LONG>
+        @ProtoOnce WriteRelease, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+        @ProtoOnce WriteNoFence, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+        @ProtoOnce ReadAcquire64, <WIN_STD_CALL_CONV :ptr LONG64>
+        @ProtoOnce ReadNoFence64, <WIN_STD_CALL_CONV :ptr LONG64>
+        @ProtoOnce WriteRelease64, <WIN_STD_CALL_CONV :ptr LONG64, :LONG64>
+        @ProtoOnce WriteNoFence64, <WIN_STD_CALL_CONV :ptr LONG64, :LONG64>
+      endif
+      ARM64_SYSREG macro op0, op1, crn, crm, op2
+        exitm <(((op0 and 1) shl 14) or ((op1 and 7) shl 11) or ((crn and 15) shl 7) or ((crm and 15) shl 3) or ((op2 and 7) shl 0))>
+      endm
+      ARM64_SYSINSTR macro op0, op1, crn, crm, op2
+        exitm <(((op1 and 7) shl 11) or ((crn and 15) shl 7) or ((crm and 15) shl 3) or ((op2 and 7) shl 0))>
+      endm
+      ARM64_SYSREG_OP1 macro _Reg_
+        exitm <(((_Reg_) shr 11) and 7)>
+      endm
+      ARM64_SYSREG_CRN macro _Reg_
+        exitm <(((_Reg_) shr 7) and 15)>
+      endm
+      ARM64_SYSREG_CRM macro _Reg_
+        exitm <(((_Reg_) shr 3) and 15)>
+      endm
+      ARM64_SYSREG_OP2 macro _Reg_
+        exitm <((_Reg_) and 7)>
+      endm
+      ARM64_CNTVCT equ ARM64_SYSREG(3, 3, 14, 0, 2)
+      ARM64_PMCCNTR_EL0 equ ARM64_SYSREG(3, 3, 9, 13, 0)
+      ARM64_PMSELR_EL0 equ ARM64_SYSREG(3, 3, 9, 12, 5)
+      ARM64_PMXEVCNTR_EL0 equ ARM64_SYSREG(3, 3, 9, 13, 2)
+      ARM64_PMXEVCNTRn_EL0 macro n
+        exitm <ARM64_SYSREG(3, 3, 14, 8 + ((n) / 8), (n) mod 8)>
+      endm
+      ARM64_TPIDR_EL0 equ ARM64_SYSREG(3, 3, 13, 0, 2)
+      ARM64_TPIDRRO_EL0 equ ARM64_SYSREG(3, 3, 13, 0, 3)
+      ARM64_TPIDR_EL1 equ ARM64_SYSREG(3, 0, 13, 0, 4)
+      ifndef PF_TEMPORAL_LEVEL_1
+      PF_TEMPORAL_LEVEL_1 equ 0
+      endif
+      ifndef PF_TEMPORAL_LEVEL_2
+      PF_TEMPORAL_LEVEL_2 equ 1
+      endif
+      ifndef PF_TEMPORAL_LEVEL_3
+      PF_TEMPORAL_LEVEL_3 equ 2
+      endif
+      ifndef PF_NON_TEMPORAL_LEVEL_ALL
+      PF_NON_TEMPORAL_LEVEL_ALL equ 3
+      endif
+      if Defined(_M_HYBRID_X86_ARM64)
+        extern_ proto WIN_STD_CALL_CONV :ptr _os_wowa64_rdtsc
+      endif
+      if Defined(_M_HYBRID_X86_ARM64)
+      endif
+      ReadTimeStampCounter proto WIN_STD_CALL_CONV
+      if Defined(_M_HYBRID_X86_ARM64)
+      else
+      endif
+      ReadPMC proto WIN_STD_CALL_CONV :DWORD
+      ifndef MultiplyHigh
+      MultiplyHigh equ <__mulh>
+      endif
+      ifndef UnsignedMultiplyHigh
+      UnsignedMultiplyHigh equ <__umulh>
+      endif
+    endif
+    if  not Defined(PopulationCount64)
+      @ProtoOnce PopulationCount64, <WIN_STD_CALL_CONV :DWORD64>
+    endif
+    if  not Defined(ShiftLeft128)
+      __shiftleft128 equ <ShiftLeft128>
+      __shiftright128 equ <ShiftRight128>
+      @ProtoOnce ShiftLeft128, <WIN_STD_CALL_CONV :DWORD64, :DWORD64, :BYTE>
+      @ProtoOnce ShiftRight128, <WIN_STD_CALL_CONV :DWORD64, :DWORD64, :BYTE>
+    endif
+    if  not Defined(ARM64_MULT_INTRINSICS_SUPPORTED)
+      ARM64_MULT_INTRINSICS_SUPPORTED equ 1
+      ;[...]
+    endif
+    if  not Defined(UnsignedMultiply128)
+      @ProtoOnce UnsignedMultiply128, <WIN_STD_CALL_CONV :DWORD64, :DWORD64, :ptr DWORD64>
+      if (Defined(_M_ARM64) or Defined(_M_HYBRID_X86_ARM64) or Defined(_M_ARM64EC)) and ARM64_MULT_INTRINSICS_SUPPORTED
+      else
+      endif
+      @ProtoOnce Multiply128, <WIN_STD_CALL_CONV :LONG64, :LONG64, :ptr LONG64>
+    endif
+    @ProtoOnce MultiplyExtract128, <WIN_STD_CALL_CONV :LONG64, :LONG64, :BYTE>
+    @ProtoOnce UnsignedMultiplyExtract128, <WIN_STD_CALL_CONV :DWORD64, :DWORD64, :BYTE>
+    ;[...]
+    ifndef EXCEPTION_READ_FAULT
+    EXCEPTION_READ_FAULT equ 0
+    endif
+    ifndef EXCEPTION_WRITE_FAULT
+    EXCEPTION_WRITE_FAULT equ 1
+    endif
+    ifndef EXCEPTION_EXECUTE_FAULT
+    EXCEPTION_EXECUTE_FAULT equ 8
+    endif
+    INITIAL_CPSR equ 10h
+    INITIAL_FPSCR equ 0
   endif
+  CONTEXT_ARM64 equ 00400000h
+  CONTEXT_ARM64_CONTROL equ (CONTEXT_ARM64 or 1h)
+  CONTEXT_ARM64_INTEGER equ (CONTEXT_ARM64 or 2h)
+  CONTEXT_ARM64_FLOATING_POINT equ (CONTEXT_ARM64 or 4h)
+  CONTEXT_ARM64_DEBUG_REGISTERS equ (CONTEXT_ARM64 or 8h)
+  CONTEXT_ARM64_X18 equ (CONTEXT_ARM64 or 10h)
+  CONTEXT_ARM64_FULL equ (CONTEXT_ARM64_CONTROL or CONTEXT_ARM64_INTEGER or CONTEXT_ARM64_FLOATING_POINT)
+  CONTEXT_ARM64_ALL equ (CONTEXT_ARM64_CONTROL or CONTEXT_ARM64_INTEGER or CONTEXT_ARM64_FLOATING_POINT or CONTEXT_ARM64_DEBUG_REGISTERS or CONTEXT_ARM64_X18)
+  ;[...]
+  CONTEXT_ARM64_UNWOUND_TO_CALL equ 20000000h
+  CONTEXT_ARM64_RET_TO_GUEST equ 04000000h
+  if Defined(_ARM64_) or Defined(_CHPE_X86_ARM64_) or Defined(_X86_)
+    ifndef CONTEXT_UNWOUND_TO_CALL
+    CONTEXT_UNWOUND_TO_CALL equ <CONTEXT_ARM64_UNWOUND_TO_CALL>
+    endif
+    CONTEXT_RET_TO_GUEST equ <CONTEXT_ARM64_RET_TO_GUEST>
+  endif
+  ARM64_MAX_BREAKPOINTS equ 8
+  ARM64_MAX_WATCHPOINTS equ 2
+  ARM64_NT_NEON128 union
+    struct
+      Low_ ULONGLONG ?
+      High_ LONGLONG ?
+    ends
+    D REAL8 2 dup (?)
+    S REAL4 4 dup (?)
+    H WORD 8 dup (?)
+    B BYTE 16 dup (?)
+  ARM64_NT_NEON128 ends
+  _ARM64_NT_NEON128 typedef ARM64_NT_NEON128
+  PARM64_NT_NEON128 typedef ptr ARM64_NT_NEON128
+  ;[...]
+  ARM64_NT_CONTEXT struct
+    ContextFlags DWORD ?
+    Cpsr DWORD ?
+    union
+      struct
+        X0 DWORD64 ?
+        X1 DWORD64 ?
+        X2 DWORD64 ?
+        X3 DWORD64 ?
+        X4 DWORD64 ?
+        X5 DWORD64 ?
+        X6 DWORD64 ?
+        X7 DWORD64 ?
+        X8 DWORD64 ?
+        X9 DWORD64 ?
+        X10 DWORD64 ?
+        X11 DWORD64 ?
+        X12 DWORD64 ?
+        X13 DWORD64 ?
+        X14 DWORD64 ?
+        X15 DWORD64 ?
+        X16 DWORD64 ?
+        X17 DWORD64 ?
+        X18 DWORD64 ?
+        X19 DWORD64 ?
+        X20 DWORD64 ?
+        X21 DWORD64 ?
+        X22 DWORD64 ?
+        X23 DWORD64 ?
+        X24 DWORD64 ?
+        X25 DWORD64 ?
+        X26 DWORD64 ?
+        X27 DWORD64 ?
+        X28 DWORD64 ?
+        Fp DWORD64 ?
+        Lr DWORD64 ?
+      ends
+      X DWORD64 31 dup (?)
+    ends
+    Sp_ DWORD64 ?
+    Pc DWORD64 ?
+    V ARM64_NT_NEON128 32 dup (<>)
+    Fpcr DWORD ?
+    Fpsr DWORD ?
+    Bcr DWORD ARM64_MAX_BREAKPOINTS dup (?)
+    Bvr DWORD64 ARM64_MAX_BREAKPOINTS dup (?)
+    Wcr DWORD ARM64_MAX_WATCHPOINTS dup (?)
+    Wvr DWORD64 ARM64_MAX_WATCHPOINTS dup (?)
+  ARM64_NT_CONTEXT ends
+  _ARM64_NT_CONTEXT typedef ARM64_NT_CONTEXT
+  PARM64_NT_CONTEXT typedef ptr ARM64_NT_CONTEXT
+  ARM64EC_NT_CONTEXT struct
+    union
+      struct
+        AMD64_P1Home DWORD64 ?
+        AMD64_P2Home DWORD64 ?
+        AMD64_P3Home DWORD64 ?
+        AMD64_P4Home DWORD64 ?
+        AMD64_P5Home DWORD64 ?
+        AMD64_P6Home DWORD64 ?
+        ContextFlags DWORD ?
+        AMD64_MxCsr_copy DWORD ?
+        AMD64_SegCs WORD ?
+        AMD64_SegDs WORD ?
+        AMD64_SegEs WORD ?
+        AMD64_SegFs WORD ?
+        AMD64_SegGs WORD ?
+        AMD64_SegSs WORD ?
+        AMD64_EFlags DWORD ?
+        AMD64_Dr0 DWORD64 ?
+        AMD64_Dr1 DWORD64 ?
+        AMD64_Dr2 DWORD64 ?
+        AMD64_Dr3 DWORD64 ?
+        AMD64_Dr6 DWORD64 ?
+        AMD64_Dr7 DWORD64 ?
+        X8 DWORD64 ?
+        X0 DWORD64 ?
+        X1 DWORD64 ?
+        X27 DWORD64 ?
+        Sp_ DWORD64 ?
+        Fp DWORD64 ?
+        X25 DWORD64 ?
+        X26 DWORD64 ?
+        X2 DWORD64 ?
+        X3 DWORD64 ?
+        X4 DWORD64 ?
+        X5 DWORD64 ?
+        X19 DWORD64 ?
+        X20 DWORD64 ?
+        X21 DWORD64 ?
+        X22 DWORD64 ?
+        Pc DWORD64 ?
+        struct
+          AMD64_ControlWord WORD ?
+          AMD64_StatusWord WORD ?
+          AMD64_TagWord BYTE ?
+          AMD64_Reserved1 BYTE ?
+          AMD64_ErrorOpcode WORD ?
+          AMD64_ErrorOffset DWORD ?
+          AMD64_ErrorSelector WORD ?
+          AMD64_Reserved2 WORD ?
+          AMD64_DataOffset DWORD ?
+          AMD64_DataSelector WORD ?
+          AMD64_Reserved3 WORD ?
+          AMD64_MxCsr DWORD ?
+          AMD64_MxCsr_Mask DWORD ?
+          Lr DWORD64 ?
+          X16_0 WORD ?
+          AMD64_St0_Reserved1 WORD ?
+          AMD64_St0_Reserved2 DWORD ?
+          X6 DWORD64 ?
+          X16_1 WORD ?
+          AMD64_St1_Reserved1 WORD ?
+          AMD64_St1_Reserved2 DWORD ?
+          X7 DWORD64 ?
+          X16_2 WORD ?
+          AMD64_St2_Reserved1 WORD ?
+          AMD64_St2_Reserved2 DWORD ?
+          X9 DWORD64 ?
+          X16_3 WORD ?
+          AMD64_St3_Reserved1 WORD ?
+          AMD64_St3_Reserved2 DWORD ?
+          X10 DWORD64 ?
+          X17_0 WORD ?
+          AMD64_St4_Reserved1 WORD ?
+          AMD64_St4_Reserved2 DWORD ?
+          X11 DWORD64 ?
+          X17_1 WORD ?
+          AMD64_St5_Reserved1 WORD ?
+          AMD64_St5_Reserved2 DWORD ?
+          X12 DWORD64 ?
+          X17_2 WORD ?
+          AMD64_St6_Reserved1 WORD ?
+          AMD64_St6_Reserved2 DWORD ?
+          X15 DWORD64 ?
+          X17_3 WORD ?
+          AMD64_St7_Reserved1 WORD ?
+          AMD64_St7_Reserved2 DWORD ?
+          V ARM64_NT_NEON128 16 dup (<>)
+          AMD64_XSAVE_FORMAT_Reserved4 BYTE 96 dup (?)
+        ends
+        AMD64_VectorRegister ARM64_NT_NEON128 26 dup (<>)
+        AMD64_VectorControl DWORD64 ?
+        AMD64_DebugControl DWORD64 ?
+        AMD64_LastBranchToRip DWORD64 ?
+        AMD64_LastBranchFromRip DWORD64 ?
+        AMD64_LastExceptionToRip DWORD64 ?
+        AMD64_LastExceptionFromRip DWORD64 ?
+      ends
+      if Defined(_ARM64EC_)
+        AMD64_Context CONTEXT <>
+      endif
+    ends
+  ARM64EC_NT_CONTEXT ends
+  _ARM64EC_NT_CONTEXT typedef ARM64EC_NT_CONTEXT
+  PARM64EC_NT_CONTEXT typedef ptr ARM64EC_NT_CONTEXT
+  if Defined(_ARM64EC_) and  not Defined(RC_INVOKED) and  not Defined(MIDL_PASS)
+  endif
+  ;[...]
+  ;ARM64_RUNTIME_FUNCTION typedef _IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY (written after _IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY)
+  PARM64_RUNTIME_FUNCTION typedef ptr IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY
+  ifndef UNW_FLAG_NHANDLER
+  UNW_FLAG_NHANDLER equ 0h
+  endif
+  ifndef UNW_FLAG_EHANDLER
+  UNW_FLAG_EHANDLER equ 1h
+  endif
+  ifndef UNW_FLAG_UHANDLER
+  UNW_FLAG_UHANDLER equ 2h
+  endif
+  NONVOL_INT_NUMREG_ARM64 equ (11)
+  NONVOL_FP_NUMREG_ARM64 equ (8)
+  NONVOL_INT_SIZE_ARM64 equ (NONVOL_INT_NUMREG_ARM64 * sizeof(DWORD64))
+  NONVOL_FP_SIZE_ARM64 equ (NONVOL_FP_NUMREG_ARM64 * sizeof(REAL8))
+  DISPATCHER_CONTEXT_NONVOLREG_ARM64 union
+    Buffer BYTE NONVOL_INT_SIZE_ARM64 + NONVOL_FP_SIZE_ARM64 dup (?)
+    struct
+      GpNvRegs DWORD64 NONVOL_INT_NUMREG_ARM64 dup (?)
+      FpNvRegs REAL8 NONVOL_FP_NUMREG_ARM64 dup (?)
+    ends
+  DISPATCHER_CONTEXT_NONVOLREG_ARM64 ends
+  _DISPATCHER_CONTEXT_NONVOLREG_ARM64 typedef DISPATCHER_CONTEXT_NONVOLREG_ARM64
+  DISPATCHER_CONTEXT_ARM64 struct
+    ControlPc ULONG_PTR ?
+    ImageBase ULONG_PTR ?
+    FunctionEntry PARM64_RUNTIME_FUNCTION ?
+    EstablisherFrame ULONG_PTR ?
+    TargetPc ULONG_PTR ?
+    ContextRecord PARM64_NT_CONTEXT ?
+    LanguageHandler PEXCEPTION_ROUTINE ?
+    HandlerData PVOID ?
+    HistoryTable POINTER ?
+    ScopeIndex DWORD ?
+    ControlPcIsUnwound BOOLEAN ?
+    NonVolatileRegisters PBYTE ?
+  DISPATCHER_CONTEXT_ARM64 ends
+  _DISPATCHER_CONTEXT_ARM64 typedef DISPATCHER_CONTEXT_ARM64
+  PDISPATCHER_CONTEXT_ARM64 typedef ptr DISPATCHER_CONTEXT_ARM64
   KNONVOLATILE_CONTEXT_POINTERS_ARM64 struct
     X19 PDWORD64 ?
     X20 PDWORD64 ?
@@ -2136,202 +2664,409 @@ ifndef _WINNT_
   KNONVOLATILE_CONTEXT_POINTERS_ARM64 ends
   _KNONVOLATILE_CONTEXT_POINTERS_ARM64 typedef KNONVOLATILE_CONTEXT_POINTERS_ARM64
   PKNONVOLATILE_CONTEXT_POINTERS_ARM64 typedef ptr KNONVOLATILE_CONTEXT_POINTERS_ARM64
-  if Defined(_ARM64_)
-    ;[...]
-  endif
-  if Defined(_CHPE_X86_ARM64_)
-    ;[...]
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
   if  not Defined(_DBGRAISEASSERTIONFAILURE_) and  not Defined(RC_INVOKED) and  not Defined(MIDL_PASS)
     _DBGRAISEASSERTIONFAILURE_ equ <>
-    if Defined(_PREFAST_)
-      ;[...]
-    endif
-    if Defined(_AMD64_)
+    ;[...]
+    if Defined(_AMD64_) and  not Defined(_ARM64EC_)
       if Defined(_M_AMD64)
-        __int2c proto WIN_STD_CALL_CONV
-        if  not Defined(_PREFAST_)
-          DbgRaiseAssertionFailure macro
-            exitm <__int2c ()>
-          endm
-        endif
+        @ProtoOnce __int2c, <WIN_STD_CALL_CONV>
+        DbgRaiseAssertionFailure macro 
+          exitm <__int2c ()>
+        endm
       endif
     elseif Defined(_X86_) and  not Defined(_M_HYBRID_X86_ARM64)
       if Defined(_M_IX86) and  not Defined(_M_HYBRID_X86_ARM64)
         if _MSC_FULL_VER ge 140030222
-          __int2c proto WIN_STD_CALL_CONV
-          if  not Defined(_PREFAST_)
-            DbgRaiseAssertionFailure macro
-              exitm <__int2c ()>
-            endm
-          endif
-        else
-          if  not Defined(_PREFAST_)
-          endif
-        endif
-      endif
-    elseif Defined(_IA64_)
-      if Defined(_M_IA64)
-        __break proto WIN_STD_CALL_CONV :SDWORD
-        BREAK_DEBUG_BASE equ 080000h
-        ASSERT_BREAKPOINT equ (BREAK_DEBUG_BASE + 3)
-        if  not Defined(_PREFAST_)
-          DbgRaiseAssertionFailure macro
-            exitm <__break (ASSERT_BREAKPOINT)>
+          @ProtoOnce __int2c, <WIN_STD_CALL_CONV>
+          DbgRaiseAssertionFailure macro 
+            exitm <__int2c ()>
           endm
-        endif
-      endif
-    elseif Defined(_ARM64_) or Defined(_CHPE_X86_ARM64_)
-      ;[...]
-    elseif Defined(_ARM_)
-      ;[...]
-    endif
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  ifdef _X86_
-    if Defined(_M_CEE_PURE)
-      ;[...]
-    else
-      CDECL_NON_WVMPURE equ <__cdecl>
-    endif
-    if  not Defined(MIDL_PASS)
-      if  not Defined(RC_INVOKED)
-        if _MSC_VER ge 1200
-        endif
-        if _MSC_VER ge 1200
         else
+          DbgRaiseAssertionFailure proto WIN_STD_CALL_CONV
         endif
       endif
+      ;[...]
+    elseif Defined(_ARM64_) or Defined(_CHPE_X86_ARM64_) or Defined(_ARM64EC_)
+      if Defined(_M_ARM64) or Defined(_M_HYBRID_X86_ARM64) or Defined(_M_ARM64EC)
+        __break proto WIN_STD_CALL_CONV :SDWORD
+        DbgRaiseAssertionFailure macro 
+          exitm <__break (0f001h)>
+        endm
+      endif
+      ;[...]
     endif
+  endif
+  ;[...]
+  ifdef _X86_
+    ;[...]
+    CDECL_NON_WVMPURE equ <__cdecl>
     if Defined(_M_IX86) and  not Defined(RC_INVOKED) and  not Defined(MIDL_PASS)
-      ifdef __cplusplus
-        ;[...]
+      ;[...]
+      ifndef BitTest
+      BitTest equ <_bittest>
       endif
-      if  not Defined(_MANAGED)
-        BitTest equ <_bittest>
-        BitTestAndComplement equ <_bittestandcomplement>
-        BitTestAndSet equ <_bittestandset>
-        BitTestAndReset equ <_bittestandreset>
-        InterlockedBitTestAndSet equ <_interlockedbittestandset>
-        InterlockedBitTestAndSetAcquire equ <_interlockedbittestandset>
-        InterlockedBitTestAndSetRelease equ <_interlockedbittestandset>
-        InterlockedBitTestAndSetNoFence equ <_interlockedbittestandset>
-        InterlockedBitTestAndReset equ <_interlockedbittestandreset>
-        InterlockedBitTestAndResetAcquire equ <_interlockedbittestandreset>
-        InterlockedBitTestAndResetRelease equ <_interlockedbittestandreset>
-        InterlockedBitTestAndResetNoFence equ <_interlockedbittestandreset>
-        _bittest proto WIN_STD_CALL_CONV :ptr LONG, :LONG
-        _bittestandcomplement proto WIN_STD_CALL_CONV :ptr LONG, :LONG
-        _bittestandset proto WIN_STD_CALL_CONV :ptr LONG, :LONG
-        _bittestandreset proto WIN_STD_CALL_CONV :ptr LONG, :LONG
-        _interlockedbittestandset proto WIN_STD_CALL_CONV :ptr LONG, :LONG
-        _interlockedbittestandreset proto WIN_STD_CALL_CONV :ptr LONG, :LONG
-        BitScanForward equ <_BitScanForward>
-        BitScanReverse equ <_BitScanReverse>
-        _BitScanForward proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD
-        _BitScanReverse proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD
-        BitScanForward64 equ <_InlineBitScanForward64>
-        BitScanReverse64 equ <_InlineBitScanReverse64>
+      ifndef BitTestAndComplement
+      BitTestAndComplement equ <_bittestandcomplement>
       endif
-      if  not Defined(_MANAGED)
-        InterlockedIncrement16 equ <_InterlockedIncrement16>
-        InterlockedIncrementAcquire16 equ <_InterlockedIncrement16>
-        InterlockedIncrementRelease16 equ <_InterlockedIncrement16>
-        InterlockedIncrementNoFence16 equ <_InterlockedIncrement16>
-        InterlockedDecrement16 equ <_InterlockedDecrement16>
-        InterlockedDecrementAcquire16 equ <_InterlockedDecrement16>
-        InterlockedDecrementRelease16 equ <_InterlockedDecrement16>
-        InterlockedDecrementNoFence16 equ <_InterlockedDecrement16>
-        InterlockedCompareExchange16 equ <_InterlockedCompareExchange16>
-        InterlockedCompareExchangeAcquire16 equ <_InterlockedCompareExchange16>
-        InterlockedCompareExchangeRelease16 equ <_InterlockedCompareExchange16>
-        InterlockedCompareExchangeNoFence16 equ <_InterlockedCompareExchange16>
-        InterlockedCompareExchange64 equ <_InterlockedCompareExchange64>
-        InterlockedCompareExchangeAcquire64 equ <_InterlockedCompareExchange64>
-        InterlockedCompareExchangeRelease64 equ <_InterlockedCompareExchange64>
-        InterlockedCompareExchangeNoFence64 equ <_InterlockedCompareExchange64>
+      ifndef BitTestAndSet
+      BitTestAndSet equ <_bittestandset>
       endif
+      ifndef BitTestAndReset
+      BitTestAndReset equ <_bittestandreset>
+      endif
+      ifndef InterlockedBitTestAndSet
+      InterlockedBitTestAndSet equ <_interlockedbittestandset>
+      endif
+      ifndef InterlockedBitTestAndSetAcquire
+      InterlockedBitTestAndSetAcquire equ <_interlockedbittestandset>
+      endif
+      ifndef InterlockedBitTestAndSetRelease
+      InterlockedBitTestAndSetRelease equ <_interlockedbittestandset>
+      endif
+      ifndef InterlockedBitTestAndSetNoFence
+      InterlockedBitTestAndSetNoFence equ <_interlockedbittestandset>
+      endif
+      ifndef InterlockedBitTestAndReset
+      InterlockedBitTestAndReset equ <_interlockedbittestandreset>
+      endif
+      ifndef InterlockedBitTestAndResetAcquire
+      InterlockedBitTestAndResetAcquire equ <_interlockedbittestandreset>
+      endif
+      ifndef InterlockedBitTestAndResetRelease
+      InterlockedBitTestAndResetRelease equ <_interlockedbittestandreset>
+      endif
+      ifndef InterlockedBitTestAndResetNoFence
+      InterlockedBitTestAndResetNoFence equ <_interlockedbittestandreset>
+      endif
+      @ProtoOnce _bittest, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce _bittestandcomplement, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce _bittestandset, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce _bittestandreset, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce _interlockedbittestandset, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce _interlockedbittestandreset, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      ifndef BitScanForward
+      BitScanForward equ <_BitScanForward>
+      endif
+      ifndef BitScanReverse
+      BitScanReverse equ <_BitScanReverse>
+      endif
+      @ProtoOnce _BitScanForward, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD>
+      @ProtoOnce _BitScanReverse, <WIN_STD_CALL_CONV :ptr DWORD, :DWORD>
+      _InlineBitScanForward64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD64
+      ifndef BitScanForward64
+      BitScanForward64 equ <_InlineBitScanForward64>
+      endif
+      _InlineBitScanReverse64 proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD64
+      ifndef BitScanReverse64
+      BitScanReverse64 equ <_InlineBitScanReverse64>
+      endif
+      ifndef InterlockedIncrement16
+      InterlockedIncrement16 equ <_InterlockedIncrement16>
+      endif
+      ifndef InterlockedIncrementAcquire16
+      InterlockedIncrementAcquire16 equ <_InterlockedIncrement16>
+      endif
+      ifndef InterlockedIncrementRelease16
+      InterlockedIncrementRelease16 equ <_InterlockedIncrement16>
+      endif
+      ifndef InterlockedIncrementNoFence16
+      InterlockedIncrementNoFence16 equ <_InterlockedIncrement16>
+      endif
+      ifndef InterlockedDecrement16
+      InterlockedDecrement16 equ <_InterlockedDecrement16>
+      endif
+      ifndef InterlockedDecrementAcquire16
+      InterlockedDecrementAcquire16 equ <_InterlockedDecrement16>
+      endif
+      ifndef InterlockedDecrementRelease16
+      InterlockedDecrementRelease16 equ <_InterlockedDecrement16>
+      endif
+      ifndef InterlockedDecrementNoFence16
+      InterlockedDecrementNoFence16 equ <_InterlockedDecrement16>
+      endif
+      ifndef InterlockedCompareExchange16
+      InterlockedCompareExchange16 equ <_InterlockedCompareExchange16>
+      endif
+      ifndef InterlockedCompareExchangeAcquire16
+      InterlockedCompareExchangeAcquire16 equ <_InterlockedCompareExchange16>
+      endif
+      ifndef InterlockedCompareExchangeRelease16
+      InterlockedCompareExchangeRelease16 equ <_InterlockedCompareExchange16>
+      endif
+      ifndef InterlockedCompareExchangeNoFence16
+      InterlockedCompareExchangeNoFence16 equ <_InterlockedCompareExchange16>
+      endif
+      ifndef InterlockedCompareExchange64
+      InterlockedCompareExchange64 equ <_InterlockedCompareExchange64>
+      endif
+      ifndef InterlockedCompareExchangeAcquire64
+      InterlockedCompareExchangeAcquire64 equ <_InterlockedCompareExchange64>
+      endif
+      ifndef InterlockedCompareExchangeRelease64
+      InterlockedCompareExchangeRelease64 equ <_InterlockedCompareExchange64>
+      endif
+      ifndef InterlockedCompareExchangeNoFence64
+      InterlockedCompareExchangeNoFence64 equ <_InterlockedCompareExchange64>
+      endif
+      @ProtoOnce InterlockedIncrement16, <WIN_STD_CALL_CONV :ptr SHORT_>
+      @ProtoOnce InterlockedDecrement16, <WIN_STD_CALL_CONV :ptr SHORT_>
+      @ProtoOnce InterlockedCompareExchange16, <WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_, :SHORT_>
+      @ProtoOnce InterlockedCompareExchange64, <WIN_STD_CALL_CONV :ptr LONG64, :LONG64, :LONG64>
+      ifndef InterlockedAnd
       InterlockedAnd equ <_InterlockedAnd>
+      endif
+      ifndef InterlockedAndAcquire
       InterlockedAndAcquire equ <_InterlockedAnd>
+      endif
+      ifndef InterlockedAndRelease
       InterlockedAndRelease equ <_InterlockedAnd>
+      endif
+      ifndef InterlockedAndNoFence
       InterlockedAndNoFence equ <_InterlockedAnd>
+      endif
+      ifndef InterlockedOr
       InterlockedOr equ <_InterlockedOr>
+      endif
+      ifndef InterlockedOrAcquire
       InterlockedOrAcquire equ <_InterlockedOr>
+      endif
+      ifndef InterlockedOrRelease
       InterlockedOrRelease equ <_InterlockedOr>
+      endif
+      ifndef InterlockedOrNoFence
       InterlockedOrNoFence equ <_InterlockedOr>
+      endif
+      ifndef InterlockedXor
       InterlockedXor equ <_InterlockedXor>
+      endif
+      ifndef InterlockedXorAcquire
       InterlockedXorAcquire equ <_InterlockedXor>
+      endif
+      ifndef InterlockedXorRelease
       InterlockedXorRelease equ <_InterlockedXor>
+      endif
+      ifndef InterlockedXorNoFence
       InterlockedXorNoFence equ <_InterlockedXor>
+      endif
+      ifndef InterlockedIncrement
       InterlockedIncrement equ <_InterlockedIncrement>
+      endif
+      ifndef InterlockedIncrementAcquire
       InterlockedIncrementAcquire equ <_InterlockedIncrement>
+      endif
+      ifndef InterlockedIncrementRelease
       InterlockedIncrementRelease equ <_InterlockedIncrement>
+      endif
+      ifndef InterlockedIncrementNoFence
       InterlockedIncrementNoFence equ <_InterlockedIncrement>
+      endif
+      ifndef InterlockedDecrement
       InterlockedDecrement equ <_InterlockedDecrement>
+      endif
+      ifndef InterlockedDecrementAcquire
       InterlockedDecrementAcquire equ <_InterlockedDecrement>
+      endif
+      ifndef InterlockedDecrementRelease
       InterlockedDecrementRelease equ <_InterlockedDecrement>
+      endif
+      ifndef InterlockedDecrementNoFence
       InterlockedDecrementNoFence equ <_InterlockedDecrement>
+      endif
+      ifndef InterlockedAdd
       InterlockedAdd equ <_InlineInterlockedAdd>
+      endif
+      ifndef InterlockedAddAcquire
       InterlockedAddAcquire equ <_InlineInterlockedAdd>
+      endif
+      ifndef InterlockedAddRelease
       InterlockedAddRelease equ <_InlineInterlockedAdd>
+      endif
+      ifndef InterlockedAddNoFence
       InterlockedAddNoFence equ <_InlineInterlockedAdd>
+      endif
+      ifndef InterlockedAddNoFence64
       InterlockedAddNoFence64 equ <_InlineInterlockedAdd64>
+      endif
+      ifndef InterlockedExchange
       InterlockedExchange equ <_InterlockedExchange>
+      endif
+      ifndef InterlockedExchangeAcquire
       InterlockedExchangeAcquire equ <_InterlockedExchange>
+      endif
+      ifndef InterlockedExchangeNoFence
       InterlockedExchangeNoFence equ <_InterlockedExchange>
+      endif
+      ifndef InterlockedExchangeAdd
       InterlockedExchangeAdd equ <_InterlockedExchangeAdd>
+      endif
+      ifndef InterlockedExchangeAddAcquire
       InterlockedExchangeAddAcquire equ <_InterlockedExchangeAdd>
+      endif
+      ifndef InterlockedExchangeAddRelease
       InterlockedExchangeAddRelease equ <_InterlockedExchangeAdd>
+      endif
+      ifndef InterlockedExchangeAddNoFence
       InterlockedExchangeAddNoFence equ <_InterlockedExchangeAdd>
+      endif
+      ifndef InterlockedCompareExchange
       InterlockedCompareExchange equ <_InterlockedCompareExchange>
+      endif
+      ifndef InterlockedCompareExchangeAcquire
       InterlockedCompareExchangeAcquire equ <_InterlockedCompareExchange>
+      endif
+      ifndef InterlockedCompareExchangeRelease
       InterlockedCompareExchangeRelease equ <_InterlockedCompareExchange>
+      endif
+      ifndef InterlockedCompareExchangeNoFence
       InterlockedCompareExchangeNoFence equ <_InterlockedCompareExchange>
+      endif
+      ifndef InterlockedExchange16
       InterlockedExchange16 equ <_InterlockedExchange16>
+      endif
+      @ProtoOnce InterlockedAnd, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce InterlockedOr, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce InterlockedXor, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce InterlockedIncrement, <c :ptr LONG>
+      @ProtoOnce InterlockedDecrement, <c :ptr LONG>
+      @ProtoOnce InterlockedExchange, <c :ptr LONG, :LONG>
+      @ProtoOnce InterlockedExchangeAdd, <c :ptr LONG, :LONG>
+      _InlineInterlockedAdd proto WIN_STD_CALL_CONV :ptr LONG, :LONG
+      @ProtoOnce InterlockedCompareExchange, <c :ptr LONG, :LONG, :LONG>
+      _InlineInterlockedExchangePointer proto WIN_STD_CALL_CONV :ptr PVOID, :PVOID
+      ifndef InterlockedExchangePointer
       InterlockedExchangePointer equ <_InlineInterlockedExchangePointer>
+      endif
+      ifndef InterlockedExchangePointerAcquire
       InterlockedExchangePointerAcquire equ <_InlineInterlockedExchangePointer>
+      endif
       InterlockedExchangePointerRelease equ <_InlineInterlockedExchangePointer>
+      ifndef InterlockedExchangePointerNoFence
       InterlockedExchangePointerNoFence equ <_InlineInterlockedExchangePointer>
+      endif
+      _InlineInterlockedCompareExchangePointer proto WIN_STD_CALL_CONV :ptr PVOID, :PVOID, :PVOID
+      ifndef InterlockedCompareExchangePointer
       InterlockedCompareExchangePointer equ <_InlineInterlockedCompareExchangePointer>
+      endif
+      ifndef InterlockedCompareExchangePointerAcquire
       InterlockedCompareExchangePointerAcquire equ <_InlineInterlockedCompareExchangePointer>
+      endif
+      ifndef InterlockedCompareExchangePointerRelease
       InterlockedCompareExchangePointerRelease equ <_InlineInterlockedCompareExchangePointer>
+      endif
+      ifndef InterlockedCompareExchangePointerNoFence
       InterlockedCompareExchangePointerNoFence equ <_InlineInterlockedCompareExchangePointer>
-      if  not Defined(_MANAGED)
-        if (_MSC_VER ge 1600)
-          InterlockedExchange8 equ <_InterlockedExchange8>
-          InterlockedExchange16 equ <_InterlockedExchange16>
+      endif
+      ifndef InterlockedExchange8
+      InterlockedExchange8 equ <_InterlockedExchange8>
+      endif
+      ifndef InterlockedExchange16
+      InterlockedExchange16 equ <_InterlockedExchange16>
+      endif
+      ifndef InterlockedExchangeNoFence8
+      InterlockedExchangeNoFence8 equ <InterlockedExchange8>
+      endif
+      ifndef InterlockedExchangeAcquire8
+      InterlockedExchangeAcquire8 equ <InterlockedExchange8>
+      endif
+      @ProtoOnce InterlockedExchange8, <WIN_STD_CALL_CONV :ptr CHAR, :CHAR>
+      @ProtoOnce InterlockedExchange16, <WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_>
+      if _MSC_FULL_VER ge 140041204
+        ifndef InterlockedExchangeAdd8
+        InterlockedExchangeAdd8 equ <_InterlockedExchangeAdd8>
         endif
-        if _MSC_FULL_VER ge 140041204
-          InterlockedExchangeAdd8 equ <_InterlockedExchangeAdd8>
-          InterlockedAnd8 equ <_InterlockedAnd8>
-          InterlockedOr8 equ <_InterlockedOr8>
-          InterlockedXor8 equ <_InterlockedXor8>
-          InterlockedAnd16 equ <_InterlockedAnd16>
-          InterlockedOr16 equ <_InterlockedOr16>
-          InterlockedXor16 equ <_InterlockedXor16>
-          InterlockedCompareExchange16 equ <_InterlockedCompareExchange16>
-          InterlockedIncrement16 equ <_InterlockedIncrement16>
-          InterlockedDecrement16 equ <_InterlockedDecrement16>
-          _InterlockedAnd16 proto c :ptr SHORT_, :SHORT_
-          _InterlockedCompareExchange16 proto WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_, :SHORT_
-          _InterlockedOr16 proto WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_
-          _InterlockedIncrement16 proto WIN_STD_CALL_CONV :ptr SHORT_
-          _InterlockedDecrement16 proto WIN_STD_CALL_CONV :ptr SHORT_
+        ifndef InterlockedAnd8
+        InterlockedAnd8 equ <_InterlockedAnd8>
         endif
-        InterlockedCompareExchange64 equ <_InterlockedCompareExchange64>
-        InterlockedAnd64 equ <_InlineInterlockedAnd64>
-        InterlockedAnd64Acquire equ <_InlineInterlockedAnd64>
-        InterlockedAnd64Release equ <_InlineInterlockedAnd64>
-        InterlockedAnd64NoFence equ <_InlineInterlockedAnd64>
-        InterlockedAdd64 equ <_InlineInterlockedAdd64>
-        InterlockedAddAcquire64 equ <_InlineInterlockedAdd64>
-        InterlockedAddRelease64 equ <_InlineInterlockedAdd64>
-        InterlockedAddNoFence64 equ <_InlineInterlockedAdd64>
+        ifndef InterlockedAndAcquire8
+        InterlockedAndAcquire8 equ <_InterlockedAnd8>
+        endif
+        ifndef InterlockedAndRelease8
+        InterlockedAndRelease8 equ <_InterlockedAnd8>
+        endif
+        ifndef InterlockedAndNoFence8
+        InterlockedAndNoFence8 equ <_InterlockedAnd8>
+        endif
+        ifndef InterlockedOr8
+        InterlockedOr8 equ <_InterlockedOr8>
+        endif
+        ifndef InterlockedOrAcquire8
+        InterlockedOrAcquire8 equ <_InterlockedOr8>
+        endif
+        ifndef InterlockedOrRelease8
+        InterlockedOrRelease8 equ <_InterlockedOr8>
+        endif
+        ifndef InterlockedOrNoFence8
+        InterlockedOrNoFence8 equ <_InterlockedOr8>
+        endif
+        ifndef InterlockedXor8
+        InterlockedXor8 equ <_InterlockedXor8>
+        endif
+        ifndef InterlockedXorAcquire8
+        InterlockedXorAcquire8 equ <_InterlockedXor8>
+        endif
+        ifndef InterlockedXorRelease8
+        InterlockedXorRelease8 equ <_InterlockedXor8>
+        endif
+        ifndef InterlockedXorNoFence8
+        InterlockedXorNoFence8 equ <_InterlockedXor8>
+        endif
+        ifndef InterlockedAnd16
+        InterlockedAnd16 equ <_InterlockedAnd16>
+        endif
+        ifndef InterlockedOr16
+        InterlockedOr16 equ <_InterlockedOr16>
+        endif
+        ifndef InterlockedXor16
+        InterlockedXor16 equ <_InterlockedXor16>
+        endif
+        ifndef InterlockedCompareExchange16
+        InterlockedCompareExchange16 equ <_InterlockedCompareExchange16>
+        endif
+        ifndef InterlockedIncrement16
+        InterlockedIncrement16 equ <_InterlockedIncrement16>
+        endif
+        ifndef InterlockedDecrement16
+        InterlockedDecrement16 equ <_InterlockedDecrement16>
+        endif
+        @ProtoOnce InterlockedExchangeAdd8, <WIN_STD_CALL_CONV :ptr SBYTE, :SBYTE>
+        @ProtoOnce InterlockedAnd8, <WIN_STD_CALL_CONV :ptr SBYTE, :SBYTE>
+        @ProtoOnce InterlockedOr8, <WIN_STD_CALL_CONV :ptr SBYTE, :SBYTE>
+        @ProtoOnce InterlockedXor8, <WIN_STD_CALL_CONV :ptr SBYTE, :SBYTE>
+        _InterlockedAnd16 proto WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_
+        @ProtoOnce InterlockedXor16, <WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_>
+        _InterlockedCompareExchange16 proto WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_, :SHORT_
+        _InterlockedOr16 proto WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_
+        _InterlockedIncrement16 proto WIN_STD_CALL_CONV :ptr SHORT_
+        _InterlockedDecrement16 proto WIN_STD_CALL_CONV :ptr SHORT_
+      endif
+      ifndef InterlockedCompareExchange64
+      InterlockedCompareExchange64 equ <_InterlockedCompareExchange64>
+      endif
+      _InlineInterlockedAnd64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
+      ifndef InterlockedAnd64
+      InterlockedAnd64 equ <_InlineInterlockedAnd64>
+      endif
+      ifndef InterlockedAnd64Acquire
+      InterlockedAnd64Acquire equ <_InlineInterlockedAnd64>
+      endif
+      ifndef InterlockedAnd64Release
+      InterlockedAnd64Release equ <_InlineInterlockedAnd64>
+      endif
+      ifndef InterlockedAnd64NoFence
+      InterlockedAnd64NoFence equ <_InlineInterlockedAnd64>
+      endif
+      @ProtoOnce _InlineInterlockedAdd64, <WIN_STD_CALL_CONV :ptr LONG64, :LONG64>
+      ifndef InterlockedAdd64
+      InterlockedAdd64 equ <_InlineInterlockedAdd64>
+      endif
+      ifndef InterlockedAddAcquire64
+      InterlockedAddAcquire64 equ <_InlineInterlockedAdd64>
+      endif
+      ifndef InterlockedAddRelease64
+      InterlockedAddRelease64 equ <_InlineInterlockedAdd64>
+      endif
+      ifndef InterlockedAddNoFence64
+      InterlockedAddNoFence64 equ <_InlineInterlockedAdd64>
       endif
       InterlockedExchangeAddSizeT macro a, b
         exitm <InterlockedExchangeAdd (a, b)>
@@ -2355,104 +3090,185 @@ ifndef _WINNT_
         exitm <InterlockedDecrement (a)>
       endm
       _InterlockedXor proto WIN_STD_CALL_CONV :ptr LONG, :LONG
+      ifndef InterlockedXor
       InterlockedXor equ <_InterlockedXor>
-      if  not Defined(_MANAGED)
-        InterlockedOr64 equ <_InlineInterlockedOr64>
-        InterlockedXor64 equ <_InlineInterlockedXor64>
-        InterlockedIncrement64 equ <_InlineInterlockedIncrement64>
-        InterlockedIncrementAcquire64 equ <InterlockedIncrement64>
-        InterlockedIncrementRelease64 equ <InterlockedIncrement64>
-        InterlockedIncrementNoFence64 equ <InterlockedIncrement64>
-        InterlockedDecrement64 equ <_InlineInterlockedDecrement64>
-        InterlockedDecrementAcquire64 equ <InterlockedDecrement64>
-        InterlockedDecrementRelease64 equ <InterlockedDecrement64>
-        InterlockedDecrementNoFence64 equ <InterlockedDecrement64>
-        InterlockedExchange64 equ <_InlineInterlockedExchange64>
-        InterlockedExchangeAcquire64 equ <InterlockedExchange64>
-        InterlockedExchangeNoFence64 equ <_InlineInterlockedExchange64>
-        InterlockedExchangeAdd64 equ <_InlineInterlockedExchangeAdd64>
-        InterlockedExchangeAddNoFence64 equ <_InlineInterlockedExchangeAdd64>
-        __incfsbyte proto WIN_STD_CALL_CONV :DWORD
-        __addfsbyte proto WIN_STD_CALL_CONV :DWORD, :BYTE
-        __incfsword proto WIN_STD_CALL_CONV :DWORD
-        __addfsword proto WIN_STD_CALL_CONV :DWORD, :WORD
-        __incfsdword proto WIN_STD_CALL_CONV :DWORD
-        __addfsdword proto WIN_STD_CALL_CONV :DWORD, :DWORD
       endif
-      if  not Defined(_M_CEE_PURE)
-        if _MSC_VER ge 1500
-          CpuIdEx equ <__cpuidex>
-          __cpuidex proto WIN_STD_CALL_CONV :ptr SDWORD, :SDWORD, :SDWORD
-        endif
-        __readfsbyte proto WIN_STD_CALL_CONV :DWORD
-        __readfsword proto WIN_STD_CALL_CONV :DWORD
-        __readfsdword proto WIN_STD_CALL_CONV :DWORD
-        __writefsbyte proto WIN_STD_CALL_CONV :DWORD, :BYTE
-        __writefsword proto WIN_STD_CALL_CONV :DWORD, :WORD
-        __writefsdword proto WIN_STD_CALL_CONV :DWORD, :DWORD
+      _InlineInterlockedOr64 proto WIN_STD_CALL_CONV :ptr LONGLONG, :LONGLONG
+      ifndef InterlockedOr64
+      InterlockedOr64 equ <_InlineInterlockedOr64>
       endif
+      _InlineInterlockedXor64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
+      ifndef InterlockedXor64
+      InterlockedXor64 equ <_InlineInterlockedXor64>
+      endif
+      _InlineInterlockedIncrement64 proto WIN_STD_CALL_CONV :ptr LONGLONG
+      ifndef InterlockedIncrement64
+      InterlockedIncrement64 equ <_InlineInterlockedIncrement64>
+      endif
+      ifndef InterlockedIncrementAcquire64
+      InterlockedIncrementAcquire64 equ <InterlockedIncrement64>
+      endif
+      ifndef InterlockedIncrementRelease64
+      InterlockedIncrementRelease64 equ <InterlockedIncrement64>
+      endif
+      ifndef InterlockedIncrementNoFence64
+      InterlockedIncrementNoFence64 equ <InterlockedIncrement64>
+      endif
+      _InlineInterlockedDecrement64 proto WIN_STD_CALL_CONV :ptr LONGLONG
+      ifndef InterlockedDecrement64
+      InterlockedDecrement64 equ <_InlineInterlockedDecrement64>
+      endif
+      ifndef InterlockedDecrementAcquire64
+      InterlockedDecrementAcquire64 equ <InterlockedDecrement64>
+      endif
+      ifndef InterlockedDecrementRelease64
+      InterlockedDecrementRelease64 equ <InterlockedDecrement64>
+      endif
+      ifndef InterlockedDecrementNoFence64
+      InterlockedDecrementNoFence64 equ <InterlockedDecrement64>
+      endif
+      _InlineInterlockedExchange64 proto WIN_STD_CALL_CONV :ptr LONGLONG, :LONGLONG
+      ifndef InterlockedExchange64
+      InterlockedExchange64 equ <_InlineInterlockedExchange64>
+      endif
+      ifndef InterlockedExchangeAcquire64
+      InterlockedExchangeAcquire64 equ <InterlockedExchange64>
+      endif
+      ifndef InterlockedExchangeNoFence64
+      InterlockedExchangeNoFence64 equ <_InlineInterlockedExchange64>
+      endif
+      _InlineInterlockedExchangeAdd64 proto WIN_STD_CALL_CONV :ptr LONGLONG, :LONGLONG
+      ifndef InterlockedExchangeAdd64
+      InterlockedExchangeAdd64 equ <_InlineInterlockedExchangeAdd64>
+      endif
+      ifndef InterlockedExchangeAddNoFence64
+      InterlockedExchangeAddNoFence64 equ <_InlineInterlockedExchangeAdd64>
+      endif
+      __incfsbyte proto WIN_STD_CALL_CONV :DWORD
+      __addfsbyte proto WIN_STD_CALL_CONV :DWORD, :BYTE
+      __incfsword proto WIN_STD_CALL_CONV :DWORD
+      __addfsword proto WIN_STD_CALL_CONV :DWORD, :WORD
+      __incfsdword proto WIN_STD_CALL_CONV :DWORD
+      __addfsdword proto WIN_STD_CALL_CONV :DWORD, :DWORD
+      ifndef CpuIdEx
+      CpuIdEx equ <__cpuidex>
+      endif
+      @ProtoOnce __cpuidex, <WIN_STD_CALL_CONV :ptr SDWORD, :SDWORD, :SDWORD>
+      __readfsbyte proto WIN_STD_CALL_CONV :DWORD
+      __readfsword proto WIN_STD_CALL_CONV :DWORD
+      __readfsdword proto WIN_STD_CALL_CONV :DWORD
+      __writefsbyte proto WIN_STD_CALL_CONV :DWORD, :BYTE
+      __writefsword proto WIN_STD_CALL_CONV :DWORD, :WORD
+      __writefsdword proto WIN_STD_CALL_CONV :DWORD, :DWORD
       if  not Defined(_MANAGED) and  not Defined(_M_HYBRID_X86_ARM64)
-        _mm_pause proto WIN_STD_CALL_CONV
+        @ProtoOnce _mm_pause, <WIN_STD_CALL_CONV>
+        ifndef YieldProcessor
         YieldProcessor equ <_mm_pause>
+        endif
       endif
-      ifdef __cplusplus
-        ;[...]
-      endif
+      ;[...]
     endif
     if  not Defined(MIDL_PASS) and Defined(_M_IX86)
       if  not Defined(_M_CEE_PURE) and  not Defined(_M_HYBRID_X86_ARM64)
+        MemoryBarrier proto WIN_STD_CALL_CONV
       endif
       if  not Defined(_M_HYBRID_X86_ARM64)
+        ifndef _MM_HINT_T0
         _MM_HINT_T0 equ 1
+        endif
+        ifndef _MM_HINT_T1
         _MM_HINT_T1 equ 2
+        endif
+        ifndef _MM_HINT_T2
         _MM_HINT_T2 equ 3
+        endif
+        ifndef _MM_HINT_NTA
         _MM_HINT_NTA equ 0
-        _mm_prefetch proto WIN_STD_CALL_CONV :ptr CHAR, :SDWORD
+        endif
+        @ProtoOnce _mm_prefetch, <WIN_STD_CALL_CONV :ptr CHAR, :SDWORD>
+        ifndef PF_TEMPORAL_LEVEL_1
         PF_TEMPORAL_LEVEL_1 equ <_MM_HINT_T0>
+        endif
+        ifndef PF_TEMPORAL_LEVEL_2
         PF_TEMPORAL_LEVEL_2 equ <_MM_HINT_T1>
+        endif
+        ifndef PF_TEMPORAL_LEVEL_3
         PF_TEMPORAL_LEVEL_3 equ <_MM_HINT_T2>
+        endif
+        ifndef PF_NON_TEMPORAL_LEVEL_ALL
         PF_NON_TEMPORAL_LEVEL_ALL equ <_MM_HINT_NTA>
+        endif
         PreFetchCacheLine macro l, a
-          exitm <_mm_prefetch ((CHAR CONST *) a, l)>
+          .err <PreFetchCacheLine: C code, not translated>
+          exitm <0>
         endm
         PrefetchForWrite macro p
           exitm <>
         endm
         ReadForWriteAccess macro p
-          exitm <(* (p))>
+          .err <ReadForWriteAccess: C code, not translated>
+          exitm <0>
         endm
-        if  not Defined(_MANAGED)
-          ReadPMC equ <__readpmc>
-          __readpmc proto WIN_STD_CALL_CONV :DWORD
-          ReadTimeStampCounter macro
-            exitm <__rdtsc ()>
-          endm
-          __rdtsc proto WIN_STD_CALL_CONV
+        ifndef ReadPMC
+        ReadPMC equ <__readpmc>
         endif
+        @ProtoOnce __readpmc, <WIN_STD_CALL_CONV :DWORD>
+        ReadTimeStampCounter macro 
+          exitm <__rdtsc ()>
+        endm
+        @ProtoOnce __rdtsc, <WIN_STD_CALL_CONV>
       endif
-      if  not Defined(_MANAGED)
-      endif
+      @ProtoOnce GetFiberData, <WIN_STD_CALL_CONV>
+      @ProtoOnce GetCurrentFiber, <WIN_STD_CALL_CONV>
     endif
+    ifndef EXCEPTION_READ_FAULT
     EXCEPTION_READ_FAULT equ 0
+    endif
+    ifndef EXCEPTION_WRITE_FAULT
     EXCEPTION_WRITE_FAULT equ 1
+    endif
+    ifndef EXCEPTION_EXECUTE_FAULT
     EXCEPTION_EXECUTE_FAULT equ 8
+    endif
     SIZE_OF_80387_REGISTERS equ 80
-    if  not Defined(RC_INVOKED)
-      CONTEXT_i386 equ 00010000h
-      CONTEXT_i486 equ 00010000h
-      CONTEXT_CONTROL equ (CONTEXT_i386 or 00000001h)
-      CONTEXT_INTEGER equ (CONTEXT_i386 or 00000002h)
-      CONTEXT_SEGMENTS equ (CONTEXT_i386 or 00000004h)
-      CONTEXT_FLOATING_POINT equ (CONTEXT_i386 or 00000008h)
-      CONTEXT_DEBUG_REGISTERS equ (CONTEXT_i386 or 00000010h)
-      CONTEXT_EXTENDED_REGISTERS equ (CONTEXT_i386 or 00000020h)
-      CONTEXT_FULL equ <(CONTEXT_CONTROL or CONTEXT_INTEGER or CONTEXT_SEGMENTS)>
-      CONTEXT_ALL equ <(CONTEXT_CONTROL or CONTEXT_INTEGER or CONTEXT_SEGMENTS or CONTEXT_FLOATING_POINT or CONTEXT_DEBUG_REGISTERS or CONTEXT_EXTENDED_REGISTERS)>
-      CONTEXT_XSTATE equ (CONTEXT_i386 or 00000040h)
-      CONTEXT_EXCEPTION_ACTIVE equ 08000000h
-      CONTEXT_SERVICE_ACTIVE equ 10000000h
-      CONTEXT_EXCEPTION_REQUEST equ 40000000h
-      CONTEXT_EXCEPTION_REPORTING equ 80000000h
+    CONTEXT_i386 equ 00010000h
+    CONTEXT_i486 equ 00010000h
+    ifndef CONTEXT_CONTROL
+    CONTEXT_CONTROL equ (CONTEXT_i386 or 00000001h)
+    endif
+    ifndef CONTEXT_INTEGER
+    CONTEXT_INTEGER equ (CONTEXT_i386 or 00000002h)
+    endif
+    ifndef CONTEXT_SEGMENTS
+    CONTEXT_SEGMENTS equ (CONTEXT_i386 or 00000004h)
+    endif
+    ifndef CONTEXT_FLOATING_POINT
+    CONTEXT_FLOATING_POINT equ (CONTEXT_i386 or 00000008h)
+    endif
+    ifndef CONTEXT_DEBUG_REGISTERS
+    CONTEXT_DEBUG_REGISTERS equ (CONTEXT_i386 or 00000010h)
+    endif
+    CONTEXT_EXTENDED_REGISTERS equ (CONTEXT_i386 or 00000020h)
+    ifndef CONTEXT_FULL
+    CONTEXT_FULL equ (CONTEXT_CONTROL or CONTEXT_INTEGER or CONTEXT_SEGMENTS)
+    endif
+    ifndef CONTEXT_ALL
+    CONTEXT_ALL equ (CONTEXT_CONTROL or CONTEXT_INTEGER or CONTEXT_SEGMENTS or CONTEXT_FLOATING_POINT or CONTEXT_DEBUG_REGISTERS or CONTEXT_EXTENDED_REGISTERS)
+    endif
+    ifndef CONTEXT_XSTATE
+    CONTEXT_XSTATE equ (CONTEXT_i386 or 00000040h)
+    endif
+    ifndef CONTEXT_EXCEPTION_ACTIVE
+    CONTEXT_EXCEPTION_ACTIVE equ 08000000h
+    endif
+    ifndef CONTEXT_SERVICE_ACTIVE
+    CONTEXT_SERVICE_ACTIVE equ 10000000h
+    endif
+    ifndef CONTEXT_EXCEPTION_REQUEST
+    CONTEXT_EXCEPTION_REQUEST equ 40000000h
+    endif
+    ifndef CONTEXT_EXCEPTION_REPORTING
+    CONTEXT_EXCEPTION_REPORTING equ 80000000h
     endif
     FLOATING_SAVE_AREA struct
       ControlWord DWORD ?
@@ -2468,10 +3284,8 @@ ifndef _WINNT_
     _FLOATING_SAVE_AREA typedef FLOATING_SAVE_AREA
     PFLOATING_SAVE_AREA typedef ptr FLOATING_SAVE_AREA
     MAXIMUM_SUPPORTED_EXTENSION equ 512
-    if  not Defined(__midl) and  not Defined(MIDL_PASS)
-    endif
-    include pshpack4.inc
-    CONTEXT struct
+    @PackPush 4
+    CONTEXT struct @Align
       ContextFlags DWORD ?
       Dr0_ DWORD ?
       Dr1_ DWORD ?
@@ -2498,14 +3312,13 @@ ifndef _WINNT_
       SegSs DWORD ?
       ExtendedRegisters BYTE MAXIMUM_SUPPORTED_EXTENSION dup (?)
     CONTEXT ends
-
-;    _CONTEXT typedef CONTEXT
+    _CONTEXT typedef CONTEXT
     PCONTEXT typedef ptr CONTEXT
-    include poppack.inc
+    @PackPop
   endif
   ifndef _LDT_ENTRY_DEFINED
     _LDT_ENTRY_DEFINED equ <>
-    LDT_ENTRY struct
+    LDT_ENTRY struct @Align
       LimitLow WORD ?
       BaseLow WORD ?
       union HighWord_
@@ -2516,79 +3329,181 @@ ifndef _WINNT_
           BaseHi BYTE ?
         ends
         struct Bits
-          Bits_??0 record BaseMid_??0:8, Type_??0:5, Dpl_??0:2, Pres_??0:1, LimitHi_??0:4, Sys_??0:1, Reserved_0_??0:1, Default_Big_??0:1, Granularity_??0:1, BaseHi_??0:8
-          Bits_??0 <>
+          LDT_ENTRY_Bits_REC record LDT_ENTRY_Bits_REC_BaseHi:8, LDT_ENTRY_Bits_REC_Granularity:1, LDT_ENTRY_Bits_REC_Default_Big:1, LDT_ENTRY_Bits_REC_Reserved_0:1, LDT_ENTRY_Bits_REC_Sys:1, LDT_ENTRY_Bits_REC_LimitHi:4, LDT_ENTRY_Bits_REC_Pres:1, LDT_ENTRY_Bits_REC_Dpl:2, LDT_ENTRY_Bits_REC_Type:5, LDT_ENTRY_Bits_REC_BaseMid:8
+          ifdef __UASM__
+          Bits_BITS LDT_ENTRY_Bits_REC <>
+          else
+          Bits_BITS DWORD ?
+          endif
         ends
       ends
     LDT_ENTRY ends
     _LDT_ENTRY typedef LDT_ENTRY
     PLDT_ENTRY typedef ptr LDT_ENTRY
   endif
+  if Defined(_X86_)
+    KNONVOLATILE_CONTEXT_POINTERS struct @Align
+      Dummy DWORD ?
+    KNONVOLATILE_CONTEXT_POINTERS ends
+    _KNONVOLATILE_CONTEXT_POINTERS typedef KNONVOLATILE_CONTEXT_POINTERS
+    PKNONVOLATILE_CONTEXT_POINTERS typedef ptr KNONVOLATILE_CONTEXT_POINTERS
+  endif
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    if  not Defined(RC_INVOKED) and  not Defined(MIDL_PASS)
-      if ((Defined(_M_AMD64) or Defined(_M_IX86)) and  not Defined(_M_HYBRID_X86_ARM64)) or Defined(_M_CEE_PURE)
-        ifdef __cplusplus
-          ;[...]
-        endif
-        ifdef __cplusplus
-          ;[...]
-        endif
+    if ((Defined(_M_AMD64) or Defined(_M_IX86)) and  not Defined(_M_HYBRID_X86_ARM64) and  not Defined(_M_ARM64EC)) or Defined(_M_CEE_PURE)
+      ;[...]
+      @ProtoOnce ReadAcquire8, <WIN_STD_CALL_CONV :ptr CHAR>
+      @ProtoOnce ReadNoFence8, <WIN_STD_CALL_CONV :ptr CHAR>
+      @ProtoOnce WriteRelease8, <WIN_STD_CALL_CONV :ptr CHAR, :CHAR>
+      @ProtoOnce WriteNoFence8, <WIN_STD_CALL_CONV :ptr CHAR, :CHAR>
+      @ProtoOnce ReadAcquire16, <WIN_STD_CALL_CONV :ptr SHORT_>
+      @ProtoOnce ReadNoFence16, <WIN_STD_CALL_CONV :ptr SHORT_>
+      @ProtoOnce WriteRelease16, <WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_>
+      @ProtoOnce WriteNoFence16, <WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_>
+      @ProtoOnce ReadAcquire, <WIN_STD_CALL_CONV :ptr LONG>
+      @ProtoOnce ReadNoFence, <WIN_STD_CALL_CONV :ptr LONG>
+      @ProtoOnce WriteRelease, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce WriteNoFence, <WIN_STD_CALL_CONV :ptr LONG, :LONG>
+      @ProtoOnce ReadAcquire64, <WIN_STD_CALL_CONV :ptr LONG64>
+      @ProtoOnce ReadNoFence64, <WIN_STD_CALL_CONV :ptr LONG64>
+      @ProtoOnce WriteRelease64, <WIN_STD_CALL_CONV :ptr LONG64, :LONG64>
+      @ProtoOnce WriteNoFence64, <WIN_STD_CALL_CONV :ptr LONG64, :LONG64>
+    endif
+    ReadRaw8 proto WIN_STD_CALL_CONV :ptr CHAR
+    WriteRaw8 proto WIN_STD_CALL_CONV :ptr CHAR, :CHAR
+    ReadRaw16 proto WIN_STD_CALL_CONV :ptr SHORT_
+    WriteRaw16 proto WIN_STD_CALL_CONV :ptr SHORT_, :SHORT_
+    ReadRaw proto WIN_STD_CALL_CONV :ptr LONG
+    WriteRaw proto WIN_STD_CALL_CONV :ptr LONG, :LONG
+    ReadRaw64 proto WIN_STD_CALL_CONV :ptr LONG64
+    WriteRaw64 proto WIN_STD_CALL_CONV :ptr LONG64, :LONG64
+    ReadUCharAcquire proto WIN_STD_CALL_CONV :ptr BYTE
+    ReadUCharNoFence proto WIN_STD_CALL_CONV :ptr BYTE
+    ReadBooleanAcquire proto WIN_STD_CALL_CONV :ptr BOOLEAN
+    ReadBooleanNoFence proto WIN_STD_CALL_CONV :ptr BOOLEAN
+    ReadUCharRaw proto WIN_STD_CALL_CONV :ptr BYTE
+    WriteUCharRelease proto WIN_STD_CALL_CONV :ptr BYTE, :BYTE
+    WriteUCharNoFence proto WIN_STD_CALL_CONV :ptr BYTE, :BYTE
+    WriteBooleanRelease proto WIN_STD_CALL_CONV :ptr BOOLEAN, :BOOLEAN
+    WriteBooleanNoFence proto WIN_STD_CALL_CONV :ptr BOOLEAN, :BOOLEAN
+    WriteUCharRaw proto WIN_STD_CALL_CONV :ptr BYTE, :BYTE
+    ReadUShortAcquire proto WIN_STD_CALL_CONV :ptr WORD
+    ReadUShortNoFence proto WIN_STD_CALL_CONV :ptr WORD
+    ReadUShortRaw proto WIN_STD_CALL_CONV :ptr WORD
+    WriteUShortRelease proto WIN_STD_CALL_CONV :ptr WORD, :WORD
+    WriteUShortNoFence proto WIN_STD_CALL_CONV :ptr WORD, :WORD
+    WriteUShortRaw proto WIN_STD_CALL_CONV :ptr WORD, :WORD
+    ReadULongAcquire proto WIN_STD_CALL_CONV :ptr DWORD
+    ReadULongNoFence proto WIN_STD_CALL_CONV :ptr DWORD
+    ReadULongRaw proto WIN_STD_CALL_CONV :ptr DWORD
+    WriteULongRelease proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD
+    WriteULongNoFence proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD
+    WriteULongRaw proto WIN_STD_CALL_CONV :ptr DWORD, :DWORD
+    ReadInt32Acquire proto WIN_STD_CALL_CONV :ptr INT32
+    ReadInt32NoFence proto WIN_STD_CALL_CONV :ptr INT32
+    ReadInt32Raw proto WIN_STD_CALL_CONV :ptr INT32
+    WriteInt32Release proto WIN_STD_CALL_CONV :ptr INT32, :INT32
+    WriteInt32NoFence proto WIN_STD_CALL_CONV :ptr INT32, :INT32
+    WriteInt32Raw proto WIN_STD_CALL_CONV :ptr INT32, :INT32
+    ReadUInt32Acquire proto WIN_STD_CALL_CONV :ptr UINT32
+    ReadUInt32NoFence proto WIN_STD_CALL_CONV :ptr UINT32
+    ReadUInt32Raw proto WIN_STD_CALL_CONV :ptr UINT32
+    WriteUInt32Release proto WIN_STD_CALL_CONV :ptr UINT32, :UINT32
+    WriteUInt32NoFence proto WIN_STD_CALL_CONV :ptr UINT32, :UINT32
+    WriteUInt32Raw proto WIN_STD_CALL_CONV :ptr UINT32, :UINT32
+    ReadULong64Acquire proto WIN_STD_CALL_CONV :ptr DWORD64
+    ReadULong64NoFence proto WIN_STD_CALL_CONV :ptr DWORD64
+    ReadULong64Raw proto WIN_STD_CALL_CONV :ptr DWORD64
+    WriteULong64Release proto WIN_STD_CALL_CONV :ptr DWORD64, :DWORD64
+    WriteULong64NoFence proto WIN_STD_CALL_CONV :ptr DWORD64, :DWORD64
+    WriteULong64Raw proto WIN_STD_CALL_CONV :ptr DWORD64, :DWORD64
+    ReadSizeTAcquire equ <ReadULongPtrAcquire>
+    ReadSizeTNoFence equ <ReadULongPtrNoFence>
+    ReadSizeTRaw equ <ReadULongPtrRaw>
+    WriteSizeTRelease equ <WriteULongPtrRelease>
+    WriteSizeTNoFence equ <WriteULongPtrNoFence>
+    WriteSizeTRaw equ <WriteULongPtrRaw>
+    if  not Defined(_WIN64)
+      @ProtoOnce ReadPointerAcquire, <WIN_STD_CALL_CONV :ptr PVOID>
+      @ProtoOnce ReadPointerNoFence, <WIN_STD_CALL_CONV :ptr PVOID>
+      @ProtoOnce ReadPointerRaw, <WIN_STD_CALL_CONV :ptr PVOID>
+      @ProtoOnce WritePointerRelease, <WIN_STD_CALL_CONV :ptr PVOID, :PVOID>
+      @ProtoOnce WritePointerNoFence, <WIN_STD_CALL_CONV :ptr PVOID, :PVOID>
+      @ProtoOnce WritePointerRaw, <WIN_STD_CALL_CONV :ptr PVOID, :PVOID>
+      ReadLongPtrAcquire equ <ReadAcquire>
+      ReadLongPtrNoFence equ <ReadNoFence>
+      ReadLongPtrRaw equ <ReadRaw>
+      WriteLongPtrRelease equ <WriteRelease>
+      WriteLongPtrNoFence equ <WriteNoFence>
+      WriteLongPtrRaw equ <WriteRaw>
+      ReadULongPtrAcquire equ <ReadULongAcquire>
+      ReadULongPtrNoFence equ <ReadULongNoFence>
+      ReadULongPtrRaw equ <ReadULongRaw>
+      WriteULongPtrRelease equ <WriteULongRelease>
+      WriteULongPtrNoFence equ <WriteULongNoFence>
+      WriteULongPtrRaw equ <WriteULongRaw>
+    else
+      @ProtoOnce ReadPointerAcquire, <WIN_STD_CALL_CONV :ptr PVOID>
+      @ProtoOnce ReadPointerNoFence, <WIN_STD_CALL_CONV :ptr PVOID>
+      @ProtoOnce ReadPointerRaw, <WIN_STD_CALL_CONV :ptr PVOID>
+      @ProtoOnce WritePointerRelease, <WIN_STD_CALL_CONV :ptr PVOID, :PVOID>
+      @ProtoOnce WritePointerNoFence, <WIN_STD_CALL_CONV :ptr PVOID, :PVOID>
+      @ProtoOnce WritePointerRaw, <WIN_STD_CALL_CONV :ptr PVOID, :PVOID>
+      ifndef ReadLongPtrAcquire
+      ReadLongPtrAcquire equ <ReadAcquire64>
       endif
-      ReadSizeTAcquire equ <ReadULongPtrAcquire>
-      ReadSizeTNoFence equ <ReadULongPtrNoFence>
-      ReadSizeTRaw equ <ReadULongPtrRaw>
-      WriteSizeTRelease equ <WriteULongPtrRelease>
-      WriteSizeTNoFence equ <WriteULongPtrNoFence>
-      WriteSizeTRaw equ <WriteULongPtrRaw>
-      if  not Defined(_WIN64)
-        ReadLongPtrAcquire equ <ReadAcquire>
-        ReadLongPtrNoFence equ <ReadNoFence>
-        ReadLongPtrRaw equ <ReadRaw>
-        WriteLongPtrRelease equ <WriteRelease>
-        WriteLongPtrNoFence equ <WriteNoFence>
-        WriteLongPtrRaw equ <WriteRaw>
-        ReadULongPtrAcquire equ <ReadULongAcquire>
-        ReadULongPtrNoFence equ <ReadULongNoFence>
-        ReadULongPtrRaw equ <ReadULongRaw>
-        WriteULongPtrRelease equ <WriteULongRelease>
-        WriteULongPtrNoFence equ <WriteULongNoFence>
-        WriteULongPtrRaw equ <WriteULongRaw>
-      else
-        ReadLongPtrAcquire equ <ReadAcquire64>
-        ReadLongPtrNoFence equ <ReadNoFence64>
-        ReadLongPtrRaw equ <ReadRaw64>
-        WriteLongPtrRelease equ <WriteRelease64>
-        WriteLongPtrNoFence equ <WriteNoFence64>
-        WriteLongPtrRaw equ <WriteRaw64>
-        ReadULongPtrAcquire equ <ReadULong64Acquire>
-        ReadULongPtrNoFence equ <ReadULong64NoFence>
-        ReadULongPtrRaw equ <ReadULong64Raw>
-        WriteULongPtrRelease equ <WriteULong64Release>
-        WriteULongPtrNoFence equ <WriteULong64NoFence>
-        WriteULongPtrRaw equ <WriteULong64Raw>
+      ifndef ReadLongPtrNoFence
+      ReadLongPtrNoFence equ <ReadNoFence64>
+      endif
+      ifndef ReadLongPtrRaw
+      ReadLongPtrRaw equ <ReadRaw64>
+      endif
+      ifndef WriteLongPtrRelease
+      WriteLongPtrRelease equ <WriteRelease64>
+      endif
+      ifndef WriteLongPtrNoFence
+      WriteLongPtrNoFence equ <WriteNoFence64>
+      endif
+      ifndef WriteLongPtrRaw
+      WriteLongPtrRaw equ <WriteRaw64>
+      endif
+      ifndef ReadULongPtrAcquire
+      ReadULongPtrAcquire equ <ReadULong64Acquire>
+      endif
+      ifndef ReadULongPtrNoFence
+      ReadULongPtrNoFence equ <ReadULong64NoFence>
+      endif
+      ifndef ReadULongPtrRaw
+      ReadULongPtrRaw equ <ReadULong64Raw>
+      endif
+      ifndef WriteULongPtrRelease
+      WriteULongPtrRelease equ <WriteULong64Release>
+      endif
+      ifndef WriteULongPtrNoFence
+      WriteULongPtrNoFence equ <WriteULong64NoFence>
+      endif
+      ifndef WriteULongPtrRaw
+      WriteULongPtrRaw equ <WriteULong64Raw>
       endif
     endif
   endif
-  if  not Defined(RC_INVOKED)
-    WOW64_CONTEXT_i386 equ 00010000h
-    WOW64_CONTEXT_i486 equ 00010000h
-    WOW64_CONTEXT_CONTROL equ (WOW64_CONTEXT_i386 or 00000001h)
-    WOW64_CONTEXT_INTEGER equ (WOW64_CONTEXT_i386 or 00000002h)
-    WOW64_CONTEXT_SEGMENTS equ (WOW64_CONTEXT_i386 or 00000004h)
-    WOW64_CONTEXT_FLOATING_POINT equ (WOW64_CONTEXT_i386 or 00000008h)
-    WOW64_CONTEXT_DEBUG_REGISTERS equ (WOW64_CONTEXT_i386 or 00000010h)
-    WOW64_CONTEXT_EXTENDED_REGISTERS equ (WOW64_CONTEXT_i386 or 00000020h)
-    WOW64_CONTEXT_FULL equ <(WOW64_CONTEXT_CONTROL or WOW64_CONTEXT_INTEGER or WOW64_CONTEXT_SEGMENTS)>
-    WOW64_CONTEXT_ALL equ <(WOW64_CONTEXT_CONTROL or WOW64_CONTEXT_INTEGER or WOW64_CONTEXT_SEGMENTS or WOW64_CONTEXT_FLOATING_POINT or WOW64_CONTEXT_DEBUG_REGISTERS or WOW64_CONTEXT_EXTENDED_REGISTERS)>
-    WOW64_CONTEXT_XSTATE equ (WOW64_CONTEXT_i386 or 00000040h)
-    WOW64_CONTEXT_EXCEPTION_ACTIVE equ 08000000h
-    WOW64_CONTEXT_SERVICE_ACTIVE equ 10000000h
-    WOW64_CONTEXT_EXCEPTION_REQUEST equ 40000000h
-    WOW64_CONTEXT_EXCEPTION_REPORTING equ 80000000h
-  endif
+  WOW64_CONTEXT_i386 equ 00010000h
+  WOW64_CONTEXT_i486 equ 00010000h
+  WOW64_CONTEXT_CONTROL equ (WOW64_CONTEXT_i386 or 00000001h)
+  WOW64_CONTEXT_INTEGER equ (WOW64_CONTEXT_i386 or 00000002h)
+  WOW64_CONTEXT_SEGMENTS equ (WOW64_CONTEXT_i386 or 00000004h)
+  WOW64_CONTEXT_FLOATING_POINT equ (WOW64_CONTEXT_i386 or 00000008h)
+  WOW64_CONTEXT_DEBUG_REGISTERS equ (WOW64_CONTEXT_i386 or 00000010h)
+  WOW64_CONTEXT_EXTENDED_REGISTERS equ (WOW64_CONTEXT_i386 or 00000020h)
+  WOW64_CONTEXT_FULL equ (WOW64_CONTEXT_CONTROL or WOW64_CONTEXT_INTEGER or WOW64_CONTEXT_SEGMENTS)
+  WOW64_CONTEXT_ALL equ (WOW64_CONTEXT_CONTROL or WOW64_CONTEXT_INTEGER or WOW64_CONTEXT_SEGMENTS or WOW64_CONTEXT_FLOATING_POINT or WOW64_CONTEXT_DEBUG_REGISTERS or WOW64_CONTEXT_EXTENDED_REGISTERS)
+  WOW64_CONTEXT_XSTATE equ (WOW64_CONTEXT_i386 or 00000040h)
+  WOW64_CONTEXT_EXCEPTION_ACTIVE equ 08000000h
+  WOW64_CONTEXT_SERVICE_ACTIVE equ 10000000h
+  WOW64_CONTEXT_EXCEPTION_REQUEST equ 40000000h
+  WOW64_CONTEXT_EXCEPTION_REPORTING equ 80000000h
   WOW64_SIZE_OF_80387_REGISTERS equ 80
   WOW64_MAXIMUM_SUPPORTED_EXTENSION equ 512
-  WOW64_FLOATING_SAVE_AREA struct
+  WOW64_FLOATING_SAVE_AREA struct @Align
     ControlWord DWORD ?
     StatusWord DWORD ?
     TagWord DWORD ?
@@ -2601,8 +3516,8 @@ ifndef _WINNT_
   WOW64_FLOATING_SAVE_AREA ends
   _WOW64_FLOATING_SAVE_AREA typedef WOW64_FLOATING_SAVE_AREA
   PWOW64_FLOATING_SAVE_AREA typedef ptr WOW64_FLOATING_SAVE_AREA
-  include pshpack4.inc
-  WOW64_CONTEXT struct
+  @PackPush 4
+  WOW64_CONTEXT struct @Align
     ContextFlags DWORD ?
     Dr0_ DWORD ?
     Dr1_ DWORD ?
@@ -2631,8 +3546,8 @@ ifndef _WINNT_
   WOW64_CONTEXT ends
   _WOW64_CONTEXT typedef WOW64_CONTEXT
   PWOW64_CONTEXT typedef ptr WOW64_CONTEXT
-  include poppack.inc
-  WOW64_LDT_ENTRY struct
+  @PackPop
+  WOW64_LDT_ENTRY struct @Align
     LimitLow WORD ?
     BaseLow WORD ?
     union HighWord_
@@ -2643,14 +3558,18 @@ ifndef _WINNT_
         BaseHi BYTE ?
       ends
       struct Bits
-        Bits_??1 record BaseMid_??1:8, Type_??1:5, Dpl_??1:2, Pres_??1:1, LimitHi_??1:4, Sys_??1:1, Reserved_0_??1:1, Default_Big_??1:1, Granularity_??1:1, BaseHi_??1:8
-        Bits_??1 <>
+        WOW64_LDT_ENTRY_Bits_REC record WOW64_LDT_ENTRY_Bits_REC_BaseHi:8, WOW64_LDT_ENTRY_Bits_REC_Granularity:1, WOW64_LDT_ENTRY_Bits_REC_Default_Big:1, WOW64_LDT_ENTRY_Bits_REC_Reserved_0:1, WOW64_LDT_ENTRY_Bits_REC_Sys:1, WOW64_LDT_ENTRY_Bits_REC_LimitHi:4, WOW64_LDT_ENTRY_Bits_REC_Pres:1, WOW64_LDT_ENTRY_Bits_REC_Dpl:2, WOW64_LDT_ENTRY_Bits_REC_Type:5, WOW64_LDT_ENTRY_Bits_REC_BaseMid:8
+        ifdef __UASM__
+        Bits_BITS WOW64_LDT_ENTRY_Bits_REC <>
+        else
+        Bits_BITS DWORD ?
+        endif
       ends
     ends
   WOW64_LDT_ENTRY ends
   _WOW64_LDT_ENTRY typedef WOW64_LDT_ENTRY
   PWOW64_LDT_ENTRY typedef ptr WOW64_LDT_ENTRY
-  WOW64_DESCRIPTOR_TABLE_ENTRY struct
+  WOW64_DESCRIPTOR_TABLE_ENTRY struct @Align
     Selector DWORD ?
     Descriptor WOW64_LDT_ENTRY <>
   WOW64_DESCRIPTOR_TABLE_ENTRY ends
@@ -2663,18 +3582,19 @@ ifndef _WINNT_
   EXCEPTION_NESTED_CALL equ 10h
   EXCEPTION_TARGET_UNWIND equ 20h
   EXCEPTION_COLLIDED_UNWIND equ 40h
-  EXCEPTION_UNWIND equ <(EXCEPTION_UNWINDING or EXCEPTION_EXIT_UNWIND or EXCEPTION_TARGET_UNWIND or EXCEPTION_COLLIDED_UNWIND)>
+  EXCEPTION_SOFTWARE_ORIGINATE equ 80h
+  EXCEPTION_UNWIND equ (EXCEPTION_UNWINDING or EXCEPTION_EXIT_UNWIND or EXCEPTION_TARGET_UNWIND or EXCEPTION_COLLIDED_UNWIND)
   IS_UNWINDING macro Flag
-    exitm <((Flag and EXCEPTION_UNWIND) != 0)>
+    exitm <((Flag and EXCEPTION_UNWIND) ne 0)>
   endm
   IS_DISPATCHING macro Flag
-    exitm <((Flag and EXCEPTION_UNWIND) == 0)>
+    exitm <((Flag and EXCEPTION_UNWIND) eq 0)>
   endm
   IS_TARGET_UNWIND macro Flag
     exitm <(Flag and EXCEPTION_TARGET_UNWIND)>
   endm
   EXCEPTION_MAXIMUM_PARAMETERS equ 15
-  EXCEPTION_RECORD struct
+  EXCEPTION_RECORD struct @Align
     ExceptionCode DWORD ?
     ExceptionFlags DWORD ?
     ExceptionRecord POINTER ?
@@ -2682,10 +3602,9 @@ ifndef _WINNT_
     NumberParameters DWORD ?
     ExceptionInformation ULONG_PTR EXCEPTION_MAXIMUM_PARAMETERS dup (?)
   EXCEPTION_RECORD ends
-
-;  _EXCEPTION_RECORD typedef EXCEPTION_RECORD
+  _EXCEPTION_RECORD typedef EXCEPTION_RECORD
   PEXCEPTION_RECORD typedef ptr EXCEPTION_RECORD
-  EXCEPTION_RECORD32 struct
+  EXCEPTION_RECORD32 struct @Align
     ExceptionCode DWORD ?
     ExceptionFlags DWORD ?
     ExceptionRecord DWORD ?
@@ -2695,7 +3614,7 @@ ifndef _WINNT_
   EXCEPTION_RECORD32 ends
   _EXCEPTION_RECORD32 typedef EXCEPTION_RECORD32
   PEXCEPTION_RECORD32 typedef ptr EXCEPTION_RECORD32
-  EXCEPTION_RECORD64 struct
+  EXCEPTION_RECORD64 struct @Align
     ExceptionCode DWORD ?
     ExceptionFlags DWORD ?
     ExceptionRecord DWORD64 ?
@@ -2706,39 +3625,37 @@ ifndef _WINNT_
   EXCEPTION_RECORD64 ends
   _EXCEPTION_RECORD64 typedef EXCEPTION_RECORD64
   PEXCEPTION_RECORD64 typedef ptr EXCEPTION_RECORD64
-  EXCEPTION_POINTERS struct
+  EXCEPTION_POINTERS struct @Align
     ExceptionRecord PEXCEPTION_RECORD ?
     ContextRecord PCONTEXT ?
   EXCEPTION_POINTERS ends
   _EXCEPTION_POINTERS typedef EXCEPTION_POINTERS
   PEXCEPTION_POINTERS typedef ptr EXCEPTION_POINTERS
-  if Defined(_IA64_)
-    @DefProto DllImport, RtlUnwind2, WIN_STD_CALL_CONV,, <:FRAME_POINTERS, :PVOID, :PEXCEPTION_RECORD, :PVOID, :PCONTEXT>, 20
-  endif
+  ;[...]
   PACCESS_TOKEN typedef PVOID
   PSECURITY_DESCRIPTOR typedef PVOID
   PSID typedef PVOID
   PCLAIMS_BLOB typedef PVOID
   ACCESS_MASK typedef DWORD
   PACCESS_MASK typedef ptr ACCESS_MASK
-  DELETE equ 00010000h
-  READ_CONTROL equ 00020000h
-  WRITE_DAC equ 00040000h
-  WRITE_OWNER equ 00080000h
-  SYNCHRONIZE equ 00100000h
-  STANDARD_RIGHTS_REQUIRED equ 000F0000h
+  DELETE equ (00010000h)
+  READ_CONTROL equ (00020000h)
+  WRITE_DAC equ (00040000h)
+  WRITE_OWNER equ (00080000h)
+  SYNCHRONIZE equ (00100000h)
+  STANDARD_RIGHTS_REQUIRED equ (000F0000h)
   STANDARD_RIGHTS_READ equ <(READ_CONTROL)>
   STANDARD_RIGHTS_WRITE equ <(READ_CONTROL)>
   STANDARD_RIGHTS_EXECUTE equ <(READ_CONTROL)>
-  STANDARD_RIGHTS_ALL equ 001F0000h
-  SPECIFIC_RIGHTS_ALL equ 0000FFFFh
-  ACCESS_SYSTEM_SECURITY equ 01000000h
-  MAXIMUM_ALLOWED equ 02000000h
-  GENERIC_READ equ 80000000h
-  GENERIC_WRITE equ 40000000h
-  GENERIC_EXECUTE equ 20000000h
-  GENERIC_ALL equ 10000000h
-  GENERIC_MAPPING struct
+  STANDARD_RIGHTS_ALL equ (001F0000h)
+  SPECIFIC_RIGHTS_ALL equ (0000FFFFh)
+  ACCESS_SYSTEM_SECURITY equ (01000000h)
+  MAXIMUM_ALLOWED equ (02000000h)
+  GENERIC_READ equ (80000000h)
+  GENERIC_WRITE equ (40000000h)
+  GENERIC_EXECUTE equ (20000000h)
+  GENERIC_ALL equ (10000000h)
+  GENERIC_MAPPING struct @Align
     GenericRead ACCESS_MASK ?
     GenericWrite ACCESS_MASK ?
     GenericExecute ACCESS_MASK ?
@@ -2746,8 +3663,8 @@ ifndef _WINNT_
   GENERIC_MAPPING ends
   _GENERIC_MAPPING typedef GENERIC_MAPPING
   PGENERIC_MAPPING typedef ptr GENERIC_MAPPING
-  include pshpack4.inc
-  LUID_AND_ATTRIBUTES struct
+  @PackPush 4
+  LUID_AND_ATTRIBUTES struct @Align
     Luid LUID <>
     Attributes DWORD ?
   LUID_AND_ATTRIBUTES ends
@@ -2757,10 +3674,10 @@ ifndef _WINNT_
     LUID_AND_ATTRIBUTES ANYSIZE_ARRAY dup (<>)
   LUID_AND_ATTRIBUTES_ARRAY ends
   PLUID_AND_ATTRIBUTES_ARRAY typedef ptr LUID_AND_ATTRIBUTES_ARRAY
-  include poppack.inc
+  @PackPop
   ifndef SID_IDENTIFIER_AUTHORITY_DEFINED
     SID_IDENTIFIER_AUTHORITY_DEFINED equ <>
-    SID_IDENTIFIER_AUTHORITY struct
+    SID_IDENTIFIER_AUTHORITY struct @Align
       Value BYTE 6 dup (?)
     SID_IDENTIFIER_AUTHORITY ends
     _SID_IDENTIFIER_AUTHORITY typedef SID_IDENTIFIER_AUTHORITY
@@ -2768,35 +3685,30 @@ ifndef _WINNT_
   endif
   ifndef SID_DEFINED
     SID_DEFINED equ <>
-    SID struct
+    SID struct @Align
       Revision BYTE ?
       SubAuthorityCount BYTE ?
       IdentifierAuthority SID_IDENTIFIER_AUTHORITY <>
-      ifdef MIDL_PASS
-        ;[...]
-      else
-        SubAuthority DWORD ANYSIZE_ARRAY dup (?)
-      endif
+      ;[...]
+      SubAuthority DWORD ANYSIZE_ARRAY dup (?)
     SID ends
     _SID typedef SID
     PISID typedef ptr SID
   endif
-  SID_REVISION equ 1
-  SID_MAX_SUB_AUTHORITIES equ 15
-  SID_RECOMMENDED_SUB_AUTHORITIES equ 1
-  ifndef MIDL_PASS
-    SECURITY_MAX_SID_SIZE equ <(sizeof(SID) - sizeof(DWORD) + (SID_MAX_SUB_AUTHORITIES * sizeof(DWORD)))>
-    SECURITY_SID_SIZE macro SubAuthorityCount_
-      exitm <(sizeof(SID) - sizeof(DWORD) + (SubAuthorityCount_) * sizeof(DWORD))>
-    endm
-    SECURITY_MAX_SID_STRING_CHARACTERS equ (2 + 4 + 15 + (11 * SID_MAX_SUB_AUTHORITIES) + 1)
-    SE_SID union
-      Sid SID <>
-      Buffer BYTE SECURITY_MAX_SID_SIZE dup (?)
-    SE_SID ends
-    _SE_SID typedef SE_SID
-    PSE_SID typedef ptr SE_SID
-  endif
+  SID_REVISION equ (1)
+  SID_MAX_SUB_AUTHORITIES equ (15)
+  SID_RECOMMENDED_SUB_AUTHORITIES equ (1)
+  SECURITY_MAX_SID_SIZE equ (sizeof(SID) - sizeof(DWORD) + (SID_MAX_SUB_AUTHORITIES * sizeof(DWORD)))
+  SECURITY_SID_SIZE macro SubAuthorityCount_
+    exitm <(sizeof(SID) - sizeof(DWORD) + (SubAuthorityCount_) * sizeof(DWORD))>
+  endm
+  SECURITY_MAX_SID_STRING_CHARACTERS equ (2 + 4 + 15 + (11 * SID_MAX_SUB_AUTHORITIES) + 1)
+  SE_SID union @Align
+    Sid SID <>
+    Buffer BYTE SECURITY_MAX_SID_SIZE dup (?)
+  SE_SID ends
+  _SE_SID typedef SE_SID
+  PSE_SID typedef ptr SE_SID
   SID_NAME_USE typedef SDWORD
   SidTypeUser equ 1
   SidTypeGroup equ 2
@@ -2811,12 +3723,9 @@ ifndef _WINNT_
   SidTypeLogonSession equ 11
   _SID_NAME_USE typedef SID_NAME_USE
   PSID_NAME_USE typedef ptr SID_NAME_USE
-  SID_AND_ATTRIBUTES struct
-    ifdef MIDL_PASS
-      ;[...]
-    else
-      Sid PSID ?
-    endif
+  SID_AND_ATTRIBUTES struct @Align
+    ;[...]
+    Sid PSID ?
     Attributes DWORD ?
   SID_AND_ATTRIBUTES ends
   _SID_AND_ATTRIBUTES typedef SID_AND_ATTRIBUTES
@@ -2828,7 +3737,7 @@ ifndef _WINNT_
   SID_HASH_SIZE equ 32
   SID_HASH_ENTRY typedef ULONG_PTR
   PSID_HASH_ENTRY typedef ptr ULONG_PTR
-  SID_AND_ATTRIBUTES_HASH struct
+  SID_AND_ATTRIBUTES_HASH struct @Align
     SidCount DWORD ?
     SidAttr PSID_AND_ATTRIBUTES ?
     Hash SID_HASH_ENTRY SID_HASH_SIZE dup (?)
@@ -2841,204 +3750,204 @@ ifndef _WINNT_
   SECURITY_CREATOR_SID_AUTHORITY equ { 0, 0, 0, 0, 0, 3 }
   SECURITY_NON_UNIQUE_AUTHORITY equ { 0, 0, 0, 0, 0, 4 }
   SECURITY_RESOURCE_MANAGER_AUTHORITY equ { 0, 0, 0, 0, 0, 9 }
-  SECURITY_NULL_RID equ 00000000h
-  SECURITY_WORLD_RID equ 00000000h
-  SECURITY_LOCAL_RID equ 00000000h
-  SECURITY_LOCAL_LOGON_RID equ 00000001h
-  SECURITY_CREATOR_OWNER_RID equ 00000000h
-  SECURITY_CREATOR_GROUP_RID equ 00000001h
-  SECURITY_CREATOR_OWNER_SERVER_RID equ 00000002h
-  SECURITY_CREATOR_GROUP_SERVER_RID equ 00000003h
-  SECURITY_CREATOR_OWNER_RIGHTS_RID equ 00000004h
+  SECURITY_NULL_RID equ (00000000h)
+  SECURITY_WORLD_RID equ (00000000h)
+  SECURITY_LOCAL_RID equ (00000000h)
+  SECURITY_LOCAL_LOGON_RID equ (00000001h)
+  SECURITY_CREATOR_OWNER_RID equ (00000000h)
+  SECURITY_CREATOR_GROUP_RID equ (00000001h)
+  SECURITY_CREATOR_OWNER_SERVER_RID equ (00000002h)
+  SECURITY_CREATOR_GROUP_SERVER_RID equ (00000003h)
+  SECURITY_CREATOR_OWNER_RIGHTS_RID equ (00000004h)
   SECURITY_NT_AUTHORITY equ { 0, 0, 0, 0, 0, 5 }
-  SECURITY_DIALUP_RID equ 00000001h
-  SECURITY_NETWORK_RID equ 00000002h
-  SECURITY_BATCH_RID equ 00000003h
-  SECURITY_INTERACTIVE_RID equ 00000004h
-  SECURITY_LOGON_IDS_RID equ 00000005h
-  SECURITY_LOGON_IDS_RID_COUNT equ 3
-  SECURITY_SERVICE_RID equ 00000006h
-  SECURITY_ANONYMOUS_LOGON_RID equ 00000007h
-  SECURITY_PROXY_RID equ 00000008h
-  SECURITY_ENTERPRISE_CONTROLLERS_RID equ 00000009h
+  SECURITY_DIALUP_RID equ (00000001h)
+  SECURITY_NETWORK_RID equ (00000002h)
+  SECURITY_BATCH_RID equ (00000003h)
+  SECURITY_INTERACTIVE_RID equ (00000004h)
+  SECURITY_LOGON_IDS_RID equ (00000005h)
+  SECURITY_LOGON_IDS_RID_COUNT equ (3)
+  SECURITY_SERVICE_RID equ (00000006h)
+  SECURITY_ANONYMOUS_LOGON_RID equ (00000007h)
+  SECURITY_PROXY_RID equ (00000008h)
+  SECURITY_ENTERPRISE_CONTROLLERS_RID equ (00000009h)
   SECURITY_SERVER_LOGON_RID equ <SECURITY_ENTERPRISE_CONTROLLERS_RID>
-  SECURITY_PRINCIPAL_SELF_RID equ 0000000Ah
-  SECURITY_AUTHENTICATED_USER_RID equ 0000000Bh
-  SECURITY_RESTRICTED_CODE_RID equ 0000000Ch
-  SECURITY_TERMINAL_SERVER_RID equ 0000000Dh
-  SECURITY_REMOTE_LOGON_RID equ 0000000Eh
-  SECURITY_THIS_ORGANIZATION_RID equ 0000000Fh
-  SECURITY_IUSER_RID equ 00000011h
-  SECURITY_LOCAL_SYSTEM_RID equ 00000012h
-  SECURITY_LOCAL_SERVICE_RID equ 00000013h
-  SECURITY_NETWORK_SERVICE_RID equ 00000014h
-  SECURITY_NT_NON_UNIQUE equ 00000015h
-  SECURITY_NT_NON_UNIQUE_SUB_AUTH_COUNT equ 3
-  SECURITY_ENTERPRISE_READONLY_CONTROLLERS_RID equ 00000016h
-  SECURITY_BUILTIN_DOMAIN_RID equ 00000020h
-  SECURITY_WRITE_RESTRICTED_CODE_RID equ 00000021h
-  SECURITY_PACKAGE_BASE_RID equ 00000040h
-  SECURITY_PACKAGE_RID_COUNT equ 2
-  SECURITY_PACKAGE_NTLM_RID equ 0000000Ah
-  SECURITY_PACKAGE_SCHANNEL_RID equ 0000000Eh
-  SECURITY_PACKAGE_DIGEST_RID equ 00000015h
-  SECURITY_CRED_TYPE_BASE_RID equ 00000041h
-  SECURITY_CRED_TYPE_RID_COUNT equ 2
-  SECURITY_CRED_TYPE_THIS_ORG_CERT_RID equ 00000001h
-  SECURITY_MIN_BASE_RID equ 00000050h
-  SECURITY_SERVICE_ID_BASE_RID equ 00000050h
-  SECURITY_SERVICE_ID_RID_COUNT equ 6
-  SECURITY_RESERVED_ID_BASE_RID equ 00000051h
-  SECURITY_APPPOOL_ID_BASE_RID equ 00000052h
-  SECURITY_APPPOOL_ID_RID_COUNT equ 6
-  SECURITY_VIRTUALSERVER_ID_BASE_RID equ 00000053h
-  SECURITY_VIRTUALSERVER_ID_RID_COUNT equ 6
-  SECURITY_USERMODEDRIVERHOST_ID_BASE_RID equ 00000054h
-  SECURITY_USERMODEDRIVERHOST_ID_RID_COUNT equ 6
-  SECURITY_CLOUD_INFRASTRUCTURE_SERVICES_ID_BASE_RID equ 00000055h
-  SECURITY_CLOUD_INFRASTRUCTURE_SERVICES_ID_RID_COUNT equ 6
-  SECURITY_WMIHOST_ID_BASE_RID equ 00000056h
-  SECURITY_WMIHOST_ID_RID_COUNT equ 6
-  SECURITY_TASK_ID_BASE_RID equ 00000057h
-  SECURITY_NFS_ID_BASE_RID equ 00000058h
-  SECURITY_COM_ID_BASE_RID equ 00000059h
-  SECURITY_WINDOW_MANAGER_BASE_RID equ 0000005Ah
-  SECURITY_RDV_GFX_BASE_RID equ 0000005Bh
-  SECURITY_DASHOST_ID_BASE_RID equ 0000005Ch
-  SECURITY_DASHOST_ID_RID_COUNT equ 6
-  SECURITY_USERMANAGER_ID_BASE_RID equ 0000005Dh
-  SECURITY_USERMANAGER_ID_RID_COUNT equ 6
-  SECURITY_WINRM_ID_BASE_RID equ 0000005Eh
-  SECURITY_WINRM_ID_RID_COUNT equ 6
-  SECURITY_CCG_ID_BASE_RID equ 0000005Fh
-  SECURITY_UMFD_BASE_RID equ 00000060h
-  SECURITY_VIRTUALACCOUNT_ID_RID_COUNT equ 6
-  SECURITY_MAX_BASE_RID equ 0000006Fh
-  SECURITY_MAX_ALWAYS_FILTERED equ 000003E7h
-  SECURITY_MIN_NEVER_FILTERED equ 000003E8h
-  SECURITY_OTHER_ORGANIZATION_RID equ 000003E8h
-  SECURITY_WINDOWSMOBILE_ID_BASE_RID equ 00000070h
-  SECURITY_INSTALLER_GROUP_CAPABILITY_BASE equ 20h
-  SECURITY_INSTALLER_GROUP_CAPABILITY_RID_COUNT equ 9
-  SECURITY_INSTALLER_CAPABILITY_RID_COUNT equ 10
-  SECURITY_LOCAL_ACCOUNT_RID equ 00000071h
-  SECURITY_LOCAL_ACCOUNT_AND_ADMIN_RID equ 00000072h
-  DOMAIN_GROUP_RID_AUTHORIZATION_DATA_IS_COMPOUNDED equ 000001F0h
-  DOMAIN_GROUP_RID_AUTHORIZATION_DATA_CONTAINS_CLAIMS equ 000001F1h
-  DOMAIN_GROUP_RID_ENTERPRISE_READONLY_DOMAIN_CONTROLLERS equ 000001F2h
-  FOREST_USER_RID_MAX equ 000001F3h
-  DOMAIN_USER_RID_ADMIN equ 000001F4h
-  DOMAIN_USER_RID_GUEST equ 000001F5h
-  DOMAIN_USER_RID_KRBTGT equ 000001F6h
-  DOMAIN_USER_RID_DEFAULT_ACCOUNT equ 000001F7h
-  DOMAIN_USER_RID_WDAG_ACCOUNT equ 000001F8h
-  DOMAIN_USER_RID_MAX equ 000003E7h
-  DOMAIN_GROUP_RID_ADMINS equ 00000200h
-  DOMAIN_GROUP_RID_USERS equ 00000201h
-  DOMAIN_GROUP_RID_GUESTS equ 00000202h
-  DOMAIN_GROUP_RID_COMPUTERS equ 00000203h
-  DOMAIN_GROUP_RID_CONTROLLERS equ 00000204h
-  DOMAIN_GROUP_RID_CERT_ADMINS equ 00000205h
-  DOMAIN_GROUP_RID_SCHEMA_ADMINS equ 00000206h
-  DOMAIN_GROUP_RID_ENTERPRISE_ADMINS equ 00000207h
-  DOMAIN_GROUP_RID_POLICY_ADMINS equ 00000208h
-  DOMAIN_GROUP_RID_READONLY_CONTROLLERS equ 00000209h
-  DOMAIN_GROUP_RID_CLONEABLE_CONTROLLERS equ 0000020Ah
-  DOMAIN_GROUP_RID_CDC_RESERVED equ 0000020Ch
-  DOMAIN_GROUP_RID_PROTECTED_USERS equ 0000020Dh
-  DOMAIN_GROUP_RID_KEY_ADMINS equ 0000020Eh
-  DOMAIN_GROUP_RID_ENTERPRISE_KEY_ADMINS equ 0000020Fh
-  DOMAIN_ALIAS_RID_ADMINS equ 00000220h
-  DOMAIN_ALIAS_RID_USERS equ 00000221h
-  DOMAIN_ALIAS_RID_GUESTS equ 00000222h
-  DOMAIN_ALIAS_RID_POWER_USERS equ 00000223h
-  DOMAIN_ALIAS_RID_ACCOUNT_OPS equ 00000224h
-  DOMAIN_ALIAS_RID_SYSTEM_OPS equ 00000225h
-  DOMAIN_ALIAS_RID_PRINT_OPS equ 00000226h
-  DOMAIN_ALIAS_RID_BACKUP_OPS equ 00000227h
-  DOMAIN_ALIAS_RID_REPLICATOR equ 00000228h
-  DOMAIN_ALIAS_RID_RAS_SERVERS equ 00000229h
-  DOMAIN_ALIAS_RID_PREW2KCOMPACCESS equ 0000022Ah
-  DOMAIN_ALIAS_RID_REMOTE_DESKTOP_USERS equ 0000022Bh
-  DOMAIN_ALIAS_RID_NETWORK_CONFIGURATION_OPS equ 0000022Ch
-  DOMAIN_ALIAS_RID_INCOMING_FOREST_TRUST_BUILDERS equ 0000022Dh
-  DOMAIN_ALIAS_RID_MONITORING_USERS equ 0000022Eh
-  DOMAIN_ALIAS_RID_LOGGING_USERS equ 0000022Fh
-  DOMAIN_ALIAS_RID_AUTHORIZATIONACCESS equ 00000230h
-  DOMAIN_ALIAS_RID_TS_LICENSE_SERVERS equ 00000231h
-  DOMAIN_ALIAS_RID_DCOM_USERS equ 00000232h
-  DOMAIN_ALIAS_RID_IUSERS equ 00000238h
-  DOMAIN_ALIAS_RID_CRYPTO_OPERATORS equ 00000239h
-  DOMAIN_ALIAS_RID_CACHEABLE_PRINCIPALS_GROUP equ 0000023Bh
-  DOMAIN_ALIAS_RID_NON_CACHEABLE_PRINCIPALS_GROUP equ 0000023Ch
-  DOMAIN_ALIAS_RID_EVENT_LOG_READERS_GROUP equ 0000023Dh
-  DOMAIN_ALIAS_RID_CERTSVC_DCOM_ACCESS_GROUP equ 0000023Eh
-  DOMAIN_ALIAS_RID_RDS_REMOTE_ACCESS_SERVERS equ 0000023Fh
-  DOMAIN_ALIAS_RID_RDS_ENDPOINT_SERVERS equ 00000240h
-  DOMAIN_ALIAS_RID_RDS_MANAGEMENT_SERVERS equ 00000241h
-  DOMAIN_ALIAS_RID_HYPER_V_ADMINS equ 00000242h
-  DOMAIN_ALIAS_RID_ACCESS_CONTROL_ASSISTANCE_OPS equ 00000243h
-  DOMAIN_ALIAS_RID_REMOTE_MANAGEMENT_USERS equ 00000244h
-  DOMAIN_ALIAS_RID_DEFAULT_ACCOUNT equ 00000245h
-  DOMAIN_ALIAS_RID_STORAGE_REPLICA_ADMINS equ 00000246h
-  DOMAIN_ALIAS_RID_DEVICE_OWNERS equ 00000247h
+  SECURITY_PRINCIPAL_SELF_RID equ (0000000Ah)
+  SECURITY_AUTHENTICATED_USER_RID equ (0000000Bh)
+  SECURITY_RESTRICTED_CODE_RID equ (0000000Ch)
+  SECURITY_TERMINAL_SERVER_RID equ (0000000Dh)
+  SECURITY_REMOTE_LOGON_RID equ (0000000Eh)
+  SECURITY_THIS_ORGANIZATION_RID equ (0000000Fh)
+  SECURITY_IUSER_RID equ (00000011h)
+  SECURITY_LOCAL_SYSTEM_RID equ (00000012h)
+  SECURITY_LOCAL_SERVICE_RID equ (00000013h)
+  SECURITY_NETWORK_SERVICE_RID equ (00000014h)
+  SECURITY_NT_NON_UNIQUE equ (00000015h)
+  SECURITY_NT_NON_UNIQUE_SUB_AUTH_COUNT equ (3)
+  SECURITY_ENTERPRISE_READONLY_CONTROLLERS_RID equ (00000016h)
+  SECURITY_BUILTIN_DOMAIN_RID equ (00000020h)
+  SECURITY_WRITE_RESTRICTED_CODE_RID equ (00000021h)
+  SECURITY_PACKAGE_BASE_RID equ (00000040h)
+  SECURITY_PACKAGE_RID_COUNT equ (2)
+  SECURITY_PACKAGE_NTLM_RID equ (0000000Ah)
+  SECURITY_PACKAGE_SCHANNEL_RID equ (0000000Eh)
+  SECURITY_PACKAGE_DIGEST_RID equ (00000015h)
+  SECURITY_CRED_TYPE_BASE_RID equ (00000041h)
+  SECURITY_CRED_TYPE_RID_COUNT equ (2)
+  SECURITY_CRED_TYPE_THIS_ORG_CERT_RID equ (00000001h)
+  SECURITY_MIN_BASE_RID equ (00000050h)
+  SECURITY_SERVICE_ID_BASE_RID equ (00000050h)
+  SECURITY_SERVICE_ID_RID_COUNT equ (6)
+  SECURITY_RESERVED_ID_BASE_RID equ (00000051h)
+  SECURITY_APPPOOL_ID_BASE_RID equ (00000052h)
+  SECURITY_APPPOOL_ID_RID_COUNT equ (6)
+  SECURITY_VIRTUALSERVER_ID_BASE_RID equ (00000053h)
+  SECURITY_VIRTUALSERVER_ID_RID_COUNT equ (6)
+  SECURITY_USERMODEDRIVERHOST_ID_BASE_RID equ (00000054h)
+  SECURITY_USERMODEDRIVERHOST_ID_RID_COUNT equ (6)
+  SECURITY_CLOUD_INFRASTRUCTURE_SERVICES_ID_BASE_RID equ (00000055h)
+  SECURITY_CLOUD_INFRASTRUCTURE_SERVICES_ID_RID_COUNT equ (6)
+  SECURITY_WMIHOST_ID_BASE_RID equ (00000056h)
+  SECURITY_WMIHOST_ID_RID_COUNT equ (6)
+  SECURITY_TASK_ID_BASE_RID equ (00000057h)
+  SECURITY_NFS_ID_BASE_RID equ (00000058h)
+  SECURITY_COM_ID_BASE_RID equ (00000059h)
+  SECURITY_WINDOW_MANAGER_BASE_RID equ (0000005Ah)
+  SECURITY_RDV_GFX_BASE_RID equ (0000005Bh)
+  SECURITY_DASHOST_ID_BASE_RID equ (0000005Ch)
+  SECURITY_DASHOST_ID_RID_COUNT equ (6)
+  SECURITY_USERMANAGER_ID_BASE_RID equ (0000005Dh)
+  SECURITY_USERMANAGER_ID_RID_COUNT equ (6)
+  SECURITY_WINRM_ID_BASE_RID equ (0000005Eh)
+  SECURITY_WINRM_ID_RID_COUNT equ (6)
+  SECURITY_CCG_ID_BASE_RID equ (0000005Fh)
+  SECURITY_UMFD_BASE_RID equ (00000060h)
+  SECURITY_VIRTUALACCOUNT_ID_RID_COUNT equ (6)
+  SECURITY_MAX_BASE_RID equ (0000006Fh)
+  SECURITY_MAX_ALWAYS_FILTERED equ (000003E7h)
+  SECURITY_MIN_NEVER_FILTERED equ (000003E8h)
+  SECURITY_OTHER_ORGANIZATION_RID equ (000003E8h)
+  SECURITY_WINDOWSMOBILE_ID_BASE_RID equ (00000070h)
+  SECURITY_INSTALLER_GROUP_CAPABILITY_BASE equ (20h)
+  SECURITY_INSTALLER_GROUP_CAPABILITY_RID_COUNT equ (9)
+  SECURITY_INSTALLER_CAPABILITY_RID_COUNT equ (10)
+  SECURITY_LOCAL_ACCOUNT_RID equ (00000071h)
+  SECURITY_LOCAL_ACCOUNT_AND_ADMIN_RID equ (00000072h)
+  DOMAIN_GROUP_RID_AUTHORIZATION_DATA_IS_COMPOUNDED equ (000001F0h)
+  DOMAIN_GROUP_RID_AUTHORIZATION_DATA_CONTAINS_CLAIMS equ (000001F1h)
+  DOMAIN_GROUP_RID_ENTERPRISE_READONLY_DOMAIN_CONTROLLERS equ (000001F2h)
+  FOREST_USER_RID_MAX equ (000001F3h)
+  DOMAIN_USER_RID_ADMIN equ (000001F4h)
+  DOMAIN_USER_RID_GUEST equ (000001F5h)
+  DOMAIN_USER_RID_KRBTGT equ (000001F6h)
+  DOMAIN_USER_RID_DEFAULT_ACCOUNT equ (000001F7h)
+  DOMAIN_USER_RID_WDAG_ACCOUNT equ (000001F8h)
+  DOMAIN_USER_RID_MAX equ (000003E7h)
+  DOMAIN_GROUP_RID_ADMINS equ (00000200h)
+  DOMAIN_GROUP_RID_USERS equ (00000201h)
+  DOMAIN_GROUP_RID_GUESTS equ (00000202h)
+  DOMAIN_GROUP_RID_COMPUTERS equ (00000203h)
+  DOMAIN_GROUP_RID_CONTROLLERS equ (00000204h)
+  DOMAIN_GROUP_RID_CERT_ADMINS equ (00000205h)
+  DOMAIN_GROUP_RID_SCHEMA_ADMINS equ (00000206h)
+  DOMAIN_GROUP_RID_ENTERPRISE_ADMINS equ (00000207h)
+  DOMAIN_GROUP_RID_POLICY_ADMINS equ (00000208h)
+  DOMAIN_GROUP_RID_READONLY_CONTROLLERS equ (00000209h)
+  DOMAIN_GROUP_RID_CLONEABLE_CONTROLLERS equ (0000020Ah)
+  DOMAIN_GROUP_RID_CDC_RESERVED equ (0000020Ch)
+  DOMAIN_GROUP_RID_PROTECTED_USERS equ (0000020Dh)
+  DOMAIN_GROUP_RID_KEY_ADMINS equ (0000020Eh)
+  DOMAIN_GROUP_RID_ENTERPRISE_KEY_ADMINS equ (0000020Fh)
+  DOMAIN_ALIAS_RID_ADMINS equ (00000220h)
+  DOMAIN_ALIAS_RID_USERS equ (00000221h)
+  DOMAIN_ALIAS_RID_GUESTS equ (00000222h)
+  DOMAIN_ALIAS_RID_POWER_USERS equ (00000223h)
+  DOMAIN_ALIAS_RID_ACCOUNT_OPS equ (00000224h)
+  DOMAIN_ALIAS_RID_SYSTEM_OPS equ (00000225h)
+  DOMAIN_ALIAS_RID_PRINT_OPS equ (00000226h)
+  DOMAIN_ALIAS_RID_BACKUP_OPS equ (00000227h)
+  DOMAIN_ALIAS_RID_REPLICATOR equ (00000228h)
+  DOMAIN_ALIAS_RID_RAS_SERVERS equ (00000229h)
+  DOMAIN_ALIAS_RID_PREW2KCOMPACCESS equ (0000022Ah)
+  DOMAIN_ALIAS_RID_REMOTE_DESKTOP_USERS equ (0000022Bh)
+  DOMAIN_ALIAS_RID_NETWORK_CONFIGURATION_OPS equ (0000022Ch)
+  DOMAIN_ALIAS_RID_INCOMING_FOREST_TRUST_BUILDERS equ (0000022Dh)
+  DOMAIN_ALIAS_RID_MONITORING_USERS equ (0000022Eh)
+  DOMAIN_ALIAS_RID_LOGGING_USERS equ (0000022Fh)
+  DOMAIN_ALIAS_RID_AUTHORIZATIONACCESS equ (00000230h)
+  DOMAIN_ALIAS_RID_TS_LICENSE_SERVERS equ (00000231h)
+  DOMAIN_ALIAS_RID_DCOM_USERS equ (00000232h)
+  DOMAIN_ALIAS_RID_IUSERS equ (00000238h)
+  DOMAIN_ALIAS_RID_CRYPTO_OPERATORS equ (00000239h)
+  DOMAIN_ALIAS_RID_CACHEABLE_PRINCIPALS_GROUP equ (0000023Bh)
+  DOMAIN_ALIAS_RID_NON_CACHEABLE_PRINCIPALS_GROUP equ (0000023Ch)
+  DOMAIN_ALIAS_RID_EVENT_LOG_READERS_GROUP equ (0000023Dh)
+  DOMAIN_ALIAS_RID_CERTSVC_DCOM_ACCESS_GROUP equ (0000023Eh)
+  DOMAIN_ALIAS_RID_RDS_REMOTE_ACCESS_SERVERS equ (0000023Fh)
+  DOMAIN_ALIAS_RID_RDS_ENDPOINT_SERVERS equ (00000240h)
+  DOMAIN_ALIAS_RID_RDS_MANAGEMENT_SERVERS equ (00000241h)
+  DOMAIN_ALIAS_RID_HYPER_V_ADMINS equ (00000242h)
+  DOMAIN_ALIAS_RID_ACCESS_CONTROL_ASSISTANCE_OPS equ (00000243h)
+  DOMAIN_ALIAS_RID_REMOTE_MANAGEMENT_USERS equ (00000244h)
+  DOMAIN_ALIAS_RID_DEFAULT_ACCOUNT equ (00000245h)
+  DOMAIN_ALIAS_RID_STORAGE_REPLICA_ADMINS equ (00000246h)
+  DOMAIN_ALIAS_RID_DEVICE_OWNERS equ (00000247h)
   SECURITY_APP_PACKAGE_AUTHORITY equ { 0, 0, 0, 0, 0, 15 }
-  SECURITY_APP_PACKAGE_BASE_RID equ 00000002h
-  SECURITY_BUILTIN_APP_PACKAGE_RID_COUNT equ 2
-  SECURITY_APP_PACKAGE_RID_COUNT equ 8
-  SECURITY_CAPABILITY_BASE_RID equ 00000003h
-  SECURITY_CAPABILITY_APP_RID equ 000000400h
-  SECURITY_BUILTIN_CAPABILITY_RID_COUNT equ 2
-  SECURITY_CAPABILITY_RID_COUNT equ 5
+  SECURITY_APP_PACKAGE_BASE_RID equ (00000002h)
+  SECURITY_BUILTIN_APP_PACKAGE_RID_COUNT equ (2)
+  SECURITY_APP_PACKAGE_RID_COUNT equ (8)
+  SECURITY_CAPABILITY_BASE_RID equ (00000003h)
+  SECURITY_CAPABILITY_APP_RID equ (000000400h)
+  SECURITY_BUILTIN_CAPABILITY_RID_COUNT equ (2)
+  SECURITY_CAPABILITY_RID_COUNT equ (5)
   SECURITY_PARENT_PACKAGE_RID_COUNT equ <(SECURITY_APP_PACKAGE_RID_COUNT)>
-  SECURITY_CHILD_PACKAGE_RID_COUNT equ 12
-  SECURITY_BUILTIN_PACKAGE_ANY_PACKAGE equ 00000001h
-  SECURITY_BUILTIN_PACKAGE_ANY_RESTRICTED_PACKAGE equ 00000002h
-  SECURITY_CAPABILITY_INTERNET_CLIENT equ 00000001h
-  SECURITY_CAPABILITY_INTERNET_CLIENT_SERVER equ 00000002h
-  SECURITY_CAPABILITY_PRIVATE_NETWORK_CLIENT_SERVER equ 00000003h
-  SECURITY_CAPABILITY_PICTURES_LIBRARY equ 00000004h
-  SECURITY_CAPABILITY_VIDEOS_LIBRARY equ 00000005h
-  SECURITY_CAPABILITY_MUSIC_LIBRARY equ 00000006h
-  SECURITY_CAPABILITY_DOCUMENTS_LIBRARY equ 00000007h
-  SECURITY_CAPABILITY_ENTERPRISE_AUTHENTICATION equ 00000008h
-  SECURITY_CAPABILITY_SHARED_USER_CERTIFICATES equ 00000009h
-  SECURITY_CAPABILITY_REMOVABLE_STORAGE equ 0000000Ah
-  SECURITY_CAPABILITY_APPOINTMENTS equ 0000000Bh
-  SECURITY_CAPABILITY_CONTACTS equ 0000000Ch
-  SECURITY_CAPABILITY_INTERNET_EXPLORER equ 00001000h
+  SECURITY_CHILD_PACKAGE_RID_COUNT equ (12)
+  SECURITY_BUILTIN_PACKAGE_ANY_PACKAGE equ (00000001h)
+  SECURITY_BUILTIN_PACKAGE_ANY_RESTRICTED_PACKAGE equ (00000002h)
+  SECURITY_CAPABILITY_INTERNET_CLIENT equ (00000001h)
+  SECURITY_CAPABILITY_INTERNET_CLIENT_SERVER equ (00000002h)
+  SECURITY_CAPABILITY_PRIVATE_NETWORK_CLIENT_SERVER equ (00000003h)
+  SECURITY_CAPABILITY_PICTURES_LIBRARY equ (00000004h)
+  SECURITY_CAPABILITY_VIDEOS_LIBRARY equ (00000005h)
+  SECURITY_CAPABILITY_MUSIC_LIBRARY equ (00000006h)
+  SECURITY_CAPABILITY_DOCUMENTS_LIBRARY equ (00000007h)
+  SECURITY_CAPABILITY_ENTERPRISE_AUTHENTICATION equ (00000008h)
+  SECURITY_CAPABILITY_SHARED_USER_CERTIFICATES equ (00000009h)
+  SECURITY_CAPABILITY_REMOVABLE_STORAGE equ (0000000Ah)
+  SECURITY_CAPABILITY_APPOINTMENTS equ (0000000Bh)
+  SECURITY_CAPABILITY_CONTACTS equ (0000000Ch)
+  SECURITY_CAPABILITY_INTERNET_EXPLORER equ (00001000h)
   SECURITY_MANDATORY_LABEL_AUTHORITY equ { 0, 0, 0, 0, 0, 16 }
-  SECURITY_MANDATORY_UNTRUSTED_RID equ 00000000h
-  SECURITY_MANDATORY_LOW_RID equ 00001000h
-  SECURITY_MANDATORY_MEDIUM_RID equ 00002000h
+  SECURITY_MANDATORY_UNTRUSTED_RID equ (00000000h)
+  SECURITY_MANDATORY_LOW_RID equ (00001000h)
+  SECURITY_MANDATORY_MEDIUM_RID equ (00002000h)
   SECURITY_MANDATORY_MEDIUM_PLUS_RID equ (SECURITY_MANDATORY_MEDIUM_RID + 100h)
-  SECURITY_MANDATORY_HIGH_RID equ 00003000h
-  SECURITY_MANDATORY_SYSTEM_RID equ 00004000h
-  SECURITY_MANDATORY_PROTECTED_PROCESS_RID equ 00005000h
+  SECURITY_MANDATORY_HIGH_RID equ (00003000h)
+  SECURITY_MANDATORY_SYSTEM_RID equ (00004000h)
+  SECURITY_MANDATORY_PROTECTED_PROCESS_RID equ (00005000h)
   SECURITY_MANDATORY_MAXIMUM_USER_RID equ <SECURITY_MANDATORY_SYSTEM_RID>
   MANDATORY_LEVEL_TO_MANDATORY_RID macro IL
     exitm <(IL * 1000h)>
   endm
   SECURITY_SCOPED_POLICY_ID_AUTHORITY equ { 0, 0, 0, 0, 0, 17 }
   SECURITY_AUTHENTICATION_AUTHORITY equ { 0, 0, 0, 0, 0, 18 }
-  SECURITY_AUTHENTICATION_AUTHORITY_RID_COUNT equ 1
-  SECURITY_AUTHENTICATION_AUTHORITY_ASSERTED_RID equ 00000001h
-  SECURITY_AUTHENTICATION_SERVICE_ASSERTED_RID equ 00000002h
-  SECURITY_AUTHENTICATION_FRESH_KEY_AUTH_RID equ 00000003h
-  SECURITY_AUTHENTICATION_KEY_TRUST_RID equ 00000004h
-  SECURITY_AUTHENTICATION_KEY_PROPERTY_MFA_RID equ 00000005h
-  SECURITY_AUTHENTICATION_KEY_PROPERTY_ATTESTATION_RID equ 00000006h
+  SECURITY_AUTHENTICATION_AUTHORITY_RID_COUNT equ (1)
+  SECURITY_AUTHENTICATION_AUTHORITY_ASSERTED_RID equ (00000001h)
+  SECURITY_AUTHENTICATION_SERVICE_ASSERTED_RID equ (00000002h)
+  SECURITY_AUTHENTICATION_FRESH_KEY_AUTH_RID equ (00000003h)
+  SECURITY_AUTHENTICATION_KEY_TRUST_RID equ (00000004h)
+  SECURITY_AUTHENTICATION_KEY_PROPERTY_MFA_RID equ (00000005h)
+  SECURITY_AUTHENTICATION_KEY_PROPERTY_ATTESTATION_RID equ (00000006h)
   SECURITY_PROCESS_TRUST_AUTHORITY equ { 0, 0, 0, 0, 0, 19 }
-  SECURITY_PROCESS_TRUST_AUTHORITY_RID_COUNT equ 2
-  SECURITY_PROCESS_PROTECTION_TYPE_FULL_RID equ 00000400h
-  SECURITY_PROCESS_PROTECTION_TYPE_LITE_RID equ 00000200h
-  SECURITY_PROCESS_PROTECTION_TYPE_NONE_RID equ 00000000h
-  SECURITY_PROCESS_PROTECTION_LEVEL_WINTCB_RID equ 00002000h
-  SECURITY_PROCESS_PROTECTION_LEVEL_WINDOWS_RID equ 00001000h
-  SECURITY_PROCESS_PROTECTION_LEVEL_APP_RID equ 00000800h
-  SECURITY_PROCESS_PROTECTION_LEVEL_ANTIMALWARE_RID equ 00000600h
-  SECURITY_PROCESS_PROTECTION_LEVEL_AUTHENTICODE_RID equ 00000400h
-  SECURITY_PROCESS_PROTECTION_LEVEL_NONE_RID equ 00000000h
+  SECURITY_PROCESS_TRUST_AUTHORITY_RID_COUNT equ (2)
+  SECURITY_PROCESS_PROTECTION_TYPE_FULL_RID equ (00000400h)
+  SECURITY_PROCESS_PROTECTION_TYPE_LITE_RID equ (00000200h)
+  SECURITY_PROCESS_PROTECTION_TYPE_NONE_RID equ (00000000h)
+  SECURITY_PROCESS_PROTECTION_LEVEL_WINTCB_RID equ (00002000h)
+  SECURITY_PROCESS_PROTECTION_LEVEL_WINDOWS_RID equ (00001000h)
+  SECURITY_PROCESS_PROTECTION_LEVEL_APP_RID equ (00000800h)
+  SECURITY_PROCESS_PROTECTION_LEVEL_ANTIMALWARE_RID equ (00000600h)
+  SECURITY_PROCESS_PROTECTION_LEVEL_AUTHENTICODE_RID equ (00000400h)
+  SECURITY_PROCESS_PROTECTION_LEVEL_NONE_RID equ (00000000h)
   SECURITY_TRUSTED_INSTALLER_RID1 equ 956008885
   SECURITY_TRUSTED_INSTALLER_RID2 equ 3418522649
   SECURITY_TRUSTED_INSTALLER_RID3 equ 1831038044
@@ -3165,30 +4074,32 @@ ifndef _WINNT_
   WinAuthenticationKeyPropertyAttestationSid equ 117
   WinAuthenticationFreshKeyAuthSid equ 118
   WinBuiltinDeviceOwnersSid equ 119
+
   SYSTEM_LUID equ { 3e7h, 0h }
   ANONYMOUS_LOGON_LUID equ { 3e6h, 0h }
   LOCALSERVICE_LUID equ { 3e5h, 0h }
   NETWORKSERVICE_LUID equ { 3e4h, 0h }
   IUSER_LUID equ { 3e3h, 0h }
-  SE_GROUP_MANDATORY equ 00000001h
-  SE_GROUP_ENABLED_BY_DEFAULT equ 00000002h
-  SE_GROUP_ENABLED equ 00000004h
-  SE_GROUP_OWNER equ 00000008h
-  SE_GROUP_USE_FOR_DENY_ONLY equ 00000010h
-  SE_GROUP_INTEGRITY equ 00000020h
-  SE_GROUP_INTEGRITY_ENABLED equ 00000040h
-  SE_GROUP_LOGON_ID equ 0C0000000h
-  SE_GROUP_RESOURCE equ 20000000h
-  SE_GROUP_VALID_ATTRIBUTES equ <(SE_GROUP_MANDATORY or SE_GROUP_ENABLED_BY_DEFAULT or SE_GROUP_ENABLED or SE_GROUP_OWNER or SE_GROUP_USE_FOR_DENY_ONLY or SE_GROUP_LOGON_ID or SE_GROUP_RESOURCE or SE_GROUP_INTEGRITY or SE_GROUP_INTEGRITY_ENABLED)>
-  ACL_REVISION equ 2
-  ACL_REVISION_DS equ 4
-  ACL_REVISION1 equ 1
+  PROTECTED_TO_SYSTEM_LUID equ { 3e2h, 0h }
+  SE_GROUP_MANDATORY equ (00000001h)
+  SE_GROUP_ENABLED_BY_DEFAULT equ (00000002h)
+  SE_GROUP_ENABLED equ (00000004h)
+  SE_GROUP_OWNER equ (00000008h)
+  SE_GROUP_USE_FOR_DENY_ONLY equ (00000010h)
+  SE_GROUP_INTEGRITY equ (00000020h)
+  SE_GROUP_INTEGRITY_ENABLED equ (00000040h)
+  SE_GROUP_LOGON_ID equ (0C0000000h)
+  SE_GROUP_RESOURCE equ (20000000h)
+  SE_GROUP_VALID_ATTRIBUTES = (SE_GROUP_MANDATORY or SE_GROUP_ENABLED_BY_DEFAULT or SE_GROUP_ENABLED or SE_GROUP_OWNER or SE_GROUP_USE_FOR_DENY_ONLY or SE_GROUP_LOGON_ID or SE_GROUP_RESOURCE or SE_GROUP_INTEGRITY or SE_GROUP_INTEGRITY_ENABLED)
+  ACL_REVISION equ (2)
+  ACL_REVISION_DS equ (4)
+  ACL_REVISION1 equ (1)
   MIN_ACL_REVISION equ <ACL_REVISION2>
-  ACL_REVISION2 equ 2
-  ACL_REVISION3 equ 3
-  ACL_REVISION4 equ 4
+  ACL_REVISION2 equ (2)
+  ACL_REVISION3 equ (3)
+  ACL_REVISION4 equ (4)
   MAX_ACL_REVISION equ <ACL_REVISION4>
-  ACL struct
+  ACL struct @Align
     AclRevision BYTE ?
     Sbz1 BYTE ?
     AclSize WORD ?
@@ -3197,109 +4108,110 @@ ifndef _WINNT_
   ACL ends
   _ACL typedef ACL
   PACL typedef ptr ACL
-  ACE_HEADER struct
+  ACE_HEADER struct @Align
     AceType BYTE ?
     AceFlags BYTE ?
     AceSize WORD ?
   ACE_HEADER ends
   _ACE_HEADER typedef ACE_HEADER
   PACE_HEADER typedef ptr ACE_HEADER
-  ACCESS_MIN_MS_ACE_TYPE equ 0h
-  ACCESS_ALLOWED_ACE_TYPE equ 0h
-  ACCESS_DENIED_ACE_TYPE equ 1h
-  SYSTEM_AUDIT_ACE_TYPE equ 2h
-  SYSTEM_ALARM_ACE_TYPE equ 3h
-  ACCESS_MAX_MS_V2_ACE_TYPE equ 3h
-  ACCESS_ALLOWED_COMPOUND_ACE_TYPE equ 4h
-  ACCESS_MAX_MS_V3_ACE_TYPE equ 4h
-  ACCESS_MIN_MS_OBJECT_ACE_TYPE equ 5h
-  ACCESS_ALLOWED_OBJECT_ACE_TYPE equ 5h
-  ACCESS_DENIED_OBJECT_ACE_TYPE equ 6h
-  SYSTEM_AUDIT_OBJECT_ACE_TYPE equ 7h
-  SYSTEM_ALARM_OBJECT_ACE_TYPE equ 8h
-  ACCESS_MAX_MS_OBJECT_ACE_TYPE equ 8h
-  ACCESS_MAX_MS_V4_ACE_TYPE equ 8h
-  ACCESS_MAX_MS_ACE_TYPE equ 8h
-  ACCESS_ALLOWED_CALLBACK_ACE_TYPE equ 9h
-  ACCESS_DENIED_CALLBACK_ACE_TYPE equ 0Ah
-  ACCESS_ALLOWED_CALLBACK_OBJECT_ACE_TYPE equ 0Bh
-  ACCESS_DENIED_CALLBACK_OBJECT_ACE_TYPE equ 0Ch
-  SYSTEM_AUDIT_CALLBACK_ACE_TYPE equ 0Dh
-  SYSTEM_ALARM_CALLBACK_ACE_TYPE equ 0Eh
-  SYSTEM_AUDIT_CALLBACK_OBJECT_ACE_TYPE equ 0Fh
-  SYSTEM_ALARM_CALLBACK_OBJECT_ACE_TYPE equ 10h
-  SYSTEM_MANDATORY_LABEL_ACE_TYPE equ 11h
-  SYSTEM_RESOURCE_ATTRIBUTE_ACE_TYPE equ 12h
-  SYSTEM_SCOPED_POLICY_ID_ACE_TYPE equ 13h
-  SYSTEM_PROCESS_TRUST_LABEL_ACE_TYPE equ 14h
-  SYSTEM_ACCESS_FILTER_ACE_TYPE equ 15h
-  ACCESS_MAX_MS_V5_ACE_TYPE equ 15h
-  OBJECT_INHERIT_ACE equ 1h
-  CONTAINER_INHERIT_ACE equ 2h
-  NO_PROPAGATE_INHERIT_ACE equ 4h
-  INHERIT_ONLY_ACE equ 8h
-  INHERITED_ACE equ 10h
-  VALID_INHERIT_FLAGS equ 1Fh
-  SUCCESSFUL_ACCESS_ACE_FLAG equ 40h
-  FAILED_ACCESS_ACE_FLAG equ 80h
-  TRUST_PROTECTED_FILTER_ACE_FLAG equ 40h
-  ACCESS_ALLOWED_ACE struct
+  ACCESS_MIN_MS_ACE_TYPE equ (0h)
+  ACCESS_ALLOWED_ACE_TYPE equ (0h)
+  ACCESS_DENIED_ACE_TYPE equ (1h)
+  SYSTEM_AUDIT_ACE_TYPE equ (2h)
+  SYSTEM_ALARM_ACE_TYPE equ (3h)
+  ACCESS_MAX_MS_V2_ACE_TYPE equ (3h)
+  ACCESS_ALLOWED_COMPOUND_ACE_TYPE equ (4h)
+  ACCESS_MAX_MS_V3_ACE_TYPE equ (4h)
+  ACCESS_MIN_MS_OBJECT_ACE_TYPE equ (5h)
+  ACCESS_ALLOWED_OBJECT_ACE_TYPE equ (5h)
+  ACCESS_DENIED_OBJECT_ACE_TYPE equ (6h)
+  SYSTEM_AUDIT_OBJECT_ACE_TYPE equ (7h)
+  SYSTEM_ALARM_OBJECT_ACE_TYPE equ (8h)
+  ACCESS_MAX_MS_OBJECT_ACE_TYPE equ (8h)
+  ACCESS_MAX_MS_V4_ACE_TYPE equ (8h)
+  ACCESS_MAX_MS_ACE_TYPE equ (8h)
+  ACCESS_ALLOWED_CALLBACK_ACE_TYPE equ (9h)
+  ACCESS_DENIED_CALLBACK_ACE_TYPE equ (0Ah)
+  ACCESS_ALLOWED_CALLBACK_OBJECT_ACE_TYPE equ (0Bh)
+  ACCESS_DENIED_CALLBACK_OBJECT_ACE_TYPE equ (0Ch)
+  SYSTEM_AUDIT_CALLBACK_ACE_TYPE equ (0Dh)
+  SYSTEM_ALARM_CALLBACK_ACE_TYPE equ (0Eh)
+  SYSTEM_AUDIT_CALLBACK_OBJECT_ACE_TYPE equ (0Fh)
+  SYSTEM_ALARM_CALLBACK_OBJECT_ACE_TYPE equ (10h)
+  SYSTEM_MANDATORY_LABEL_ACE_TYPE equ (11h)
+  SYSTEM_RESOURCE_ATTRIBUTE_ACE_TYPE equ (12h)
+  SYSTEM_SCOPED_POLICY_ID_ACE_TYPE equ (13h)
+  SYSTEM_PROCESS_TRUST_LABEL_ACE_TYPE equ (14h)
+  SYSTEM_ACCESS_FILTER_ACE_TYPE equ (15h)
+  ACCESS_MAX_MS_V5_ACE_TYPE equ (15h)
+  OBJECT_INHERIT_ACE equ (1h)
+  CONTAINER_INHERIT_ACE equ (2h)
+  NO_PROPAGATE_INHERIT_ACE equ (4h)
+  INHERIT_ONLY_ACE equ (8h)
+  INHERITED_ACE equ (10h)
+  VALID_INHERIT_FLAGS equ (1Fh)
+  CRITICAL_ACE_FLAG equ (20h)
+  SUCCESSFUL_ACCESS_ACE_FLAG equ (40h)
+  FAILED_ACCESS_ACE_FLAG equ (80h)
+  TRUST_PROTECTED_FILTER_ACE_FLAG equ (40h)
+  ACCESS_ALLOWED_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   ACCESS_ALLOWED_ACE ends
   _ACCESS_ALLOWED_ACE typedef ACCESS_ALLOWED_ACE
   PACCESS_ALLOWED_ACE typedef ptr ACCESS_ALLOWED_ACE
-  ACCESS_DENIED_ACE struct
+  ACCESS_DENIED_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   ACCESS_DENIED_ACE ends
   _ACCESS_DENIED_ACE typedef ACCESS_DENIED_ACE
   PACCESS_DENIED_ACE typedef ptr ACCESS_DENIED_ACE
-  SYSTEM_AUDIT_ACE struct
+  SYSTEM_AUDIT_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   SYSTEM_AUDIT_ACE ends
   _SYSTEM_AUDIT_ACE typedef SYSTEM_AUDIT_ACE
   PSYSTEM_AUDIT_ACE typedef ptr SYSTEM_AUDIT_ACE
-  SYSTEM_ALARM_ACE struct
+  SYSTEM_ALARM_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   SYSTEM_ALARM_ACE ends
   _SYSTEM_ALARM_ACE typedef SYSTEM_ALARM_ACE
   PSYSTEM_ALARM_ACE typedef ptr SYSTEM_ALARM_ACE
-  SYSTEM_RESOURCE_ATTRIBUTE_ACE struct
+  SYSTEM_RESOURCE_ATTRIBUTE_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   SYSTEM_RESOURCE_ATTRIBUTE_ACE ends
   _SYSTEM_RESOURCE_ATTRIBUTE_ACE typedef SYSTEM_RESOURCE_ATTRIBUTE_ACE
   PSYSTEM_RESOURCE_ATTRIBUTE_ACE typedef ptr SYSTEM_RESOURCE_ATTRIBUTE_ACE
-  SYSTEM_SCOPED_POLICY_ID_ACE struct
+  SYSTEM_SCOPED_POLICY_ID_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   SYSTEM_SCOPED_POLICY_ID_ACE ends
   _SYSTEM_SCOPED_POLICY_ID_ACE typedef SYSTEM_SCOPED_POLICY_ID_ACE
   PSYSTEM_SCOPED_POLICY_ID_ACE typedef ptr SYSTEM_SCOPED_POLICY_ID_ACE
-  SYSTEM_MANDATORY_LABEL_ACE struct
+  SYSTEM_MANDATORY_LABEL_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   SYSTEM_MANDATORY_LABEL_ACE ends
   _SYSTEM_MANDATORY_LABEL_ACE typedef SYSTEM_MANDATORY_LABEL_ACE
   PSYSTEM_MANDATORY_LABEL_ACE typedef ptr SYSTEM_MANDATORY_LABEL_ACE
-  SYSTEM_PROCESS_TRUST_LABEL_ACE struct
+  SYSTEM_PROCESS_TRUST_LABEL_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   SYSTEM_PROCESS_TRUST_LABEL_ACE ends
   _SYSTEM_PROCESS_TRUST_LABEL_ACE typedef SYSTEM_PROCESS_TRUST_LABEL_ACE
   PSYSTEM_PROCESS_TRUST_LABEL_ACE typedef ptr SYSTEM_PROCESS_TRUST_LABEL_ACE
-  SYSTEM_ACCESS_FILTER_ACE struct
+  SYSTEM_ACCESS_FILTER_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
@@ -3309,12 +4221,12 @@ ifndef _WINNT_
   SYSTEM_MANDATORY_LABEL_NO_WRITE_UP equ 1h
   SYSTEM_MANDATORY_LABEL_NO_READ_UP equ 2h
   SYSTEM_MANDATORY_LABEL_NO_EXECUTE_UP equ 4h
-  SYSTEM_MANDATORY_LABEL_VALID_MASK equ <(SYSTEM_MANDATORY_LABEL_NO_WRITE_UP or SYSTEM_MANDATORY_LABEL_NO_READ_UP or SYSTEM_MANDATORY_LABEL_NO_EXECUTE_UP)>
+  SYSTEM_MANDATORY_LABEL_VALID_MASK equ (SYSTEM_MANDATORY_LABEL_NO_WRITE_UP or SYSTEM_MANDATORY_LABEL_NO_READ_UP or SYSTEM_MANDATORY_LABEL_NO_EXECUTE_UP)
   SYSTEM_PROCESS_TRUST_LABEL_VALID_MASK equ 00ffffffh
   SYSTEM_PROCESS_TRUST_NOCONSTRAINT_MASK equ 0ffffffffh
   SYSTEM_ACCESS_FILTER_VALID_MASK equ 00ffffffh
   SYSTEM_ACCESS_FILTER_NOCONSTRAINT_MASK equ 0ffffffffh
-  ACCESS_ALLOWED_OBJECT_ACE struct
+  ACCESS_ALLOWED_OBJECT_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     Flags DWORD ?
@@ -3324,7 +4236,7 @@ ifndef _WINNT_
   ACCESS_ALLOWED_OBJECT_ACE ends
   _ACCESS_ALLOWED_OBJECT_ACE typedef ACCESS_ALLOWED_OBJECT_ACE
   PACCESS_ALLOWED_OBJECT_ACE typedef ptr ACCESS_ALLOWED_OBJECT_ACE
-  ACCESS_DENIED_OBJECT_ACE struct
+  ACCESS_DENIED_OBJECT_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     Flags DWORD ?
@@ -3334,7 +4246,7 @@ ifndef _WINNT_
   ACCESS_DENIED_OBJECT_ACE ends
   _ACCESS_DENIED_OBJECT_ACE typedef ACCESS_DENIED_OBJECT_ACE
   PACCESS_DENIED_OBJECT_ACE typedef ptr ACCESS_DENIED_OBJECT_ACE
-  SYSTEM_AUDIT_OBJECT_ACE struct
+  SYSTEM_AUDIT_OBJECT_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     Flags DWORD ?
@@ -3344,7 +4256,7 @@ ifndef _WINNT_
   SYSTEM_AUDIT_OBJECT_ACE ends
   _SYSTEM_AUDIT_OBJECT_ACE typedef SYSTEM_AUDIT_OBJECT_ACE
   PSYSTEM_AUDIT_OBJECT_ACE typedef ptr SYSTEM_AUDIT_OBJECT_ACE
-  SYSTEM_ALARM_OBJECT_ACE struct
+  SYSTEM_ALARM_OBJECT_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     Flags DWORD ?
@@ -3354,35 +4266,35 @@ ifndef _WINNT_
   SYSTEM_ALARM_OBJECT_ACE ends
   _SYSTEM_ALARM_OBJECT_ACE typedef SYSTEM_ALARM_OBJECT_ACE
   PSYSTEM_ALARM_OBJECT_ACE typedef ptr SYSTEM_ALARM_OBJECT_ACE
-  ACCESS_ALLOWED_CALLBACK_ACE struct
+  ACCESS_ALLOWED_CALLBACK_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   ACCESS_ALLOWED_CALLBACK_ACE ends
   _ACCESS_ALLOWED_CALLBACK_ACE typedef ACCESS_ALLOWED_CALLBACK_ACE
   PACCESS_ALLOWED_CALLBACK_ACE typedef ptr ACCESS_ALLOWED_CALLBACK_ACE
-  ACCESS_DENIED_CALLBACK_ACE struct
+  ACCESS_DENIED_CALLBACK_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   ACCESS_DENIED_CALLBACK_ACE ends
   _ACCESS_DENIED_CALLBACK_ACE typedef ACCESS_DENIED_CALLBACK_ACE
   PACCESS_DENIED_CALLBACK_ACE typedef ptr ACCESS_DENIED_CALLBACK_ACE
-  SYSTEM_AUDIT_CALLBACK_ACE struct
+  SYSTEM_AUDIT_CALLBACK_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   SYSTEM_AUDIT_CALLBACK_ACE ends
   _SYSTEM_AUDIT_CALLBACK_ACE typedef SYSTEM_AUDIT_CALLBACK_ACE
   PSYSTEM_AUDIT_CALLBACK_ACE typedef ptr SYSTEM_AUDIT_CALLBACK_ACE
-  SYSTEM_ALARM_CALLBACK_ACE struct
+  SYSTEM_ALARM_CALLBACK_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     SidStart DWORD ?
   SYSTEM_ALARM_CALLBACK_ACE ends
   _SYSTEM_ALARM_CALLBACK_ACE typedef SYSTEM_ALARM_CALLBACK_ACE
   PSYSTEM_ALARM_CALLBACK_ACE typedef ptr SYSTEM_ALARM_CALLBACK_ACE
-  ACCESS_ALLOWED_CALLBACK_OBJECT_ACE struct
+  ACCESS_ALLOWED_CALLBACK_OBJECT_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     Flags DWORD ?
@@ -3392,7 +4304,7 @@ ifndef _WINNT_
   ACCESS_ALLOWED_CALLBACK_OBJECT_ACE ends
   _ACCESS_ALLOWED_CALLBACK_OBJECT_ACE typedef ACCESS_ALLOWED_CALLBACK_OBJECT_ACE
   PACCESS_ALLOWED_CALLBACK_OBJECT_ACE typedef ptr ACCESS_ALLOWED_CALLBACK_OBJECT_ACE
-  ACCESS_DENIED_CALLBACK_OBJECT_ACE struct
+  ACCESS_DENIED_CALLBACK_OBJECT_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     Flags DWORD ?
@@ -3402,7 +4314,7 @@ ifndef _WINNT_
   ACCESS_DENIED_CALLBACK_OBJECT_ACE ends
   _ACCESS_DENIED_CALLBACK_OBJECT_ACE typedef ACCESS_DENIED_CALLBACK_OBJECT_ACE
   PACCESS_DENIED_CALLBACK_OBJECT_ACE typedef ptr ACCESS_DENIED_CALLBACK_OBJECT_ACE
-  SYSTEM_AUDIT_CALLBACK_OBJECT_ACE struct
+  SYSTEM_AUDIT_CALLBACK_OBJECT_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     Flags DWORD ?
@@ -3412,7 +4324,7 @@ ifndef _WINNT_
   SYSTEM_AUDIT_CALLBACK_OBJECT_ACE ends
   _SYSTEM_AUDIT_CALLBACK_OBJECT_ACE typedef SYSTEM_AUDIT_CALLBACK_OBJECT_ACE
   PSYSTEM_AUDIT_CALLBACK_OBJECT_ACE typedef ptr SYSTEM_AUDIT_CALLBACK_OBJECT_ACE
-  SYSTEM_ALARM_CALLBACK_OBJECT_ACE struct
+  SYSTEM_ALARM_CALLBACK_OBJECT_ACE struct @Align
     Header ACE_HEADER <>
     Mask_ ACCESS_MASK ?
     Flags DWORD ?
@@ -3428,38 +4340,39 @@ ifndef _WINNT_
   AclRevisionInformation equ 1
   AclSizeInformation equ 2
   _ACL_INFORMATION_CLASS typedef ACL_INFORMATION_CLASS
-  ACL_REVISION_INFORMATION struct
+
+  ACL_REVISION_INFORMATION struct @Align
     AclRevision DWORD ?
   ACL_REVISION_INFORMATION ends
   _ACL_REVISION_INFORMATION typedef ACL_REVISION_INFORMATION
   PACL_REVISION_INFORMATION typedef ptr ACL_REVISION_INFORMATION
-  ACL_SIZE_INFORMATION struct
+  ACL_SIZE_INFORMATION struct @Align
     AceCount DWORD ?
     AclBytesInUse DWORD ?
     AclBytesFree DWORD ?
   ACL_SIZE_INFORMATION ends
   _ACL_SIZE_INFORMATION typedef ACL_SIZE_INFORMATION
   PACL_SIZE_INFORMATION typedef ptr ACL_SIZE_INFORMATION
-  SECURITY_DESCRIPTOR_REVISION equ 1
-  SECURITY_DESCRIPTOR_REVISION1 equ 1
+  SECURITY_DESCRIPTOR_REVISION equ (1)
+  SECURITY_DESCRIPTOR_REVISION1 equ (1)
   SECURITY_DESCRIPTOR_MIN_LENGTH equ <(sizeof(SECURITY_DESCRIPTOR))>
   SECURITY_DESCRIPTOR_CONTROL typedef WORD
   PSECURITY_DESCRIPTOR_CONTROL typedef ptr WORD
-  SE_OWNER_DEFAULTED equ 0001h
-  SE_GROUP_DEFAULTED equ 0002h
-  SE_DACL_PRESENT equ 0004h
-  SE_DACL_DEFAULTED equ 0008h
-  SE_SACL_PRESENT equ 0010h
-  SE_SACL_DEFAULTED equ 0020h
-  SE_DACL_AUTO_INHERIT_REQ equ 0100h
-  SE_SACL_AUTO_INHERIT_REQ equ 0200h
-  SE_DACL_AUTO_INHERITED equ 0400h
-  SE_SACL_AUTO_INHERITED equ 0800h
-  SE_DACL_PROTECTED equ 1000h
-  SE_SACL_PROTECTED equ 2000h
-  SE_RM_CONTROL_VALID equ 4000h
-  SE_SELF_RELATIVE equ 8000h
-  SECURITY_DESCRIPTOR_RELATIVE struct
+  SE_OWNER_DEFAULTED equ (0001h)
+  SE_GROUP_DEFAULTED equ (0002h)
+  SE_DACL_PRESENT equ (0004h)
+  SE_DACL_DEFAULTED equ (0008h)
+  SE_SACL_PRESENT equ (0010h)
+  SE_SACL_DEFAULTED equ (0020h)
+  SE_DACL_AUTO_INHERIT_REQ equ (0100h)
+  SE_SACL_AUTO_INHERIT_REQ equ (0200h)
+  SE_DACL_AUTO_INHERITED equ (0400h)
+  SE_SACL_AUTO_INHERITED equ (0800h)
+  SE_DACL_PROTECTED equ (1000h)
+  SE_SACL_PROTECTED equ (2000h)
+  SE_RM_CONTROL_VALID equ (4000h)
+  SE_SELF_RELATIVE equ (8000h)
+  SECURITY_DESCRIPTOR_RELATIVE struct @Align
     Revision BYTE ?
     Sbz1 BYTE ?
     Control SECURITY_DESCRIPTOR_CONTROL ?
@@ -3470,7 +4383,7 @@ ifndef _WINNT_
   SECURITY_DESCRIPTOR_RELATIVE ends
   _SECURITY_DESCRIPTOR_RELATIVE typedef SECURITY_DESCRIPTOR_RELATIVE
   PISECURITY_DESCRIPTOR_RELATIVE typedef ptr SECURITY_DESCRIPTOR_RELATIVE
-  SECURITY_DESCRIPTOR struct
+  SECURITY_DESCRIPTOR struct @Align
     Revision BYTE ?
     Sbz1 BYTE ?
     Control SECURITY_DESCRIPTOR_CONTROL ?
@@ -3481,13 +4394,13 @@ ifndef _WINNT_
   SECURITY_DESCRIPTOR ends
   _SECURITY_DESCRIPTOR typedef SECURITY_DESCRIPTOR
   PISECURITY_DESCRIPTOR typedef ptr SECURITY_DESCRIPTOR
-  SECURITY_OBJECT_AI_PARAMS struct
+  SECURITY_OBJECT_AI_PARAMS struct @Align
     Size_ DWORD ?
     ConstraintMask DWORD ?
   SECURITY_OBJECT_AI_PARAMS ends
   _SECURITY_OBJECT_AI_PARAMS typedef SECURITY_OBJECT_AI_PARAMS
   PSECURITY_OBJECT_AI_PARAMS typedef ptr SECURITY_OBJECT_AI_PARAMS
-  OBJECT_TYPE_LIST struct
+  OBJECT_TYPE_LIST struct @Align
     Level WORD ?
     Sbz WORD ?
     ObjectType POINTER ?
@@ -3508,13 +4421,13 @@ ifndef _WINNT_
   ACCESS_DS_SOURCE_W equ <L("DS")>
   ACCESS_DS_OBJECT_TYPE_NAME_A equ <"Directory Service Object">
   ACCESS_DS_OBJECT_TYPE_NAME_W equ <L("Directory Service Object")>
-  SE_PRIVILEGE_ENABLED_BY_DEFAULT equ 00000001h
-  SE_PRIVILEGE_ENABLED equ 00000002h
-  SE_PRIVILEGE_REMOVED equ 00000004h
-  SE_PRIVILEGE_USED_FOR_ACCESS equ 80000000h
-  SE_PRIVILEGE_VALID_ATTRIBUTES equ <(SE_PRIVILEGE_ENABLED_BY_DEFAULT or SE_PRIVILEGE_ENABLED or SE_PRIVILEGE_REMOVED or SE_PRIVILEGE_USED_FOR_ACCESS)>
-  PRIVILEGE_SET_ALL_NECESSARY equ 1
-  PRIVILEGE_SET struct
+  SE_PRIVILEGE_ENABLED_BY_DEFAULT equ (00000001h)
+  SE_PRIVILEGE_ENABLED equ (00000002h)
+  SE_PRIVILEGE_REMOVED equ (00000004h)
+  SE_PRIVILEGE_USED_FOR_ACCESS equ (80000000h)
+  SE_PRIVILEGE_VALID_ATTRIBUTES equ (SE_PRIVILEGE_ENABLED_BY_DEFAULT or SE_PRIVILEGE_ENABLED or SE_PRIVILEGE_REMOVED or SE_PRIVILEGE_USED_FOR_ACCESS)
+  PRIVILEGE_SET_ALL_NECESSARY equ (1)
+  PRIVILEGE_SET struct @Align
     PrivilegeCount DWORD ?
     Control DWORD ?
     Privilege LUID_AND_ATTRIBUTES ANYSIZE_ARRAY dup (<>)
@@ -3545,8 +4458,9 @@ ifndef _WINNT_
   AccessReasonTrustLabel equ 00900000h
   AccessReasonFilterAce equ 00a00000h
   _ACCESS_REASON_TYPE typedef ACCESS_REASON_TYPE
+
   ACCESS_REASON typedef DWORD
-  ACCESS_REASONS struct
+  ACCESS_REASONS struct @Align
     Data ACCESS_REASON 32 dup (?)
   ACCESS_REASONS ends
   _ACCESS_REASONS typedef ACCESS_REASONS
@@ -3555,14 +4469,16 @@ ifndef _WINNT_
   SE_SECURITY_DESCRIPTOR_FLAG_NO_LABEL_ACE equ 00000002h
   SE_SECURITY_DESCRIPTOR_FLAG_NO_ACCESS_FILTER_ACE equ 00000004h
   SE_SECURITY_DESCRIPTOR_VALID_FLAGS equ 00000007h
-  SE_SECURITY_DESCRIPTOR struct
+  SE_ACCESS_CHECK_FLAG_NO_LEARNING_MODE_LOGGING equ 00000008h
+  SE_ACCESS_CHECK_VALID_FLAGS equ 00000008h
+  SE_SECURITY_DESCRIPTOR struct @Align
     Size_ DWORD ?
     Flags DWORD ?
     SecurityDescriptor PSECURITY_DESCRIPTOR ?
   SE_SECURITY_DESCRIPTOR ends
   _SE_SECURITY_DESCRIPTOR typedef SE_SECURITY_DESCRIPTOR
   PSE_SECURITY_DESCRIPTOR typedef ptr SE_SECURITY_DESCRIPTOR
-  SE_ACCESS_REQUEST struct
+  SE_ACCESS_REQUEST struct @Align
     Size_ DWORD ?
     SeSecurityDescriptor PSE_SECURITY_DESCRIPTOR ?
     DesiredAccess ACCESS_MASK ?
@@ -3574,7 +4490,7 @@ ifndef _WINNT_
   SE_ACCESS_REQUEST ends
   _SE_ACCESS_REQUEST typedef SE_ACCESS_REQUEST
   PSE_ACCESS_REQUEST typedef ptr SE_ACCESS_REQUEST
-  SE_ACCESS_REPLY struct
+  SE_ACCESS_REPLY struct @Align
     Size_ DWORD ?
     ResultListCount DWORD ?
     GrantedAccess PACCESS_MASK ?
@@ -3625,6 +4541,7 @@ ifndef _WINNT_
   SE_SESSION_IMPERSONATION_CAPABILITY equ <L("sessionImpersonation")>
   SE_MUMA_CAPABILITY equ <L("muma")>
   SE_DEVELOPMENT_MODE_NETWORK_CAPABILITY equ <L("developmentModeNetwork")>
+  SE_PERMISSIVE_LEARNING_MODE_CAPABILITY equ <L("permissiveLearningMode")>
   SECURITY_IMPERSONATION_LEVEL typedef SDWORD
   SecurityAnonymous equ 0
   SecurityIdentification equ 1
@@ -3636,35 +4553,38 @@ ifndef _WINNT_
   SECURITY_MIN_IMPERSONATION_LEVEL equ <SecurityAnonymous>
   DEFAULT_IMPERSONATION_LEVEL equ <SecurityImpersonation>
   VALID_IMPERSONATION_LEVEL macro L
-    exitm <(((L) >= SECURITY_MIN_IMPERSONATION_LEVEL) and ((L) <= SECURITY_MAX_IMPERSONATION_LEVEL))>
+    exitm <(((L) ge SECURITY_MIN_IMPERSONATION_LEVEL) and ((L) le SECURITY_MAX_IMPERSONATION_LEVEL))>
   endm
-  TOKEN_ASSIGN_PRIMARY equ 0001h
-  TOKEN_DUPLICATE equ 0002h
-  TOKEN_IMPERSONATE equ 0004h
-  TOKEN_QUERY equ 0008h
-  TOKEN_QUERY_SOURCE equ 0010h
-  TOKEN_ADJUST_PRIVILEGES equ 0020h
-  TOKEN_ADJUST_GROUPS equ 0040h
-  TOKEN_ADJUST_DEFAULT equ 0080h
-  TOKEN_ADJUST_SESSIONID equ 0100h
-  TOKEN_ALL_ACCESS_P equ <(STANDARD_RIGHTS_REQUIRED or TOKEN_ASSIGN_PRIMARY or TOKEN_DUPLICATE or TOKEN_IMPERSONATE or TOKEN_QUERY or TOKEN_QUERY_SOURCE or TOKEN_ADJUST_PRIVILEGES or TOKEN_ADJUST_GROUPS or TOKEN_ADJUST_DEFAULT)>
-  if ((Defined(_WIN32_WINNT) and (_WIN32_WINNT gt 0400h)) or ( not Defined(_WIN32_WINNT)))
-    TOKEN_ALL_ACCESS equ <(TOKEN_ALL_ACCESS_P or TOKEN_ADJUST_SESSIONID)>
+  TOKEN_ASSIGN_PRIMARY equ (0001h)
+  TOKEN_DUPLICATE equ (0002h)
+  TOKEN_IMPERSONATE equ (0004h)
+  TOKEN_QUERY equ (0008h)
+  TOKEN_QUERY_SOURCE equ (0010h)
+  TOKEN_ADJUST_PRIVILEGES equ (0020h)
+  TOKEN_ADJUST_GROUPS equ (0040h)
+  TOKEN_ADJUST_DEFAULT equ (0080h)
+  TOKEN_ADJUST_SESSIONID equ (0100h)
+  TOKEN_ALL_ACCESS_P equ (STANDARD_RIGHTS_REQUIRED or TOKEN_ASSIGN_PRIMARY or TOKEN_DUPLICATE or TOKEN_IMPERSONATE or TOKEN_QUERY or TOKEN_QUERY_SOURCE or TOKEN_ADJUST_PRIVILEGES or TOKEN_ADJUST_GROUPS or TOKEN_ADJUST_DEFAULT)
+  if ((Defined(_WIN32_WINNT) and (DefinedValue(_WIN32_WINNT) gt 0400h)) or ( not Defined(_WIN32_WINNT)))
+    TOKEN_ALL_ACCESS equ (TOKEN_ALL_ACCESS_P or TOKEN_ADJUST_SESSIONID)
   else
+    ifndef TOKEN_ALL_ACCESS
     TOKEN_ALL_ACCESS equ <(TOKEN_ALL_ACCESS_P)>
+    endif
   endif
-  TOKEN_READ equ <(STANDARD_RIGHTS_READ or TOKEN_QUERY)>
-  TOKEN_WRITE equ <(STANDARD_RIGHTS_WRITE or TOKEN_ADJUST_PRIVILEGES or TOKEN_ADJUST_GROUPS or TOKEN_ADJUST_DEFAULT)>
+  TOKEN_READ equ (STANDARD_RIGHTS_READ or TOKEN_QUERY)
+  TOKEN_WRITE equ (STANDARD_RIGHTS_WRITE or TOKEN_ADJUST_PRIVILEGES or TOKEN_ADJUST_GROUPS or TOKEN_ADJUST_DEFAULT)
   TOKEN_EXECUTE equ <(STANDARD_RIGHTS_EXECUTE)>
-  TOKEN_TRUST_CONSTRAINT_MASK equ <(STANDARD_RIGHTS_READ or TOKEN_QUERY or TOKEN_QUERY_SOURCE)>
+  TOKEN_TRUST_CONSTRAINT_MASK equ (STANDARD_RIGHTS_READ or TOKEN_QUERY or TOKEN_QUERY_SOURCE)
   if (NTDDI_VERSION ge NTDDI_WIN8)
-    TOKEN_ACCESS_PSEUDO_HANDLE_WIN8 equ <(TOKEN_QUERY or TOKEN_QUERY_SOURCE)>
+    TOKEN_ACCESS_PSEUDO_HANDLE_WIN8 equ (TOKEN_QUERY or TOKEN_QUERY_SOURCE)
     TOKEN_ACCESS_PSEUDO_HANDLE equ <TOKEN_ACCESS_PSEUDO_HANDLE_WIN8>
   endif
   TOKEN_TYPE typedef SDWORD
   TokenPrimary equ 1
   TokenImpersonation equ 2
   _TOKEN_TYPE typedef TOKEN_TYPE
+
   PTOKEN_TYPE typedef ptr TOKEN_TYPE
   TOKEN_ELEVATION_TYPE typedef SDWORD
   TokenElevationTypeDefault equ 1
@@ -3718,74 +4638,73 @@ ifndef _WINNT_
   TokenSingletonAttributes equ 43
   TokenBnoIsolation equ 44
   TokenChildProcessFlags equ 45
-  MaxTokenInfoClass equ 46
+  TokenIsLessPrivilegedAppContainer equ 46
+  TokenIsSandboxed equ 47
+  MaxTokenInfoClass equ 48
   _TOKEN_INFORMATION_CLASS typedef TOKEN_INFORMATION_CLASS
   PTOKEN_INFORMATION_CLASS typedef ptr TOKEN_INFORMATION_CLASS
-  TOKEN_USER struct
+  TOKEN_USER struct @Align
     User SID_AND_ATTRIBUTES <>
   TOKEN_USER ends
   _TOKEN_USER typedef TOKEN_USER
   PTOKEN_USER typedef ptr TOKEN_USER
-  ifndef MIDL_PASS
-    SE_TOKEN_USER struct
-      union
-        TokenUser_ TOKEN_USER <>
-        User SID_AND_ATTRIBUTES <>
-      ends
-      union DUMMYUNIONNAME2
-        Sid SID <>
-        Buffer BYTE SECURITY_MAX_SID_SIZE dup (?)
-      ends
-    SE_TOKEN_USER ends
-    _SE_TOKEN_USER typedef SE_TOKEN_USER
-    PSE_TOKEN_USER typedef SE_TOKEN_USER
-    TOKEN_USER_MAX_SIZE equ <(sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE)>
-  endif
-  TOKEN_GROUPS struct
+  SE_TOKEN_USER struct @Align
+    union
+      ifdef __UASM__
+      TokenUser TOKEN_USER <>
+      else
+      TokenUser_ TOKEN_USER <>
+      endif
+      User SID_AND_ATTRIBUTES <>
+    ends
+    union
+      Sid SID <>
+      Buffer BYTE SECURITY_MAX_SID_SIZE dup (?)
+    ends
+  SE_TOKEN_USER ends
+  _SE_TOKEN_USER typedef SE_TOKEN_USER
+  PSE_TOKEN_USER typedef SE_TOKEN_USER
+  TOKEN_USER_MAX_SIZE equ (sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE)
+  TOKEN_GROUPS struct @Align
     GroupCount DWORD ?
-    ifdef MIDL_PASS
-      ;[...]
-    else
-      Groups SID_AND_ATTRIBUTES ANYSIZE_ARRAY dup (<>)
-    endif
+    ;[...]
+    Groups SID_AND_ATTRIBUTES ANYSIZE_ARRAY dup (<>)
   TOKEN_GROUPS ends
   _TOKEN_GROUPS typedef TOKEN_GROUPS
   PTOKEN_GROUPS typedef ptr TOKEN_GROUPS
-  TOKEN_PRIVILEGES struct
+  TOKEN_PRIVILEGES struct @Align
     PrivilegeCount DWORD ?
     Privileges LUID_AND_ATTRIBUTES ANYSIZE_ARRAY dup (<>)
   TOKEN_PRIVILEGES ends
   _TOKEN_PRIVILEGES typedef TOKEN_PRIVILEGES
   PTOKEN_PRIVILEGES typedef ptr TOKEN_PRIVILEGES
-  TOKEN_OWNER struct
+  TOKEN_OWNER struct @Align
     Owner PSID ?
   TOKEN_OWNER ends
   _TOKEN_OWNER typedef TOKEN_OWNER
   PTOKEN_OWNER typedef ptr TOKEN_OWNER
-  ifndef MIDL_PASS
-    TOKEN_OWNER_MAX_SIZE equ <(sizeof(TOKEN_OWNER) + SECURITY_MAX_SID_SIZE)>
-  endif
-  TOKEN_PRIMARY_GROUP struct
+  TOKEN_OWNER_MAX_SIZE equ (sizeof(TOKEN_OWNER) + SECURITY_MAX_SID_SIZE)
+  TOKEN_PRIMARY_GROUP struct @Align
     PrimaryGroup PSID ?
   TOKEN_PRIMARY_GROUP ends
   _TOKEN_PRIMARY_GROUP typedef TOKEN_PRIMARY_GROUP
   PTOKEN_PRIMARY_GROUP typedef ptr TOKEN_PRIMARY_GROUP
-  TOKEN_DEFAULT_DACL struct
+  TOKEN_DEFAULT_DACL struct @Align
     DefaultDacl PACL ?
   TOKEN_DEFAULT_DACL ends
   _TOKEN_DEFAULT_DACL typedef TOKEN_DEFAULT_DACL
   PTOKEN_DEFAULT_DACL typedef ptr TOKEN_DEFAULT_DACL
-  TOKEN_USER_CLAIMS struct
+  TOKEN_USER_CLAIMS struct @Align
     UserClaims PCLAIMS_BLOB ?
   TOKEN_USER_CLAIMS ends
   _TOKEN_USER_CLAIMS typedef TOKEN_USER_CLAIMS
   PTOKEN_USER_CLAIMS typedef ptr TOKEN_USER_CLAIMS
-  TOKEN_DEVICE_CLAIMS struct
+  TOKEN_DEVICE_CLAIMS struct @Align
     DeviceClaims PCLAIMS_BLOB ?
   TOKEN_DEVICE_CLAIMS ends
   _TOKEN_DEVICE_CLAIMS typedef TOKEN_DEVICE_CLAIMS
   PTOKEN_DEVICE_CLAIMS typedef ptr TOKEN_DEVICE_CLAIMS
-  TOKEN_GROUPS_AND_PRIVILEGES struct
+  TOKEN_GROUPS_AND_PRIVILEGES struct @Align
     SidCount DWORD ?
     SidLength DWORD ?
     Sids PSID_AND_ATTRIBUTES ?
@@ -3799,17 +4718,17 @@ ifndef _WINNT_
   TOKEN_GROUPS_AND_PRIVILEGES ends
   _TOKEN_GROUPS_AND_PRIVILEGES typedef TOKEN_GROUPS_AND_PRIVILEGES
   PTOKEN_GROUPS_AND_PRIVILEGES typedef ptr TOKEN_GROUPS_AND_PRIVILEGES
-  TOKEN_LINKED_TOKEN struct
+  TOKEN_LINKED_TOKEN struct @Align
     LinkedToken HANDLE ?
   TOKEN_LINKED_TOKEN ends
   _TOKEN_LINKED_TOKEN typedef TOKEN_LINKED_TOKEN
   PTOKEN_LINKED_TOKEN typedef ptr TOKEN_LINKED_TOKEN
-  TOKEN_ELEVATION struct
+  TOKEN_ELEVATION struct @Align
     TokenIsElevated DWORD ?
   TOKEN_ELEVATION ends
   _TOKEN_ELEVATION typedef TOKEN_ELEVATION
   PTOKEN_ELEVATION typedef ptr TOKEN_ELEVATION
-  TOKEN_MANDATORY_LABEL struct
+  TOKEN_MANDATORY_LABEL struct @Align
     Label_ SID_AND_ATTRIBUTES <>
   TOKEN_MANDATORY_LABEL ends
   _TOKEN_MANDATORY_LABEL typedef TOKEN_MANDATORY_LABEL
@@ -3817,17 +4736,15 @@ ifndef _WINNT_
   TOKEN_MANDATORY_POLICY_OFF equ 0h
   TOKEN_MANDATORY_POLICY_NO_WRITE_UP equ 1h
   TOKEN_MANDATORY_POLICY_NEW_PROCESS_MIN equ 2h
-  TOKEN_MANDATORY_POLICY_VALID_MASK equ <(TOKEN_MANDATORY_POLICY_NO_WRITE_UP or TOKEN_MANDATORY_POLICY_NEW_PROCESS_MIN)>
-  ifndef MIDL_PASS
-    TOKEN_INTEGRITY_LEVEL_MAX_SIZE equ ((((sizeof(TOKEN_MANDATORY_LABEL)) + sizeof(PVOID) - 1) and not (sizeof(PVOID) - 1)) + SECURITY_MAX_SID_SIZE)
-  endif
-  TOKEN_MANDATORY_POLICY struct
+  TOKEN_MANDATORY_POLICY_VALID_MASK equ (TOKEN_MANDATORY_POLICY_NO_WRITE_UP or TOKEN_MANDATORY_POLICY_NEW_PROCESS_MIN)
+  TOKEN_INTEGRITY_LEVEL_MAX_SIZE equ ((((sizeof(TOKEN_MANDATORY_LABEL)) + sizeof(PVOID) - 1) and not (sizeof(PVOID) - 1)) + SECURITY_MAX_SID_SIZE)
+  TOKEN_MANDATORY_POLICY struct @Align
     Policy DWORD ?
   TOKEN_MANDATORY_POLICY ends
   _TOKEN_MANDATORY_POLICY typedef TOKEN_MANDATORY_POLICY
   PTOKEN_MANDATORY_POLICY typedef ptr TOKEN_MANDATORY_POLICY
   PSECURITY_ATTRIBUTES_OPAQUE typedef PVOID
-  TOKEN_ACCESS_INFORMATION struct
+  TOKEN_ACCESS_INFORMATION struct @Align
     SidHash PSID_AND_ATTRIBUTES_HASH ?
     RestrictedSidHash PSID_AND_ATTRIBUTES_HASH ?
     Privileges PTOKEN_PRIVILEGES ?
@@ -3844,20 +4761,20 @@ ifndef _WINNT_
   TOKEN_ACCESS_INFORMATION ends
   _TOKEN_ACCESS_INFORMATION typedef TOKEN_ACCESS_INFORMATION
   PTOKEN_ACCESS_INFORMATION typedef ptr TOKEN_ACCESS_INFORMATION
-  POLICY_AUDIT_SUBCATEGORY_COUNT equ 59
-  TOKEN_AUDIT_POLICY struct
+  POLICY_AUDIT_SUBCATEGORY_COUNT equ (59)
+  TOKEN_AUDIT_POLICY struct @Align
     PerUserPolicy BYTE ((POLICY_AUDIT_SUBCATEGORY_COUNT) shr 1) + 1 dup (?)
   TOKEN_AUDIT_POLICY ends
   _TOKEN_AUDIT_POLICY typedef TOKEN_AUDIT_POLICY
   PTOKEN_AUDIT_POLICY typedef ptr TOKEN_AUDIT_POLICY
   TOKEN_SOURCE_LENGTH equ 8
-  TOKEN_SOURCE struct
+  TOKEN_SOURCE struct @Align
     SourceName CHAR TOKEN_SOURCE_LENGTH dup (?)
     SourceIdentifier LUID <>
   TOKEN_SOURCE ends
   _TOKEN_SOURCE typedef TOKEN_SOURCE
   PTOKEN_SOURCE typedef ptr TOKEN_SOURCE
-  TOKEN_STATISTICS struct
+  TOKEN_STATISTICS struct @Align
     TokenId LUID <>
     AuthenticationId LUID <>
     ExpirationTime LARGE_INTEGER <>
@@ -3871,15 +4788,19 @@ ifndef _WINNT_
   TOKEN_STATISTICS ends
   _TOKEN_STATISTICS typedef TOKEN_STATISTICS
   PTOKEN_STATISTICS typedef ptr TOKEN_STATISTICS
-  TOKEN_CONTROL struct
+  TOKEN_CONTROL struct @Align
     TokenId LUID <>
     AuthenticationId LUID <>
     ModifiedId LUID <>
+    ifdef __UASM__
+    TokenSource TOKEN_SOURCE <>
+    else
     TokenSource_ TOKEN_SOURCE <>
+    endif
   TOKEN_CONTROL ends
   _TOKEN_CONTROL typedef TOKEN_CONTROL
   PTOKEN_CONTROL typedef ptr TOKEN_CONTROL
-  TOKEN_ORIGIN struct
+  TOKEN_ORIGIN struct @Align
     OriginatingLogonSession LUID <>
   TOKEN_ORIGIN ends
   _TOKEN_ORIGIN typedef TOKEN_ORIGIN
@@ -3894,20 +4815,18 @@ ifndef _WINNT_
   MandatoryLevelCount equ 6
   _MANDATORY_LEVEL typedef MANDATORY_LEVEL
   PMANDATORY_LEVEL typedef ptr MANDATORY_LEVEL
-  TOKEN_APPCONTAINER_INFORMATION struct
+  TOKEN_APPCONTAINER_INFORMATION struct @Align
     TokenAppContainer PSID ?
   TOKEN_APPCONTAINER_INFORMATION ends
   _TOKEN_APPCONTAINER_INFORMATION typedef TOKEN_APPCONTAINER_INFORMATION
   PTOKEN_APPCONTAINER_INFORMATION typedef ptr TOKEN_APPCONTAINER_INFORMATION
-  ifndef MIDL_PASS
-    TOKEN_APPCONTAINER_SID_MAX_SIZE equ <(sizeof(TOKEN_APPCONTAINER_INFORMATION) + SECURITY_MAX_SID_SIZE)>
-  endif
-  TOKEN_SID_INFORMATION struct
+  TOKEN_APPCONTAINER_SID_MAX_SIZE equ (sizeof(TOKEN_APPCONTAINER_INFORMATION) + SECURITY_MAX_SID_SIZE)
+  TOKEN_SID_INFORMATION struct @Align
     Sid PSID ?
   TOKEN_SID_INFORMATION ends
   _TOKEN_SID_INFORMATION typedef TOKEN_SID_INFORMATION
   PTOKEN_SID_INFORMATION typedef ptr TOKEN_SID_INFORMATION
-  TOKEN_BNO_ISOLATION_INFORMATION struct
+  TOKEN_BNO_ISOLATION_INFORMATION struct @Align
     IsolationPrefix PWSTR ?
     IsolationEnabled BOOLEAN ?
   TOKEN_BNO_ISOLATION_INFORMATION ends
@@ -3917,7 +4836,7 @@ ifndef _WINNT_
   CLAIM_SECURITY_ATTRIBUTE_TYPE_INT64 equ 01h
   CLAIM_SECURITY_ATTRIBUTE_TYPE_UINT64 equ 02h
   CLAIM_SECURITY_ATTRIBUTE_TYPE_STRING equ 03h
-  CLAIM_SECURITY_ATTRIBUTE_FQBN_VALUE struct
+  CLAIM_SECURITY_ATTRIBUTE_FQBN_VALUE struct @Align
     Version DWORD64 ?
     Name_ PWSTR ?
   CLAIM_SECURITY_ATTRIBUTE_FQBN_VALUE ends
@@ -3926,7 +4845,7 @@ ifndef _WINNT_
   CLAIM_SECURITY_ATTRIBUTE_TYPE_FQBN equ 04h
   CLAIM_SECURITY_ATTRIBUTE_TYPE_SID equ 05h
   CLAIM_SECURITY_ATTRIBUTE_TYPE_BOOLEAN equ 06h
-  CLAIM_SECURITY_ATTRIBUTE_OCTET_STRING_VALUE struct
+  CLAIM_SECURITY_ATTRIBUTE_OCTET_STRING_VALUE struct @Align
     pValue PVOID ?
     ValueLength DWORD ?
   CLAIM_SECURITY_ATTRIBUTE_OCTET_STRING_VALUE ends
@@ -3939,17 +4858,15 @@ ifndef _WINNT_
   CLAIM_SECURITY_ATTRIBUTE_DISABLED_BY_DEFAULT equ 0008h
   CLAIM_SECURITY_ATTRIBUTE_DISABLED equ 0010h
   CLAIM_SECURITY_ATTRIBUTE_MANDATORY equ 0020h
-  CLAIM_SECURITY_ATTRIBUTE_VALID_FLAGS equ <>
-  ;(CLAIM_SECURITY_ATTRIBUTE_NON_INHERITABLE or CLAIM_SECURITY_ATTRIBUTE_VALUE_CASE_SENSITIVE or
-  ;CLAIM_SECURITY_ATTRIBUTE_USE_FOR_DENY_ONLY or CLAIM_SECURITY_ATTRIBUTE_DISABLED_BY_DEFAULT or
-  ;CLAIM_SECURITY_ATTRIBUTE_DISABLED or CLAIM_SECURITY_ATTRIBUTE_MANDATORY)
+  CLAIM_SECURITY_ATTRIBUTE_VALID_FLAGS = (CLAIM_SECURITY_ATTRIBUTE_NON_INHERITABLE or CLAIM_SECURITY_ATTRIBUTE_VALUE_CASE_SENSITIVE or CLAIM_SECURITY_ATTRIBUTE_USE_FOR_DENY_ONLY or CLAIM_SECURITY_ATTRIBUTE_DISABLED_BY_DEFAULT or CLAIM_SECURITY_ATTRIBUTE_DISABLED or CLAIM_SECURITY_ATTRIBUTE_MANDATORY)
   CLAIM_SECURITY_ATTRIBUTE_CUSTOM_FLAGS equ 0FFFF0000h
-  CLAIM_SECURITY_ATTRIBUTE_V1 struct
+  CLAIM_SECURITY_ATTRIBUTE_V1 struct @Align
     Name_ PWSTR ?
     ValueType WORD ?
     Reserved WORD ?
     Flags DWORD ?
     ValueCount DWORD ?
+    align TARGET_BITNESS/8
     union Values
       pInt64 PLONG64 ?
       pUint64 PDWORD64 ?
@@ -3960,7 +4877,7 @@ ifndef _WINNT_
   CLAIM_SECURITY_ATTRIBUTE_V1 ends
   _CLAIM_SECURITY_ATTRIBUTE_V1 typedef CLAIM_SECURITY_ATTRIBUTE_V1
   PCLAIM_SECURITY_ATTRIBUTE_V1 typedef ptr CLAIM_SECURITY_ATTRIBUTE_V1
-  CLAIM_SECURITY_ATTRIBUTE_RELATIVE_V1 struct
+  CLAIM_SECURITY_ATTRIBUTE_RELATIVE_V1 struct @Align
     Name_ DWORD ?
     ValueType WORD ?
     Reserved WORD ?
@@ -3978,7 +4895,7 @@ ifndef _WINNT_
   PCLAIM_SECURITY_ATTRIBUTE_RELATIVE_V1 typedef ptr CLAIM_SECURITY_ATTRIBUTE_RELATIVE_V1
   CLAIM_SECURITY_ATTRIBUTES_INFORMATION_VERSION_V1 equ 1
   CLAIM_SECURITY_ATTRIBUTES_INFORMATION_VERSION equ <CLAIM_SECURITY_ATTRIBUTES_INFORMATION_VERSION_V1>
-  CLAIM_SECURITY_ATTRIBUTES_INFORMATION struct
+  CLAIM_SECURITY_ATTRIBUTES_INFORMATION struct @Align
     Version WORD ?
     Reserved WORD ?
     AttributeCount DWORD ?
@@ -3992,7 +4909,7 @@ ifndef _WINNT_
   SECURITY_STATIC_TRACKING equ <(FALSE)>
   SECURITY_CONTEXT_TRACKING_MODE typedef BOOLEAN
   PSECURITY_CONTEXT_TRACKING_MODE typedef ptr BOOLEAN
-  SECURITY_QUALITY_OF_SERVICE struct
+  SECURITY_QUALITY_OF_SERVICE struct @Align
     Length_ DWORD ?
     ImpersonationLevel SECURITY_IMPERSONATION_LEVEL ?
     ContextTrackingMode SECURITY_CONTEXT_TRACKING_MODE ?
@@ -4000,7 +4917,7 @@ ifndef _WINNT_
   SECURITY_QUALITY_OF_SERVICE ends
   _SECURITY_QUALITY_OF_SERVICE typedef SECURITY_QUALITY_OF_SERVICE
   PSECURITY_QUALITY_OF_SERVICE typedef ptr SECURITY_QUALITY_OF_SERVICE
-  SE_IMPERSONATION_STATE struct
+  SE_IMPERSONATION_STATE struct @Align
     Token PACCESS_TOKEN ?
     CopyOnOpen BOOLEAN ?
     EffectiveOnly BOOLEAN ?
@@ -4014,26 +4931,27 @@ ifndef _WINNT_
   WRITE_RESTRICTED equ 8h
   SECURITY_INFORMATION typedef DWORD
   PSECURITY_INFORMATION typedef ptr DWORD
-  OWNER_SECURITY_INFORMATION equ 00000001h
-  GROUP_SECURITY_INFORMATION equ 00000002h
-  DACL_SECURITY_INFORMATION equ 00000004h
-  SACL_SECURITY_INFORMATION equ 00000008h
-  LABEL_SECURITY_INFORMATION equ 00000010h
-  ATTRIBUTE_SECURITY_INFORMATION equ 00000020h
-  SCOPE_SECURITY_INFORMATION equ 00000040h
-  PROCESS_TRUST_LABEL_SECURITY_INFORMATION equ 00000080h
-  ACCESS_FILTER_SECURITY_INFORMATION equ 00000100h
-  BACKUP_SECURITY_INFORMATION equ 00010000h
-  PROTECTED_DACL_SECURITY_INFORMATION equ 80000000h
-  PROTECTED_SACL_SECURITY_INFORMATION equ 40000000h
-  UNPROTECTED_DACL_SECURITY_INFORMATION equ 20000000h
-  UNPROTECTED_SACL_SECURITY_INFORMATION equ 10000000h
+  OWNER_SECURITY_INFORMATION equ (00000001h)
+  GROUP_SECURITY_INFORMATION equ (00000002h)
+  DACL_SECURITY_INFORMATION equ (00000004h)
+  SACL_SECURITY_INFORMATION equ (00000008h)
+  LABEL_SECURITY_INFORMATION equ (00000010h)
+  ATTRIBUTE_SECURITY_INFORMATION equ (00000020h)
+  SCOPE_SECURITY_INFORMATION equ (00000040h)
+  PROCESS_TRUST_LABEL_SECURITY_INFORMATION equ (00000080h)
+  ACCESS_FILTER_SECURITY_INFORMATION equ (00000100h)
+  BACKUP_SECURITY_INFORMATION equ (00010000h)
+  PROTECTED_DACL_SECURITY_INFORMATION equ (80000000h)
+  PROTECTED_SACL_SECURITY_INFORMATION equ (40000000h)
+  UNPROTECTED_DACL_SECURITY_INFORMATION equ (20000000h)
+  UNPROTECTED_SACL_SECURITY_INFORMATION equ (10000000h)
   SE_SIGNING_LEVEL typedef BYTE
   PSE_SIGNING_LEVEL typedef ptr BYTE
   SE_SIGNING_LEVEL_UNCHECKED equ 00000000h
   SE_SIGNING_LEVEL_UNSIGNED equ 00000001h
   SE_SIGNING_LEVEL_ENTERPRISE equ 00000002h
   SE_SIGNING_LEVEL_CUSTOM_1 equ 00000003h
+  SE_SIGNING_LEVEL_DEVELOPER equ <SE_SIGNING_LEVEL_CUSTOM_1>
   SE_SIGNING_LEVEL_AUTHENTICODE equ 00000004h
   SE_SIGNING_LEVEL_CUSTOM_2 equ 00000005h
   SE_SIGNING_LEVEL_STORE equ 00000006h
@@ -4055,6 +4973,7 @@ ifndef _WINNT_
   SeImageSignatureCatalogNotCached equ 4
   SeImageSignatureCatalogHint equ 5
   SeImageSignaturePackageCatalog equ 6
+  SeImageSignaturePplMitigated equ 7
   _SE_IMAGE_SIGNATURE_TYPE typedef SE_IMAGE_SIGNATURE_TYPE
   PSE_IMAGE_SIGNATURE_TYPE typedef ptr SE_IMAGE_SIGNATURE_TYPE
   SE_LEARNING_MODE_DATA_TYPE typedef SDWORD
@@ -4062,79 +4981,80 @@ ifndef _WINNT_
   SeLearningModeSettings equ 1
   SeLearningModeMax equ 2
   _SE_LEARNING_MODE_DATA_TYPE typedef SE_LEARNING_MODE_DATA_TYPE
+
   SE_LEARNING_MODE_FLAG_PERMISSIVE equ 00000001h
-  SECURITY_CAPABILITIES struct
-    ifdef MIDL_PASS
-      ;[...]
-    else
-      AppContainerSid PSID ?
-      Capabilities PSID_AND_ATTRIBUTES ?
-    endif
+  SECURITY_CAPABILITIES struct @Align
+    AppContainerSid PSID ?
+    Capabilities PSID_AND_ATTRIBUTES ?
     CapabilityCount DWORD ?
     Reserved DWORD ?
   SECURITY_CAPABILITIES ends
   _SECURITY_CAPABILITIES typedef SECURITY_CAPABILITIES
   PSECURITY_CAPABILITIES typedef ptr SECURITY_CAPABILITIES
   LPSECURITY_CAPABILITIES typedef ptr SECURITY_CAPABILITIES
-  PROCESS_TERMINATE equ 0001h
-  PROCESS_CREATE_THREAD equ 0002h
-  PROCESS_SET_SESSIONID equ 0004h
-  PROCESS_VM_OPERATION equ 0008h
-  PROCESS_VM_READ equ 0010h
-  PROCESS_VM_WRITE equ 0020h
-  PROCESS_DUP_HANDLE equ 0040h
-  PROCESS_CREATE_PROCESS equ 0080h
-  PROCESS_SET_QUOTA equ 0100h
-  PROCESS_SET_INFORMATION equ 0200h
-  PROCESS_QUERY_INFORMATION equ 0400h
-  PROCESS_SUSPEND_RESUME equ 0800h
-  PROCESS_QUERY_LIMITED_INFORMATION equ 1000h
-  PROCESS_SET_LIMITED_INFORMATION equ 2000h
+  PROCESS_TERMINATE equ (0001h)
+  PROCESS_CREATE_THREAD equ (0002h)
+  PROCESS_SET_SESSIONID equ (0004h)
+  PROCESS_VM_OPERATION equ (0008h)
+  PROCESS_VM_READ equ (0010h)
+  PROCESS_VM_WRITE equ (0020h)
+  PROCESS_DUP_HANDLE equ (0040h)
+  PROCESS_CREATE_PROCESS equ (0080h)
+  PROCESS_SET_QUOTA equ (0100h)
+  PROCESS_SET_INFORMATION equ (0200h)
+  PROCESS_QUERY_INFORMATION equ (0400h)
+  PROCESS_SUSPEND_RESUME equ (0800h)
+  PROCESS_QUERY_LIMITED_INFORMATION equ (1000h)
+  PROCESS_SET_LIMITED_INFORMATION equ (2000h)
   if (NTDDI_VERSION ge NTDDI_VISTA)
     PROCESS_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or 0FFFFh)
   else
+    ifndef PROCESS_ALL_ACCESS
     PROCESS_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or 0FFFh)
+    endif
   endif
-  THREAD_TERMINATE equ 0001h
-  THREAD_SUSPEND_RESUME equ 0002h
-  THREAD_GET_CONTEXT equ 0008h
-  THREAD_SET_CONTEXT equ 0010h
-  THREAD_QUERY_INFORMATION equ 0040h
-  THREAD_SET_INFORMATION equ 0020h
-  THREAD_SET_THREAD_TOKEN equ 0080h
-  THREAD_IMPERSONATE equ 0100h
-  THREAD_DIRECT_IMPERSONATION equ 0200h
-  THREAD_SET_LIMITED_INFORMATION equ 0400h
-  THREAD_QUERY_LIMITED_INFORMATION equ 0800h
-  THREAD_RESUME equ 1000h
+  THREAD_TERMINATE equ (0001h)
+  THREAD_SUSPEND_RESUME equ (0002h)
+  THREAD_GET_CONTEXT equ (0008h)
+  THREAD_SET_CONTEXT equ (0010h)
+  THREAD_QUERY_INFORMATION equ (0040h)
+  THREAD_SET_INFORMATION equ (0020h)
+  THREAD_SET_THREAD_TOKEN equ (0080h)
+  THREAD_IMPERSONATE equ (0100h)
+  THREAD_DIRECT_IMPERSONATION equ (0200h)
+  THREAD_SET_LIMITED_INFORMATION equ (0400h)
+  THREAD_QUERY_LIMITED_INFORMATION equ (0800h)
+  THREAD_RESUME equ (1000h)
   if (NTDDI_VERSION ge NTDDI_VISTA)
     THREAD_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or 0FFFFh)
   else
+    ifndef THREAD_ALL_ACCESS
     THREAD_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or 3FFh)
+    endif
   endif
-  JOB_OBJECT_ASSIGN_PROCESS equ 0001h
-  JOB_OBJECT_SET_ATTRIBUTES equ 0002h
-  JOB_OBJECT_QUERY equ 0004h
-  JOB_OBJECT_TERMINATE equ 0008h
-  JOB_OBJECT_SET_SECURITY_ATTRIBUTES equ 0010h
-  JOB_OBJECT_IMPERSONATE equ 0020h
+  JOB_OBJECT_ASSIGN_PROCESS equ (0001h)
+  JOB_OBJECT_SET_ATTRIBUTES equ (0002h)
+  JOB_OBJECT_QUERY equ (0004h)
+  JOB_OBJECT_TERMINATE equ (0008h)
+  JOB_OBJECT_SET_SECURITY_ATTRIBUTES equ (0010h)
+  JOB_OBJECT_IMPERSONATE equ (0020h)
   JOB_OBJECT_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or 3Fh)
-  JOB_SET_ARRAY struct
+  JOB_SET_ARRAY struct @Align
     JobHandle HANDLE ?
     MemberLevel DWORD ?
     Flags DWORD ?
   JOB_SET_ARRAY ends
   _JOB_SET_ARRAY typedef JOB_SET_ARRAY
   PJOB_SET_ARRAY typedef ptr JOB_SET_ARRAY
-  FLS_MAXIMUM_AVAILABLE equ 128
+  FLS_MAXIMUM_AVAILABLE equ 4080
   TLS_MINIMUM_AVAILABLE equ 64
-  EXCEPTION_REGISTRATION_RECORD struct
+  EXCEPTION_REGISTRATION_RECORD struct @Align
     Next POINTER ?
     Handler PEXCEPTION_ROUTINE ?
   EXCEPTION_REGISTRATION_RECORD ends
   _EXCEPTION_REGISTRATION_RECORD typedef EXCEPTION_REGISTRATION_RECORD
   PEXCEPTION_REGISTRATION_RECORD typedef ptr EXCEPTION_REGISTRATION_RECORD
-  NT_TIB struct
+  NT_TIB struct @Align
     ExceptionList POINTER ?
     StackBase PVOID ?
     StackLimit PVOID ?
@@ -4152,7 +5072,7 @@ ifndef _WINNT_
   NT_TIB ends
   _NT_TIB typedef NT_TIB
   PNT_TIB typedef ptr NT_TIB
-  NT_TIB32 struct
+  NT_TIB32 struct @Align
     ExceptionList DWORD ?
     StackBase DWORD ?
     StackLimit DWORD ?
@@ -4170,7 +5090,7 @@ ifndef _WINNT_
   NT_TIB32 ends
   _NT_TIB32 typedef NT_TIB32
   PNT_TIB32 typedef ptr NT_TIB32
-  NT_TIB64 struct
+  NT_TIB64 struct @Align
     ExceptionList DWORD64 ?
     StackBase DWORD64 ?
     StackLimit DWORD64 ?
@@ -4191,27 +5111,62 @@ ifndef _WINNT_
   THREAD_DYNAMIC_CODE_ALLOW equ 1
   THREAD_BASE_PRIORITY_LOWRT equ 15
   THREAD_BASE_PRIORITY_MAX equ 2
-  THREAD_BASE_PRIORITY_MIN equ -2
-  THREAD_BASE_PRIORITY_IDLE equ -15
-  UMS_CREATE_THREAD_ATTRIBUTES struct
+  THREAD_BASE_PRIORITY_MIN equ (- 2)
+  THREAD_BASE_PRIORITY_IDLE equ (- 15)
+  UMS_CREATE_THREAD_ATTRIBUTES struct @Align
     UmsVersion DWORD ?
     UmsContext PVOID ?
     UmsCompletionList PVOID ?
   UMS_CREATE_THREAD_ATTRIBUTES ends
   _UMS_CREATE_THREAD_ATTRIBUTES typedef UMS_CREATE_THREAD_ATTRIBUTES
   PUMS_CREATE_THREAD_ATTRIBUTES typedef ptr UMS_CREATE_THREAD_ATTRIBUTES
-  WOW64_ARCHITECTURE_INFORMATION struct
-    WOW64_ARCHITECTURE_INFORMATION_??2 record Machine_??2:16, KernelMode_??2:1, UserMode_??2:1, Native_??2:1, Process_??2:1, ReservedZero0_??2:12
-    WOW64_ARCHITECTURE_INFORMATION_??2 <>
-  WOW64_ARCHITECTURE_INFORMATION ends
-  _WOW64_ARCHITECTURE_INFORMATION typedef WOW64_ARCHITECTURE_INFORMATION
+  COMPONENT_KTM equ 01h
+  COMPONENT_VALID_FLAGS equ <(COMPONENT_KTM)>
+  COMPONENT_FILTER struct @Align
+    ComponentFlags DWORD ?
+  COMPONENT_FILTER ends
+  _COMPONENT_FILTER typedef COMPONENT_FILTER
+  PCOMPONENT_FILTER typedef ptr COMPONENT_FILTER
   MEMORY_PRIORITY_LOWEST equ 0
   MEMORY_PRIORITY_VERY_LOW equ 1
   MEMORY_PRIORITY_LOW equ 2
   MEMORY_PRIORITY_MEDIUM equ 3
   MEMORY_PRIORITY_BELOW_NORMAL equ 4
   MEMORY_PRIORITY_NORMAL equ 5
-  QUOTA_LIMITS struct
+  DYNAMIC_EH_CONTINUATION_TARGET_ADD equ (00000001h)
+  DYNAMIC_EH_CONTINUATION_TARGET_PROCESSED equ (00000002h)
+  PROCESS_DYNAMIC_EH_CONTINUATION_TARGET struct @Align
+    TargetAddress ULONG_PTR ?
+    Flags ULONG_PTR ?
+  PROCESS_DYNAMIC_EH_CONTINUATION_TARGET ends
+  _PROCESS_DYNAMIC_EH_CONTINUATION_TARGET typedef PROCESS_DYNAMIC_EH_CONTINUATION_TARGET
+  PPROCESS_DYNAMIC_EH_CONTINUATION_TARGET typedef ptr PROCESS_DYNAMIC_EH_CONTINUATION_TARGET
+  PROCESS_DYNAMIC_EH_CONTINUATION_TARGETS_INFORMATION struct @Align
+    NumberOfTargets WORD ?
+    Reserved WORD ?
+    Reserved2 DWORD ?
+    Targets PPROCESS_DYNAMIC_EH_CONTINUATION_TARGET ?
+  PROCESS_DYNAMIC_EH_CONTINUATION_TARGETS_INFORMATION ends
+  _PROCESS_DYNAMIC_EH_CONTINUATION_TARGETS_INFORMATION typedef PROCESS_DYNAMIC_EH_CONTINUATION_TARGETS_INFORMATION
+  PPROCESS_DYNAMIC_EH_CONTINUATION_TARGETS_INFORMATION typedef ptr PROCESS_DYNAMIC_EH_CONTINUATION_TARGETS_INFORMATION
+  DYNAMIC_ENFORCED_ADDRESS_RANGE_ADD equ (00000001h)
+  DYNAMIC_ENFORCED_ADDRESS_RANGE_PROCESSED equ (00000002h)
+  PROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGE struct @Align
+    BaseAddress ULONG_PTR ?
+    Size_ SIZE_T ?
+    Flags DWORD ?
+  PROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGE ends
+  _PROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGE typedef PROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGE
+  PPROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGE typedef ptr PROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGE
+  PROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGES_INFORMATION struct @Align
+    NumberOfRanges WORD ?
+    Reserved WORD ?
+    Reserved2 DWORD ?
+    Ranges PPROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGE ?
+  PROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGES_INFORMATION ends
+  _PROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGES_INFORMATION typedef PROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGES_INFORMATION
+  PPROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGES_INFORMATION typedef ptr PROCESS_DYNAMIC_ENFORCED_ADDRESS_RANGES_INFORMATION
+  QUOTA_LIMITS struct @Align
     PagedPoolLimit SIZE_T ?
     NonPagedPoolLimit SIZE_T ?
     MinimumWorkingSetSize SIZE_T ?
@@ -4226,16 +5181,20 @@ ifndef _WINNT_
   QUOTA_LIMITS_HARDWS_MAX_ENABLE equ 00000004h
   QUOTA_LIMITS_HARDWS_MAX_DISABLE equ 00000008h
   QUOTA_LIMITS_USE_DEFAULT_LIMITS equ 00000010h
-  RATE_QUOTA_LIMIT union
+  RATE_QUOTA_LIMIT union @Align
     RateData DWORD ?
     struct
-      DUMMYRECORDNAME_??3 record RatePercent_??3:7, Reserved0_??3:25
-      DUMMYRECORDNAME_??3 <>
+      ANONYMOUS_REC1 record ANONYMOUS_REC1_Reserved0:25, ANONYMOUS_REC1_RatePercent:7
+      ifdef __UASM__
+      ANONYMOUS_REC1 <>
+      else
+      DWORD ?
+      endif
     ends
   RATE_QUOTA_LIMIT ends
   _RATE_QUOTA_LIMIT typedef RATE_QUOTA_LIMIT
   PRATE_QUOTA_LIMIT typedef ptr RATE_QUOTA_LIMIT
-  QUOTA_LIMITS_EX struct
+  QUOTA_LIMITS_EX struct @Align
     PagedPoolLimit SIZE_T ?
     NonPagedPoolLimit SIZE_T ?
     MinimumWorkingSetSize SIZE_T ?
@@ -4251,7 +5210,7 @@ ifndef _WINNT_
   QUOTA_LIMITS_EX ends
   _QUOTA_LIMITS_EX typedef QUOTA_LIMITS_EX
   PQUOTA_LIMITS_EX typedef ptr QUOTA_LIMITS_EX
-  IO_COUNTERS struct
+  IO_COUNTERS struct @Align
     ReadOperationCount ULONGLONG ?
     WriteOperationCount ULONGLONG ?
     OtherOperationCount ULONGLONG ?
@@ -4283,154 +5242,276 @@ ifndef _WINNT_
   ProcessSystemCallFilterPolicy equ 11
   ProcessPayloadRestrictionPolicy equ 12
   ProcessChildProcessPolicy equ 13
-  MaxProcessMitigationPolicy equ 14
+  ProcessSideChannelIsolationPolicy equ 14
+  ProcessUserShadowStackPolicy equ 15
+  ProcessRedirectionTrustPolicy equ 16
+  MaxProcessMitigationPolicy equ 17
   _PROCESS_MITIGATION_POLICY typedef PROCESS_MITIGATION_POLICY
   PPROCESS_MITIGATION_POLICY typedef ptr PROCESS_MITIGATION_POLICY
-  PROCESS_MITIGATION_ASLR_POLICY struct
+  PROCESS_MITIGATION_ASLR_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??4 record EnableBottomUpRandomization_??4:1, EnableForceRelocateImages_??4:1, EnableHighEntropy_??4:1, DisallowStrippedImages_??4:1, ReservedFlags_??4:28
-        DUMMYRECORDNAME_??4 <>
+        ANONYMOUS_REC2 record ANONYMOUS_REC2_ReservedFlags:28, ANONYMOUS_REC2_DisallowStrippedImages:1, ANONYMOUS_REC2_EnableHighEntropy:1, ANONYMOUS_REC2_EnableForceRelocateImages:1, ANONYMOUS_REC2_EnableBottomUpRandomization:1
+        ifdef __UASM__
+        ANONYMOUS_REC2 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_ASLR_POLICY ends
   _PROCESS_MITIGATION_ASLR_POLICY typedef PROCESS_MITIGATION_ASLR_POLICY
   PPROCESS_MITIGATION_ASLR_POLICY typedef ptr PROCESS_MITIGATION_ASLR_POLICY
-  PROCESS_MITIGATION_DEP_POLICY struct
+  PROCESS_MITIGATION_DEP_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??5 record Enable_??5:1, DisableAtlThunkEmulation_??5:1, ReservedFlags_??5:30
-        DUMMYRECORDNAME_??5 <>
+        ANONYMOUS_REC3 record ANONYMOUS_REC3_ReservedFlags:30, ANONYMOUS_REC3_DisableAtlThunkEmulation:1, ANONYMOUS_REC3_Enable:1
+        ifdef __UASM__
+        ANONYMOUS_REC3 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
     Permanent BOOLEAN ?
   PROCESS_MITIGATION_DEP_POLICY ends
   _PROCESS_MITIGATION_DEP_POLICY typedef PROCESS_MITIGATION_DEP_POLICY
   PPROCESS_MITIGATION_DEP_POLICY typedef ptr PROCESS_MITIGATION_DEP_POLICY
-  PROCESS_MITIGATION_STRICT_HANDLE_CHECK_POLICY struct
+  PROCESS_MITIGATION_STRICT_HANDLE_CHECK_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??6 record RaiseExceptionOnInvalidHandleReference_??6:1, HandleExceptionsPermanentlyEnabled_??6:1, ReservedFlags_??6:30
-        DUMMYRECORDNAME_??6 <>
+        ANONYMOUS_REC4 record ANONYMOUS_REC4_ReservedFlags:30, ANONYMOUS_REC4_HandleExceptionsPermanentlyEnabled:1, ANONYMOUS_REC4_RaiseExceptionOnInvalidHandleReference:1
+        ifdef __UASM__
+        ANONYMOUS_REC4 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_STRICT_HANDLE_CHECK_POLICY ends
   _PROCESS_MITIGATION_STRICT_HANDLE_CHECK_POLICY typedef PROCESS_MITIGATION_STRICT_HANDLE_CHECK_POLICY
   PPROCESS_MITIGATION_STRICT_HANDLE_CHECK_POLICY typedef ptr PROCESS_MITIGATION_STRICT_HANDLE_CHECK_POLICY
-  PROCESS_MITIGATION_SYSTEM_CALL_DISABLE_POLICY struct
+  PROCESS_MITIGATION_SYSTEM_CALL_DISABLE_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??7 record DisallowWin32kSystemCalls_??7:1, AuditDisallowWin32kSystemCalls_??7:1, ReservedFlags_??7:30
-        DUMMYRECORDNAME_??7 <>
+        ANONYMOUS_REC5 record ANONYMOUS_REC5_ReservedFlags:30, ANONYMOUS_REC5_AuditDisallowWin32kSystemCalls:1, ANONYMOUS_REC5_DisallowWin32kSystemCalls:1
+        ifdef __UASM__
+        ANONYMOUS_REC5 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_SYSTEM_CALL_DISABLE_POLICY ends
   _PROCESS_MITIGATION_SYSTEM_CALL_DISABLE_POLICY typedef PROCESS_MITIGATION_SYSTEM_CALL_DISABLE_POLICY
   PPROCESS_MITIGATION_SYSTEM_CALL_DISABLE_POLICY typedef ptr PROCESS_MITIGATION_SYSTEM_CALL_DISABLE_POLICY
-  PROCESS_MITIGATION_EXTENSION_POINT_DISABLE_POLICY struct
+  PROCESS_MITIGATION_EXTENSION_POINT_DISABLE_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??8 record DisableExtensionPoints_??8:1, ReservedFlags_??8:31
-        DUMMYRECORDNAME_??8 <>
+        ANONYMOUS_REC6 record ANONYMOUS_REC6_ReservedFlags:31, ANONYMOUS_REC6_DisableExtensionPoints:1
+        ifdef __UASM__
+        ANONYMOUS_REC6 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_EXTENSION_POINT_DISABLE_POLICY ends
   _PROCESS_MITIGATION_EXTENSION_POINT_DISABLE_POLICY typedef PROCESS_MITIGATION_EXTENSION_POINT_DISABLE_POLICY
   PPROCESS_MITIGATION_EXTENSION_POINT_DISABLE_POLICY typedef ptr PROCESS_MITIGATION_EXTENSION_POINT_DISABLE_POLICY
-  PROCESS_MITIGATION_DYNAMIC_CODE_POLICY struct
+  PROCESS_MITIGATION_DYNAMIC_CODE_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??9 record ProhibitDynamicCode_??9:1, AllowThreadOptOut_??9:1, AllowRemoteDowngrade_??9:1, AuditProhibitDynamicCode_??9:1, ReservedFlags_??9:28
-        DUMMYRECORDNAME_??9 <>
+        ANONYMOUS_REC7 record ANONYMOUS_REC7_ReservedFlags:28, ANONYMOUS_REC7_AuditProhibitDynamicCode:1, ANONYMOUS_REC7_AllowRemoteDowngrade:1, ANONYMOUS_REC7_AllowThreadOptOut:1, ANONYMOUS_REC7_ProhibitDynamicCode:1
+        ifdef __UASM__
+        ANONYMOUS_REC7 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_DYNAMIC_CODE_POLICY ends
   _PROCESS_MITIGATION_DYNAMIC_CODE_POLICY typedef PROCESS_MITIGATION_DYNAMIC_CODE_POLICY
   PPROCESS_MITIGATION_DYNAMIC_CODE_POLICY typedef ptr PROCESS_MITIGATION_DYNAMIC_CODE_POLICY
-  PROCESS_MITIGATION_CONTROL_FLOW_GUARD_POLICY struct
+  PROCESS_MITIGATION_CONTROL_FLOW_GUARD_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??10 record EnableControlFlowGuard_??10:1, EnableExportSuppression_??10:1, StrictMode_??10:1, ReservedFlags_??10:29
-        DUMMYRECORDNAME_??10 <>
+        ANONYMOUS_REC8 record ANONYMOUS_REC8_ReservedFlags:27, ANONYMOUS_REC8_EnableXfgAuditMode:1, ANONYMOUS_REC8_EnableXfg:1, ANONYMOUS_REC8_StrictMode:1, ANONYMOUS_REC8_EnableExportSuppression:1, ANONYMOUS_REC8_EnableControlFlowGuard:1
+        ifdef __UASM__
+        ANONYMOUS_REC8 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_CONTROL_FLOW_GUARD_POLICY ends
   _PROCESS_MITIGATION_CONTROL_FLOW_GUARD_POLICY typedef PROCESS_MITIGATION_CONTROL_FLOW_GUARD_POLICY
   PPROCESS_MITIGATION_CONTROL_FLOW_GUARD_POLICY typedef ptr PROCESS_MITIGATION_CONTROL_FLOW_GUARD_POLICY
-  PROCESS_MITIGATION_BINARY_SIGNATURE_POLICY struct
+  PROCESS_MITIGATION_BINARY_SIGNATURE_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??11 record MicrosoftSignedOnly_??11:1, StoreSignedOnly_??11:1, MitigationOptIn_??11:1, AuditMicrosoftSignedOnly_??11:1, AuditStoreSignedOnly_??11:1, ReservedFlags_??11:27
-        DUMMYRECORDNAME_??11 <>
+        ANONYMOUS_REC9 record ANONYMOUS_REC9_ReservedFlags:27, ANONYMOUS_REC9_AuditStoreSignedOnly:1, ANONYMOUS_REC9_AuditMicrosoftSignedOnly:1, ANONYMOUS_REC9_MitigationOptIn:1, ANONYMOUS_REC9_StoreSignedOnly:1, ANONYMOUS_REC9_MicrosoftSignedOnly:1
+        ifdef __UASM__
+        ANONYMOUS_REC9 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_BINARY_SIGNATURE_POLICY ends
   _PROCESS_MITIGATION_BINARY_SIGNATURE_POLICY typedef PROCESS_MITIGATION_BINARY_SIGNATURE_POLICY
   PPROCESS_MITIGATION_BINARY_SIGNATURE_POLICY typedef ptr PROCESS_MITIGATION_BINARY_SIGNATURE_POLICY
-  PROCESS_MITIGATION_FONT_DISABLE_POLICY struct
+  PROCESS_MITIGATION_FONT_DISABLE_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??12 record DisableNonSystemFonts_??12:1, AuditNonSystemFontLoading_??12:1, ReservedFlags_??12:30
-        DUMMYRECORDNAME_??12 <>
+        ANONYMOUS_REC10 record ANONYMOUS_REC10_ReservedFlags:30, ANONYMOUS_REC10_AuditNonSystemFontLoading:1, ANONYMOUS_REC10_DisableNonSystemFonts:1
+        ifdef __UASM__
+        ANONYMOUS_REC10 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_FONT_DISABLE_POLICY ends
   _PROCESS_MITIGATION_FONT_DISABLE_POLICY typedef PROCESS_MITIGATION_FONT_DISABLE_POLICY
   PPROCESS_MITIGATION_FONT_DISABLE_POLICY typedef ptr PROCESS_MITIGATION_FONT_DISABLE_POLICY
-  PROCESS_MITIGATION_IMAGE_LOAD_POLICY struct
+  PROCESS_MITIGATION_IMAGE_LOAD_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??13 record NoRemoteImages_??13:1, NoLowMandatoryLabelImages_??13:1, PreferSystem32Images_??13:1, AuditNoRemoteImages_??13:1, AuditNoLowMandatoryLabelImages_??13:1, ReservedFlags_??13:27
-        DUMMYRECORDNAME_??13 <>
+        ANONYMOUS_REC11 record ANONYMOUS_REC11_ReservedFlags:27, ANONYMOUS_REC11_AuditNoLowMandatoryLabelImages:1, ANONYMOUS_REC11_AuditNoRemoteImages:1, ANONYMOUS_REC11_PreferSystem32Images:1, ANONYMOUS_REC11_NoLowMandatoryLabelImages:1, ANONYMOUS_REC11_NoRemoteImages:1
+        ifdef __UASM__
+        ANONYMOUS_REC11 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_IMAGE_LOAD_POLICY ends
   _PROCESS_MITIGATION_IMAGE_LOAD_POLICY typedef PROCESS_MITIGATION_IMAGE_LOAD_POLICY
   PPROCESS_MITIGATION_IMAGE_LOAD_POLICY typedef ptr PROCESS_MITIGATION_IMAGE_LOAD_POLICY
-  PROCESS_MITIGATION_SYSTEM_CALL_FILTER_POLICY struct
+  PROCESS_MITIGATION_SYSTEM_CALL_FILTER_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??14 record FilterId_??14:4, ReservedFlags_??14:28
-        DUMMYRECORDNAME_??14 <>
+        ANONYMOUS_REC12 record ANONYMOUS_REC12_ReservedFlags:28, ANONYMOUS_REC12_FilterId:4
+        ifdef __UASM__
+        ANONYMOUS_REC12 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_SYSTEM_CALL_FILTER_POLICY ends
   _PROCESS_MITIGATION_SYSTEM_CALL_FILTER_POLICY typedef PROCESS_MITIGATION_SYSTEM_CALL_FILTER_POLICY
   PPROCESS_MITIGATION_SYSTEM_CALL_FILTER_POLICY typedef ptr PROCESS_MITIGATION_SYSTEM_CALL_FILTER_POLICY
-  PROCESS_MITIGATION_PAYLOAD_RESTRICTION_POLICY struct
+  PROCESS_MITIGATION_PAYLOAD_RESTRICTION_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??15 record EnableExportAddressFilter_??15:1, AuditExportAddressFilter_??15:1, EnableExportAddressFilterPlus_??15:1, AuditExportAddressFilterPlus_??15:1, EnableImportAddressFilter_??15:1, AuditImportAddressFilter_??15:1, EnableRopStackPivot_??15:1, AuditRopStackPivot_??15:1, EnableRopCallerCheck_??15:1, AuditRopCallerCheck_??15:1, EnableRopSimExec_??15:1, AuditRopSimExec_??15:1, ReservedFlags_??15:20
-        DUMMYRECORDNAME_??15 <>
+        ifdef __UASM__
+        ANONYMOUS_REC13 record ANONYMOUS_REC13_ReservedFlags:20, \
+ANONYMOUS_REC13_AuditRopSimExec:1, \
+ANONYMOUS_REC13_EnableRopSimExec:1, \
+ANONYMOUS_REC13_AuditRopCallerCheck:1, \
+ANONYMOUS_REC13_EnableRopCallerCheck:1, \
+ANONYMOUS_REC13_AuditRopStackPivot:1, \
+ANONYMOUS_REC13_EnableRopStackPivot:1, \
+ANONYMOUS_REC13_AuditImportAddressFilter:1, \
+ANONYMOUS_REC13_EnableImportAddressFilter:1, \
+ANONYMOUS_REC13_AuditExportAddressFilterPlus:1, \
+ANONYMOUS_REC13_EnableExportAddressFilterPlus:1, \
+ANONYMOUS_REC13_AuditExportAddressFilter:1, \
+ANONYMOUS_REC13_EnableExportAddressFilter:1
+        ANONYMOUS_REC13 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_PAYLOAD_RESTRICTION_POLICY ends
   _PROCESS_MITIGATION_PAYLOAD_RESTRICTION_POLICY typedef PROCESS_MITIGATION_PAYLOAD_RESTRICTION_POLICY
   PPROCESS_MITIGATION_PAYLOAD_RESTRICTION_POLICY typedef ptr PROCESS_MITIGATION_PAYLOAD_RESTRICTION_POLICY
-  PROCESS_MITIGATION_CHILD_PROCESS_POLICY struct
+  PROCESS_MITIGATION_CHILD_PROCESS_POLICY struct @Align
     union
       Flags DWORD ?
       struct
-        DUMMYRECORDNAME_??16 record NoChildProcessCreation_??16:1, AuditNoChildProcessCreation_??16:1, AllowSecureProcessCreation_??16:1, ReservedFlags_??16:29
-        DUMMYRECORDNAME_??16 <>
+        ANONYMOUS_REC14 record ANONYMOUS_REC14_ReservedFlags:29, ANONYMOUS_REC14_AllowSecureProcessCreation:1, ANONYMOUS_REC14_AuditNoChildProcessCreation:1, ANONYMOUS_REC14_NoChildProcessCreation:1
+        ifdef __UASM__
+        ANONYMOUS_REC14 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   PROCESS_MITIGATION_CHILD_PROCESS_POLICY ends
   _PROCESS_MITIGATION_CHILD_PROCESS_POLICY typedef PROCESS_MITIGATION_CHILD_PROCESS_POLICY
   PPROCESS_MITIGATION_CHILD_PROCESS_POLICY typedef ptr PROCESS_MITIGATION_CHILD_PROCESS_POLICY
-  JOBOBJECT_BASIC_ACCOUNTING_INFORMATION struct
+  PROCESS_MITIGATION_SIDE_CHANNEL_ISOLATION_POLICY struct @Align
+    union
+      Flags DWORD ?
+      struct
+        ANONYMOUS_REC15 record ANONYMOUS_REC15_ReservedFlags:28, ANONYMOUS_REC15_SpeculativeStoreBypassDisable:1, ANONYMOUS_REC15_DisablePageCombine:1, ANONYMOUS_REC15_IsolateSecurityDomain:1, ANONYMOUS_REC15_SmtBranchTargetIsolation:1
+        ifdef __UASM__
+        ANONYMOUS_REC15 <>
+        else
+        DWORD ?
+        endif
+      ends
+    ends
+  PROCESS_MITIGATION_SIDE_CHANNEL_ISOLATION_POLICY ends
+  _PROCESS_MITIGATION_SIDE_CHANNEL_ISOLATION_POLICY typedef PROCESS_MITIGATION_SIDE_CHANNEL_ISOLATION_POLICY
+  PPROCESS_MITIGATION_SIDE_CHANNEL_ISOLATION_POLICY typedef ptr PROCESS_MITIGATION_SIDE_CHANNEL_ISOLATION_POLICY
+  PROCESS_MITIGATION_USER_SHADOW_STACK_POLICY struct @Align
+    union
+      Flags DWORD ?
+      struct
+        ifdef __UASM__
+        ANONYMOUS_REC16 record ANONYMOUS_REC16_ReservedFlags:22, \
+ANONYMOUS_REC16_SetContextIpValidationRelaxedMode:1, \
+ANONYMOUS_REC16_CetDynamicApisOutOfProcOnly:1, \
+ANONYMOUS_REC16_AuditBlockNonCetBinaries:1, \
+ANONYMOUS_REC16_BlockNonCetBinariesNonEhcont:1, \
+ANONYMOUS_REC16_BlockNonCetBinaries:1, \
+ANONYMOUS_REC16_EnableUserShadowStackStrictMode:1, \
+ANONYMOUS_REC16_AuditSetContextIpValidation:1, \
+ANONYMOUS_REC16_SetContextIpValidation:1, \
+ANONYMOUS_REC16_AuditUserShadowStack:1, \
+ANONYMOUS_REC16_EnableUserShadowStack:1
+        ANONYMOUS_REC16 <>
+        else
+        DWORD ?
+        endif
+      ends
+    ends
+  PROCESS_MITIGATION_USER_SHADOW_STACK_POLICY ends
+  _PROCESS_MITIGATION_USER_SHADOW_STACK_POLICY typedef PROCESS_MITIGATION_USER_SHADOW_STACK_POLICY
+  PPROCESS_MITIGATION_USER_SHADOW_STACK_POLICY typedef ptr PROCESS_MITIGATION_USER_SHADOW_STACK_POLICY
+  PROCESS_MITIGATION_REDIRECTION_TRUST_POLICY struct @Align
+    union
+      Flags DWORD ?
+      struct
+        ANONYMOUS_REC17 record ANONYMOUS_REC17_ReservedFlags:30, ANONYMOUS_REC17_AuditRedirectionTrust:1, ANONYMOUS_REC17_EnforceRedirectionTrust:1
+        ifdef __UASM__
+        ANONYMOUS_REC17 <>
+        else
+        DWORD ?
+        endif
+      ends
+    ends
+  PROCESS_MITIGATION_REDIRECTION_TRUST_POLICY ends
+  _PROCESS_MITIGATION_REDIRECTION_TRUST_POLICY typedef PROCESS_MITIGATION_REDIRECTION_TRUST_POLICY
+  PPROCESS_MITIGATION_REDIRECTION_TRUST_POLICY typedef ptr PROCESS_MITIGATION_REDIRECTION_TRUST_POLICY
+  JOBOBJECT_BASIC_ACCOUNTING_INFORMATION struct @Align
     TotalUserTime LARGE_INTEGER <>
     TotalKernelTime LARGE_INTEGER <>
     ThisPeriodTotalUserTime LARGE_INTEGER <>
@@ -4442,7 +5523,7 @@ ifndef _WINNT_
   JOBOBJECT_BASIC_ACCOUNTING_INFORMATION ends
   _JOBOBJECT_BASIC_ACCOUNTING_INFORMATION typedef JOBOBJECT_BASIC_ACCOUNTING_INFORMATION
   PJOBOBJECT_BASIC_ACCOUNTING_INFORMATION typedef ptr JOBOBJECT_BASIC_ACCOUNTING_INFORMATION
-  JOBOBJECT_BASIC_LIMIT_INFORMATION struct 8
+  JOBOBJECT_BASIC_LIMIT_INFORMATION struct @Align
     PerProcessUserTimeLimit LARGE_INTEGER <>
     PerJobUserTimeLimit LARGE_INTEGER <>
     LimitFlags DWORD ?
@@ -4455,7 +5536,7 @@ ifndef _WINNT_
   JOBOBJECT_BASIC_LIMIT_INFORMATION ends
   _JOBOBJECT_BASIC_LIMIT_INFORMATION typedef JOBOBJECT_BASIC_LIMIT_INFORMATION
   PJOBOBJECT_BASIC_LIMIT_INFORMATION typedef ptr JOBOBJECT_BASIC_LIMIT_INFORMATION
-  JOBOBJECT_EXTENDED_LIMIT_INFORMATION struct
+  JOBOBJECT_EXTENDED_LIMIT_INFORMATION struct @Align
     BasicLimitInformation JOBOBJECT_BASIC_LIMIT_INFORMATION <>
     IoInfo IO_COUNTERS <>
     ProcessMemoryLimit SIZE_T ?
@@ -4465,19 +5546,19 @@ ifndef _WINNT_
   JOBOBJECT_EXTENDED_LIMIT_INFORMATION ends
   _JOBOBJECT_EXTENDED_LIMIT_INFORMATION typedef JOBOBJECT_EXTENDED_LIMIT_INFORMATION
   PJOBOBJECT_EXTENDED_LIMIT_INFORMATION typedef ptr JOBOBJECT_EXTENDED_LIMIT_INFORMATION
-  JOBOBJECT_BASIC_PROCESS_ID_LIST struct
+  JOBOBJECT_BASIC_PROCESS_ID_LIST struct @Align
     NumberOfAssignedProcesses DWORD ?
     NumberOfProcessIdsInList DWORD ?
     ProcessIdList ULONG_PTR 1 dup (?)
   JOBOBJECT_BASIC_PROCESS_ID_LIST ends
   _JOBOBJECT_BASIC_PROCESS_ID_LIST typedef JOBOBJECT_BASIC_PROCESS_ID_LIST
   PJOBOBJECT_BASIC_PROCESS_ID_LIST typedef ptr JOBOBJECT_BASIC_PROCESS_ID_LIST
-  JOBOBJECT_BASIC_UI_RESTRICTIONS struct
+  JOBOBJECT_BASIC_UI_RESTRICTIONS struct @Align
     UIRestrictionsClass DWORD ?
   JOBOBJECT_BASIC_UI_RESTRICTIONS ends
   _JOBOBJECT_BASIC_UI_RESTRICTIONS typedef JOBOBJECT_BASIC_UI_RESTRICTIONS
   PJOBOBJECT_BASIC_UI_RESTRICTIONS typedef ptr JOBOBJECT_BASIC_UI_RESTRICTIONS
-  JOBOBJECT_SECURITY_LIMIT_INFORMATION struct
+  JOBOBJECT_SECURITY_LIMIT_INFORMATION struct @Align
     SecurityLimitFlags DWORD ?
     JobToken HANDLE ?
     SidsToDisable PTOKEN_GROUPS ?
@@ -4486,24 +5567,24 @@ ifndef _WINNT_
   JOBOBJECT_SECURITY_LIMIT_INFORMATION ends
   _JOBOBJECT_SECURITY_LIMIT_INFORMATION typedef JOBOBJECT_SECURITY_LIMIT_INFORMATION
   PJOBOBJECT_SECURITY_LIMIT_INFORMATION typedef ptr JOBOBJECT_SECURITY_LIMIT_INFORMATION
-  JOBOBJECT_END_OF_JOB_TIME_INFORMATION struct
+  JOBOBJECT_END_OF_JOB_TIME_INFORMATION struct @Align
     EndOfJobTimeAction DWORD ?
   JOBOBJECT_END_OF_JOB_TIME_INFORMATION ends
   _JOBOBJECT_END_OF_JOB_TIME_INFORMATION typedef JOBOBJECT_END_OF_JOB_TIME_INFORMATION
   PJOBOBJECT_END_OF_JOB_TIME_INFORMATION typedef ptr JOBOBJECT_END_OF_JOB_TIME_INFORMATION
-  JOBOBJECT_ASSOCIATE_COMPLETION_PORT struct
+  JOBOBJECT_ASSOCIATE_COMPLETION_PORT struct @Align
     CompletionKey PVOID ?
     CompletionPort HANDLE ?
   JOBOBJECT_ASSOCIATE_COMPLETION_PORT ends
   _JOBOBJECT_ASSOCIATE_COMPLETION_PORT typedef JOBOBJECT_ASSOCIATE_COMPLETION_PORT
   PJOBOBJECT_ASSOCIATE_COMPLETION_PORT typedef ptr JOBOBJECT_ASSOCIATE_COMPLETION_PORT
-  JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION struct
+  JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION struct @Align
     BasicInfo JOBOBJECT_BASIC_ACCOUNTING_INFORMATION <>
     IoInfo IO_COUNTERS <>
   JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION ends
   _JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION typedef JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION
   PJOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION typedef ptr JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION
-  JOBOBJECT_JOBSET_INFORMATION struct
+  JOBOBJECT_JOBSET_INFORMATION struct @Align
     MemberLevel DWORD ?
   JOBOBJECT_JOBSET_INFORMATION ends
   _JOBOBJECT_JOBSET_INFORMATION typedef JOBOBJECT_JOBSET_INFORMATION
@@ -4520,7 +5601,7 @@ ifndef _WINNT_
   ToleranceIntervalLong equ 3
   _JOBOBJECT_RATE_CONTROL_TOLERANCE_INTERVAL typedef JOBOBJECT_RATE_CONTROL_TOLERANCE_INTERVAL
   PJOBOBJECT_RATE_CONTROL_TOLERANCE_INTERVAL typedef ptr JOBOBJECT_RATE_CONTROL_TOLERANCE_INTERVAL
-  JOBOBJECT_NOTIFICATION_LIMIT_INFORMATION struct
+  JOBOBJECT_NOTIFICATION_LIMIT_INFORMATION struct @Align
     IoReadBytesLimit DWORD64 ?
     IoWriteBytesLimit DWORD64 ?
     PerJobUserTimeLimit LARGE_INTEGER <>
@@ -4531,7 +5612,7 @@ ifndef _WINNT_
   JOBOBJECT_NOTIFICATION_LIMIT_INFORMATION ends
   _JOBOBJECT_NOTIFICATION_LIMIT_INFORMATION typedef JOBOBJECT_NOTIFICATION_LIMIT_INFORMATION
   PJOBOBJECT_NOTIFICATION_LIMIT_INFORMATION typedef ptr JOBOBJECT_NOTIFICATION_LIMIT_INFORMATION
-  JOBOBJECT_NOTIFICATION_LIMIT_INFORMATION_2 struct
+  JOBOBJECT_NOTIFICATION_LIMIT_INFORMATION_2 struct @Align
     IoReadBytesLimit DWORD64 ?
     IoWriteBytesLimit DWORD64 ?
     PerJobUserTimeLimit LARGE_INTEGER <>
@@ -4539,11 +5620,11 @@ ifndef _WINNT_
       JobHighMemoryLimit DWORD64 ?
       JobMemoryLimit DWORD64 ?
     ends
-    union DUMMYUNIONNAME2
+    union
       RateControlTolerance JOBOBJECT_RATE_CONTROL_TOLERANCE ?
       CpuRateControlTolerance JOBOBJECT_RATE_CONTROL_TOLERANCE ?
     ends
-    union DUMMYUNIONNAME3
+    union
       RateControlToleranceInterval JOBOBJECT_RATE_CONTROL_TOLERANCE_INTERVAL ?
       CpuRateControlToleranceInterval JOBOBJECT_RATE_CONTROL_TOLERANCE_INTERVAL ?
     ends
@@ -4554,7 +5635,7 @@ ifndef _WINNT_
     NetRateControlTolerance JOBOBJECT_RATE_CONTROL_TOLERANCE ?
     NetRateControlToleranceInterval JOBOBJECT_RATE_CONTROL_TOLERANCE_INTERVAL ?
   JOBOBJECT_NOTIFICATION_LIMIT_INFORMATION_2 ends
-  JOBOBJECT_LIMIT_VIOLATION_INFORMATION struct
+  JOBOBJECT_LIMIT_VIOLATION_INFORMATION struct @Align
     LimitFlags DWORD ?
     ViolationLimitFlags DWORD ?
     IoReadBytes DWORD64 ?
@@ -4570,7 +5651,7 @@ ifndef _WINNT_
   JOBOBJECT_LIMIT_VIOLATION_INFORMATION ends
   _JOBOBJECT_LIMIT_VIOLATION_INFORMATION typedef JOBOBJECT_LIMIT_VIOLATION_INFORMATION
   PJOBOBJECT_LIMIT_VIOLATION_INFORMATION typedef ptr JOBOBJECT_LIMIT_VIOLATION_INFORMATION
-  JOBOBJECT_LIMIT_VIOLATION_INFORMATION_2 struct
+  JOBOBJECT_LIMIT_VIOLATION_INFORMATION_2 struct @Align
     LimitFlags DWORD ?
     ViolationLimitFlags DWORD ?
     IoReadBytes DWORD64 ?
@@ -4584,11 +5665,11 @@ ifndef _WINNT_
       JobHighMemoryLimit DWORD64 ?
       JobMemoryLimit DWORD64 ?
     ends
-    union DUMMYUNIONNAME2
+    union
       RateControlTolerance JOBOBJECT_RATE_CONTROL_TOLERANCE ?
       CpuRateControlTolerance JOBOBJECT_RATE_CONTROL_TOLERANCE ?
     ends
-    union DUMMYUNIONNAME3
+    union
       RateControlToleranceLimit JOBOBJECT_RATE_CONTROL_TOLERANCE ?
       CpuRateControlToleranceLimit JOBOBJECT_RATE_CONTROL_TOLERANCE ?
     ends
@@ -4598,7 +5679,7 @@ ifndef _WINNT_
     NetRateControlTolerance JOBOBJECT_RATE_CONTROL_TOLERANCE ?
     NetRateControlToleranceLimit JOBOBJECT_RATE_CONTROL_TOLERANCE ?
   JOBOBJECT_LIMIT_VIOLATION_INFORMATION_2 ends
-  JOBOBJECT_CPU_RATE_CONTROL_INFORMATION struct
+  JOBOBJECT_CPU_RATE_CONTROL_INFORMATION struct @Align
     ControlFlags DWORD ?
     union
       CpuRate DWORD ?
@@ -4616,11 +5697,10 @@ ifndef _WINNT_
   JOB_OBJECT_NET_RATE_CONTROL_MAX_BANDWIDTH equ 2h
   JOB_OBJECT_NET_RATE_CONTROL_DSCP_TAG equ 4h
   JOB_OBJECT_NET_RATE_CONTROL_VALID_FLAGS equ 7h
-  if  not Defined(SORTPP_PASS) and  not Defined(MIDL_PASS) and  not Defined(RC_INVOKED)
-    DEFINE_ENUM_FLAG_OPERATORS(JOB_OBJECT_NET_RATE_CONTROL_FLAGS)
-  endif
+
+  DEFINE_ENUM_FLAG_OPERATORS(JOB_OBJECT_NET_RATE_CONTROL_FLAGS)
   JOB_OBJECT_NET_RATE_CONTROL_MAX_DSCP_TAG equ 64
-  JOBOBJECT_NET_RATE_CONTROL_INFORMATION struct
+  JOBOBJECT_NET_RATE_CONTROL_INFORMATION struct @Align
     MaxBandwidth DWORD64 ?
     ControlFlags JOB_OBJECT_NET_RATE_CONTROL_FLAGS ?
     DscpTag BYTE ?
@@ -4631,10 +5711,9 @@ ifndef _WINNT_
   JOB_OBJECT_IO_RATE_CONTROL_FORCE_UNIT_ACCESS_ALL equ 4h
   JOB_OBJECT_IO_RATE_CONTROL_FORCE_UNIT_ACCESS_ON_SOFT_CAP equ 8h
   JOB_OBJECT_IO_RATE_CONTROL_VALID_FLAGS equ JOB_OBJECT_IO_RATE_CONTROL_ENABLE or JOB_OBJECT_IO_RATE_CONTROL_STANDALONE_VOLUME or JOB_OBJECT_IO_RATE_CONTROL_FORCE_UNIT_ACCESS_ALL or JOB_OBJECT_IO_RATE_CONTROL_FORCE_UNIT_ACCESS_ON_SOFT_CAP
-  if  not Defined(SORTPP_PASS) and  not Defined(MIDL_PASS) and  not Defined(RC_INVOKED)
-    DEFINE_ENUM_FLAG_OPERATORS(JOB_OBJECT_IO_RATE_CONTROL_FLAGS)
-  endif
-  JOBOBJECT_IO_RATE_CONTROL_INFORMATION_NATIVE struct
+
+  DEFINE_ENUM_FLAG_OPERATORS(JOB_OBJECT_IO_RATE_CONTROL_FLAGS)
+  JOBOBJECT_IO_RATE_CONTROL_INFORMATION_NATIVE struct @Align
     MaxIops LONG64 ?
     MaxBandwidth LONG64 ?
     ReservationIops LONG64 ?
@@ -4644,7 +5723,7 @@ ifndef _WINNT_
     VolumeNameLength WORD ?
   JOBOBJECT_IO_RATE_CONTROL_INFORMATION_NATIVE ends
   JOBOBJECT_IO_RATE_CONTROL_INFORMATION_NATIVE_V1 typedef JOBOBJECT_IO_RATE_CONTROL_INFORMATION_NATIVE
-  JOBOBJECT_IO_RATE_CONTROL_INFORMATION_NATIVE_V2 struct
+  JOBOBJECT_IO_RATE_CONTROL_INFORMATION_NATIVE_V2 struct @Align
     MaxIops LONG64 ?
     MaxBandwidth LONG64 ?
     ReservationIops LONG64 ?
@@ -4659,7 +5738,7 @@ ifndef _WINNT_
     ReservationTimePercent LONG64 ?
     CriticalReservationTimePercent LONG64 ?
   JOBOBJECT_IO_RATE_CONTROL_INFORMATION_NATIVE_V2 ends
-  JOBOBJECT_IO_RATE_CONTROL_INFORMATION_NATIVE_V3 struct
+  JOBOBJECT_IO_RATE_CONTROL_INFORMATION_NATIVE_V3 struct @Align
     MaxIops LONG64 ?
     MaxBandwidth LONG64 ?
     ReservationIops LONG64 ?
@@ -4684,7 +5763,8 @@ ifndef _WINNT_
   JOBOBJECT_IO_ATTRIBUTION_CONTROL_ENABLE equ 1h
   JOBOBJECT_IO_ATTRIBUTION_CONTROL_DISABLE equ 2h
   JOBOBJECT_IO_ATTRIBUTION_CONTROL_VALID_FLAGS equ 3h
-  JOBOBJECT_IO_ATTRIBUTION_STATS struct
+
+  JOBOBJECT_IO_ATTRIBUTION_STATS struct @Align
     IoCount ULONG_PTR ?
     TotalNonOverlappedQueueTime ULONGLONG ?
     TotalNonOverlappedServiceTime ULONGLONG ?
@@ -4692,7 +5772,7 @@ ifndef _WINNT_
   JOBOBJECT_IO_ATTRIBUTION_STATS ends
   _JOBOBJECT_IO_ATTRIBUTION_STATS typedef JOBOBJECT_IO_ATTRIBUTION_STATS
   PJOBOBJECT_IO_ATTRIBUTION_STATS typedef ptr JOBOBJECT_IO_ATTRIBUTION_STATS
-  JOBOBJECT_IO_ATTRIBUTION_INFORMATION struct
+  JOBOBJECT_IO_ATTRIBUTION_INFORMATION struct @Align
     ControlFlags DWORD ?
     ReadStats JOBOBJECT_IO_ATTRIBUTION_STATS <>
     WriteStats JOBOBJECT_IO_ATTRIBUTION_STATS <>
@@ -4742,10 +5822,7 @@ ifndef _WINNT_
   JOB_OBJECT_LIMIT_VALID_FLAGS equ 0007ffffh
   JOB_OBJECT_BASIC_LIMIT_VALID_FLAGS equ 000000ffh
   JOB_OBJECT_EXTENDED_LIMIT_VALID_FLAGS equ 00007fffh
-  JOB_OBJECT_NOTIFICATION_LIMIT_VALID_FLAGS equ <>
-  ;(JOB_OBJECT_LIMIT_JOB_READ_BYTES or JOB_OBJECT_LIMIT_JOB_WRITE_BYTES or JOB_OBJECT_LIMIT_JOB_TIME or
-  ;JOB_OBJECT_LIMIT_JOB_MEMORY_LOW or JOB_OBJECT_LIMIT_JOB_MEMORY_HIGH or JOB_OBJECT_LIMIT_CPU_RATE_CONTROL or
-  ;JOB_OBJECT_LIMIT_IO_RATE_CONTROL or JOB_OBJECT_LIMIT_NET_RATE_CONTROL)
+  JOB_OBJECT_NOTIFICATION_LIMIT_VALID_FLAGS = (JOB_OBJECT_LIMIT_JOB_READ_BYTES or JOB_OBJECT_LIMIT_JOB_WRITE_BYTES or JOB_OBJECT_LIMIT_JOB_TIME or JOB_OBJECT_LIMIT_JOB_MEMORY_LOW or JOB_OBJECT_LIMIT_JOB_MEMORY_HIGH or JOB_OBJECT_LIMIT_CPU_RATE_CONTROL or JOB_OBJECT_LIMIT_IO_RATE_CONTROL or JOB_OBJECT_LIMIT_NET_RATE_CONTROL)
   JOB_OBJECT_UILIMIT_NONE equ 00000000h
   JOB_OBJECT_UILIMIT_HANDLES equ 00000001h
   JOB_OBJECT_UILIMIT_READCLIPBOARD equ 00000002h
@@ -4818,7 +5895,8 @@ ifndef _WINNT_
   JobObjectReserved25Information equ 47
   MaxJobObjectInfoClass equ 48
   _JOBOBJECTINFOCLASS typedef JOBOBJECTINFOCLASS
-  SILOOBJECT_BASIC_INFORMATION struct
+
+  SILOOBJECT_BASIC_INFORMATION struct @Align
     SiloId DWORD ?
     SiloParentId DWORD ?
     NumberOfProcesses DWORD ?
@@ -4835,13 +5913,19 @@ ifndef _WINNT_
   SERVERSILO_TERMINATED equ 4
   _SERVERSILO_STATE typedef SERVERSILO_STATE
   PSERVERSILO_STATE typedef ptr SERVERSILO_STATE
-  SERVERSILO_BASIC_INFORMATION struct
+  SERVERSILO_BASIC_INFORMATION struct @Align
     ServiceSessionId DWORD ?
     State SERVERSILO_STATE ?
     ExitStatus DWORD ?
+    IsDownlevelContainer BOOLEAN ?
+    ApiSetSchema PVOID ?
+    HostApiSetSchema PVOID ?
   SERVERSILO_BASIC_INFORMATION ends
   _SERVERSILO_BASIC_INFORMATION typedef SERVERSILO_BASIC_INFORMATION
   PSERVERSILO_BASIC_INFORMATION typedef ptr SERVERSILO_BASIC_INFORMATION
+  MEMORY_PARTITION_QUERY_ACCESS equ 0001h
+  MEMORY_PARTITION_MODIFY_ACCESS equ 0002h
+  MEMORY_PARTITION_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or MEMORY_PARTITION_QUERY_ACCESS or MEMORY_PARTITION_MODIFY_ACCESS)
   FIRMWARE_TYPE typedef SDWORD
   FirmwareTypeUnknown equ 0
   FirmwareTypeBios equ 1
@@ -4852,12 +5936,12 @@ ifndef _WINNT_
   EVENT_MODIFY_STATE equ 0002h
   EVENT_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or 3h)
   MUTANT_QUERY_STATE equ 0001h
-  MUTANT_ALL_ACCESS equ <(STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or MUTANT_QUERY_STATE)>
+  MUTANT_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or MUTANT_QUERY_STATE)
   SEMAPHORE_MODIFY_STATE equ 0002h
   SEMAPHORE_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or 3h)
   TIMER_QUERY_STATE equ 0001h
   TIMER_MODIFY_STATE equ 0002h
-  TIMER_ALL_ACCESS equ <(STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or TIMER_QUERY_STATE or TIMER_MODIFY_STATE)>
+  TIMER_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or TIMER_QUERY_STATE or TIMER_MODIFY_STATE)
   TIME_ZONE_ID_UNKNOWN equ 0
   TIME_ZONE_ID_STANDARD equ 1
   TIME_ZONE_ID_DAYLIGHT equ 2
@@ -4867,8 +5951,12 @@ ifndef _WINNT_
   RelationCache equ 2
   RelationProcessorPackage equ 3
   RelationGroup equ 4
+  RelationProcessorDie equ 5
+  RelationNumaNodeEx equ 6
+  RelationProcessorModule equ 7
   RelationAll equ 0ffffh
   _LOGICAL_PROCESSOR_RELATIONSHIP typedef LOGICAL_PROCESSOR_RELATIONSHIP
+
   LTP_PC_SMT equ 1h
   PROCESSOR_CACHE_TYPE typedef SDWORD
   CacheUnified equ 0
@@ -4876,8 +5964,9 @@ ifndef _WINNT_
   CacheData equ 2
   CacheTrace equ 3
   _PROCESSOR_CACHE_TYPE typedef PROCESSOR_CACHE_TYPE
+
   CACHE_FULLY_ASSOCIATIVE equ 0FFh
-  CACHE_DESCRIPTOR struct
+  CACHE_DESCRIPTOR struct @Align
     Level BYTE ?
     Associativity BYTE ?
     LineSize WORD ?
@@ -4886,9 +5975,10 @@ ifndef _WINNT_
   CACHE_DESCRIPTOR ends
   _CACHE_DESCRIPTOR typedef CACHE_DESCRIPTOR
   PCACHE_DESCRIPTOR typedef ptr CACHE_DESCRIPTOR
-  SYSTEM_LOGICAL_PROCESSOR_INFORMATION struct
+  SYSTEM_LOGICAL_PROCESSOR_INFORMATION struct @Align
     ProcessorMask ULONG_PTR ?
     Relationship LOGICAL_PROCESSOR_RELATIONSHIP ?
+    align 8
     union
       struct ProcessorCore
         Flags BYTE ?
@@ -4902,7 +5992,7 @@ ifndef _WINNT_
   SYSTEM_LOGICAL_PROCESSOR_INFORMATION ends
   _SYSTEM_LOGICAL_PROCESSOR_INFORMATION typedef SYSTEM_LOGICAL_PROCESSOR_INFORMATION
   PSYSTEM_LOGICAL_PROCESSOR_INFORMATION typedef ptr SYSTEM_LOGICAL_PROCESSOR_INFORMATION
-  PROCESSOR_RELATIONSHIP struct
+  PROCESSOR_RELATIONSHIP struct @Align
     Flags BYTE ?
     EfficiencyClass BYTE ?
     Reserved BYTE 20 dup (?)
@@ -4911,25 +6001,33 @@ ifndef _WINNT_
   PROCESSOR_RELATIONSHIP ends
   _PROCESSOR_RELATIONSHIP typedef PROCESSOR_RELATIONSHIP
   PPROCESSOR_RELATIONSHIP typedef ptr PROCESSOR_RELATIONSHIP
-  NUMA_NODE_RELATIONSHIP struct
+  NUMA_NODE_RELATIONSHIP struct @Align
     NodeNumber DWORD ?
-    Reserved BYTE 20 dup (?)
-    GroupMask GROUP_AFFINITY <>
+    Reserved BYTE 18 dup (?)
+    GroupCount WORD ?
+    union
+      GroupMask GROUP_AFFINITY <>
+      GroupMasks GROUP_AFFINITY ANYSIZE_ARRAY dup (<>)
+    ends
   NUMA_NODE_RELATIONSHIP ends
   _NUMA_NODE_RELATIONSHIP typedef NUMA_NODE_RELATIONSHIP
   PNUMA_NODE_RELATIONSHIP typedef ptr NUMA_NODE_RELATIONSHIP
-  CACHE_RELATIONSHIP struct
+  CACHE_RELATIONSHIP struct @Align
     Level BYTE ?
     Associativity BYTE ?
     LineSize WORD ?
     CacheSize DWORD ?
     Type_ PROCESSOR_CACHE_TYPE ?
-    Reserved BYTE 20 dup (?)
-    GroupMask GROUP_AFFINITY <>
+    Reserved BYTE 18 dup (?)
+    GroupCount WORD ?
+    union
+      GroupMask GROUP_AFFINITY <>
+      GroupMasks GROUP_AFFINITY ANYSIZE_ARRAY dup (<>)
+    ends
   CACHE_RELATIONSHIP ends
   _CACHE_RELATIONSHIP typedef CACHE_RELATIONSHIP
   PCACHE_RELATIONSHIP typedef ptr CACHE_RELATIONSHIP
-  PROCESSOR_GROUP_INFO struct
+  PROCESSOR_GROUP_INFO struct @Align
     MaximumProcessorCount BYTE ?
     ActiveProcessorCount BYTE ?
     Reserved BYTE 38 dup (?)
@@ -4937,7 +6035,7 @@ ifndef _WINNT_
   PROCESSOR_GROUP_INFO ends
   _PROCESSOR_GROUP_INFO typedef PROCESSOR_GROUP_INFO
   PPROCESSOR_GROUP_INFO typedef ptr PROCESSOR_GROUP_INFO
-  GROUP_RELATIONSHIP struct
+  GROUP_RELATIONSHIP struct @Align
     MaximumGroupCount WORD ?
     ActiveGroupCount WORD ?
     Reserved BYTE 20 dup (?)
@@ -4945,7 +6043,7 @@ ifndef _WINNT_
   GROUP_RELATIONSHIP ends
   _GROUP_RELATIONSHIP typedef GROUP_RELATIONSHIP
   PGROUP_RELATIONSHIP typedef ptr GROUP_RELATIONSHIP
-  _SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX struct
+  _SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX struct @Align
     Relationship LOGICAL_PROCESSOR_RELATIONSHIP ?
     Size_ DWORD ?
     union
@@ -4961,7 +6059,7 @@ ifndef _WINNT_
   CpuSetInformation equ 0
   _CPU_SET_INFORMATION_TYPE typedef CPU_SET_INFORMATION_TYPE
   PCPU_SET_INFORMATION_TYPE typedef ptr CPU_SET_INFORMATION_TYPE
-  _SYSTEM_CPU_SET_INFORMATION struct
+  _SYSTEM_CPU_SET_INFORMATION struct @Align
     Size_ DWORD ?
     Type_ CPU_SET_INFORMATION_TYPE ?
     union
@@ -4973,15 +6071,19 @@ ifndef _WINNT_
         LastLevelCacheIndex BYTE ?
         NumaNodeIndex BYTE ?
         EfficiencyClass BYTE ?
-        union DUMMYUNIONNAME2
+        union
           SYSTEM_CPU_SET_INFORMATION_PARKED equ 1h
           SYSTEM_CPU_SET_INFORMATION_ALLOCATED equ 2h
           SYSTEM_CPU_SET_INFORMATION_ALLOCATED_TO_TARGET_PROCESS equ 4h
           SYSTEM_CPU_SET_INFORMATION_REALTIME equ 8h
           AllFlags BYTE ?
           struct
-            DUMMYRECORDNAME_??17 record Parked_??17:1, Allocated_??17:1, AllocatedToTargetProcess_??17:1, RealTime_??17:1, ReservedFlags_??17:4
-            DUMMYRECORDNAME_??17 <>
+            ANONYMOUS_REC18 record ANONYMOUS_REC18_ReservedFlags:4, ANONYMOUS_REC18_RealTime:1, ANONYMOUS_REC18_AllocatedToTargetProcess:1, ANONYMOUS_REC18_Allocated:1, ANONYMOUS_REC18_Parked:1
+            ifdef __UASM__
+            ANONYMOUS_REC18 <>
+            else
+            BYTE ?
+            endif
           ends
         ends
         union
@@ -4994,11 +6096,31 @@ ifndef _WINNT_
   _SYSTEM_CPU_SET_INFORMATION ends
   SYSTEM_CPU_SET_INFORMATION typedef _SYSTEM_CPU_SET_INFORMATION
   PSYSTEM_CPU_SET_INFORMATION typedef ptr _SYSTEM_CPU_SET_INFORMATION
-  SYSTEM_PROCESSOR_CYCLE_TIME_INFORMATION struct
+  SYSTEM_POOL_ZEROING_INFORMATION struct @Align
+    PoolZeroingSupportPresent BOOLEAN ?
+  SYSTEM_POOL_ZEROING_INFORMATION ends
+  _SYSTEM_POOL_ZEROING_INFORMATION typedef SYSTEM_POOL_ZEROING_INFORMATION
+  PSYSTEM_POOL_ZEROING_INFORMATION typedef ptr SYSTEM_POOL_ZEROING_INFORMATION
+  SYSTEM_PROCESSOR_CYCLE_TIME_INFORMATION struct @Align
     CycleTime DWORD64 ?
   SYSTEM_PROCESSOR_CYCLE_TIME_INFORMATION ends
   _SYSTEM_PROCESSOR_CYCLE_TIME_INFORMATION typedef SYSTEM_PROCESSOR_CYCLE_TIME_INFORMATION
   PSYSTEM_PROCESSOR_CYCLE_TIME_INFORMATION typedef ptr SYSTEM_PROCESSOR_CYCLE_TIME_INFORMATION
+  SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION struct @Align
+    ifdef __UASM__
+    SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION_REC record SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION_REC_ReservedZero0:11, \
+SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION_REC_WoW64Container:1, \
+SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION_REC_Process:1, \
+SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION_REC_Native:1, \
+SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION_REC_UserMode:1, \
+SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION_REC_KernelMode:1, \
+SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION_REC_Machine:16
+    SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION_BITS SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION_REC <>
+    else
+    SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION_BITS DWORD ?
+    endif
+  SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION ends
+  _SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION typedef SYSTEM_SUPPORTED_PROCESSOR_ARCHITECTURES_INFORMATION
   PROCESSOR_INTEL_386 equ 386
   PROCESSOR_INTEL_486 equ 486
   PROCESSOR_INTEL_PENTIUM equ 586
@@ -5071,51 +6193,90 @@ ifndef _WINNT_
   PF_ARM_V8_CRYPTO_INSTRUCTIONS_AVAILABLE equ 30
   PF_ARM_V8_CRC32_INSTRUCTIONS_AVAILABLE equ 31
   PF_RDTSCP_INSTRUCTION_AVAILABLE equ 32
-  XSTATE_LEGACY_FLOATING_POINT equ 0
-  XSTATE_LEGACY_SSE equ 1
-  XSTATE_GSSE equ 2
+  PF_RDPID_INSTRUCTION_AVAILABLE equ 33
+  PF_ARM_V81_ATOMIC_INSTRUCTIONS_AVAILABLE equ 34
+  PF_MONITORX_INSTRUCTION_AVAILABLE equ 35
+  PF_SSSE3_INSTRUCTIONS_AVAILABLE equ 36
+  PF_SSE4_1_INSTRUCTIONS_AVAILABLE equ 37
+  PF_SSE4_2_INSTRUCTIONS_AVAILABLE equ 38
+  PF_AVX_INSTRUCTIONS_AVAILABLE equ 39
+  PF_AVX2_INSTRUCTIONS_AVAILABLE equ 40
+  PF_AVX512F_INSTRUCTIONS_AVAILABLE equ 41
+  PF_ERMS_AVAILABLE equ 42
+  PF_ARM_V82_DP_INSTRUCTIONS_AVAILABLE equ 43
+  PF_ARM_V83_JSCVT_INSTRUCTIONS_AVAILABLE equ 44
+  XSTATE_LEGACY_FLOATING_POINT equ (0)
+  XSTATE_LEGACY_SSE equ (1)
+  XSTATE_GSSE equ (2)
   XSTATE_AVX equ <(XSTATE_GSSE)>
-  XSTATE_MPX_BNDREGS equ 3
-  XSTATE_MPX_BNDCSR equ 4
-  XSTATE_AVX512_KMASK equ 5
-  XSTATE_AVX512_ZMM_H equ 6
-  XSTATE_AVX512_ZMM equ 7
-  XSTATE_IPT equ 8
-  XSTATE_LWP equ 62
-  MAXIMUM_XSTATE_FEATURES equ 64
+  XSTATE_MPX_BNDREGS equ (3)
+  XSTATE_MPX_BNDCSR equ (4)
+  XSTATE_AVX512_KMASK equ (5)
+  XSTATE_AVX512_ZMM_H equ (6)
+  XSTATE_AVX512_ZMM equ (7)
+  XSTATE_IPT equ (8)
+  XSTATE_PASID equ (10)
+  XSTATE_CET_U equ (11)
+  XSTATE_CET_S equ (12)
+  XSTATE_AMX_TILE_CONFIG equ (17)
+  XSTATE_AMX_TILE_DATA equ (18)
+  XSTATE_LWP equ (62)
+  MAXIMUM_XSTATE_FEATURES equ (64)
   XSTATE_MASK_LEGACY_FLOATING_POINT equ (1 shl (XSTATE_LEGACY_FLOATING_POINT))
   XSTATE_MASK_LEGACY_SSE equ (1 shl (XSTATE_LEGACY_SSE))
-  XSTATE_MASK_LEGACY equ <(XSTATE_MASK_LEGACY_FLOATING_POINT or XSTATE_MASK_LEGACY_SSE)>
+  XSTATE_MASK_LEGACY equ (XSTATE_MASK_LEGACY_FLOATING_POINT or XSTATE_MASK_LEGACY_SSE)
   XSTATE_MASK_GSSE equ (1 shl (XSTATE_GSSE))
   XSTATE_MASK_AVX equ <(XSTATE_MASK_GSSE)>
   XSTATE_MASK_MPX equ ((1 shl (XSTATE_MPX_BNDREGS)) or (1 shl (XSTATE_MPX_BNDCSR)))
   XSTATE_MASK_AVX512 equ ((1 shl (XSTATE_AVX512_KMASK)) or (1 shl (XSTATE_AVX512_ZMM_H)) or (1 shl (XSTATE_AVX512_ZMM)))
   XSTATE_MASK_IPT equ (1 shl (XSTATE_IPT))
+  XSTATE_MASK_PASID equ (1 shl (XSTATE_PASID))
+  XSTATE_MASK_CET_U equ (1 shl (XSTATE_CET_U))
+  XSTATE_MASK_CET_S equ (1 shl (XSTATE_CET_S))
+  XSTATE_MASK_AMX_TILE_CONFIG equ (1 shl (XSTATE_AMX_TILE_CONFIG))
+  XSTATE_MASK_AMX_TILE_DATA equ (1 shl (XSTATE_AMX_TILE_DATA))
   XSTATE_MASK_LWP equ (1 shl (XSTATE_LWP))
-  XSTATE_MASK_ALLOWED equ <(XSTATE_MASK_LEGACY or XSTATE_MASK_AVX or XSTATE_MASK_MPX or XSTATE_MASK_AVX512 or XSTATE_MASK_IPT or XSTATE_MASK_LWP)>
+  if Defined(_AMD64_)
+    XSTATE_MASK_ALLOWED = (XSTATE_MASK_LEGACY or XSTATE_MASK_AVX or XSTATE_MASK_MPX or XSTATE_MASK_AVX512 or XSTATE_MASK_IPT or XSTATE_MASK_PASID or XSTATE_MASK_CET_U or XSTATE_MASK_AMX_TILE_CONFIG or XSTATE_MASK_AMX_TILE_DATA or XSTATE_MASK_LWP)
+  elseif Defined(_X86_)
+    ifndef XSTATE_MASK_ALLOWED
+    XSTATE_MASK_ALLOWED equ (XSTATE_MASK_LEGACY or XSTATE_MASK_AVX or XSTATE_MASK_MPX or XSTATE_MASK_AVX512 or XSTATE_MASK_IPT or XSTATE_MASK_CET_U or XSTATE_MASK_LWP)
+    endif
+  endif
   XSTATE_MASK_PERSISTENT equ ((1 shl (XSTATE_MPX_BNDCSR)) or XSTATE_MASK_LWP)
-  XSTATE_COMPACTION_ENABLE equ 63
+  XSTATE_MASK_USER_VISIBLE_SUPERVISOR equ <(XSTATE_MASK_CET_U)>
+  XSTATE_MASK_LARGE_FEATURES equ <(XSTATE_MASK_AMX_TILE_DATA)>
+  if Defined(_X86_)
+  endif
+  XSTATE_COMPACTION_ENABLE equ (63)
   XSTATE_COMPACTION_ENABLE_MASK equ (1 shl (XSTATE_COMPACTION_ENABLE))
-  XSTATE_ALIGN_BIT equ 1
+  XSTATE_ALIGN_BIT equ (1)
   XSTATE_ALIGN_MASK equ (1 shl (XSTATE_ALIGN_BIT))
-  XSTATE_CONTROLFLAG_XSAVEOPT_MASK equ 1
-  XSTATE_CONTROLFLAG_XSAVEC_MASK equ 2
-  XSTATE_CONTROLFLAG_VALID_MASK equ <(XSTATE_CONTROLFLAG_XSAVEOPT_MASK or XSTATE_CONTROLFLAG_XSAVEC_MASK)>
-  XSTATE_FEATURE struct
+  XSTATE_XFD_BIT equ (2)
+  XSTATE_XFD_MASK equ (1 shl (XSTATE_XFD_BIT))
+  XSTATE_CONTROLFLAG_XSAVEOPT_MASK equ (1)
+  XSTATE_CONTROLFLAG_XSAVEC_MASK equ (2)
+  XSTATE_CONTROLFLAG_XFD_MASK equ (4)
+  XSTATE_CONTROLFLAG_VALID_MASK equ (XSTATE_CONTROLFLAG_XSAVEOPT_MASK or XSTATE_CONTROLFLAG_XSAVEC_MASK or XSTATE_CONTROLFLAG_XFD_MASK)
+  XSTATE_FEATURE struct @Align
     Offset_ DWORD ?
     Size_ DWORD ?
   XSTATE_FEATURE ends
   _XSTATE_FEATURE typedef XSTATE_FEATURE
   PXSTATE_FEATURE typedef ptr XSTATE_FEATURE
-  XSTATE_CONFIGURATION struct
+  XSTATE_CONFIGURATION struct @Align
     EnabledFeatures DWORD64 ?
     EnabledVolatileFeatures DWORD64 ?
     Size_ DWORD ?
     union
       ControlFlags DWORD ?
       struct
-        DUMMYRECORDNAME_??18 record OptimizedSave_??18:1, CompactionEnabled_??18:1
-        DUMMYRECORDNAME_??18 <>
+        ANONYMOUS_REC19 record ANONYMOUS_REC19_Filler:29, ANONYMOUS_REC19_ExtendedFeatureDisable:1, ANONYMOUS_REC19_CompactionEnabled:1, ANONYMOUS_REC19_OptimizedSave:1
+        ifdef __UASM__
+        ANONYMOUS_REC19 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
     Features XSTATE_FEATURE MAXIMUM_XSTATE_FEATURES dup (<>)
@@ -5123,13 +6284,20 @@ ifndef _WINNT_
     AlignedFeatures DWORD64 ?
     AllFeatureSize DWORD ?
     AllFeatures DWORD MAXIMUM_XSTATE_FEATURES dup (?)
+    EnabledUserVisibleSupervisorFeatures DWORD64 ?
+    ExtendedFeatureDisableFeatures DWORD64 ?
+    AllNonLargeFeatureSize DWORD ?
+    Spare DWORD ?
   XSTATE_CONFIGURATION ends
   _XSTATE_CONFIGURATION typedef XSTATE_CONFIGURATION
   PXSTATE_CONFIGURATION typedef ptr XSTATE_CONFIGURATION
-  MEMORY_BASIC_INFORMATION struct
+  MEMORY_BASIC_INFORMATION struct @Align
     BaseAddress PVOID ?
     AllocationBase PVOID ?
     AllocationProtect DWORD ?
+    if Defined(_WIN64)
+      PartitionId WORD ?
+    endif
     RegionSize SIZE_T ?
     State DWORD ?
     Protect DWORD ?
@@ -5137,7 +6305,7 @@ ifndef _WINNT_
   MEMORY_BASIC_INFORMATION ends
   _MEMORY_BASIC_INFORMATION typedef MEMORY_BASIC_INFORMATION
   PMEMORY_BASIC_INFORMATION typedef ptr MEMORY_BASIC_INFORMATION
-  MEMORY_BASIC_INFORMATION32 struct
+  MEMORY_BASIC_INFORMATION32 struct @Align
     BaseAddress DWORD ?
     AllocationBase DWORD ?
     AllocationProtect DWORD ?
@@ -5148,7 +6316,7 @@ ifndef _WINNT_
   MEMORY_BASIC_INFORMATION32 ends
   _MEMORY_BASIC_INFORMATION32 typedef MEMORY_BASIC_INFORMATION32
   PMEMORY_BASIC_INFORMATION32 typedef ptr MEMORY_BASIC_INFORMATION32
-  MEMORY_BASIC_INFORMATION64 struct
+  MEMORY_BASIC_INFORMATION64 struct @Align
     BaseAddress ULONGLONG ?
     AllocationBase ULONGLONG ?
     AllocationProtect DWORD ?
@@ -5161,10 +6329,12 @@ ifndef _WINNT_
   MEMORY_BASIC_INFORMATION64 ends
   _MEMORY_BASIC_INFORMATION64 typedef MEMORY_BASIC_INFORMATION64
   PMEMORY_BASIC_INFORMATION64 typedef ptr MEMORY_BASIC_INFORMATION64
-  CFG_CALL_TARGET_VALID equ 00000001h
-  CFG_CALL_TARGET_PROCESSED equ 00000002h
-  CFG_CALL_TARGET_CONVERT_EXPORT_SUPPRESSED_TO_VALID equ 00000004h
-  CFG_CALL_TARGET_INFO struct
+  CFG_CALL_TARGET_VALID equ (00000001h)
+  CFG_CALL_TARGET_PROCESSED equ (00000002h)
+  CFG_CALL_TARGET_CONVERT_EXPORT_SUPPRESSED_TO_VALID equ (00000004h)
+  CFG_CALL_TARGET_VALID_XFG equ (00000008h)
+  CFG_CALL_TARGET_CONVERT_XFG_TO_CFG equ (00000010h)
+  CFG_CALL_TARGET_INFO struct @Align
     Offset_ ULONG_PTR ?
     Flags ULONG_PTR ?
   CFG_CALL_TARGET_INFO ends
@@ -5176,10 +6346,10 @@ ifndef _WINNT_
   SECTION_MAP_EXECUTE equ 0008h
   SECTION_EXTEND_SIZE equ 0010h
   SECTION_MAP_EXECUTE_EXPLICIT equ 0020h
-  SECTION_ALL_ACCESS equ <(STANDARD_RIGHTS_REQUIRED or SECTION_QUERY or SECTION_MAP_WRITE or SECTION_MAP_READ or SECTION_MAP_EXECUTE or SECTION_EXTEND_SIZE)>
+  SECTION_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SECTION_QUERY or SECTION_MAP_WRITE or SECTION_MAP_READ or SECTION_MAP_EXECUTE or SECTION_EXTEND_SIZE)
   SESSION_QUERY_ACCESS equ 0001h
   SESSION_MODIFY_ACCESS equ 0002h
-  SESSION_ALL_ACCESS equ <(STANDARD_RIGHTS_REQUIRED or SESSION_QUERY_ACCESS or SESSION_MODIFY_ACCESS)>
+  SESSION_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SESSION_QUERY_ACCESS or SESSION_MODIFY_ACCESS)
   PAGE_NOACCESS equ 01h
   PAGE_READONLY equ 02h
   PAGE_READWRITE equ 04h
@@ -5191,12 +6361,23 @@ ifndef _WINNT_
   PAGE_GUARD equ 100h
   PAGE_NOCACHE equ 200h
   PAGE_WRITECOMBINE equ 400h
+  PAGE_GRAPHICS_NOACCESS equ 0800h
+  PAGE_GRAPHICS_READONLY equ 1000h
+  PAGE_GRAPHICS_READWRITE equ 2000h
+  PAGE_GRAPHICS_EXECUTE equ 4000h
+  PAGE_GRAPHICS_EXECUTE_READ equ 8000h
+  PAGE_GRAPHICS_EXECUTE_READWRITE equ 10000h
+  PAGE_GRAPHICS_COHERENT equ 20000h
+  PAGE_GRAPHICS_NOCACHE equ 40000h
   PAGE_ENCLAVE_THREAD_CONTROL equ 80000000h
   PAGE_REVERT_TO_FILE_MAP equ 80000000h
   PAGE_TARGETS_NO_UPDATE equ 40000000h
   PAGE_TARGETS_INVALID equ 40000000h
   PAGE_ENCLAVE_UNVALIDATED equ 20000000h
-  PAGE_ENCLAVE_DECOMMIT equ 10000000h
+  PAGE_ENCLAVE_MASK equ 10000000h
+  PAGE_ENCLAVE_DECOMMIT equ (PAGE_ENCLAVE_MASK or 0)
+  PAGE_ENCLAVE_SS_FIRST equ (PAGE_ENCLAVE_MASK or 1)
+  PAGE_ENCLAVE_SS_REST equ (PAGE_ENCLAVE_MASK or 2)
   MEM_COMMIT equ 00001000h
   MEM_RESERVE equ 00002000h
   MEM_REPLACE_PLACEHOLDER equ 00004000h
@@ -5210,34 +6391,48 @@ ifndef _WINNT_
   MEM_RESET_UNDO equ 01000000h
   MEM_LARGE_PAGES equ 20000000h
   MEM_4MB_PAGES equ 80000000h
-  MEM_64K_PAGES equ <(MEM_LARGE_PAGES or MEM_PHYSICAL)>
+  MEM_64K_PAGES equ (MEM_LARGE_PAGES or MEM_PHYSICAL)
   MEM_UNMAP_WITH_TRANSIENT_BOOST equ 00000001h
   MEM_COALESCE_PLACEHOLDERS equ 00000001h
   MEM_PRESERVE_PLACEHOLDER equ 00000002h
   MEM_DECOMMIT equ 00004000h
   MEM_RELEASE equ 00008000h
   MEM_FREE equ 00010000h
-  MEM_ADDRESS_REQUIREMENTS struct
+  MEM_ADDRESS_REQUIREMENTS struct @Align
     LowestStartingAddress PVOID ?
     HighestEndingAddress PVOID ?
     Alignment SIZE_T ?
   MEM_ADDRESS_REQUIREMENTS ends
+  _MEM_ADDRESS_REQUIREMENTS typedef MEM_ADDRESS_REQUIREMENTS
   PMEM_ADDRESS_REQUIREMENTS typedef ptr MEM_ADDRESS_REQUIREMENTS
+  MEM_EXTENDED_PARAMETER_GRAPHICS equ 00000001h
+  MEM_EXTENDED_PARAMETER_NONPAGED equ 00000002h
+  MEM_EXTENDED_PARAMETER_ZERO_PAGES_OPTIONAL equ 00000004h
+  MEM_EXTENDED_PARAMETER_NONPAGED_LARGE equ 00000008h
+  MEM_EXTENDED_PARAMETER_NONPAGED_HUGE equ 00000010h
+  MEM_EXTENDED_PARAMETER_SOFT_FAULT_PAGES equ 00000020h
+  MEM_EXTENDED_PARAMETER_EC_CODE equ 00000040h
+  MEM_EXTENDED_PARAMETER_NUMA_NODE_MANDATORY equ <MINLONG64>
   MEM_EXTENDED_PARAMETER_TYPE typedef SDWORD
   MemExtendedParameterInvalidType equ 0
   MemExtendedParameterAddressRequirements equ 1
   MemExtendedParameterNumaNode equ 2
   MemExtendedParameterPartitionHandle equ 3
-  MemExtendedParameterMax equ 4
+  MemExtendedParameterUserPhysicalHandle equ 4
+  MemExtendedParameterAttributeFlags equ 5
+  MemExtendedParameterImageMachine equ 6
+  MemExtendedParameterMax equ 7
   PMEM_EXTENDED_PARAMETER_TYPE typedef ptr MEM_EXTENDED_PARAMETER_TYPE
   MEM_EXTENDED_PARAMETER_TYPE_BITS equ 8
-  MEM_EXTENDED_PARAMETER struct
+  MEM_EXTENDED_PARAMETER struct @Align
     struct
-;      DUMMYRECORDNAME_??19 record Type_??19:MEM_EXTENDED_PARAMETER_TYPE_BITS, Reserved_??19:64 - MEM_EXTENDED_PARAMETER_TYPE_BITS
-;      DUMMYRECORDNAME_??19 <>
-      DUMMYRECORDNAME_??19 record Type_??19:MEM_EXTENDED_PARAMETER_TYPE_BITS, Reserved_??19:32 - MEM_EXTENDED_PARAMETER_TYPE_BITS
-      DWORD ?
-      DUMMYRECORDNAME_??19 <>
+      ifdef __UASM__
+      ANONYMOUS_REC20 record ANONYMOUS_REC20_Reserved:64 - MEM_EXTENDED_PARAMETER_TYPE_BITS, \
+ANONYMOUS_REC20_Type:MEM_EXTENDED_PARAMETER_TYPE_BITS
+      ANONYMOUS_REC20 <>
+      else
+      QWORD ?
+      endif
     ends
     union
       ULong64 DWORD64 ?
@@ -5248,6 +6443,19 @@ ifndef _WINNT_
     ends
   MEM_EXTENDED_PARAMETER ends
   PMEM_EXTENDED_PARAMETER typedef ptr MEM_EXTENDED_PARAMETER
+  MEMORY_CURRENT_PARTITION_HANDLE equ (- 1)
+  MEMORY_SYSTEM_PARTITION_HANDLE equ (- 2)
+  MEMORY_EXISTING_VAD_PARTITION_HANDLE equ (- 3)
+  MEM_DEDICATED_ATTRIBUTE_NOT_SPECIFIED equ (- 1)
+  MEM_DEDICATED_ATTRIBUTE_TYPE typedef SDWORD
+  MemDedicatedAttributeReadBandwidth equ 0
+  MemDedicatedAttributeReadLatency equ 1
+  MemDedicatedAttributeWriteBandwidth equ 2
+  MemDedicatedAttributeWriteLatency equ 3
+  MemDedicatedAttributeMax equ 4
+  _MEM_DEDICATED_ATTRIBUTE_TYPE typedef MEM_DEDICATED_ATTRIBUTE_TYPE
+  PMEM_DEDICATED_ATTRIBUTE_TYPE typedef ptr MEM_DEDICATED_ATTRIBUTE_TYPE
+  SEC_HUGE_PAGES equ 00020000h
   SEC_PARTITION_OWNER_HANDLE equ 00040000h
   SEC_64K_PAGES equ 00080000h
   SEC_FILE equ 00800000h
@@ -5258,19 +6466,26 @@ ifndef _WINNT_
   SEC_NOCACHE equ 10000000h
   SEC_WRITECOMBINE equ 40000000h
   SEC_LARGE_PAGES equ 80000000h
-  SEC_IMAGE_NO_EXECUTE equ <(SEC_IMAGE or SEC_NOCACHE)>
+  SEC_IMAGE_NO_EXECUTE equ (SEC_IMAGE or SEC_NOCACHE)
+  MEM_SECTION_EXTENDED_PARAMETER_TYPE typedef SDWORD
+  MemSectionExtendedParameterInvalidType equ 0
+  MemSectionExtendedParameterUserPhysicalFlags equ 1
+  MemSectionExtendedParameterNumaNode equ 2
+  MemSectionExtendedParameterSigningLevel equ 3
+  MemSectionExtendedParameterMax equ 4
+  PMEM_SECTION_EXTENDED_PARAMETER_TYPE typedef ptr MEM_SECTION_EXTENDED_PARAMETER_TYPE
   MEM_PRIVATE equ 00020000h
   MEM_MAPPED equ 00040000h
   MEM_IMAGE equ 01000000h
   WRITE_WATCH_FLAG_RESET equ 01h
   ENCLAVE_TYPE_SGX equ 00000001h
   ENCLAVE_TYPE_SGX2 equ 00000002h
-  ENCLAVE_CREATE_INFO_SGX struct
+  ENCLAVE_CREATE_INFO_SGX struct @Align
     Secs BYTE 4096 dup (?)
   ENCLAVE_CREATE_INFO_SGX ends
   _ENCLAVE_CREATE_INFO_SGX typedef ENCLAVE_CREATE_INFO_SGX
   PENCLAVE_CREATE_INFO_SGX typedef ptr ENCLAVE_CREATE_INFO_SGX
-  ENCLAVE_INIT_INFO_SGX struct
+  ENCLAVE_INIT_INFO_SGX struct @Align
     SigStruct BYTE 1808 dup (?)
     Reserved1 BYTE 240 dup (?)
     EInitToken BYTE 304 dup (?)
@@ -5279,43 +6494,91 @@ ifndef _WINNT_
   _ENCLAVE_INIT_INFO_SGX typedef ENCLAVE_INIT_INFO_SGX
   PENCLAVE_INIT_INFO_SGX typedef ptr ENCLAVE_INIT_INFO_SGX
   ENCLAVE_TYPE_VBS equ 00000010h
-  ENCLAVE_CREATE_INFO_VBS struct
+  ENCLAVE_CREATE_INFO_VBS struct @Align
     Flags DWORD ?
     OwnerID BYTE 32 dup (?)
   ENCLAVE_CREATE_INFO_VBS ends
   _ENCLAVE_CREATE_INFO_VBS typedef ENCLAVE_CREATE_INFO_VBS
   PENCLAVE_CREATE_INFO_VBS typedef ptr ENCLAVE_CREATE_INFO_VBS
   ENCLAVE_VBS_FLAG_DEBUG equ 00000001h
-  ENCLAVE_INIT_INFO_VBS struct
+  ENCLAVE_TYPE_VBS_BASIC equ 00000011h
+  ENCLAVE_CREATE_INFO_VBS_BASIC struct @Align
+    Flags DWORD ?
+    OwnerID BYTE 32 dup (?)
+  ENCLAVE_CREATE_INFO_VBS_BASIC ends
+  _ENCLAVE_CREATE_INFO_VBS_BASIC typedef ENCLAVE_CREATE_INFO_VBS_BASIC
+  PENCLAVE_CREATE_INFO_VBS_BASIC typedef ptr ENCLAVE_CREATE_INFO_VBS_BASIC
+  ENCLAVE_LOAD_DATA_VBS_BASIC struct @Align
+    PageType DWORD ?
+  ENCLAVE_LOAD_DATA_VBS_BASIC ends
+  _ENCLAVE_LOAD_DATA_VBS_BASIC typedef ENCLAVE_LOAD_DATA_VBS_BASIC
+  PENCLAVE_LOAD_DATA_VBS_BASIC typedef ptr ENCLAVE_LOAD_DATA_VBS_BASIC
+  VBS_BASIC_PAGE_MEASURED_DATA equ 00000001h
+  VBS_BASIC_PAGE_UNMEASURED_DATA equ 00000002h
+  VBS_BASIC_PAGE_ZERO_FILL equ 00000003h
+  VBS_BASIC_PAGE_THREAD_DESCRIPTOR equ 00000004h
+  VBS_BASIC_PAGE_SYSTEM_CALL equ 00000005h
+  ENCLAVE_INIT_INFO_VBS_BASIC struct @Align
+    FamilyId BYTE ENCLAVE_SHORT_ID_LENGTH dup (?)
+    ImageId BYTE ENCLAVE_SHORT_ID_LENGTH dup (?)
+    EnclaveSize ULONGLONG ?
+    EnclaveSvn DWORD ?
+    Reserved DWORD ?
+    union
+      SignatureInfoHandle HANDLE ?
+      Unused ULONGLONG ?
+    ends
+  ENCLAVE_INIT_INFO_VBS_BASIC ends
+  _ENCLAVE_INIT_INFO_VBS_BASIC typedef ENCLAVE_INIT_INFO_VBS_BASIC
+  PENCLAVE_INIT_INFO_VBS_BASIC typedef ptr ENCLAVE_INIT_INFO_VBS_BASIC
+  ENCLAVE_INIT_INFO_VBS struct @Align
     Length_ DWORD ?
     ThreadCount DWORD ?
   ENCLAVE_INIT_INFO_VBS ends
   _ENCLAVE_INIT_INFO_VBS typedef ENCLAVE_INIT_INFO_VBS
   PENCLAVE_INIT_INFO_VBS typedef ptr ENCLAVE_INIT_INFO_VBS
-  if  not Defined(SORTPP_PASS) and  not Defined(MIDL_PASS) and  not Defined(RC_INVOKED)
-    TYPE_ENCLAVE_TARGET_FUNCTION typedef proto WIN_STD_CALL_CONV :PVOID
-    ENCLAVE_TARGET_FUNCTION typedef ptr TYPE_ENCLAVE_TARGET_FUNCTION
-    PENCLAVE_TARGET_FUNCTION typedef proto :ptr ENCLAVE_TARGET_FUNCTION
-    LPENCLAVE_TARGET_FUNCTION typedef PENCLAVE_TARGET_FUNCTION
-  endif
-  FILE_READ_DATA equ 0001h
-  FILE_LIST_DIRECTORY equ 0001h
-  FILE_WRITE_DATA equ 0002h
-  FILE_ADD_FILE equ 0002h
-  FILE_APPEND_DATA equ 0004h
-  FILE_ADD_SUBDIRECTORY equ 0004h
-  FILE_CREATE_PIPE_INSTANCE equ 0004h
-  FILE_READ_EA equ 0008h
-  FILE_WRITE_EA equ 0010h
-  FILE_EXECUTE equ 0020h
-  FILE_TRAVERSE equ 0020h
-  FILE_DELETE_CHILD equ 0040h
-  FILE_READ_ATTRIBUTES equ 0080h
-  FILE_WRITE_ATTRIBUTES equ 0100h
+  TYPE_ENCLAVE_TARGET_FUNCTION typedef proto WIN_STD_CALL_CONV :PVOID
+  ENCLAVE_TARGET_FUNCTION typedef ptr TYPE_ENCLAVE_TARGET_FUNCTION
+
+  PENCLAVE_TARGET_FUNCTION typedef ptr ENCLAVE_TARGET_FUNCTION
+  LPENCLAVE_TARGET_FUNCTION typedef PENCLAVE_TARGET_FUNCTION
+  DEDICATED_MEMORY_CACHE_ELIGIBLE equ 1h
+  MEMORY_PARTITION_DEDICATED_MEMORY_ATTRIBUTE struct @Align
+    Type_ MEM_DEDICATED_ATTRIBUTE_TYPE ?
+    Reserved DWORD ?
+    Value DWORD64 ?
+  MEMORY_PARTITION_DEDICATED_MEMORY_ATTRIBUTE ends
+  _MEMORY_PARTITION_DEDICATED_MEMORY_ATTRIBUTE typedef MEMORY_PARTITION_DEDICATED_MEMORY_ATTRIBUTE
+  PMEMORY_PARTITION_DEDICATED_MEMORY_ATTRIBUTE typedef ptr MEMORY_PARTITION_DEDICATED_MEMORY_ATTRIBUTE
+  MEMORY_PARTITION_DEDICATED_MEMORY_INFORMATION struct @Align
+    NextEntryOffset DWORD ?
+    SizeOfInformation DWORD ?
+    Flags DWORD ?
+    AttributesOffset DWORD ?
+    AttributeCount DWORD ?
+    Reserved DWORD ?
+    TypeId DWORD64 ?
+  MEMORY_PARTITION_DEDICATED_MEMORY_INFORMATION ends
+  _MEMORY_PARTITION_DEDICATED_MEMORY_INFORMATION typedef MEMORY_PARTITION_DEDICATED_MEMORY_INFORMATION
+  PMEMORY_PARTITION_DEDICATED_MEMORY_INFORMATION typedef ptr MEMORY_PARTITION_DEDICATED_MEMORY_INFORMATION
+  FILE_READ_DATA equ (0001h)
+  FILE_LIST_DIRECTORY equ (0001h)
+  FILE_WRITE_DATA equ (0002h)
+  FILE_ADD_FILE equ (0002h)
+  FILE_APPEND_DATA equ (0004h)
+  FILE_ADD_SUBDIRECTORY equ (0004h)
+  FILE_CREATE_PIPE_INSTANCE equ (0004h)
+  FILE_READ_EA equ (0008h)
+  FILE_WRITE_EA equ (0010h)
+  FILE_EXECUTE equ (0020h)
+  FILE_TRAVERSE equ (0020h)
+  FILE_DELETE_CHILD equ (0040h)
+  FILE_READ_ATTRIBUTES equ (0080h)
+  FILE_WRITE_ATTRIBUTES equ (0100h)
   FILE_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or 1FFh)
-  FILE_GENERIC_READ equ <(STANDARD_RIGHTS_READ or FILE_READ_DATA or FILE_READ_ATTRIBUTES or FILE_READ_EA or SYNCHRONIZE)>
-  FILE_GENERIC_WRITE equ <(STANDARD_RIGHTS_WRITE or FILE_WRITE_DATA or FILE_WRITE_ATTRIBUTES or FILE_WRITE_EA or FILE_APPEND_DATA or SYNCHRONIZE)>
-  FILE_GENERIC_EXECUTE equ <(STANDARD_RIGHTS_EXECUTE or FILE_READ_ATTRIBUTES or FILE_EXECUTE or SYNCHRONIZE)>
+  FILE_GENERIC_READ equ (STANDARD_RIGHTS_READ or FILE_READ_DATA or FILE_READ_ATTRIBUTES or FILE_READ_EA or SYNCHRONIZE)
+  FILE_GENERIC_WRITE equ (STANDARD_RIGHTS_WRITE or FILE_WRITE_DATA or FILE_WRITE_ATTRIBUTES or FILE_WRITE_EA or FILE_APPEND_DATA or SYNCHRONIZE)
+  FILE_GENERIC_EXECUTE equ (STANDARD_RIGHTS_EXECUTE or FILE_READ_ATTRIBUTES or FILE_EXECUTE or SYNCHRONIZE)
   FILE_SHARE_READ equ 00000001h
   FILE_SHARE_WRITE equ 00000002h
   FILE_SHARE_DELETE equ 00000004h
@@ -5344,6 +6607,7 @@ ifndef _WINNT_
   TREE_CONNECT_ATTRIBUTE_PRIVACY equ 00004000h
   TREE_CONNECT_ATTRIBUTE_INTEGRITY equ 00008000h
   TREE_CONNECT_ATTRIBUTE_GLOBAL equ 00000004h
+  TREE_CONNECT_ATTRIBUTE_PINNED equ 00000002h
   FILE_ATTRIBUTE_STRICTLY_SEQUENTIAL equ 20000000h
   FILE_NOTIFY_CHANGE_FILE_NAME equ 00000001h
   FILE_NOTIFY_CHANGE_DIR_NAME equ 00000002h
@@ -5371,6 +6635,7 @@ ifndef _WINNT_
   FILE_SUPPORTS_REMOTE_STORAGE equ 00000100h
   FILE_RETURNS_CLEANUP_RESULT_INFO equ 00000200h
   FILE_SUPPORTS_POSIX_UNLINK_RENAME equ 00000400h
+  FILE_SUPPORTS_BYPASS_IO equ 00000800h
   FILE_VOLUME_IS_COMPRESSED equ 00008000h
   FILE_SUPPORTS_OBJECT_IDS equ 00010000h
   FILE_SUPPORTS_ENCRYPTION equ 00020000h
@@ -5387,13 +6652,13 @@ ifndef _WINNT_
   FILE_SUPPORTS_SPARSE_VDL equ 10000000h
   FILE_DAX_VOLUME equ 20000000h
   FILE_SUPPORTS_GHOSTING equ 40000000h
-  FILE_INVALID_FILE_ID equ (- 1L)
-  FILE_ID_128 struct
+  FILE_INVALID_FILE_ID equ (- 1)
+  FILE_ID_128 struct @Align
     Identifier BYTE 16 dup (?)
   FILE_ID_128 ends
   _FILE_ID_128 typedef FILE_ID_128
   PFILE_ID_128 typedef ptr FILE_ID_128
-  FILE_NOTIFY_INFORMATION struct
+  FILE_NOTIFY_INFORMATION struct @Align
     NextEntryOffset DWORD ?
     Action DWORD ?
     FileNameLength DWORD ?
@@ -5402,7 +6667,7 @@ ifndef _WINNT_
   _FILE_NOTIFY_INFORMATION typedef FILE_NOTIFY_INFORMATION
   PFILE_NOTIFY_INFORMATION typedef ptr FILE_NOTIFY_INFORMATION
   if (_WIN32_WINNT ge _WIN32_WINNT_WIN10_RS3)
-    FILE_NOTIFY_EXTENDED_INFORMATION struct
+    FILE_NOTIFY_EXTENDED_INFORMATION struct @Align
       NextEntryOffset DWORD ?
       Action DWORD ?
       CreationTime LARGE_INTEGER <>
@@ -5421,7 +6686,8 @@ ifndef _WINNT_
     _FILE_NOTIFY_EXTENDED_INFORMATION typedef FILE_NOTIFY_EXTENDED_INFORMATION
     PFILE_NOTIFY_EXTENDED_INFORMATION typedef ptr FILE_NOTIFY_EXTENDED_INFORMATION
   endif
-  FILE_SEGMENT_ELEMENT union
+  FILE_CS_FLAG_CASE_SENSITIVE_DIR equ 00000001h
+  FILE_SEGMENT_ELEMENT union @Align
     Buffer PVOID64 ?
     Alignment ULONGLONG ?
   FILE_SEGMENT_ELEMENT ends
@@ -5434,7 +6700,7 @@ ifndef _WINNT_
   if (NTDDI_VERSION ge NTDDI_WIN10_RS1)
     FLUSH_FLAGS_FILE_DATA_SYNC_ONLY equ 00000004h
   endif
-  REPARSE_GUID_DATA_BUFFER struct
+  REPARSE_GUID_DATA_BUFFER struct @Align
     ReparseTag DWORD ?
     ReparseDataLength WORD ?
     Reserved WORD ?
@@ -5447,9 +6713,9 @@ ifndef _WINNT_
   PREPARSE_GUID_DATA_BUFFER typedef ptr REPARSE_GUID_DATA_BUFFER
   REPARSE_GUID_DATA_BUFFER_HEADER_SIZE equ <UFIELD_OFFSET(REPARSE_GUID_DATA_BUFFER, GenericReparseBuffer)>
   MAXIMUM_REPARSE_DATA_BUFFER_SIZE equ (16 * 1024)
-  IO_REPARSE_TAG_RESERVED_ZERO equ 0
-  IO_REPARSE_TAG_RESERVED_ONE equ 1
-  IO_REPARSE_TAG_RESERVED_TWO equ 2
+  IO_REPARSE_TAG_RESERVED_ZERO equ (0)
+  IO_REPARSE_TAG_RESERVED_ONE equ (1)
+  IO_REPARSE_TAG_RESERVED_TWO equ (2)
   IO_REPARSE_TAG_RESERVED_RANGE equ <IO_REPARSE_TAG_RESERVED_TWO>
   IsReparseTagMicrosoft macro _tag
     exitm <(((_tag) and 80000000h))>
@@ -5460,47 +6726,50 @@ ifndef _WINNT_
   IsReparseTagDirectory macro _tag
     exitm <(((_tag) and 10000000h))>
   endm
-  IO_REPARSE_TAG_MOUNT_POINT equ 0A0000003h
-  IO_REPARSE_TAG_HSM equ 0C0000004h
-  IO_REPARSE_TAG_HSM2 equ 80000006h
-  IO_REPARSE_TAG_SIS equ 80000007h
-  IO_REPARSE_TAG_WIM equ 80000008h
-  IO_REPARSE_TAG_CSV equ 80000009h
-  IO_REPARSE_TAG_DFS equ 8000000Ah
-  IO_REPARSE_TAG_SYMLINK equ 0A000000Ch
-  IO_REPARSE_TAG_DFSR equ 80000012h
-  IO_REPARSE_TAG_DEDUP equ 80000013h
-  IO_REPARSE_TAG_NFS equ 80000014h
-  IO_REPARSE_TAG_FILE_PLACEHOLDER equ 80000015h
-  IO_REPARSE_TAG_WOF equ 80000017h
-  IO_REPARSE_TAG_WCI equ 80000018h
-  IO_REPARSE_TAG_WCI_1 equ 90001018h
-  IO_REPARSE_TAG_GLOBAL_REPARSE equ 0A0000019h
-  IO_REPARSE_TAG_CLOUD equ 9000001Ah
-  IO_REPARSE_TAG_CLOUD_1 equ 9000101Ah
-  IO_REPARSE_TAG_CLOUD_2 equ 9000201Ah
-  IO_REPARSE_TAG_CLOUD_3 equ 9000301Ah
-  IO_REPARSE_TAG_CLOUD_4 equ 9000401Ah
-  IO_REPARSE_TAG_CLOUD_5 equ 9000501Ah
-  IO_REPARSE_TAG_CLOUD_6 equ 9000601Ah
-  IO_REPARSE_TAG_CLOUD_7 equ 9000701Ah
-  IO_REPARSE_TAG_CLOUD_8 equ 9000801Ah
-  IO_REPARSE_TAG_CLOUD_9 equ 9000901Ah
-  IO_REPARSE_TAG_CLOUD_A equ 9000A01Ah
-  IO_REPARSE_TAG_CLOUD_B equ 9000B01Ah
-  IO_REPARSE_TAG_CLOUD_C equ 9000C01Ah
-  IO_REPARSE_TAG_CLOUD_D equ 9000D01Ah
-  IO_REPARSE_TAG_CLOUD_E equ 9000E01Ah
-  IO_REPARSE_TAG_CLOUD_F equ 9000F01Ah
-  IO_REPARSE_TAG_CLOUD_MASK equ 0000F000h
-  IO_REPARSE_TAG_APPEXECLINK equ 8000001Bh
-  IO_REPARSE_TAG_PROJFS equ 9000001Ch
-  IO_REPARSE_TAG_STORAGE_SYNC equ 8000001Eh
-  IO_REPARSE_TAG_WCI_TOMBSTONE equ 0A000001Fh
-  IO_REPARSE_TAG_UNHANDLED equ 80000020h
-  IO_REPARSE_TAG_ONEDRIVE equ 80000021h
-  IO_REPARSE_TAG_PROJFS_TOMBSTONE equ 0A0000022h
-  IO_REPARSE_TAG_AF_UNIX equ 80000023h
+  IO_REPARSE_TAG_MOUNT_POINT equ (0A0000003h)
+  IO_REPARSE_TAG_HSM equ (0C0000004h)
+  IO_REPARSE_TAG_HSM2 equ (80000006h)
+  IO_REPARSE_TAG_SIS equ (80000007h)
+  IO_REPARSE_TAG_WIM equ (80000008h)
+  IO_REPARSE_TAG_CSV equ (80000009h)
+  IO_REPARSE_TAG_DFS equ (8000000Ah)
+  IO_REPARSE_TAG_SYMLINK equ (0A000000Ch)
+  IO_REPARSE_TAG_DFSR equ (80000012h)
+  IO_REPARSE_TAG_DEDUP equ (80000013h)
+  IO_REPARSE_TAG_NFS equ (80000014h)
+  IO_REPARSE_TAG_FILE_PLACEHOLDER equ (80000015h)
+  IO_REPARSE_TAG_WOF equ (80000017h)
+  IO_REPARSE_TAG_WCI equ (80000018h)
+  IO_REPARSE_TAG_WCI_1 equ (90001018h)
+  IO_REPARSE_TAG_GLOBAL_REPARSE equ (0A0000019h)
+  IO_REPARSE_TAG_CLOUD equ (9000001Ah)
+  IO_REPARSE_TAG_CLOUD_1 equ (9000101Ah)
+  IO_REPARSE_TAG_CLOUD_2 equ (9000201Ah)
+  IO_REPARSE_TAG_CLOUD_3 equ (9000301Ah)
+  IO_REPARSE_TAG_CLOUD_4 equ (9000401Ah)
+  IO_REPARSE_TAG_CLOUD_5 equ (9000501Ah)
+  IO_REPARSE_TAG_CLOUD_6 equ (9000601Ah)
+  IO_REPARSE_TAG_CLOUD_7 equ (9000701Ah)
+  IO_REPARSE_TAG_CLOUD_8 equ (9000801Ah)
+  IO_REPARSE_TAG_CLOUD_9 equ (9000901Ah)
+  IO_REPARSE_TAG_CLOUD_A equ (9000A01Ah)
+  IO_REPARSE_TAG_CLOUD_B equ (9000B01Ah)
+  IO_REPARSE_TAG_CLOUD_C equ (9000C01Ah)
+  IO_REPARSE_TAG_CLOUD_D equ (9000D01Ah)
+  IO_REPARSE_TAG_CLOUD_E equ (9000E01Ah)
+  IO_REPARSE_TAG_CLOUD_F equ (9000F01Ah)
+  IO_REPARSE_TAG_CLOUD_MASK equ (0000F000h)
+  IO_REPARSE_TAG_APPEXECLINK equ (8000001Bh)
+  IO_REPARSE_TAG_PROJFS equ (9000001Ch)
+  IO_REPARSE_TAG_STORAGE_SYNC equ (8000001Eh)
+  IO_REPARSE_TAG_WCI_TOMBSTONE equ (0A000001Fh)
+  IO_REPARSE_TAG_UNHANDLED equ (80000020h)
+  IO_REPARSE_TAG_ONEDRIVE equ (80000021h)
+  IO_REPARSE_TAG_PROJFS_TOMBSTONE equ (0A0000022h)
+  IO_REPARSE_TAG_AF_UNIX equ (80000023h)
+  IO_REPARSE_TAG_WCI_LINK equ (0A0000027h)
+  IO_REPARSE_TAG_WCI_LINK_1 equ (0A0001027h)
+  IO_REPARSE_TAG_DATALESS_CIM equ (0A0000028h)
   if (_WIN32_WINNT ge _WIN32_WINNT_WIN8)
     SCRUB_DATA_INPUT_FLAG_RESUME equ 00000001h
     SCRUB_DATA_INPUT_FLAG_SKIP_IN_SYNC equ 00000002h
@@ -5508,30 +6777,33 @@ ifndef _WINNT_
     SCRUB_DATA_INPUT_FLAG_IGNORE_REDUNDANCY equ 00000008h
     SCRUB_DATA_INPUT_FLAG_SKIP_DATA equ 00000010h
     SCRUB_DATA_INPUT_FLAG_SCRUB_BY_OBJECT_ID equ 00000020h
+    if (_WIN32_WINNT ge _WIN32_WINNT_WIN10_19H2)
+      SCRUB_DATA_INPUT_FLAG_OPLOCK_NOT_ACQUIRED equ 00000040h
+    endif
     SCRUB_DATA_OUTPUT_FLAG_INCOMPLETE equ 00000001h
     SCRUB_DATA_OUTPUT_FLAG_NON_USER_DATA_RANGE equ 00010000h
     if (_WIN32_WINNT ge _WIN32_WINNT_WINBLUE)
       SCRUB_DATA_OUTPUT_FLAG_PARITY_EXTENT_DATA_RETURNED equ 00020000h
       SCRUB_DATA_OUTPUT_FLAG_RESUME_CONTEXT_LENGTH_SPECIFIED equ 00040000h
     endif
-    SCRUB_DATA_INPUT struct
+    SCRUB_DATA_INPUT struct @Align
       Size_ DWORD ?
       Flags DWORD ?
       MaximumIos DWORD ?
       ObjectId DWORD 4 dup (?)
-      Reserved DWORD 13 dup (?)
-      ResumeContext BYTE 816 dup (?)
+      Reserved DWORD 41 dup (?)
+      ResumeContext BYTE 1040 dup (?)
     SCRUB_DATA_INPUT ends
     _SCRUB_DATA_INPUT typedef SCRUB_DATA_INPUT
     PSCRUB_DATA_INPUT typedef ptr SCRUB_DATA_INPUT
     if (_WIN32_WINNT ge _WIN32_WINNT_WINBLUE)
-      SCRUB_PARITY_EXTENT struct
+      SCRUB_PARITY_EXTENT struct @Align
         Offset_ LONGLONG ?
         Length_ ULONGLONG ?
       SCRUB_PARITY_EXTENT ends
       _SCRUB_PARITY_EXTENT typedef SCRUB_PARITY_EXTENT
       PSCRUB_PARITY_EXTENT typedef ptr SCRUB_PARITY_EXTENT
-      SCRUB_PARITY_EXTENT_DATA struct
+      SCRUB_PARITY_EXTENT_DATA struct @Align
         Size_ WORD ?
         Flags WORD ?
         NumberOfParityExtents WORD ?
@@ -5541,7 +6813,7 @@ ifndef _WINNT_
       _SCRUB_PARITY_EXTENT_DATA typedef SCRUB_PARITY_EXTENT_DATA
       PSCRUB_PARITY_EXTENT_DATA typedef ptr SCRUB_PARITY_EXTENT_DATA
     endif
-    SCRUB_DATA_OUTPUT struct
+    SCRUB_DATA_OUTPUT struct @Align
       Size_ DWORD ?
       Flags DWORD ?
       Status DWORD ?
@@ -5553,11 +6825,31 @@ ifndef _WINNT_
       if (_WIN32_WINNT ge _WIN32_WINNT_WINBLUE)
         ResumeContextLength WORD ?
         ParityExtentDataOffset WORD ?
-        Reserved DWORD 5 dup (?)
+        Reserved DWORD 9 dup (?)
       else
-        Reserved DWORD 6 dup (?)
+        Reserved DWORD 10 dup (?)
       endif
-      ResumeContext BYTE 816 dup (?)
+      if (_WIN32_WINNT ge _WIN32_WINNT_WIN10_RS5)
+        NumberOfMetadataBytesProcessed ULONGLONG ?
+        NumberOfDataBytesProcessed ULONGLONG ?
+        TotalNumberOfMetadataBytesInUse ULONGLONG ?
+        TotalNumberOfDataBytesInUse ULONGLONG ?
+      else
+        Reserved2 ULONGLONG 4 dup (?)
+      endif
+      if (_WIN32_WINNT ge _WIN32_WINNT_WIN10_FE)
+        DataBytesSkippedDueToNoAllocation ULONGLONG ?
+        DataBytesSkippedDueToInvalidRun ULONGLONG ?
+        DataBytesSkippedDueToIntegrityStream ULONGLONG ?
+        DataBytesSkippedDueToRegionBeingClean ULONGLONG ?
+        DataBytesSkippedDueToLockConflict ULONGLONG ?
+        DataBytesSkippedDueToNoScrubDataFlag ULONGLONG ?
+        DataBytesSkippedDueToNoScrubNonIntegrityStreamFlag ULONGLONG ?
+        DataBytesScrubbed ULONGLONG ?
+      else
+        Reserved3 ULONGLONG 8 dup (?)
+      endif
+      ResumeContext BYTE 1040 dup (?)
     SCRUB_DATA_OUTPUT ends
     _SCRUB_DATA_OUTPUT typedef SCRUB_DATA_OUTPUT
     PSCRUB_DATA_OUTPUT typedef ptr SCRUB_DATA_OUTPUT
@@ -5569,24 +6861,58 @@ ifndef _WINNT_
     SharedVirtualDiskSnapshotsSupported equ 3
     SharedVirtualDiskCDPSnapshotsSupported equ 7
     _SharedVirtualDiskSupportType typedef SharedVirtualDiskSupportType
+
     SharedVirtualDiskHandleState typedef SDWORD
     SharedVirtualDiskHandleStateNone equ 0
     SharedVirtualDiskHandleStateFileShared equ 1
     SharedVirtualDiskHandleStateHandleShared equ 3
     _SharedVirtualDiskHandleState typedef SharedVirtualDiskHandleState
-    SHARED_VIRTUAL_DISK_SUPPORT struct
+
+    SHARED_VIRTUAL_DISK_SUPPORT struct @Align
       SharedVirtualDiskSupport SharedVirtualDiskSupportType ?
       HandleState SharedVirtualDiskHandleState ?
     SHARED_VIRTUAL_DISK_SUPPORT ends
     _SHARED_VIRTUAL_DISK_SUPPORT typedef SHARED_VIRTUAL_DISK_SUPPORT
     PSHARED_VIRTUAL_DISK_SUPPORT typedef ptr SHARED_VIRTUAL_DISK_SUPPORT
     IsVirtualDiskFileShared macro HandleState
-      exitm <(((HandleState) and SharedVirtualDiskHandleStateFileShared) != 0)>
+      exitm <(((HandleState) and SharedVirtualDiskHandleStateFileShared) ne 0)>
     endm
+  endif
+  if (_WIN32_WINNT ge _WIN32_WINNT_WIN10_RS5)
+    REARRANGE_FILE_DATA struct @Align
+      SourceStartingOffset ULONGLONG ?
+      TargetOffset ULONGLONG ?
+      SourceFileHandle HANDLE ?
+      Length_ DWORD ?
+      Flags DWORD ?
+    REARRANGE_FILE_DATA ends
+    _REARRANGE_FILE_DATA typedef REARRANGE_FILE_DATA
+    PREARRANGE_FILE_DATA typedef ptr REARRANGE_FILE_DATA
+    if Defined(_WIN64)
+      REARRANGE_FILE_DATA32 struct @Align
+        SourceStartingOffset ULONGLONG ?
+        TargetOffset ULONGLONG ?
+        SourceFileHandle UINT32 ?
+        Length_ DWORD ?
+        Flags DWORD ?
+      REARRANGE_FILE_DATA32 ends
+      _REARRANGE_FILE_DATA32 typedef REARRANGE_FILE_DATA32
+      PREARRANGE_FILE_DATA32 typedef ptr REARRANGE_FILE_DATA32
+    endif
+  endif
+  if (_WIN32_WINNT ge _WIN32_WINNT_WIN8)
+    SHUFFLE_FILE_FLAG_SKIP_INITIALIZING_NEW_CLUSTERS equ (00000001h)
+    SHUFFLE_FILE_DATA struct @Align
+      StartingOffset LONGLONG ?
+      Length_ LONGLONG ?
+      Flags DWORD ?
+    SHUFFLE_FILE_DATA ends
+    _SHUFFLE_FILE_DATA typedef SHUFFLE_FILE_DATA
+    PSHUFFLE_FILE_DATA typedef ptr SHUFFLE_FILE_DATA
   endif
   IO_COMPLETION_MODIFY_STATE equ 0002h
   IO_COMPLETION_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or SYNCHRONIZE or 3h)
-  IO_QOS_MAX_RESERVATION equ 1000000000UL
+  IO_QOS_MAX_RESERVATION equ 1000000000
   ifndef SMB_CCF_APP_INSTANCE_EA_NAME
     SMB_CCF_APP_INSTANCE_EA_NAME equ <"ClusteredApplicationInstance">
   endif
@@ -5596,7 +6922,7 @@ ifndef _WINNT_
       ifndef NETWORK_APP_INSTANCE_CSV_FLAGS_VALID_ONLY_IF_CSV_COORDINATOR
         NETWORK_APP_INSTANCE_CSV_FLAGS_VALID_ONLY_IF_CSV_COORDINATOR equ 00000001h
       endif
-      NETWORK_APP_INSTANCE_EA struct
+      NETWORK_APP_INSTANCE_EA struct @Align
         AppInstanceID GUID <>
         CsvFlags DWORD ?
       NETWORK_APP_INSTANCE_EA ends
@@ -5633,6 +6959,7 @@ ifndef _WINNT_
   DEFINE_GUID GUID_CONSOLE_DISPLAY_STATE, 6fe69556h, 704ah, 47a0h, 8fh, 24h, 0c2h, 8dh, 93h, 6fh, 0dah, 47h
   DEFINE_GUID GUID_ALLOW_DISPLAY_REQUIRED, 0A9CEB8DAh, 0CD46h, 44FBh, 0A9h, 8Bh, 02h, 0AFh, 69h, 0DEh, 46h, 23h
   DEFINE_GUID GUID_VIDEO_CONSOLE_LOCK_TIMEOUT, 8ec4b3a5h, 6868h, 48c2h, 0beh, 75h, 4fh, 30h, 44h, 0beh, 88h, 0a7h
+  DEFINE_GUID GUID_ADVANCED_COLOR_QUALITY_BIAS, 684c3e69h, 0a4f7h, 4014h, 87h, 54h, 0d4h, 51h, 79h, 0a5h, 61h, 67h
   DEFINE_GUID GUID_ADAPTIVE_POWER_BEHAVIOR_SUBGROUP, 8619b916h, 0e004h, 4dd8h, 9bh, 66h, 0dah, 0e8h, 6fh, 80h, 66h, 98h
   DEFINE_GUID GUID_NON_ADAPTIVE_INPUT_TIMEOUT, 5adbbfbch, 74eh, 4da1h, 0bah, 38h, 0dbh, 8bh, 36h, 0b2h, 0c8h, 0f3h
   DEFINE_GUID GUID_ADAPTIVE_INPUT_CONTROLLER_STATE, 0e98fae9h, 0f45ah, 4de1h, 0a7h, 57h, 60h, 31h, 0f1h, 97h, 0f6h, 0eah
@@ -5642,6 +6969,7 @@ ifndef _WINNT_
   DEFINE_GUID GUID_DISK_IDLE_TIMEOUT, 58E39BA8h, 0B8E6h, 4EF6h, 90h, 0D0h, 89h, 0AEh, 32h, 0B2h, 58h, 0D6h
   DEFINE_GUID GUID_DISK_BURST_IGNORE_THRESHOLD, 80e3c60eh, 0bb94h, 4ad8h, 0bbh, 0e0h, 0dh, 31h, 95h, 0efh, 0c6h, 63h
   DEFINE_GUID GUID_DISK_ADAPTIVE_POWERDOWN, 396A32E1h, 499Ah, 40B2h, 91h, 24h, 0A9h, 6Ah, 0FEh, 70h, 76h, 67h
+  DEFINE_GUID GUID_DISK_NVME_NOPPME, 0fc7372b6h, 0ab2dh, 43eeh, 87h, 97h, 15h, 0e9h, 84h, 1fh, 2ch, 0cah
   DEFINE_GUID GUID_SLEEP_SUBGROUP, 238C9FA8h, 0AADh, 41EDh, 83h, 0F4h, 97h, 0BEh, 24h, 2Ch, 8Fh, 20h
   DEFINE_GUID GUID_SLEEP_IDLE_THRESHOLD, 81cd32e0h, 7833h, 44f3h, 87h, 37h, 70h, 81h, 0f3h, 8dh, 1fh, 70h
   DEFINE_GUID GUID_STANDBY_TIMEOUT, 29F6C1DBh, 86DAh, 48C5h, 9Fh, 0DBh, 0F2h, 0B6h, 7Bh, 1Fh, 44h, 0DAh
@@ -5657,6 +6985,7 @@ ifndef _WINNT_
   DEFINE_GUID GUID_STANDBY_RESERVE_GRACE_PERIOD, 0c763ee92h, 71e8h, 4127h, 84h, 0ebh, 0f6h, 0edh, 04h, 3ah, 3eh, 3dh
   DEFINE_GUID GUID_STANDBY_RESERVE_TIME, 468FE7E5h, 1158h, 46ECh, 88h, 0bch, 5bh, 96h, 0c9h, 0e4h, 4fh, 0d0h
   DEFINE_GUID GUID_STANDBY_RESET_PERCENT, 49cb11a5h, 56e2h, 4afbh, 9dh, 38h, 3dh, 0f4h, 78h, 72h, 0e2h, 1bh
+  DEFINE_GUID GUID_HUPR_ADAPTIVE_DISPLAY_TIMEOUT, 0A7D6AB6h, 0AC83h, 4AD1h, 82h, 82h, 0ECh, 0A5h, 0B5h, 83h, 08h, 0F3h
   DEFINE_GUID GUID_ALLOW_STANDBY_STATES, 0abfc2519h, 3608h, 4c2ah, 94h, 0eah, 17h, 1bh, 0eh, 0d5h, 46h, 0abh
   DEFINE_GUID GUID_ALLOW_RTC_WAKE, 0BD3B718Ah, 0680h, 4D9Dh, 8Ah, 0B2h, 0E1h, 0D2h, 0B4h, 0ACh, 80h, 6Dh
   DEFINE_GUID GUID_LEGACY_RTC_MITIGATION, 1A34BDC3h, 7E6Bh, 442Eh, 0A9h, 0D0h, 64h, 0B6h, 0EFh, 37h, 8Eh, 84h
@@ -5743,7 +7072,8 @@ ifndef _WINNT_
   DEFINE_GUID GUID_PROCESSOR_PERF_AUTONOMOUS_MODE, 8baa4a8ah, 14c6h, 4451h, 8eh, 8bh, 14h, 0bdh, 0bdh, 19h, 75h, 37h
   PROCESSOR_PERF_AUTONOMOUS_MODE_DISABLED equ 0
   PROCESSOR_PERF_AUTONOMOUS_MODE_ENABLED equ 1
-;  DEFINE_GUID GUID_PROCESSOR_PERF_ENERGY_PERFORMANCE_PREFERENCE, 36687f9eh, 0e3a5h, 4dbfh, 0b1h, 0dch, 15h, 0ebh, 38h, 1ch, 68h, 63h
+  DEFINE_GUID GUID_PROCESSOR_PERF_ENERGY_PERFORMANCE_PREFERENCE, 36687f9eh, 0e3a5h, 4dbfh, 0b1h, 0dch, 15h, 0ebh, 38h, 1ch, 68h, 63h
+  DEFINE_GUID GUID_PROCESSOR_PERF_ENERGY_PERFORMANCE_PREFERENCE_1, 36687f9eh, 0e3a5h, 4dbfh, 0b1h, 0dch, 15h, 0ebh, 38h, 1ch, 68h, 64h
   PROCESSOR_PERF_PERFORMANCE_PREFERENCE equ 0ffh
   PROCESSOR_PERF_ENERGY_PREFERENCE equ 0
   DEFINE_GUID GUID_PROCESSOR_PERF_AUTONOMOUS_ACTIVITY_WINDOW, 0cfeda3d0h, 7697h, 4566h, 0a9h, 22h, 0a9h, 8h, 6ch, 0d4h, 9dh, 0fah
@@ -5773,19 +7103,20 @@ ifndef _WINNT_
   DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_MIN_CORES_1, 0cc5b647h, 0c1dfh, 4637h, 89h, 1ah, 0deh, 0c3h, 5ch, 31h, 85h, 84h
   DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_INCREASE_TIME, 2ddd5a84h, 5a71h, 437eh, 91h, 2ah, 0dbh, 0bh, 8ch, 78h, 87h, 32h
   DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_DECREASE_TIME, 0dfd10d17h, 0d5ebh, 45ddh, 87h, 7ah, 9ah, 34h, 0ddh, 0d1h, 5ch, 82h
-;  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_AFFINITY_HISTORY_DECREASE_FACTOR, 8f7b45e3h, 0c393h, 480ah, 87h, 8ch, 0f6h, 7ah, 0c3h, 0d0h, 70h, 82h
-;  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_AFFINITY_HISTORY_THRESHOLD, 5b33697bh, 0e89dh, 4d38h, 0aah, 46h, 9eh, 7dh, 0fbh, 7ch, 0d2h, 0f9h
+  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_AFFINITY_HISTORY_DECREASE_FACTOR, 8f7b45e3h, 0c393h, 480ah, 87h, 8ch, 0f6h, 7ah, 0c3h, 0d0h, 70h, 82h
+  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_AFFINITY_HISTORY_THRESHOLD, 5b33697bh, 0e89dh, 4d38h, 0aah, 46h, 9eh, 7dh, 0fbh, 7ch, 0d2h, 0f9h
   DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_AFFINITY_WEIGHTING, 0e70867f1h, 0fa2fh, 4f4eh, 0aeh, 0a1h, 4dh, 8ah, 0bh, 0a2h, 3bh, 20h
-;  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_OVER_UTILIZATION_HISTORY_DECREASE_FACTOR, 1299023ch, 0bc28h, 4f0ah, 81h, 0ech, 0d3h, 29h, 5ah, 8dh, 81h, 5dh
-;  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_OVER_UTILIZATION_HISTORY_THRESHOLD, 9ac18e92h, 0aa3ch, 4e27h, 0b3h, 07h, 01h, 0aeh, 37h, 30h, 71h, 29h
-;  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_OVER_UTILIZATION_WEIGHTING, 8809c2d8h, 0b155h, 42d4h, 0bch, 0dah, 0dh, 34h, 56h, 51h, 0b1h, 0dbh
-;  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_OVER_UTILIZATION_THRESHOLD, 943c8cb6h, 6f93h, 4227h, 0adh, 87h, 0e9h, 0a3h, 0feh, 0ech, 08h, 0d1h
+  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_OVER_UTILIZATION_HISTORY_DECREASE_FACTOR, 1299023ch, 0bc28h, 4f0ah, 81h, 0ech, 0d3h, 29h, 5ah, 8dh, 81h, 5dh
+  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_OVER_UTILIZATION_HISTORY_THRESHOLD, 9ac18e92h, 0aa3ch, 4e27h, 0b3h, 07h, 01h, 0aeh, 37h, 30h, 71h, 29h
+  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_OVER_UTILIZATION_WEIGHTING, 8809c2d8h, 0b155h, 42d4h, 0bch, 0dah, 0dh, 34h, 56h, 51h, 0b1h, 0dbh
+  DEFINE_GUID GUID_PROCESSOR_CORE_PARKING_OVER_UTILIZATION_THRESHOLD, 943c8cb6h, 6f93h, 4227h, 0adh, 87h, 0e9h, 0a3h, 0feh, 0ech, 08h, 0d1h
   DEFINE_GUID GUID_PROCESSOR_PARKING_CORE_OVERRIDE, 0a55612aah, 0f624h, 42c6h, 0a4h, 43h, 73h, 97h, 0d0h, 64h, 0c0h, 4fh
   DEFINE_GUID GUID_PROCESSOR_PARKING_PERF_STATE, 447235c7h, 6a8dh, 4cc0h, 8eh, 24h, 9eh, 0afh, 70h, 0b9h, 6eh, 2bh
   DEFINE_GUID GUID_PROCESSOR_PARKING_PERF_STATE_1, 447235c7h, 6a8dh, 4cc0h, 8eh, 24h, 9eh, 0afh, 70h, 0b9h, 6eh, 2ch
   DEFINE_GUID GUID_PROCESSOR_PARKING_CONCURRENCY_THRESHOLD, 2430ab6fh, 0a520h, 44a2h, 96h, 01h, 0f7h, 0f2h, 3bh, 51h, 34h, 0b1h
   DEFINE_GUID GUID_PROCESSOR_PARKING_HEADROOM_THRESHOLD, 0f735a673h, 2066h, 4f80h, 0a0h, 0c5h, 0ddh, 0eeh, 0ch, 0f1h, 0bfh, 5dh
   DEFINE_GUID GUID_PROCESSOR_PARKING_DISTRIBUTION_THRESHOLD, 4bdaf4e9h, 0d103h, 46d7h, 0a5h, 0f0h, 62h, 80h, 12h, 16h, 16h, 0efh
+  DEFINE_GUID GUID_PROCESSOR_SOFT_PARKING_LATENCY, 97cfac41h, 2217h, 47ebh, 99h, 2dh, 61h, 8bh, 19h, 77h, 0c9h, 7h
   DEFINE_GUID GUID_PROCESSOR_PERF_HISTORY, 7d24baa7h, 0b84h, 480fh, 84h, 0ch, 1bh, 07h, 43h, 0c0h, 0fh, 5fh
   DEFINE_GUID GUID_PROCESSOR_PERF_HISTORY_1, 7d24baa7h, 0b84h, 480fh, 84h, 0ch, 1bh, 07h, 43h, 0c0h, 0fh, 60h
   DEFINE_GUID GUID_PROCESSOR_PERF_INCREASE_HISTORY, 99b3ef01h, 752fh, 46a1h, 80h, 0fbh, 77h, 30h, 1h, 1fh, 23h, 54h
@@ -5806,7 +7137,20 @@ ifndef _WINNT_
   DEFINE_GUID GUID_PROCESSOR_CLASS1_INITIAL_PERF, 1facfc65h, 0a930h, 4bc5h, 9fh, 38h, 50h, 4eh, 0c0h, 97h, 0bbh, 0c0h
   DEFINE_GUID GUID_PROCESSOR_THREAD_SCHEDULING_POLICY, 93b8b6dch, 698h, 4d1ch, 9eh, 0e4h, 6h, 44h, 0e9h, 0h, 0c8h, 5dh
   DEFINE_GUID GUID_PROCESSOR_SHORT_THREAD_SCHEDULING_POLICY, 0bae08b81h, 2d5eh, 4688h, 0adh, 6ah, 13h, 24h, 33h, 56h, 65h, 4bh
+  DEFINE_GUID GUID_PROCESSOR_SHORT_THREAD_RUNTIME_THRESHOLD, 0d92998c2h, 6a48h, 49cah, 85h, 0d4h, 8ch, 0ceh, 0ech, 29h, 45h, 70h
   DEFINE_GUID GUID_SYSTEM_COOLING_POLICY, 94D3A615h, 0A899h, 4AC5h, 0AEh, 2Bh, 0E4h, 0D8h, 0F6h, 34h, 36h, 7Fh
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_DISABLE_THRESHOLD, 38b8383dh, 0cce0h, 4c79h, 9eh, 3eh, 56h, 0a4h, 0f1h, 7ch, 0c4h, 80h
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_DISABLE_THRESHOLD_1, 38b8383dh, 0cce0h, 4c79h, 9eh, 3eh, 56h, 0a4h, 0f1h, 7ch, 0c4h, 81h
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_ENABLE_THRESHOLD, 3d44e256h, 7222h, 4415h, 0a9h, 0edh, 9ch, 45h, 0fah, 3dh, 0d8h, 30h
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_ENABLE_THRESHOLD_1, 3d44e256h, 7222h, 4415h, 0a9h, 0edh, 9ch, 45h, 0fah, 3dh, 0d8h, 31h
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_DISABLE_TIME, 0f565999fh, 3fb0h, 411ah, 0a2h, 26h, 3fh, 1h, 98h, 0deh, 0c1h, 30h
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_DISABLE_TIME_1, 0f565999fh, 3fb0h, 411ah, 0a2h, 26h, 3fh, 1h, 98h, 0deh, 0c1h, 31h
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_ENABLE_TIME, 3d915188h, 7830h, 49aeh, 0a7h, 9ah, 0fh, 0b0h, 0a1h, 0e5h, 0a2h, 0h
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_ENABLE_TIME_1, 3d915188h, 7830h, 49aeh, 0a7h, 9ah, 0fh, 0b0h, 0a1h, 0e5h, 0a2h, 1h
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_EPP_CEILING, 4427c73bh, 9756h, 4a5ch, 0b8h, 4bh, 0c7h, 0bdh, 0a7h, 9ch, 73h, 20h
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_EPP_CEILING_1, 4427c73bh, 9756h, 4a5ch, 0b8h, 4bh, 0c7h, 0bdh, 0a7h, 9ch, 73h, 21h
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_PERF_FLOOR, 0ce8e92eeh, 6a86h, 4572h, 0bfh, 0e0h, 20h, 0c2h, 1dh, 3h, 0cdh, 40h
+  DEFINE_GUID GUID_PROCESSOR_RESPONSIVENESS_PERF_FLOOR_1, 0ce8e92eeh, 6a86h, 4572h, 0bfh, 0e0h, 20h, 0c2h, 1dh, 3h, 0cdh, 41h
   DEFINE_GUID GUID_LOCK_CONSOLE_ON_WAKE, 0E796BDBh, 100Dh, 47D6h, 0A2h, 0D5h, 0F7h, 0D2h, 0DAh, 0A5h, 1Fh, 51h
   DEFINE_GUID GUID_DEVICE_IDLE_POLICY, 4faab71ah, 92e5h, 4726h, 0b5h, 31h, 22h, 45h, 59h, 67h, 2dh, 19h
   POWER_DEVICE_IDLE_POLICY_PERFORMANCE equ 0
@@ -5820,6 +7164,7 @@ ifndef _WINNT_
   POWER_DISCONNECTED_STANDBY_MODE_AGGRESSIVE equ 1
   DEFINE_GUID GUID_ACDC_POWER_SOURCE, 5D3E9A59h, 0E9D5h, 4B00h, 0A6h, 0BDh, 0FFh, 34h, 0FFh, 51h, 65h, 48h
   DEFINE_GUID GUID_LIDSWITCH_STATE_CHANGE, 0BA3E0F4Dh, 0B817h, 4094h, 0A2h, 0D1h, 0D5h, 63h, 79h, 0E6h, 0A0h, 0F3h
+  DEFINE_GUID GUID_LIDSWITCH_STATE_RELIABILITY, 0AE4C4FF1h, 0D361h, 43F4h, 80h, 0AAh, 0BBh, 0B6h, 0EBh, 03h, 0DEh, 94h
   DEFINE_GUID GUID_BATTERY_PERCENTAGE_REMAINING, 0A7AD8041h, 0B45Ah, 4CAEh, 87h, 0A3h, 0EEh, 0CBh, 0B4h, 68h, 0A9h, 0E1h
   DEFINE_GUID GUID_BATTERY_COUNT, 7d263f15h, 0fca4h, 49e5h, 85h, 4bh, 0a9h, 0f2h, 0bfh, 0bdh, 5ch, 24h
   DEFINE_GUID GUID_GLOBAL_USER_PRESENCE, 786e8a1dh, 0b427h, 4344h, 92h, 7h, 9h, 0e7h, 0bh, 0dch, 0beh, 0a9h
@@ -5895,6 +7240,7 @@ ifndef _WINNT_
   LATENCY_TIME typedef SDWORD
   LT_DONT_CARE equ 0
   LT_LOWEST_LATENCY equ 1
+
   DIAGNOSTIC_REASON_VERSION equ 0
   DIAGNOSTIC_REASON_SIMPLE_STRING equ 00000001h
   DIAGNOSTIC_REASON_DETAILED_STRING equ 00000002h
@@ -5920,7 +7266,7 @@ ifndef _WINNT_
     PDCAP_WAKE_FROM_D2_SUPPORTED equ 00000040h
     PDCAP_WAKE_FROM_D3_SUPPORTED equ 00000080h
     PDCAP_WARM_EJECT_SUPPORTED equ 00000100h
-    CM_POWER_DATA struct
+    CM_POWER_DATA struct @Align
       PD_Size DWORD ?
       PD_MostRecentPowerState DEVICE_POWER_STATE ?
       PD_Capabilities DWORD ?
@@ -6029,43 +7375,51 @@ ifndef _WINNT_
   EnergyTrackerCreate equ 92
   EnergyTrackerQuery equ 93
   UpdateBlackBoxRecorder equ 94
-  PowerInformationLevelMaximum equ 95
+  SessionAllowExternalDmaDevices equ 95
+  SendSuspendResumeNotification equ 96
+  PowerInformationLevelMaximum equ 97
+
   POWER_USER_PRESENCE_TYPE typedef SDWORD
   UserNotPresent equ 0
   UserPresent equ 1
   UserUnknown equ 0ffh
   PPOWER_USER_PRESENCE_TYPE typedef ptr POWER_USER_PRESENCE_TYPE
-  POWER_USER_PRESENCE struct
+  POWER_USER_PRESENCE struct @Align
     UserPresence POWER_USER_PRESENCE_TYPE ?
   POWER_USER_PRESENCE ends
   _POWER_USER_PRESENCE typedef POWER_USER_PRESENCE
   PPOWER_USER_PRESENCE typedef ptr POWER_USER_PRESENCE
-  POWER_SESSION_CONNECT struct
+  POWER_SESSION_CONNECT struct @Align
     Connected BOOLEAN ?
     Console BOOLEAN ?
   POWER_SESSION_CONNECT ends
   _POWER_SESSION_CONNECT typedef POWER_SESSION_CONNECT
   PPOWER_SESSION_CONNECT typedef ptr POWER_SESSION_CONNECT
-  POWER_SESSION_TIMEOUTS struct
+  POWER_SESSION_TIMEOUTS struct @Align
     InputTimeout DWORD ?
     DisplayTimeout DWORD ?
   POWER_SESSION_TIMEOUTS ends
   _POWER_SESSION_TIMEOUTS typedef POWER_SESSION_TIMEOUTS
   PPOWER_SESSION_TIMEOUTS typedef ptr POWER_SESSION_TIMEOUTS
-  POWER_SESSION_RIT_STATE struct
+  POWER_SESSION_RIT_STATE struct @Align
     Active BOOLEAN ?
-    LastInputTime DWORD ?
+    LastInputTime DWORD64 ?
   POWER_SESSION_RIT_STATE ends
   _POWER_SESSION_RIT_STATE typedef POWER_SESSION_RIT_STATE
   PPOWER_SESSION_RIT_STATE typedef ptr POWER_SESSION_RIT_STATE
-  POWER_SESSION_WINLOGON struct
+  POWER_SESSION_WINLOGON struct @Align
     SessionId DWORD ?
     Console BOOLEAN ?
     Locked BOOLEAN ?
   POWER_SESSION_WINLOGON ends
   _POWER_SESSION_WINLOGON typedef POWER_SESSION_WINLOGON
   PPOWER_SESSION_WINLOGON typedef ptr POWER_SESSION_WINLOGON
-  POWER_IDLE_RESILIENCY struct
+  POWER_SESSION_ALLOW_EXTERNAL_DMA_DEVICES struct @Align
+    IsAllowed BOOLEAN ?
+  POWER_SESSION_ALLOW_EXTERNAL_DMA_DEVICES ends
+  _POWER_SESSION_ALLOW_EXTERNAL_DMA_DEVICES typedef POWER_SESSION_ALLOW_EXTERNAL_DMA_DEVICES
+  PPOWER_SESSION_ALLOW_EXTERNAL_DMA_DEVICES typedef ptr POWER_SESSION_ALLOW_EXTERNAL_DMA_DEVICES
+  POWER_IDLE_RESILIENCY struct @Align
     CoalescingTimeout DWORD ?
     IdleResiliencyPeriod DWORD ?
   POWER_IDLE_RESILIENCY ends
@@ -6105,7 +7459,7 @@ ifndef _WINNT_
   MonitorRequestReasonWinrt equ 30
   MonitorRequestReasonUserInputKeyboard equ 31
   MonitorRequestReasonUserInputMouse equ 32
-  MonitorRequestReasonUserInputTouch equ 33
+  MonitorRequestReasonUserInputTouchpad equ 33
   MonitorRequestReasonUserInputPen equ 34
   MonitorRequestReasonUserInputAccelerometer equ 35
   MonitorRequestReasonUserInputHid equ 36
@@ -6117,19 +7471,31 @@ ifndef _WINNT_
   MonitorRequestReasonPdcSignalHeyCortana equ 42
   MonitorRequestReasonPdcSignalHolographicShell equ 43
   MonitorRequestReasonPdcSignalFingerprint equ 44
-  MonitorRequestReasonMax equ 45
+  MonitorRequestReasonDirectedDrips equ 45
+  MonitorRequestReasonDim equ 46
+  MonitorRequestReasonBuiltinPanel equ 47
+  MonitorRequestReasonDisplayRequiredUnDim equ 48
+  MonitorRequestReasonBatteryCountChangeSuppressed equ 49
+  MonitorRequestReasonResumeModernStandby equ 50
+  MonitorRequestReasonTerminalInit equ 51
+  MonitorRequestReasonPdcSignalSensorsHumanPresence equ 52
+  MonitorRequestReasonBatteryPreCritical equ 53
+  MonitorRequestReasonUserInputTouch equ 54
+  MonitorRequestReasonMax equ 55
+
   POWER_MONITOR_REQUEST_TYPE typedef SDWORD
   MonitorRequestTypeOff equ 0
   MonitorRequestTypeOnAndPresent equ 1
   MonitorRequestTypeToggleOn equ 2
   _POWER_MONITOR_REQUEST_TYPE typedef POWER_MONITOR_REQUEST_TYPE
-  POWER_MONITOR_INVOCATION struct
+
+  POWER_MONITOR_INVOCATION struct @Align
     Console BOOLEAN ?
     RequestReason POWER_MONITOR_REQUEST_REASON ?
   POWER_MONITOR_INVOCATION ends
   _POWER_MONITOR_INVOCATION typedef POWER_MONITOR_INVOCATION
   PPOWER_MONITOR_INVOCATION typedef ptr POWER_MONITOR_INVOCATION
-  RESUME_PERFORMANCE struct
+  RESUME_PERFORMANCE struct @Align
     PostTimeMs DWORD ?
     TotalResumeTimeMs ULONGLONG ?
     ResumeCompleteTimestamp ULONGLONG ?
@@ -6141,7 +7507,8 @@ ifndef _WINNT_
   PoDc equ 1
   PoHot equ 2
   PoConditionMaximum equ 3
-  SET_POWER_SETTING_VALUE struct
+
+  SET_POWER_SETTING_VALUE struct @Align
     Version DWORD ?
     Guid GUID <>
     PowerCondition SYSTEM_POWER_CONDITION ?
@@ -6149,12 +7516,12 @@ ifndef _WINNT_
     Data BYTE ANYSIZE_ARRAY dup (?)
   SET_POWER_SETTING_VALUE ends
   PSET_POWER_SETTING_VALUE typedef ptr SET_POWER_SETTING_VALUE
-  POWER_SETTING_VALUE_VERSION equ 1h
-  NOTIFY_USER_POWER_SETTING struct
+  POWER_SETTING_VALUE_VERSION equ (1h)
+  NOTIFY_USER_POWER_SETTING struct @Align
     Guid GUID <>
   NOTIFY_USER_POWER_SETTING ends
   PNOTIFY_USER_POWER_SETTING typedef ptr NOTIFY_USER_POWER_SETTING
-  APPLICATIONLAUNCH_SETTING_VALUE struct
+  APPLICATIONLAUNCH_SETTING_VALUE struct @Align
     ActivationTime LARGE_INTEGER <>
     Flags DWORD ?
     ButtonInstanceID DWORD ?
@@ -6174,36 +7541,49 @@ ifndef _WINNT_
   PlatformRoleMaximum equ 9
   _POWER_PLATFORM_ROLE typedef POWER_PLATFORM_ROLE
   PPOWER_PLATFORM_ROLE typedef ptr POWER_PLATFORM_ROLE
-  POWER_PLATFORM_ROLE_V1 equ 00000001h
+  POWER_PLATFORM_ROLE_V1 equ (00000001h)
   POWER_PLATFORM_ROLE_V1_MAX equ (PlatformRolePerformanceServer + 1)
-  POWER_PLATFORM_ROLE_V2 equ 00000002h
+  POWER_PLATFORM_ROLE_V2 equ (00000002h)
   POWER_PLATFORM_ROLE_V2_MAX equ (PlatformRoleSlate + 1)
   if (NTDDI_VERSION ge NTDDI_WIN8)
     POWER_PLATFORM_ROLE_VERSION equ <POWER_PLATFORM_ROLE_V2>
     POWER_PLATFORM_ROLE_VERSION_MAX equ <POWER_PLATFORM_ROLE_V2_MAX>
   else
+    ifndef POWER_PLATFORM_ROLE_VERSION
     POWER_PLATFORM_ROLE_VERSION equ <POWER_PLATFORM_ROLE_V1>
+    endif
+    ifndef POWER_PLATFORM_ROLE_VERSION_MAX
     POWER_PLATFORM_ROLE_VERSION_MAX equ <POWER_PLATFORM_ROLE_V1_MAX>
+    endif
   endif
-  POWER_PLATFORM_INFORMATION struct
+  POWER_PLATFORM_INFORMATION struct @Align
     AoAc BOOLEAN ?
   POWER_PLATFORM_INFORMATION ends
   _POWER_PLATFORM_INFORMATION typedef POWER_PLATFORM_INFORMATION
   PPOWER_PLATFORM_INFORMATION typedef ptr POWER_PLATFORM_INFORMATION
+  POWER_SETTING_ALTITUDE typedef SDWORD
+  ALTITUDE_GROUP_POLICY equ 0
+  ALTITUDE_USER equ 1
+  ALTITUDE_RUNTIME_OVERRIDE equ 2
+  ALTITUDE_PROVISIONING equ 3
+  ALTITUDE_OEM_CUSTOMIZATION equ 4
+  ALTITUDE_INTERNAL_OVERRIDE equ 5
+  ALTITUDE_OS_DEFAULT equ 6
+  PPOWER_SETTING_ALTITUDE typedef ptr POWER_SETTING_ALTITUDE
   if (NTDDI_VERSION ge NTDDI_WINXP) or  not Defined(_BATCLASS_)
-    BATTERY_REPORTING_SCALE struct
+    BATTERY_REPORTING_SCALE struct @Align
       Granularity DWORD ?
       Capacity DWORD ?
     BATTERY_REPORTING_SCALE ends
     PBATTERY_REPORTING_SCALE typedef ptr BATTERY_REPORTING_SCALE
   endif
-  PPM_WMI_LEGACY_PERFSTATE struct
+  PPM_WMI_LEGACY_PERFSTATE struct @Align
     Frequency DWORD ?
     Flags DWORD ?
     PercentFrequency DWORD ?
   PPM_WMI_LEGACY_PERFSTATE ends
   PPPM_WMI_LEGACY_PERFSTATE typedef ptr PPM_WMI_LEGACY_PERFSTATE
-  PPM_WMI_IDLE_STATE struct
+  PPM_WMI_IDLE_STATE struct @Align
     Latency DWORD ?
     Power DWORD ?
     TimeCheck DWORD ?
@@ -6217,7 +7597,7 @@ ifndef _WINNT_
     Reserved1 DWORD ?
   PPM_WMI_IDLE_STATE ends
   PPPM_WMI_IDLE_STATE typedef ptr PPM_WMI_IDLE_STATE
-  PPM_WMI_IDLE_STATES struct
+  PPM_WMI_IDLE_STATES struct @Align
     Type_ DWORD ?
     Count DWORD ?
     TargetState DWORD ?
@@ -6226,7 +7606,7 @@ ifndef _WINNT_
     State PPM_WMI_IDLE_STATE ANYSIZE_ARRAY dup (<>)
   PPM_WMI_IDLE_STATES ends
   PPPM_WMI_IDLE_STATES typedef ptr PPM_WMI_IDLE_STATES
-  PPM_WMI_IDLE_STATES_EX struct
+  PPM_WMI_IDLE_STATES_EX struct @Align
     Type_ DWORD ?
     Count DWORD ?
     TargetState DWORD ?
@@ -6235,7 +7615,7 @@ ifndef _WINNT_
     State PPM_WMI_IDLE_STATE ANYSIZE_ARRAY dup (<>)
   PPM_WMI_IDLE_STATES_EX ends
   PPPM_WMI_IDLE_STATES_EX typedef ptr PPM_WMI_IDLE_STATES_EX
-  PPM_WMI_PERF_STATE struct
+  PPM_WMI_PERF_STATE struct @Align
     Frequency DWORD ?
     Power DWORD ?
     PercentFrequency BYTE ?
@@ -6252,7 +7632,7 @@ ifndef _WINNT_
     Reserved3 DWORD64 ?
   PPM_WMI_PERF_STATE ends
   PPPM_WMI_PERF_STATE typedef ptr PPM_WMI_PERF_STATE
-  PPM_WMI_PERF_STATES struct
+  PPM_WMI_PERF_STATES struct @Align
     Count DWORD ?
     MaxFrequency DWORD ?
     CurrentState DWORD ?
@@ -6276,7 +7656,7 @@ ifndef _WINNT_
     State PPM_WMI_PERF_STATE ANYSIZE_ARRAY dup (<>)
   PPM_WMI_PERF_STATES ends
   PPPM_WMI_PERF_STATES typedef ptr PPM_WMI_PERF_STATES
-  PPM_WMI_PERF_STATES_EX struct
+  PPM_WMI_PERF_STATES_EX struct @Align
     Count DWORD ?
     MaxFrequency DWORD ?
     CurrentState DWORD ?
@@ -6301,7 +7681,7 @@ ifndef _WINNT_
   PPM_WMI_PERF_STATES_EX ends
   PPPM_WMI_PERF_STATES_EX typedef ptr PPM_WMI_PERF_STATES_EX
   PROC_IDLE_BUCKET_COUNT equ 6
-  PPM_IDLE_STATE_ACCOUNTING struct
+  PPM_IDLE_STATE_ACCOUNTING struct @Align
     IdleTransitions DWORD ?
     FailedTransitions DWORD ?
     InvalidBucketIndex DWORD ?
@@ -6309,7 +7689,7 @@ ifndef _WINNT_
     IdleTimeBuckets DWORD PROC_IDLE_BUCKET_COUNT dup (?)
   PPM_IDLE_STATE_ACCOUNTING ends
   PPPM_IDLE_STATE_ACCOUNTING typedef ptr PPM_IDLE_STATE_ACCOUNTING
-  PPM_IDLE_ACCOUNTING struct
+  PPM_IDLE_ACCOUNTING struct @Align
     StateCount DWORD ?
     TotalTransitions DWORD ?
     ResetCount DWORD ?
@@ -6318,14 +7698,14 @@ ifndef _WINNT_
   PPM_IDLE_ACCOUNTING ends
   PPPM_IDLE_ACCOUNTING typedef ptr PPM_IDLE_ACCOUNTING
   PROC_IDLE_BUCKET_COUNT_EX equ 16
-  PPM_IDLE_STATE_BUCKET_EX struct
+  PPM_IDLE_STATE_BUCKET_EX struct @Align
     TotalTimeUs DWORD64 ?
     MinTimeUs DWORD ?
     MaxTimeUs DWORD ?
     Count DWORD ?
   PPM_IDLE_STATE_BUCKET_EX ends
   PPPM_IDLE_STATE_BUCKET_EX typedef ptr PPM_IDLE_STATE_BUCKET_EX
-  PPM_IDLE_STATE_ACCOUNTING_EX struct
+  PPM_IDLE_STATE_ACCOUNTING_EX struct @Align
     TotalTime DWORD64 ?
     IdleTransitions DWORD ?
     FailedTransitions DWORD ?
@@ -6336,7 +7716,7 @@ ifndef _WINNT_
     IdleTimeBuckets PPM_IDLE_STATE_BUCKET_EX PROC_IDLE_BUCKET_COUNT_EX dup (<>)
   PPM_IDLE_STATE_ACCOUNTING_EX ends
   PPPM_IDLE_STATE_ACCOUNTING_EX typedef ptr PPM_IDLE_STATE_ACCOUNTING_EX
-  PPM_IDLE_ACCOUNTING_EX struct
+  PPM_IDLE_ACCOUNTING_EX struct @Align
     StateCount DWORD ?
     TotalTransitions DWORD ?
     ResetCount DWORD ?
@@ -6389,7 +7769,7 @@ ifndef _WINNT_
   DEFINE_GUID PPM_THERMALCONSTRAINT_GUID, 0a852c2c8h, 1a4ch, 423bh, 8ch, 2ch, 0f3h, 0dh, 82h, 93h, 1ah, 88h
   DEFINE_GUID PPM_PERFMON_PERFSTATE_GUID, 7fd18652h, 0cfeh, 40d2h, 0b0h, 0a1h, 0bh, 6h, 6ah, 87h, 75h, 9eh
   DEFINE_GUID PPM_THERMAL_POLICY_CHANGE_GUID, 48f377b8h, 6880h, 4c7bh, 8bh, 0dch, 38h, 1h, 76h, 0c6h, 65h, 4dh
-  PPM_PERFSTATE_EVENT struct
+  PPM_PERFSTATE_EVENT struct @Align
     State DWORD ?
     Status DWORD ?
     Latency DWORD ?
@@ -6397,30 +7777,30 @@ ifndef _WINNT_
     Processor DWORD ?
   PPM_PERFSTATE_EVENT ends
   PPPM_PERFSTATE_EVENT typedef ptr PPM_PERFSTATE_EVENT
-  PPM_PERFSTATE_DOMAIN_EVENT struct
+  PPM_PERFSTATE_DOMAIN_EVENT struct @Align
     State DWORD ?
     Latency DWORD ?
     Speed DWORD ?
     Processors DWORD64 ?
   PPM_PERFSTATE_DOMAIN_EVENT ends
   PPPM_PERFSTATE_DOMAIN_EVENT typedef ptr PPM_PERFSTATE_DOMAIN_EVENT
-  PPM_IDLESTATE_EVENT struct
+  PPM_IDLESTATE_EVENT struct @Align
     NewState DWORD ?
     OldState DWORD ?
     Processors DWORD64 ?
   PPM_IDLESTATE_EVENT ends
   PPPM_IDLESTATE_EVENT typedef ptr PPM_IDLESTATE_EVENT
-  PPM_THERMALCHANGE_EVENT struct
+  PPM_THERMALCHANGE_EVENT struct @Align
     ThermalConstraint DWORD ?
     Processors DWORD64 ?
   PPM_THERMALCHANGE_EVENT ends
   PPPM_THERMALCHANGE_EVENT typedef ptr PPM_THERMALCHANGE_EVENT
-  PPM_THERMAL_POLICY_EVENT struct
+  PPM_THERMAL_POLICY_EVENT struct @Align
     Mode BYTE ?
     Processors DWORD64 ?
   PPM_THERMAL_POLICY_EVENT ends
   PPPM_THERMAL_POLICY_EVENT typedef ptr PPM_THERMAL_POLICY_EVENT
-  POWER_ACTION_POLICY struct
+  POWER_ACTION_POLICY struct @Align
     Action POWER_ACTION ?
     Flags DWORD ?
     EventCode DWORD ?
@@ -6449,7 +7829,7 @@ ifndef _WINNT_
   POWER_FORCE_TRIGGER_RESET equ 80000000h
   BATTERY_DISCHARGE_FLAGS_EVENTCODE_MASK equ 00000007h
   BATTERY_DISCHARGE_FLAGS_ENABLE equ 80000000h
-  SYSTEM_POWER_LEVEL struct
+  SYSTEM_POWER_LEVEL struct @Align
     Enable BOOLEAN ?
     Spare BYTE 3 dup (?)
     BatteryLevel DWORD ?
@@ -6460,7 +7840,7 @@ ifndef _WINNT_
   NUM_DISCHARGE_POLICIES equ 4
   DISCHARGE_POLICY_CRITICAL equ 0
   DISCHARGE_POLICY_LOW equ 1
-  SYSTEM_POWER_POLICY struct
+  SYSTEM_POWER_POLICY struct @Align
     Revision DWORD ?
     PowerButton POWER_ACTION_POLICY <>
     SleepButton POWER_ACTION_POLICY <>
@@ -6493,20 +7873,24 @@ ifndef _WINNT_
   _SYSTEM_POWER_POLICY typedef SYSTEM_POWER_POLICY
   PSYSTEM_POWER_POLICY typedef ptr SYSTEM_POWER_POLICY
   PROCESSOR_IDLESTATE_POLICY_COUNT equ 3h
-  PROCESSOR_IDLESTATE_INFO struct
+  PROCESSOR_IDLESTATE_INFO struct @Align
     TimeCheck DWORD ?
     DemotePercent BYTE ?
     PromotePercent BYTE ?
     Spare BYTE 2 dup (?)
   PROCESSOR_IDLESTATE_INFO ends
   PPROCESSOR_IDLESTATE_INFO typedef ptr PROCESSOR_IDLESTATE_INFO
-  PROCESSOR_IDLESTATE_POLICY struct
+  PROCESSOR_IDLESTATE_POLICY struct @Align
     Revision WORD ?
     union Flags
       AsWORD WORD ?
       struct
-        DUMMYRECORDNAME_??20 record AllowScaling_??20:1, Disabled_??20:1, Reserved_??20:14
-        DUMMYRECORDNAME_??20 <>
+        ANONYMOUS_REC21 record ANONYMOUS_REC21_Reserved:14, ANONYMOUS_REC21_Disabled:1, ANONYMOUS_REC21_AllowScaling:1
+        ifdef __UASM__
+        ANONYMOUS_REC21 <>
+        else
+        WORD ?
+        endif
       ends
     ends
     PolicyCount DWORD ?
@@ -6518,31 +7902,38 @@ ifndef _WINNT_
   PO_THROTTLE_DEGRADE equ 2
   PO_THROTTLE_ADAPTIVE equ 3
   PO_THROTTLE_MAXIMUM equ 4
-  PROCESSOR_POWER_POLICY_INFO struct
+  PROCESSOR_POWER_POLICY_INFO struct @Align
     TimeCheck DWORD ?
     DemoteLimit DWORD ?
     PromoteLimit DWORD ?
     DemotePercent BYTE ?
     PromotePercent BYTE ?
     Spare BYTE 2 dup (?)
-    PROCESSOR_POWER_POLICY_INFO_??21 record AllowDemotion_??21:1, AllowPromotion_??21:1, Reserved_??21:30
-    PROCESSOR_POWER_POLICY_INFO_??21 <>
+    PROCESSOR_POWER_POLICY_INFO_REC record PROCESSOR_POWER_POLICY_INFO_REC_Reserved:30, PROCESSOR_POWER_POLICY_INFO_REC_AllowPromotion:1, PROCESSOR_POWER_POLICY_INFO_REC_AllowDemotion:1
+    ifdef __UASM__
+    PROCESSOR_POWER_POLICY_INFO_BITS PROCESSOR_POWER_POLICY_INFO_REC <>
+    else
+    PROCESSOR_POWER_POLICY_INFO_BITS DWORD ?
+    endif
   PROCESSOR_POWER_POLICY_INFO ends
   _PROCESSOR_POWER_POLICY_INFO typedef PROCESSOR_POWER_POLICY_INFO
   PPROCESSOR_POWER_POLICY_INFO typedef ptr PROCESSOR_POWER_POLICY_INFO
-  PROCESSOR_POWER_POLICY struct
+  PROCESSOR_POWER_POLICY struct @Align
     Revision DWORD ?
     DynamicThrottle BYTE ?
     Spare BYTE 3 dup (?)
-;    PROCESSOR_POWER_POLICY_??22 record DisableCStates_??22:1, Reserved_??22:31
-;    PROCESSOR_POWER_POLICY_??22 <>
-    Flags DWORD ?
+    PROCESSOR_POWER_POLICY_REC record PROCESSOR_POWER_POLICY_REC_Reserved:31, PROCESSOR_POWER_POLICY_REC_DisableCStates:1
+    ifdef __UASM__
+    PROCESSOR_POWER_POLICY_BITS PROCESSOR_POWER_POLICY_REC <>
+    else
+    PROCESSOR_POWER_POLICY_BITS DWORD ?
+    endif
     PolicyCount DWORD ?
     Policy PROCESSOR_POWER_POLICY_INFO 3 dup (<>)
   PROCESSOR_POWER_POLICY ends
   _PROCESSOR_POWER_POLICY typedef PROCESSOR_POWER_POLICY
   PPROCESSOR_POWER_POLICY typedef ptr PROCESSOR_POWER_POLICY
-  PROCESSOR_PERFSTATE_POLICY struct
+  PROCESSOR_PERFSTATE_POLICY struct @Align
     Revision DWORD ?
     MaxThrottle BYTE ?
     MinThrottle BYTE ?
@@ -6552,8 +7943,12 @@ ifndef _WINNT_
       union Flags
         AsBYTE BYTE ?
         struct
-          DUMMYRECORDNAME_??23 record NoDomainAccounting_??23:1, IncreasePolicy_??23:2, DecreasePolicy_??23:2, Reserved_??23:3
-          DUMMYRECORDNAME_??23 <>
+          ANONYMOUS_REC22 record ANONYMOUS_REC22_Reserved:3, ANONYMOUS_REC22_DecreasePolicy:2, ANONYMOUS_REC22_IncreasePolicy:2, ANONYMOUS_REC22_NoDomainAccounting:1
+          ifdef __UASM__
+          ANONYMOUS_REC22 <>
+          else
+          BYTE ?
+          endif
         ends
       ends
     ends
@@ -6564,7 +7959,7 @@ ifndef _WINNT_
     DecreasePercent DWORD ?
   PROCESSOR_PERFSTATE_POLICY ends
   PPROCESSOR_PERFSTATE_POLICY typedef ptr PROCESSOR_PERFSTATE_POLICY
-  ADMINISTRATOR_POWER_POLICY struct
+  ADMINISTRATOR_POWER_POLICY struct @Align
     MinSleep SYSTEM_POWER_STATE ?
     MaxSleep SYSTEM_POWER_STATE ?
     MinVideoTimeout DWORD ?
@@ -6589,13 +7984,13 @@ ifndef _WINNT_
   HIBERFILE_TYPE_REDUCED equ 01h
   HIBERFILE_TYPE_FULL equ 02h
   HIBERFILE_TYPE_MAX equ 03h
-  HIBERFILE_BUCKET struct
+  HIBERFILE_BUCKET struct @Align
     MaxPhysicalMemory DWORD64 ?
     PhysicalMemoryPercent DWORD HIBERFILE_TYPE_MAX dup (?)
   HIBERFILE_BUCKET ends
   _HIBERFILE_BUCKET typedef HIBERFILE_BUCKET
   PHIBERFILE_BUCKET typedef ptr HIBERFILE_BUCKET
-  SYSTEM_POWER_CAPABILITIES struct
+  SYSTEM_POWER_CAPABILITIES struct @Align
     PowerButtonPresent BOOLEAN ?
     SleepButtonPresent BOOLEAN ?
     LidPresent BOOLEAN ?
@@ -6640,7 +8035,7 @@ ifndef _WINNT_
     DefaultLowLatencyWake SYSTEM_POWER_STATE ?
   SYSTEM_POWER_CAPABILITIES ends
   PSYSTEM_POWER_CAPABILITIES typedef ptr SYSTEM_POWER_CAPABILITIES
-  SYSTEM_BATTERY_STATE struct
+  SYSTEM_BATTERY_STATE struct @Align
     AcOnLine BOOLEAN ?
     BatteryPresent BOOLEAN ?
     Charging BOOLEAN ?
@@ -6655,18 +8050,15 @@ ifndef _WINNT_
     DefaultAlert2 DWORD ?
   SYSTEM_BATTERY_STATE ends
   PSYSTEM_BATTERY_STATE typedef ptr SYSTEM_BATTERY_STATE
-  ifndef _MAC
-    include pshpack4.inc
-    IMAGE_DOS_SIGNATURE equ 5A4Dh
-    IMAGE_OS2_SIGNATURE equ 454Eh
-    IMAGE_OS2_SIGNATURE_LE equ 454Ch
-    IMAGE_VXD_SIGNATURE equ 454Ch
-    IMAGE_NT_SIGNATURE equ 00004550h
-    include pshpack2.inc
-  else
-    ;[...]
-  endif
-  IMAGE_DOS_HEADER struct
+  @PackPush 4
+  IMAGE_DOS_SIGNATURE equ 5A4Dh
+  IMAGE_OS2_SIGNATURE equ 454Eh
+  IMAGE_OS2_SIGNATURE_LE equ 454Ch
+  IMAGE_VXD_SIGNATURE equ 454Ch
+  IMAGE_NT_SIGNATURE equ 00004550h
+  @PackPush 2
+  ;[...]
+  IMAGE_DOS_HEADER struct @Align
     e_magic WORD ?
     e_cblp WORD ?
     e_cp WORD ?
@@ -6689,7 +8081,7 @@ ifndef _WINNT_
   IMAGE_DOS_HEADER ends
   _IMAGE_DOS_HEADER typedef IMAGE_DOS_HEADER
   PIMAGE_DOS_HEADER typedef ptr IMAGE_DOS_HEADER
-  IMAGE_OS2_HEADER struct
+  IMAGE_OS2_HEADER struct @Align
     ne_magic WORD ?
     ne_ver CHAR ?
     ne_rev CHAR ?
@@ -6723,7 +8115,7 @@ ifndef _WINNT_
   IMAGE_OS2_HEADER ends
   _IMAGE_OS2_HEADER typedef IMAGE_OS2_HEADER
   PIMAGE_OS2_HEADER typedef ptr IMAGE_OS2_HEADER
-  IMAGE_VXD_HEADER struct
+  IMAGE_VXD_HEADER struct @Align
     e32_magic WORD ?
     e32_border BYTE ?
     e32_worder BYTE ?
@@ -6778,10 +8170,8 @@ ifndef _WINNT_
   IMAGE_VXD_HEADER ends
   _IMAGE_VXD_HEADER typedef IMAGE_VXD_HEADER
   PIMAGE_VXD_HEADER typedef ptr IMAGE_VXD_HEADER
-  ifndef _MAC
-    include poppack.inc
-  endif
-  IMAGE_FILE_HEADER struct
+  @PackPop
+  IMAGE_FILE_HEADER struct @Align
     Machine WORD ?
     NumberOfSections WORD ?
     TimeDateStamp DWORD ?
@@ -6840,14 +8230,14 @@ ifndef _WINNT_
   IMAGE_FILE_MACHINE_M32R equ 9041h
   IMAGE_FILE_MACHINE_ARM64 equ 0AA64h
   IMAGE_FILE_MACHINE_CEE equ 0C0EEh
-  IMAGE_DATA_DIRECTORY struct
+  IMAGE_DATA_DIRECTORY struct @Align
     VirtualAddress DWORD ?
     Size_ DWORD ?
   IMAGE_DATA_DIRECTORY ends
   _IMAGE_DATA_DIRECTORY typedef IMAGE_DATA_DIRECTORY
   PIMAGE_DATA_DIRECTORY typedef ptr IMAGE_DATA_DIRECTORY
   IMAGE_NUMBEROF_DIRECTORY_ENTRIES equ 16
-  IMAGE_OPTIONAL_HEADER32 struct
+  IMAGE_OPTIONAL_HEADER32 struct @Align
     Magic WORD ?
     MajorLinkerVersion BYTE ?
     MinorLinkerVersion BYTE ?
@@ -6882,7 +8272,7 @@ ifndef _WINNT_
   IMAGE_OPTIONAL_HEADER32 ends
   _IMAGE_OPTIONAL_HEADER typedef IMAGE_OPTIONAL_HEADER32
   PIMAGE_OPTIONAL_HEADER32 typedef ptr IMAGE_OPTIONAL_HEADER32
-  IMAGE_ROM_OPTIONAL_HEADER struct
+  IMAGE_ROM_OPTIONAL_HEADER struct @Align
     Magic WORD ?
     MajorLinkerVersion BYTE ?
     MinorLinkerVersion BYTE ?
@@ -6899,7 +8289,7 @@ ifndef _WINNT_
   IMAGE_ROM_OPTIONAL_HEADER ends
   _IMAGE_ROM_OPTIONAL_HEADER typedef IMAGE_ROM_OPTIONAL_HEADER
   PIMAGE_ROM_OPTIONAL_HEADER typedef ptr IMAGE_ROM_OPTIONAL_HEADER
-  IMAGE_OPTIONAL_HEADER64 struct
+  IMAGE_OPTIONAL_HEADER64 struct @Align
     Magic WORD ?
     MajorLinkerVersion BYTE ?
     MinorLinkerVersion BYTE ?
@@ -6943,23 +8333,25 @@ ifndef _WINNT_
   else
     IMAGE_OPTIONAL_HEADER typedef IMAGE_OPTIONAL_HEADER32
     PIMAGE_OPTIONAL_HEADER typedef PIMAGE_OPTIONAL_HEADER32
+    ifndef IMAGE_NT_OPTIONAL_HDR_MAGIC
     IMAGE_NT_OPTIONAL_HDR_MAGIC equ <IMAGE_NT_OPTIONAL_HDR32_MAGIC>
+    endif
   endif
-  IMAGE_NT_HEADERS64 struct
+  IMAGE_NT_HEADERS64 struct @Align
     Signature DWORD ?
     FileHeader IMAGE_FILE_HEADER <>
     OptionalHeader IMAGE_OPTIONAL_HEADER64 <>
   IMAGE_NT_HEADERS64 ends
   _IMAGE_NT_HEADERS64 typedef IMAGE_NT_HEADERS64
   PIMAGE_NT_HEADERS64 typedef ptr IMAGE_NT_HEADERS64
-  IMAGE_NT_HEADERS32 struct
+  IMAGE_NT_HEADERS32 struct @Align
     Signature DWORD ?
     FileHeader IMAGE_FILE_HEADER <>
     OptionalHeader IMAGE_OPTIONAL_HEADER32 <>
   IMAGE_NT_HEADERS32 ends
   _IMAGE_NT_HEADERS typedef IMAGE_NT_HEADERS32
   PIMAGE_NT_HEADERS32 typedef ptr IMAGE_NT_HEADERS32
-  IMAGE_ROM_HEADERS struct
+  IMAGE_ROM_HEADERS struct @Align
     FileHeader IMAGE_FILE_HEADER <>
     OptionalHeader IMAGE_ROM_OPTIONAL_HEADER <>
   IMAGE_ROM_HEADERS ends
@@ -6973,7 +8365,8 @@ ifndef _WINNT_
     PIMAGE_NT_HEADERS typedef PIMAGE_NT_HEADERS32
   endif
   IMAGE_FIRST_SECTION macro ntheader
-    exitm <((PIMAGE_SECTION_HEADER) ((ntheader) + FIELD_OFFSET(IMAGE_NT_HEADERS, OptionalHeader) + ((ntheader)) - FileHeader.SizeOfOptionalHeader))>
+    .err <IMAGE_FIRST_SECTION: C code, not translated>
+    exitm <0>
   endm
   IMAGE_SUBSYSTEM_UNKNOWN equ 0
   IMAGE_SUBSYSTEM_NATIVE equ 1
@@ -7016,7 +8409,7 @@ ifndef _WINNT_
   IMAGE_DIRECTORY_ENTRY_IAT equ 12
   IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT equ 13
   IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR equ 14
-  ANON_OBJECT_HEADER struct
+  ANON_OBJECT_HEADER struct @Align
     Sig1 WORD ?
     Sig2 WORD ?
     Version WORD ?
@@ -7025,7 +8418,7 @@ ifndef _WINNT_
     ClassID CLSID <>
     SizeOfData DWORD ?
   ANON_OBJECT_HEADER ends
-  ANON_OBJECT_HEADER_V2 struct
+  ANON_OBJECT_HEADER_V2 struct @Align
     Sig1 WORD ?
     Sig2 WORD ?
     Version WORD ?
@@ -7037,7 +8430,7 @@ ifndef _WINNT_
     MetaDataSize DWORD ?
     MetaDataOffset DWORD ?
   ANON_OBJECT_HEADER_V2 ends
-  ANON_OBJECT_HEADER_BIGOBJ struct
+  ANON_OBJECT_HEADER_BIGOBJ struct @Align
     Sig1 WORD ?
     Sig2 WORD ?
     Version WORD ?
@@ -7053,7 +8446,7 @@ ifndef _WINNT_
     NumberOfSymbols DWORD ?
   ANON_OBJECT_HEADER_BIGOBJ ends
   IMAGE_SIZEOF_SHORT_NAME equ 8
-  IMAGE_SECTION_HEADER struct
+  IMAGE_SECTION_HEADER struct @Align
     Name_ BYTE IMAGE_SIZEOF_SHORT_NAME dup (?)
     union Misc
       PhysicalAddress DWORD ?
@@ -7110,10 +8503,8 @@ ifndef _WINNT_
   IMAGE_SCN_MEM_READ equ 40000000h
   IMAGE_SCN_MEM_WRITE equ 80000000h
   IMAGE_SCN_SCALE_INDEX equ 00000001h
-  ifndef _MAC
-    include pshpack2.inc
-  endif
-  IMAGE_SYMBOL struct
+  @PackPush 2
+  IMAGE_SYMBOL struct @Align
     union N
       ShortName BYTE 8 dup (?)
       struct Name_
@@ -7131,7 +8522,7 @@ ifndef _WINNT_
   _IMAGE_SYMBOL typedef IMAGE_SYMBOL
   PIMAGE_SYMBOL typedef ptr IMAGE_SYMBOL
   IMAGE_SIZEOF_SYMBOL equ 18
-  IMAGE_SYMBOL_EX struct
+  IMAGE_SYMBOL_EX struct @Align
     union N
       ShortName BYTE 8 dup (?)
       struct Name_
@@ -7213,22 +8604,22 @@ ifndef _WINNT_
   endm
   ifndef ISPTR
     ISPTR macro x
-      exitm <(((x) and N_TMASK) == (IMAGE_SYM_DTYPE_POINTER shl N_BTSHFT))>
+      exitm <(((x) and N_TMASK) eq (IMAGE_SYM_DTYPE_POINTER shl N_BTSHFT))>
     endm
   endif
   ifndef ISFCN
     ISFCN macro x
-      exitm <(((x) and N_TMASK) == (IMAGE_SYM_DTYPE_FUNCTION shl N_BTSHFT))>
+      exitm <(((x) and N_TMASK) eq (IMAGE_SYM_DTYPE_FUNCTION shl N_BTSHFT))>
     endm
   endif
   ifndef ISARY
     ISARY macro x
-      exitm <(((x) and N_TMASK) == (IMAGE_SYM_DTYPE_ARRAY shl N_BTSHFT))>
+      exitm <(((x) and N_TMASK) eq (IMAGE_SYM_DTYPE_ARRAY shl N_BTSHFT))>
     endm
   endif
   ifndef ISTAG
     ISTAG macro x
-      exitm <((x) == IMAGE_SYM_CLASS_STRUCT_TAG or (x) == IMAGE_SYM_CLASS_UNION_TAG or (x) == IMAGE_SYM_CLASS_ENUM_TAG)>
+      exitm <((x) eq IMAGE_SYM_CLASS_STRUCT_TAG or (x) eq IMAGE_SYM_CLASS_UNION_TAG or (x) eq IMAGE_SYM_CLASS_ENUM_TAG)>
     endm
   endif
   ifndef INCREF
@@ -7241,16 +8632,16 @@ ifndef _WINNT_
       exitm <((((x) shr N_TSHIFT) and not N_BTMASK) or ((x) and N_BTMASK))>
     endm
   endif
-  include pshpack2.inc
-  IMAGE_AUX_SYMBOL_TOKEN_DEF struct
+  @PackPush 2
+  IMAGE_AUX_SYMBOL_TOKEN_DEF struct @Align
     bAuxType BYTE ?
     bReserved BYTE ?
     SymbolTableIndex DWORD ?
     rgbReserved BYTE 12 dup (?)
   IMAGE_AUX_SYMBOL_TOKEN_DEF ends
   PIMAGE_AUX_SYMBOL_TOKEN_DEF typedef ptr IMAGE_AUX_SYMBOL_TOKEN_DEF
-  include poppack.inc
-  IMAGE_AUX_SYMBOL union
+  @PackPop
+  IMAGE_AUX_SYMBOL union @Align
     struct Sym
       TagIndex DWORD ?
       union Misc
@@ -7292,7 +8683,7 @@ ifndef _WINNT_
   IMAGE_AUX_SYMBOL ends
   _IMAGE_AUX_SYMBOL typedef IMAGE_AUX_SYMBOL
   PIMAGE_AUX_SYMBOL typedef ptr IMAGE_AUX_SYMBOL
-  IMAGE_AUX_SYMBOL_EX union
+  IMAGE_AUX_SYMBOL_EX union @Align
     struct Sym
       WeakDefaultSymIndex DWORD ?
       WeakSearchType DWORD ?
@@ -7325,6 +8716,7 @@ ifndef _WINNT_
   PIMAGE_AUX_SYMBOL_EX typedef ptr IMAGE_AUX_SYMBOL_EX
   IMAGE_AUX_SYMBOL_TYPE typedef SDWORD
   IMAGE_AUX_SYMBOL_TYPE_TOKEN_DEF equ 1
+
   IMAGE_COMDAT_SELECT_NODUPLICATES equ 1
   IMAGE_COMDAT_SELECT_ANY equ 2
   IMAGE_COMDAT_SELECT_SAME_SIZE equ 3
@@ -7336,7 +8728,7 @@ ifndef _WINNT_
   IMAGE_WEAK_EXTERN_SEARCH_LIBRARY equ 2
   IMAGE_WEAK_EXTERN_SEARCH_ALIAS equ 3
   IMAGE_WEAK_EXTERN_ANTI_DEPENDENCY equ 4
-  IMAGE_RELOCATION struct
+  IMAGE_RELOCATION struct @Align
     union
       VirtualAddress DWORD ?
       RelocCount DWORD ?
@@ -7516,6 +8908,17 @@ ifndef _WINNT_
   IMAGE_REL_AMD64_SREL32 equ 000Eh
   IMAGE_REL_AMD64_PAIR equ 000Fh
   IMAGE_REL_AMD64_SSPAN32 equ 0010h
+  IMAGE_REL_AMD64_EHANDLER equ 0011h
+  IMAGE_REL_AMD64_IMPORT_BR equ 0012h
+  IMAGE_REL_AMD64_IMPORT_CALL equ 0013h
+  IMAGE_REL_AMD64_CFG_BR equ 0014h
+  IMAGE_REL_AMD64_CFG_BR_REX equ 0015h
+  IMAGE_REL_AMD64_CFG_CALL equ 0016h
+  IMAGE_REL_AMD64_INDIR_BR equ 0017h
+  IMAGE_REL_AMD64_INDIR_BR_REX equ 0018h
+  IMAGE_REL_AMD64_INDIR_CALL equ 0019h
+  IMAGE_REL_AMD64_INDIR_BR_SWITCHTABLE_FIRST equ 0020h
+  IMAGE_REL_AMD64_INDIR_BR_SWITCHTABLE_LAST equ 002Fh
   IMAGE_REL_IA64_ABSOLUTE equ 0000h
   IMAGE_REL_IA64_IMM14 equ 0001h
   IMAGE_REL_IA64_IMM22 equ 0002h
@@ -7580,10 +8983,12 @@ ifndef _WINNT_
   IMAGE_REL_EBC_SECTION equ 0003h
   IMAGE_REL_EBC_SECREL equ 0004h
   EXT_IMM64 macro Value, Address, Size_, InstPos, ValPos
-    exitm <Value or ((((* (Address) shr InstPos) and ((1 shl Size_) - 1))) shl ValPos)>
+    .err <EXT_IMM64: C code, not translated>
+    exitm <0>
   endm
   INS_IMM64 macro Value, Address, Size_, InstPos, ValPos
-    exitm <* Address = (* Address and not (((1 shl Size_) - 1) shl InstPos)) or ((((Value shr ValPos) and ((1 shl Size_) - 1))) shl InstPos)>
+    .err <INS_IMM64: C code, not translated>
+    exitm <0>
   endm
   EMARCH_ENC_I17_IMM7B_INST_WORD_X equ 3
   EMARCH_ENC_I17_IMM7B_SIZE_X equ 7
@@ -7657,7 +9062,7 @@ ifndef _WINNT_
   X3_EMPTY_SIZE_X equ 2
   X3_EMPTY_INST_WORD_POS_X equ 14
   X3_EMPTY_INST_VAL_POS_X equ 0
-  IMAGE_LINENUMBER struct
+  IMAGE_LINENUMBER struct @Align
     union Type_
       SymbolTableIndex DWORD ?
       VirtualAddress DWORD ?
@@ -7666,10 +9071,8 @@ ifndef _WINNT_
   IMAGE_LINENUMBER ends
   _IMAGE_LINENUMBER typedef IMAGE_LINENUMBER
   PIMAGE_LINENUMBER typedef ptr IMAGE_LINENUMBER
-  ifndef _MAC
-    include poppack.inc
-  endif
-  IMAGE_BASE_RELOCATION struct
+  @PackPop
+  IMAGE_BASE_RELOCATION struct @Align
     VirtualAddress DWORD ?
     SizeOfBlock DWORD ?
   IMAGE_BASE_RELOCATION ends
@@ -7692,13 +9095,15 @@ ifndef _WINNT_
   IMAGE_REL_BASED_ARM_MOV32 equ 5
   IMAGE_REL_BASED_THUMB_MOV32 equ 7
   IMAGE_ARCHIVE_START_SIZE equ 8
-  IMAGE_ARCHIVE_START equ <"!<arch!>",0Ah>
+  ;IMAGE_ARCHIVE_START: Overrides\IMAGE_ARCHIVE_START.inc
+  ;"!<arch>\n" as bytes, since '!', '<' and '>' are handled differently by UASM and ML
+IMAGE_ARCHIVE_START equ <21h,3Ch,"arch",3Eh,0Ah>
   IMAGE_ARCHIVE_END equ <"`",0Ah>
   IMAGE_ARCHIVE_PAD equ 0Ah
   IMAGE_ARCHIVE_LINKER_MEMBER equ <"/               ">
   IMAGE_ARCHIVE_LONGNAMES_MEMBER equ <"//              ">
-  IMAGE_ARCHIVE_HYBRIDMAP_MEMBER equ <"/<HYBRIDMAP>/   ">
-  IMAGE_ARCHIVE_MEMBER_HEADER struct
+  IMAGE_ARCHIVE_HYBRIDMAP_MEMBER equ <"/!<HYBRIDMAP!>/   ">
+  IMAGE_ARCHIVE_MEMBER_HEADER struct @Align
     Name_ BYTE 16 dup (?)
     Date BYTE 12 dup (?)
     UserID BYTE 6 dup (?)
@@ -7710,7 +9115,7 @@ ifndef _WINNT_
   _IMAGE_ARCHIVE_MEMBER_HEADER typedef IMAGE_ARCHIVE_MEMBER_HEADER
   PIMAGE_ARCHIVE_MEMBER_HEADER typedef ptr IMAGE_ARCHIVE_MEMBER_HEADER
   IMAGE_SIZEOF_ARCHIVE_MEMBER_HDR equ 60
-  IMAGE_EXPORT_DIRECTORY struct
+  IMAGE_EXPORT_DIRECTORY struct @Align
     Characteristics DWORD ?
     TimeDateStamp DWORD ?
     MajorVersion WORD ?
@@ -7725,14 +9130,14 @@ ifndef _WINNT_
   IMAGE_EXPORT_DIRECTORY ends
   _IMAGE_EXPORT_DIRECTORY typedef IMAGE_EXPORT_DIRECTORY
   PIMAGE_EXPORT_DIRECTORY typedef ptr IMAGE_EXPORT_DIRECTORY
-  IMAGE_IMPORT_BY_NAME struct
+  IMAGE_IMPORT_BY_NAME struct @Align
     Hint WORD ?
     Name_ CHAR 1 dup (?)
   IMAGE_IMPORT_BY_NAME ends
   _IMAGE_IMPORT_BY_NAME typedef IMAGE_IMPORT_BY_NAME
   PIMAGE_IMPORT_BY_NAME typedef ptr IMAGE_IMPORT_BY_NAME
-  include pshpack8.inc
-  IMAGE_THUNK_DATA64 struct
+  @PackPush 8
+  IMAGE_THUNK_DATA64 struct @Align
     union u1
       ForwarderString ULONGLONG ?
       Function ULONGLONG ?
@@ -7742,8 +9147,8 @@ ifndef _WINNT_
   IMAGE_THUNK_DATA64 ends
   _IMAGE_THUNK_DATA64 typedef IMAGE_THUNK_DATA64
   PIMAGE_THUNK_DATA64 typedef ptr IMAGE_THUNK_DATA64
-  include poppack.inc
-  IMAGE_THUNK_DATA32 struct
+  @PackPop
+  IMAGE_THUNK_DATA32 struct @Align
     union u1
       ForwarderString DWORD ?
       Function DWORD ?
@@ -7762,14 +9167,15 @@ ifndef _WINNT_
     exitm <(Ordinal and 0ffffh)>
   endm
   IMAGE_SNAP_BY_ORDINAL64 macro Ordinal
-    exitm <((Ordinal and IMAGE_ORDINAL_FLAG64) != 0)>
+    exitm <((Ordinal and IMAGE_ORDINAL_FLAG64) ne 0)>
   endm
   IMAGE_SNAP_BY_ORDINAL32 macro Ordinal
-    exitm <((Ordinal and IMAGE_ORDINAL_FLAG32) != 0)>
+    exitm <((Ordinal and IMAGE_ORDINAL_FLAG32) ne 0)>
   endm
-  TYPE_IMAGE_TLS_CALLBACK typedef proto WIN_STD_CALL_CONV :PVOID, :DWORD, :PVOID
-  PIMAGE_TLS_CALLBACK typedef ptr TYPE_IMAGE_TLS_CALLBACK
-  IMAGE_TLS_DIRECTORY64 struct
+  TYPE_PIMAGE_TLS_CALLBACK typedef proto WIN_STD_CALL_CONV :PVOID, :DWORD, :PVOID
+  PIMAGE_TLS_CALLBACK typedef ptr TYPE_PIMAGE_TLS_CALLBACK
+
+  IMAGE_TLS_DIRECTORY64 struct @Align
     StartAddressOfRawData ULONGLONG ?
     EndAddressOfRawData ULONGLONG ?
     AddressOfIndex ULONGLONG ?
@@ -7778,14 +9184,18 @@ ifndef _WINNT_
     union
       Characteristics DWORD ?
       struct
-        DUMMYRECORDNAME_??24 record Reserved0_??24:20, Alignment_??24:4, Reserved1_??24:8
-        DUMMYRECORDNAME_??24 <>
+        ANONYMOUS_REC23 record ANONYMOUS_REC23_Reserved1:8, ANONYMOUS_REC23_Alignment:4, ANONYMOUS_REC23_Reserved0:20
+        ifdef __UASM__
+        ANONYMOUS_REC23 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   IMAGE_TLS_DIRECTORY64 ends
   _IMAGE_TLS_DIRECTORY64 typedef IMAGE_TLS_DIRECTORY64
   PIMAGE_TLS_DIRECTORY64 typedef ptr IMAGE_TLS_DIRECTORY64
-  IMAGE_TLS_DIRECTORY32 struct
+  IMAGE_TLS_DIRECTORY32 struct @Align
     StartAddressOfRawData DWORD ?
     EndAddressOfRawData DWORD ?
     AddressOfIndex DWORD ?
@@ -7794,8 +9204,12 @@ ifndef _WINNT_
     union
       Characteristics DWORD ?
       struct
-        DUMMYRECORDNAME_??25 record Reserved0_??25:20, Alignment_??25:4, Reserved1_??25:8
-        DUMMYRECORDNAME_??25 <>
+        ANONYMOUS_REC24 record ANONYMOUS_REC24_Reserved1:8, ANONYMOUS_REC24_Alignment:4, ANONYMOUS_REC24_Reserved0:20
+        ifdef __UASM__
+        ANONYMOUS_REC24 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   IMAGE_TLS_DIRECTORY32 ends
@@ -7814,7 +9228,9 @@ ifndef _WINNT_
     IMAGE_TLS_DIRECTORY typedef IMAGE_TLS_DIRECTORY64
     PIMAGE_TLS_DIRECTORY typedef PIMAGE_TLS_DIRECTORY64
   else
+    ifndef IMAGE_ORDINAL_FLAG
     IMAGE_ORDINAL_FLAG equ <IMAGE_ORDINAL_FLAG32>
+    endif
     IMAGE_ORDINAL macro Ordinal
       exitm <IMAGE_ORDINAL32(Ordinal)>
     endm
@@ -7826,7 +9242,7 @@ ifndef _WINNT_
     IMAGE_TLS_DIRECTORY typedef IMAGE_TLS_DIRECTORY32
     PIMAGE_TLS_DIRECTORY typedef PIMAGE_TLS_DIRECTORY32
   endif
-  IMAGE_IMPORT_DESCRIPTOR struct
+  IMAGE_IMPORT_DESCRIPTOR struct @Align
     union
       Characteristics DWORD ?
       OriginalFirstThunk DWORD ?
@@ -7838,26 +9254,30 @@ ifndef _WINNT_
   IMAGE_IMPORT_DESCRIPTOR ends
   _IMAGE_IMPORT_DESCRIPTOR typedef IMAGE_IMPORT_DESCRIPTOR
   PIMAGE_IMPORT_DESCRIPTOR typedef ptr IMAGE_IMPORT_DESCRIPTOR
-  IMAGE_BOUND_IMPORT_DESCRIPTOR struct
+  IMAGE_BOUND_IMPORT_DESCRIPTOR struct @Align
     TimeDateStamp DWORD ?
     OffsetModuleName WORD ?
     NumberOfModuleForwarderRefs WORD ?
   IMAGE_BOUND_IMPORT_DESCRIPTOR ends
   _IMAGE_BOUND_IMPORT_DESCRIPTOR typedef IMAGE_BOUND_IMPORT_DESCRIPTOR
   PIMAGE_BOUND_IMPORT_DESCRIPTOR typedef ptr IMAGE_BOUND_IMPORT_DESCRIPTOR
-  IMAGE_BOUND_FORWARDER_REF struct
+  IMAGE_BOUND_FORWARDER_REF struct @Align
     TimeDateStamp DWORD ?
     OffsetModuleName WORD ?
     Reserved WORD ?
   IMAGE_BOUND_FORWARDER_REF ends
   _IMAGE_BOUND_FORWARDER_REF typedef IMAGE_BOUND_FORWARDER_REF
   PIMAGE_BOUND_FORWARDER_REF typedef ptr IMAGE_BOUND_FORWARDER_REF
-  IMAGE_DELAYLOAD_DESCRIPTOR struct
+  IMAGE_DELAYLOAD_DESCRIPTOR struct @Align
     union Attributes
       AllAttributes DWORD ?
       struct
-        DUMMYRECORDNAME_??26 record RvaBased_??26:1, ReservedAttributes_??26:31
-        DUMMYRECORDNAME_??26 <>
+        ANONYMOUS_REC25 record ANONYMOUS_REC25_ReservedAttributes:31, ANONYMOUS_REC25_RvaBased:1
+        ifdef __UASM__
+        ANONYMOUS_REC25 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
     DllNameRVA DWORD ?
@@ -7871,7 +9291,7 @@ ifndef _WINNT_
   _IMAGE_DELAYLOAD_DESCRIPTOR typedef IMAGE_DELAYLOAD_DESCRIPTOR
   PIMAGE_DELAYLOAD_DESCRIPTOR typedef ptr IMAGE_DELAYLOAD_DESCRIPTOR
   PCIMAGE_DELAYLOAD_DESCRIPTOR typedef ptr IMAGE_DELAYLOAD_DESCRIPTOR
-  IMAGE_RESOURCE_DIRECTORY struct
+  IMAGE_RESOURCE_DIRECTORY struct @Align
     Characteristics DWORD ?
     TimeDateStamp DWORD ?
     MajorVersion WORD ?
@@ -7883,38 +9303,46 @@ ifndef _WINNT_
   PIMAGE_RESOURCE_DIRECTORY typedef ptr IMAGE_RESOURCE_DIRECTORY
   IMAGE_RESOURCE_NAME_IS_STRING equ 80000000h
   IMAGE_RESOURCE_DATA_IS_DIRECTORY equ 80000000h
-  IMAGE_RESOURCE_DIRECTORY_ENTRY struct
+  IMAGE_RESOURCE_DIRECTORY_ENTRY struct @Align
     union
       struct
-        DUMMYRECORDNAME_??27 record NameOffset_??27:31, NameIsString_??27:1
-        DUMMYRECORDNAME_??27 <>
+        ANONYMOUS_REC26 record ANONYMOUS_REC26_NameIsString:1, ANONYMOUS_REC26_NameOffset:31
+        ifdef __UASM__
+        ANONYMOUS_REC26 <>
+        else
+        DWORD ?
+        endif
       ends
       Name_ DWORD ?
       Id WORD ?
     ends
-    union DUMMYUNIONNAME2
+    union
       OffsetToData DWORD ?
-      struct DUMMYSTRUCTNAME2
-        DUMMYSTRUCTNAME2_??28 record OffsetToDirectory_??28:31, DataIsDirectory_??28:1
-        DUMMYSTRUCTNAME2_??28 <>
+      struct
+        ANONYMOUS_REC27 record ANONYMOUS_REC27_DataIsDirectory:1, ANONYMOUS_REC27_OffsetToDirectory:31
+        ifdef __UASM__
+        ANONYMOUS_REC27 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   IMAGE_RESOURCE_DIRECTORY_ENTRY ends
   _IMAGE_RESOURCE_DIRECTORY_ENTRY typedef IMAGE_RESOURCE_DIRECTORY_ENTRY
   PIMAGE_RESOURCE_DIRECTORY_ENTRY typedef ptr IMAGE_RESOURCE_DIRECTORY_ENTRY
-  IMAGE_RESOURCE_DIRECTORY_STRING struct
+  IMAGE_RESOURCE_DIRECTORY_STRING struct @Align
     Length_ WORD ?
     NameString CHAR 1 dup (?)
   IMAGE_RESOURCE_DIRECTORY_STRING ends
   _IMAGE_RESOURCE_DIRECTORY_STRING typedef IMAGE_RESOURCE_DIRECTORY_STRING
   PIMAGE_RESOURCE_DIRECTORY_STRING typedef ptr IMAGE_RESOURCE_DIRECTORY_STRING
-  IMAGE_RESOURCE_DIR_STRING_U struct
+  IMAGE_RESOURCE_DIR_STRING_U struct @Align
     Length_ WORD ?
     NameString WCHAR 1 dup (?)
   IMAGE_RESOURCE_DIR_STRING_U ends
   _IMAGE_RESOURCE_DIR_STRING_U typedef IMAGE_RESOURCE_DIR_STRING_U
   PIMAGE_RESOURCE_DIR_STRING_U typedef ptr IMAGE_RESOURCE_DIR_STRING_U
-  IMAGE_RESOURCE_DATA_ENTRY struct
+  IMAGE_RESOURCE_DATA_ENTRY struct @Align
     OffsetToData DWORD ?
     Size_ DWORD ?
     CodePage DWORD ?
@@ -7922,7 +9350,7 @@ ifndef _WINNT_
   IMAGE_RESOURCE_DATA_ENTRY ends
   _IMAGE_RESOURCE_DATA_ENTRY typedef IMAGE_RESOURCE_DATA_ENTRY
   PIMAGE_RESOURCE_DATA_ENTRY typedef ptr IMAGE_RESOURCE_DATA_ENTRY
-  IMAGE_LOAD_CONFIG_CODE_INTEGRITY struct
+  IMAGE_LOAD_CONFIG_CODE_INTEGRITY struct @Align
     Flags WORD ?
     Catalog WORD ?
     CatalogOffset DWORD ?
@@ -7930,26 +9358,26 @@ ifndef _WINNT_
   IMAGE_LOAD_CONFIG_CODE_INTEGRITY ends
   _IMAGE_LOAD_CONFIG_CODE_INTEGRITY typedef IMAGE_LOAD_CONFIG_CODE_INTEGRITY
   PIMAGE_LOAD_CONFIG_CODE_INTEGRITY typedef ptr IMAGE_LOAD_CONFIG_CODE_INTEGRITY
-  IMAGE_DYNAMIC_RELOCATION_TABLE struct
+  IMAGE_DYNAMIC_RELOCATION_TABLE struct @Align
     Version DWORD ?
     Size_ DWORD ?
   IMAGE_DYNAMIC_RELOCATION_TABLE ends
   _IMAGE_DYNAMIC_RELOCATION_TABLE typedef IMAGE_DYNAMIC_RELOCATION_TABLE
   PIMAGE_DYNAMIC_RELOCATION_TABLE typedef ptr IMAGE_DYNAMIC_RELOCATION_TABLE
-  include pshpack1.inc
-  IMAGE_DYNAMIC_RELOCATION32 struct
+  @PackPush 1
+  IMAGE_DYNAMIC_RELOCATION32 struct @Align
     Symbol DWORD ?
     BaseRelocSize DWORD ?
   IMAGE_DYNAMIC_RELOCATION32 ends
   _IMAGE_DYNAMIC_RELOCATION32 typedef IMAGE_DYNAMIC_RELOCATION32
   PIMAGE_DYNAMIC_RELOCATION32 typedef ptr IMAGE_DYNAMIC_RELOCATION32
-  IMAGE_DYNAMIC_RELOCATION64 struct
+  IMAGE_DYNAMIC_RELOCATION64 struct @Align
     Symbol ULONGLONG ?
     BaseRelocSize DWORD ?
   IMAGE_DYNAMIC_RELOCATION64 ends
   _IMAGE_DYNAMIC_RELOCATION64 typedef IMAGE_DYNAMIC_RELOCATION64
   PIMAGE_DYNAMIC_RELOCATION64 typedef ptr IMAGE_DYNAMIC_RELOCATION64
-  IMAGE_DYNAMIC_RELOCATION32_V2 struct
+  IMAGE_DYNAMIC_RELOCATION32_V2 struct @Align
     HeaderSize DWORD ?
     FixupInfoSize DWORD ?
     Symbol DWORD ?
@@ -7958,7 +9386,7 @@ ifndef _WINNT_
   IMAGE_DYNAMIC_RELOCATION32_V2 ends
   _IMAGE_DYNAMIC_RELOCATION32_V2 typedef IMAGE_DYNAMIC_RELOCATION32_V2
   PIMAGE_DYNAMIC_RELOCATION32_V2 typedef ptr IMAGE_DYNAMIC_RELOCATION32_V2
-  IMAGE_DYNAMIC_RELOCATION64_V2 struct
+  IMAGE_DYNAMIC_RELOCATION64_V2 struct @Align
     HeaderSize DWORD ?
     FixupInfoSize DWORD ?
     Symbol ULONGLONG ?
@@ -7967,7 +9395,7 @@ ifndef _WINNT_
   IMAGE_DYNAMIC_RELOCATION64_V2 ends
   _IMAGE_DYNAMIC_RELOCATION64_V2 typedef IMAGE_DYNAMIC_RELOCATION64_V2
   PIMAGE_DYNAMIC_RELOCATION64_V2 typedef ptr IMAGE_DYNAMIC_RELOCATION64_V2
-  include poppack.inc
+  @PackPop
   ifdef _WIN64
     IMAGE_DYNAMIC_RELOCATION typedef IMAGE_DYNAMIC_RELOCATION64
     PIMAGE_DYNAMIC_RELOCATION typedef PIMAGE_DYNAMIC_RELOCATION64
@@ -7981,13 +9409,16 @@ ifndef _WINNT_
   endif
   IMAGE_DYNAMIC_RELOCATION_GUARD_RF_PROLOGUE equ 00000001h
   IMAGE_DYNAMIC_RELOCATION_GUARD_RF_EPILOGUE equ 00000002h
-  include pshpack1.inc
-  IMAGE_PROLOGUE_DYNAMIC_RELOCATION_HEADER struct
+  IMAGE_DYNAMIC_RELOCATION_GUARD_IMPORT_CONTROL_TRANSFER equ 00000003h
+  IMAGE_DYNAMIC_RELOCATION_GUARD_INDIR_CONTROL_TRANSFER equ 00000004h
+  IMAGE_DYNAMIC_RELOCATION_GUARD_SWITCHTABLE_BRANCH equ 00000005h
+  @PackPush 1
+  IMAGE_PROLOGUE_DYNAMIC_RELOCATION_HEADER struct @Align
     PrologueByteCount BYTE ?
   IMAGE_PROLOGUE_DYNAMIC_RELOCATION_HEADER ends
   _IMAGE_PROLOGUE_DYNAMIC_RELOCATION_HEADER typedef IMAGE_PROLOGUE_DYNAMIC_RELOCATION_HEADER
   PIMAGE_PROLOGUE_DYNAMIC_RELOCATION_HEADER typedef ptr IMAGE_PROLOGUE_DYNAMIC_RELOCATION_HEADER
-  IMAGE_EPILOGUE_DYNAMIC_RELOCATION_HEADER struct
+  IMAGE_EPILOGUE_DYNAMIC_RELOCATION_HEADER struct @Align
     EpilogueCount DWORD ?
     EpilogueByteCount BYTE ?
     BranchDescriptorElementSize BYTE ?
@@ -7995,8 +9426,38 @@ ifndef _WINNT_
   IMAGE_EPILOGUE_DYNAMIC_RELOCATION_HEADER ends
   _IMAGE_EPILOGUE_DYNAMIC_RELOCATION_HEADER typedef IMAGE_EPILOGUE_DYNAMIC_RELOCATION_HEADER
   PIMAGE_EPILOGUE_DYNAMIC_RELOCATION_HEADER typedef ptr IMAGE_EPILOGUE_DYNAMIC_RELOCATION_HEADER
-  include poppack.inc
-  IMAGE_LOAD_CONFIG_DIRECTORY32 struct
+  IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION struct @Align
+    IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC record IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC_IATIndex:19, IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC_IndirectCall:1, IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC_PageRelativeOffset:12
+    ifdef __UASM__
+    IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION_BITS IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC <>
+    else
+    IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION_BITS DWORD ?
+    endif
+  IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION ends
+  _IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION typedef IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION
+  PIMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION typedef ptr IMAGE_IMPORT_CONTROL_TRANSFER_DYNAMIC_RELOCATION
+  IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION struct @Align
+    IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC record IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC_Reserved:1, IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC_CfgCheck:1, IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC_RexWPrefix:1, IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC_IndirectCall:1, IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC_PageRelativeOffset:12
+    ifdef __UASM__
+    IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION_BITS IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION_REC <>
+    else
+    IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION_BITS WORD ?
+    endif
+  IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION ends
+  _IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION typedef IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION
+  PIMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION typedef ptr IMAGE_INDIR_CONTROL_TRANSFER_DYNAMIC_RELOCATION
+  IMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION struct @Align
+    IMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION_REC record IMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION_REC_RegisterNumber:4, IMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION_REC_PageRelativeOffset:12
+    ifdef __UASM__
+    IMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION_BITS IMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION_REC <>
+    else
+    IMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION_BITS WORD ?
+    endif
+  IMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION ends
+  _IMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION typedef IMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION
+  PIMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION typedef ptr IMAGE_SWITCHTABLE_BRANCH_DYNAMIC_RELOCATION
+  @PackPop
+  IMAGE_LOAD_CONFIG_DIRECTORY32 struct @Align
     Size_ DWORD ?
     TimeDateStamp DWORD ?
     MajorVersion WORD ?
@@ -8038,10 +9499,17 @@ ifndef _WINNT_
     HotPatchTableOffset DWORD ?
     Reserved3 DWORD ?
     EnclaveConfigurationPointer DWORD ?
+    VolatileMetadataPointer DWORD ?
+    GuardEHContinuationTable DWORD ?
+    GuardEHContinuationCount DWORD ?
+    GuardXFGCheckFunctionPointer DWORD ?
+    GuardXFGDispatchFunctionPointer DWORD ?
+    GuardXFGTableDispatchFunctionPointer DWORD ?
+    CastGuardOsDeterminedFailureMode DWORD ?
   IMAGE_LOAD_CONFIG_DIRECTORY32 ends
   _IMAGE_LOAD_CONFIG_DIRECTORY32 typedef IMAGE_LOAD_CONFIG_DIRECTORY32
   PIMAGE_LOAD_CONFIG_DIRECTORY32 typedef ptr IMAGE_LOAD_CONFIG_DIRECTORY32
-  IMAGE_LOAD_CONFIG_DIRECTORY64 struct
+  IMAGE_LOAD_CONFIG_DIRECTORY64 struct @Align
     Size_ DWORD ?
     TimeDateStamp DWORD ?
     MajorVersion WORD ?
@@ -8083,6 +9551,13 @@ ifndef _WINNT_
     HotPatchTableOffset DWORD ?
     Reserved3 DWORD ?
     EnclaveConfigurationPointer ULONGLONG ?
+    VolatileMetadataPointer ULONGLONG ?
+    GuardEHContinuationTable ULONGLONG ?
+    GuardEHContinuationCount ULONGLONG ?
+    GuardXFGCheckFunctionPointer ULONGLONG ?
+    GuardXFGDispatchFunctionPointer ULONGLONG ?
+    GuardXFGTableDispatchFunctionPointer ULONGLONG ?
+    CastGuardOsDeterminedFailureMode ULONGLONG ?
   IMAGE_LOAD_CONFIG_DIRECTORY64 ends
   _IMAGE_LOAD_CONFIG_DIRECTORY64 typedef IMAGE_LOAD_CONFIG_DIRECTORY64
   PIMAGE_LOAD_CONFIG_DIRECTORY64 typedef ptr IMAGE_LOAD_CONFIG_DIRECTORY64
@@ -8093,17 +9568,18 @@ ifndef _WINNT_
     IMAGE_LOAD_CONFIG_DIRECTORY typedef IMAGE_LOAD_CONFIG_DIRECTORY32
     PIMAGE_LOAD_CONFIG_DIRECTORY typedef PIMAGE_LOAD_CONFIG_DIRECTORY32
   endif
-  IMAGE_HOT_PATCH_INFO struct
+  IMAGE_HOT_PATCH_INFO struct @Align
     Version DWORD ?
     Size_ DWORD ?
     SequenceNumber DWORD ?
     BaseImageList DWORD ?
     BaseImageCount DWORD ?
     BufferOffset DWORD ?
+    ExtraPatchSize DWORD ?
   IMAGE_HOT_PATCH_INFO ends
   _IMAGE_HOT_PATCH_INFO typedef IMAGE_HOT_PATCH_INFO
   PIMAGE_HOT_PATCH_INFO typedef ptr IMAGE_HOT_PATCH_INFO
-  IMAGE_HOT_PATCH_BASE struct
+  IMAGE_HOT_PATCH_BASE struct @Align
     SequenceNumber DWORD ?
     Flags DWORD ?
     OriginalTimeDateStamp DWORD ?
@@ -8115,13 +9591,14 @@ ifndef _WINNT_
   IMAGE_HOT_PATCH_BASE ends
   _IMAGE_HOT_PATCH_BASE typedef IMAGE_HOT_PATCH_BASE
   PIMAGE_HOT_PATCH_BASE typedef ptr IMAGE_HOT_PATCH_BASE
-  IMAGE_HOT_PATCH_HASHES struct
+  IMAGE_HOT_PATCH_HASHES struct @Align
     SHA256 BYTE 32 dup (?)
     SHA1 BYTE 20 dup (?)
   IMAGE_HOT_PATCH_HASHES ends
   _IMAGE_HOT_PATCH_HASHES typedef IMAGE_HOT_PATCH_HASHES
   PIMAGE_HOT_PATCH_HASHES typedef ptr IMAGE_HOT_PATCH_HASHES
   IMAGE_HOT_PATCH_BASE_OBLIGATORY equ 00000001h
+  IMAGE_HOT_PATCH_BASE_CAN_ROLL_BACK equ 00000002h
   IMAGE_HOT_PATCH_CHUNK_INVERSE equ 80000000h
   IMAGE_HOT_PATCH_CHUNK_OBLIGATORY equ 40000000h
   IMAGE_HOT_PATCH_CHUNK_RESERVED equ 3FF03000h
@@ -8149,42 +9626,82 @@ ifndef _WINNT_
   IMAGE_GUARD_RF_INSTRUMENTED equ 00020000h
   IMAGE_GUARD_RF_ENABLE equ 00040000h
   IMAGE_GUARD_RF_STRICT equ 00080000h
+  IMAGE_GUARD_RETPOLINE_PRESENT equ 00100000h
+  IMAGE_GUARD_EH_CONTINUATION_TABLE_PRESENT equ 00400000h
+  IMAGE_GUARD_XFG_ENABLED equ 00800000h
   IMAGE_GUARD_CF_FUNCTION_TABLE_SIZE_MASK equ 0F0000000h
   IMAGE_GUARD_CF_FUNCTION_TABLE_SIZE_SHIFT equ 28
   IMAGE_GUARD_FLAG_FID_SUPPRESSED equ 01h
   IMAGE_GUARD_FLAG_EXPORT_SUPPRESSED equ 02h
-  IMAGE_CE_RUNTIME_FUNCTION_ENTRY struct
+  IMAGE_GUARD_FLAG_FID_LANGEXCPTHANDLER equ 04h
+  IMAGE_GUARD_FLAG_FID_XFG equ 08h
+  IMAGE_CE_RUNTIME_FUNCTION_ENTRY struct @Align
     FuncStart DWORD ?
-    IMAGE_CE_RUNTIME_FUNCTION_ENTRY_??29 record PrologLen_??29:8, FuncLen_??29:22, ThirtyTwoBit_??29:1, ExceptionFlag_??29:1
-    IMAGE_CE_RUNTIME_FUNCTION_ENTRY_??29 <>
+    IMAGE_CE_RUNTIME_FUNCTION_ENTRY_REC record IMAGE_CE_RUNTIME_FUNCTION_ENTRY_REC_ExceptionFlag:1, IMAGE_CE_RUNTIME_FUNCTION_ENTRY_REC_ThirtyTwoBit:1, IMAGE_CE_RUNTIME_FUNCTION_ENTRY_REC_FuncLen:22, IMAGE_CE_RUNTIME_FUNCTION_ENTRY_REC_PrologLen:8
+    ifdef __UASM__
+    IMAGE_CE_RUNTIME_FUNCTION_ENTRY_BITS IMAGE_CE_RUNTIME_FUNCTION_ENTRY_REC <>
+    else
+    IMAGE_CE_RUNTIME_FUNCTION_ENTRY_BITS DWORD ?
+    endif
   IMAGE_CE_RUNTIME_FUNCTION_ENTRY ends
   _IMAGE_CE_RUNTIME_FUNCTION_ENTRY typedef IMAGE_CE_RUNTIME_FUNCTION_ENTRY
   PIMAGE_CE_RUNTIME_FUNCTION_ENTRY typedef ptr IMAGE_CE_RUNTIME_FUNCTION_ENTRY
-  IMAGE_ARM_RUNTIME_FUNCTION_ENTRY struct
+  IMAGE_ARM_RUNTIME_FUNCTION_ENTRY struct @Align
     BeginAddress DWORD ?
     union
       UnwindData DWORD ?
       struct
-        DUMMYRECORDNAME_??30 record Flag_??30:2, FunctionLength_??30:11, Ret_??30:2, H_??30:1, Reg_??30:3, R_??30:1, L_??30:1, C_??30:1, StackAdjust_??30:10
-        DUMMYRECORDNAME_??30 <>
+        ANONYMOUS_REC28 record ANONYMOUS_REC28_StackAdjust:10, ANONYMOUS_REC28_C:1, ANONYMOUS_REC28_L:1, ANONYMOUS_REC28_R:1, ANONYMOUS_REC28_Reg:3, ANONYMOUS_REC28_H:1, ANONYMOUS_REC28_Ret:2, ANONYMOUS_REC28_FunctionLength:11, ANONYMOUS_REC28_Flag:2
+        ifdef __UASM__
+        ANONYMOUS_REC28 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   IMAGE_ARM_RUNTIME_FUNCTION_ENTRY ends
   _IMAGE_ARM_RUNTIME_FUNCTION_ENTRY typedef IMAGE_ARM_RUNTIME_FUNCTION_ENTRY
   PIMAGE_ARM_RUNTIME_FUNCTION_ENTRY typedef ptr IMAGE_ARM_RUNTIME_FUNCTION_ENTRY
-  IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY struct
+  ARM64_FNPDATA_FLAGS typedef SDWORD
+  PdataRefToFullXdata equ 0
+  PdataPackedUnwindFunction equ 1
+  PdataPackedUnwindFragment equ 2
+
+  ARM64_FNPDATA_CR typedef SDWORD
+  PdataCrUnchained equ 0
+  PdataCrUnchainedSavedLr equ 1
+  PdataCrChainedWithPac equ 2
+  PdataCrChained equ 3
+
+  IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY struct @Align
     BeginAddress DWORD ?
     union
       UnwindData DWORD ?
       struct
-        DUMMYRECORDNAME_??31 record Flag_??31:2, FunctionLength_??31:11, RegF_??31:3, RegI_??31:4, H_??31:1, CR_??31:2, FrameSize_??31:9
-        DUMMYRECORDNAME_??31 <>
+        ANONYMOUS_REC29 record ANONYMOUS_REC29_FrameSize:9, ANONYMOUS_REC29_CR:2, ANONYMOUS_REC29_H:1, ANONYMOUS_REC29_RegI:4, ANONYMOUS_REC29_RegF:3, ANONYMOUS_REC29_FunctionLength:11, ANONYMOUS_REC29_Flag:2
+        ifdef __UASM__
+        ANONYMOUS_REC29 <>
+        else
+        DWORD ?
+        endif
       ends
     ends
   IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY ends
   _IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY typedef IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY
+  ARM64_RUNTIME_FUNCTION typedef IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY
   PIMAGE_ARM64_RUNTIME_FUNCTION_ENTRY typedef ptr IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY
-  IMAGE_ALPHA64_RUNTIME_FUNCTION_ENTRY struct
+  IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY_XDATA union @Align
+    HeaderData DWORD ?
+    struct
+      ANONYMOUS_REC30 record ANONYMOUS_REC30_CodeWords:5, ANONYMOUS_REC30_EpilogCount:5, ANONYMOUS_REC30_EpilogInHeader:1, ANONYMOUS_REC30_ExceptionDataPresent:1, ANONYMOUS_REC30_Version:2, ANONYMOUS_REC30_FunctionLength:18
+      ifdef __UASM__
+      ANONYMOUS_REC30 <>
+      else
+      DWORD ?
+      endif
+    ends
+  IMAGE_ARM64_RUNTIME_FUNCTION_ENTRY_XDATA ends
+  IMAGE_ALPHA64_RUNTIME_FUNCTION_ENTRY struct @Align
     BeginAddress ULONGLONG ?
     EndAddress ULONGLONG ?
     ExceptionHandler ULONGLONG ?
@@ -8193,7 +9710,7 @@ ifndef _WINNT_
   IMAGE_ALPHA64_RUNTIME_FUNCTION_ENTRY ends
   _IMAGE_ALPHA64_RUNTIME_FUNCTION_ENTRY typedef IMAGE_ALPHA64_RUNTIME_FUNCTION_ENTRY
   PIMAGE_ALPHA64_RUNTIME_FUNCTION_ENTRY typedef ptr IMAGE_ALPHA64_RUNTIME_FUNCTION_ENTRY
-  IMAGE_ALPHA_RUNTIME_FUNCTION_ENTRY struct
+  IMAGE_ALPHA_RUNTIME_FUNCTION_ENTRY struct @Align
     BeginAddress DWORD ?
     EndAddress DWORD ?
     ExceptionHandler DWORD ?
@@ -8202,7 +9719,7 @@ ifndef _WINNT_
   IMAGE_ALPHA_RUNTIME_FUNCTION_ENTRY ends
   _IMAGE_ALPHA_RUNTIME_FUNCTION_ENTRY typedef IMAGE_ALPHA_RUNTIME_FUNCTION_ENTRY
   PIMAGE_ALPHA_RUNTIME_FUNCTION_ENTRY typedef ptr IMAGE_ALPHA_RUNTIME_FUNCTION_ENTRY
-  _IMAGE_RUNTIME_FUNCTION_ENTRY struct
+  _IMAGE_RUNTIME_FUNCTION_ENTRY struct @Align
     BeginAddress DWORD ?
     EndAddress DWORD ?
     union
@@ -8210,12 +9727,12 @@ ifndef _WINNT_
       UnwindData DWORD ?
     ends
   _IMAGE_RUNTIME_FUNCTION_ENTRY ends
-  _PIMAGE_RUNTIME_FUNCTION_ENTRY typedef ptr _IMAGE_RUNTIME_FUNCTION_ENTRY
   RUNTIME_FUNCTION typedef _IMAGE_RUNTIME_FUNCTION_ENTRY
-  PRUNTIME_FUNCTION typedef ptr _IMAGE_RUNTIME_FUNCTION_ENTRY
-
+  _PIMAGE_RUNTIME_FUNCTION_ENTRY typedef ptr _IMAGE_RUNTIME_FUNCTION_ENTRY
   IMAGE_IA64_RUNTIME_FUNCTION_ENTRY typedef _IMAGE_RUNTIME_FUNCTION_ENTRY
   PIMAGE_IA64_RUNTIME_FUNCTION_ENTRY typedef _PIMAGE_RUNTIME_FUNCTION_ENTRY
+  IMAGE_AMD64_RUNTIME_FUNCTION_ENTRY typedef _IMAGE_RUNTIME_FUNCTION_ENTRY
+  PIMAGE_AMD64_RUNTIME_FUNCTION_ENTRY typedef _PIMAGE_RUNTIME_FUNCTION_ENTRY
   if Defined(_AXP64_)
     IMAGE_AXP64_RUNTIME_FUNCTION_ENTRY typedef IMAGE_ALPHA64_RUNTIME_FUNCTION_ENTRY
     PIMAGE_AXP64_RUNTIME_FUNCTION_ENTRY typedef PIMAGE_ALPHA64_RUNTIME_FUNCTION_ENTRY
@@ -8224,17 +9741,14 @@ ifndef _WINNT_
   elseif Defined(_ALPHA_)
     IMAGE_RUNTIME_FUNCTION_ENTRY typedef IMAGE_ALPHA_RUNTIME_FUNCTION_ENTRY
     PIMAGE_RUNTIME_FUNCTION_ENTRY typedef PIMAGE_ALPHA_RUNTIME_FUNCTION_ENTRY
-  elseif Defined(_ARM64_)
-    ;[...]
-  elseif Defined(_ARM_)
     ;[...]
   else
     IMAGE_RUNTIME_FUNCTION_ENTRY typedef _IMAGE_RUNTIME_FUNCTION_ENTRY
     PIMAGE_RUNTIME_FUNCTION_ENTRY typedef _PIMAGE_RUNTIME_FUNCTION_ENTRY
   endif
-  IMAGE_ENCLAVE_LONG_ID_LENGTH equ 32
-  IMAGE_ENCLAVE_SHORT_ID_LENGTH equ 16
-  IMAGE_ENCLAVE_CONFIG32 struct
+  IMAGE_ENCLAVE_LONG_ID_LENGTH equ <ENCLAVE_LONG_ID_LENGTH>
+  IMAGE_ENCLAVE_SHORT_ID_LENGTH equ <ENCLAVE_SHORT_ID_LENGTH>
+  IMAGE_ENCLAVE_CONFIG32 struct @Align
     Size_ DWORD ?
     MinimumRequiredConfigSize DWORD ?
     PolicyFlags DWORD ?
@@ -8251,7 +9765,7 @@ ifndef _WINNT_
   IMAGE_ENCLAVE_CONFIG32 ends
   _IMAGE_ENCLAVE_CONFIG32 typedef IMAGE_ENCLAVE_CONFIG32
   PIMAGE_ENCLAVE_CONFIG32 typedef ptr IMAGE_ENCLAVE_CONFIG32
-  IMAGE_ENCLAVE_CONFIG64 struct
+  IMAGE_ENCLAVE_CONFIG64 struct @Align
     Size_ DWORD ?
     MinimumRequiredConfigSize DWORD ?
     PolicyFlags DWORD ?
@@ -8278,7 +9792,7 @@ ifndef _WINNT_
   IMAGE_ENCLAVE_MINIMUM_CONFIG_SIZE equ <FIELD_OFFSET (IMAGE_ENCLAVE_CONFIG, EnclaveFlags)>
   IMAGE_ENCLAVE_POLICY_DEBUGGABLE equ 00000001h
   IMAGE_ENCLAVE_FLAG_PRIMARY_IMAGE equ 00000001h
-  IMAGE_ENCLAVE_IMPORT struct
+  IMAGE_ENCLAVE_IMPORT struct @Align
     MatchType DWORD ?
     MinimumSecurityVersion DWORD ?
     UniqueOrAuthorID BYTE IMAGE_ENCLAVE_LONG_ID_LENGTH dup (?)
@@ -8294,7 +9808,7 @@ ifndef _WINNT_
   IMAGE_ENCLAVE_IMPORT_MATCH_AUTHOR_ID equ 00000002h
   IMAGE_ENCLAVE_IMPORT_MATCH_FAMILY_ID equ 00000003h
   IMAGE_ENCLAVE_IMPORT_MATCH_IMAGE_ID equ 00000004h
-  IMAGE_DEBUG_DIRECTORY struct
+  IMAGE_DEBUG_DIRECTORY struct @Align
     Characteristics DWORD ?
     TimeDateStamp DWORD ?
     MajorVersion WORD ?
@@ -8323,7 +9837,14 @@ ifndef _WINNT_
   IMAGE_DEBUG_TYPE_ILTCG equ 14
   IMAGE_DEBUG_TYPE_MPX equ 15
   IMAGE_DEBUG_TYPE_REPRO equ 16
-  IMAGE_COFF_SYMBOLS_HEADER struct
+  IMAGE_DEBUG_TYPE_EX_DLLCHARACTERISTICS equ 20
+  IMAGE_DLLCHARACTERISTICS_EX_CET_COMPAT equ 01h
+  IMAGE_DLLCHARACTERISTICS_EX_CET_COMPAT_STRICT_MODE equ 02h
+  IMAGE_DLLCHARACTERISTICS_EX_CET_SET_CONTEXT_IP_VALIDATION_RELAXED_MODE equ 04h
+  IMAGE_DLLCHARACTERISTICS_EX_CET_DYNAMIC_APIS_ALLOW_IN_PROC equ 08h
+  IMAGE_DLLCHARACTERISTICS_EX_CET_RESERVED_1 equ 10h
+  IMAGE_DLLCHARACTERISTICS_EX_CET_RESERVED_2 equ 20h
+  IMAGE_COFF_SYMBOLS_HEADER struct @Align
     NumberOfSymbols DWORD ?
     LvaToFirstSymbol DWORD ?
     NumberOfLinenumbers DWORD ?
@@ -8339,19 +9860,23 @@ ifndef _WINNT_
   FRAME_TRAP equ 1
   FRAME_TSS equ 2
   FRAME_NONFPO equ 3
-  FPO_DATA struct
+  FPO_DATA struct @Align
     ulOffStart DWORD ?
     cbProcSize DWORD ?
     cdwLocals DWORD ?
     cdwParams WORD ?
-    FPO_DATA_??32 record cbProlog_??32:8, cbRegs_??32:3, fHasSEH_??32:1, fUseBP_??32:1, reserved_??32:1, cbFrame_??32:2
-    FPO_DATA_??32 <>
+    FPO_DATA_REC record FPO_DATA_REC_cbFrame:2, FPO_DATA_REC_reserved:1, FPO_DATA_REC_fUseBP:1, FPO_DATA_REC_fHasSEH:1, FPO_DATA_REC_cbRegs:3, FPO_DATA_REC_cbProlog:8
+    ifdef __UASM__
+    FPO_DATA_BITS FPO_DATA_REC <>
+    else
+    FPO_DATA_BITS WORD ?
+    endif
   FPO_DATA ends
   _FPO_DATA typedef FPO_DATA
   PFPO_DATA typedef ptr FPO_DATA
   SIZEOF_RFPO_DATA equ 16
   IMAGE_DEBUG_MISC_EXENAME equ 1
-  IMAGE_DEBUG_MISC struct
+  IMAGE_DEBUG_MISC struct @Align
     DataType DWORD ?
     Length_ DWORD ?
     Unicode BOOLEAN ?
@@ -8360,14 +9885,14 @@ ifndef _WINNT_
   IMAGE_DEBUG_MISC ends
   _IMAGE_DEBUG_MISC typedef IMAGE_DEBUG_MISC
   PIMAGE_DEBUG_MISC typedef ptr IMAGE_DEBUG_MISC
-  IMAGE_FUNCTION_ENTRY struct
+  IMAGE_FUNCTION_ENTRY struct @Align
     StartingAddress DWORD ?
     EndingAddress DWORD ?
     EndOfPrologue DWORD ?
   IMAGE_FUNCTION_ENTRY ends
   _IMAGE_FUNCTION_ENTRY typedef IMAGE_FUNCTION_ENTRY
   PIMAGE_FUNCTION_ENTRY typedef ptr IMAGE_FUNCTION_ENTRY
-  IMAGE_FUNCTION_ENTRY64 struct
+  IMAGE_FUNCTION_ENTRY64 struct @Align
     StartingAddress ULONGLONG ?
     EndingAddress ULONGLONG ?
     union
@@ -8377,7 +9902,7 @@ ifndef _WINNT_
   IMAGE_FUNCTION_ENTRY64 ends
   _IMAGE_FUNCTION_ENTRY64 typedef IMAGE_FUNCTION_ENTRY64
   PIMAGE_FUNCTION_ENTRY64 typedef ptr IMAGE_FUNCTION_ENTRY64
-  IMAGE_SEPARATE_DEBUG_HEADER struct
+  IMAGE_SEPARATE_DEBUG_HEADER struct @Align
     Signature WORD ?
     Flags WORD ?
     Machine WORD ?
@@ -8394,7 +9919,7 @@ ifndef _WINNT_
   IMAGE_SEPARATE_DEBUG_HEADER ends
   _IMAGE_SEPARATE_DEBUG_HEADER typedef IMAGE_SEPARATE_DEBUG_HEADER
   PIMAGE_SEPARATE_DEBUG_HEADER typedef ptr IMAGE_SEPARATE_DEBUG_HEADER
-  NON_PAGED_DEBUG_INFO struct
+  NON_PAGED_DEBUG_INFO struct @Align
     Signature WORD ?
     Flags WORD ?
     Size_ DWORD ?
@@ -8407,30 +9932,31 @@ ifndef _WINNT_
   NON_PAGED_DEBUG_INFO ends
   _NON_PAGED_DEBUG_INFO typedef NON_PAGED_DEBUG_INFO
   PNON_PAGED_DEBUG_INFO typedef ptr NON_PAGED_DEBUG_INFO
-  ifndef _MAC
-    IMAGE_SEPARATE_DEBUG_SIGNATURE equ 4944h
-    NON_PAGED_DEBUG_SIGNATURE equ 494Eh
-  else
-    ;[...]
-  endif
+  IMAGE_SEPARATE_DEBUG_SIGNATURE equ 4944h
+  NON_PAGED_DEBUG_SIGNATURE equ 494Eh
+  ;[...]
   IMAGE_SEPARATE_DEBUG_FLAGS_MASK equ 8000h
   IMAGE_SEPARATE_DEBUG_MISMATCH equ 8000h
-  IMAGE_ARCHITECTURE_HEADER struct
-    IMAGE_ARCHITECTURE_HEADER_??33 record AmaskValue_??33:1, Bitfield1_??33:7, AmaskShift_??33:8, Bitfield3_??33:16
-    IMAGE_ARCHITECTURE_HEADER_??33 <>
+  IMAGE_ARCHITECTURE_HEADER struct @Align
+    IMAGE_ARCHITECTURE_HEADER_REC record IMAGE_ARCHITECTURE_HEADER_REC_FLD0:16, IMAGE_ARCHITECTURE_HEADER_REC_AmaskShift:8, IMAGE_ARCHITECTURE_HEADER_REC_FLD1:7, IMAGE_ARCHITECTURE_HEADER_REC_AmaskValue:1
+    ifdef __UASM__
+    IMAGE_ARCHITECTURE_HEADER_BITS IMAGE_ARCHITECTURE_HEADER_REC <>
+    else
+    IMAGE_ARCHITECTURE_HEADER_BITS DWORD ?
+    endif
     FirstEntryRVA DWORD ?
   IMAGE_ARCHITECTURE_HEADER ends
   _ImageArchitectureHeader typedef IMAGE_ARCHITECTURE_HEADER
   PIMAGE_ARCHITECTURE_HEADER typedef ptr IMAGE_ARCHITECTURE_HEADER
-  IMAGE_ARCHITECTURE_ENTRY struct
+  IMAGE_ARCHITECTURE_ENTRY struct @Align
     FixupInstRVA DWORD ?
     NewInst DWORD ?
   IMAGE_ARCHITECTURE_ENTRY ends
   _ImageArchitectureEntry typedef IMAGE_ARCHITECTURE_ENTRY
   PIMAGE_ARCHITECTURE_ENTRY typedef ptr IMAGE_ARCHITECTURE_ENTRY
-  include poppack.inc
+  @PackPop
   IMPORT_OBJECT_HDR_SIG2 equ 0ffffh
-  IMPORT_OBJECT_HEADER struct
+  IMPORT_OBJECT_HEADER struct @Align
     Sig1 WORD ?
     Sig2 WORD ?
     Version WORD ?
@@ -8441,19 +9967,25 @@ ifndef _WINNT_
       Ordinal WORD ?
       Hint WORD ?
     ends
-    IMPORT_OBJECT_HEADER_??34 record Type_??34:2, NameType_??34:3, Reserved_??34:11
-    IMPORT_OBJECT_HEADER_??34 <>
+    IMPORT_OBJECT_HEADER_REC record IMPORT_OBJECT_HEADER_REC_Reserved:11, IMPORT_OBJECT_HEADER_REC_NameType:3, IMPORT_OBJECT_HEADER_REC_Type:2
+    ifdef __UASM__
+    IMPORT_OBJECT_HEADER_BITS IMPORT_OBJECT_HEADER_REC <>
+    else
+    IMPORT_OBJECT_HEADER_BITS WORD ?
+    endif
   IMPORT_OBJECT_HEADER ends
   IMPORT_OBJECT_TYPE typedef SDWORD
   IMPORT_OBJECT_CODE equ 0
   IMPORT_OBJECT_DATA equ 1
   IMPORT_OBJECT_CONST equ 2
+
   IMPORT_OBJECT_NAME_TYPE typedef SDWORD
   IMPORT_OBJECT_ORDINAL equ 0
   IMPORT_OBJECT_NAME equ 1
   IMPORT_OBJECT_NAME_NO_PREFIX equ 2
   IMPORT_OBJECT_NAME_UNDECORATE equ 3
   IMPORT_OBJECT_NAME_EXPORTAS equ 4
+
   ifndef __IMAGE_COR20_HEADER_DEFINED__
     __IMAGE_COR20_HEADER_DEFINED__ equ <>
     ReplacesCorHdrNumericDefines typedef SDWORD
@@ -8482,7 +10014,8 @@ ifndef _WINNT_
     IMAGE_COR_EATJ_THUNK_SIZE equ 32
     MAX_CLASS_NAME equ 1024
     MAX_PACKAGE_NAME equ 1024
-    IMAGE_COR20_HEADER struct
+
+    IMAGE_COR20_HEADER struct @Align
       cb DWORD ?
       MajorRuntimeVersion WORD ?
       MinorRuntimeVersion WORD ?
@@ -8501,95 +10034,134 @@ ifndef _WINNT_
     IMAGE_COR20_HEADER ends
     PIMAGE_COR20_HEADER typedef ptr IMAGE_COR20_HEADER
   endif
-  include apiset.inc
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    if (NTDDI_VERSION gt NTDDI_WINXP)
-      @DefProto DllImport, RtlCaptureStackBackTrace, WIN_STD_CALL_CONV,, <:DWORD, :DWORD, :ptr PVOID, :PDWORD>, 16
-    endif
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    if (NTDDI_VERSION gt NTDDI_WIN2K)
-      @DefProto DllImport, RtlCaptureContext, WIN_STD_CALL_CONV,, <:PCONTEXT>, 4
-    endif
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    @DefProto DllImport, RtlUnwind, WIN_STD_CALL_CONV,, <:PVOID, :PVOID, :PEXCEPTION_RECORD, :PVOID>, 16
-  endif
-  if Defined(_AMD64_)
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      @DefProto DllImport, RtlAddFunctionTable, c,, <:PRUNTIME_FUNCTION, :DWORD, :DWORD64>
-      @DefProto DllImport, RtlDeleteFunctionTable, c,, <:PRUNTIME_FUNCTION>
-      @DefProto DllImport, RtlInstallFunctionTableCallback, c,, <:DWORD64, :DWORD64, :DWORD, :PGET_RUNTIME_FUNCTION_CALLBACK, :PVOID, :PCWSTR>
-      if (NTDDI_VERSION ge NTDDI_WIN8)
-        @DefProto DllImport, RtlAddGrowableFunctionTable, WIN_STD_CALL_CONV,, <:ptr PVOID, :PRUNTIME_FUNCTION, :DWORD, :DWORD, :ULONG_PTR, :ULONG_PTR>, 32
-        @DefProto DllImport, RtlGrowFunctionTable, WIN_STD_CALL_CONV,, <:PVOID, :DWORD>, 8
-        @DefProto DllImport, RtlDeleteGrowableFunctionTable, WIN_STD_CALL_CONV,, <:PVOID>, 4
+  ifndef _APISETRTLSUPPORT_
+    _APISETRTLSUPPORT_ equ <>
+    include apiset.inc
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
+      if (NTDDI_VERSION gt NTDDI_WINXP)
+        @DefProto DllImport, RtlCaptureStackBackTrace, WIN_STD_CALL_CONV,, <:DWORD, :DWORD, :ptr PVOID, :PDWORD>, 16
+      endif
+      if (NTDDI_VERSION gt NTDDI_WIN2K)
+        @DefProto DllImport, RtlCaptureContext, WIN_STD_CALL_CONV,, <:PCONTEXT>, 4
       endif
     endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
+      if (NTDDI_VERSION ge NTDDI_WIN10_VB)
+        if Defined(_AMD64_)
+          @DefProto DllImport, RtlCaptureContext2, WIN_STD_CALL_CONV,, <:PCONTEXT>, 4
+        endif
+      endif
+    endif
+    if Defined(_AMD64_) or Defined(_ARM_) or Defined(_ARM64_)
+      UNWIND_HISTORY_TABLE_SIZE equ 12
+      UNWIND_HISTORY_TABLE_ENTRY struct @Align
+        ImageBase ULONG_PTR ?
+        FunctionEntry PRUNTIME_FUNCTION ?
+      UNWIND_HISTORY_TABLE_ENTRY ends
+      _UNWIND_HISTORY_TABLE_ENTRY typedef UNWIND_HISTORY_TABLE_ENTRY
+      PUNWIND_HISTORY_TABLE_ENTRY typedef ptr UNWIND_HISTORY_TABLE_ENTRY
+      UNWIND_HISTORY_TABLE struct @Align
+        Count DWORD ?
+        LocalHint BYTE ?
+        GlobalHint BYTE ?
+        Search BYTE ?
+        Once BYTE ?
+        LowAddress ULONG_PTR ?
+        HighAddress ULONG_PTR ?
+        Entry UNWIND_HISTORY_TABLE_ENTRY UNWIND_HISTORY_TABLE_SIZE dup (<>)
+      UNWIND_HISTORY_TABLE ends
+      _UNWIND_HISTORY_TABLE typedef UNWIND_HISTORY_TABLE
+      PUNWIND_HISTORY_TABLE typedef ptr UNWIND_HISTORY_TABLE
+    endif
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
+      @DefProto DllImport, RtlUnwind, WIN_STD_CALL_CONV,, <:PVOID, :PVOID, :PEXCEPTION_RECORD, :PVOID>, 16
+    endif
+    if Defined(_AMD64_)
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
+        @DefProto DllImport, RtlAddFunctionTable, c,, <:PRUNTIME_FUNCTION, :DWORD, :DWORD64>
+        @DefProto DllImport, RtlDeleteFunctionTable, c,, <:PRUNTIME_FUNCTION>
+        @DefProto DllImport, RtlInstallFunctionTableCallback, c,, <:DWORD64, :DWORD64, :DWORD, :PGET_RUNTIME_FUNCTION_CALLBACK, :PVOID, :PCWSTR>
+      endif
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
+        if (NTDDI_VERSION ge NTDDI_WIN8)
+          @DefProto DllImport, RtlAddGrowableFunctionTable, WIN_STD_CALL_CONV,, <:ptr PVOID, :PRUNTIME_FUNCTION, :DWORD, :DWORD, :ULONG_PTR, :ULONG_PTR>, 24
+          @DefProto DllImport, RtlGrowFunctionTable, WIN_STD_CALL_CONV,, <:PVOID, :DWORD>, 8
+          @DefProto DllImport, RtlDeleteGrowableFunctionTable, WIN_STD_CALL_CONV,, <:PVOID>, 4
+        endif
+      endif
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
+        @DefProto DllImport, RtlLookupFunctionEntry, WIN_STD_CALL_CONV,, <:DWORD64, :PDWORD64, :PUNWIND_HISTORY_TABLE>, 16
+        @DefProto DllImport, RtlRestoreContext, c,, <:PCONTEXT, :ptr EXCEPTION_RECORD>
+        @DefProto DllImport, RtlUnwindEx, WIN_STD_CALL_CONV,, <:PVOID, :PVOID, :PEXCEPTION_RECORD, :PVOID, :PCONTEXT, :PUNWIND_HISTORY_TABLE>, 24
+        @DefProto DllImport, RtlVirtualUnwind, WIN_STD_CALL_CONV,, <:DWORD, :DWORD64, :DWORD64, :PRUNTIME_FUNCTION, :PCONTEXT, :ptr PVOID, :PDWORD64, :PKNONVOLATILE_CONTEXT_POINTERS>, 40
+        ;[...]
+      endif
+    endif
+    ;[...]
+    if Defined(_X86_)
+      if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
+        if (NTDDI_VERSION ge NTDDI_WIN10_FE)
+          @DefProto DllImport, RtlRestoreContext, c,, <:PCONTEXT, :ptr EXCEPTION_RECORD>
+        endif
+      endif
+    endif
+    ;[...]
+    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM or WINAPI_PARTITION_GAMES)
+      @DefProto DllImport, RtlRaiseException, WIN_STD_CALL_CONV,, <:PEXCEPTION_RECORD>, 4
+      @DefProto DllImport, RtlPcToFileHeader, WIN_STD_CALL_CONV,, <:PVOID, :ptr PVOID>, 8
+    endif
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      @DefProto DllImport, RtlLookupFunctionEntry, WIN_STD_CALL_CONV,, <:DWORD64, :PDWORD64, :PUNWIND_HISTORY_TABLE>, 16
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      @DefProto DllImport, RtlRestoreContext, c,, <:PCONTEXT, :ptr _EXCEPTION_RECORD>
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-      @DefProto DllImport, RtlUnwindEx, WIN_STD_CALL_CONV,, <:PVOID, :PVOID, :PEXCEPTION_RECORD, :PVOID, :PCONTEXT, :PUNWIND_HISTORY_TABLE>, 24
-    endif
-    if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-      @DefProto DllImport, RtlVirtualUnwind, WIN_STD_CALL_CONV,, <:DWORD, :DWORD64, :DWORD64, :PRUNTIME_FUNCTION, :PCONTEXT, :ptr PVOID, :PDWORD64, :PKNONVOLATILE_CONTEXT_POINTERS>, 40
+      if (NTDDI_VERSION ge NTDDI_WIN2K)
+        @DefProto DllImport, RtlCompareMemory, WIN_STD_CALL_CONV,, <:ptr VOID, :ptr VOID, :SIZE_T>, 12
+      endif
     endif
   endif
-  if Defined(_ARM_)
-    ;[...]
-  endif
-  if Defined(_ARM64_)
-    ;[...]
-  endif
-  if Defined(_CHPE_X86_ARM64_)
-    ;[...]
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP or WINAPI_PARTITION_SYSTEM)
-    @DefProto DllImport, RtlPcToFileHeader, WIN_STD_CALL_CONV,, <:PVOID, :ptr PVOID>, 8
-  endif
-  if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
-    if (NTDDI_VERSION ge NTDDI_WIN2K)
-      @DefProto DllImport, RtlCompareMemory, WIN_STD_CALL_CONV,, <:ptr VOID, :ptr VOID, :SIZE_T>, 12
-    endif
-  endif
-  ifdef _MAC
-    ;[...]
-  else
-    include string.inc
-  endif
+  ;[...]
+  include string.inc ;string.h (Header Mapping)
   ifndef _SLIST_HEADER_
     _SLIST_HEADER_ equ <>
     if Defined(_WIN64)
-      SLIST_ENTRY struct
-        Next POINTER ?
-      SLIST_ENTRY ends
-      _SLIST_ENTRY typedef SLIST_ENTRY
+      ;SLIST_ENTRY: Overrides\SLIST_ENTRY.inc
+      SLIST_ENTRY struct 16
+  Next POINTER ?
+  POINTER ?                                   ;Filler, the C structure is aligned to 16 bytes
+SLIST_ENTRY ends
+_SLIST_ENTRY typedef SLIST_ENTRY
       PSLIST_ENTRY typedef ptr SLIST_ENTRY
     else
-      SLIST_ENTRY typedef _SINGLE_LIST_ENTRY
-      PSLIST_ENTRY typedef ptr _SINGLE_LIST_ENTRY
+      ifndef SLIST_ENTRY
+      SLIST_ENTRY typedef SINGLE_LIST_ENTRY
+      endif
+      PSLIST_ENTRY typedef ptr SINGLE_LIST_ENTRY
     endif
     if Defined(_AMD64_)
-      SLIST_HEADER union
+      SLIST_HEADER union @Align
         struct
           Alignment ULONGLONG ?
           Region ULONGLONG ?
         ends
         struct HeaderX64
-          HeaderX64_??35 record Depth_??35:16, Sequence_??35:48, Reserved_??35:4, NextEntry_??35:60
-          HeaderX64_??35 <>
+          ifdef __UASM__
+          SLIST_HEADER_HeaderX64_REC record SLIST_HEADER_HeaderX64_REC_Sequence:48, \
+SLIST_HEADER_HeaderX64_REC_Depth:16
+          HeaderX64_BITS SLIST_HEADER_HeaderX64_REC <>
+          else
+          HeaderX64_BITS QWORD ?
+          endif
+          ifdef __UASM__
+          SLIST_HEADER_HeaderX64_REC_2 record SLIST_HEADER_HeaderX64_REC_2_NextEntry:60, \
+SLIST_HEADER_HeaderX64_REC_2_Reserved:4
+          HeaderX64_BITS_2 SLIST_HEADER_HeaderX64_REC_2 <>
+          else
+          HeaderX64_BITS_2 QWORD ?
+          endif
         ends
       SLIST_HEADER ends
       _SLIST_HEADER typedef SLIST_HEADER
       PSLIST_HEADER typedef ptr SLIST_HEADER
-    elseif Defined(_ARM64_)
       ;[...]
     elseif Defined(_X86_)
-      SLIST_HEADER union
+      SLIST_HEADER union @Align
         Alignment ULONGLONG ?
         struct
           Next SLIST_ENTRY <>
@@ -8599,7 +10171,6 @@ ifndef _WINNT_
       SLIST_HEADER ends
       _SLIST_HEADER typedef SLIST_HEADER
       PSLIST_HEADER typedef ptr SLIST_HEADER
-    elseif Defined(_ARM_)
       ;[...]
     endif
   endif
@@ -8611,6 +10182,9 @@ ifndef _WINNT_
     @DefProto DllImport, RtlInterlockedPushListSListEx, WIN_STD_CALL_CONV,, <:PSLIST_HEADER, :PSLIST_ENTRY, :PSLIST_ENTRY, :DWORD>, 16
     @DefProto DllImport, RtlInterlockedFlushSList, WIN_STD_CALL_CONV,, <:PSLIST_HEADER>, 4
     @DefProto DllImport, RtlQueryDepthSList, WIN_STD_CALL_CONV,, <:PSLIST_HEADER>, 4
+    if (NTDDI_VERSION ge NTDDI_WIN10_VB)
+      @DefProto DllImport, RtlGetReturnAddressHijackTarget, WIN_STD_CALL_CONV,, <>, 0
+    endif
   endif
   ifndef _RTL_RUN_ONCE_DEF
     _RTL_RUN_ONCE_DEF equ <>
@@ -8619,13 +10193,13 @@ ifndef _WINNT_
     RTL_RUN_ONCE_ASYNC equ 00000002h
     RTL_RUN_ONCE_INIT_FAILED equ 00000004h
     RTL_RUN_ONCE_CTX_RESERVED_BITS equ 2
-    RTL_RUN_ONCE union
+    RTL_RUN_ONCE union @Align
       Ptr_ PVOID ?
     RTL_RUN_ONCE ends
     _RTL_RUN_ONCE typedef RTL_RUN_ONCE
     PRTL_RUN_ONCE typedef ptr RTL_RUN_ONCE
   endif
-  RTL_BARRIER struct
+  RTL_BARRIER struct @Align
     Reserved1 DWORD ?
     Reserved2 DWORD ?
     Reserved3 ULONG_PTR 2 dup (?)
@@ -8689,10 +10263,22 @@ ifndef _WINNT_
   FAST_FAIL_UNHANDLED_LSS_EXCEPTON equ 54
   FAST_FAIL_ADMINLESS_ACCESS_DENIED equ 55
   FAST_FAIL_UNEXPECTED_CALL equ 56
+  FAST_FAIL_CONTROL_INVALID_RETURN_ADDRESS equ 57
+  FAST_FAIL_UNEXPECTED_HOST_BEHAVIOR equ 58
+  FAST_FAIL_FLAGS_CORRUPTION equ 59
+  FAST_FAIL_VEH_CORRUPTION equ 60
+  FAST_FAIL_ETW_CORRUPTION equ 61
+  FAST_FAIL_RIO_ABORT equ 62
+  FAST_FAIL_INVALID_PFN equ 63
+  FAST_FAIL_GUARD_ICALL_CHECK_FAILURE_XFG equ 64
+  FAST_FAIL_CAST_GUARD equ 65
+  FAST_FAIL_HOST_VISIBILITY_CHANGE equ 66
+  FAST_FAIL_KERNEL_CET_SHADOW_STACK_ASSIST equ 67
+  FAST_FAIL_PATCH_CALLBACK_FAILED equ 68
+  FAST_FAIL_NTDLL_PATCH_FAILED equ 69
+  FAST_FAIL_INVALID_FLS_DATA equ 70
   FAST_FAIL_INVALID_FAST_FAIL_CODE equ 0FFFFFFFFh
-  if _MSC_VER ge 1610
-    __fastfail proto WIN_STD_CALL_CONV :DWORD
-  endif
+  __fastfail proto WIN_STD_CALL_CONV :DWORD
   HEAP_NO_SERIALIZE equ 00000001h
   HEAP_GROWABLE equ 00000002h
   HEAP_GENERATE_EXCEPTIONS equ 00000004h
@@ -8710,8 +10296,7 @@ ifndef _WINNT_
   HEAP_CREATE_SEGMENT_HEAP equ 00000100h
   HEAP_CREATE_HARDENED equ 00000200h
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    if  not Defined(MIDL_PASS)
-    endif
+    HEAP_MAKE_TAG_FLAGS proto WIN_STD_CALL_CONV :DWORD, :DWORD
   endif
   IS_TEXT_UNICODE_ASCII16 equ 0001h
   IS_TEXT_UNICODE_REVERSE_ASCII16 equ 0010h
@@ -8724,46 +10309,42 @@ ifndef _WINNT_
   IS_TEXT_UNICODE_ILLEGAL_CHARS equ 0100h
   IS_TEXT_UNICODE_ODD_LENGTH equ 0200h
   IS_TEXT_UNICODE_DBCS_LEADBYTE equ 0400h
+  IS_TEXT_UNICODE_UTF8 equ 0800h
   IS_TEXT_UNICODE_NULL_BYTES equ 1000h
   IS_TEXT_UNICODE_UNICODE_MASK equ 000Fh
   IS_TEXT_UNICODE_REVERSE_MASK equ 00F0h
   IS_TEXT_UNICODE_NOT_UNICODE_MASK equ 0F00h
   IS_TEXT_UNICODE_NOT_ASCII_MASK equ 0F000h
-  COMPRESSION_FORMAT_NONE equ 0000h
-  COMPRESSION_FORMAT_DEFAULT equ 0001h
-  COMPRESSION_FORMAT_LZNT1 equ 0002h
-  COMPRESSION_FORMAT_XPRESS equ 0003h
-  COMPRESSION_FORMAT_XPRESS_HUFF equ 0004h
-  COMPRESSION_ENGINE_STANDARD equ 0000h
-  COMPRESSION_ENGINE_MAXIMUM equ 0100h
-  COMPRESSION_ENGINE_HIBER equ 0200h
+  COMPRESSION_FORMAT_NONE equ (0000h)
+  COMPRESSION_FORMAT_DEFAULT equ (0001h)
+  COMPRESSION_FORMAT_LZNT1 equ (0002h)
+  COMPRESSION_FORMAT_XPRESS equ (0003h)
+  COMPRESSION_FORMAT_XPRESS_HUFF equ (0004h)
+  COMPRESSION_FORMAT_XP10 equ (0005h)
+  COMPRESSION_ENGINE_STANDARD equ (0000h)
+  COMPRESSION_ENGINE_MAXIMUM equ (0100h)
+  COMPRESSION_ENGINE_HIBER equ (0200h)
   if Defined(_DBG_MEMCPY_INLINE_) and  not Defined(MIDL_PASS) and  not Defined(_MEMCPY_INLINE_) and  not Defined(_CRTBLD)
     _MEMCPY_INLINE_ equ <>
+    memcpy_inline proto c :ptr, :ptr, :size_t
     memcpy equ <memcpy_inline>
   endif
   RtlEqualMemory macro Destination, Source, Length_
-    exitm <(! memcmp ((Destination), (Source), (Length_)))>
+    exitm <(0 eq memcmp ((Destination), (Source), (Length_)))>
   endm
-  RtlMoveMemory macro Destination, Source, Length_
-    exitm <memmove ((Destination), (Source), (Length_))>
-  endm
+  ;RtlMoveMemory: Overrides\RtlMoveMemory.inc
+  @DefProto DllImport, RtlMoveMemory, WIN_STD_CALL_CONV,, <:PVOID, :PVOID, :SIZE_T>, 12
   RtlCopyMemory macro Destination, Source, Length_
     exitm <memcpy ((Destination), (Source), (Length_))>
   endm
-  RtlFillMemory macro Destination, Length_, Fill
-    exitm <memset ((Destination), (Fill), (Length_))>
-  endm
-  RtlZeroMemory macro Destination, Length_
-    exitm <memset ((Destination), 0, (Length_))>
-  endm
-  if  not Defined(MIDL_PASS)
-    if Defined(_M_AMD64)
-    else
-      if  not Defined(_M_CEE) and (Defined(_M_ARM) or Defined(_M_ARM64))
-        ;[...]
-      else
-      endif
-    endif
+  ;RtlFillMemory: Overrides\RtlFillMemory.inc
+  @DefProto DllImport, RtlFillMemory, WIN_STD_CALL_CONV,, <:PVOID, :SIZE_T, :DWORD>, 12
+  ;RtlZeroMemory: Overrides\RtlZeroMemory.inc
+  @DefProto DllImport, RtlZeroMemory, WIN_STD_CALL_CONV,, <:PVOID, :SIZE_T>, 8
+  RtlSecureZeroMemory proto WIN_STD_CALL_CONV :PVOID, :SIZE_T
+  if Defined(_M_AMD64) and  not Defined(_M_ARM64EC)
+  else
+    ;[...]
   endif
   SEF_DACL_AUTO_INHERIT equ 01h
   SEF_SACL_AUTO_INHERIT equ 02h
@@ -8778,8 +10359,8 @@ ifndef _WINNT_
   SEF_AI_USE_EXTRA_PARAMS equ 800h
   SEF_AVOID_OWNER_RESTRICTION equ 1000h
   SEF_FORCE_USER_MODE equ 2000h
-  SEF_MACL_VALID_FLAGS equ <(SEF_MACL_NO_WRITE_UP or SEF_MACL_NO_READ_UP or SEF_MACL_NO_EXECUTE_UP)>
-  MESSAGE_RESOURCE_ENTRY struct
+  SEF_MACL_VALID_FLAGS equ (SEF_MACL_NO_WRITE_UP or SEF_MACL_NO_READ_UP or SEF_MACL_NO_EXECUTE_UP)
+  MESSAGE_RESOURCE_ENTRY struct @Align
     Length_ WORD ?
     Flags WORD ?
     Text BYTE 1 dup (?)
@@ -8787,20 +10368,21 @@ ifndef _WINNT_
   _MESSAGE_RESOURCE_ENTRY typedef MESSAGE_RESOURCE_ENTRY
   PMESSAGE_RESOURCE_ENTRY typedef ptr MESSAGE_RESOURCE_ENTRY
   MESSAGE_RESOURCE_UNICODE equ 0001h
-  MESSAGE_RESOURCE_BLOCK struct
+  MESSAGE_RESOURCE_UTF8 equ 0002h
+  MESSAGE_RESOURCE_BLOCK struct @Align
     LowId DWORD ?
     HighId DWORD ?
     OffsetToEntries DWORD ?
   MESSAGE_RESOURCE_BLOCK ends
   _MESSAGE_RESOURCE_BLOCK typedef MESSAGE_RESOURCE_BLOCK
   PMESSAGE_RESOURCE_BLOCK typedef ptr MESSAGE_RESOURCE_BLOCK
-  MESSAGE_RESOURCE_DATA struct
+  MESSAGE_RESOURCE_DATA struct @Align
     NumberOfBlocks DWORD ?
     Blocks MESSAGE_RESOURCE_BLOCK 1 dup (<>)
   MESSAGE_RESOURCE_DATA ends
   _MESSAGE_RESOURCE_DATA typedef MESSAGE_RESOURCE_DATA
   PMESSAGE_RESOURCE_DATA typedef ptr MESSAGE_RESOURCE_DATA
-  OSVERSIONINFOA struct
+  OSVERSIONINFOA struct @Align
     dwOSVersionInfoSize DWORD ?
     dwMajorVersion DWORD ?
     dwMinorVersion DWORD ?
@@ -8811,7 +10393,7 @@ ifndef _WINNT_
   _OSVERSIONINFOA typedef OSVERSIONINFOA
   POSVERSIONINFOA typedef ptr OSVERSIONINFOA
   LPOSVERSIONINFOA typedef ptr OSVERSIONINFOA
-  OSVERSIONINFOW struct
+  OSVERSIONINFOW struct @Align
     dwOSVersionInfoSize DWORD ?
     dwMajorVersion DWORD ?
     dwMinorVersion DWORD ?
@@ -8833,7 +10415,7 @@ ifndef _WINNT_
     POSVERSIONINFO typedef POSVERSIONINFOA
     LPOSVERSIONINFO typedef LPOSVERSIONINFOA
   endif
-  OSVERSIONINFOEXA struct
+  OSVERSIONINFOEXA struct @Align
     dwOSVersionInfoSize DWORD ?
     dwMajorVersion DWORD ?
     dwMinorVersion DWORD ?
@@ -8849,7 +10431,7 @@ ifndef _WINNT_
   _OSVERSIONINFOEXA typedef OSVERSIONINFOEXA
   POSVERSIONINFOEXA typedef ptr OSVERSIONINFOEXA
   LPOSVERSIONINFOEXA typedef ptr OSVERSIONINFOEXA
-  OSVERSIONINFOEXW struct
+  OSVERSIONINFOEXW struct @Align
     dwOSVersionInfoSize DWORD ?
     dwMajorVersion DWORD ?
     dwMinorVersion DWORD ?
@@ -8901,7 +10483,8 @@ ifndef _WINNT_
   VER_PLATFORM_WIN32_NT equ 2
   if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
     VER_SET_CONDITION macro _m_, _t_, _c_
-      exitm <((_m_) = VerSetConditionMask ((_m_), (_t_), (_c_)))>
+      .err <VER_SET_CONDITION: C code, not translated>
+      exitm <0>
     endm
     if  not Defined(_WINBASE_) and  not Defined(MIDL_PASS)
       if (NTDDI_VERSION ge NTDDI_WIN2K)
@@ -8914,7 +10497,7 @@ ifndef _WINNT_
       @DefProto DllImport, RtlGetProductInfo, WIN_STD_CALL_CONV,, <:DWORD, :DWORD, :DWORD, :DWORD, :PDWORD>, 20
     endif
   endif
-  RTL_UMS_VERSION equ 0100h
+  RTL_UMS_VERSION equ (0100h)
   RTL_UMS_THREAD_INFO_CLASS typedef SDWORD
   UmsThreadInvalidInfoClass equ 0
   UmsThreadUserContext equ 1
@@ -8948,7 +10531,7 @@ ifndef _WINNT_
   if (NTDDI_VERSION ge NTDDI_WIN8)
     CTMF_INCLUDE_APPCONTAINER equ 00000001h
     CTMF_INCLUDE_LPAC equ 00000002h
-    CTMF_VALID_FLAGS equ <(CTMF_INCLUDE_APPCONTAINER or CTMF_INCLUDE_LPAC)>
+    CTMF_VALID_FLAGS equ (CTMF_INCLUDE_APPCONTAINER or CTMF_INCLUDE_LPAC)
   endif
   if (NTDDI_VERSION ge NTDDI_WIN8)
     if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP or WINAPI_PARTITION_SYSTEM)
@@ -8961,34 +10544,86 @@ ifndef _WINNT_
     OS_DEPLOYMENT_STANDARD equ 1
     OS_DEPLOYMENT_COMPACT equ 2
     _OS_DEPLOYEMENT_STATE_VALUES typedef OS_DEPLOYEMENT_STATE_VALUES
+
     @DefProto DllImport, RtlOsDeploymentState, WIN_STD_CALL_CONV,, <:DWORD>, 4
   endif
-  if (NTDDI_VERSION ge NTDDI_WIN10_RS2) and Defined(_AMD64_)
-    NV_MEMORY_RANGE struct
+  if (NTDDI_VERSION ge NTDDI_WIN10_RS2)
+    NV_MEMORY_RANGE struct @Align
       BaseAddress POINTER ?
       Length_ SIZE_T ?
     NV_MEMORY_RANGE ends
     _NV_MEMORY_RANGE typedef NV_MEMORY_RANGE
     PNV_MEMORY_RANGE typedef ptr NV_MEMORY_RANGE
-    FLUSH_NV_MEMORY_IN_FLAG_NO_DRAIN equ 00000001h
-    FLUSH_NV_MEMORY_DEFAULT_TOKEN equ -1
-    @DefProto DllImport, RtlGetNonVolatileToken, WIN_STD_CALL_CONV,, <:PVOID, :SIZE_T, :ptr PVOID>, 12
-    @DefProto DllImport, RtlFreeNonVolatileToken, WIN_STD_CALL_CONV,, <:PVOID>, 4
-    @DefProto DllImport, RtlFlushNonVolatileMemory, WIN_STD_CALL_CONV,, <:PVOID, :PVOID, :SIZE_T, :DWORD>, 16
-    @DefProto DllImport, RtlDrainNonVolatileFlush, WIN_STD_CALL_CONV,, <:PVOID>, 4
-    @DefProto DllImport, RtlWriteNonVolatileMemory, WIN_STD_CALL_CONV,, <:PVOID, :ptr VOID, :ptr VOID, :SIZE_T, :DWORD>, 20
-    @DefProto DllImport, RtlFlushNonVolatileMemoryRanges, WIN_STD_CALL_CONV,, <:PVOID, :PNV_MEMORY_RANGE, :SIZE_T, :DWORD>, 16
+    FLUSH_NV_MEMORY_IN_FLAG_NO_DRAIN equ (00000001h)
+    FLUSH_NV_MEMORY_DEFAULT_TOKEN equ (- 1)
+    WRITE_NV_MEMORY_FLAG_FLUSH equ (00000001h)
+    WRITE_NV_MEMORY_FLAG_NON_TEMPORAL equ (00000002h)
+    WRITE_NV_MEMORY_FLAG_PERSIST equ (WRITE_NV_MEMORY_FLAG_FLUSH or WRITE_NV_MEMORY_FLAG_NON_TEMPORAL)
+    WRITE_NV_MEMORY_FLAG_NO_DRAIN equ (00000100h)
+    FILL_NV_MEMORY_FLAG_FLUSH equ (00000001h)
+    FILL_NV_MEMORY_FLAG_NON_TEMPORAL equ (00000002h)
+    FILL_NV_MEMORY_FLAG_PERSIST equ (FILL_NV_MEMORY_FLAG_FLUSH or FILL_NV_MEMORY_FLAG_NON_TEMPORAL)
+    FILL_NV_MEMORY_FLAG_NO_DRAIN equ (00000100h)
+    if Defined(_WIN64)
+      @DefProto DllImport, RtlGetNonVolatileToken, WIN_STD_CALL_CONV,, <:PVOID, :SIZE_T, :ptr PVOID>, 12
+      @DefProto DllImport, RtlFreeNonVolatileToken, WIN_STD_CALL_CONV,, <:PVOID>, 4
+      @DefProto DllImport, RtlFlushNonVolatileMemory, WIN_STD_CALL_CONV,, <:PVOID, :PVOID, :SIZE_T, :DWORD>, 16
+      @DefProto DllImport, RtlDrainNonVolatileFlush, WIN_STD_CALL_CONV,, <:PVOID>, 4
+      @DefProto DllImport, RtlWriteNonVolatileMemory, WIN_STD_CALL_CONV,, <:PVOID, :ptr VOID, :ptr VOID, :SIZE_T, :DWORD>, 20
+      if (NTDDI_VERSION ge NTDDI_WIN10_19H1)
+        @DefProto DllImport, RtlFillNonVolatileMemory, WIN_STD_CALL_CONV,, <:PVOID, :ptr VOID, :SIZE_T, :BYTE, :DWORD>, 20
+      endif
+      @DefProto DllImport, RtlFlushNonVolatileMemoryRanges, WIN_STD_CALL_CONV,, <:PVOID, :PNV_MEMORY_RANGE, :SIZE_T, :DWORD>, 16
+    else
+      ifndef RtlGetNonVolatileToken
+      RtlGetNonVolatileToken macro B, S, T
+        exitm <(ASSERT(0 eq "Call not expected in 32-bit architecture"), STATUS_NOT_IMPLEMENTED)>
+      endm
+      endif
+      ifndef RtlFreeNonVolatileToken
+      RtlFreeNonVolatileToken macro T
+        exitm <(ASSERT(0 eq "Call not expected in 32-bit architecture"), STATUS_NOT_IMPLEMENTED)>
+      endm
+      endif
+      ifndef RtlFlushNonVolatileMemory
+      RtlFlushNonVolatileMemory macro T, B, S, F
+        exitm <(ASSERT(0 eq "Call not expected in 32-bit architecture"), STATUS_NOT_IMPLEMENTED)>
+      endm
+      endif
+      ifndef RtlDrainNonVolatileFlush
+      RtlDrainNonVolatileFlush macro T
+        exitm <(ASSERT(0 eq "Call not expected in 32-bit architecture"), STATUS_NOT_IMPLEMENTED)>
+      endm
+      endif
+      ifndef RtlWriteNonVolatileMemory
+      RtlWriteNonVolatileMemory macro T, D, S, L, F
+        exitm <(ASSERT(0 eq "Call not expected in 32-bit architecture"), STATUS_NOT_IMPLEMENTED)>
+      endm
+      endif
+      if (NTDDI_VERSION ge NTDDI_WIN10_19H1)
+        ifndef RtlFillNonVolatileMemory
+        RtlFillNonVolatileMemory macro T, B, S, V, F
+          exitm <(ASSERT(0 eq "Call not expected in 32-bit architecture"), STATUS_NOT_IMPLEMENTED)>
+        endm
+        endif
+      endif
+      ifndef RtlFlushNonVolatileMemoryRanges
+      RtlFlushNonVolatileMemoryRanges macro T, R, N, F
+        exitm <(ASSERT(0 eq "Call not expected in 32-bit architecture"), STATUS_NOT_IMPLEMENTED)>
+      endm
+      endif
+    endif
   endif
   if (NTDDI_VERSION ge NTDDI_WIN10_RS2)
     RTL_CORRELATION_VECTOR_STRING_LENGTH equ 129
     RTL_CORRELATION_VECTOR_VERSION_1 equ (1)
     RTL_CORRELATION_VECTOR_VERSION_2 equ (2)
     RTL_CORRELATION_VECTOR_VERSION_CURRENT equ <RTL_CORRELATION_VECTOR_VERSION_2>
-    RTL_CORRELATION_VECTOR_V1_PREFIX_LENGTH equ 16
-    RTL_CORRELATION_VECTOR_V1_LENGTH equ 64
-    RTL_CORRELATION_VECTOR_V2_PREFIX_LENGTH equ 22
-    RTL_CORRELATION_VECTOR_V2_LENGTH equ 128
-    CORRELATION_VECTOR struct
+    RTL_CORRELATION_VECTOR_V1_PREFIX_LENGTH equ (16)
+    RTL_CORRELATION_VECTOR_V1_LENGTH equ (64)
+    RTL_CORRELATION_VECTOR_V2_PREFIX_LENGTH equ (22)
+    RTL_CORRELATION_VECTOR_V2_LENGTH equ (128)
+    CORRELATION_VECTOR struct @Align
       Version CHAR ?
       Vector CHAR RTL_CORRELATION_VECTOR_STRING_LENGTH dup (?)
     CORRELATION_VECTOR ends
@@ -9002,14 +10637,13 @@ ifndef _WINNT_
     @DefProto DllImport, RtlValidateCorrelationVector, WIN_STD_CALL_CONV,, <:PCORRELATION_VECTOR>, 4
   endif
   if (NTDDI_VERSION ge NTDDI_WIN10_RS4)
-    CUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG struct
+    CUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG struct @Align
       Size_ DWORD ?
       TriggerId PCWSTR ?
     CUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG ends
     _CUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG typedef CUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG
     PCUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG typedef ptr CUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG
-    if  not Defined(MIDL_PASS)
-    endif
+    CUSTOM_SYSTEM_EVENT_TRIGGER_INIT proto WIN_STD_CALL_CONV :PCUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG, :PCWSTR
     RtlRaiseCustomSystemEventTrigger proto WIN_STD_CALL_CONV :PCUSTOM_SYSTEM_EVENT_TRIGGER_CONFIG
   endif
   IMAGE_POLICY_METADATA_VERSION equ 1
@@ -9031,6 +10665,7 @@ ifndef _WINNT_
   ImagePolicyEntryTypeOverride equ 12
   ImagePolicyEntryTypeMaximum equ 13
   _IMAGE_POLICY_ENTRY_TYPE typedef IMAGE_POLICY_ENTRY_TYPE
+
   IMAGE_POLICY_ID typedef SDWORD
   ImagePolicyIdNone equ 0
   ImagePolicyIdEtw equ 1
@@ -9046,7 +10681,8 @@ ifndef _WINNT_
   ImagePolicyIdScenarioId equ 11
   ImagePolicyIdMaximum equ 12
   _IMAGE_POLICY_ID typedef IMAGE_POLICY_ID
-  IMAGE_POLICY_ENTRY struct
+
+  IMAGE_POLICY_ENTRY struct @Align
     Type_ IMAGE_POLICY_ENTRY_TYPE ?
     PolicyId IMAGE_POLICY_ID ?
     union u
@@ -9066,7 +10702,7 @@ ifndef _WINNT_
   IMAGE_POLICY_ENTRY ends
   _IMAGE_POLICY_ENTRY typedef IMAGE_POLICY_ENTRY
   PCIMAGE_POLICY_ENTRY typedef ptr IMAGE_POLICY_ENTRY
-  IMAGE_POLICY_METADATA struct
+  IMAGE_POLICY_METADATA struct @Align
     Version BYTE ?
     Reserved0 BYTE 7 dup (?)
     ApplicationId ULONGLONG ?
@@ -9075,37 +10711,48 @@ ifndef _WINNT_
   _IMAGE_POLICY_METADATA typedef IMAGE_POLICY_METADATA
   PCIMAGE_POLICY_METADATA typedef ptr IMAGE_POLICY_METADATA
   IMAGE_POLICY_START macro _ApplicationId_
-    exitm <__pragma (const_seg (push, IMAGE_POLICY_SECTION_NAME)) ; EXTERN_C __declspec(dllexport) const IMAGE_POLICY_METADATA IMAGE_POLICY_METADATA_NAME = { IMAGE_POLICY_METADATA_VERSION, { 0 }, _ApplicationId_, {>
+    .err <IMAGE_POLICY_START: C code, not translated>
+    exitm <0>
   endm
-  IMAGE_POLICY_END macro
-    exitm <{ ImagePolicyEntryTypeNone, ImagePolicyIdNone, NULL } } } ; __pragma (const_seg (pop))>
+  IMAGE_POLICY_END macro 
+    .err <IMAGE_POLICY_END: C code, not translated>
+    exitm <0>
   endm
   IMAGE_POLICY_BOOL macro _PolicyId_, _Value_
-    exitm <{ ImagePolicyEntryTypeBool, _PolicyId_, (const VOID *) _Value_ },>
+    .err <IMAGE_POLICY_BOOL: C code, not translated>
+    exitm <0>
   endm
   IMAGE_POLICY_INT8 macro _PolicyId_, _Value_
-    exitm <{ ImagePolicyEntryTypeInt8, _PolicyId_, (const VOID *) _Value_ },>
+    .err <IMAGE_POLICY_INT8: C code, not translated>
+    exitm <0>
   endm
   IMAGE_POLICY_UINT8 macro _PolicyId_, _Value_
-    exitm <{ ImagePolicyEntryTypeUInt8, _PolicyId_, (const VOID *) _Value_ },>
+    .err <IMAGE_POLICY_UINT8: C code, not translated>
+    exitm <0>
   endm
   IMAGE_POLICY_INT16 macro _PolicyId_, _Value_
-    exitm <{ ImagePolicyEntryTypeInt16, _PolicyId_, (const VOID *) _Value_ },>
+    .err <IMAGE_POLICY_INT16: C code, not translated>
+    exitm <0>
   endm
   IMAGE_POLICY_UINT16 macro _PolicyId_, _Value_
-    exitm <{ ImagePolicyEntryTypeUInt16, _PolicyId_, (const VOID *) _Value_ },>
+    .err <IMAGE_POLICY_UINT16: C code, not translated>
+    exitm <0>
   endm
   IMAGE_POLICY_INT32 macro _PolicyId_, _Value_
-    exitm <{ ImagePolicyEntryTypeInt32, _PolicyId_, (const VOID *) _Value_ },>
+    .err <IMAGE_POLICY_INT32: C code, not translated>
+    exitm <0>
   endm
   IMAGE_POLICY_UINT32 macro _PolicyId_, _Value_
-    exitm <{ ImagePolicyEntryTypeUInt32, _PolicyId_, (const VOID *) _Value_ },>
+    .err <IMAGE_POLICY_UINT32: C code, not translated>
+    exitm <0>
   endm
   IMAGE_POLICY_INT64 macro _PolicyId_, _Value_
-    exitm <{ ImagePolicyEntryTypeInt64, _PolicyId_, (const VOID *) _Value_ },>
+    .err <IMAGE_POLICY_INT64: C code, not translated>
+    exitm <0>
   endm
   IMAGE_POLICY_UINT64 macro _PolicyId_, _Value_
-    exitm <{ ImagePolicyEntryTypeUInt64, _PolicyId_, (const VOID *) _Value_ },>
+    .err <IMAGE_POLICY_UINT64: C code, not translated>
+    exitm <0>
   endm
   IMAGE_POLICY_ANSI_STRING macro _PolicyId_, _Value_
     exitm <{ ImagePolicyEntryTypeAnsiString, _PolicyId_, _Value_ },>
@@ -9116,7 +10763,34 @@ ifndef _WINNT_
   IMAGE_POLICY_OVERRIDE macro _PolicyId_
     exitm <{ ImagePolicyEntryTypeOverride, _PolicyId_, 0 },>
   endm
-  RTL_CRITICAL_SECTION_DEBUG struct
+  if (NTDDI_VERSION ge NTDDI_WIN10_VB)
+    @DefProto DllImport, RtlIsZeroMemory, WIN_STD_CALL_CONV,, <:PVOID, :SIZE_T>, 8
+    __drv_maxIRQL(APC_LEVEL)
+    @DefProto DllImport, RtlNormalizeSecurityDescriptor, WIN_STD_CALL_CONV,, <:ptr PSECURITY_DESCRIPTOR, :DWORD, :ptr PSECURITY_DESCRIPTOR, :PDWORD, :BOOLEAN>, 20
+  endif
+  if (NTDDI_VERSION ge NTDDI_WIN10_FE)
+    RTL_VIRTUAL_UNWIND2_VALIDATE_PAC equ 00000001h
+    RTL_SYSTEM_GLOBAL_DATA_ID typedef SDWORD
+    GlobalDataIdUnknown equ 0
+    GlobalDataIdRngSeedVersion equ 1
+    GlobalDataIdInterruptTime equ 2
+    GlobalDataIdTimeZoneBias equ 3
+    GlobalDataIdImageNumberLow equ 4
+    GlobalDataIdImageNumberHigh equ 5
+    GlobalDataIdTimeZoneId equ 6
+    GlobalDataIdNtMajorVersion equ 7
+    GlobalDataIdNtMinorVersion equ 8
+    GlobalDataIdSystemExpirationDate equ 9
+    GlobalDataIdKdDebuggerEnabled equ 10
+    GlobalDataIdCyclesPerYield equ 11
+    GlobalDataIdSafeBootMode equ 12
+    GlobalDataIdLastSystemRITEventTickCount equ 13
+    _RTL_SYSTEM_GLOBAL_DATA_ID typedef RTL_SYSTEM_GLOBAL_DATA_ID
+    PRTL_SYSTEM_GLOBAL_DATA_ID typedef ptr RTL_SYSTEM_GLOBAL_DATA_ID
+    @DefProto DllImport, RtlGetSystemGlobalData, WIN_STD_CALL_CONV,, <:RTL_SYSTEM_GLOBAL_DATA_ID, :PVOID, :DWORD>, 12
+    @DefProto DllImport, RtlSetSystemGlobalData, WIN_STD_CALL_CONV,, <:RTL_SYSTEM_GLOBAL_DATA_ID, :PVOID, :DWORD>, 12
+  endif
+  RTL_CRITICAL_SECTION_DEBUG struct @Align
     Type_ WORD ?
     CreatorBackTraceIndex WORD ?
     CriticalSection POINTER ?
@@ -9137,11 +10811,10 @@ ifndef _WINNT_
   RTL_CRITICAL_SECTION_FLAG_RESOURCE_TYPE equ 08000000h
   RTL_CRITICAL_SECTION_FLAG_FORCE_DEBUG_INFO equ 10000000h
   RTL_CRITICAL_SECTION_ALL_FLAG_BITS equ 0FF000000h
-  RTL_CRITICAL_SECTION_FLAG_RESERVED equ <>
-  ;(RTL_CRITICAL_SECTION_ALL_FLAG_BITS and (not (RTL_CRITICAL_SECTION_FLAG_NO_DEBUG_INFO or RTL_CRITICAL_SECTION_FLAG_DYNAMIC_SPIN or
-  ;RTL_CRITICAL_SECTION_FLAG_STATIC_INIT or RTL_CRITICAL_SECTION_FLAG_RESOURCE_TYPE or RTL_CRITICAL_SECTION_FLAG_FORCE_DEBUG_INFO)))
+  RTL_CRITICAL_SECTION_FLAG_RESERVED = (RTL_CRITICAL_SECTION_ALL_FLAG_BITS and (not (RTL_CRITICAL_SECTION_FLAG_NO_DEBUG_INFO or RTL_CRITICAL_SECTION_FLAG_DYNAMIC_SPIN or RTL_CRITICAL_SECTION_FLAG_STATIC_INIT or RTL_CRITICAL_SECTION_FLAG_RESOURCE_TYPE or RTL_CRITICAL_SECTION_FLAG_FORCE_DEBUG_INFO)))
   RTL_CRITICAL_SECTION_DEBUG_FLAG_STATIC_INIT equ 00000001h
-  RTL_CRITICAL_SECTION struct
+  @PackPush 8
+  RTL_CRITICAL_SECTION struct @Align
     DebugInfo PRTL_CRITICAL_SECTION_DEBUG ?
     LockCount LONG ?
     RecursionCount LONG ?
@@ -9151,35 +10824,38 @@ ifndef _WINNT_
   RTL_CRITICAL_SECTION ends
   _RTL_CRITICAL_SECTION typedef RTL_CRITICAL_SECTION
   PRTL_CRITICAL_SECTION typedef ptr RTL_CRITICAL_SECTION
-  RTL_SRWLOCK struct
+  @PackPop
+  RTL_SRWLOCK struct @Align
     Ptr_ PVOID ?
   RTL_SRWLOCK ends
   _RTL_SRWLOCK typedef RTL_SRWLOCK
   PRTL_SRWLOCK typedef ptr RTL_SRWLOCK
   RTL_SRWLOCK_INIT equ { 0 }
-  RTL_CONDITION_VARIABLE struct
+  RTL_CONDITION_VARIABLE struct @Align
     Ptr_ PVOID ?
   RTL_CONDITION_VARIABLE ends
   _RTL_CONDITION_VARIABLE typedef RTL_CONDITION_VARIABLE
   PRTL_CONDITION_VARIABLE typedef ptr RTL_CONDITION_VARIABLE
   RTL_CONDITION_VARIABLE_INIT equ { 0 }
   RTL_CONDITION_VARIABLE_LOCKMODE_SHARED equ 1h
-  TYPE_APCFUNC typedef proto WIN_STD_CALL_CONV :ULONG_PTR
-  PAPCFUNC typedef ptr TYPE_APCFUNC
-  TYPE_VECTORED_EXCEPTION_HANDLER typedef proto WIN_STD_CALL_CONV :ptr _EXCEPTION_POINTERS
-  PVECTORED_EXCEPTION_HANDLER typedef ptr TYPE_VECTORED_EXCEPTION_HANDLER
+  TYPE_PAPCFUNC typedef proto WIN_STD_CALL_CONV :ULONG_PTR
+  PAPCFUNC typedef ptr TYPE_PAPCFUNC
+
+  TYPE_PVECTORED_EXCEPTION_HANDLER typedef proto WIN_STD_CALL_CONV :ptr EXCEPTION_POINTERS
+  PVECTORED_EXCEPTION_HANDLER typedef ptr TYPE_PVECTORED_EXCEPTION_HANDLER
+
   HEAP_INFORMATION_CLASS typedef SDWORD
   HeapCompatibilityInformation equ 0
   HeapEnableTerminationOnCorruption equ 1
   if ((NTDDI_VERSION gt NTDDI_WINBLUE) or (NTDDI_VERSION eq NTDDI_WINBLUE and Defined(WINBLUE_KBSPRING14)))
-
     HeapOptimizeResources equ 3
   endif
-
+  HeapTag equ 7
   _HEAP_INFORMATION_CLASS typedef HEAP_INFORMATION_CLASS
+
   if ((NTDDI_VERSION gt NTDDI_WINBLUE) or (NTDDI_VERSION eq NTDDI_WINBLUE and Defined(WINBLUE_KBSPRING14)))
     HEAP_OPTIMIZE_RESOURCES_CURRENT_VERSION equ 1
-    HEAP_OPTIMIZE_RESOURCES_INFORMATION struct
+    HEAP_OPTIMIZE_RESOURCES_INFORMATION struct @Align
       Version DWORD ?
       Flags DWORD ?
     HEAP_OPTIMIZE_RESOURCES_INFORMATION ends
@@ -9197,19 +10873,25 @@ ifndef _WINNT_
   WT_EXECUTEINPERSISTENTTHREAD equ 00000080h
   WT_TRANSFER_IMPERSONATION equ 00000100h
   WT_SET_MAX_THREADPOOL_THREADS macro Flags, Limit
-    exitm <((Flags) or (Limit) shl 16)>
+    .err <WT_SET_MAX_THREADPOOL_THREADS: C code, not translated>
+    exitm <0>
   endm
   TYPE_WAITORTIMERCALLBACKFUNC typedef proto WIN_STD_CALL_CONV :PVOID, :BOOLEAN
   WAITORTIMERCALLBACKFUNC typedef ptr TYPE_WAITORTIMERCALLBACKFUNC
+
   TYPE_WORKERCALLBACKFUNC typedef proto WIN_STD_CALL_CONV :PVOID
   WORKERCALLBACKFUNC typedef ptr TYPE_WORKERCALLBACKFUNC
+
   TYPE_APC_CALLBACK_FUNCTION typedef proto WIN_STD_CALL_CONV :DWORD, :PVOID, :PVOID
   APC_CALLBACK_FUNCTION typedef ptr TYPE_APC_CALLBACK_FUNCTION
+
   WAITORTIMERCALLBACK typedef WAITORTIMERCALLBACKFUNC
-  TYPE_FLS_CALLBACK_FUNCTION typedef proto WIN_STD_CALL_CONV :PVOID
-  PFLS_CALLBACK_FUNCTION typedef ptr TYPE_FLS_CALLBACK_FUNCTION
-  TYPE_SECURE_MEMORY_CACHE_CALLBACK typedef proto WIN_STD_CALL_CONV :PVOID, :SIZE_T
-  PSECURE_MEMORY_CACHE_CALLBACK typedef ptr TYPE_SECURE_MEMORY_CACHE_CALLBACK
+  TYPE_PFLS_CALLBACK_FUNCTION typedef proto WIN_STD_CALL_CONV :PVOID
+  PFLS_CALLBACK_FUNCTION typedef ptr TYPE_PFLS_CALLBACK_FUNCTION
+
+  TYPE_PSECURE_MEMORY_CACHE_CALLBACK typedef proto WIN_STD_CALL_CONV :PVOID, :SIZE_T
+  PSECURE_MEMORY_CACHE_CALLBACK typedef ptr TYPE_PSECURE_MEMORY_CACHE_CALLBACK
+
   WT_EXECUTEINLONGTHREAD equ 00000010h
   WT_EXECUTEDELETEWAIT equ 00000008h
   ACTIVATION_CONTEXT_INFO_CLASS typedef SDWORD
@@ -9224,19 +10906,20 @@ ifndef _WINNT_
   AssemblyDetailedInformationInActivationContxt equ 3
   FileInformationInAssemblyOfAssemblyInActivationContxt equ 4
   _ACTIVATION_CONTEXT_INFO_CLASS typedef ACTIVATION_CONTEXT_INFO_CLASS
+
   ACTIVATIONCONTEXTINFOCLASS equ <ACTIVATION_CONTEXT_INFO_CLASS>
-  ACTIVATION_CONTEXT_QUERY_INDEX struct
+  ACTIVATION_CONTEXT_QUERY_INDEX struct @Align
     ulAssemblyIndex DWORD ?
     ulFileIndexInAssembly DWORD ?
   ACTIVATION_CONTEXT_QUERY_INDEX ends
   _ACTIVATION_CONTEXT_QUERY_INDEX typedef ACTIVATION_CONTEXT_QUERY_INDEX
   PACTIVATION_CONTEXT_QUERY_INDEX typedef ptr ACTIVATION_CONTEXT_QUERY_INDEX
-  PCACTIVATION_CONTEXT_QUERY_INDEX typedef ptr _ACTIVATION_CONTEXT_QUERY_INDEX
-  ACTIVATION_CONTEXT_PATH_TYPE_NONE equ 1
-  ACTIVATION_CONTEXT_PATH_TYPE_WIN32_FILE equ 2
-  ACTIVATION_CONTEXT_PATH_TYPE_URL equ 3
-  ACTIVATION_CONTEXT_PATH_TYPE_ASSEMBLYREF equ 4
-  ASSEMBLY_FILE_DETAILED_INFORMATION struct
+  PCACTIVATION_CONTEXT_QUERY_INDEX typedef ptr ACTIVATION_CONTEXT_QUERY_INDEX
+  ACTIVATION_CONTEXT_PATH_TYPE_NONE equ (1)
+  ACTIVATION_CONTEXT_PATH_TYPE_WIN32_FILE equ (2)
+  ACTIVATION_CONTEXT_PATH_TYPE_URL equ (3)
+  ACTIVATION_CONTEXT_PATH_TYPE_ASSEMBLYREF equ (4)
+  ASSEMBLY_FILE_DETAILED_INFORMATION struct @Align
     ulFlags DWORD ?
     ulFilenameLength DWORD ?
     ulPathLength DWORD ?
@@ -9250,7 +10933,7 @@ ifndef _WINNT_
   ASSEMBLY_DLL_REDIRECTION_DETAILED_INFORMATION equ <ASSEMBLY_FILE_DETAILED_INFORMATION>
   PASSEMBLY_DLL_REDIRECTION_DETAILED_INFORMATION equ <PASSEMBLY_FILE_DETAILED_INFORMATION>
   PCASSEMBLY_DLL_REDIRECTION_DETAILED_INFORMATION equ <PCASSEMBLY_FILE_DETAILED_INFORMATION>
-  ACTIVATION_CONTEXT_ASSEMBLY_DETAILED_INFORMATION struct
+  ACTIVATION_CONTEXT_ASSEMBLY_DETAILED_INFORMATION struct @Align
     ulFlags DWORD ?
     ulEncodedAssemblyIdentityLength DWORD ?
     ulManifestPathType DWORD ?
@@ -9273,52 +10956,57 @@ ifndef _WINNT_
   ACTIVATION_CONTEXT_ASSEMBLY_DETAILED_INFORMATION ends
   _ACTIVATION_CONTEXT_ASSEMBLY_DETAILED_INFORMATION typedef ACTIVATION_CONTEXT_ASSEMBLY_DETAILED_INFORMATION
   PACTIVATION_CONTEXT_ASSEMBLY_DETAILED_INFORMATION typedef ptr ACTIVATION_CONTEXT_ASSEMBLY_DETAILED_INFORMATION
-  PCACTIVATION_CONTEXT_ASSEMBLY_DETAILED_INFORMATION typedef ptr _ACTIVATION_CONTEXT_ASSEMBLY_DETAILED_INFORMATION
+  PCACTIVATION_CONTEXT_ASSEMBLY_DETAILED_INFORMATION typedef ptr ACTIVATION_CONTEXT_ASSEMBLY_DETAILED_INFORMATION
   ACTCTX_REQUESTED_RUN_LEVEL typedef SDWORD
   ACTCTX_RUN_LEVEL_UNSPECIFIED equ 0
   ACTCTX_RUN_LEVEL_AS_INVOKER equ 1
   ACTCTX_RUN_LEVEL_HIGHEST_AVAILABLE equ 2
   ACTCTX_RUN_LEVEL_REQUIRE_ADMIN equ 3
   ACTCTX_RUN_LEVEL_NUMBERS equ 4
-  ACTIVATION_CONTEXT_RUN_LEVEL_INFORMATION struct
+
+  ACTIVATION_CONTEXT_RUN_LEVEL_INFORMATION struct @Align
     ulFlags DWORD ?
     RunLevel ACTCTX_REQUESTED_RUN_LEVEL ?
     UiAccess DWORD ?
   ACTIVATION_CONTEXT_RUN_LEVEL_INFORMATION ends
   _ACTIVATION_CONTEXT_RUN_LEVEL_INFORMATION typedef ACTIVATION_CONTEXT_RUN_LEVEL_INFORMATION
   PACTIVATION_CONTEXT_RUN_LEVEL_INFORMATION typedef ptr ACTIVATION_CONTEXT_RUN_LEVEL_INFORMATION
-  PCACTIVATION_CONTEXT_RUN_LEVEL_INFORMATION typedef ptr _ACTIVATION_CONTEXT_RUN_LEVEL_INFORMATION
+  PCACTIVATION_CONTEXT_RUN_LEVEL_INFORMATION typedef ptr ACTIVATION_CONTEXT_RUN_LEVEL_INFORMATION
   ACTCTX_COMPATIBILITY_ELEMENT_TYPE typedef SDWORD
   ACTCTX_COMPATIBILITY_ELEMENT_TYPE_UNKNOWN equ 0
   ACTCTX_COMPATIBILITY_ELEMENT_TYPE_OS equ 1
   ACTCTX_COMPATIBILITY_ELEMENT_TYPE_MITIGATION equ 2
-  COMPATIBILITY_CONTEXT_ELEMENT struct
+  ACTCTX_COMPATIBILITY_ELEMENT_TYPE_MAXVERSIONTESTED equ 3
+
+  COMPATIBILITY_CONTEXT_ELEMENT struct @Align
     Id GUID <>
     Type_ ACTCTX_COMPATIBILITY_ELEMENT_TYPE ?
+    MaxVersionTested ULONGLONG ?
   COMPATIBILITY_CONTEXT_ELEMENT ends
   _COMPATIBILITY_CONTEXT_ELEMENT typedef COMPATIBILITY_CONTEXT_ELEMENT
   PCOMPATIBILITY_CONTEXT_ELEMENT typedef ptr COMPATIBILITY_CONTEXT_ELEMENT
-  PCCOMPATIBILITY_CONTEXT_ELEMENT typedef ptr _COMPATIBILITY_CONTEXT_ELEMENT
+  PCCOMPATIBILITY_CONTEXT_ELEMENT typedef ptr COMPATIBILITY_CONTEXT_ELEMENT
   ifdef _MSC_EXTENSIONS
-    if _MSC_VER ge 1200
-    endif
-    ACTIVATION_CONTEXT_COMPATIBILITY_INFORMATION struct
+    ACTIVATION_CONTEXT_COMPATIBILITY_INFORMATION struct @Align
       ElementCount DWORD ?
       Elements COMPATIBILITY_CONTEXT_ELEMENT 0 dup (<>)
     ACTIVATION_CONTEXT_COMPATIBILITY_INFORMATION ends
     _ACTIVATION_CONTEXT_COMPATIBILITY_INFORMATION typedef ACTIVATION_CONTEXT_COMPATIBILITY_INFORMATION
     PACTIVATION_CONTEXT_COMPATIBILITY_INFORMATION typedef ptr ACTIVATION_CONTEXT_COMPATIBILITY_INFORMATION
-    if _MSC_VER ge 1200
-    endif
-    PCACTIVATION_CONTEXT_COMPATIBILITY_INFORMATION typedef ptr _ACTIVATION_CONTEXT_COMPATIBILITY_INFORMATION
+    PCACTIVATION_CONTEXT_COMPATIBILITY_INFORMATION typedef ptr ACTIVATION_CONTEXT_COMPATIBILITY_INFORMATION
   endif
-  SUPPORTED_OS_INFO struct
+  SUPPORTED_OS_INFO struct @Align
     MajorVersion WORD ?
     MinorVersion WORD ?
   SUPPORTED_OS_INFO ends
   _SUPPORTED_OS_INFO typedef SUPPORTED_OS_INFO
   PSUPPORTED_OS_INFO typedef ptr SUPPORTED_OS_INFO
-  ACTIVATION_CONTEXT_DETAILED_INFORMATION struct
+  MAXVERSIONTESTED_INFO struct @Align
+    MaxVersionTested ULONGLONG ?
+  MAXVERSIONTESTED_INFO ends
+  _MAXVERSIONTESTED_INFO typedef MAXVERSIONTESTED_INFO
+  PMAXVERSIONTESTED_INFO typedef ptr MAXVERSIONTESTED_INFO
+  ACTIVATION_CONTEXT_DETAILED_INFORMATION struct @Align
     dwFlags DWORD ?
     ulFormatVersion DWORD ?
     ulAssemblyCount DWORD ?
@@ -9334,9 +11022,9 @@ ifndef _WINNT_
   ACTIVATION_CONTEXT_DETAILED_INFORMATION ends
   _ACTIVATION_CONTEXT_DETAILED_INFORMATION typedef ACTIVATION_CONTEXT_DETAILED_INFORMATION
   PACTIVATION_CONTEXT_DETAILED_INFORMATION typedef ptr ACTIVATION_CONTEXT_DETAILED_INFORMATION
-  PCACTIVATION_CONTEXT_DETAILED_INFORMATION typedef ptr _ACTIVATION_CONTEXT_DETAILED_INFORMATION
+  PCACTIVATION_CONTEXT_DETAILED_INFORMATION typedef ptr ACTIVATION_CONTEXT_DETAILED_INFORMATION
   CREATE_BOUNDARY_DESCRIPTOR_ADD_APPCONTAINER_SID equ 1h
-  HARDWARE_COUNTER_DATA struct
+  HARDWARE_COUNTER_DATA struct @Align
     Type_ HARDWARE_COUNTER_TYPE ?
     Reserved DWORD ?
     Value DWORD64 ?
@@ -9344,7 +11032,7 @@ ifndef _WINNT_
   _HARDWARE_COUNTER_DATA typedef HARDWARE_COUNTER_DATA
   PHARDWARE_COUNTER_DATA typedef ptr HARDWARE_COUNTER_DATA
   PERFORMANCE_DATA_VERSION equ 1
-  PERFORMANCE_DATA struct
+  PERFORMANCE_DATA struct @Align
     Size_ WORD ?
     Version BYTE ?
     HwCountersCount BYTE ?
@@ -9382,7 +11070,9 @@ ifndef _WINNT_
       DEVICEFAMILYINFOENUM_SERVER_NANO equ 0000000Dh
       DEVICEFAMILYINFOENUM_8828080 equ 0000000Eh
       DEVICEFAMILYINFOENUM_7067329 equ 0000000Fh
-      DEVICEFAMILYINFOENUM_MAX equ 0000000Fh
+      DEVICEFAMILYINFOENUM_WINDOWS_CORE equ 00000010h
+      DEVICEFAMILYINFOENUM_WINDOWS_CORE_HEADLESS equ 00000011h
+      DEVICEFAMILYINFOENUM_MAX equ 00000011h
       DEVICEFAMILYDEVICEFORM_UNKNOWN equ 00000000h
       DEVICEFAMILYDEVICEFORM_PHONE equ 00000001h
       DEVICEFAMILYDEVICEFORM_TABLET equ 00000002h
@@ -9417,7 +11107,19 @@ ifndef _WINNT_
       DEVICEFAMILYDEVICEFORM_XBOX_ONE_S equ 0000001Fh
       DEVICEFAMILYDEVICEFORM_XBOX_ONE_X equ 00000020h
       DEVICEFAMILYDEVICEFORM_XBOX_ONE_X_DEVKIT equ 00000021h
-      DEVICEFAMILYDEVICEFORM_MAX equ 00000021h
+      DEVICEFAMILYDEVICEFORM_XBOX_SERIES_X equ 00000022h
+      DEVICEFAMILYDEVICEFORM_XBOX_SERIES_X_DEVKIT equ 00000023h
+      DEVICEFAMILYDEVICEFORM_XBOX_RESERVED_00 equ 00000024h
+      DEVICEFAMILYDEVICEFORM_XBOX_RESERVED_01 equ 00000025h
+      DEVICEFAMILYDEVICEFORM_XBOX_RESERVED_02 equ 00000026h
+      DEVICEFAMILYDEVICEFORM_XBOX_RESERVED_03 equ 00000027h
+      DEVICEFAMILYDEVICEFORM_XBOX_RESERVED_04 equ 00000028h
+      DEVICEFAMILYDEVICEFORM_XBOX_RESERVED_05 equ 00000029h
+      DEVICEFAMILYDEVICEFORM_XBOX_RESERVED_06 equ 0000002Ah
+      DEVICEFAMILYDEVICEFORM_XBOX_RESERVED_07 equ 0000002Bh
+      DEVICEFAMILYDEVICEFORM_XBOX_RESERVED_08 equ 0000002Ch
+      DEVICEFAMILYDEVICEFORM_XBOX_RESERVED_09 equ 0000002Dh
+      DEVICEFAMILYDEVICEFORM_MAX equ 0000002Dh
       RtlGetDeviceFamilyInfoEnum proto WIN_STD_CALL_CONV :ptr ULONGLONG, :ptr DWORD, :ptr DWORD
       RtlConvertDeviceFamilyInfoToString proto WIN_STD_CALL_CONV :PDWORD, :PDWORD, :PWSTR, :PWSTR
       RtlSwitchedVVI proto WIN_STD_CALL_CONV :PRTL_OSVERSIONINFOEXW, :DWORD, :ULONGLONG
@@ -9442,7 +11144,7 @@ ifndef _WINNT_
   EVENTLOG_END_ALL_PAIRED_EVENTS equ 0004h
   EVENTLOG_PAIRED_EVENT_ACTIVE equ 0008h
   EVENTLOG_PAIRED_EVENT_INACTIVE equ 0010h
-  EVENTLOGRECORD struct
+  EVENTLOGRECORD struct @Align
     Length_ DWORD ?
     Reserved DWORD ?
     RecordNumber DWORD ?
@@ -9463,111 +11165,107 @@ ifndef _WINNT_
   _EVENTLOGRECORD typedef EVENTLOGRECORD
   PEVENTLOGRECORD typedef ptr EVENTLOGRECORD
   MAXLOGICALLOGNAMESIZE equ 256
-  if _MSC_VER ge 1200
-  endif
+  ;EVENTSFORLOGFILE typedef _EVENTSFORLOGFILE (written after _EVENTSFORLOGFILE)
+  PEVENTSFORLOGFILE typedef ptr _EVENTSFORLOGFILE
+  ;PACKEDEVENTINFO typedef _PACKEDEVENTINFO (written after _PACKEDEVENTINFO)
+  PPACKEDEVENTINFO typedef ptr _PACKEDEVENTINFO
   if Defined(_MSC_EXTENSIONS)
-    _EVENTSFORLOGFILE struct
+    _EVENTSFORLOGFILE struct @Align
       ulSize DWORD ?
       szLogicalLogFile WCHAR MAXLOGICALLOGNAMESIZE dup (?)
       ulNumRecords DWORD ?
       pEventLogRecords EVENTLOGRECORD 0 dup (<>)
     _EVENTSFORLOGFILE ends
-    _PACKEDEVENTINFO struct
+    EVENTSFORLOGFILE typedef _EVENTSFORLOGFILE
+    _PACKEDEVENTINFO struct @Align
       ulSize DWORD ?
       ulNumEventsForLogFile DWORD ?
       ulOffsets DWORD 0 dup (?)
     _PACKEDEVENTINFO ends
-
-    EVENTSFORLOGFILE typedef _EVENTSFORLOGFILE
-    PEVENTSFORLOGFILE typedef ptr _EVENTSFORLOGFILE
-
     PACKEDEVENTINFO typedef _PACKEDEVENTINFO
-    PPACKEDEVENTINFO typedef ptr _PACKEDEVENTINFO
-
   endif
-  if _MSC_VER ge 1200
-  else
-  endif
-  KEY_QUERY_VALUE equ 0001h
-  KEY_SET_VALUE equ 0002h
-  KEY_CREATE_SUB_KEY equ 0004h
-  KEY_ENUMERATE_SUB_KEYS equ 0008h
-  KEY_NOTIFY equ 0010h
-  KEY_CREATE_LINK equ 0020h
-  KEY_WOW64_32KEY equ 0200h
-  KEY_WOW64_64KEY equ 0100h
-  KEY_WOW64_RES equ 0300h
-  KEY_READ equ <((STANDARD_RIGHTS_READ or KEY_QUERY_VALUE or KEY_ENUMERATE_SUB_KEYS or KEY_NOTIFY) and (not SYNCHRONIZE))>
-  KEY_WRITE equ <((STANDARD_RIGHTS_WRITE or KEY_SET_VALUE or KEY_CREATE_SUB_KEY) and (not SYNCHRONIZE))>
-  KEY_EXECUTE equ <((KEY_READ) and (not SYNCHRONIZE))>
-  KEY_ALL_ACCESS equ <((STANDARD_RIGHTS_ALL or KEY_QUERY_VALUE or KEY_SET_VALUE or KEY_CREATE_SUB_KEY or KEY_ENUMERATE_SUB_KEYS or KEY_NOTIFY or KEY_CREATE_LINK) and (not SYNCHRONIZE))>
-  REG_OPTION_RESERVED equ 00000000h
-  REG_OPTION_NON_VOLATILE equ 00000000h
-  REG_OPTION_VOLATILE equ 00000001h
-  REG_OPTION_CREATE_LINK equ 00000002h
-  REG_OPTION_BACKUP_RESTORE equ 00000004h
-  REG_OPTION_OPEN_LINK equ 00000008h
-  REG_OPTION_DONT_VIRTUALIZE equ 00000010h
-  REG_LEGAL_OPTION equ <(REG_OPTION_RESERVED or REG_OPTION_NON_VOLATILE or REG_OPTION_VOLATILE or REG_OPTION_CREATE_LINK or REG_OPTION_BACKUP_RESTORE or REG_OPTION_OPEN_LINK or REG_OPTION_DONT_VIRTUALIZE)>
-  REG_OPEN_LEGAL_OPTION equ <(REG_OPTION_RESERVED or REG_OPTION_BACKUP_RESTORE or REG_OPTION_OPEN_LINK or REG_OPTION_DONT_VIRTUALIZE)>
-  REG_CREATED_NEW_KEY equ 00000001h
-  REG_OPENED_EXISTING_KEY equ 00000002h
+  ;[...]
+  KEY_QUERY_VALUE equ (0001h)
+  KEY_SET_VALUE equ (0002h)
+  KEY_CREATE_SUB_KEY equ (0004h)
+  KEY_ENUMERATE_SUB_KEYS equ (0008h)
+  KEY_NOTIFY equ (0010h)
+  KEY_CREATE_LINK equ (0020h)
+  KEY_WOW64_32KEY equ (0200h)
+  KEY_WOW64_64KEY equ (0100h)
+  KEY_WOW64_RES equ (0300h)
+  KEY_READ equ ((STANDARD_RIGHTS_READ or KEY_QUERY_VALUE or KEY_ENUMERATE_SUB_KEYS or KEY_NOTIFY) and (not SYNCHRONIZE))
+  KEY_WRITE equ ((STANDARD_RIGHTS_WRITE or KEY_SET_VALUE or KEY_CREATE_SUB_KEY) and (not SYNCHRONIZE))
+  KEY_EXECUTE equ ((KEY_READ) and (not SYNCHRONIZE))
+  KEY_ALL_ACCESS equ ((STANDARD_RIGHTS_ALL or KEY_QUERY_VALUE or KEY_SET_VALUE or KEY_CREATE_SUB_KEY or KEY_ENUMERATE_SUB_KEYS or KEY_NOTIFY or KEY_CREATE_LINK) and (not SYNCHRONIZE))
+  REG_OPTION_RESERVED equ (00000000h)
+  REG_OPTION_NON_VOLATILE equ (00000000h)
+  REG_OPTION_VOLATILE equ (00000001h)
+  REG_OPTION_CREATE_LINK equ (00000002h)
+  REG_OPTION_BACKUP_RESTORE equ (00000004h)
+  REG_OPTION_OPEN_LINK equ (00000008h)
+  REG_OPTION_DONT_VIRTUALIZE equ (00000010h)
+  REG_LEGAL_OPTION equ (REG_OPTION_RESERVED or REG_OPTION_NON_VOLATILE or REG_OPTION_VOLATILE or REG_OPTION_CREATE_LINK or REG_OPTION_BACKUP_RESTORE or REG_OPTION_OPEN_LINK or REG_OPTION_DONT_VIRTUALIZE)
+  REG_OPEN_LEGAL_OPTION equ (REG_OPTION_RESERVED or REG_OPTION_BACKUP_RESTORE or REG_OPTION_OPEN_LINK or REG_OPTION_DONT_VIRTUALIZE)
+  REG_CREATED_NEW_KEY equ (00000001h)
+  REG_OPENED_EXISTING_KEY equ (00000002h)
   REG_STANDARD_FORMAT equ 1
   REG_LATEST_FORMAT equ 2
   REG_NO_COMPRESSION equ 4
-  REG_WHOLE_HIVE_VOLATILE equ 00000001h
-  REG_REFRESH_HIVE equ 00000002h
-  REG_NO_LAZY_FLUSH equ 00000004h
-  REG_FORCE_RESTORE equ 00000008h
-  REG_APP_HIVE equ 00000010h
-  REG_PROCESS_PRIVATE equ 00000020h
-  REG_START_JOURNAL equ 00000040h
-  REG_HIVE_EXACT_FILE_GROWTH equ 00000080h
-  REG_HIVE_NO_RM equ 00000100h
-  REG_HIVE_SINGLE_LOG equ 00000200h
-  REG_BOOT_HIVE equ 00000400h
-  REG_LOAD_HIVE_OPEN_HANDLE equ 00000800h
-  REG_FLUSH_HIVE_FILE_GROWTH equ 00001000h
-  REG_OPEN_READ_ONLY equ 00002000h
-  REG_IMMUTABLE equ 00004000h
+  REG_WHOLE_HIVE_VOLATILE equ (00000001h)
+  REG_REFRESH_HIVE equ (00000002h)
+  REG_NO_LAZY_FLUSH equ (00000004h)
+  REG_FORCE_RESTORE equ (00000008h)
+  REG_APP_HIVE equ (00000010h)
+  REG_PROCESS_PRIVATE equ (00000020h)
+  REG_START_JOURNAL equ (00000040h)
+  REG_HIVE_EXACT_FILE_GROWTH equ (00000080h)
+  REG_HIVE_NO_RM equ (00000100h)
+  REG_HIVE_SINGLE_LOG equ (00000200h)
+  REG_BOOT_HIVE equ (00000400h)
+  REG_LOAD_HIVE_OPEN_HANDLE equ (00000800h)
+  REG_FLUSH_HIVE_FILE_GROWTH equ (00001000h)
+  REG_OPEN_READ_ONLY equ (00002000h)
+  REG_IMMUTABLE equ (00004000h)
+  REG_NO_IMPERSONATION_FALLBACK equ (00008000h)
   REG_APP_HIVE_OPEN_READ_ONLY equ <(REG_OPEN_READ_ONLY)>
   REG_FORCE_UNLOAD equ 1
   REG_UNLOAD_LEGAL_FLAGS equ <(REG_FORCE_UNLOAD)>
-  REG_NOTIFY_CHANGE_NAME equ 00000001h
-  REG_NOTIFY_CHANGE_ATTRIBUTES equ 00000002h
-  REG_NOTIFY_CHANGE_LAST_SET equ 00000004h
-  REG_NOTIFY_CHANGE_SECURITY equ 00000008h
-  REG_NOTIFY_THREAD_AGNOSTIC equ 10000000h
-  REG_LEGAL_CHANGE_FILTER equ <(REG_NOTIFY_CHANGE_NAME or REG_NOTIFY_CHANGE_ATTRIBUTES or REG_NOTIFY_CHANGE_LAST_SET or REG_NOTIFY_CHANGE_SECURITY or REG_NOTIFY_THREAD_AGNOSTIC)>
-  REG_NONE equ 0
-  REG_SZ equ 1
-  REG_EXPAND_SZ equ 2
-  REG_BINARY equ 3
-  REG_DWORD equ 4
-  REG_DWORD_LITTLE_ENDIAN equ 4
-  REG_DWORD_BIG_ENDIAN equ 5
-  REG_LINK equ 6
-  REG_MULTI_SZ equ 7
-  REG_RESOURCE_LIST equ 8
-  REG_FULL_RESOURCE_DESCRIPTOR equ 9
-  REG_RESOURCE_REQUIREMENTS_LIST equ 10
-  REG_QWORD equ 11
-  REG_QWORD_LITTLE_ENDIAN equ 11
+  REG_NOTIFY_CHANGE_NAME equ (00000001h)
+  REG_NOTIFY_CHANGE_ATTRIBUTES equ (00000002h)
+  REG_NOTIFY_CHANGE_LAST_SET equ (00000004h)
+  REG_NOTIFY_CHANGE_SECURITY equ (00000008h)
+  REG_NOTIFY_THREAD_AGNOSTIC equ (10000000h)
+  REG_LEGAL_CHANGE_FILTER equ (REG_NOTIFY_CHANGE_NAME or REG_NOTIFY_CHANGE_ATTRIBUTES or REG_NOTIFY_CHANGE_LAST_SET or REG_NOTIFY_CHANGE_SECURITY or REG_NOTIFY_THREAD_AGNOSTIC)
+  REG_NONE equ (0)
+  REG_SZ equ (1)
+  REG_EXPAND_SZ equ (2)
+  REG_BINARY equ (3)
+  REG_DWORD equ (4)
+  REG_DWORD_LITTLE_ENDIAN equ (4)
+  REG_DWORD_BIG_ENDIAN equ (5)
+  REG_LINK equ (6)
+  REG_MULTI_SZ equ (7)
+  REG_RESOURCE_LIST equ (8)
+  REG_FULL_RESOURCE_DESCRIPTOR equ (9)
+  REG_RESOURCE_REQUIREMENTS_LIST equ (10)
+  REG_QWORD equ (11)
+  REG_QWORD_LITTLE_ENDIAN equ (11)
   SERVICE_KERNEL_DRIVER equ 00000001h
   SERVICE_FILE_SYSTEM_DRIVER equ 00000002h
   SERVICE_ADAPTER equ 00000004h
   SERVICE_RECOGNIZER_DRIVER equ 00000008h
-  SERVICE_DRIVER equ <(SERVICE_KERNEL_DRIVER or SERVICE_FILE_SYSTEM_DRIVER or SERVICE_RECOGNIZER_DRIVER)>
+  SERVICE_DRIVER equ (SERVICE_KERNEL_DRIVER or SERVICE_FILE_SYSTEM_DRIVER or SERVICE_RECOGNIZER_DRIVER)
   SERVICE_WIN32_OWN_PROCESS equ 00000010h
   SERVICE_WIN32_SHARE_PROCESS equ 00000020h
-  SERVICE_WIN32 equ <(SERVICE_WIN32_OWN_PROCESS or SERVICE_WIN32_SHARE_PROCESS)>
+  SERVICE_WIN32 equ (SERVICE_WIN32_OWN_PROCESS or SERVICE_WIN32_SHARE_PROCESS)
   SERVICE_USER_SERVICE equ 00000040h
   SERVICE_USERSERVICE_INSTANCE equ 00000080h
-  SERVICE_USER_SHARE_PROCESS equ <(SERVICE_USER_SERVICE or SERVICE_WIN32_SHARE_PROCESS)>
-  SERVICE_USER_OWN_PROCESS equ <(SERVICE_USER_SERVICE or SERVICE_WIN32_OWN_PROCESS)>
+  SERVICE_USER_SHARE_PROCESS equ (SERVICE_USER_SERVICE or SERVICE_WIN32_SHARE_PROCESS)
+  SERVICE_USER_OWN_PROCESS equ (SERVICE_USER_SERVICE or SERVICE_WIN32_OWN_PROCESS)
   SERVICE_INTERACTIVE_PROCESS equ 00000100h
   SERVICE_PKG_SERVICE equ 00000200h
-  SERVICE_TYPE_ALL equ <(SERVICE_WIN32 or SERVICE_ADAPTER or SERVICE_DRIVER or SERVICE_INTERACTIVE_PROCESS or SERVICE_USER_SERVICE or SERVICE_USERSERVICE_INSTANCE or SERVICE_PKG_SERVICE)>
+  SERVICE_TYPE_ALL equ (SERVICE_WIN32 or SERVICE_ADAPTER or SERVICE_DRIVER or SERVICE_INTERACTIVE_PROCESS or SERVICE_USER_SERVICE or SERVICE_USERSERVICE_INSTANCE or SERVICE_PKG_SERVICE)
   SERVICE_BOOT_START equ 00000000h
   SERVICE_SYSTEM_START equ 00000001h
   SERVICE_AUTO_START equ 00000002h
@@ -9585,6 +11283,7 @@ ifndef _WINNT_
   AdapterType equ SERVICE_ADAPTER
   RecognizerType equ SERVICE_RECOGNIZER_DRIVER
   _CM_SERVICE_NODE_TYPE typedef SERVICE_NODE_TYPE
+
   SERVICE_LOAD_TYPE typedef SDWORD
   BootLoad equ SERVICE_BOOT_START
   SystemLoad equ SERVICE_SYSTEM_START
@@ -9592,12 +11291,14 @@ ifndef _WINNT_
   DemandLoad equ SERVICE_DEMAND_START
   DisableLoad equ SERVICE_DISABLED
   _CM_SERVICE_LOAD_TYPE typedef SERVICE_LOAD_TYPE
+
   SERVICE_ERROR_TYPE typedef SDWORD
   IgnoreError equ SERVICE_ERROR_IGNORE
   NormalError equ SERVICE_ERROR_NORMAL
   SevereError equ SERVICE_ERROR_SEVERE
   CriticalError equ SERVICE_ERROR_CRITICAL
   _CM_ERROR_CONTROL_TYPE typedef SERVICE_ERROR_TYPE
+
   CM_SERVICE_NETWORK_BOOT_LOAD equ 00000001h
   CM_SERVICE_VIRTUAL_DISK_BOOT_LOAD equ 00000002h
   CM_SERVICE_USB_DISK_BOOT_LOAD equ 00000004h
@@ -9606,14 +11307,13 @@ ifndef _WINNT_
   CM_SERVICE_MEASURED_BOOT_LOAD equ 00000020h
   CM_SERVICE_VERIFIER_BOOT_LOAD equ 00000040h
   CM_SERVICE_WINPE_BOOT_LOAD equ 00000080h
-  CM_SERVICE_VALID_PROMOTION_MASK equ <>
-  ;(CM_SERVICE_NETWORK_BOOT_LOAD or CM_SERVICE_VIRTUAL_DISK_BOOT_LOAD or CM_SERVICE_USB_DISK_BOOT_LOAD or CM_SERVICE_SD_DISK_BOOT_LOAD or
-  ;CM_SERVICE_USB3_DISK_BOOT_LOAD or CM_SERVICE_MEASURED_BOOT_LOAD or CM_SERVICE_VERIFIER_BOOT_LOAD or CM_SERVICE_WINPE_BOOT_LOAD)
+  CM_SERVICE_RAM_DISK_BOOT_LOAD equ 00000100h
+  CM_SERVICE_VALID_PROMOTION_MASK = (CM_SERVICE_NETWORK_BOOT_LOAD or CM_SERVICE_VIRTUAL_DISK_BOOT_LOAD or CM_SERVICE_USB_DISK_BOOT_LOAD or CM_SERVICE_SD_DISK_BOOT_LOAD or CM_SERVICE_USB3_DISK_BOOT_LOAD or CM_SERVICE_MEASURED_BOOT_LOAD or CM_SERVICE_VERIFIER_BOOT_LOAD or CM_SERVICE_WINPE_BOOT_LOAD or CM_SERVICE_RAM_DISK_BOOT_LOAD)
   ifndef _NTDDTAPE_WINNT_
     _NTDDTAPE_WINNT_ equ <>
     TAPE_ERASE_SHORT equ 0
     TAPE_ERASE_LONG equ 1
-    TAPE_ERASE struct
+    TAPE_ERASE struct @Align
       Type_ DWORD ?
       Immediate BOOLEAN ?
     TAPE_ERASE ends
@@ -9625,7 +11325,7 @@ ifndef _WINNT_
     TAPE_LOCK equ 3
     TAPE_UNLOCK equ 4
     TAPE_FORMAT equ 5
-    TAPE_PREPARE struct
+    TAPE_PREPARE struct @Align
       Operation DWORD ?
       Immediate BOOLEAN ?
     TAPE_PREPARE ends
@@ -9635,7 +11335,7 @@ ifndef _WINNT_
     TAPE_FILEMARKS equ 1
     TAPE_SHORT_FILEMARKS equ 2
     TAPE_LONG_FILEMARKS equ 3
-    TAPE_WRITE_MARKS struct
+    TAPE_WRITE_MARKS struct @Align
       Type_ DWORD ?
       Count DWORD ?
       Immediate BOOLEAN ?
@@ -9645,7 +11345,7 @@ ifndef _WINNT_
     TAPE_ABSOLUTE_POSITION equ 0
     TAPE_LOGICAL_POSITION equ 1
     TAPE_PSEUDO_LOGICAL_POSITION equ 2
-    TAPE_GET_POSITION struct
+    TAPE_GET_POSITION struct @Align
       Type_ DWORD ?
       Partition DWORD ?
       Offset_ LARGE_INTEGER <>
@@ -9662,7 +11362,7 @@ ifndef _WINNT_
     TAPE_SPACE_SEQUENTIAL_FMKS equ 7
     TAPE_SPACE_SETMARKS equ 8
     TAPE_SPACE_SEQUENTIAL_SMKS equ 9
-    TAPE_SET_POSITION struct
+    TAPE_SET_POSITION struct @Align
       Method_ DWORD ?
       Partition DWORD ?
       Offset_ LARGE_INTEGER <>
@@ -9726,7 +11426,7 @@ ifndef _WINNT_
     TAPE_DRIVE_FORMAT equ 0A0000000h
     TAPE_DRIVE_FORMAT_IMMEDIATE equ 0C0000000h
     TAPE_DRIVE_HIGH_FEATURES equ 80000000h
-    TAPE_GET_DRIVE_PARAMETERS struct
+    TAPE_GET_DRIVE_PARAMETERS struct @Align
       ECC BOOLEAN ?
       Compression BOOLEAN ?
       DataPadding BOOLEAN ?
@@ -9741,7 +11441,7 @@ ifndef _WINNT_
     TAPE_GET_DRIVE_PARAMETERS ends
     _TAPE_GET_DRIVE_PARAMETERS typedef TAPE_GET_DRIVE_PARAMETERS
     PTAPE_GET_DRIVE_PARAMETERS typedef ptr TAPE_GET_DRIVE_PARAMETERS
-    TAPE_SET_DRIVE_PARAMETERS struct
+    TAPE_SET_DRIVE_PARAMETERS struct @Align
       ECC BOOLEAN ?
       Compression BOOLEAN ?
       DataPadding BOOLEAN ?
@@ -9750,7 +11450,7 @@ ifndef _WINNT_
     TAPE_SET_DRIVE_PARAMETERS ends
     _TAPE_SET_DRIVE_PARAMETERS typedef TAPE_SET_DRIVE_PARAMETERS
     PTAPE_SET_DRIVE_PARAMETERS typedef ptr TAPE_SET_DRIVE_PARAMETERS
-    TAPE_GET_MEDIA_PARAMETERS struct
+    TAPE_GET_MEDIA_PARAMETERS struct @Align
       Capacity LARGE_INTEGER <>
       Remaining LARGE_INTEGER <>
       BlockSize DWORD ?
@@ -9759,7 +11459,7 @@ ifndef _WINNT_
     TAPE_GET_MEDIA_PARAMETERS ends
     _TAPE_GET_MEDIA_PARAMETERS typedef TAPE_GET_MEDIA_PARAMETERS
     PTAPE_GET_MEDIA_PARAMETERS typedef ptr TAPE_GET_MEDIA_PARAMETERS
-    TAPE_SET_MEDIA_PARAMETERS struct
+    TAPE_SET_MEDIA_PARAMETERS struct @Align
       BlockSize DWORD ?
     TAPE_SET_MEDIA_PARAMETERS ends
     _TAPE_SET_MEDIA_PARAMETERS typedef TAPE_SET_MEDIA_PARAMETERS
@@ -9767,7 +11467,7 @@ ifndef _WINNT_
     TAPE_FIXED_PARTITIONS equ 0
     TAPE_SELECT_PARTITIONS equ 1
     TAPE_INITIATOR_PARTITIONS equ 2
-    TAPE_CREATE_PARTITION struct
+    TAPE_CREATE_PARTITION struct @Align
       Method_ DWORD ?
       Count DWORD ?
       Size_ DWORD ?
@@ -9779,7 +11479,7 @@ ifndef _WINNT_
     TAPE_CHECK_FOR_DRIVE_PROBLEM equ 2
     TAPE_QUERY_IO_ERROR_DATA equ 3
     TAPE_QUERY_DEVICE_ERROR_DATA equ 4
-    TAPE_WMI_OPERATIONS struct
+    TAPE_WMI_OPERATIONS struct @Align
       Method_ DWORD ?
       DataBufferSize DWORD ?
       DataBuffer PVOID ?
@@ -9802,102 +11502,101 @@ ifndef _WINNT_
     TapeDriveMediaLifeExpired equ 12
     TapeDriveSnappedTape equ 13
     _TAPE_DRIVE_PROBLEM_TYPE typedef TAPE_DRIVE_PROBLEM_TYPE
+
   endif
   ifndef _NTTMAPI_
     _NTTMAPI_ equ <>
-    ifdef __cplusplus
-      ;[...]
-    endif
+    ;[...]
     include ktmtypes.inc
-    if _MSC_VER ge 1200
-    endif
-    TRANSACTIONMANAGER_QUERY_INFORMATION equ 0001h
-    TRANSACTIONMANAGER_SET_INFORMATION equ 0002h
-    TRANSACTIONMANAGER_RECOVER equ 0004h
-    TRANSACTIONMANAGER_RENAME equ 0008h
-    TRANSACTIONMANAGER_CREATE_RM equ 0010h
-    TRANSACTIONMANAGER_BIND_TRANSACTION equ 0020h
-    TRANSACTIONMANAGER_GENERIC_READ equ <(STANDARD_RIGHTS_READ or TRANSACTIONMANAGER_QUERY_INFORMATION)>
-    TRANSACTIONMANAGER_GENERIC_WRITE equ <(STANDARD_RIGHTS_WRITE or TRANSACTIONMANAGER_SET_INFORMATION or TRANSACTIONMANAGER_RECOVER or TRANSACTIONMANAGER_RENAME or TRANSACTIONMANAGER_CREATE_RM)>
+    TRANSACTIONMANAGER_QUERY_INFORMATION equ (0001h)
+    TRANSACTIONMANAGER_SET_INFORMATION equ (0002h)
+    TRANSACTIONMANAGER_RECOVER equ (0004h)
+    TRANSACTIONMANAGER_RENAME equ (0008h)
+    TRANSACTIONMANAGER_CREATE_RM equ (0010h)
+    TRANSACTIONMANAGER_BIND_TRANSACTION equ (0020h)
+    TRANSACTIONMANAGER_GENERIC_READ equ (STANDARD_RIGHTS_READ or TRANSACTIONMANAGER_QUERY_INFORMATION)
+    TRANSACTIONMANAGER_GENERIC_WRITE equ (STANDARD_RIGHTS_WRITE or TRANSACTIONMANAGER_SET_INFORMATION or TRANSACTIONMANAGER_RECOVER or TRANSACTIONMANAGER_RENAME or TRANSACTIONMANAGER_CREATE_RM)
     TRANSACTIONMANAGER_GENERIC_EXECUTE equ <(STANDARD_RIGHTS_EXECUTE)>
-    TRANSACTIONMANAGER_ALL_ACCESS equ <(STANDARD_RIGHTS_REQUIRED or TRANSACTIONMANAGER_GENERIC_READ or TRANSACTIONMANAGER_GENERIC_WRITE or TRANSACTIONMANAGER_GENERIC_EXECUTE or TRANSACTIONMANAGER_BIND_TRANSACTION)>
-    TRANSACTION_QUERY_INFORMATION equ 0001h
-    TRANSACTION_SET_INFORMATION equ 0002h
-    TRANSACTION_ENLIST equ 0004h
-    TRANSACTION_COMMIT equ 0008h
-    TRANSACTION_ROLLBACK equ 0010h
-    TRANSACTION_PROPAGATE equ 0020h
-    TRANSACTION_RIGHT_RESERVED1 equ 0040h
-    TRANSACTION_GENERIC_READ equ <(STANDARD_RIGHTS_READ or TRANSACTION_QUERY_INFORMATION or SYNCHRONIZE)>
-    TRANSACTION_GENERIC_WRITE equ <(STANDARD_RIGHTS_WRITE or TRANSACTION_SET_INFORMATION or TRANSACTION_COMMIT or TRANSACTION_ENLIST or TRANSACTION_ROLLBACK or TRANSACTION_PROPAGATE or SYNCHRONIZE)>
-    TRANSACTION_GENERIC_EXECUTE equ <(STANDARD_RIGHTS_EXECUTE or TRANSACTION_COMMIT or TRANSACTION_ROLLBACK or SYNCHRONIZE)>
-    TRANSACTION_ALL_ACCESS equ <(STANDARD_RIGHTS_REQUIRED or TRANSACTION_GENERIC_READ or TRANSACTION_GENERIC_WRITE or TRANSACTION_GENERIC_EXECUTE)>
-    TRANSACTION_RESOURCE_MANAGER_RIGHTS equ <(TRANSACTION_GENERIC_READ or STANDARD_RIGHTS_WRITE or TRANSACTION_SET_INFORMATION or TRANSACTION_ENLIST or TRANSACTION_ROLLBACK or TRANSACTION_PROPAGATE or SYNCHRONIZE)>
-    RESOURCEMANAGER_QUERY_INFORMATION equ 0001h
-    RESOURCEMANAGER_SET_INFORMATION equ 0002h
-    RESOURCEMANAGER_RECOVER equ 0004h
-    RESOURCEMANAGER_ENLIST equ 0008h
-    RESOURCEMANAGER_GET_NOTIFICATION equ 0010h
-    RESOURCEMANAGER_REGISTER_PROTOCOL equ 0020h
-    RESOURCEMANAGER_COMPLETE_PROPAGATION equ 0040h
-    RESOURCEMANAGER_GENERIC_READ equ <(STANDARD_RIGHTS_READ or RESOURCEMANAGER_QUERY_INFORMATION or SYNCHRONIZE)>
-    RESOURCEMANAGER_GENERIC_WRITE equ <(STANDARD_RIGHTS_WRITE or RESOURCEMANAGER_SET_INFORMATION or RESOURCEMANAGER_RECOVER or RESOURCEMANAGER_ENLIST or RESOURCEMANAGER_GET_NOTIFICATION or RESOURCEMANAGER_REGISTER_PROTOCOL or RESOURCEMANAGER_COMPLETE_PROPAGATION or SYNCHRONIZE)>
-    RESOURCEMANAGER_GENERIC_EXECUTE equ <(STANDARD_RIGHTS_EXECUTE or RESOURCEMANAGER_RECOVER or RESOURCEMANAGER_ENLIST or RESOURCEMANAGER_GET_NOTIFICATION or RESOURCEMANAGER_COMPLETE_PROPAGATION or SYNCHRONIZE)>
-    RESOURCEMANAGER_ALL_ACCESS equ <(STANDARD_RIGHTS_REQUIRED or RESOURCEMANAGER_GENERIC_READ or RESOURCEMANAGER_GENERIC_WRITE or RESOURCEMANAGER_GENERIC_EXECUTE)>
-    ENLISTMENT_QUERY_INFORMATION equ 0001h
-    ENLISTMENT_SET_INFORMATION equ 0002h
-    ENLISTMENT_RECOVER equ 0004h
-    ENLISTMENT_SUBORDINATE_RIGHTS equ 0008h
-    ENLISTMENT_SUPERIOR_RIGHTS equ 0010h
-    ENLISTMENT_GENERIC_READ equ <(STANDARD_RIGHTS_READ or ENLISTMENT_QUERY_INFORMATION)>
-    ENLISTMENT_GENERIC_WRITE equ <(STANDARD_RIGHTS_WRITE or ENLISTMENT_SET_INFORMATION or ENLISTMENT_RECOVER or ENLISTMENT_SUBORDINATE_RIGHTS or ENLISTMENT_SUPERIOR_RIGHTS)>
-    ENLISTMENT_GENERIC_EXECUTE equ <(STANDARD_RIGHTS_EXECUTE or ENLISTMENT_RECOVER or ENLISTMENT_SUBORDINATE_RIGHTS or ENLISTMENT_SUPERIOR_RIGHTS)>
-    ENLISTMENT_ALL_ACCESS equ <(STANDARD_RIGHTS_REQUIRED or ENLISTMENT_GENERIC_READ or ENLISTMENT_GENERIC_WRITE or ENLISTMENT_GENERIC_EXECUTE)>
+    TRANSACTIONMANAGER_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or TRANSACTIONMANAGER_GENERIC_READ or TRANSACTIONMANAGER_GENERIC_WRITE or TRANSACTIONMANAGER_GENERIC_EXECUTE or TRANSACTIONMANAGER_BIND_TRANSACTION)
+    TRANSACTION_QUERY_INFORMATION equ (0001h)
+    TRANSACTION_SET_INFORMATION equ (0002h)
+    TRANSACTION_ENLIST equ (0004h)
+    TRANSACTION_COMMIT equ (0008h)
+    TRANSACTION_ROLLBACK equ (0010h)
+    TRANSACTION_PROPAGATE equ (0020h)
+    TRANSACTION_RIGHT_RESERVED1 equ (0040h)
+    TRANSACTION_GENERIC_READ equ (STANDARD_RIGHTS_READ or TRANSACTION_QUERY_INFORMATION or SYNCHRONIZE)
+    TRANSACTION_GENERIC_WRITE equ (STANDARD_RIGHTS_WRITE or TRANSACTION_SET_INFORMATION or TRANSACTION_COMMIT or TRANSACTION_ENLIST or TRANSACTION_ROLLBACK or TRANSACTION_PROPAGATE or SYNCHRONIZE)
+    TRANSACTION_GENERIC_EXECUTE equ (STANDARD_RIGHTS_EXECUTE or TRANSACTION_COMMIT or TRANSACTION_ROLLBACK or SYNCHRONIZE)
+    TRANSACTION_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or TRANSACTION_GENERIC_READ or TRANSACTION_GENERIC_WRITE or TRANSACTION_GENERIC_EXECUTE)
+    TRANSACTION_RESOURCE_MANAGER_RIGHTS equ (TRANSACTION_GENERIC_READ or STANDARD_RIGHTS_WRITE or TRANSACTION_SET_INFORMATION or TRANSACTION_ENLIST or TRANSACTION_ROLLBACK or TRANSACTION_PROPAGATE or SYNCHRONIZE)
+    RESOURCEMANAGER_QUERY_INFORMATION equ (0001h)
+    RESOURCEMANAGER_SET_INFORMATION equ (0002h)
+    RESOURCEMANAGER_RECOVER equ (0004h)
+    RESOURCEMANAGER_ENLIST equ (0008h)
+    RESOURCEMANAGER_GET_NOTIFICATION equ (0010h)
+    RESOURCEMANAGER_REGISTER_PROTOCOL equ (0020h)
+    RESOURCEMANAGER_COMPLETE_PROPAGATION equ (0040h)
+    RESOURCEMANAGER_GENERIC_READ equ (STANDARD_RIGHTS_READ or RESOURCEMANAGER_QUERY_INFORMATION or SYNCHRONIZE)
+    RESOURCEMANAGER_GENERIC_WRITE = (STANDARD_RIGHTS_WRITE or RESOURCEMANAGER_SET_INFORMATION or RESOURCEMANAGER_RECOVER or RESOURCEMANAGER_ENLIST or RESOURCEMANAGER_GET_NOTIFICATION or RESOURCEMANAGER_REGISTER_PROTOCOL or RESOURCEMANAGER_COMPLETE_PROPAGATION or SYNCHRONIZE)
+    RESOURCEMANAGER_GENERIC_EXECUTE equ (STANDARD_RIGHTS_EXECUTE or RESOURCEMANAGER_RECOVER or RESOURCEMANAGER_ENLIST or RESOURCEMANAGER_GET_NOTIFICATION or RESOURCEMANAGER_COMPLETE_PROPAGATION or SYNCHRONIZE)
+    RESOURCEMANAGER_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or RESOURCEMANAGER_GENERIC_READ or RESOURCEMANAGER_GENERIC_WRITE or RESOURCEMANAGER_GENERIC_EXECUTE)
+    ENLISTMENT_QUERY_INFORMATION equ (0001h)
+    ENLISTMENT_SET_INFORMATION equ (0002h)
+    ENLISTMENT_RECOVER equ (0004h)
+    ENLISTMENT_SUBORDINATE_RIGHTS equ (0008h)
+    ENLISTMENT_SUPERIOR_RIGHTS equ (0010h)
+    ENLISTMENT_GENERIC_READ equ (STANDARD_RIGHTS_READ or ENLISTMENT_QUERY_INFORMATION)
+    ENLISTMENT_GENERIC_WRITE equ (STANDARD_RIGHTS_WRITE or ENLISTMENT_SET_INFORMATION or ENLISTMENT_RECOVER or ENLISTMENT_SUBORDINATE_RIGHTS or ENLISTMENT_SUPERIOR_RIGHTS)
+    ENLISTMENT_GENERIC_EXECUTE equ (STANDARD_RIGHTS_EXECUTE or ENLISTMENT_RECOVER or ENLISTMENT_SUBORDINATE_RIGHTS or ENLISTMENT_SUPERIOR_RIGHTS)
+    ENLISTMENT_ALL_ACCESS equ (STANDARD_RIGHTS_REQUIRED or ENLISTMENT_GENERIC_READ or ENLISTMENT_GENERIC_WRITE or ENLISTMENT_GENERIC_EXECUTE)
     TRANSACTION_OUTCOME typedef SDWORD
     TransactionOutcomeUndetermined equ 1
     TransactionOutcomeCommitted equ 2
     TransactionOutcomeAborted equ 3
     _TRANSACTION_OUTCOME typedef TRANSACTION_OUTCOME
+
     TRANSACTION_STATE typedef SDWORD
     TransactionStateNormal equ 1
     TransactionStateIndoubt equ 2
     TransactionStateCommittedNotify equ 3
     _TRANSACTION_STATE typedef TRANSACTION_STATE
-    TRANSACTION_BASIC_INFORMATION struct
+
+    TRANSACTION_BASIC_INFORMATION struct @Align
       TransactionId GUID <>
       State DWORD ?
       Outcome DWORD ?
     TRANSACTION_BASIC_INFORMATION ends
     _TRANSACTION_BASIC_INFORMATION typedef TRANSACTION_BASIC_INFORMATION
     PTRANSACTION_BASIC_INFORMATION typedef ptr TRANSACTION_BASIC_INFORMATION
-    TRANSACTIONMANAGER_BASIC_INFORMATION struct
+    TRANSACTIONMANAGER_BASIC_INFORMATION struct @Align
       TmIdentity GUID <>
       VirtualClock LARGE_INTEGER <>
     TRANSACTIONMANAGER_BASIC_INFORMATION ends
     _TRANSACTIONMANAGER_BASIC_INFORMATION typedef TRANSACTIONMANAGER_BASIC_INFORMATION
     PTRANSACTIONMANAGER_BASIC_INFORMATION typedef ptr TRANSACTIONMANAGER_BASIC_INFORMATION
-    TRANSACTIONMANAGER_LOG_INFORMATION struct
+    TRANSACTIONMANAGER_LOG_INFORMATION struct @Align
       LogIdentity GUID <>
     TRANSACTIONMANAGER_LOG_INFORMATION ends
     _TRANSACTIONMANAGER_LOG_INFORMATION typedef TRANSACTIONMANAGER_LOG_INFORMATION
     PTRANSACTIONMANAGER_LOG_INFORMATION typedef ptr TRANSACTIONMANAGER_LOG_INFORMATION
-    TRANSACTIONMANAGER_LOGPATH_INFORMATION struct
+    TRANSACTIONMANAGER_LOGPATH_INFORMATION struct @Align
       LogPathLength DWORD ?
       LogPath WCHAR 1 dup (?)
     TRANSACTIONMANAGER_LOGPATH_INFORMATION ends
     _TRANSACTIONMANAGER_LOGPATH_INFORMATION typedef TRANSACTIONMANAGER_LOGPATH_INFORMATION
     PTRANSACTIONMANAGER_LOGPATH_INFORMATION typedef ptr TRANSACTIONMANAGER_LOGPATH_INFORMATION
-    TRANSACTIONMANAGER_RECOVERY_INFORMATION struct
+    TRANSACTIONMANAGER_RECOVERY_INFORMATION struct @Align
       LastRecoveredLsn ULONGLONG ?
     TRANSACTIONMANAGER_RECOVERY_INFORMATION ends
     _TRANSACTIONMANAGER_RECOVERY_INFORMATION typedef TRANSACTIONMANAGER_RECOVERY_INFORMATION
     PTRANSACTIONMANAGER_RECOVERY_INFORMATION typedef ptr TRANSACTIONMANAGER_RECOVERY_INFORMATION
-    TRANSACTIONMANAGER_OLDEST_INFORMATION struct
+    TRANSACTIONMANAGER_OLDEST_INFORMATION struct @Align
       OldestTransactionGuid GUID <>
     TRANSACTIONMANAGER_OLDEST_INFORMATION ends
     _TRANSACTIONMANAGER_OLDEST_INFORMATION typedef TRANSACTIONMANAGER_OLDEST_INFORMATION
     PTRANSACTIONMANAGER_OLDEST_INFORMATION typedef ptr TRANSACTIONMANAGER_OLDEST_INFORMATION
-    TRANSACTION_PROPERTIES_INFORMATION struct
+    TRANSACTION_PROPERTIES_INFORMATION struct @Align
       IsolationLevel DWORD ?
       IsolationFlags DWORD ?
       Timeout LARGE_INTEGER <>
@@ -9907,36 +11606,36 @@ ifndef _WINNT_
     TRANSACTION_PROPERTIES_INFORMATION ends
     _TRANSACTION_PROPERTIES_INFORMATION typedef TRANSACTION_PROPERTIES_INFORMATION
     PTRANSACTION_PROPERTIES_INFORMATION typedef ptr TRANSACTION_PROPERTIES_INFORMATION
-    TRANSACTION_BIND_INFORMATION struct
+    TRANSACTION_BIND_INFORMATION struct @Align
       TmHandle HANDLE ?
     TRANSACTION_BIND_INFORMATION ends
     _TRANSACTION_BIND_INFORMATION typedef TRANSACTION_BIND_INFORMATION
     PTRANSACTION_BIND_INFORMATION typedef ptr TRANSACTION_BIND_INFORMATION
-    TRANSACTION_ENLISTMENT_PAIR struct
+    TRANSACTION_ENLISTMENT_PAIR struct @Align
       EnlistmentId GUID <>
       ResourceManagerId GUID <>
     TRANSACTION_ENLISTMENT_PAIR ends
     _TRANSACTION_ENLISTMENT_PAIR typedef TRANSACTION_ENLISTMENT_PAIR
     PTRANSACTION_ENLISTMENT_PAIR typedef ptr TRANSACTION_ENLISTMENT_PAIR
-    TRANSACTION_ENLISTMENTS_INFORMATION struct
+    TRANSACTION_ENLISTMENTS_INFORMATION struct @Align
       NumberOfEnlistments DWORD ?
       EnlistmentPair TRANSACTION_ENLISTMENT_PAIR 1 dup (<>)
     TRANSACTION_ENLISTMENTS_INFORMATION ends
     _TRANSACTION_ENLISTMENTS_INFORMATION typedef TRANSACTION_ENLISTMENTS_INFORMATION
     PTRANSACTION_ENLISTMENTS_INFORMATION typedef ptr TRANSACTION_ENLISTMENTS_INFORMATION
-    TRANSACTION_SUPERIOR_ENLISTMENT_INFORMATION struct
+    TRANSACTION_SUPERIOR_ENLISTMENT_INFORMATION struct @Align
       SuperiorEnlistmentPair TRANSACTION_ENLISTMENT_PAIR <>
     TRANSACTION_SUPERIOR_ENLISTMENT_INFORMATION ends
     _TRANSACTION_SUPERIOR_ENLISTMENT_INFORMATION typedef TRANSACTION_SUPERIOR_ENLISTMENT_INFORMATION
     PTRANSACTION_SUPERIOR_ENLISTMENT_INFORMATION typedef ptr TRANSACTION_SUPERIOR_ENLISTMENT_INFORMATION
-    RESOURCEMANAGER_BASIC_INFORMATION struct
+    RESOURCEMANAGER_BASIC_INFORMATION struct @Align
       ResourceManagerId GUID <>
       DescriptionLength DWORD ?
       Description WCHAR 1 dup (?)
     RESOURCEMANAGER_BASIC_INFORMATION ends
     _RESOURCEMANAGER_BASIC_INFORMATION typedef RESOURCEMANAGER_BASIC_INFORMATION
     PRESOURCEMANAGER_BASIC_INFORMATION typedef ptr RESOURCEMANAGER_BASIC_INFORMATION
-    RESOURCEMANAGER_COMPLETION_INFORMATION struct
+    RESOURCEMANAGER_COMPLETION_INFORMATION struct @Align
       IoCompletionPortHandle HANDLE ?
       CompletionKey ULONG_PTR ?
     RESOURCEMANAGER_COMPLETION_INFORMATION ends
@@ -9950,6 +11649,7 @@ ifndef _WINNT_
     TransactionBindInformation equ 4
     TransactionDTCPrivateInformation equ 5
     _TRANSACTION_INFORMATION_CLASS typedef TRANSACTION_INFORMATION_CLASS
+
     TRANSACTIONMANAGER_INFORMATION_CLASS typedef SDWORD
     TransactionManagerBasicInformation equ 0
     TransactionManagerLogInformation equ 1
@@ -9958,18 +11658,20 @@ ifndef _WINNT_
     TransactionManagerOnlineProbeInformation equ 3
     TransactionManagerOldestTransactionInformation equ 5
     _TRANSACTIONMANAGER_INFORMATION_CLASS typedef TRANSACTIONMANAGER_INFORMATION_CLASS
+
     RESOURCEMANAGER_INFORMATION_CLASS typedef SDWORD
     ResourceManagerBasicInformation equ 0
     ResourceManagerCompletionInformation equ 1
     _RESOURCEMANAGER_INFORMATION_CLASS typedef RESOURCEMANAGER_INFORMATION_CLASS
-    ENLISTMENT_BASIC_INFORMATION struct
+
+    ENLISTMENT_BASIC_INFORMATION struct @Align
       EnlistmentId GUID <>
       TransactionId GUID <>
       ResourceManagerId GUID <>
     ENLISTMENT_BASIC_INFORMATION ends
     _ENLISTMENT_BASIC_INFORMATION typedef ENLISTMENT_BASIC_INFORMATION
     PENLISTMENT_BASIC_INFORMATION typedef ptr ENLISTMENT_BASIC_INFORMATION
-    ENLISTMENT_CRM_INFORMATION struct
+    ENLISTMENT_CRM_INFORMATION struct @Align
       CrmTransactionManagerId GUID <>
       CrmResourceManagerId GUID <>
       CrmEnlistmentId GUID <>
@@ -9981,12 +11683,17 @@ ifndef _WINNT_
     EnlistmentRecoveryInformation equ 1
     EnlistmentCrmInformation equ 2
     _ENLISTMENT_INFORMATION_CLASS typedef ENLISTMENT_INFORMATION_CLASS
-    TRANSACTION_LIST_ENTRY struct
+
+    TRANSACTION_LIST_ENTRY struct @Align
+      ifdef __UASM__
+      UOW UOW <>
+      else
       UOW_ UOW <>
+      endif
     TRANSACTION_LIST_ENTRY ends
     _TRANSACTION_LIST_ENTRY typedef TRANSACTION_LIST_ENTRY
     PTRANSACTION_LIST_ENTRY typedef ptr TRANSACTION_LIST_ENTRY
-    TRANSACTION_LIST_INFORMATION struct
+    TRANSACTION_LIST_INFORMATION struct @Align
       NumberOfTransactions DWORD ?
       TransactionInformation TRANSACTION_LIST_ENTRY 1 dup (<>)
     TRANSACTION_LIST_INFORMATION ends
@@ -10000,26 +11707,22 @@ ifndef _WINNT_
     KTMOBJECT_INVALID equ 4
     _KTMOBJECT_TYPE typedef KTMOBJECT_TYPE
     PKTMOBJECT_TYPE typedef ptr KTMOBJECT_TYPE
-    KTMOBJECT_CURSOR struct
+    KTMOBJECT_CURSOR struct @Align
       LastQuery GUID <>
       ObjectIdCount DWORD ?
       ObjectIds GUID 1 dup (<>)
     KTMOBJECT_CURSOR ends
     _KTMOBJECT_CURSOR typedef KTMOBJECT_CURSOR
     PKTMOBJECT_CURSOR typedef ptr KTMOBJECT_CURSOR
-    if _MSC_VER ge 1200
-    endif
-    ifdef __cplusplus
-      ;[...]
-    endif
   endif
   TP_VERSION typedef DWORD
   PTP_VERSION typedef ptr DWORD
-  TP_CALLBACK_INSTANCE typedef _TP_CALLBACK_INSTANCE
+  ;TP_CALLBACK_INSTANCE typedef _TP_CALLBACK_INSTANCE (written after _TP_CALLBACK_INSTANCE)
   PTP_CALLBACK_INSTANCE typedef ptr _TP_CALLBACK_INSTANCE
-  TYPE_TP_SIMPLE_CALLBACK typedef proto WIN_STD_CALL_CONV :PTP_CALLBACK_INSTANCE, :PVOID
-  PTP_SIMPLE_CALLBACK typedef ptr TYPE_TP_SIMPLE_CALLBACK
-  TP_POOL typedef _TP_POOL
+  TYPE_PTP_SIMPLE_CALLBACK typedef proto WIN_STD_CALL_CONV :PTP_CALLBACK_INSTANCE, :PVOID
+  PTP_SIMPLE_CALLBACK typedef ptr TYPE_PTP_SIMPLE_CALLBACK
+
+  ;TP_POOL typedef _TP_POOL (written after _TP_POOL)
   PTP_POOL typedef ptr _TP_POOL
   TP_CALLBACK_PRIORITY typedef SDWORD
   TP_CALLBACK_PRIORITY_HIGH equ 0
@@ -10028,18 +11731,20 @@ ifndef _WINNT_
   TP_CALLBACK_PRIORITY_INVALID equ 3
   TP_CALLBACK_PRIORITY_COUNT equ TP_CALLBACK_PRIORITY_INVALID
   _TP_CALLBACK_PRIORITY typedef TP_CALLBACK_PRIORITY
-  TP_POOL_STACK_INFORMATION struct
+
+  TP_POOL_STACK_INFORMATION struct @Align
     StackReserve SIZE_T ?
     StackCommit SIZE_T ?
   TP_POOL_STACK_INFORMATION ends
   _TP_POOL_STACK_INFORMATION typedef TP_POOL_STACK_INFORMATION
   PTP_POOL_STACK_INFORMATION typedef ptr TP_POOL_STACK_INFORMATION
-  TP_CLEANUP_GROUP typedef _TP_CLEANUP_GROUP
+  ;TP_CLEANUP_GROUP typedef _TP_CLEANUP_GROUP (written after _TP_CLEANUP_GROUP)
   PTP_CLEANUP_GROUP typedef ptr _TP_CLEANUP_GROUP
-  TYPE_TP_CLEANUP_GROUP_CANCEL_CALLBACK typedef proto WIN_STD_CALL_CONV :PVOID, :PVOID
-  PTP_CLEANUP_GROUP_CANCEL_CALLBACK typedef ptr TYPE_TP_CLEANUP_GROUP_CANCEL_CALLBACK
+  TYPE_PTP_CLEANUP_GROUP_CANCEL_CALLBACK typedef proto WIN_STD_CALL_CONV :PVOID, :PVOID
+  PTP_CLEANUP_GROUP_CANCEL_CALLBACK typedef ptr TYPE_PTP_CLEANUP_GROUP_CANCEL_CALLBACK
+
   if (_WIN32_WINNT ge _WIN32_WINNT_WIN7)
-    TP_CALLBACK_ENVIRON_V3 struct
+    TP_CALLBACK_ENVIRON_V3 struct @Align
       Version TP_VERSION ?
       Pool PTP_POOL ?
       CleanupGroup PTP_CLEANUP_GROUP ?
@@ -10050,8 +11755,12 @@ ifndef _WINNT_
       union u
         Flags DWORD ?
         struct s
-          s_??36 record LongFunction_??36:1, Persistent_??36:1, Private_??36:30
-          s_??36 <>
+          TP_CALLBACK_ENVIRON_V3_s_REC record TP_CALLBACK_ENVIRON_V3_s_REC_Private:30, TP_CALLBACK_ENVIRON_V3_s_REC_Persistent:1, TP_CALLBACK_ENVIRON_V3_s_REC_LongFunction:1
+          ifdef __UASM__
+          s_BITS TP_CALLBACK_ENVIRON_V3_s_REC <>
+          else
+          s_BITS DWORD ?
+          endif
         ends
       ends
       CallbackPriority TP_CALLBACK_PRIORITY ?
@@ -10061,7 +11770,7 @@ ifndef _WINNT_
     TP_CALLBACK_ENVIRON typedef TP_CALLBACK_ENVIRON_V3
     PTP_CALLBACK_ENVIRON typedef ptr TP_CALLBACK_ENVIRON_V3
   else
-    TP_CALLBACK_ENVIRON_V1 struct
+    TP_CALLBACK_ENVIRON_V1 struct @Align
       Version TP_VERSION ?
       Pool PTP_POOL ?
       CleanupGroup PTP_CLEANUP_GROUP ?
@@ -10072,8 +11781,12 @@ ifndef _WINNT_
       union u
         Flags DWORD ?
         struct s
-          s_??37 record LongFunction_??37:1, Persistent_??37:1, Private_??37:30
-          s_??37 <>
+          TP_CALLBACK_ENVIRON_V1_s_REC record TP_CALLBACK_ENVIRON_V1_s_REC_Private:30, TP_CALLBACK_ENVIRON_V1_s_REC_Persistent:1, TP_CALLBACK_ENVIRON_V1_s_REC_LongFunction:1
+          ifdef __UASM__
+          s_BITS TP_CALLBACK_ENVIRON_V1_s_REC <>
+          else
+          s_BITS DWORD ?
+          endif
         ends
       ends
     TP_CALLBACK_ENVIRON_V1 ends
@@ -10081,60 +11794,65 @@ ifndef _WINNT_
     TP_CALLBACK_ENVIRON typedef TP_CALLBACK_ENVIRON_V1
     PTP_CALLBACK_ENVIRON typedef ptr TP_CALLBACK_ENVIRON_V1
   endif
-  if  not Defined(MIDL_PASS)
-    if (_WIN32_WINNT ge _WIN32_WINNT_WIN7)
-    else
-    endif
-    if (_WIN32_WINNT ge _WIN32_WINNT_WIN7)
-    endif
-    if (_WIN32_WINNT ge _WIN32_WINNT_WIN7)
-    endif
-  endif
-  TP_WORK typedef _TP_WORK
-  PTP_WORK typedef ptr _TP_WORK
-  TYPE_TP_WORK_CALLBACK typedef proto WIN_STD_CALL_CONV :PTP_CALLBACK_INSTANCE, :PVOID, :PTP_WORK
-  PTP_WORK_CALLBACK typedef ptr TYPE_TP_WORK_CALLBACK
-  TP_TIMER typedef _TP_TIMER
-  PTP_TIMER typedef ptr _TP_TIMER
-  TYPE_TP_TIMER_CALLBACK typedef proto WIN_STD_CALL_CONV :PTP_CALLBACK_INSTANCE, :PVOID, :PTP_TIMER
-  PTP_TIMER_CALLBACK typedef ptr TYPE_TP_TIMER_CALLBACK
-  TP_WAIT_RESULT typedef DWORD
-  TP_WAIT typedef _TP_WAIT
-  PTP_WAIT typedef ptr _TP_WAIT
-  TYPE_TP_WAIT_CALLBACK typedef proto WIN_STD_CALL_CONV :PTP_CALLBACK_INSTANCE, :PVOID, :PTP_WAIT, :TP_WAIT_RESULT
-  PTP_WAIT_CALLBACK typedef ptr TYPE_TP_WAIT_CALLBACK
-  TP_IO typedef _TP_IO
-  PTP_IO typedef ptr _TP_IO
-  if Defined(_M_AMD64) and  not Defined(__midl)
-  endif
-  if Defined(_M_ARM) and  not Defined(__midl) and  not Defined(_M_CEE_PURE)
-    ;[...]
-  endif
-  if Defined(_M_ARM64) and  not Defined(__midl) and  not Defined(_M_CEE_PURE)
-    ;[...]
-  endif
-  if Defined(_M_IX86) and  not Defined(MIDL_PASS)
-    PcTeb equ 18h
-    if  not Defined(_M_CEE_PURE)
-    endif
-  endif
-  if (_WIN32_WINNT gt 0500h) or (_WIN32_FUSION ge 0100h) or ISOLATION_AWARE_ENABLED
-    ACTIVATION_CONTEXT_SECTION_ASSEMBLY_INFORMATION equ 1
-    ACTIVATION_CONTEXT_SECTION_DLL_REDIRECTION equ 2
-    ACTIVATION_CONTEXT_SECTION_WINDOW_CLASS_REDIRECTION equ 3
-    ACTIVATION_CONTEXT_SECTION_COM_SERVER_REDIRECTION equ 4
-    ACTIVATION_CONTEXT_SECTION_COM_INTERFACE_REDIRECTION equ 5
-    ACTIVATION_CONTEXT_SECTION_COM_TYPE_LIBRARY_REDIRECTION equ 6
-    ACTIVATION_CONTEXT_SECTION_COM_PROGID_REDIRECTION equ 7
-    ACTIVATION_CONTEXT_SECTION_GLOBAL_OBJECT_RENAME_TABLE equ 8
-    ACTIVATION_CONTEXT_SECTION_CLR_SURROGATES equ 9
-    ACTIVATION_CONTEXT_SECTION_APPLICATION_SETTINGS equ 10
-    ACTIVATION_CONTEXT_SECTION_COMPATIBILITY_INFO equ 11
-  endif
-  ifdef __cplusplus
-    ;[...]
-  endif
-  if _MSC_VER ge 1200
+  TpInitializeCallbackEnviron proto WIN_STD_CALL_CONV :PTP_CALLBACK_ENVIRON
+  if (_WIN32_WINNT ge _WIN32_WINNT_WIN7)
   else
   endif
+  if (_WIN32_WINNT ge _WIN32_WINNT_WIN7)
+  endif
+  TpSetCallbackThreadpool proto WIN_STD_CALL_CONV :PTP_CALLBACK_ENVIRON, :PTP_POOL
+  TpSetCallbackCleanupGroup proto WIN_STD_CALL_CONV :PTP_CALLBACK_ENVIRON, :PTP_CLEANUP_GROUP, :PTP_CLEANUP_GROUP_CANCEL_CALLBACK
+  TpSetCallbackActivationContext proto WIN_STD_CALL_CONV :PTP_CALLBACK_ENVIRON, :ptr _ACTIVATION_CONTEXT
+  TpSetCallbackNoActivationContext proto WIN_STD_CALL_CONV :PTP_CALLBACK_ENVIRON
+  TpSetCallbackLongFunction proto WIN_STD_CALL_CONV :PTP_CALLBACK_ENVIRON
+  TpSetCallbackRaceWithDll proto WIN_STD_CALL_CONV :PTP_CALLBACK_ENVIRON, :PVOID
+  TpSetCallbackFinalizationCallback proto WIN_STD_CALL_CONV :PTP_CALLBACK_ENVIRON, :PTP_SIMPLE_CALLBACK
+  if (_WIN32_WINNT ge _WIN32_WINNT_WIN7)
+    TpSetCallbackPriority proto WIN_STD_CALL_CONV :PTP_CALLBACK_ENVIRON, :TP_CALLBACK_PRIORITY
+  endif
+  TpSetCallbackPersistent proto WIN_STD_CALL_CONV :PTP_CALLBACK_ENVIRON
+  TpDestroyCallbackEnviron proto WIN_STD_CALL_CONV :PTP_CALLBACK_ENVIRON
+  ;TP_WORK typedef _TP_WORK (written after _TP_WORK)
+  PTP_WORK typedef ptr _TP_WORK
+  TYPE_PTP_WORK_CALLBACK typedef proto WIN_STD_CALL_CONV :PTP_CALLBACK_INSTANCE, :PVOID, :PTP_WORK
+  PTP_WORK_CALLBACK typedef ptr TYPE_PTP_WORK_CALLBACK
+
+  ;TP_TIMER typedef _TP_TIMER (written after _TP_TIMER)
+  PTP_TIMER typedef ptr _TP_TIMER
+  TYPE_PTP_TIMER_CALLBACK typedef proto WIN_STD_CALL_CONV :PTP_CALLBACK_INSTANCE, :PVOID, :PTP_TIMER
+  PTP_TIMER_CALLBACK typedef ptr TYPE_PTP_TIMER_CALLBACK
+
+  TP_WAIT_RESULT typedef DWORD
+  ;TP_WAIT typedef _TP_WAIT (written after _TP_WAIT)
+  PTP_WAIT typedef ptr _TP_WAIT
+  TYPE_PTP_WAIT_CALLBACK typedef proto WIN_STD_CALL_CONV :PTP_CALLBACK_INSTANCE, :PVOID, :PTP_WAIT, :TP_WAIT_RESULT
+  PTP_WAIT_CALLBACK typedef ptr TYPE_PTP_WAIT_CALLBACK
+
+  ;TP_IO typedef _TP_IO (written after _TP_IO)
+  PTP_IO typedef ptr _TP_IO
+  if Defined(_M_AMD64) and  not Defined(_M_ARM64EC) and  not Defined(__midl)
+    @ProtoOnce NtCurrentTeb, <WIN_STD_CALL_CONV>
+    @ProtoOnce GetCurrentFiber, <WIN_STD_CALL_CONV>
+    @ProtoOnce GetFiberData, <WIN_STD_CALL_CONV>
+  endif
+  ;[...]
+  if Defined(_M_IX86) and  not Defined(MIDL_PASS)
+    PcTeb equ 18h
+    @ProtoOnce NtCurrentTeb, <WIN_STD_CALL_CONV>
+  endif
+  if (_WIN32_WINNT gt 0500h) or (_WIN32_FUSION ge 0100h) or ISOLATION_AWARE_ENABLED
+    ACTIVATION_CONTEXT_SECTION_ASSEMBLY_INFORMATION equ (1)
+    ACTIVATION_CONTEXT_SECTION_DLL_REDIRECTION equ (2)
+    ACTIVATION_CONTEXT_SECTION_WINDOW_CLASS_REDIRECTION equ (3)
+    ACTIVATION_CONTEXT_SECTION_COM_SERVER_REDIRECTION equ (4)
+    ACTIVATION_CONTEXT_SECTION_COM_INTERFACE_REDIRECTION equ (5)
+    ACTIVATION_CONTEXT_SECTION_COM_TYPE_LIBRARY_REDIRECTION equ (6)
+    ACTIVATION_CONTEXT_SECTION_COM_PROGID_REDIRECTION equ (7)
+    ACTIVATION_CONTEXT_SECTION_GLOBAL_OBJECT_RENAME_TABLE equ (8)
+    ACTIVATION_CONTEXT_SECTION_CLR_SURROGATES equ (9)
+    ACTIVATION_CONTEXT_SECTION_APPLICATION_SETTINGS equ (10)
+    ACTIVATION_CONTEXT_SECTION_COMPATIBILITY_INFO equ (11)
+    ACTIVATION_CONTEXT_SECTION_WINRT_ACTIVATABLE_CLASSES equ (12)
+  endif
+  ;[...]
 endif

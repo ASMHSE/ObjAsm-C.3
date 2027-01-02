@@ -926,10 +926,16 @@ Method IncFile.Save, uses xbx xdi xsi, pFullFileName:PSTRINGW
   local Result:DWORD, hFile:HANDLE, dBytesWritten:DWORD, cMessage[1024]:CHR
   local cIncHeader[2024]:CHRA, dStmBufferContent2:DWORD, cGuardName[MAX_NAME_CHARS + 16]:CHRA
   local CreationSysTime:SYSTEMTIME, LastWriteSysTime:SYSTEMTIME
+  local pMlBuffer:POINTER, pContent:PSTRINGA
 
   SetObject xbx
   mov Result, FALSE
-  invoke StrLengthA, [xbx].pStmBuffer2
+  mov pMlBuffer, $invoke(MlCompat, [xbx].pStmBuffer2)   ;Corrections for ML
+  .if xax == NULL
+    mov xax, [xbx].pStmBuffer2
+  .endif
+  mov pContent, xax
+  invoke StrLengthA, xax
   mov dStmBufferContent2, eax
   invoke CreateFileW, pFullFileName, GENERIC_WRITE, FILE_SHARE_WRITE, NULL, \
                       CREATE_ALWAYS, FILE_ATTRIBUTE_ARCHIVE, 0
@@ -982,6 +988,50 @@ Method IncFile.Save, uses xbx xdi xsi, pFullFileName:PSTRINGW
       WriteFA xdi, "ifndef ¦SA\n¦SA equ 1\n\n", addr cGuardName, addr cGuardName
     .endif
 
+    ;All translated files need the definitions of WinAsm.inc
+    invoke GetOnceGuardName, addr cGuardName, [xbx].pHeaderFileName
+    invoke StrICompA, addr cGuardName, $OfsCStrA("H2I_ONCE_windows_h")
+    .if eax == 0
+      WriteFA xdi, "include WinAsm.inc\n\n"
+    .endif
+
+    ;Some headers can only be used behind other headers, e.g. gdiplusflat.h needs gdiplustypes.h.
+    ;The include files of the list "Required Includes" are written in front of the content.
+    lea xdx, cGuardName
+    mov xcx, [xbx].pHeaderFileName
+    .while TRUE                                         ;Lower case ANSI file name
+      mov ax, [xcx]
+      .if ax >= "A" && ax <= "Z"
+        or ax, 20h
+      .endif
+      mov [xdx], al
+      .break .if ax == 0
+      add xcx, sizeof(CHRW)
+      inc xdx
+    .endw
+    OCall pKnwReqIncludes::List.Search, addr cGuardName
+    .if eax != FALSE
+      mov edx, ecx
+      OCall pKnwReqIncludes::List.ItemAt, edx
+      mov edx, [xax - sizeof(DWORD)]
+      lea xsi, [xax + xdx + sizeof(DWORD)]              ;xsi -> "File1.inc,File2.inc"
+      .while CHRA ptr [xsi] != 0
+        WriteFA xdi, "include "
+        .while TRUE
+          mov al, [xsi]
+          .break .if al == 0
+          inc xsi
+          .break .if al == ","
+          .if al != " "
+            mov [xdi], al
+            inc xdi
+          .endif
+        .endw
+        WriteFA xdi, "\n"
+      .endw
+      WriteFA xdi, "\n"
+    .endif
+
     ;Write the inc-file header to file
     lea xsi, cIncHeader
     sub xsi, xdi
@@ -989,7 +1039,7 @@ Method IncFile.Save, uses xbx xdi xsi, pFullFileName:PSTRINGW
     invoke WriteFile, hFile, addr cIncHeader, esi, addr dBytesWritten, NULL
 
     ;Write the inc-file content to file
-    invoke WriteFile, hFile, [xbx].pStmBuffer2, dStmBufferContent2, addr dBytesWritten, NULL
+    invoke WriteFile, hFile, pContent, dStmBufferContent2, addr dBytesWritten, NULL
     mov eax, dBytesWritten
     .if eax == dStmBufferContent2
       mov Result, TRUE
@@ -1012,6 +1062,9 @@ Method IncFile.Save, uses xbx xdi xsi, pFullFileName:PSTRINGW
     lea xdi, cMessage
     WriteF xdi, "creating file \=¦SU\=", pFullFileName
     OCall xbx.ShowSysError, addr cMessage, esi
+  .endif
+  .if pMlBuffer != NULL
+    MemFree pMlBuffer
   .endif
   mov eax, Result
 MethodEnd
